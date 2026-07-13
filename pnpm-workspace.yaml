@@ -1,0 +1,64 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+allowBuilds:
+  esbuild: true
+
+# Single source of truth for dependency versions across every workspace package.
+# Packages reference these with "catalog:" instead of a literal version range.
+catalog:
+  "@eslint-react/eslint-plugin": ^5.14.7
+  "@stylistic/eslint-plugin": ^5.10.0
+  "@types/node": ^26.1.1
+  eslint: ^10.7.0
+  eslint-config-prettier: ^10.1.8
+  eslint-plugin-prettier: ^5.5.6
+  eslint-plugin-react-hooks: ^7.1.1
+  eslint-plugin-unicorn: ^71.1.0
+  globals: ^17.7.0
+  prettier: ^3.9.5
+  tsdown: ^0.22.7
+  turbo: ^2.10.4
+  typescript: ^6.0.3
+  typescript-eslint: ^8.63.0
+
+minimumReleaseAgeExclude:
+  - '@yuku-codegen/binding-darwin-arm64@0.6.1'
+  - '@yuku-codegen/binding-darwin-x64@0.6.1'
+  - '@yuku-codegen/binding-freebsd-x64@0.6.1'
+  - '@yuku-codegen/binding-linux-arm-gnu@0.6.1'
+  - '@yuku-codegen/binding-linux-arm-musl@0.6.1'
+  - '@yuku-codegen/binding-linux-arm64-gnu@0.6.1'
+  - '@yuku-codegen/binding-linux-arm64-musl@0.6.1'
+  - '@yuku-codegen/binding-linux-x64-gnu@0.6.1'
+  - '@yuku-codegen/binding-linux-x64-musl@0.6.1'
+  - '@yuku-codegen/binding-win32-arm64@0.6.1'
+  - '@yuku-codegen/binding-win32-x64@0.6.1'
+  - '@yuku-parser/binding-darwin-arm64@0.6.1'
+  - '@yuku-parser/binding-darwin-x64@0.6.1'
+  - '@yuku-parser/binding-freebsd-x64@0.6.1'
+  - '@yuku-parser/binding-linux-arm-gnu@0.6.1'
+  - '@yuku-parser/binding-linux-arm-musl@0.6.1'
+  - '@yuku-parser/binding-linux-arm64-gnu@0.6.1'
+  - '@yuku-parser/binding-linux-arm64-musl@0.6.1'
+  - '@yuku-parser/binding-linux-x64-gnu@0.6.1'
+  - '@yuku-parser/binding-linux-x64-musl@0.6.1'
+  - '@yuku-parser/binding-win32-arm64@0.6.1'
+  - '@yuku-parser/binding-win32-x64@0.6.1'
+  - rolldown-plugin-dts@0.27.8
+  - tsdown@0.22.7
+  - yuku-codegen@0.6.1
+  - yuku-parser@0.6.1
+  - '@eslint-react/ast@5.14.7'
+  - '@eslint-react/core@5.14.7'
+  - '@eslint-react/eslint-plugin@5.14.7'
+  - '@eslint-react/eslint@5.14.7'
+  - '@eslint-react/jsx@5.14.7'
+  - '@eslint-react/shared@5.14.7'
+  - '@eslint-react/var@5.14.7'
+  - eslint-plugin-react-dom@5.14.7
+  - eslint-plugin-react-jsx@5.14.7
+  - eslint-plugin-react-naming-convention@5.14.7
+  - eslint-plugin-react-rsc@5.14.7
+  - eslint-plugin-react-web-api@5.14.7
+  - eslint-plugin-react-x@5.14.7

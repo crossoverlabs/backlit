@@ -1,0 +1,30 @@
+{
+  "name": "@backlit/eslint-config",
+  "version": "0.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=25.0.0"
+  },
+  "exports": {
+    "./server": "./server.js",
+    "./client": "./client.js"
+  },
+  "files": [
+    "server.js",
+    "client.js"
+  ],
+  "dependencies": {
+    "@eslint-react/eslint-plugin": "catalog:",
+    "@stylistic/eslint-plugin": "catalog:",
+    "eslint-config-prettier": "catalog:",
+    "eslint-plugin-prettier": "catalog:",
+    "eslint-plugin-react-hooks": "catalog:",
+    "eslint-plugin-unicorn": "catalog:",
+    "globals": "catalog:",
+    "prettier": "catalog:",
+    "typescript-eslint": "catalog:"
+  },
+  "peerDependencies": {
+    "eslint": "catalog:"
+  }
+}

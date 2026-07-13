@@ -1,0 +1,16 @@
+{
+  "name": "@backlit/tsconfig",
+  "version": "0.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=25.0.0"
+  },
+  "exports": {
+    "./server": "./server.json",
+    "./client": "./client.json"
+  },
+  "files": [
+    "server.json",
+    "client.json"
+  ]
+}
