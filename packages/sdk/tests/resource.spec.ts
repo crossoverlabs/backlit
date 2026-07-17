@@ -1,0 +1,97 @@
+/*
+ * @backlit/sdk
+ *
+ * (c) Backlit
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+import { test } from '@japa/runner'
+import type {
+  BooleanFieldBuilder,
+  NumberFieldBuilder,
+  TextFieldBuilder,
+} from '../src/builders/fields/main.ts'
+import { fields } from '../src/builders/fields/main.ts'
+import { table } from '../src/builders/table.ts'
+import { defineResource } from '../src/resource.ts'
+import { TO_NODE } from '../src/symbols.ts'
+
+function usersResource() {
+  return defineResource('users', [
+    fields.number('id').useFormat('integer'),
+    fields.text('email').useFormat('email'),
+    fields.text('name'),
+    fields.boolean('verified'),
+  ])
+}
+
+test.group('Resource', () => {
+  test('expose the resource name as a literal type', ({ assert, expectTypeOf }) => {
+    const users = usersResource()
+
+    assert.equal(users.name, 'users')
+    expectTypeOf(users.name).toEqualTypeOf<'users'>()
+  })
+
+  test('throw when two fields share a name', ({ assert }) => {
+    assert.throws(
+      () => defineResource('users', [fields.text('email'), fields.text('email')]),
+      'Duplicate field "email" defined on resource "users"'
+    )
+  })
+})
+
+test.group('Resource | pick', () => {
+  test('return the picked builders in the requested order', ({ assert }) => {
+    const picked = usersResource().pick('email', 'id')
+
+    assert.deepEqual(
+      picked.map((field) => field[TO_NODE]().key),
+      ['email', 'id']
+    )
+  })
+
+  test('return an empty tuple when nothing is picked', ({ assert }) => {
+    assert.deepEqual(usersResource().pick(), [])
+  })
+
+  test('infer a tuple of the exact builders that were picked', ({ expectTypeOf }) => {
+    const picked = usersResource().pick('id', 'email', 'verified')
+
+    expectTypeOf(picked).toEqualTypeOf<
+      [NumberFieldBuilder<'id'>, TextFieldBuilder<'email'>, BooleanFieldBuilder<'verified'>]
+    >()
+  })
+
+  test('reject an unknown field name at the type level', ({ assert }) => {
+    const users = usersResource()
+
+    assert.throws(
+      // @ts-expect-error 'nope' is not a field on the users resource
+      () => users.pick('nope'),
+      'Cannot pick unknown field "nope" from resource "users"'
+    )
+  })
+
+  test('reject an unknown name mixed in with known ones', ({ assert }) => {
+    const users = usersResource()
+
+    assert.throws(
+      // @ts-expect-error 'emial' is a typo, not a field on the users resource
+      () => users.pick('id', 'emial'),
+      'Cannot pick unknown field "emial" from resource "users"'
+    )
+  })
+
+  test('feed the picked fields into a table builder', ({ assert }) => {
+    const users = usersResource()
+    const node = table().setColumns(users.pick('id', 'email')).withData([])[TO_NODE]()
+
+    assert.deepEqual(
+      node.meta.columns.map((column) => column.key),
+      ['id', 'email']
+    )
+  })
+})

@@ -18,7 +18,7 @@ import { defineConfig } from 'tsdown'
  * JSON is a valid producer, and TypeScript consumers are just the first ones.
  */
 export default defineConfig({
-  entry: ['src/main.ts'],
+  entry: ['types/main.ts'],
   format: 'esm',
   platform: 'neutral',
   dts: true,

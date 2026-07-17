@@ -1,0 +1,28 @@
+# Architecture decision records
+
+Settled decisions about the Backlit protocol and its SDK. An ADR records a decision that
+has been made and why, so it does not get relitigated or quietly reversed. Design
+exploration lives in `shaping.md`; only this directory records what was settled.
+
+Records 0001–0009 concern the protocol (the `@backlit/contract` types); 0010 onward
+concern the SDK authoring and emit layers built on it.
+
+| # | Decision |
+| --- | --- |
+| [0001](0001-small-field-kind-list.md) | Keep the field kind list small and express variants as formats |
+| [0002](0002-declare-only-what-a-renderer-cannot-infer.md) | The protocol declares only what a renderer cannot infer |
+| [0003](0003-model-only-shapes-that-exist.md) | Declare cardinality only where "many" is a real shape |
+| [0004](0004-protocol-is-routing-free.md) | The protocol is routing-free |
+| [0005](0005-relationships-describe-their-target-inline.md) | Relationships describe their target inline |
+| [0006](0006-ref-and-has-differ-structurally.md) | `ref` and `has` differ structurally, not by a flag |
+| [0007](0007-nodes-are-a-discriminated-union.md) | Nodes are discriminated by `kind`, like fields |
+| [0008](0008-meta-configures-data-is-rows.md) | `meta` configures a node; `data` is what was fetched |
+| [0009](0009-view-slots-are-named-semantic-and-closed.md) | View slots are named, semantic and closed |
+| [0010](0010-builders-emit-nodes-through-a-symbol.md) | Builders emit nodes through a `toNode` symbol |
+| [0011](0011-a-field-builder-carries-its-name-in-its-type.md) | A field builder carries its name in its type |
+| [0012](0012-resource-is-authoring-only.md) | The resource is an authoring-only class, not a node |
+| [0013](0013-protocol-type-names-are-unprefixed.md) | Protocol type names are unprefixed |
+| [0014](0014-row-data-is-io.md) | Row data is I/O: strict authoring, lenient rendering |
+| [0015](0015-coercion-runs-in-the-producer-at-emit.md) | Coercion runs in the producer at emit |
+| [0016](0016-the-remapper-is-exhaustive-and-overridable.md) | The remapper is an exhaustive, kind-keyed, overridable object |
+| [0017](0017-defects-are-reported-through-a-side-channel.md) | Defects are reported through an `onDefect` side-channel |
