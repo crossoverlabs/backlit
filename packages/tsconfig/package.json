@@ -9,8 +9,16 @@
     "./server": "./server.json",
     "./client": "./client.json"
   },
+  "scripts": {
+    "format": "prettier --write ."
+  },
   "files": [
     "server.json",
     "client.json"
-  ]
+  ],
+  "prettier": "@adonisjs/prettier-config",
+  "devDependencies": {
+    "@adonisjs/prettier-config": "^1.5.0",
+    "prettier": "catalog:"
+  }
 }

@@ -1,0 +1,46 @@
+{
+  "name": "@backlit/sdk",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The Backlit authoring layer: type-safe builders that emit the protocol",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25.0.0"
+  },
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/main.d.ts",
+      "default": "./dist/main.js"
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "test": "node bin/test.ts"
+  },
+  "dependencies": {
+    "@backlit/contract": "workspace:*",
+    "drizzle-orm": "^0.45.2"
+  },
+  "prettier": "@adonisjs/prettier-config",
+  "devDependencies": {
+    "@adonisjs/prettier-config": "^1.5.0",
+    "@backlit/eslint-config": "workspace:*",
+    "@backlit/tsconfig": "workspace:*",
+    "@japa/assert": "catalog:",
+    "@japa/expect-type": "catalog:",
+    "@japa/runner": "catalog:",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "prettier": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "name": "@backlit/contract",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The Backlit protocol contract, expressed as TypeScript types",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25.0.0"
+  },
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/main.d.ts",
+      "default": "./dist/main.js"
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write .",
+    "lint": "eslint ."
+  },
+  "prettier": "@adonisjs/prettier-config",
+  "devDependencies": {
+    "@adonisjs/prettier-config": "^1.5.0",
+    "@backlit/eslint-config": "workspace:*",
+    "@backlit/tsconfig": "workspace:*",
+    "eslint": "catalog:",
+    "prettier": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:"
+  }
+}

@@ -12,11 +12,14 @@
     "dev": "turbo run dev",
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
+    "format": "turbo run format",
     "test": "turbo run test",
     "clean": "turbo run clean"
   },
   "devDependencies": {
+    "@adonisjs/prettier-config": "^1.5.0",
     "@types/node": "catalog:",
+    "prettier": "catalog:",
     "turbo": "catalog:",
     "typescript": "catalog:"
   }

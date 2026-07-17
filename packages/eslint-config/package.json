@@ -9,6 +9,9 @@
     "./server": "./server.js",
     "./client": "./client.js"
   },
+  "scripts": {
+    "format": "prettier --write ."
+  },
   "files": [
     "server.js",
     "client.js"
@@ -21,10 +24,14 @@
     "eslint-plugin-react-hooks": "catalog:",
     "eslint-plugin-unicorn": "catalog:",
     "globals": "catalog:",
-    "prettier": "catalog:",
     "typescript-eslint": "catalog:"
   },
   "peerDependencies": {
     "eslint": "catalog:"
+  },
+  "prettier": "@adonisjs/prettier-config",
+  "devDependencies": {
+    "@adonisjs/prettier-config": "^1.5.0",
+    "prettier": "catalog:"
   }
 }
