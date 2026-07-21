@@ -29,3 +29,7 @@ normative prose in `@backlit/contract`, of which `@backlit/sdk` is the first imp
   `date` (ISO 8601 vs epoch) and relational shape need deciding, and `number` through JS
   loses precision a driver returned a string to preserve. Open until written down.
 - This is the same shape as [[0004]]: the contract states the rule, producers implement it.
+- "Inside the table's `[TO_NODE]()`" named the first consumer, not the boundary. Every node
+  that carries field data runs the same coercion, so it is a global producer primitive
+  ([[0019]]), now lifted out of the table into `fields_remapper.ts`; the table calls it per
+  value and keeps only its own record assembly.

@@ -9,10 +9,11 @@
 
 import { test } from '@japa/runner'
 import type { ViewNode } from '@backlit/contract'
-import { fields } from '../src/builders/fields/main.ts'
-import { table } from '../src/builders/table.ts'
-import { view } from '../src/builders/view.ts'
+
 import { TO_NODE } from '../src/symbols.ts'
+import { view } from '../src/builders/view.ts'
+import { table } from '../src/builders/table.ts'
+import { fields } from '../src/builders/fields/main.ts'
 
 test.group('View', () => {
   test('emit a view node with an id and a content slot', ({ assert }) => {

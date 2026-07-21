@@ -15,7 +15,7 @@ import { defineConfig } from 'tsdown'
  * it would stop working in the runtimes that are not Node.
  */
 export default defineConfig({
-  entry: ['src/main.ts'],
+  entry: ['src/main.ts', 'src/types.ts', 'src/symbols.ts'],
   format: 'esm',
   platform: 'neutral',
   dts: true,

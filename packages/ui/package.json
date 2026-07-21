@@ -21,15 +21,19 @@
     "./style.css": "./dist/style.css"
   },
   "scripts": {
-    "build": "tsdown && tailwindcss --input ./src/style.css --output ./dist/style.css --minify",
+    "build": "tsdown && vite build",
     "dev": "tsdown --watch",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "lint": "eslint .",
     "test": "vitest run"
   },
   "dependencies": {
+    "@base-ui/react": "catalog:",
     "@tanstack/react-table": "catalog:",
+    "class-variance-authority": "catalog:",
     "clsx": "catalog:",
     "lucide-react": "catalog:",
     "tailwind-merge": "catalog:"
@@ -44,7 +48,8 @@
     "@backlit/contract": "workspace:*",
     "@backlit/eslint-config": "workspace:*",
     "@backlit/tsconfig": "workspace:*",
-    "@tailwindcss/cli": "catalog:",
+    "@storybook/react-vite": "catalog:",
+    "@tailwindcss/vite": "catalog:",
     "@testing-library/jest-dom": "catalog:",
     "@testing-library/react": "catalog:",
     "@types/react": "catalog:",
@@ -55,9 +60,11 @@
     "prettier": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "storybook": "catalog:",
     "tailwindcss": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",
+    "vite": "catalog:",
     "vitest": "catalog:"
   }
 }

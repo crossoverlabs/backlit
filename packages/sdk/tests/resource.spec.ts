@@ -13,10 +13,11 @@ import type {
   NumberFieldBuilder,
   TextFieldBuilder,
 } from '../src/builders/fields/main.ts'
-import { fields } from '../src/builders/fields/main.ts'
+
+import { TO_NODE } from '../src/symbols.ts'
 import { table } from '../src/builders/table.ts'
 import { defineResource } from '../src/resource.ts'
-import { TO_NODE } from '../src/symbols.ts'
+import { fields } from '../src/builders/fields/main.ts'
 
 function usersResource() {
   return defineResource('users', [

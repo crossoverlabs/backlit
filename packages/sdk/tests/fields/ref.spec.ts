@@ -9,9 +9,10 @@
 
 import { test } from '@japa/runner'
 import type { RefField } from '@backlit/contract'
-import { fields, type RefFieldBuilder } from '../../src/builders/fields/main.ts'
-import { TO_NODE } from '../../src/symbols.ts'
+
 import { ORG_TARGET } from '../helpers.ts'
+import { TO_NODE } from '../../src/symbols.ts'
+import { fields, type RefFieldBuilder } from '../../src/builders/fields/main.ts'
 
 test.group('Field | ref | node', () => {
   test('produce a node with every option set', ({ assert }) => {

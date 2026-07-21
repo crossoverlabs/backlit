@@ -9,9 +9,10 @@
 
 import { test } from '@japa/runner'
 import type { TableNode } from '@backlit/contract'
-import { fields } from '../src/builders/fields/main.ts'
-import { table } from '../src/builders/table.ts'
+
 import { TO_NODE } from '../src/symbols.ts'
+import { table } from '../src/builders/table.ts'
+import { fields } from '../src/builders/fields/main.ts'
 import { captureConsoleWarn, captureDefects } from './helpers.ts'
 
 test.group('Table | structure', () => {

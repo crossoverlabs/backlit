@@ -7,9 +7,12 @@
  * file that was distributed with this source code.
  */
 
-import type { Remapper } from './types.ts'
+import type { Field } from '@backlit/contract'
 
-export const defaultRemapper: Remapper = {
+import { E_MISSING_FIELD_REMAPPER } from './errors.ts'
+import type { OnDefect, Remapper } from './types.ts'
+
+export const fieldsRemappers: Remapper = {
   text(value, _field, onDefect) {
     if (value === null || value === undefined) {
       return null
@@ -249,4 +252,46 @@ export const defaultRemapper: Remapper = {
 
     return record
   },
+}
+
+/**
+ * Sets the global default coercion for a field kind. Use this for quirks that
+ * belong to the data source, not one block — an adapter that hands back epoch
+ * seconds, or `'Y'`/`'N'` booleans — so every block inherits the fix instead of
+ * repeating `useRemapper`. Works for built-in kinds (overriding the default) and
+ * for host-added kinds alike; `useRemapper` still overrides per-table on top.
+ *
+ * A kind added to the `Fields` interface but never registered here (nor passed
+ * via `useRemapper`) throws at emit (see `TableBuilder`), which is how
+ * exhaustiveness is enforced across the augmentation boundary.
+ */
+export function registerRemapper<Kind extends Field['kind']>(
+  kind: Kind,
+  coerce: Remapper[Kind]
+): void {
+  ;(fieldsRemappers as Record<string, unknown>)[kind] = coerce
+}
+
+/**
+ * Coerces a single value against its field — the whole of coercion. Given a
+ * column and a raw value it returns the wire value, or `undefined` for a defect
+ * reported through `onDefect`. It assumes nothing about where the value came
+ * from or where the result goes; how it reached the value and what it does with
+ * the result are the caller's call. A field kind with no remapper throws — that
+ * is a configuration gap, not bad data.
+ */
+export function coerceField(
+  field: Field,
+  value: unknown,
+  onDefect: OnDefect,
+  remappers: Remapper = fieldsRemappers
+): unknown {
+  const coerce = remappers[field.kind] as
+    ((value: unknown, field: Field, onDefect: OnDefect) => unknown) | undefined
+
+  if (typeof coerce !== 'function') {
+    throw new E_MISSING_FIELD_REMAPPER([field.kind, field.key])
+  }
+
+  return coerce(value, field, onDefect)
 }

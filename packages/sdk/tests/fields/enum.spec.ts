@@ -9,9 +9,10 @@
 
 import { test } from '@japa/runner'
 import type { EnumField } from '@backlit/contract'
-import { fields, type EnumFieldBuilder } from '../../src/builders/fields/main.ts'
-import { TO_NODE } from '../../src/symbols.ts'
+
 import { ROLE_OPTIONS } from '../helpers.ts'
+import { TO_NODE } from '../../src/symbols.ts'
+import { fields, type EnumFieldBuilder } from '../../src/builders/fields/main.ts'
 
 test.group('Field | enum | node', () => {
   test('produce a node with every option set', ({ assert }) => {

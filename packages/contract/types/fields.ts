@@ -69,5 +69,35 @@ export type HasField = FieldBase & {
   cardinality?: Cardinality
 }
 
-export type Field =
-  TextField | NumberField | BooleanField | DateField | EnumField | RefField | HasField
+/**
+ * The registry of field kinds, keyed by each kind's `kind` discriminant. `Field`
+ * is derived from it, so this interface — not a hand-written union — is the one
+ * place the set of kinds is declared.
+ *
+ * A host adds a kind by merging into this interface. Because `Field` is the
+ * indexed access `Fields[keyof Fields]` (resolved lazily against the merged
+ * interface, not frozen at declaration), the augmented member flows into `Field`,
+ * `Field['kind']`, `Extract<Field, { kind }>` and every consumer automatically:
+ *
+ * ```ts
+ * declare module '@backlit/contract' {
+ *   interface Fields {
+ *     image: ImageField
+ *   }
+ * }
+ * ```
+ *
+ * Each member's value must be a `FieldBase & { kind: '<key>' }` whose `kind`
+ * literal equals its key, or it will not slot into the discriminated union.
+ */
+export interface Fields {
+  text: TextField
+  number: NumberField
+  boolean: BooleanField
+  date: DateField
+  enum: EnumField
+  ref: RefField
+  has: HasField
+}
+
+export type Field = Fields[keyof Fields]

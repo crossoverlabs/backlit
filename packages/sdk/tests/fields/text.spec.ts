@@ -9,8 +9,9 @@
 
 import { test } from '@japa/runner'
 import type { TextField } from '@backlit/contract'
-import { fields, type TextFieldBuilder } from '../../src/builders/fields/main.ts'
+
 import { TO_NODE } from '../../src/symbols.ts'
+import { fields, type TextFieldBuilder } from '../../src/builders/fields/main.ts'
 
 test.group('Field | text | node', () => {
   test('produce a node with every option set', ({ assert }) => {

@@ -11,14 +11,14 @@ import type { Field, TableNode } from '@backlit/contract'
 
 import { TO_NODE } from '../symbols.ts'
 import { warnOnDefect } from '../utils.ts'
-import { defaultRemapper } from '../remapper.ts'
+import { coerceField, fieldsRemappers } from '../fields_remapper.ts'
 import type { DefectReporter, Nodeable, Remapper } from '../types.ts'
 
 export class TableBuilder implements Nodeable<TableNode> {
   #title?: string
   #data: Record<string, unknown>[] = []
   #columns: Nodeable<Field>[] = []
-  #remapper: Remapper = defaultRemapper
+  #remapper: Remapper = fieldsRemappers
   #onDefect: DefectReporter = warnOnDefect
 
   static create() {
@@ -46,7 +46,7 @@ export class TableBuilder implements Nodeable<TableNode> {
    * and everything else keeps the standard behaviour.
    */
   useRemapper(overrides: Partial<Remapper>) {
-    this.#remapper = { ...defaultRemapper, ...overrides }
+    this.#remapper = { ...fieldsRemappers, ...overrides }
     return this
   }
 
@@ -77,11 +77,15 @@ export class TableBuilder implements Nodeable<TableNode> {
         }
 
         const raw = row[column.key]
-        const coerce = this.#remapper[column.kind]
-        const value = coerce(raw, column as any, (reason) => {
-          this.#onDefect({ rowIndex, key: column.key, kind: column.kind, value: raw, reason })
-          return undefined
-        })
+        const value = coerceField(
+          column,
+          raw,
+          (reason) => {
+            this.#onDefect({ rowIndex, key: column.key, kind: column.kind, value: raw, reason })
+            return undefined
+          },
+          this.#remapper
+        )
 
         if (value !== undefined) {
           remapped[column.key] = value

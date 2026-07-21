@@ -26,3 +26,6 @@ the answer when it has a different *look*. Deliberately not aiming for full cove
 - Images, JSON, files, rich text and arrays of free text are all deferred until something
   real needs them.
 - `format` is optional everywhere, so every kind has a plain default rendering.
+- The union is no longer closed. `Field` is now an augmentable registry ([[0018]]), so a
+  host may add a kind. This rule governs the *built-in* set — keep it small and reach for a
+  `format` first — but it does not close the union to hosts.

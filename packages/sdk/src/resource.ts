@@ -7,8 +7,8 @@
  * file that was distributed with this source code.
  */
 
-import type { AnyFieldBuilder, FieldNameOf, PickedFields } from './types.ts'
 import { FIELD_NAME } from './symbols.ts'
+import type { AnyFieldBuilder, FieldNameOf, PickedFields } from './types.ts'
 
 export class Resource<Name extends string, Fields extends readonly AnyFieldBuilder[]> {
   #name: Name

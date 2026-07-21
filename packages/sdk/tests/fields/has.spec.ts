@@ -9,9 +9,10 @@
 
 import { test } from '@japa/runner'
 import type { HasField } from '@backlit/contract'
-import { fields, type HasFieldBuilder } from '../../src/builders/fields/main.ts'
-import { TO_NODE } from '../../src/symbols.ts'
+
 import { ORG_TARGET } from '../helpers.ts'
+import { TO_NODE } from '../../src/symbols.ts'
+import { fields, type HasFieldBuilder } from '../../src/builders/fields/main.ts'
 
 const POSTS_TARGET = { resource: 'posts', displayKey: 'title', linkIdentifier: 'id' }
 

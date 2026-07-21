@@ -4,8 +4,9 @@ Settled decisions about the Backlit protocol and its SDK. An ADR records a decis
 has been made and why, so it does not get relitigated or quietly reversed. Design
 exploration lives in `shaping.md`; only this directory records what was settled.
 
-Records 0001–0009 concern the protocol (the `@backlit/contract` types); 0010 onward
-concern the SDK authoring and emit layers built on it.
+Records 0001–0009 and 0018 concern the protocol (the `@backlit/contract` types); 0010–0017
+and 0019 concern the SDK authoring and emit layers built on it; 0020 begins the renderer
+layer (`@backlit/ui`).
 
 | # | Decision |
 | --- | --- |
@@ -26,3 +27,6 @@ concern the SDK authoring and emit layers built on it.
 | [0015](0015-coercion-runs-in-the-producer-at-emit.md) | Coercion runs in the producer at emit |
 | [0016](0016-the-remapper-is-exhaustive-and-overridable.md) | The remapper is an exhaustive, kind-keyed, overridable object |
 | [0017](0017-defects-are-reported-through-a-side-channel.md) | Defects are reported through an `onDefect` side-channel |
+| [0018](0018-field-kinds-are-an-augmentable-registry.md) | Field kinds are an augmentable registry |
+| [0019](0019-coercion-is-a-global-producer-primitive.md) | Coercion is a global producer primitive |
+| [0020](0020-the-renderer-resolves-primitives-and-blocks-from-a-registry.md) | The renderer resolves primitives and blocks from a registry |

@@ -20,6 +20,7 @@ export const GLOBAL_IGNORE_LIST = [
   'dist/**',
   'LICENSE*',
   'output/**',
+  'storybook-static/**',
   'coverage/**',
   'temp/**',
   'build/**',

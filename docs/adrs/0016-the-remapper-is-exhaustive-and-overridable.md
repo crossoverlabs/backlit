@@ -31,3 +31,11 @@ from it — absence is the caller's concern, not the field's.
   outcome [[0014]] warns against. The default is safe; the risk lives only in overrides.
 - The caller distinguishes a missing key (`Object.hasOwn` is false) from a present empty
   value before dispatch, so "renamed column" and "empty cell" stay distinct.
+- Compile-time exhaustiveness cannot fire across the augmentation boundary ([[0018]]): the
+  SDK ships `defaultRemapper` typed as a total `Remapper` in its `.d.ts`, so a host that adds
+  a kind does not break the SDK's default at its own compile. A kind reaching emit with no
+  coercion throws with context instead ([[0019]]). The compile-time break still guards
+  built-in kinds.
+- `registerRemapper(kind, coerce)` sets a global default coercion for any kind, built-in or
+  host-added, layered under the per-emit `Partial<Remapper>` override — global because an
+  adapter quirk belongs to the data source, not one node ([[0019]]).
