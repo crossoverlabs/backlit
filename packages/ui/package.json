@@ -18,6 +18,18 @@
       "types": "./dist/main.d.ts",
       "default": "./dist/main.js"
     },
+    "./types": {
+      "types": "./dist/types.d.ts",
+      "default": "./dist/types.js"
+    },
+    "./primitives": {
+      "types": "./dist/primitives/main.d.ts",
+      "default": "./dist/primitives/main.js"
+    },
+    "./blocks": {
+      "types": "./dist/blocks/main.d.ts",
+      "default": "./dist/blocks/main.js"
+    },
     "./style.css": "./dist/style.css"
   },
   "scripts": {

@@ -10,12 +10,9 @@
 import type React from 'react'
 import { useMemo } from 'react'
 
-import { TableBlock } from './blocks/table_block.tsx'
+import { builtinBlocks } from './blocks/registry.ts'
 import { BacklitContext, defaultRegistry } from './context.ts'
-import type { BacklitProviderProps, BacklitRegistry, BlockRegistry } from './types.ts'
-
-/** The blocks a renderer ships with, layered under a host's `blocks` overrides. */
-const builtinBlocks: BlockRegistry = { table: TableBlock }
+import type { BacklitProviderProps, BacklitRegistry } from './types.ts'
 
 /**
  * Shares the registries a renderer resolves against. A host passes partial

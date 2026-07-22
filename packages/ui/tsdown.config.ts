@@ -18,7 +18,7 @@ import { defineConfig } from 'tsdown'
  * imports one file and never configures a build to consume this package.
  */
 export default defineConfig({
-  entry: ['src/main.ts'],
+  entry: ['src/main.ts', 'src/types.ts', 'src/primitives/main.ts', 'src/blocks/main.ts'],
   format: 'esm',
   platform: 'neutral',
   dts: true,

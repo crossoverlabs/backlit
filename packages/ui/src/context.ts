@@ -9,7 +9,7 @@
 
 import { createContext, use } from 'react'
 
-import { displayPrimitives } from './primitives/display.tsx'
+import { displayPrimitives } from './primitives/registry.ts'
 import type { BacklitRegistry } from './types.ts'
 
 /**

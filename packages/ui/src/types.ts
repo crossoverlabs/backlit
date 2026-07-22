@@ -39,21 +39,34 @@ export type FieldPrimitive<F extends Field = Field> = React.ComponentType<FieldP
  * A partial map keyed by `${kind}${Target}` — `textDisplay`, `textInput`,
  * `enumDisplay`, and so on — each entry typed for its kind. Partial so a host
  * override names only the keys it replaces; the built-in defaults fill the rest.
+ *
+ * `fallback` is the escape hatch: the primitive used when a field's kind has no
+ * entry, so an unmapped kind still renders. It travels with the registry, which
+ * lets a host replace the fallback like any other primitive.
  */
-export type FieldPrimitiveRegistry = Partial<{
-  [Kind in Field['kind'] as `${Kind}${Capitalize<PrimitiveTarget>}`]: FieldPrimitive<
-    Extract<Field, { kind: Kind }>
-  >
-}>
+export type FieldPrimitiveRegistry = Partial<
+  {
+    [Kind in Field['kind'] as `${Kind}${Capitalize<PrimitiveTarget>}`]: FieldPrimitive<
+      Extract<Field, { kind: Kind }>
+    >
+  } & { fallback: FieldPrimitive }
+>
 
 /** The nodes that have a block renderer. Grows with the node vocabulary. */
 export type BlockNode = TableNode
 
 export type BlockComponent<Node extends BlockNode = BlockNode> = React.ComponentType<{ node: Node }>
 
-export type BlockRegistry = Partial<{
-  [Kind in BlockNode['kind']]: BlockComponent<Extract<BlockNode, { kind: Kind }>>
-}>
+/**
+ * A partial map of node kind to block. `fallback` is the block rendered when a
+ * node's kind has no entry — it warns once and renders nothing, the block-tier
+ * mirror of the primitive registry's `fallback`.
+ */
+export type BlockRegistry = Partial<
+  {
+    [Kind in BlockNode['kind']]: BlockComponent<Extract<BlockNode, { kind: Kind }>>
+  } & { fallback: BlockComponent }
+>
 
 /**
  * Everything a renderer resolves at runtime: a primitive per field kind+target,

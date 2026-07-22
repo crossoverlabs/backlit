@@ -10,7 +10,8 @@ layer (`@backlit/ui`). Records 0021–0022 add zones and filter scoping across t
 and SDK; 0023–0024 open the web delivery layer — the URL scheme and partial refresh, and the
 client that consumes them. Records 0025–0029 settle the composition model — semantic-not-positional
 nodes, the primitive/block/host tiers, the shared form-and-detail vocabulary, filter-bar
-placement, and the throw-versus-defect boundary.
+placement, and the throw-versus-defect boundary. Records 0030–0031 detail how the renderer is
+authored — blocks as overridable parts, and a fallback carried in every registry.
 
 | # | Decision |
 | --- | --- |
@@ -43,3 +44,5 @@ placement, and the throw-versus-defect boundary.
 | [0027](0027-a-detail-view-is-a-form-in-read-mode.md) | A detail view is a form in read mode |
 | [0028](0028-a-filter-bar-is-placed-in-one-bar-slot.md) | A filter bar's state is host-owned; its rendering is one bar slot |
 | [0029](0029-structural-invalidity-throws.md) | Structural invalidity throws; the defect channel is for I/O only |
+| [0030](0030-a-block-is-authored-as-overridable-parts.md) | A block is authored as overridable parts its component assembles |
+| [0031](0031-each-registry-carries-its-own-fallback.md) | Each registry carries its own fallback |
