@@ -6,7 +6,11 @@ exploration lives in `shaping.md`; only this directory records what was settled.
 
 Records 0001–0009 and 0018 concern the protocol (the `@backlit/contract` types); 0010–0017
 and 0019 concern the SDK authoring and emit layers built on it; 0020 begins the renderer
-layer (`@backlit/ui`).
+layer (`@backlit/ui`). Records 0021–0022 add zones and filter scoping across the protocol
+and SDK; 0023–0024 open the web delivery layer — the URL scheme and partial refresh, and the
+client that consumes them. Records 0025–0029 settle the composition model — semantic-not-positional
+nodes, the primitive/block/host tiers, the shared form-and-detail vocabulary, filter-bar
+placement, and the throw-versus-defect boundary.
 
 | # | Decision |
 | --- | --- |
@@ -30,3 +34,12 @@ layer (`@backlit/ui`).
 | [0018](0018-field-kinds-are-an-augmentable-registry.md) | Field kinds are an augmentable registry |
 | [0019](0019-coercion-is-a-global-producer-primitive.md) | Coercion is a global producer primitive |
 | [0020](0020-the-renderer-resolves-primitives-and-blocks-from-a-registry.md) | The renderer resolves primitives and blocks from a registry |
+| [0021](0021-zones-are-the-unit-of-refresh-and-scope.md) | Zones are the unit of independent refresh and scope |
+| [0022](0022-filters-are-declared-on-a-zone-and-owned-apart-from-placement.md) | A filter is declared on its zone and owned apart from its placement |
+| [0023](0023-the-web-host-owns-the-url-scheme-and-partial-refresh.md) | The web host owns the URL scheme and partial refresh |
+| [0024](0024-the-web-client-owns-navigation-and-caching-on-tanstack.md) | The web client owns navigation and caching on TanStack, not Inertia |
+| [0025](0025-the-node-vocabulary-is-semantic-not-positional.md) | The node vocabulary is semantic, not positional |
+| [0026](0026-primitives-blocks-and-hosts.md) | Primitives, blocks and hosts; no zone within a zone |
+| [0027](0027-a-detail-view-is-a-form-in-read-mode.md) | A detail view is a form in read mode |
+| [0028](0028-a-filter-bar-is-placed-in-one-bar-slot.md) | A filter bar's state is host-owned; its rendering is one bar slot |
+| [0029](0029-structural-invalidity-throws.md) | Structural invalidity throws; the defect channel is for I/O only |
