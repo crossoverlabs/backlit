@@ -9,22 +9,22 @@
 
 import { createContext, use } from 'react'
 
-import { displayPrimitives } from './primitives/registry.ts'
-import type { BacklitRegistry } from './types.ts'
+import { E_MISSING_BACKLIT_PROVIDER } from './errors.ts'
+import type { BacklitContextValue } from './types.ts'
 
 /**
- * The registry in effect with no provider: the built-in display primitives and
- * nothing else. A `BacklitProvider` layers a host's overrides — and the built-in
- * blocks — on top. Kept in its own module so a block can read the registry
- * without importing the provider (which imports the blocks).
+ * The single Backlit context — the client and registries every consumer reads.
+ * There is no working default: without a provider there is no client and no
+ * blocks, so `useBacklit` throws rather than render against a degraded context.
+ * Kept in its own module so a block can read the context without importing the
+ * provider (which imports the blocks).
  */
-export const defaultRegistry: BacklitRegistry = {
-  primitives: { ...displayPrimitives },
-  blocks: {},
-}
+export const BacklitContext = createContext<BacklitContextValue | null>(null)
 
-export const BacklitContext = createContext<BacklitRegistry>(defaultRegistry)
-
-export function useBacklit(): BacklitRegistry {
-  return use(BacklitContext)
+export function useBacklit(): BacklitContextValue {
+  const value = use(BacklitContext)
+  if (!value) {
+    throw new E_MISSING_BACKLIT_PROVIDER()
+  }
+  return value
 }

@@ -8,7 +8,7 @@
  */
 
 import type React from 'react'
-import type { Field, TableNode } from '@backlit/contract'
+import type { Field, Manifest, TableNode, ViewNode } from '@backlit/contract'
 
 /**
  * A field is rendered for one of two targets: `display` (read-only, as in a
@@ -69,11 +69,14 @@ export type BlockRegistry = Partial<
 >
 
 /**
- * Everything a renderer resolves at runtime: a primitive per field kind+target,
- * and a block per node kind. Built-in defaults are layered under a host's
- * overrides by the provider.
+ * The one Backlit context: the transport a hook or data block fetches through,
+ * and the registries a renderer resolves against — a primitive per field
+ * kind+target, a block per node kind. There is no partial form; every consumer
+ * reads this same shape. Built-in defaults are layered under a host's overrides
+ * by the provider.
  */
-export type BacklitRegistry = {
+export type BacklitContextValue = {
+  client: BacklitClient
   primitives: FieldPrimitiveRegistry
   blocks: BlockRegistry
 }
@@ -95,6 +98,39 @@ export type BacklitNodeProps = {
 }
 
 export type BacklitProviderProps = {
+  client: BacklitClient
+  primitives?: FieldPrimitiveRegistry
+  blocks?: BlockRegistry
+  children: React.ReactNode
+}
+
+/**
+ * How the client reaches the Backlit host. `baseUrl` is where the app's routes
+ * are mounted; the client builds its request URLs under it.
+ */
+export type BacklitClientConfig = {
+  baseUrl: string
+}
+
+/**
+ * The transport between the frontend and the Backlit host. It fetches the two
+ * wire payloads — the manifest and a view node — and nothing more; caching,
+ * refresh and rendering sit above it. A missing view is a not-found (`null`),
+ * distinct from a failed request, which throws.
+ */
+export interface BacklitClient {
+  getManifest(): Promise<Manifest>
+  getView(resource: string, view: string): Promise<ViewNode | null>
+}
+
+/**
+ * What `BacklitApp` takes: where the host is mounted (`baseUrl`), optional
+ * registry overrides, and the host's app as children — its router mounted inside.
+ * The Query client, the transport and the registries are owned internally; the
+ * router and shell are the host's ([[0044]]).
+ */
+export type BacklitAppProps = {
+  baseUrl: string
   primitives?: FieldPrimitiveRegistry
   blocks?: BlockRegistry
   children: React.ReactNode

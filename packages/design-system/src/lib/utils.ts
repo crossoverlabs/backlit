@@ -1,5 +1,5 @@
 /*
- * @backlit/ui
+ * @backlit/design-system
  *
  * (c) Backlit
  *

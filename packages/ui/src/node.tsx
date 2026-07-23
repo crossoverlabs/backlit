@@ -14,9 +14,9 @@ import type { BacklitNodeProps, BlockComponent } from './types.ts'
 
 /**
  * Renders a protocol node by resolving its block from the registry, falling back
- * to the registry's `fallback` (which warns once and renders nothing) when a
- * kind has none. Block dispatch needs a `BacklitProvider`; without one the block
- * registry is empty — including its fallback — so the node renders nothing.
+ * to the registry's `fallback` (which warns once and renders nothing) when a kind
+ * has none. Dispatch reads the context, so it must run under a provider; without
+ * one `useBacklit` throws ([[0046]]).
  */
 export function BacklitNode({ node }: BacklitNodeProps): React.ReactElement | null {
   const { blocks } = useBacklit()

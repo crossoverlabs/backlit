@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { Field } from '@backlit/contract'
+import type { AppPreferences, Field, TableNode } from '@backlit/contract'
 import type { FIELD_NAME, TO_NODE } from './symbols.ts'
 
 export interface Nodeable<T> {
@@ -27,6 +27,20 @@ export type PickedFields<
   Fields extends readonly AnyFieldBuilder[],
   Keys extends readonly string[],
 > = { -readonly [Index in keyof Keys]: Extract<Fields[number], Named<Keys[Index]>> }
+
+/**
+ * The request context handed to a view's resolver. It is empty for now and
+ * grows into request-scoped state — filters, sort, pagination, the user — as
+ * those land.
+ */
+export type ViewContext = Record<string, never>
+
+/**
+ * A view's producer. It is evaluated per request: it fetches whatever the view
+ * displays and returns the content block. The view node is built from what it
+ * returns, so data is never baked into the definition.
+ */
+export type ViewResolver = (ctx: ViewContext) => Nodeable<TableNode> | Promise<Nodeable<TableNode>>
 
 /**
  * Reports that a remapper could not coerce a value. Always returns `undefined`,
@@ -66,6 +80,36 @@ export interface Defect {
   kind: Field['kind']
   value: unknown
   reason: string
+}
+
+/**
+ * A lazy handle to a resource module. The app holds resources behind these, so
+ * a resource is imported only when a request targets one of its views; until
+ * then it is never evaluated. The module's default export is the resource.
+ */
+export type ResourceLoader = () => Promise<{ default: unknown }>
+
+/**
+ * One authored navigation entry. `resource` is constrained to the keys of the
+ * app's registered resources, so a menu can only point at a resource the app
+ * has. The `view` within it is a plain string — a view that does not exist is
+ * caught when the entry is followed, not at authoring time.
+ */
+export type NavigationInput<ResourceKey extends string> = {
+  label: string
+  resource: ResourceKey
+  view: string
+}
+
+/**
+ * The shape passed to `defineApp`. `resources` is a map of lazy loaders keyed by
+ * the name a navigation entry addresses; `navigation` is authored against those
+ * keys.
+ */
+export type AppConfig<Resources extends Record<string, ResourceLoader>> = {
+  preferences?: AppPreferences
+  resources: Resources
+  navigation: NavigationInput<keyof Resources & string>[]
 }
 
 /**

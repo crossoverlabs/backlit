@@ -19,7 +19,7 @@ test.group('View', () => {
   test('emit a view node with an id and a content slot', ({ assert }) => {
     const node = view('users.list').useContent([])[TO_NODE]()
 
-    assert.deepEqual(node, { id: 'users.list', slots: { content: [] } })
+    assert.deepEqual(node, { kind: 'view', id: 'users.list', slots: { content: [] } })
   })
 
   test('convert each content node through its builder', ({ assert }) => {

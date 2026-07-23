@@ -10,7 +10,7 @@
 import type React from 'react'
 import type { EnumField } from '@backlit/contract'
 
-import { Badge } from '../components/ui/badge.tsx'
+import { Badge } from '@backlit/design-system'
 import type { FieldPrimitiveProps } from '../types.ts'
 
 export function EnumDisplay({ field, value }: FieldPrimitiveProps<EnumField>): React.ReactNode {

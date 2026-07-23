@@ -1,0 +1,44 @@
+/*
+ * @backlit/contract
+ *
+ * (c) Backlit
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+/**
+ * App-wide presentation settings the shell needs to render its frame. Every
+ * field is optional: a shell falls back to its own defaults for anything the
+ * app does not set.
+ */
+export type AppPreferences = {
+  title?: string
+  logo?: string
+  colors?: Record<string, string>
+}
+
+/**
+ * One entry in the navigation menu. It carries the identity of the view it
+ * points at — a resource and a view within it — never a URL or a route, so a
+ * host builds the destination with its own conventions.
+ */
+export type NavigationItem = {
+  label: string
+  resource: string
+  view: string
+}
+
+/**
+ * The app-shell boot payload: what a renderer needs to come up before it
+ * requests any view. It is not a catalog of resources or views; what a resource
+ * holds is discovered when one of its views is requested.
+ *
+ * The current user is part of this payload but is not modelled yet: it is
+ * resolved per request from the host's auth, whose shape is not yet designed.
+ * It joins here when the delivery layer wires authentication.
+ */
+export type Manifest = {
+  preferences: AppPreferences
+  navigation: NavigationItem[]
+}

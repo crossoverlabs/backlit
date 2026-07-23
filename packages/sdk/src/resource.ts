@@ -8,11 +8,14 @@
  */
 
 import { FIELD_NAME } from './symbols.ts'
-import type { AnyFieldBuilder, FieldNameOf, PickedFields } from './types.ts'
+import { E_DUPLICATE_VIEW } from './errors.ts'
+import { ViewDefinition } from './view_definition.ts'
+import type { AnyFieldBuilder, FieldNameOf, PickedFields, ViewResolver } from './types.ts'
 
 export class Resource<Name extends string, Fields extends readonly AnyFieldBuilder[]> {
   #name: Name
   #byName: Map<string, AnyFieldBuilder>
+  #views: Map<string, ViewDefinition<Name, string>>
 
   static create<Name extends string, const Fields extends readonly AnyFieldBuilder[]>(
     name: Name,
@@ -24,6 +27,7 @@ export class Resource<Name extends string, Fields extends readonly AnyFieldBuild
   constructor(name: Name, fields: Fields) {
     this.#name = name
     this.#byName = new Map()
+    this.#views = new Map()
 
     for (const field of fields) {
       const key = field[FIELD_NAME]
@@ -50,6 +54,29 @@ export class Resource<Name extends string, Fields extends readonly AnyFieldBuild
     })
 
     return picked as PickedFields<Fields, Keys>
+  }
+
+  /**
+   * Registers a view on this resource and returns it. Creating the view is what
+   * registers it — there is no separate assembly step — and the returned
+   * definition is a binding a cross-reference can point at.
+   */
+  view<Id extends string>(id: Id, resolver: ViewResolver): ViewDefinition<Name, Id> {
+    if (this.#views.has(id)) {
+      throw new E_DUPLICATE_VIEW([id, this.#name])
+    }
+
+    const definition = new ViewDefinition(this.#name, id, resolver)
+    this.#views.set(id, definition)
+    return definition
+  }
+
+  /**
+   * Looks up a registered view by id, or `undefined` if the resource has none.
+   * A missing view is an ordinary request-time outcome, not an authoring error.
+   */
+  getView(id: string): ViewDefinition<Name, string> | undefined {
+    return this.#views.get(id)
   }
 }
 

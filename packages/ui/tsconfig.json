@@ -4,5 +4,5 @@
     "types": ["node", "vitest/globals", "@testing-library/jest-dom"],
     "allowImportingTsExtensions": true
   },
-  "include": ["src", "tests", "vitest.config.ts", "tsdown.config.ts"]
+  "include": ["src", "tests", "stories", "vitest.config.ts", "tsdown.config.ts"]
 }

@@ -29,9 +29,9 @@ function FallbackBlock({ node }: { node: BlockNode }): null {
 /**
  * The blocks a renderer ships with, keyed by node kind. Layered under a host's
  * `blocks` overrides by the provider, the same way `displayPrimitives` seeds the
- * primitive registry. Kept apart from `defaultRegistry` (context) on purpose: a
- * block reads the registry through `useBacklit`, so folding the blocks into that
- * module would cycle context → blocks → context.
+ * primitive registry. Kept apart from the context module on purpose: a block
+ * reads the context through `useBacklit`, so folding the blocks into that module
+ * would cycle context → blocks → context.
  */
 export const builtinBlocks: BlockRegistry = {
   table: TableBlock,

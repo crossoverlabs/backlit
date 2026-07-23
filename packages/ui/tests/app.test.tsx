@@ -1,0 +1,77 @@
+/*
+ * @backlit/ui
+ *
+ * (c) Backlit
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+import type { ViewNode } from '@backlit/contract'
+import { Outlet, RouterProvider } from '@tanstack/react-router'
+import { render, screen, waitFor } from '@testing-library/react'
+import { describe, expect, test, vi } from 'vitest'
+
+import { BacklitApp } from '../src/app.tsx'
+import type { BacklitClient } from '../src/types.ts'
+import { createTestRouter, renderApp } from './harness.tsx'
+
+describe('BacklitCollectionPage routing', () => {
+  test("renders the addressed view's content", async () => {
+    const node: ViewNode = {
+      kind: 'view',
+      id: 'list',
+      slots: {
+        content: [
+          {
+            kind: 'table',
+            meta: { columns: [{ kind: 'text', key: 'name', label: 'Name' }] },
+            data: [{ name: 'Ada' }],
+          },
+        ],
+      },
+    }
+    const client: BacklitClient = {
+      getManifest: vi.fn(),
+      getView: vi.fn().mockResolvedValue(node),
+    }
+
+    renderApp({ root: () => <Outlet />, path: '/users/list', client })
+
+    await waitFor(() => expect(screen.getByText('Ada')).toBeInTheDocument())
+    expect(client.getView).toHaveBeenCalledWith('users', 'list')
+  })
+
+  test('renders a not-found for a missing view', async () => {
+    const client: BacklitClient = {
+      getManifest: vi.fn(),
+      getView: vi.fn().mockResolvedValue(null),
+    }
+
+    renderApp({ root: () => <Outlet />, path: '/users/missing', client })
+
+    await waitFor(() => expect(screen.getByText(/does not exist/i)).toBeInTheDocument())
+  })
+})
+
+describe('BacklitApp composition', () => {
+  test('wraps the host router with the app environment', async () => {
+    const router = createTestRouter(
+      () => (
+        <>
+          <div>shell chrome</div>
+          <Outlet />
+        </>
+      ),
+      '/'
+    )
+
+    render(
+      <BacklitApp baseUrl="/api">
+        <RouterProvider router={router} />
+      </BacklitApp>
+    )
+
+    await waitFor(() => expect(screen.getByText('shell chrome')).toBeInTheDocument())
+  })
+})

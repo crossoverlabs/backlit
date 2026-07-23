@@ -1,0 +1,125 @@
+/*
+ * @backlit/sdk
+ *
+ * (c) Backlit
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+import { test } from '@japa/runner'
+import type { Manifest } from '@backlit/contract'
+
+import { defineApp } from '../src/app.ts'
+import { table } from '../src/builders/table.ts'
+import { defineResource } from '../src/resource.ts'
+import { fields } from '../src/builders/fields/main.ts'
+import type { ResourceLoader } from '../src/types.ts'
+
+// A stub loader — this step only registers loaders; nothing imports them yet.
+const loader: ResourceLoader = async () => ({ default: {} })
+
+test.group('App', () => {
+  test('produce a manifest with preferences and navigation', ({ assert }) => {
+    const app = defineApp({
+      preferences: { title: 'Admin', logo: '/logo.svg' },
+      resources: { users: loader },
+      navigation: [{ label: 'Users', resource: 'users', view: 'list' }],
+    })
+
+    assert.deepEqual(app.toManifest(), {
+      preferences: { title: 'Admin', logo: '/logo.svg' },
+      navigation: [{ label: 'Users', resource: 'users', view: 'list' }],
+    })
+  })
+
+  test('default preferences to an empty object', ({ assert }) => {
+    const app = defineApp({ resources: { users: loader }, navigation: [] })
+
+    assert.deepEqual(app.toManifest(), { preferences: {}, navigation: [] })
+  })
+
+  test('throw when a navigation entry points at an unregistered resource', ({ assert }) => {
+    assert.throws(
+      () =>
+        defineApp({
+          resources: { users: loader },
+          navigation: [{ label: 'Ghosts', resource: 'ghosts' as 'users', view: 'list' }],
+        }),
+      'Navigation entry "Ghosts" points at resource "ghosts", which is not registered on the app.'
+    )
+  })
+
+  test('navigation resource is constrained to the registered keys', ({ expectTypeOf }) => {
+    // Never invoked — a compile-time check only, so the runtime guard never runs.
+    const check = () =>
+      defineApp({
+        resources: { users: loader, posts: loader },
+        navigation: [
+          { label: 'Users', resource: 'users', view: 'list' },
+          // @ts-expect-error 'ghosts' is not a registered resource
+          { label: 'Ghosts', resource: 'ghosts', view: 'list' },
+        ],
+      })
+
+    expectTypeOf(check).toBeFunction()
+  })
+
+  test('manifest is assignable to the contract type', ({ expectTypeOf }) => {
+    const app = defineApp({ resources: { users: loader }, navigation: [] })
+
+    expectTypeOf(app.toManifest()).toExtend<Manifest>()
+  })
+
+  test('load a registered resource, typed exactly as registered', async ({
+    assert,
+    expectTypeOf,
+  }) => {
+    const users = defineResource('users', [fields.number('id')])
+    users.view('list', () =>
+      table()
+        .setColumns([fields.number('id')])
+        .withData([])
+    )
+
+    const app = defineApp({
+      resources: { users: async () => ({ default: users }) },
+      navigation: [],
+    })
+
+    const loaded = await app.loadResource('users')
+
+    expectTypeOf(loaded).toEqualTypeOf<typeof users>()
+    assert.strictEqual(loaded, users)
+    assert.equal(loaded.getView('list')?.id, 'list')
+  })
+
+  test('do not import a resource until it is loaded', async ({ assert }) => {
+    let imported = false
+    const app = defineApp({
+      resources: {
+        users: async () => {
+          imported = true
+          return { default: defineResource('users', []) }
+        },
+      },
+      navigation: [],
+    })
+
+    assert.isFalse(imported)
+    await app.loadResource('users')
+    assert.isTrue(imported)
+  })
+
+  test('reject when loading an unregistered resource', async ({ assert }) => {
+    const app = defineApp({
+      resources: { users: async () => ({ default: defineResource('users', []) }) },
+      navigation: [],
+    })
+
+    await assert.rejects(
+      () => app.loadResource('ghosts' as 'users'),
+      'Resource "ghosts" is not registered on the app.'
+    )
+  })
+})

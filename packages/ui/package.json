@@ -43,14 +43,14 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@base-ui/react": "catalog:",
+    "@poppinss/exception": "catalog:",
+    "@tanstack/react-query": "catalog:",
+    "@tanstack/react-router": "catalog:",
     "@tanstack/react-table": "catalog:",
-    "class-variance-authority": "catalog:",
-    "clsx": "catalog:",
-    "lucide-react": "catalog:",
-    "tailwind-merge": "catalog:"
+    "lucide-react": "catalog:"
   },
   "peerDependencies": {
+    "@backlit/design-system": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:"
   },
@@ -58,6 +58,7 @@
   "devDependencies": {
     "@adonisjs/prettier-config": "^1.5.0",
     "@backlit/contract": "workspace:*",
+    "@backlit/design-system": "workspace:*",
     "@backlit/eslint-config": "workspace:*",
     "@backlit/tsconfig": "workspace:*",
     "@storybook/react-vite": "catalog:",

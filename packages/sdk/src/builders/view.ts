@@ -30,6 +30,7 @@ export class ViewBuilder implements Nodeable<ViewNode> {
 
   [TO_NODE]() {
     return {
+      kind: 'view',
       id: this.#id,
       slots: {
         content: this.#content.map((node) => node[TO_NODE]()),

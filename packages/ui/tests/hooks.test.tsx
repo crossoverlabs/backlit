@@ -1,0 +1,90 @@
+/*
+ * @backlit/ui
+ *
+ * (c) Backlit
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+import type { ReactNode } from 'react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { renderHook, waitFor } from '@testing-library/react'
+import { describe, expect, test, vi } from 'vitest'
+
+import { useManifest, useView } from '../src/hooks.ts'
+import { BacklitProvider } from '../src/provider.tsx'
+import type { BacklitClient } from '../src/types.ts'
+
+function withProviders(client: BacklitClient) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+
+  return ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={queryClient}>
+      <BacklitProvider client={client}>{children}</BacklitProvider>
+    </QueryClientProvider>
+  )
+}
+
+describe('useManifest', () => {
+  test('resolves the manifest from the client', async () => {
+    const manifest = { preferences: { title: 'App' }, navigation: [] }
+    const client: BacklitClient = {
+      getManifest: vi.fn().mockResolvedValue(manifest),
+      getView: vi.fn(),
+    }
+
+    const { result } = renderHook(() => useManifest(), { wrapper: withProviders(client) })
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.data).toEqual(manifest)
+  })
+})
+
+describe('useView', () => {
+  test('resolves a view node by address', async () => {
+    const node = { kind: 'view', id: 'list', slots: { content: [] } }
+    const client: BacklitClient = {
+      getManifest: vi.fn(),
+      getView: vi.fn().mockResolvedValue(node),
+    }
+
+    const { result } = renderHook(() => useView('users', 'list'), {
+      wrapper: withProviders(client),
+    })
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.data).toEqual(node)
+    expect(client.getView).toHaveBeenCalledWith('users', 'list')
+  })
+
+  test('exposes null data for a missing view', async () => {
+    const client: BacklitClient = {
+      getManifest: vi.fn(),
+      getView: vi.fn().mockResolvedValue(null),
+    }
+
+    const { result } = renderHook(() => useView('users', 'missing'), {
+      wrapper: withProviders(client),
+    })
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.data).toBeNull()
+  })
+})
+
+describe('provider guard', () => {
+  test('throws when a hook runs with no Backlit provider', () => {
+    const queryClient = new QueryClient()
+    const onlyQuery = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    )
+
+    // React logs the thrown render error; silence it for this expected case.
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect(() => renderHook(() => useManifest(), { wrapper: onlyQuery })).toThrowError(
+      /No Backlit context/
+    )
+    spy.mockRestore()
+  })
+})

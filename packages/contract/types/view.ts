@@ -10,6 +10,7 @@
 import type { TableNode } from './table.ts'
 
 export type ViewNode = {
+  kind: 'view'
   id: string
   slots: {
     content: TableNode[]

@@ -11,7 +11,23 @@ and SDK; 0023–0024 open the web delivery layer — the URL scheme and partial 
 client that consumes them. Records 0025–0029 settle the composition model — semantic-not-positional
 nodes, the primitive/block/host tiers, the shared form-and-detail vocabulary, filter-bar
 placement, and the throw-versus-defect boundary. Records 0030–0031 detail how the renderer is
-authored — blocks as overridable parts, and a fallback carried in every registry.
+authored — blocks as overridable parts, and a fallback carried in every registry. Records 0032–0039
+open the application layer — the view's discriminant, the view as a per-request producer, the app
+that assembles resources, lazy per-resource loading, the boot-time manifest, authored navigation,
+direct cross-references, and delivery as methods a host mounts rather than a server Backlit ships.
+Record 0040 fixes the UI's visual basis — every rendered element is a coss component, in the shell
+as much as the blocks. Records 0041–0043 settle the frontend runtime — the app hides the router
+and cache and exposes composition, the app builds on a single shared coss instance, and it loads
+progressively against a generic cold skeleton. Record 0044 then hands router ownership to the
+host: Backlit ships default pages to drop into the host's file-based routes and forwards a view's
+query string to the backend unparsed, amending 0041's router clause. Records 0045–0046 draw the
+data boundary — a block renders while the zone owns the fetch, and the UI runtime is one required
+context supplied by a cache-free provider that the app layer wraps with the query cache. Records
+0047–0049 extract the design system into its own package — a one-way dependency Backlit composes but
+never the reverse, held by definition rather than vigilance, and themed through a token contract the
+host overrides — amending 0040's sourcing and 0042's single-instance mechanism. Record 0050 names the
+authored-elements tier — app chrome like the navigation, kept apart from the server-driven blocks and
+primitives.
 
 | # | Decision |
 | --- | --- |
@@ -46,3 +62,22 @@ authored — blocks as overridable parts, and a fallback carried in every regist
 | [0029](0029-structural-invalidity-throws.md) | Structural invalidity throws; the defect channel is for I/O only |
 | [0030](0030-a-block-is-authored-as-overridable-parts.md) | A block is authored as overridable parts its component assembles |
 | [0031](0031-each-registry-carries-its-own-fallback.md) | Each registry carries its own fallback |
+| [0032](0032-the-view-carries-a-kind.md) | The view carries a `kind` like every other node |
+| [0033](0033-a-view-is-a-producer-run-per-request.md) | A view is a producer evaluated on each request |
+| [0034](0034-the-app-assembles-resources.md) | The app is the authoring host that assembles resources |
+| [0035](0035-resources-load-lazily-per-resource.md) | Resources load lazily, one resource at a time |
+| [0036](0036-the-manifest-is-the-boot-payload.md) | The manifest is the app-shell boot payload |
+| [0037](0037-navigation-is-authored-not-derived.md) | Navigation is authored, not derived, and typed at the resource |
+| [0038](0038-cross-references-are-direct-bindings.md) | Cross-references are direct bindings, and a cycle is broken by annotation |
+| [0039](0039-backlit-ships-methods-not-a-server.md) | Backlit ships route-shaped methods, not an HTTP server |
+| [0040](0040-the-ui-is-all-coss-components.md) | The UI is composed entirely of coss components (sourcing amended by 0047) |
+| [0041](0041-backlit-app-hides-plumbing-composes-shell.md) | BacklitApp owns the router and Query client; the consumer composes the shell (router clause amended by 0044) |
+| [0042](0042-the-app-uses-one-coss-instance.md) | The app builds on a single coss instance (mechanism amended by 0047) |
+| [0043](0043-the-frontend-loads-progressively.md) | The frontend loads progressively against a generic cold skeleton |
+| [0044](0044-the-host-owns-the-router.md) | The host owns the router; Backlit ships pages, not routing |
+| [0045](0045-a-block-renders-the-zone-fetches.md) | A block renders; the zone owns the fetch |
+| [0046](0046-one-context-provider-renders-app-fetches.md) | One Backlit context; the provider renders, the app adds the cache |
+| [0047](0047-the-design-system-is-its-own-package.md) | The design system is its own package |
+| [0048](0048-the-design-system-boundary-is-one-way.md) | The design-system boundary is one-way by definition |
+| [0049](0049-theming-is-a-token-contract-the-host-overrides.md) | Theming is a design-system token contract the host overrides |
+| [0050](0050-authored-elements-are-a-tier-apart-from-blocks.md) | Authored elements are a tier apart from blocks and primitives |

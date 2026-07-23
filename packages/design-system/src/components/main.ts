@@ -1,0 +1,24 @@
+/*
+ * @backlit/design-system
+ *
+ * (c) Backlit
+ *
+ * The coss component layer, re-exported under `@backlit/ui/components`. These
+ * are vendored coss ui components (see ADR 0040), kept apart from Backlit's own
+ * exports so a consumer composes the shell from the same coss instance Backlit's
+ * components use — one context, one theme.
+ */
+
+export * from './ui/alert.tsx'
+export * from './ui/badge.tsx'
+export * from './ui/button.tsx'
+export * from './ui/empty.tsx'
+export * from './ui/input.tsx'
+export * from './ui/scroll-area.tsx'
+export * from './ui/separator.tsx'
+export * from './ui/sheet.tsx'
+export * from './ui/sidebar.tsx'
+export * from './ui/skeleton.tsx'
+export * from './ui/spinner.tsx'
+export * from './ui/table.tsx'
+export * from './ui/tooltip.tsx'

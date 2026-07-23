@@ -22,5 +22,7 @@ export default defineConfig({
   format: 'esm',
   platform: 'neutral',
   dts: true,
-  external: ['react', 'react-dom', 'react/jsx-runtime'],
+  deps: {
+    neverBundle: ['react', 'react-dom', 'react/jsx-runtime', '@backlit/design-system'],
+  },
 })

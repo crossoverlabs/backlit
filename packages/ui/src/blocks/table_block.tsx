@@ -25,7 +25,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '../components/ui/table.tsx'
+} from '@backlit/design-system'
 import type { TableNode } from '@backlit/contract'
 
 import { useBacklit } from '../context.ts'

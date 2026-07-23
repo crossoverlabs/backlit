@@ -1,0 +1,23 @@
+{
+  "name": "@backlit/playground",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A runnable example that mounts the Backlit SDK on Hono to exercise the wire protocol",
+  "scripts": {
+    "start": "node src/server.ts",
+    "dev": "node --watch src/server.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@backlit/contract": "workspace:*",
+    "@backlit/sdk": "workspace:*",
+    "@hono/node-server": "^1.13.0",
+    "hono": "^4.6.0"
+  },
+  "devDependencies": {
+    "@backlit/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

@@ -10,26 +10,30 @@
 import type React from 'react'
 import { useMemo } from 'react'
 
+import { BacklitContext } from './context.ts'
 import { builtinBlocks } from './blocks/registry.ts'
-import { BacklitContext, defaultRegistry } from './context.ts'
-import type { BacklitProviderProps, BacklitRegistry } from './types.ts'
+import { displayPrimitives } from './primitives/registry.ts'
+import type { BacklitContextValue, BacklitProviderProps } from './types.ts'
 
 /**
- * Shares the registries a renderer resolves against. A host passes partial
- * `primitives` and `blocks` maps; each is merged over the built-in defaults, so
- * an override names only what it replaces.
+ * Provides the one Backlit context: the transport, plus the registries a renderer
+ * resolves against. A host passes the client and partial `primitives`/`blocks`
+ * maps; each map is merged over the built-in defaults, so an override names only
+ * what it replaces.
  */
 export function BacklitProvider({
+  client,
   primitives,
   blocks,
   children,
 }: BacklitProviderProps): React.ReactElement {
-  const value = useMemo<BacklitRegistry>(
+  const value = useMemo<BacklitContextValue>(
     () => ({
-      primitives: { ...defaultRegistry.primitives, ...primitives },
+      client,
+      primitives: { ...displayPrimitives, ...primitives },
       blocks: { ...builtinBlocks, ...blocks },
     }),
-    [primitives, blocks]
+    [client, primitives, blocks]
   )
 
   return <BacklitContext value={value}>{children}</BacklitContext>

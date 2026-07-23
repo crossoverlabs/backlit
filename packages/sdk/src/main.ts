@@ -8,7 +8,9 @@
  */
 
 export * from './errors.ts'
+export * from './app.ts'
 export * from './resource.ts'
+export * from './view_definition.ts'
 export * from './builders/view.ts'
 export * from './builders/table.ts'
 export * from './fields_remapper.ts'

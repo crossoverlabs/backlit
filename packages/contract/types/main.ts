@@ -10,4 +10,5 @@
 export * from './fields.ts'
 export * from './table.ts'
 export * from './view.ts'
+export * from './manifest.ts'
 export * from './protocol.ts'
