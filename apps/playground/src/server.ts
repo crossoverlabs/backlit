@@ -1,5 +1,5 @@
-import { serve } from '@hono/node-server'
 import { Hono } from 'hono'
+import { serve } from '@hono/node-server'
 
 import { app as backlit } from './app.ts'
 
@@ -7,16 +7,22 @@ import { app as backlit } from './app.ts'
  * A thin Hono host over the Backlit app. Backlit ships no server: it exposes the
  * methods, and this host wires them to routes. Both handlers return the wire
  * payloads bare — the manifest and the view node — with no envelope yet.
+ *
+ * The wire routes are mounted under `/api` so they never collide with the SPA's
+ * own URLs: `/users/list` is a client route in the browser and, unprefixed,
+ * would also be the view endpoint. Vite serves the client and proxies `/api`
+ * here, and the frontend's transport is pointed at `/api` to match ([[0023]] —
+ * the web host owns the URL scheme).
  */
-const server = new Hono()
+const api = new Hono()
 
 // The app-shell boot payload. Answered from the app alone: no resource is loaded.
-server.get('/manifest', (c) => c.json(backlit.toManifest()))
+api.get('/manifest', (c) => c.json(backlit.toManifest()))
 
 // One view, addressed by resource and view id. This is the loadResource →
 // getView → resolve chain, straight in the route. Loading the resource is where
 // its module is first imported.
-server.get('/:resource/:view', async (c) => {
+api.get('/:resource/:view', async (c) => {
   const { resource, view } = c.req.param()
 
   const loaded = await backlit
@@ -35,6 +41,9 @@ server.get('/:resource/:view', async (c) => {
   return c.json(await definition.resolve({}))
 })
 
+const server = new Hono()
+server.route('/api', api)
+
 const port = 3000
 serve({ fetch: server.fetch, port })
-console.log(`Backlit playground on http://localhost:${port}`)
+console.log(`Backlit playground API on http://localhost:${port}`)

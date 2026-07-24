@@ -68,17 +68,29 @@ export type BlockRegistry = Partial<
   } & { fallback: BlockComponent }
 >
 
+/** A registry-resolvable icon: a component taking an optional `className`. */
+export type IconComponent = React.ComponentType<{ className?: string }>
+
+/**
+ * A map of icon token to component ([[0052]]). A navigation entry names its icon
+ * by token; the renderer resolves it here. A host merges its own tokens over the
+ * built-in defaults; an unknown token resolves to nothing and renders no icon,
+ * the nav-tier echo of the primitive and block fallbacks.
+ */
+export type IconRegistry = Record<string, IconComponent>
+
 /**
  * The one Backlit context: the transport a hook or data block fetches through,
  * and the registries a renderer resolves against — a primitive per field
- * kind+target, a block per node kind. There is no partial form; every consumer
- * reads this same shape. Built-in defaults are layered under a host's overrides
- * by the provider.
+ * kind+target, a block per node kind, an icon per navigation token. There is no
+ * partial form; every consumer reads this same shape. Built-in defaults are
+ * layered under a host's overrides by the provider.
  */
 export type BacklitContextValue = {
   client: BacklitClient
   primitives: FieldPrimitiveRegistry
   blocks: BlockRegistry
+  icons: IconRegistry
 }
 
 /** The row shape a table's data model works over. */
@@ -101,6 +113,7 @@ export type BacklitProviderProps = {
   client: BacklitClient
   primitives?: FieldPrimitiveRegistry
   blocks?: BlockRegistry
+  icons?: IconRegistry
   children: React.ReactNode
 }
 
@@ -133,5 +146,6 @@ export type BacklitAppProps = {
   baseUrl: string
   primitives?: FieldPrimitiveRegistry
   blocks?: BlockRegistry
+  icons?: IconRegistry
   children: React.ReactNode
 }

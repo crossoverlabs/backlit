@@ -8,10 +8,23 @@
  */
 
 import type React from 'react'
-import type { EnumField } from '@backlit/contract'
+import type { EnumField, EnumTone } from '@backlit/contract'
 
 import { Badge } from '@backlit/design-system'
 import type { FieldPrimitiveProps } from '../types.ts'
+
+/**
+ * Maps an option's semantic tone ([[0053]]) to a themed badge variant. An option
+ * with no tone falls through to the neutral secondary badge, so an untoned enum
+ * renders exactly as before.
+ */
+const TONE_VARIANT = {
+  neutral: 'secondary',
+  info: 'info',
+  success: 'success',
+  warning: 'warning',
+  danger: 'error',
+} as const satisfies Record<EnumTone, string>
 
 export function EnumDisplay({ field, value }: FieldPrimitiveProps<EnumField>): React.ReactNode {
   if (value === null || value === undefined) {
@@ -19,20 +32,23 @@ export function EnumDisplay({ field, value }: FieldPrimitiveProps<EnumField>): R
   }
 
   const values = Array.isArray(value) ? value : [value]
-  const labelOf = (raw: unknown) =>
-    field.options.find((option) => option.value === raw)?.label ?? String(raw)
+  const optionOf = (raw: unknown) => field.options.find((option) => option.value === raw)
 
   if (field.displayHint === 'badge') {
     return (
       <span className="flex flex-wrap gap-1">
-        {values.map((raw) => (
-          <Badge key={String(raw)} variant="secondary">
-            {labelOf(raw)}
-          </Badge>
-        ))}
+        {values.map((raw) => {
+          const option = optionOf(raw)
+          const variant = option?.tone ? TONE_VARIANT[option.tone] : 'secondary'
+          return (
+            <Badge key={String(raw)} variant={variant}>
+              {option?.label ?? String(raw)}
+            </Badge>
+          )
+        })}
       </span>
     )
   }
 
-  return values.map(labelOf).join(', ')
+  return values.map((raw) => optionOf(raw)?.label ?? String(raw)).join(', ')
 }

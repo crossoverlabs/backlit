@@ -3,21 +3,31 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "A runnable example that mounts the Backlit SDK on Hono to exercise the wire protocol",
+  "description": "A runnable example that mounts the Backlit SDK on Hono and renders it with the Backlit UI",
   "scripts": {
-    "start": "node src/server.ts",
     "dev": "node --watch src/server.ts",
-    "typecheck": "tsc --noEmit"
+    "dev:web": "vite",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p src/client/tsconfig.json"
   },
   "dependencies": {
     "@backlit/contract": "workspace:*",
+    "@backlit/design-system": "workspace:*",
     "@backlit/sdk": "workspace:*",
+    "@backlit/ui": "workspace:*",
     "@hono/node-server": "^1.13.0",
-    "hono": "^4.6.0"
+    "@tanstack/react-router": "catalog:",
+    "hono": "^4.6.0",
+    "lucide-react": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
   },
   "devDependencies": {
     "@backlit/tsconfig": "workspace:*",
     "@types/node": "catalog:",
-    "typescript": "catalog:"
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
   }
 }

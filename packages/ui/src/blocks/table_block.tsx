@@ -18,9 +18,9 @@ import {
 } from '@tanstack/react-table'
 
 import {
+  Frame,
   Table,
   TableBody,
-  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
@@ -70,40 +70,66 @@ export function useTableModel(node: TableNode): TableInstance<RowData> {
 
 /**
  * Renders a protocol `table` node: `useTableModel` for the data model, coss ui
- * primitives for the markup. Each cell resolves its display renderer from the
+ * primitives for the markup. The `Frame` mats the `variant="card"` table — coss's
+ * table idiom — so the rounded, bordered body with row dividers and hover comes
+ * from the design system, not hand-rolled chrome. The table carries no title; that
+ * is the view's header ([[0051]]). Each cell resolves its display renderer from the
  * registry by `field.kind`, so a host can override how a field looks — or import
  * `useTableModel` and `FieldCell` to reskin the block wholesale.
  */
 export function TableBlock({ node }: TableBlockProps): React.ReactElement {
   const table = useTableModel(node)
+  const rows = table.getRowModel().rows
+  const columnCount = node.meta.columns.length
+
+  // Numeric columns align right so a column of figures reads down its ones place.
+  // Keyed by field key, which is the TanStack column id set in `useTableModel`.
+  const alignEnd = new Set(
+    node.meta.columns.filter((field) => field.kind === 'number').map((field) => field.key)
+  )
 
   return (
-    <Table>
-      {node.meta.title ? <TableCaption>{node.meta.title}</TableCaption> : null}
-      <TableHeader>
-        {table.getHeaderGroups().map((headerGroup) => (
-          <TableRow key={headerGroup.id}>
-            {headerGroup.headers.map((header) => (
-              <TableHead key={header.id}>
-                {header.isPlaceholder
-                  ? null
-                  : flexRender(header.column.columnDef.header, header.getContext())}
-              </TableHead>
-            ))}
-          </TableRow>
-        ))}
-      </TableHeader>
-      <TableBody>
-        {table.getRowModel().rows.map((row) => (
-          <TableRow key={row.id}>
-            {row.getVisibleCells().map((cell) => (
-              <TableCell key={cell.id}>
-                {flexRender(cell.column.columnDef.cell, cell.getContext())}
+    <Frame>
+      <Table variant="card">
+        <TableHeader>
+          {table.getHeaderGroups().map((headerGroup) => (
+            <TableRow className="hover:bg-transparent" key={headerGroup.id}>
+              {headerGroup.headers.map((header) => (
+                <TableHead
+                  className={alignEnd.has(header.column.id) ? 'text-end' : ''}
+                  key={header.id}
+                >
+                  {header.isPlaceholder
+                    ? null
+                    : flexRender(header.column.columnDef.header, header.getContext())}
+                </TableHead>
+              ))}
+            </TableRow>
+          ))}
+        </TableHeader>
+        <TableBody>
+          {rows.length ? (
+            rows.map((row) => (
+              <TableRow key={row.id}>
+                {row.getVisibleCells().map((cell) => (
+                  <TableCell
+                    className={alignEnd.has(cell.column.id) ? 'text-end' : ''}
+                    key={cell.id}
+                  >
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))
+          ) : (
+            <TableRow>
+              <TableCell className="h-24 text-center text-muted-foreground" colSpan={columnCount}>
+                No records.
               </TableCell>
-            ))}
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
+    </Frame>
   )
 }

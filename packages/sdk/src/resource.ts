@@ -10,7 +10,13 @@
 import { FIELD_NAME } from './symbols.ts'
 import { E_DUPLICATE_VIEW } from './errors.ts'
 import { ViewDefinition } from './view_definition.ts'
-import type { AnyFieldBuilder, FieldNameOf, PickedFields, ViewResolver } from './types.ts'
+import type {
+  AnyFieldBuilder,
+  FieldNameOf,
+  PickedFields,
+  ViewOptions,
+  ViewResolver,
+} from './types.ts'
 
 export class Resource<Name extends string, Fields extends readonly AnyFieldBuilder[]> {
   #name: Name
@@ -61,12 +67,16 @@ export class Resource<Name extends string, Fields extends readonly AnyFieldBuild
    * registers it — there is no separate assembly step — and the returned
    * definition is a binding a cross-reference can point at.
    */
-  view<Id extends string>(id: Id, resolver: ViewResolver): ViewDefinition<Name, Id> {
+  view<Id extends string>(
+    id: Id,
+    resolver: ViewResolver,
+    options?: ViewOptions
+  ): ViewDefinition<Name, Id> {
     if (this.#views.has(id)) {
       throw new E_DUPLICATE_VIEW([id, this.#name])
     }
 
-    const definition = new ViewDefinition(this.#name, id, resolver)
+    const definition = new ViewDefinition(this.#name, id, resolver, options)
     this.#views.set(id, definition)
     return definition
   }

@@ -38,7 +38,12 @@ export class App<Resources extends Record<string, ResourceLoader>> {
       if (!Object.hasOwn(this.#resources, item.resource)) {
         throw new E_UNKNOWN_NAVIGATION_RESOURCE([item.label, item.resource])
       }
-      return { label: item.label, resource: item.resource, view: item.view }
+      return {
+        label: item.label,
+        resource: item.resource,
+        view: item.view,
+        ...(item.icon !== undefined && { icon: item.icon }),
+      }
     })
   }
 

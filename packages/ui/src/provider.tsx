@@ -11,6 +11,7 @@ import type React from 'react'
 import { useMemo } from 'react'
 
 import { BacklitContext } from './context.ts'
+import { defaultIcons } from './icons/registry.ts'
 import { builtinBlocks } from './blocks/registry.ts'
 import { displayPrimitives } from './primitives/registry.ts'
 import type { BacklitContextValue, BacklitProviderProps } from './types.ts'
@@ -25,6 +26,7 @@ export function BacklitProvider({
   client,
   primitives,
   blocks,
+  icons,
   children,
 }: BacklitProviderProps): React.ReactElement {
   const value = useMemo<BacklitContextValue>(
@@ -32,8 +34,9 @@ export function BacklitProvider({
       client,
       primitives: { ...displayPrimitives, ...primitives },
       blocks: { ...builtinBlocks, ...blocks },
+      icons: { ...defaultIcons, ...icons },
     }),
-    [client, primitives, blocks]
+    [client, primitives, blocks, icons]
   )
 
   return <BacklitContext value={value}>{children}</BacklitContext>

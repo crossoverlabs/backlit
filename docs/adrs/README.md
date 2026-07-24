@@ -27,7 +27,11 @@ context supplied by a cache-free provider that the app layer wraps with the quer
 never the reverse, held by definition rather than vigilance, and themed through a token contract the
 host overrides — amending 0040's sourcing and 0042's single-instance mechanism. Record 0050 names the
 authored-elements tier — app chrome like the navigation, kept apart from the server-driven blocks and
-primitives.
+primitives. Records 0051–0052 give a view its own header — a title and description authored on the
+node — and let a navigation entry name an icon by token, resolved through a host-overridable client
+registry the way primitives and blocks are. Record 0053 lets an enum option carry a semantic tone —
+a meaning the renderer maps to a themed badge, not a literal colour — so status columns read by colour
+while the palette stays the host's.
 
 | # | Decision |
 | --- | --- |
@@ -81,3 +85,6 @@ primitives.
 | [0048](0048-the-design-system-boundary-is-one-way.md) | The design-system boundary is one-way by definition |
 | [0049](0049-theming-is-a-token-contract-the-host-overrides.md) | Theming is a design-system token contract the host overrides |
 | [0050](0050-authored-elements-are-a-tier-apart-from-blocks.md) | Authored elements are a tier apart from blocks and primitives |
+| [0051](0051-a-view-carries-its-own-header.md) | A view carries its own header |
+| [0052](0052-navigation-icons-are-tokens-resolved-by-a-registry.md) | Navigation icons are tokens resolved by a client registry |
+| [0053](0053-enum-options-carry-a-semantic-tone.md) | Enum options carry a semantic tone |

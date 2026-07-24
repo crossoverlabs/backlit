@@ -8,7 +8,9 @@
  */
 
 export * from './registry.ts'
+export * from './date_display.tsx'
 export * from './enum_display.tsx'
 export * from './has_display.tsx'
 export * from './ref_display.tsx'
+export * from './number_display.tsx'
 export * from './boolean_display.tsx'

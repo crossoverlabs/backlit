@@ -27,6 +27,12 @@ export type NavigationItem = {
   label: string
   resource: string
   view: string
+  /**
+   * An icon token for the entry — a semantic name ("users", "bookings"), not a
+   * component. The client resolves it through its icon registry ([[0052]]); an
+   * absent or unknown token renders no icon.
+   */
+  icon?: string
 }
 
 /**

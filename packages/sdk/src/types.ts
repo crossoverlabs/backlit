@@ -43,6 +43,16 @@ export type ViewContext = Record<string, never>
 export type ViewResolver = (ctx: ViewContext) => Nodeable<TableNode> | Promise<Nodeable<TableNode>>
 
 /**
+ * The view's authored header ([[0051]]): a title and a line of description for
+ * the page. Both are optional and static per view — the producer's statement
+ * about the page, set when the view is registered, not fetched per request.
+ */
+export type ViewOptions = {
+  title?: string
+  description?: string
+}
+
+/**
  * Reports that a remapper could not coerce a value. Always returns `undefined`,
  * so a remapper can `return onDefect(reason)` in one statement. The caller owns
  * both the reason's context (row, column) and the policy (throw, warn, collect).
@@ -99,6 +109,7 @@ export type NavigationInput<ResourceKey extends string> = {
   label: string
   resource: ResourceKey
   view: string
+  icon?: string
 }
 
 /**

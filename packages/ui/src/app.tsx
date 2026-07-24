@@ -26,6 +26,7 @@ export function BacklitApp({
   baseUrl,
   primitives,
   blocks,
+  icons,
   children,
 }: BacklitAppProps): React.ReactElement {
   const [queryClient] = useState(() => new QueryClient())
@@ -37,6 +38,7 @@ export function BacklitApp({
         client={client}
         {...(primitives && { primitives })}
         {...(blocks && { blocks })}
+        {...(icons && { icons })}
       >
         {children}
       </BacklitProvider>

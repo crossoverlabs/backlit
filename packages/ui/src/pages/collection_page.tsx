@@ -69,8 +69,20 @@ export function BacklitCollectionPage() {
     )
   }
 
+  const { title, description } = query.data
+
   return (
     <>
+      {title || description ? (
+        <header className="flex flex-col gap-1">
+          {title ? (
+            <h1 className="font-heading font-semibold text-2xl text-foreground tracking-tight">
+              {title}
+            </h1>
+          ) : null}
+          {description ? <p className="text-muted-foreground text-sm">{description}</p> : null}
+        </header>
+      ) : null}
       {query.data.slots.content.map((block, index) => {
         // Content order is fixed per view and blocks carry no id, so the index
         // is a stable key here.

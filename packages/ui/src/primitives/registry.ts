@@ -12,7 +12,9 @@ import type React from 'react'
 import { formatValue } from './helpers.ts'
 import { RefDisplay } from './ref_display.tsx'
 import { HasDisplay } from './has_display.tsx'
+import { DateDisplay } from './date_display.tsx'
 import { EnumDisplay } from './enum_display.tsx'
+import { NumberDisplay } from './number_display.tsx'
 import { BooleanDisplay } from './boolean_display.tsx'
 import type { FieldPrimitiveProps, FieldPrimitiveRegistry } from '../types.ts'
 
@@ -35,14 +37,15 @@ function FallbackDisplay({ field, value }: FieldPrimitiveProps): React.ReactNode
 }
 
 /**
- * The built-in display primitives, keyed by `${kind}Display`. Text, number and
- * date have no primitive of their own — they render their wire value as a string
- * straight through `formatValue`. `fallback` catches any kind without an entry.
+ * The built-in display primitives, keyed by `${kind}Display`. Text has no
+ * primitive of its own — it renders its wire value straight through
+ * `formatValue`; number and date format by their `format` hint. `fallback`
+ * catches any kind without an entry.
  */
 export const displayPrimitives: FieldPrimitiveRegistry = {
   textDisplay: ({ value }) => formatValue(value),
-  numberDisplay: ({ value }) => formatValue(value),
-  dateDisplay: ({ value }) => formatValue(value),
+  numberDisplay: NumberDisplay,
+  dateDisplay: DateDisplay,
   booleanDisplay: BooleanDisplay,
   enumDisplay: EnumDisplay,
   refDisplay: RefDisplay,

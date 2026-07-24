@@ -40,9 +40,18 @@ export type DateField = FieldBase & {
   inputHint?: 'picker' | 'input'
 }
 
+/**
+ * The semantic tone an enum option's colour conveys ([[0053]]) — its meaning, not
+ * a literal colour. The renderer maps it to a themed badge; an option with no
+ * tone renders neutral.
+ */
+export type EnumTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger'
+
+export type EnumOption = { value: string; label: string; tone?: EnumTone }
+
 export type EnumField = FieldBase & {
   kind: 'enum'
-  options: { value: string; label: string }[]
+  options: EnumOption[]
   displayHint?: 'badge' | 'text'
   inputHint?: 'select' | 'radio' | 'checkboxes'
   cardinality?: Cardinality

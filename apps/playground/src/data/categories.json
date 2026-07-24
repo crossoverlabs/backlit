@@ -1,0 +1,6 @@
+[
+  { "id": 1, "name": "Electronics", "slug": "electronics", "products": 2 },
+  { "id": 2, "name": "Apparel", "slug": "apparel", "products": 3 },
+  { "id": 3, "name": "Home", "slug": "home", "products": 3 },
+  { "id": 4, "name": "Books", "slug": "books", "products": 2 }
+]

@@ -18,6 +18,7 @@ import {
   SidebarMenuSkeleton,
 } from '@backlit/design-system'
 import { useManifest } from '../hooks.ts'
+import { useBacklit } from '../context.ts'
 
 // Fixed placeholder rows for the loading state — stable keys, no reordering.
 const SKELETON_ROWS = ['a', 'b', 'c', 'd', 'e']
@@ -31,6 +32,7 @@ const SKELETON_ROWS = ['a', 'b', 'c', 'd', 'e']
  */
 export function BacklitNavigation() {
   const { data: manifest, isPending } = useManifest()
+  const { icons } = useBacklit()
   const { pathname } = useLocation()
 
   if (isPending) {
@@ -59,9 +61,11 @@ export function BacklitNavigation() {
         <SidebarMenu>
           {manifest.navigation.map((item) => {
             const to = `/${item.resource}/${item.view}`
+            const Icon = item.icon ? icons[item.icon] : undefined
             return (
               <SidebarMenuItem key={to}>
                 <SidebarMenuButton isActive={pathname === to} render={<Link to={to} />}>
+                  {Icon ? <Icon /> : null}
                   {item.label}
                 </SidebarMenuButton>
               </SidebarMenuItem>

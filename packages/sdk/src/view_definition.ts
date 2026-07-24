@@ -11,7 +11,7 @@ import type { ViewNode } from '@backlit/contract'
 
 import { TO_NODE } from './symbols.ts'
 import { view } from './builders/view.ts'
-import type { ViewContext, ViewResolver } from './types.ts'
+import type { ViewContext, ViewOptions, ViewResolver } from './types.ts'
 
 /**
  * A view authored on a resource: the producer that, when run, yields a view
@@ -25,20 +25,32 @@ export class ViewDefinition<Resource extends string, Id extends string> {
   readonly resource: Resource
   readonly id: Id
   #resolver: ViewResolver
+  #options: ViewOptions
 
-  constructor(resource: Resource, id: Id, resolver: ViewResolver) {
+  constructor(resource: Resource, id: Id, resolver: ViewResolver, options: ViewOptions = {}) {
     this.resource = resource
     this.id = id
     this.#resolver = resolver
+    this.#options = options
   }
 
   /**
    * Runs the view. It evaluates the resolver against the request context, hands
-   * what it returns to the view builder as the content slot, and emits the node.
-   * A view is a producer, so this is where data is fetched — fresh on each call.
+   * what it returns to the view builder as the content slot, applies the view's
+   * authored header ([[0051]]), and emits the node. A view is a producer, so this
+   * is where data is fetched — fresh on each call.
    */
   async resolve(ctx: ViewContext): Promise<ViewNode> {
     const content = await this.#resolver(ctx)
-    return view(this.id).useContent([content])[TO_NODE]()
+    const builder = view(this.id).useContent([content])
+
+    if (this.#options.title !== undefined) {
+      builder.useTitle(this.#options.title)
+    }
+    if (this.#options.description !== undefined) {
+      builder.useDescription(this.#options.description)
+    }
+
+    return builder[TO_NODE]()
   }
 }

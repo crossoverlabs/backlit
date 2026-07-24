@@ -1,0 +1,27 @@
+import { defineResource, fields, table } from '@backlit/sdk'
+
+import { from } from '../data/query.ts'
+
+/**
+ * The product categories. Products reference these records by name and id; the
+ * `products` count is the number of catalog items in each. Rows are read from
+ * `data/categories.json` through the query language.
+ */
+const categories = defineResource('categories', [
+  fields.number('id').useLabel('ID'),
+  fields.text('name').useLabel('Category'),
+  fields.text('slug').useLabel('Slug'),
+  fields.number('products').useLabel('Products').useFormat('integer'),
+])
+
+categories.view(
+  'list',
+  () => {
+    const rows = from('categories').all()
+
+    return table().setColumns(categories.pick('name', 'slug', 'products')).withData(rows)
+  },
+  { title: 'Categories', description: 'How your catalog is organised.' }
+)
+
+export default categories

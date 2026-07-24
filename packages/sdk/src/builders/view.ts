@@ -13,6 +13,8 @@ import { TO_NODE } from '../symbols.ts'
 
 export class ViewBuilder implements Nodeable<ViewNode> {
   #id: string
+  #title?: string
+  #description?: string
   #content: Nodeable<TableNode>[] = []
 
   static create(id: string) {
@@ -21,6 +23,16 @@ export class ViewBuilder implements Nodeable<ViewNode> {
 
   constructor(id: string) {
     this.#id = id
+  }
+
+  useTitle(title: string) {
+    this.#title = title
+    return this
+  }
+
+  useDescription(description: string) {
+    this.#description = description
+    return this
   }
 
   useContent(nodes: Nodeable<TableNode>[]) {
@@ -32,6 +44,8 @@ export class ViewBuilder implements Nodeable<ViewNode> {
     return {
       kind: 'view',
       id: this.#id,
+      ...(this.#title !== undefined && { title: this.#title }),
+      ...(this.#description !== undefined && { description: this.#description }),
       slots: {
         content: this.#content.map((node) => node[TO_NODE]()),
       },

@@ -1,0 +1,12 @@
+[
+  { "id": 1, "name": "Aurora Wireless Headphones", "sku": "AUR-100", "category": { "id": 1, "name": "Electronics" }, "price": 199.99, "stock": 42, "status": "active", "updatedAt": "2026-07-22T09:00:00.000Z" },
+  { "id": 2, "name": "Meridian Cotton Tee", "sku": "MER-220", "category": { "id": 2, "name": "Apparel" }, "price": 29, "stock": 180, "status": "active", "updatedAt": "2026-07-20T09:00:00.000Z" },
+  { "id": 3, "name": "Copper Pour-Over Kettle", "sku": "COP-330", "category": { "id": 3, "name": "Home" }, "price": 89.5, "stock": 12, "status": "active", "updatedAt": "2026-07-21T09:00:00.000Z" },
+  { "id": 4, "name": "The Pragmatic Shelf", "sku": "BK-440", "category": { "id": 4, "name": "Books" }, "price": 24, "stock": 0, "status": "archived", "updatedAt": "2026-06-25T09:00:00.000Z" },
+  { "id": 5, "name": "Nimbus Mechanical Keyboard", "sku": "NMB-500", "category": { "id": 1, "name": "Electronics" }, "price": 149, "stock": 7, "status": "active", "updatedAt": "2026-07-18T09:00:00.000Z" },
+  { "id": 6, "name": "Loom Merino Scarf", "sku": "LOM-610", "category": { "id": 2, "name": "Apparel" }, "price": 59, "stock": 34, "status": "draft", "updatedAt": "2026-07-14T09:00:00.000Z" },
+  { "id": 7, "name": "Ember Ceramic Mug", "sku": "EMB-700", "category": { "id": 3, "name": "Home" }, "price": 18, "stock": 240, "status": "active", "updatedAt": "2026-07-17T09:00:00.000Z" },
+  { "id": 8, "name": "Field Notes Journal", "sku": "FN-810", "category": { "id": 4, "name": "Books" }, "price": 12.5, "stock": 96, "status": "active", "updatedAt": "2026-07-11T09:00:00.000Z" },
+  { "id": 9, "name": "Halo Desk Lamp", "sku": "HAL-900", "category": { "id": 3, "name": "Home" }, "price": 74, "stock": 21, "status": "active", "updatedAt": "2026-07-19T09:00:00.000Z" },
+  { "id": 10, "name": "Vertex Trail Backpack", "sku": "VTX-050", "category": { "id": 2, "name": "Apparel" }, "price": 129, "stock": 15, "status": "draft", "updatedAt": "2026-07-08T09:00:00.000Z" }
+]
