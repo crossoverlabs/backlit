@@ -1,6 +1,6 @@
 # 0054. Grouping is structure; arrangement is the renderer's
 
-- Status: Accepted
+- Status: Accepted; container vocabulary settled by [[0057]] (2026-07-27)
 - Date: 2026-07-27
 
 ## Context
@@ -53,3 +53,16 @@ render alike and differ only in what reloads together.
   is where [[0025]] already sends bespoke layout.
 - The heuristic is now a bug class with a name: any rule of the form "if the previous sibling was X"
   is inferring structure the protocol declines to state, and is wrong by this record.
+
+## Amendment (2026-07-27)
+
+[[0057]] is the record this one defers to, and it settles the container as two nodes rather than the
+single "block that holds nodes, with an optional title" sketched above. A group is family-typed and
+carries no chrome; a section carries a required title and holds blocks of any kind. The split is not
+by visual weight — that was tried and rejected — but by job: constraining a family and naming a
+region are different statements.
+
+The substance here is untouched. Grouping remains structure the tree carries, arrangement remains the
+renderer's, and the untitled container this record legalised is the group. [[0057]] also widens the
+bug class named above: deriving a container's arrangement from the *kinds of its children* is the
+same inference as reading its siblings, and fails outright on a mixed set.

@@ -37,7 +37,14 @@ slots rather than by tiers — blocks hold data, containers hold authored nodes,
 ones — and a zone lives in any authored slot, reached by a walk over the composition tree that
 produces one callback and skips the rest. Together they amend 0026, whose layout-block clause is
 withdrawn and whose zone-in-zone invariant is now derived rather than declared, and refine 0025 by
-separating grouping from arrangement.
+separating grouping from arrangement. Records 0057–0059 fill in the container and widget vocabulary
+0054 deferred: a container that groups is named for the node family it holds and carries no chrome,
+while a section is chrome and holds blocks of any kind; widgets are a block family with no slots, so
+a stat's sparkline travels as data rather than as a child node; and a titled node earns a zone only
+by owning state that changes what is fetched, leaving collapse, anchors and hover to the renderer.
+Record 0060 keeps 0057's family-typed slots and 0054's per-element refresh from colliding: a zone is
+typed by what it produces, so one producing a widget is admissible wherever a widget is, and a group's
+slot never widens to admit a boundary.
 
 | # | Decision |
 | --- | --- |
@@ -94,6 +101,10 @@ separating grouping from arrangement.
 | [0051](0051-a-view-carries-its-own-header.md) | A view carries its own header |
 | [0052](0052-navigation-icons-are-tokens-resolved-by-a-registry.md) | Navigation icons are tokens resolved by a client registry |
 | [0053](0053-enum-options-carry-a-semantic-tone.md) | Enum options carry a semantic tone |
-| [0054](0054-grouping-is-structure-arrangement-is-the-renderers.md) | Grouping is structure; arrangement is the renderer's (refines 0025) |
+| [0054](0054-grouping-is-structure-arrangement-is-the-renderers.md) | Grouping is structure; arrangement is the renderer's (refines 0025; container settled by 0057) |
 | [0055](0055-slots-define-the-node-vocabulary.md) | Slots define the node vocabulary: blocks, containers and hosts (amends 0026) |
 | [0056](0056-a-zone-lives-in-an-authored-slot.md) | A zone lives in an authored slot; a partial walks the composition tree (amends 0026) |
+| [0057](0057-a-container-is-named-for-the-family-it-holds.md) | A container is named for the family it holds; chrome is a separate node (settles 0054) |
+| [0058](0058-widgets-are-a-block-family.md) | Widgets are a block family; a stat's chart is data, not a slot |
+| [0059](0059-interaction-chrome-is-the-renderers.md) | Interaction chrome is the renderer's; a zone is earned by fetch-affecting state |
+| [0060](0060-a-zone-is-typed-by-what-it-produces.md) | A zone is typed by what it produces |
