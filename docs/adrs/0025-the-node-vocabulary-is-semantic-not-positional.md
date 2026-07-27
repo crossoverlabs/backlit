@@ -1,6 +1,6 @@
 # 0025. The node vocabulary is semantic, not positional
 
-- Status: Accepted
+- Status: Accepted; refined by [[0054]] (2026-07-27)
 - Date: 2026-07-22
 
 ## Context
@@ -36,3 +36,12 @@ semantic while leaving the last few percent fully expressible.
 - Bespoke layout lives in custom blocks, never in the protocol.
 - A node cannot express the relative arrangement of its children; when arrangement matters
   and is not semantic, it is a rendering or custom-block concern.
+
+## Amendment (2026-07-27)
+
+[[0054]] separates two things this record treats as one. Grouping — which nodes form a set — is
+structure and belongs in the tree; arrangement — how that set is drawn — remains the renderer's, as
+stated here. The test is unchanged, meaning against position; what is added is that naming a set is
+meaning, so a container that says "these belong together" is admissible where "these three side by
+side" still is not. Without that split, a renderer has to infer grouping from sibling order, which
+is structure it was never given.

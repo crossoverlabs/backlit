@@ -31,7 +31,13 @@ primitives. Records 0051–0052 give a view its own header — a title and descr
 node — and let a navigation entry name an icon by token, resolved through a host-overridable client
 registry the way primitives and blocks are. Record 0053 lets an enum option carry a semantic tone —
 a meaning the renderer maps to a themed badge, not a literal colour — so status columns read by colour
-while the palette stays the host's.
+while the palette stays the host's. Records 0054–0056 settle composition and zone placement: grouping
+is structure the tree carries while only arrangement is the renderer's, the vocabulary is defined by
+slots rather than by tiers — blocks hold data, containers hold authored nodes, hosts hold produced
+ones — and a zone lives in any authored slot, reached by a walk over the composition tree that
+produces one callback and skips the rest. Together they amend 0026, whose layout-block clause is
+withdrawn and whose zone-in-zone invariant is now derived rather than declared, and refine 0025 by
+separating grouping from arrangement.
 
 | # | Decision |
 | --- | --- |
@@ -88,3 +94,6 @@ while the palette stays the host's.
 | [0051](0051-a-view-carries-its-own-header.md) | A view carries its own header |
 | [0052](0052-navigation-icons-are-tokens-resolved-by-a-registry.md) | Navigation icons are tokens resolved by a client registry |
 | [0053](0053-enum-options-carry-a-semantic-tone.md) | Enum options carry a semantic tone |
+| [0054](0054-grouping-is-structure-arrangement-is-the-renderers.md) | Grouping is structure; arrangement is the renderer's (refines 0025) |
+| [0055](0055-slots-define-the-node-vocabulary.md) | Slots define the node vocabulary: blocks, containers and hosts (amends 0026) |
+| [0056](0056-a-zone-lives-in-an-authored-slot.md) | A zone lives in an authored slot; a partial walks the composition tree (amends 0026) |

@@ -1,6 +1,6 @@
 # 0026. Primitives, blocks and hosts, and no zone within a zone
 
-- Status: Accepted
+- Status: Accepted; layout-block clause withdrawn by [[0055]], invariant derived in [[0056]] (2026-07-27)
 - Date: 2026-07-22
 
 ## Context
@@ -38,3 +38,20 @@ block.
   rendering-time defect.
 - The word host is reserved for the scope-owning tier; a block that renders a bar is a
   placement site, not a host ([[0028]]).
+
+## Amendment (2026-07-27)
+
+Two parts of this record are superseded. The permission for a zone to sit "inside a layout block,
+such as a widget group" is withdrawn: there is no layout tier, and [[0025]] refuses arrangement, so the
+clause granted something to a class nothing could check. [[0055]] replaces it with a property of the
+node — a container is any block declaring an authored slot — and [[0056]] states where a zone may sit
+in those terms.
+
+The zone-in-zone invariant stands, but no longer as an axiom. It follows from [[0056]]: a zone's slot
+is produced rather than authored, so nothing authored — a zone included — can sit in it. The
+ancestry bookkeeping this record called for is likewise replaced, by a walk that descends authored
+slots and stops at produced ones.
+
+What stands is the tier vocabulary itself. Primitives are still the leaf values, blocks still
+arrange primitives and data, and scope is still owned by hosts alone — with [[0055]] noting that the
+view and the zone are one host kind rather than two, the view being the root zone.
