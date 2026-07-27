@@ -37,6 +37,7 @@ import type { BacklitClient, FieldPrimitiveRegistry } from '../src/types.ts'
 export const stubClient: BacklitClient = {
   getManifest: () => Promise.reject(new Error('no backend in this story')),
   getView: () => Promise.reject(new Error('no backend in this story')),
+  getZone: () => Promise.reject(new Error('no backend in this story')),
 }
 
 /** Wraps a block story in a Backlit context, with optional primitive overrides. */
@@ -199,6 +200,9 @@ export function mockClient(options: MockOptions = {}): BacklitClient {
       if (options.view === 'error') return Promise.reject(new Error('Failed to load view'))
       return Promise.resolve(options.view === undefined ? usersListView : options.view)
     },
+    // No story drives a partial refresh yet; the whole-view payload is what
+    // seeds a zone, so this is only here to satisfy the transport's shape.
+    getZone: () => Promise.resolve(null),
   }
 }
 

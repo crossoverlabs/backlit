@@ -8,6 +8,7 @@
  */
 
 import type { Block } from './blocks.ts'
+import type { ZoneNode } from './zone.ts'
 
 export type ViewNode = {
   kind: 'view'
@@ -19,7 +20,11 @@ export type ViewNode = {
    */
   title?: string
   description?: string
+  /**
+   * The view is the root zone ([[0021]]), so its slot is produced. It admits a
+   * boundary anywhere a block may stand ([[0061]]).
+   */
   slots: {
-    content: Block[]
+    content: (Block | ZoneNode)[]
   }
 }

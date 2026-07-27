@@ -9,7 +9,7 @@
 
 import { test } from '@japa/runner'
 
-import { blockOfKind } from './helpers.ts'
+import { nodeOfKind } from './helpers.ts'
 import { table } from '../src/builders/table.ts'
 import { defineResource } from '../src/resource.ts'
 import { fields } from '../src/builders/fields/main.ts'
@@ -45,12 +45,12 @@ test.group('Resource views', () => {
         .onDefect(() => {})
     )
 
-    const node = await list.resolve({})
+    const node = await list.resolve()
 
     assert.equal(node.kind, 'view')
     assert.equal(node.id, 'list')
     assert.lengthOf(node.slots.content, 1)
-    assert.deepEqual(blockOfKind(node.slots.content[0], 'table').data, [{ id: 7 }])
+    assert.deepEqual(nodeOfKind(node.slots.content[0], 'table').data, [{ id: 7 }])
   })
 
   test('await an async resolver before emitting', async ({ assert }) => {
@@ -63,9 +63,9 @@ test.group('Resource views', () => {
         .onDefect(() => {})
     })
 
-    const node = await list.resolve({})
+    const node = await list.resolve()
 
-    assert.deepEqual(blockOfKind(node.slots.content[0], 'table').data, [{ id: 1 }])
+    assert.deepEqual(nodeOfKind(node.slots.content[0], 'table').data, [{ id: 1 }])
   })
 
   test('throw on a duplicate view id', ({ assert }) => {

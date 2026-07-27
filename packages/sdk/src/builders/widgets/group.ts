@@ -7,11 +7,12 @@
  * file that was distributed with this source code.
  */
 
-import type { Block, Widget, WidgetGroupNode } from '@backlit/contract'
+import type { Widget, WidgetGroupNode, ZoneNode } from '@backlit/contract'
 
 import { RESOLVE, RESOLVE_FOR } from '../../symbols.ts'
 import { resolveContent, resolveContentFor } from '../../resolver.ts'
-import type { Composable, Resolveable, ViewContext } from '../../types.ts'
+import type { ResolveContext } from '../../resolve_context.ts'
+import type { Composable, Resolveable } from '../../types.ts'
 
 /**
  * Builds a `widget-group` node ([[0057]]): a set of widgets that belong
@@ -32,7 +33,7 @@ export class WidgetGroupBuilder implements Resolveable<WidgetGroupNode> {
     this.#content = widgets
   }
 
-  async [RESOLVE](ctx: ViewContext): Promise<WidgetGroupNode> {
+  async [RESOLVE](ctx: ResolveContext): Promise<WidgetGroupNode> {
     return {
       kind: 'widget-group',
       slots: {
@@ -45,7 +46,7 @@ export class WidgetGroupBuilder implements Resolveable<WidgetGroupNode> {
    * A group emits nothing of its own on a partial request — it bubbles what the
    * descent found ([[0056]]), the same as any other container.
    */
-  async [RESOLVE_FOR](ctx: ViewContext, zoneId: string): Promise<Block | undefined> {
+  async [RESOLVE_FOR](ctx: ResolveContext, zoneId: string): Promise<ZoneNode | undefined> {
     return resolveContentFor(this.#content, ctx, zoneId)
   }
 }

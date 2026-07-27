@@ -22,6 +22,11 @@ api.get('/manifest', (c) => c.json(backlit.toManifest()))
 // One view, addressed by resource and view id. This is the loadResource →
 // getView → resolve chain, straight in the route. Loading the resource is where
 // its module is first imported.
+//
+// The same address serves a partial. `X-Backlit-Zone` names one zone and the
+// response is that zone's node instead of the whole view — a header rather than
+// a distinct URL, so the address stays equal to the page's canonical state
+// ([[0023]]).
 api.get('/:resource/:view', async (c) => {
   const { resource, view } = c.req.param()
 
@@ -38,7 +43,20 @@ api.get('/:resource/:view', async (c) => {
     return c.json({ error: `Unknown view "${resource}/${view}"` }, 404)
   }
 
-  return c.json(await definition.resolve({}))
+  const zoneId = c.req.header('X-Backlit-Zone')
+  if (zoneId) {
+    const zone = await definition.resolveZone(zoneId)
+
+    // No zone in this view carries that id. A not-found rather than an error:
+    // composition ran and simply had nothing to answer with.
+    if (!zone) {
+      return c.json({ error: `Unknown zone "${zoneId}" in "${resource}/${view}"` }, 404)
+    }
+
+    return c.json(zone)
+  }
+
+  return c.json(await definition.resolve())
 })
 
 const server = new Hono()

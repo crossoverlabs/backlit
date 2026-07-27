@@ -8,22 +8,29 @@
  */
 
 import { test } from '@japa/runner'
+
 import type { SectionNode } from '@backlit/contract'
 
 import { table } from '../src/builders/table.ts'
 import { section } from '../src/builders/section.ts'
 import { RESOLVE, RESOLVE_FOR } from '../src/symbols.ts'
+import { ResolveContext } from '../src/resolve_context.ts'
+
+/** The view these builders are resolved under; no zone reads it here. */
+const request = { resource: 'orders', view: 'list' }
 
 test.group('Section', () => {
   test('emit a section node with its title and an empty content slot', async ({ assert }) => {
-    const node = await section('Revenue')[RESOLVE]({})
+    const node = await section('Revenue')[RESOLVE](new ResolveContext(request))
 
     assert.deepEqual(node, { kind: 'section', title: 'Revenue', slots: { content: [] } })
   })
 
   test('emit the description only when one is authored', async ({ assert }) => {
-    const bare = await section('Revenue')[RESOLVE]({})
-    const described = await section('Revenue').useDescription('Rolling 30 days')[RESOLVE]({})
+    const bare = await section('Revenue')[RESOLVE](new ResolveContext(request))
+    const described = await section('Revenue')
+      .useDescription('Rolling 30 days')
+      [RESOLVE](new ResolveContext(request))
 
     assert.notProperty(bare, 'description')
     assert.equal(described.description, 'Rolling 30 days')
@@ -32,7 +39,7 @@ test.group('Section', () => {
   test('resolve each child through its own builder', async ({ assert }) => {
     const node = await section('Revenue')
       .useContent([table().setColumns([]).withData([])])
-      [RESOLVE]({})
+      [RESOLVE](new ResolveContext(request))
 
     assert.lengthOf(node.slots.content, 1)
     assert.equal(node.slots.content[0]!.kind, 'table')
@@ -41,7 +48,7 @@ test.group('Section', () => {
   test('hold a section, which is how subsections are written', async ({ assert }) => {
     const node = await section('Revenue')
       .useContent([section('By channel')])
-      [RESOLVE]({})
+      [RESOLVE](new ResolveContext(request))
 
     assert.equal(node.slots.content[0]!.kind, 'section')
   })
@@ -49,12 +56,14 @@ test.group('Section', () => {
   test('find nothing for a zone that is not below it', async ({ assert }) => {
     const found = await section('Revenue')
       .useContent([section('By channel'), table().setColumns([]).withData([])])
-      [RESOLVE_FOR]({}, 'orders')
+      [RESOLVE_FOR](new ResolveContext(request), 'orders')
 
     assert.isUndefined(found)
   })
 
   test('emit a node assignable to the contract type', async ({ expectTypeOf }) => {
-    expectTypeOf(await section('Revenue')[RESOLVE]({})).toExtend<SectionNode>()
+    expectTypeOf(
+      await section('Revenue')[RESOLVE](new ResolveContext(request))
+    ).toExtend<SectionNode>()
   })
 })

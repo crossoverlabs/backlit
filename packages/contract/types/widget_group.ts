@@ -7,6 +7,7 @@
  * file that was distributed with this source code.
  */
 
+import type { ZoneNode } from './zone.ts'
 import type { Widget } from './widgets.ts'
 
 /**
@@ -22,7 +23,14 @@ import type { Widget } from './widgets.ts'
  */
 export type WidgetGroupNode = {
   kind: 'widget-group'
+  /**
+   * The widget family, plus a boundary producing one ([[0060]]). The union is
+   * plain: the wire admits any zone here, and the SDK is what refuses a
+   * table-producing one before a node exists ([[0061]]). Keeping the family
+   * check off the wire is what lets this stay a narrowed slot rather than a
+   * generic ([[0057]]).
+   */
   slots: {
-    content: Widget[]
+    content: (Widget | ZoneNode)[]
   }
 }

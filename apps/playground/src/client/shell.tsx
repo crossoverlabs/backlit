@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { ExternalLinkIcon, SearchIcon, SettingsIcon } from 'lucide-react'
+import { ExternalLinkIcon, RefreshCwIcon, SearchIcon, SettingsIcon } from 'lucide-react'
 import {
   Avatar,
   AvatarFallback,
@@ -16,7 +16,31 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from '@backlit/design-system'
-import { BacklitNavigation } from '@backlit/ui'
+import { BacklitNavigation, useZoneRefresh } from '@backlit/ui'
+
+/*
+ * A host-authored control that reloads one zone, standing in for whatever will
+ * eventually drive a refresh — a filter or a sort, once zone state lands
+ * ([[0022]]). Backlit ships no refresh affordance of its own; the renderer
+ * exposes the seam and a host decides whether and where to draw one.
+ *
+ * It names the zone by identity rather than holding its node, which is what a
+ * control outside the boundary has to do.
+ */
+function RefreshFigures() {
+  const refresh = useZoneRefresh()
+
+  return (
+    <Button
+      size="sm"
+      variant="ghost"
+      onClick={() => void refresh({ resource: 'orders', view: 'overview', id: 'figures' })}
+    >
+      <RefreshCwIcon />
+      Refresh figures
+    </Button>
+  )
+}
 
 /*
  * The host's shell, authored as the app's root route ([[0044]]). Backlit owns no
@@ -81,6 +105,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       <SidebarInset>
         <header className="flex h-12 shrink-0 items-center gap-2 px-6">
           <SidebarTrigger />
+          <div className="ms-auto">
+            <RefreshFigures />
+          </div>
         </header>
         <div className="flex flex-1 flex-col gap-4 px-6 pb-6">{children}</div>
       </SidebarInset>

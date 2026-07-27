@@ -7,8 +7,10 @@
  * file that was distributed with this source code.
  */
 
-import type { AppPreferences, Block, Field } from '@backlit/contract'
+import type { AppPreferences, Block, Field, ZoneNode } from '@backlit/contract'
 import type { FIELD_NAME, RESOLVE, RESOLVE_FOR, TO_NODE } from './symbols.ts'
+import type { ResolveContext } from './resolve_context.ts'
+import type { ZoneBuilder } from './builders/zone.ts'
 
 /**
  * A builder whose node is known without fetching. It converts synchronously and
@@ -32,17 +34,31 @@ export interface Nodeable<T> {
  *   from "found".
  */
 export interface Resolveable<Node> {
-  [RESOLVE](ctx: ViewContext): Promise<Node>
-  [RESOLVE_FOR](ctx: ViewContext, zoneId: string): Promise<Block | undefined>
+  [RESOLVE](ctx: ResolveContext): Promise<Node>
+  [RESOLVE_FOR](ctx: ResolveContext, zoneId: string): Promise<ZoneNode | undefined>
 }
 
 /**
- * Anything that may sit in a content slot: a leaf that converts, or a container
- * that is walked. A slot holds both, and `resolveContent` is what tells them
- * apart so a container's author does not have to. The parameter narrows a slot
- * to one family — a widget group takes `Composable<Widget>`.
+ * What may sit in a produced slot: a leaf that converts, or a container that is
+ * walked — never a boundary. It is the authoring-side twin of the contract's
+ * `ZoneNode.slots.content` being `Block[]` rather than admitting a zone, and it
+ * is where [[0056]]'s no-zone-in-a-zone invariant is enforced for an author: a
+ * zone's callback returns this, so a zone producing a zone does not compile.
  */
-export type Composable<Node extends Block = Block> = Nodeable<Node> | Resolveable<Node>
+export type Producible<Node extends Block = Block> = Nodeable<Node> | Resolveable<Node>
+
+/**
+ * Anything that may sit in an authored slot, which is [[0055]]'s three tiers seen
+ * from the authoring side: a leaf, a container, or a host. `resolveContent`
+ * tells them apart so a container's author does not have to.
+ *
+ * The parameter narrows a slot to one family — a widget group takes
+ * `Composable<Widget>` — and it reaches the boundary too, which is the whole of
+ * [[0060]]: `ZoneBuilder<StatWidget>` satisfies `Composable<Widget>` and
+ * `ZoneBuilder<TableNode>` does not. That check happens here, at authoring time,
+ * and is deliberately not restated on the wire ([[0061]]).
+ */
+export type Composable<Node extends Block = Block> = Producible<Node> | ZoneBuilder<Node>
 
 export interface Named<Name extends string> {
   readonly [FIELD_NAME]: Name
@@ -59,11 +75,24 @@ export type PickedFields<
 > = { -readonly [Index in keyof Keys]: Extract<Fields[number], Named<Keys[Index]>> }
 
 /**
- * The request context handed to a view's resolver. It is empty for now and
- * grows into request-scoped state — filters, sort, pagination, the user — as
- * those land.
+ * The request context handed to a view's resolver and to every zone's callback
+ * below it. It says which view is being resolved, and grows into the rest of the
+ * request-scoped state — filters, sort, pagination, the user — as those land.
+ *
+ * The identity is here rather than beside the walk because it is part of what a
+ * request is: a request is always *for* a view. A zone stamps itself from it, so
+ * a zone node is addressable on its own without anything travelling alongside
+ * the node ([[0061]]).
+ *
+ * A `ViewDefinition` composes this from its own resource and id, so neither an
+ * author nor a host repeats what the definition already knows.
  */
-export type ViewContext = Record<string, never>
+export type ViewContext = {
+  /** The resource the view belongs to. */
+  resource: string
+  /** The view's id — not a zone's. */
+  view: string
+}
 
 /**
  * A view's producer. It is evaluated per request: it fetches whatever the view
@@ -74,6 +103,28 @@ export type ViewContext = Record<string, never>
 export type ViewResolver = (
   ctx: ViewContext
 ) => Composable | Composable[] | Promise<Composable | Composable[]>
+
+/**
+ * Which view a walk is resolving. It is not authored — the `ViewDefinition`
+ * knows both halves and supplies them — and a zone stamps itself with it, so a
+ * zone node on the wire is addressable on its own ([[0061]]).
+ */
+export type ViewIdentity = {
+  resource: string
+  view: string
+}
+
+/**
+ * A zone's resolver, the twin of `ViewResolver` one tier down. It is the
+ * callback [[0021]] gives the zone: evaluated on a whole-view request and on a
+ * partial naming this zone, skipped entirely on a partial naming another.
+ *
+ * It returns `Producible`, not `Composable`, which is what refuses a zone
+ * producing a zone ([[0056]]) without a rule anything has to check.
+ */
+export type ZoneResolver<Node extends Block> = (
+  ctx: ViewContext
+) => Producible<Node> | Producible<Node>[] | Promise<Producible<Node> | Producible<Node>[]>
 
 /**
  * The view's authored header ([[0051]]): a title and a line of description for

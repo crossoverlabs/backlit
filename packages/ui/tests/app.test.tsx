@@ -34,6 +34,7 @@ describe('BacklitCollectionPage routing', () => {
     const client: BacklitClient = {
       getManifest: vi.fn(),
       getView: vi.fn().mockResolvedValue(node),
+      getZone: vi.fn(),
     }
 
     renderApp({ root: () => <Outlet />, path: '/users/list', client })
@@ -46,6 +47,7 @@ describe('BacklitCollectionPage routing', () => {
     const client: BacklitClient = {
       getManifest: vi.fn(),
       getView: vi.fn().mockResolvedValue(null),
+      getZone: vi.fn(),
     }
 
     renderApp({ root: () => <Outlet />, path: '/users/missing', client })

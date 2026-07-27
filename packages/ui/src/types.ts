@@ -17,6 +17,7 @@ import type {
   TableNode,
   ViewNode,
   WidgetGroupNode,
+  ZoneNode,
 } from '@backlit/contract'
 
 /**
@@ -65,8 +66,12 @@ export type FieldPrimitiveRegistry = Partial<
  * The nodes that have a block renderer. Derived from the contract's `Blocks`
  * registry, so a host that merges a kind into it gets an entry in `BlockRegistry`
  * and a `BacklitNode` that dispatches to it, without editing this type.
+ *
+ * The boundary is unioned in rather than coming from the registry, because a
+ * zone is not a block ([[0055]]) and is deliberately absent from `Blocks`
+ * ([[0061]]) — but it does arrive in a content slot, so dispatch must know it.
  */
-export type BlockNode = Block
+export type BlockNode = Block | ZoneNode
 
 export type BlockComponent<Node extends BlockNode = BlockNode> = React.ComponentType<{ node: Node }>
 
@@ -125,6 +130,18 @@ export type StatBlockProps = {
   node: StatWidget
 }
 
+export type ZoneBlockProps = {
+  node: ZoneNode
+}
+
+/**
+ * What addresses one zone: the triple a zone node carries ([[0061]]). A control
+ * inside a zone has the whole node and passes it; a host refreshing a zone by
+ * name has only these three, so the narrower shape is what the refresh seam
+ * takes.
+ */
+export type ZoneIdentity = Pick<ZoneNode, 'resource' | 'view' | 'id'>
+
 export type SparklineProps = {
   values: number[]
 }
@@ -155,14 +172,20 @@ export type BacklitClientConfig = {
 }
 
 /**
- * The transport between the frontend and the Backlit host. It fetches the two
- * wire payloads — the manifest and a view node — and nothing more; caching,
- * refresh and rendering sit above it. A missing view is a not-found (`null`),
- * distinct from a failed request, which throws.
+ * The transport between the frontend and the Backlit host. It fetches the wire
+ * payloads — the manifest, a view node, one zone of a view — and nothing more;
+ * caching, refresh and rendering sit above it. A missing view or zone is a
+ * not-found (`null`), distinct from a failed request, which throws.
  */
 export interface BacklitClient {
   getManifest(): Promise<Manifest>
   getView(resource: string, view: string): Promise<ViewNode | null>
+  /**
+   * Fetches one zone of a view. The address is the view's — a partial is marked
+   * by a header, not a distinct URL, so the address stays equal to the page's
+   * canonical state ([[0023]]).
+   */
+  getZone(resource: string, view: string, zoneId: string): Promise<ZoneNode | null>
 }
 
 /**

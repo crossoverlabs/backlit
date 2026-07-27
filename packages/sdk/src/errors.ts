@@ -52,3 +52,18 @@ export const E_UNKNOWN_RESOURCE = createError<[name: string]>(
   'Resource "%s" is not registered on the app.',
   'E_UNKNOWN_RESOURCE'
 )
+
+/**
+ * Thrown when two zones in one view share an id. An id is how a zone is
+ * addressed for refresh ([[0021]]), so a duplicate leaves both unaddressable —
+ * structural invalidity, which throws rather than reporting a defect ([[0029]]).
+ *
+ * This is the one zone rule the types cannot carry, because an id is a runtime
+ * string. The walk registers every zone it meets, skipped ones included, so a
+ * duplicate surfaces on every request rather than only the ones that reach both
+ * ([[0056]]). Args fill the message: the duplicated id.
+ */
+export const E_DUPLICATE_ZONE = createError<[id: string]>(
+  'Duplicate zone "%s" in one view. A zone id must be unique within its view.',
+  'E_DUPLICATE_ZONE'
+)

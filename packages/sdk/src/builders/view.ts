@@ -7,11 +7,12 @@
  * file that was distributed with this source code.
  */
 
-import type { Block, ViewNode } from '@backlit/contract'
+import type { ViewNode, ZoneNode } from '@backlit/contract'
 
 import { RESOLVE, RESOLVE_FOR } from '../symbols.ts'
 import { resolveContent, resolveContentFor } from '../resolver.ts'
-import type { Composable, Resolveable, ViewContext } from '../types.ts'
+import type { ResolveContext } from '../resolve_context.ts'
+import type { Composable, Resolveable } from '../types.ts'
 
 /**
  * Builds a `view` node. The view is the root of the composition and is walked
@@ -47,7 +48,7 @@ export class ViewBuilder implements Resolveable<ViewNode> {
     return this
   }
 
-  async [RESOLVE](ctx: ViewContext): Promise<ViewNode> {
+  async [RESOLVE](ctx: ResolveContext): Promise<ViewNode> {
     return {
       kind: 'view',
       id: this.#id,
@@ -64,7 +65,7 @@ export class ViewBuilder implements Resolveable<ViewNode> {
    * ([[0021]]), so a request naming the view's own id is a whole-view request
    * and goes through `RESOLVE`; this path is for the zones below it.
    */
-  async [RESOLVE_FOR](ctx: ViewContext, zoneId: string): Promise<Block | undefined> {
+  async [RESOLVE_FOR](ctx: ResolveContext, zoneId: string): Promise<ZoneNode | undefined> {
     return resolveContentFor(this.#content, ctx, zoneId)
   }
 }

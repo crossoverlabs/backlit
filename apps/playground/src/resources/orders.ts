@@ -1,4 +1,4 @@
-import { defineResource, fields, section, table, widgets } from '@backlit/sdk'
+import { defineResource, fields, section, table, widgets, zone } from '@backlit/sdk'
 
 import { from } from '../data/query.ts'
 
@@ -7,6 +7,8 @@ const money = new Intl.NumberFormat('en-US', {
   currency: 'USD',
   maximumFractionDigits: 0,
 })
+
+const clock = new Intl.DateTimeFormat('en-US', { timeStyle: 'medium' })
 
 /**
  * The order list. `customer` is a `ref` into the customers resource — each row
@@ -48,51 +50,67 @@ orders.view(
 )
 
 /**
- * The orders overview: a band of figures over the fulfilment queue. It is the
- * composition a widget group exists for — the stats are one set, the section
- * names the band, and the table follows in document order.
+ * The orders overview: a band of figures over the fulfilment queue, each in its
+ * own zone so either can reload without the other ([[0021]]).
  *
- * Every value is formatted here, in the producer, because that is where the
- * currency and the locale are known; the widget carries the finished string.
+ * The view's own body is composition and nothing else — it declares the section
+ * and the two boundaries, and queries nothing. That is the rule [[0056]] asks
+ * authors to follow: composition runs on every request including a partial, so
+ * anything that queries belongs inside a zone. Refreshing `figures` here costs
+ * one section and one callback; the queue's rows are never read.
+ *
+ * Every value is formatted in the producer, because that is where the currency
+ * and the locale are known; the widget carries the finished string.
  */
 orders.view(
   'overview',
   () => {
-    const rows = from('orders').sort('placedAt').all()
-    const revenue = rows.reduce((sum, row) => sum + (row.total as number), 0)
-    const cancelled = rows.filter((row) => row.status === 'cancelled').length
-    const outstanding = rows.filter((row) => row.status === 'pending' || row.status === 'paid')
-
     return section('Last 30 days')
       .useDescription('Every order placed this period, and what is still open.')
       .useContent([
-        widgets.group([
-          widgets
-            .stat('Revenue', money.format(revenue))
-            .useIcon('revenue')
-            .useTone('success')
-            .useDescription('Across every channel', { icon: 'trending-up' })
-            .usePoints(
-              rows.map((row) => row.total as number),
-              { label: 'By order date' }
-            ),
-          widgets
-            .stat('Orders', String(rows.length))
-            .useIcon('orders')
-            .useDescription(`${outstanding.length} still to ship`),
-          widgets
-            .stat('Average order', money.format(revenue / rows.length))
-            .useIcon('payments')
-            .useDescription('Per order this period'),
-          widgets
-            .stat('Cancelled', String(cancelled))
-            .useIcon('activity')
-            .useTone(cancelled > 0 ? 'danger' : 'neutral')
-            .useDescription(cancelled > 0 ? 'Needs a look' : 'None this period'),
-        ]),
-        table()
-          .setColumns(orders.pick('reference', 'customer', 'status', 'total'))
-          .withData(outstanding),
+        zone('figures', () => {
+          const rows = from('orders').sort('placedAt').all()
+          const revenue = rows.reduce((sum, row) => sum + (row.total as number), 0)
+          const cancelled = rows.filter((row) => row.status === 'cancelled').length
+          const open = rows.filter((row) => row.status === 'pending' || row.status === 'paid')
+
+          return widgets.group([
+            widgets
+              .stat('Revenue', money.format(revenue))
+              .useIcon('revenue')
+              .useTone('success')
+              // The clock is the visible proof a partial ran: refresh this zone
+              // and only this line moves.
+              .useDescription(`As of ${clock.format(new Date())}`, { icon: 'trending-up' })
+              .usePoints(
+                rows.map((row) => row.total as number),
+                { label: 'By order date' }
+              ),
+            widgets
+              .stat('Orders', String(rows.length))
+              .useIcon('orders')
+              .useDescription(`${open.length} still to ship`),
+            widgets
+              .stat('Average order', money.format(revenue / rows.length))
+              .useIcon('payments')
+              .useDescription('Per order this period'),
+            widgets
+              .stat('Cancelled', String(cancelled))
+              .useIcon('activity')
+              .useTone(cancelled > 0 ? 'danger' : 'neutral')
+              .useDescription(cancelled > 0 ? 'Needs a look' : 'None this period'),
+          ])
+        }),
+        zone('queue', () => {
+          const outstanding = from('orders')
+            .sort('placedAt')
+            .all()
+            .filter((row) => row.status === 'pending' || row.status === 'paid')
+
+          return table()
+            .setColumns(orders.pick('reference', 'customer', 'status', 'total'))
+            .withData(outstanding)
+        }),
       ])
   },
   { title: 'Overview', description: 'How the store performed over the last 30 days.' }

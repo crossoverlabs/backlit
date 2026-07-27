@@ -7,23 +7,26 @@
  * file that was distributed with this source code.
  */
 
-import type { Block, Field } from '@backlit/contract'
+import type { Block, Field, ZoneNode } from '@backlit/contract'
 import type { Defect, OnDefect } from '../src/types.ts'
 
 /**
- * Narrows a block taken from a content slot to one kind, throwing when it is
+ * Narrows a node taken from a content slot to one kind, throwing when it is
  * another. A slot holds a union now that a view carries more than tables, so a
- * spec asserting on a table's data has to say which block it means.
+ * spec asserting on a table's data has to say which node it means.
+ *
+ * It covers the boundary as well as the blocks, because a slot admits one
+ * ([[0061]]) — `nodeOfKind(content[0], 'zone')` is how a spec reaches into one.
  */
-export function blockOfKind<Kind extends Block['kind']>(
-  block: Block | undefined,
+export function nodeOfKind<Kind extends (Block | ZoneNode)['kind']>(
+  node: Block | ZoneNode | undefined,
   kind: Kind
-): Extract<Block, { kind: Kind }> {
-  if (block?.kind !== kind) {
-    throw new Error(`Expected a "${kind}" block, got "${block?.kind ?? 'nothing'}"`)
+): Extract<Block | ZoneNode, { kind: Kind }> {
+  if (node?.kind !== kind) {
+    throw new Error(`Expected a "${kind}" node, got "${node?.kind ?? 'nothing'}"`)
   }
 
-  return block as Extract<Block, { kind: Kind }>
+  return node as Extract<Block | ZoneNode, { kind: Kind }>
 }
 
 /**

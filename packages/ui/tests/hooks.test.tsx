@@ -32,6 +32,7 @@ describe('useManifest', () => {
     const client: BacklitClient = {
       getManifest: vi.fn().mockResolvedValue(manifest),
       getView: vi.fn(),
+      getZone: vi.fn(),
     }
 
     const { result } = renderHook(() => useManifest(), { wrapper: withProviders(client) })
@@ -47,6 +48,7 @@ describe('useView', () => {
     const client: BacklitClient = {
       getManifest: vi.fn(),
       getView: vi.fn().mockResolvedValue(node),
+      getZone: vi.fn(),
     }
 
     const { result } = renderHook(() => useView('users', 'list'), {
@@ -62,6 +64,7 @@ describe('useView', () => {
     const client: BacklitClient = {
       getManifest: vi.fn(),
       getView: vi.fn().mockResolvedValue(null),
+      getZone: vi.fn(),
     }
 
     const { result } = renderHook(() => useView('users', 'missing'), {

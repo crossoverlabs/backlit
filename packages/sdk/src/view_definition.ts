@@ -7,10 +7,11 @@
  * file that was distributed with this source code.
  */
 
-import type { ViewNode } from '@backlit/contract'
+import type { ViewNode, ZoneNode } from '@backlit/contract'
 
-import { RESOLVE } from './symbols.ts'
 import { view } from './builders/view.ts'
+import { RESOLVE, RESOLVE_FOR } from './symbols.ts'
+import { ResolveContext } from './resolve_context.ts'
 import type { ViewContext, ViewOptions, ViewResolver } from './types.ts'
 
 /**
@@ -35,13 +36,53 @@ export class ViewDefinition<Resource extends string, Id extends string> {
   }
 
   /**
-   * Runs the view. It evaluates the resolver against the request context, hands
-   * what it returns to the view builder as the content slot, applies the view's
-   * authored header ([[0051]]), and walks the composition to the node. A view is
-   * a producer, so this is where data is fetched — fresh on each call.
+   * Runs the view whole. Composition, then a walk that produces every zone it
+   * meets. A view is a producer, so this is where data is fetched — fresh on
+   * each call.
    */
-  async resolve(ctx: ViewContext): Promise<ViewNode> {
-    const content = await this.#resolver(ctx)
+  async resolve(): Promise<ViewNode> {
+    const ctx = new ResolveContext(this.#request())
+    const builder = await this.#compose(ctx.request)
+
+    return builder[RESOLVE](ctx)
+  }
+
+  /**
+   * Runs the view for one zone. The walk descends the composition, produces the
+   * zone whose id this is, and skips every other before its callback is touched
+   * ([[0056]]). The result is the bare zone node — no chrome around it, because
+   * the layout is already on screen.
+   *
+   * `undefined` means no zone in this view carries that id, which a host answers
+   * as a not-found rather than an error.
+   */
+  async resolveZone(zoneId: string): Promise<ZoneNode | undefined> {
+    const ctx = new ResolveContext(this.#request())
+    const builder = await this.#compose(ctx.request)
+
+    return builder[RESOLVE_FOR](ctx, zoneId)
+  }
+
+  /**
+   * Builds the context a request runs under. The identity comes from the
+   * definition, so neither an author nor a host repeats what it already knows;
+   * the rest of the request state joins here as it lands.
+   */
+  #request(): ViewContext {
+    return { resource: this.resource, view: this.id }
+  }
+
+  /**
+   * Evaluates the resolver and applies the view's authored header ([[0051]]),
+   * yielding the composition tree without walking it.
+   *
+   * This runs on every request, partial included ([[0056]]) — composition must
+   * be allowed to fetch, since a view whose zones come from the database cannot
+   * declare them otherwise. It is why the guidance for authors is that anything
+   * which queries belongs inside a zone rather than beside one.
+   */
+  async #compose(request: ViewContext) {
+    const content = await this.#resolver(request)
     const builder = view(this.id).useContent(Array.isArray(content) ? content : [content])
 
     if (this.#options.title !== undefined) {
@@ -51,6 +92,6 @@ export class ViewDefinition<Resource extends string, Id extends string> {
       builder.useDescription(this.#options.description)
     }
 
-    return builder[RESOLVE](ctx)
+    return builder
   }
 }

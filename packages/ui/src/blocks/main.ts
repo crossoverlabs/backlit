@@ -8,6 +8,7 @@
  */
 
 export * from './registry.ts'
+export * from './zone_block.tsx'
 export * from './stat_block.tsx'
 export * from './table_block.tsx'
 export * from './section_block.tsx'

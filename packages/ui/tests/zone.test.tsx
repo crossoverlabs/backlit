@@ -1,0 +1,113 @@
+/*
+ * @backlit/ui
+ *
+ * (c) Backlit
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+import type { ReactNode } from 'react'
+import type { StatWidget, ZoneNode } from '@backlit/contract'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { describe, expect, test, vi } from 'vitest'
+
+import { useZoneRefresh } from '../src/hooks.ts'
+import { BacklitNode } from '../src/node.tsx'
+import { BacklitProvider } from '../src/provider.tsx'
+import type { BacklitClient } from '../src/types.ts'
+
+function stat(value: string): StatWidget {
+  return { kind: 'stat', title: 'Revenue', value }
+}
+
+function zoneNode(value: string): ZoneNode {
+  return {
+    kind: 'zone',
+    id: 'revenue',
+    resource: 'orders',
+    view: 'overview',
+    slots: { content: [stat(value)] },
+  }
+}
+
+/*
+ * Renders the boundary the way a view would, plus a button standing in for
+ * whatever will eventually drive a refresh — a filter control, once zone state
+ * lands ([[0022]]).
+ */
+function renderZone(client: BacklitClient, node: ZoneNode) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+
+  function Harness(): ReactNode {
+    const refresh = useZoneRefresh()
+
+    return (
+      <>
+        <button type="button" onClick={() => void refresh(node)}>
+          refresh
+        </button>
+        <BacklitNode node={node} />
+      </>
+    )
+  }
+
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <BacklitProvider client={client}>
+        <Harness />
+      </BacklitProvider>
+    </QueryClientProvider>
+  )
+}
+
+describe('ZoneBlock', () => {
+  test('renders the content the whole-view response already carried', async () => {
+    const client: BacklitClient = {
+      getManifest: vi.fn(),
+      getView: vi.fn(),
+      getZone: vi.fn(),
+    }
+
+    renderZone(client, zoneNode('$1.2M'))
+
+    // Seeded from the node, so the first paint costs no request ([[0024]]).
+    expect(await screen.findByText('$1.2M')).toBeTruthy()
+    expect(client.getZone).not.toHaveBeenCalled()
+  })
+
+  test('refetches only itself and swaps its content in', async () => {
+    const client: BacklitClient = {
+      getManifest: vi.fn(),
+      getView: vi.fn(),
+      getZone: vi.fn().mockResolvedValue(zoneNode('$9.9M')),
+    }
+
+    renderZone(client, zoneNode('$1.2M'))
+    await screen.findByText('$1.2M')
+
+    fireEvent.click(screen.getByRole('button', { name: 'refresh' }))
+
+    // The partial replaced the region, and the whole view was never refetched.
+    await waitFor(() => expect(screen.getByText('$9.9M')).toBeTruthy())
+    expect(client.getZone).toHaveBeenCalledWith('orders', 'overview', 'revenue')
+    expect(client.getView).not.toHaveBeenCalled()
+  })
+
+  test('keeps what is on screen when a refetch finds no such zone', async () => {
+    const client: BacklitClient = {
+      getManifest: vi.fn(),
+      getView: vi.fn(),
+      getZone: vi.fn().mockResolvedValue(null),
+    }
+
+    renderZone(client, zoneNode('$1.2M'))
+    await screen.findByText('$1.2M')
+
+    fireEvent.click(screen.getByRole('button', { name: 'refresh' }))
+
+    await waitFor(() => expect(client.getZone).toHaveBeenCalled())
+    expect(screen.getByText('$1.2M')).toBeTruthy()
+  })
+})

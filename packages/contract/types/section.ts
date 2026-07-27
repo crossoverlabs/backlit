@@ -8,6 +8,7 @@
  */
 
 import type { Block } from './blocks.ts'
+import type { ZoneNode } from './zone.ts'
 
 /**
  * A named region of a view ([[0057]]). A section is chrome: it names and
@@ -27,7 +28,8 @@ export type SectionNode = {
   kind: 'section'
   title: string
   description?: string
+  /** Any block, and a boundary wherever one may stand ([[0056]], [[0061]]). */
   slots: {
-    content: Block[]
+    content: (Block | ZoneNode)[]
   }
 }

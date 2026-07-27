@@ -9,6 +9,7 @@
 
 import { StatBlock } from './stat_block.tsx'
 import { TableBlock } from './table_block.tsx'
+import { ZoneBlock } from './zone_block.tsx'
 import { SectionBlock } from './section_block.tsx'
 import { WidgetGroupBlock } from './widget_group_block.tsx'
 import type { BlockNode, BlockRegistry } from '../types.ts'
@@ -37,6 +38,7 @@ function FallbackBlock({ node }: { node: BlockNode }): null {
  * would cycle context → blocks → context.
  */
 export const builtinBlocks: BlockRegistry = {
+  'zone': ZoneBlock,
   'stat': StatBlock,
   'table': TableBlock,
   'section': SectionBlock,

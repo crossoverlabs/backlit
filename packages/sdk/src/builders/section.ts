@@ -7,11 +7,12 @@
  * file that was distributed with this source code.
  */
 
-import type { Block, SectionNode } from '@backlit/contract'
+import type { SectionNode, ZoneNode } from '@backlit/contract'
 
 import { RESOLVE, RESOLVE_FOR } from '../symbols.ts'
 import { resolveContent, resolveContentFor } from '../resolver.ts'
-import type { Composable, Resolveable, ViewContext } from '../types.ts'
+import type { ResolveContext } from '../resolve_context.ts'
+import type { Composable, Resolveable } from '../types.ts'
 
 /**
  * Builds a `section` node ([[0057]]): the chrome that names a band of a view.
@@ -42,7 +43,7 @@ export class SectionBuilder implements Resolveable<SectionNode> {
     return this
   }
 
-  async [RESOLVE](ctx: ViewContext): Promise<SectionNode> {
+  async [RESOLVE](ctx: ResolveContext): Promise<SectionNode> {
     return {
       kind: 'section',
       title: this.#title,
@@ -58,7 +59,7 @@ export class SectionBuilder implements Resolveable<SectionNode> {
    * already on screen, so it bubbles whatever the descent found ([[0056]]) —
    * which is why there is no branch here on what kind of request this is.
    */
-  async [RESOLVE_FOR](ctx: ViewContext, zoneId: string): Promise<Block | undefined> {
+  async [RESOLVE_FOR](ctx: ResolveContext, zoneId: string): Promise<ZoneNode | undefined> {
     return resolveContentFor(this.#content, ctx, zoneId)
   }
 }

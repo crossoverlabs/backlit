@@ -8,6 +8,11 @@
  */
 
 import { test } from '@japa/runner'
+
+import { ResolveContext } from '../src/resolve_context.ts'
+
+/** The view these builders are resolved under; no zone reads it here. */
+const request = { resource: 'orders', view: 'list' }
 import type { StatWidget } from '@backlit/contract'
 
 import { TO_NODE, RESOLVE } from '../src/symbols.ts'
@@ -59,7 +64,9 @@ test.group('Stat widget', () => {
   })
 
   test('sit in a widget group', async ({ assert }) => {
-    const node = await widgets.group([widgets.stat('Orders', '1,204')])[RESOLVE]({})
+    const node = await widgets
+      .group([widgets.stat('Orders', '1,204')])
+      [RESOLVE](new ResolveContext(request))
 
     assert.lengthOf(node.slots.content, 1)
     assert.equal(node.slots.content[0]!.kind, 'stat')

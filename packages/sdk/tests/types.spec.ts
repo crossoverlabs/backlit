@@ -14,16 +14,19 @@ import type {
   SectionNode,
   StatWidget,
   TableNode,
+  ViewNode,
   Widget,
   WidgetGroupNode,
+  ZoneNode,
 } from '@backlit/contract'
 
 import { table } from '../src/builders/table.ts'
 import { section } from '../src/builders/section.ts'
 import { RESOLVE, RESOLVE_FOR, TO_NODE } from '../src/symbols.ts'
 import { widgets } from '../src/builders/widgets/factory.ts'
-import { resolveContent, resolveContentFor } from '../src/resolver.ts'
-import type { Composable, Nodeable, Resolveable } from '../src/types.ts'
+import { zone, type ZoneBuilder } from '../src/builders/zone.ts'
+import { resolveContent, resolveContentFor, resolveProduced } from '../src/resolver.ts'
+import type { Composable, Nodeable, Producible, Resolveable } from '../src/types.ts'
 
 /*
  * These assert on types rather than values, so what proves them is `tsc
@@ -55,11 +58,24 @@ test.group('Types | the block family', () => {
 
 test.group('Types | slots', () => {
   test("narrow a widget group's slot to the widget family", ({ expectTypeOf }) => {
-    expectTypeOf<WidgetGroupNode['slots']['content']>().toEqualTypeOf<Widget[]>()
+    // Widened by a plain union, not a generic: the wire admits any zone here and
+    // the SDK is what refuses a table-producing one ([[0061]]).
+    expectTypeOf<WidgetGroupNode['slots']['content']>().toEqualTypeOf<(Widget | ZoneNode)[]>()
+    expectTypeOf<TableNode>().not.toExtend<WidgetGroupNode['slots']['content'][number]>()
   })
 
   test('leave a section and a view open to any block', ({ expectTypeOf }) => {
-    expectTypeOf<SectionNode['slots']['content']>().toEqualTypeOf<Block[]>()
+    expectTypeOf<SectionNode['slots']['content']>().toEqualTypeOf<(Block | ZoneNode)[]>()
+    expectTypeOf<ViewNode['slots']['content']>().toEqualTypeOf<(Block | ZoneNode)[]>()
+  })
+
+  test('keep a zone out of a zone, structurally', ({ expectTypeOf }) => {
+    // A zone's slot is produced, so nothing authored sits in it ([[0056]]). The
+    // guarantee is that ZoneNode is absent from the Blocks registry, so `Block`
+    // excludes it and the slot below cannot hold one ([[0061]]).
+    expectTypeOf<ZoneNode['slots']['content']>().toEqualTypeOf<Block[]>()
+    expectTypeOf<ZoneNode>().not.toExtend<Block>()
+    expectTypeOf<'zone'>().not.toExtend<keyof Blocks>()
   })
 
   test('give a widget no slot at all, so a walk stops at it', ({ expectTypeOf }) => {
@@ -118,20 +134,88 @@ test.group('Types | the resolve seam', () => {
     expectTypeOf(widgets.stat('Orders', '1,204')[TO_NODE]).returns.toExtend<StatWidget>()
   })
 
-  test('bubble a bare node on a partial, never the container', ({ expectTypeOf }) => {
-    // A container emits no chrome on a partial ([[0056]]), so the return is a
-    // block — not this container's own node type.
+  test('bubble a bare zone on a partial, never the container', ({ expectTypeOf }) => {
+    // A container emits no chrome on a partial ([[0056]]), and what it bubbles is
+    // the boundary itself — the only thing a partial request can be asking for.
     expectTypeOf(section('Revenue')[RESOLVE_FOR]).returns.resolves.toEqualTypeOf<
-      Block | undefined
+      ZoneNode | undefined
     >()
   })
 
   test('keep the family through the walk', ({ expectTypeOf }) => {
-    // The walk is generic so a group's slot resolves to `Widget[]` rather than
-    // widening to `Block[]` on the way through.
-    expectTypeOf(resolveContent<Widget>).returns.resolves.toEqualTypeOf<Widget[]>()
-    expectTypeOf(resolveContent<Block>).returns.resolves.toEqualTypeOf<Block[]>()
-    expectTypeOf(resolveContentFor).returns.resolves.toEqualTypeOf<Block | undefined>()
+    // The walk is generic so a group's slot resolves to the widget family rather
+    // than widening to `Block` on the way through — plus the boundary an
+    // authored slot admits ([[0061]]).
+    expectTypeOf(resolveContent<Widget>).returns.resolves.toEqualTypeOf<(Widget | ZoneNode)[]>()
+    expectTypeOf(resolveContent<Block>).returns.resolves.toEqualTypeOf<(Block | ZoneNode)[]>()
+    expectTypeOf(resolveContentFor).returns.resolves.toEqualTypeOf<ZoneNode | undefined>()
+  })
+
+  test('leave no boundary in a produced slot', ({ expectTypeOf }) => {
+    // `resolveProduced` is the zone's own path, and it takes `Producible` — the
+    // authoring-side twin of `ZoneNode.slots.content` being `Block[]`.
+    expectTypeOf(resolveProduced<Widget>).returns.resolves.toEqualTypeOf<Widget[]>()
+    expectTypeOf<Producible<Widget>>().toExtend<Composable<Widget>>()
+    expectTypeOf<ZoneBuilder<StatWidget>>().not.toExtend<Producible<Widget>>()
+  })
+
+  test('infer what a zone produces, with no annotation', ({ expectTypeOf }) => {
+    // [[0060]] makes this a requirement of the design rather than a nicety: a
+    // zone whose produced type is erased cannot satisfy a family-typed slot.
+    expectTypeOf(zone('revenue', () => widgets.stat('Revenue', '$1.2M'))).toEqualTypeOf<
+      ZoneBuilder<StatWidget>
+    >()
+
+    expectTypeOf(zone('orders', () => table().setColumns([]).withData([]))).toEqualTypeOf<
+      ZoneBuilder<TableNode>
+    >()
+
+    // Through several nodes, and through an async callback — a zone fetches,
+    // so the async case is the ordinary one.
+    expectTypeOf(
+      zone('figures', () => [widgets.stat('A', '1'), widgets.stat('B', '2')])
+    ).toEqualTypeOf<ZoneBuilder<StatWidget>>()
+
+    expectTypeOf(zone('async', async () => widgets.stat('Revenue', '$1.2M'))).toEqualTypeOf<
+      ZoneBuilder<StatWidget>
+    >()
+
+    // A container is producible too, which is how a zone wraps a whole band.
+    expectTypeOf(zone('band', () => section('Recent'))).toEqualTypeOf<ZoneBuilder<SectionNode>>()
+  })
+
+  test('admit a zone wherever its production is admitted', ({ expectTypeOf }) => {
+    // The point of [[0060]]: the boundary is transparent to the slot's family.
+    expectTypeOf(widgets.group).toBeCallableWith([
+      widgets.stat('Orders', '1,204'),
+      zone('revenue', () => widgets.stat('Revenue', '$1.2M')),
+    ])
+
+    expectTypeOf<ZoneBuilder<StatWidget>>().toExtend<Composable<Widget>>()
+    expectTypeOf<ZoneBuilder<StatWidget>>().toExtend<Composable>()
+  })
+
+  test('refuse a zone whose production the slot refuses', () => {
+    // The other half, and the one that proves the slot kept its family rather
+    // than widening to admit any boundary ([[0057]] is not weakened by [[0060]]).
+    widgets.group([
+      // @ts-expect-error a zone producing a table is not admissible in a Widget slot
+      zone('orders', () => table().setColumns([]).withData([])),
+    ])
+
+    widgets.group([
+      // @ts-expect-error nor is one producing a section
+      zone('band', () => section('Recent')),
+    ])
+  })
+
+  test('refuse a zone inside a zone', () => {
+    // [[0056]]. A zone's callback returns `Producible`, which excludes the
+    // boundary — so the rule is the type, not a check anything runs.
+    zone('outer', () =>
+      // @ts-expect-error a zone may not produce a zone
+      zone('inner', () => widgets.stat('Revenue', '$1.2M'))
+    )
   })
 
   test('let a narrowed composable stand in for a wider one', ({ expectTypeOf }) => {
