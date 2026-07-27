@@ -9,3 +9,5 @@
 
 export const TO_NODE = Symbol.for('toNode')
 export const FIELD_NAME = Symbol.for('fieldName')
+export const RESOLVE = Symbol.for('resolve')
+export const RESOLVE_FOR = Symbol.for('resolveFor')

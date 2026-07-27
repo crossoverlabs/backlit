@@ -14,6 +14,7 @@ export const app = defineApp({
     customers: () => import('./resources/customers.ts'),
   },
   navigation: [
+    { label: 'Overview', resource: 'orders', view: 'overview', icon: 'insights' },
     { label: 'Products', resource: 'products', view: 'list', icon: 'products' },
     { label: 'Categories', resource: 'categories', view: 'list', icon: 'categories' },
     { label: 'Orders', resource: 'orders', view: 'list', icon: 'orders' },

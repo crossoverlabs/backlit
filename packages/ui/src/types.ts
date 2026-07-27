@@ -8,7 +8,16 @@
  */
 
 import type React from 'react'
-import type { Field, Manifest, TableNode, ViewNode } from '@backlit/contract'
+import type {
+  Block,
+  Field,
+  Manifest,
+  SectionNode,
+  StatWidget,
+  TableNode,
+  ViewNode,
+  WidgetGroupNode,
+} from '@backlit/contract'
 
 /**
  * A field is rendered for one of two targets: `display` (read-only, as in a
@@ -52,8 +61,12 @@ export type FieldPrimitiveRegistry = Partial<
   } & { fallback: FieldPrimitive }
 >
 
-/** The nodes that have a block renderer. Grows with the node vocabulary. */
-export type BlockNode = TableNode
+/**
+ * The nodes that have a block renderer. Derived from the contract's `Blocks`
+ * registry, so a host that merges a kind into it gets an entry in `BlockRegistry`
+ * and a `BacklitNode` that dispatches to it, without editing this type.
+ */
+export type BlockNode = Block
 
 export type BlockComponent<Node extends BlockNode = BlockNode> = React.ComponentType<{ node: Node }>
 
@@ -98,6 +111,22 @@ export type RowData = Record<string, unknown>
 
 export type TableBlockProps = {
   node: TableNode
+}
+
+export type SectionBlockProps = {
+  node: SectionNode
+}
+
+export type WidgetGroupBlockProps = {
+  node: WidgetGroupNode
+}
+
+export type StatBlockProps = {
+  node: StatWidget
+}
+
+export type SparklineProps = {
+  values: number[]
 }
 
 export type FieldCellProps = {

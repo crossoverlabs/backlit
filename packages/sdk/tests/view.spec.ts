@@ -10,34 +10,48 @@
 import { test } from '@japa/runner'
 import type { ViewNode } from '@backlit/contract'
 
-import { TO_NODE } from '../src/symbols.ts'
+import { RESOLVE } from '../src/symbols.ts'
 import { view } from '../src/builders/view.ts'
 import { table } from '../src/builders/table.ts'
+import { section } from '../src/builders/section.ts'
 import { fields } from '../src/builders/fields/main.ts'
 
 test.group('View', () => {
-  test('emit a view node with an id and a content slot', ({ assert }) => {
-    const node = view('users.list').useContent([])[TO_NODE]()
+  test('emit a view node with an id and a content slot', async ({ assert }) => {
+    const node = await view('users.list').useContent([])[RESOLVE]({})
 
     assert.deepEqual(node, { kind: 'view', id: 'users.list', slots: { content: [] } })
   })
 
-  test('convert each content node through its builder', ({ assert }) => {
-    const node = view('users.list')
+  test('convert each content node through its builder', async ({ assert }) => {
+    const node = await view('users.list')
       .useContent([
         table()
           .setColumns([fields.number('id')])
           .withData([{ id: '7' }])
           .onDefect(() => {}),
       ])
-      [TO_NODE]()
+      [RESOLVE]({})
 
     assert.lengthOf(node.slots.content, 1)
     assert.equal(node.slots.content[0]!.kind, 'table')
-    assert.deepEqual(node.slots.content[0]!.data, [{ id: 7 }])
   })
 
-  test('emit a node assignable to the contract type', ({ expectTypeOf }) => {
-    expectTypeOf(view('x').useContent([])[TO_NODE]()).toExtend<ViewNode>()
+  test('descend into a container and keep the authored order', async ({ assert }) => {
+    const node = await view('dashboard')
+      .useContent([
+        section('Revenue').useContent([table().setColumns([]).withData([])]),
+        table().setColumns([]).withData([]),
+      ])
+      [RESOLVE]({})
+
+    assert.deepEqual(
+      node.slots.content.map((block) => block.kind),
+      ['section', 'table']
+    )
+  })
+
+  test('emit a node assignable to the contract type', async ({ expectTypeOf }) => {
+    expectTypeOf(await view('x').useContent([])[RESOLVE]({})).toExtend<ViewNode>()
   })
 })

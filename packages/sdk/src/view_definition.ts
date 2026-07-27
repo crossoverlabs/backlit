@@ -9,7 +9,7 @@
 
 import type { ViewNode } from '@backlit/contract'
 
-import { TO_NODE } from './symbols.ts'
+import { RESOLVE } from './symbols.ts'
 import { view } from './builders/view.ts'
 import type { ViewContext, ViewOptions, ViewResolver } from './types.ts'
 
@@ -37,12 +37,12 @@ export class ViewDefinition<Resource extends string, Id extends string> {
   /**
    * Runs the view. It evaluates the resolver against the request context, hands
    * what it returns to the view builder as the content slot, applies the view's
-   * authored header ([[0051]]), and emits the node. A view is a producer, so this
-   * is where data is fetched — fresh on each call.
+   * authored header ([[0051]]), and walks the composition to the node. A view is
+   * a producer, so this is where data is fetched — fresh on each call.
    */
   async resolve(ctx: ViewContext): Promise<ViewNode> {
     const content = await this.#resolver(ctx)
-    const builder = view(this.id).useContent([content])
+    const builder = view(this.id).useContent(Array.isArray(content) ? content : [content])
 
     if (this.#options.title !== undefined) {
       builder.useTitle(this.#options.title)
@@ -51,6 +51,6 @@ export class ViewDefinition<Resource extends string, Id extends string> {
       builder.useDescription(this.#options.description)
     }
 
-    return builder[TO_NODE]()
+    return builder[RESOLVE](ctx)
   }
 }

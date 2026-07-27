@@ -1,0 +1,71 @@
+/*
+ * @backlit/sdk
+ *
+ * (c) Backlit
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+import { test } from '@japa/runner'
+import type { StatWidget } from '@backlit/contract'
+
+import { TO_NODE, RESOLVE } from '../src/symbols.ts'
+import { widgets } from '../src/builders/widgets/factory.ts'
+
+test.group('Stat widget', () => {
+  test('emit a stat node with only its title and value', ({ assert }) => {
+    const node = widgets.stat('Total revenue', '$48,120')[TO_NODE]()
+
+    assert.deepEqual(node, { kind: 'stat', title: 'Total revenue', value: '$48,120' })
+  })
+
+  test('emit the value verbatim, formatting having happened in the producer', ({ assert }) => {
+    const node = widgets.stat('Conversion', '3.2%')[TO_NODE]()
+
+    assert.equal(node.value, '3.2%')
+  })
+
+  test('carry an icon token and a tone', ({ assert }) => {
+    const node = widgets
+      .stat('Total revenue', '$48,120')
+      .useIcon('revenue')
+      .useTone('success')
+      [TO_NODE]()
+
+    assert.equal(node.icon, 'revenue')
+    assert.equal(node.tone, 'success')
+  })
+
+  test('nest the description so its icon cannot travel without text', ({ assert }) => {
+    const bare = widgets.stat('Orders', '1,204').useDescription('12% up on last month')[TO_NODE]()
+    const withIcon = widgets
+      .stat('Orders', '1,204')
+      .useDescription('12% up on last month', { icon: 'trending-up' })
+      [TO_NODE]()
+
+    assert.deepEqual(bare.description, { text: '12% up on last month' })
+    assert.deepEqual(withIcon.description, { text: '12% up on last month', icon: 'trending-up' })
+  })
+
+  test('carry data points as values rather than as a child node', ({ assert }) => {
+    const node = widgets
+      .stat('Total revenue', '$48,120')
+      .usePoints([12, 18, 15, 22, 30], { label: 'Last 30 days' })
+      [TO_NODE]()
+
+    assert.deepEqual(node.points, { values: [12, 18, 15, 22, 30], label: 'Last 30 days' })
+    assert.notProperty(node, 'slots')
+  })
+
+  test('sit in a widget group', async ({ assert }) => {
+    const node = await widgets.group([widgets.stat('Orders', '1,204')])[RESOLVE]({})
+
+    assert.lengthOf(node.slots.content, 1)
+    assert.equal(node.slots.content[0]!.kind, 'stat')
+  })
+
+  test('emit a node assignable to the contract type', ({ expectTypeOf }) => {
+    expectTypeOf(widgets.stat('x', '1')[TO_NODE]()).toExtend<StatWidget>()
+  })
+})

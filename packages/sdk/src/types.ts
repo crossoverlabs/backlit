@@ -7,12 +7,42 @@
  * file that was distributed with this source code.
  */
 
-import type { AppPreferences, Field, TableNode } from '@backlit/contract'
-import type { FIELD_NAME, TO_NODE } from './symbols.ts'
+import type { AppPreferences, Block, Field } from '@backlit/contract'
+import type { FIELD_NAME, RESOLVE, RESOLVE_FOR, TO_NODE } from './symbols.ts'
 
+/**
+ * A builder whose node is known without fetching. It converts synchronously and
+ * is terminal in a walk: a table, a field, any block that holds data rather than
+ * nodes ([[0055]]).
+ */
 export interface Nodeable<T> {
   [TO_NODE](): T
 }
+
+/**
+ * A builder that holds an authored slot and is therefore walked rather than
+ * converted ([[0055]], [[0056]]). The two paths are separate methods so a
+ * container never branches on which request it is serving:
+ *
+ * - `RESOLVE` builds the whole tree, this node included, and is what a
+ *   whole-view request runs.
+ * - `RESOLVE_FOR` descends looking for one zone and returns it bare — no chrome
+ *   around it, because the chrome is already on screen. It returns `undefined`
+ *   when the target is not below this node, so a caller can tell "not mine"
+ *   from "found".
+ */
+export interface Resolveable<Node> {
+  [RESOLVE](ctx: ViewContext): Promise<Node>
+  [RESOLVE_FOR](ctx: ViewContext, zoneId: string): Promise<Block | undefined>
+}
+
+/**
+ * Anything that may sit in a content slot: a leaf that converts, or a container
+ * that is walked. A slot holds both, and `resolveContent` is what tells them
+ * apart so a container's author does not have to. The parameter narrows a slot
+ * to one family — a widget group takes `Composable<Widget>`.
+ */
+export type Composable<Node extends Block = Block> = Nodeable<Node> | Resolveable<Node>
 
 export interface Named<Name extends string> {
   readonly [FIELD_NAME]: Name
@@ -37,10 +67,13 @@ export type ViewContext = Record<string, never>
 
 /**
  * A view's producer. It is evaluated per request: it fetches whatever the view
- * displays and returns the content block. The view node is built from what it
- * returns, so data is never baked into the definition.
+ * displays and returns its content. The view node is built from what it returns,
+ * so data is never baked into the definition. One node or several — a view whose
+ * page is two sections returns both.
  */
-export type ViewResolver = (ctx: ViewContext) => Nodeable<TableNode> | Promise<Nodeable<TableNode>>
+export type ViewResolver = (
+  ctx: ViewContext
+) => Composable | Composable[] | Promise<Composable | Composable[]>
 
 /**
  * The view's authored header ([[0051]]): a title and a line of description for

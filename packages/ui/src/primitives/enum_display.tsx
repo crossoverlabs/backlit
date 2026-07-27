@@ -8,7 +8,7 @@
  */
 
 import type React from 'react'
-import type { EnumField, EnumTone } from '@backlit/contract'
+import type { EnumField, Tone } from '@backlit/contract'
 
 import { Badge } from '@backlit/design-system'
 import type { FieldPrimitiveProps } from '../types.ts'
@@ -24,7 +24,7 @@ const TONE_VARIANT = {
   success: 'success',
   warning: 'warning',
   danger: 'error',
-} as const satisfies Record<EnumTone, string>
+} as const satisfies Record<Tone, string>
 
 export function EnumDisplay({ field, value }: FieldPrimitiveProps<EnumField>): React.ReactNode {
   if (value === null || value === undefined) {

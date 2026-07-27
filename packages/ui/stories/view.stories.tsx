@@ -11,7 +11,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Outlet } from '@tanstack/react-router'
 
 import { SidebarInset, SidebarProvider } from '@backlit/design-system'
-import { backlitDecorator, mockClient } from './story_support.tsx'
+import { backlitDecorator, dashboardView, mockClient, sectionedView } from './story_support.tsx'
 
 function ViewFrame() {
   return (
@@ -39,6 +39,29 @@ type Story = StoryObj
 export const Loaded: Story = {
   render: () => <ViewFrame />,
   parameters: { backlit: { path: '/users/list' } },
+}
+
+/**
+ * A page of more than one thing: the view's header, then two sections each
+ * naming its own band. The page stacks its content in document order and the
+ * sections do the same with theirs.
+ */
+export const Sectioned: Story = {
+  render: () => <ViewFrame />,
+  parameters: {
+    backlit: { path: '/users/overview', client: mockClient({ view: sectionedView }) },
+  },
+}
+
+/**
+ * The whole slice end to end: a section naming a band, a group tiling three
+ * stats inside it, and a table under them.
+ */
+export const Dashboard: Story = {
+  render: () => <ViewFrame />,
+  parameters: {
+    backlit: { path: '/store/overview', client: mockClient({ view: dashboardView }) },
+  },
 }
 
 /** Cold load: a generic spinner, since the view's shape is unknown until it arrives. */

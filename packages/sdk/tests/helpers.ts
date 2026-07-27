@@ -7,8 +7,24 @@
  * file that was distributed with this source code.
  */
 
-import type { Field } from '@backlit/contract'
+import type { Block, Field } from '@backlit/contract'
 import type { Defect, OnDefect } from '../src/types.ts'
+
+/**
+ * Narrows a block taken from a content slot to one kind, throwing when it is
+ * another. A slot holds a union now that a view carries more than tables, so a
+ * spec asserting on a table's data has to say which block it means.
+ */
+export function blockOfKind<Kind extends Block['kind']>(
+  block: Block | undefined,
+  kind: Kind
+): Extract<Block, { kind: Kind }> {
+  if (block?.kind !== kind) {
+    throw new Error(`Expected a "${kind}" block, got "${block?.kind ?? 'nothing'}"`)
+  }
+
+  return block as Extract<Block, { kind: Kind }>
+}
 
 /**
  * A sample enum vocabulary, reused across field, remapper and table specs.

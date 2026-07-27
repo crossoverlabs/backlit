@@ -10,15 +10,21 @@
  */
 
 import {
+  ActivityIcon,
+  BanknoteIcon,
   CalendarIcon,
   ChartColumnIcon,
   ClockIcon,
+  CreditCardIcon,
   LayoutGridIcon,
   LinkIcon,
   PackageIcon,
+  PercentIcon,
   SettingsIcon,
   ShoppingCartIcon,
   TagIcon,
+  TrendingDownIcon,
+  TrendingUpIcon,
   UsersIcon,
   UsersRoundIcon,
   VideoIcon,
@@ -29,12 +35,16 @@ import {
 import type { IconRegistry } from '../types.ts'
 
 export const defaultIcons: IconRegistry = {
+  'activity': ActivityIcon,
   'apps': LayoutGridIcon,
   'availability': ClockIcon,
   'bookings': CalendarIcon,
   'categories': TagIcon,
+  'conversion': PercentIcon,
   'customers': UsersIcon,
   'insights': ChartColumnIcon,
+  'payments': CreditCardIcon,
+  'revenue': BanknoteIcon,
   'meeting-types': LinkIcon,
   'meetings': VideoIcon,
   'orders': ShoppingCartIcon,
@@ -42,6 +52,8 @@ export const defaultIcons: IconRegistry = {
   'routing': WaypointsIcon,
   'settings': SettingsIcon,
   'teams': UsersRoundIcon,
+  'trending-down': TrendingDownIcon,
+  'trending-up': TrendingUpIcon,
   'users': UsersIcon,
   'workflows': ZapIcon,
 }

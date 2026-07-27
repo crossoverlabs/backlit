@@ -8,30 +8,10 @@
  */
 
 import type { TableNode } from '@backlit/contract'
-import type { Decorator, Meta, StoryObj } from '@storybook/react-vite'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { BacklitProvider } from '../src/provider.tsx'
+import { withBacklit } from './story_support.tsx'
 import { TableBlock } from '../src/blocks/table_block.tsx'
-import type { BacklitClient, FieldPrimitiveRegistry } from '../src/types.ts'
-
-/*
- * A table renders from the node's embedded data, so it never calls the client —
- * but every consumer reads the one full context, so a story assembles a proper
- * one. This stub stands in for the transport the block does not touch.
- */
-const stubClient: BacklitClient = {
-  getManifest: () => Promise.reject(new Error('no backend in this story')),
-  getView: () => Promise.reject(new Error('no backend in this story')),
-}
-
-/** Wraps a story in a proper Backlit context, with optional primitive overrides. */
-function withBacklit(primitives?: FieldPrimitiveRegistry): Decorator {
-  return (Story) => (
-    <BacklitProvider client={stubClient} {...(primitives && { primitives })}>
-      <Story />
-    </BacklitProvider>
-  )
-}
 
 const users: TableNode = {
   kind: 'table',

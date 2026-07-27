@@ -3,16 +3,18 @@
  *
  * (c) Backlit
  *
- * Storybook-only harness for the app runtime: fixtures, a mock client, and a
- * decorator that stands the app up against them without a network. It plays the
- * host — building a router whose root is the story's shell and whose catch-all is
- * BacklitCollectionPage — then wraps it in BacklitApp's provider stack against a mock
- * transport and a memory history. Not a build entry.
+ * Storybook-only harness: fixtures, a mock client, and the two decorators a
+ * story picks between. `backlitDecorator` plays the host for app-runtime stories
+ * — a router whose root is the story's shell and whose catch-all is
+ * BacklitCollectionPage, wrapped in BacklitApp's provider stack against a mock
+ * transport and a memory history. `withBacklit` is the smaller one for block
+ * stories, which render a node directly and need only the context. Not a build
+ * entry.
  */
 
 import type { ReactNode } from 'react'
 import { useState } from 'react'
-import type { Manifest, ViewNode } from '@backlit/contract'
+import type { Manifest, TableNode, ViewNode } from '@backlit/contract'
 import type { Decorator } from '@storybook/react-vite'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
@@ -25,7 +27,26 @@ import {
 
 import { BacklitProvider } from '../src/provider.tsx'
 import { BacklitCollectionPage } from '../src/pages/collection_page.tsx'
-import type { BacklitClient } from '../src/types.ts'
+import type { BacklitClient, FieldPrimitiveRegistry } from '../src/types.ts'
+
+/*
+ * A block renders from its node, so it never calls the client — but every
+ * consumer reads the one full context, so a story assembles a proper one. This
+ * stub stands in for the transport a block does not touch.
+ */
+export const stubClient: BacklitClient = {
+  getManifest: () => Promise.reject(new Error('no backend in this story')),
+  getView: () => Promise.reject(new Error('no backend in this story')),
+}
+
+/** Wraps a block story in a Backlit context, with optional primitive overrides. */
+export function withBacklit(primitives?: FieldPrimitiveRegistry): Decorator {
+  return (Story) => (
+    <BacklitProvider client={stubClient} {...(primitives && { primitives })}>
+      <Story />
+    </BacklitProvider>
+  )
+}
 
 export const manifest: Manifest = {
   preferences: { title: 'Backlit Admin' },
@@ -36,34 +57,120 @@ export const manifest: Manifest = {
   ],
 }
 
+const usersTable: TableNode = {
+  kind: 'table',
+  meta: {
+    columns: [
+      { key: 'name', label: 'Full name', kind: 'text' },
+      { key: 'email', label: 'Email', kind: 'text', format: 'email' },
+      {
+        key: 'role',
+        label: 'Role',
+        kind: 'enum',
+        displayHint: 'badge',
+        options: [
+          { value: 'admin', label: 'Admin' },
+          { value: 'member', label: 'Member' },
+        ],
+      },
+    ],
+  },
+  data: [
+    { name: 'Ada Lovelace', email: 'ada@backlit.dev', role: 'admin' },
+    { name: 'Alan Turing', email: 'alan@backlit.dev', role: 'member' },
+    { name: 'Grace Hopper', email: 'grace@backlit.dev', role: 'member' },
+  ],
+}
+
 export const usersListView: ViewNode = {
   kind: 'view',
   id: 'list',
+  slots: { content: [usersTable] },
+}
+
+/**
+ * A view whose content is two sections — the shape a page takes once it displays
+ * more than one thing. The view's own header ([[0051]]) sits above them, and each
+ * section names its own band.
+ */
+export const sectionedView: ViewNode = {
+  kind: 'view',
+  id: 'overview',
+  title: 'Users',
+  description: 'Everyone with access to this workspace.',
   slots: {
     content: [
       {
-        kind: 'table',
-        meta: {
-          columns: [
-            { key: 'name', label: 'Full name', kind: 'text' },
-            { key: 'email', label: 'Email', kind: 'text', format: 'email' },
+        kind: 'section',
+        title: 'Active',
+        description: 'Signed in within the last 30 days.',
+        slots: { content: [usersTable] },
+      },
+      {
+        kind: 'section',
+        title: 'Invited',
+        slots: { content: [{ ...usersTable, data: [usersTable.data[1]!] }] },
+      },
+    ],
+  },
+}
+
+/**
+ * A dashboard: one section holding a group of stats and a table. This is the
+ * composition a widget group exists for — the group says the figures are one
+ * set, the section names the band, and the table follows in document order.
+ */
+export const dashboardView: ViewNode = {
+  kind: 'view',
+  id: 'overview',
+  title: 'Overview',
+  description: 'How the store performed over the last 30 days.',
+  slots: {
+    content: [
+      {
+        kind: 'section',
+        title: 'Revenue',
+        description: 'Rolling 30-day totals across every channel.',
+        slots: {
+          content: [
             {
-              key: 'role',
-              label: 'Role',
-              kind: 'enum',
-              displayHint: 'badge',
-              options: [
-                { value: 'admin', label: 'Admin' },
-                { value: 'member', label: 'Member' },
-              ],
+              kind: 'widget-group',
+              slots: {
+                content: [
+                  {
+                    kind: 'stat',
+                    title: 'Total revenue',
+                    value: '$48,120',
+                    icon: 'revenue',
+                    tone: 'success',
+                    description: { text: '12% up on last month', icon: 'trending-up' },
+                    points: {
+                      values: [12, 18, 15, 22, 19, 26, 24, 31, 28, 35],
+                      label: 'Last 30 days',
+                    },
+                  },
+                  {
+                    kind: 'stat',
+                    title: 'Orders',
+                    value: '1,204',
+                    icon: 'orders',
+                    tone: 'success',
+                    description: { text: '4% up on last month', icon: 'trending-up' },
+                  },
+                  {
+                    kind: 'stat',
+                    title: 'Conversion',
+                    value: '3.2%',
+                    icon: 'conversion',
+                    tone: 'danger',
+                    description: { text: '0.4pt down on last month', icon: 'trending-down' },
+                  },
+                ],
+              },
             },
+            usersTable,
           ],
         },
-        data: [
-          { name: 'Ada Lovelace', email: 'ada@backlit.dev', role: 'admin' },
-          { name: 'Alan Turing', email: 'alan@backlit.dev', role: 'member' },
-          { name: 'Grace Hopper', email: 'grace@backlit.dev', role: 'member' },
-        ],
       },
     ],
   },

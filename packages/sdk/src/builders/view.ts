@@ -7,15 +7,22 @@
  * file that was distributed with this source code.
  */
 
-import type { TableNode, ViewNode } from '@backlit/contract'
-import type { Nodeable } from '../types.ts'
-import { TO_NODE } from '../symbols.ts'
+import type { Block, ViewNode } from '@backlit/contract'
 
-export class ViewBuilder implements Nodeable<ViewNode> {
+import { RESOLVE, RESOLVE_FOR } from '../symbols.ts'
+import { resolveContent, resolveContentFor } from '../resolver.ts'
+import type { Composable, Resolveable, ViewContext } from '../types.ts'
+
+/**
+ * Builds a `view` node. The view is the root of the composition and is walked
+ * like any other container ([[0055]]) — it holds an authored slot, so it
+ * resolves rather than converts.
+ */
+export class ViewBuilder implements Resolveable<ViewNode> {
   #id: string
   #title?: string
   #description?: string
-  #content: Nodeable<TableNode>[] = []
+  #content: Composable[] = []
 
   static create(id: string) {
     return new ViewBuilder(id)
@@ -35,21 +42,30 @@ export class ViewBuilder implements Nodeable<ViewNode> {
     return this
   }
 
-  useContent(nodes: Nodeable<TableNode>[]) {
+  useContent(nodes: Composable[]) {
     this.#content = nodes
     return this
   }
 
-  [TO_NODE]() {
+  async [RESOLVE](ctx: ViewContext): Promise<ViewNode> {
     return {
       kind: 'view',
       id: this.#id,
       ...(this.#title !== undefined && { title: this.#title }),
       ...(this.#description !== undefined && { description: this.#description }),
       slots: {
-        content: this.#content.map((node) => node[TO_NODE]()),
+        content: await resolveContent(this.#content, ctx),
       },
     } satisfies ViewNode
+  }
+
+  /**
+   * Descends for one zone and returns it bare. The view is itself the root zone
+   * ([[0021]]), so a request naming the view's own id is a whole-view request
+   * and goes through `RESOLVE`; this path is for the zones below it.
+   */
+  async [RESOLVE_FOR](ctx: ViewContext, zoneId: string): Promise<Block | undefined> {
+    return resolveContentFor(this.#content, ctx, zoneId)
   }
 }
 

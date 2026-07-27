@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { TableNode } from './table.ts'
+import type { Block } from './blocks.ts'
 
 export type ViewNode = {
   kind: 'view'
@@ -20,6 +20,6 @@ export type ViewNode = {
   title?: string
   description?: string
   slots: {
-    content: TableNode[]
+    content: Block[]
   }
 }

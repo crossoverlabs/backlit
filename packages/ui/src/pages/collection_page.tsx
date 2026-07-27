@@ -71,8 +71,11 @@ export function BacklitCollectionPage() {
 
   const { title, description } = query.data
 
+  // The view's content stacks in document order, so the page owns the rhythm
+  // between blocks. A set that should be laid out any other way says so by being
+  // a container ([[0054]]); nothing here reads what a block is.
   return (
-    <>
+    <div className="flex flex-col gap-8">
       {title || description ? (
         <header className="flex flex-col gap-1">
           {title ? (
@@ -89,6 +92,6 @@ export function BacklitCollectionPage() {
         // eslint-disable-next-line @eslint-react/no-array-index-key
         return <BacklitNode key={index} node={block} />
       })}
-    </>
+    </div>
   )
 }
