@@ -1,6 +1,6 @@
 # 0060. A zone is typed by what it produces
 
-- Status: Accepted
+- Status: Accepted; tier of the typing settled by [[0061]] (2026-07-27)
 - Date: 2026-07-27
 
 ## Context
@@ -47,3 +47,24 @@ with zones, with both a container and a zone in hand.
 - Type inference through the zone's callback becomes a requirement of the zone design, and needs to
   be proven before the zone's shape is fixed. If it cannot be made to work, this record is what gets
   revisited — not [[0057]].
+
+## Amendment (2026-07-27)
+
+This record never says which tier the typing belongs to, and two of its sentences pull in opposite
+directions when read as claims about the protocol. *"Admissible wherever that production is"* reads
+as a zone node standing in the slot; *"what sits in the slot, once the callback has run, is whatever
+the callback produced"* reads as the zone being erased before serialization. Both readings were built
+before the ambiguity was noticed.
+
+[[0061]] settles it: the typing is the **SDK's**. `ZoneBuilder<Produces>` carries the type parameter
+and refuses a table-producing zone at a `Widget[]` call site; the wire node is plain, and content
+slots widen by a plain union rather than by a generic. The wire does not restate a constraint the
+producer has already enforced, and could not enforce it anyway.
+
+The requirement in the last consequence above is met. Inference through the callback works — through
+one node, several nodes, and async callbacks — and the family check survives it: a stat-producing
+zone is accepted in a widget group and a table-producing one is rejected. Zone-in-zone is refused at
+the same seam, which this record did not anticipate needing.
+
+The substance is unchanged. A zone is still typed by what it produces, [[0057]]'s narrowing still
+holds, and [[0054]]'s per-element refresh is still buildable.

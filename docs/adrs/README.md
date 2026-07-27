@@ -43,8 +43,12 @@ while a section is chrome and holds blocks of any kind; widgets are a block fami
 a stat's sparkline travels as data rather than as a child node; and a titled node earns a zone only
 by owning state that changes what is fetched, leaving collapse, anchors and hover to the renderer.
 Record 0060 keeps 0057's family-typed slots and 0054's per-element refresh from colliding: a zone is
-typed by what it produces, so one producing a widget is admissible wherever a widget is, and a group's
-slot never widens to admit a boundary.
+typed by what it produces, so one producing a widget is admissible wherever a widget is. Record 0061
+fixes where that typing lives, after 0060 was read both ways in the same sitting: the generic is the
+SDK's, and a zone crosses the wire as a plain node carrying its id, so content slots widen by a plain
+union and no type parameter reaches the protocol. It also splits 0021's untested claim that a zone
+carries "its id and its current state" — the id earns a derivation, the state clause is withdrawn
+because 0023 already makes the URL the single source of truth.
 
 | # | Decision |
 | --- | --- |
@@ -107,4 +111,5 @@ slot never widens to admit a boundary.
 | [0057](0057-a-container-is-named-for-the-family-it-holds.md) | A container is named for the family it holds; chrome is a separate node (settles 0054) |
 | [0058](0058-widgets-are-a-block-family.md) | Widgets are a block family; a stat's chart is data, not a slot |
 | [0059](0059-interaction-chrome-is-the-renderers.md) | Interaction chrome is the renderer's; a zone is earned by fetch-affecting state |
-| [0060](0060-a-zone-is-typed-by-what-it-produces.md) | A zone is typed by what it produces |
+| [0060](0060-a-zone-is-typed-by-what-it-produces.md) | A zone is typed by what it produces (tier settled by 0061) |
+| [0061](0061-a-zone-crosses-the-wire-as-a-plain-node.md) | A zone crosses the wire as a plain node carrying its id (settles 0060; amends 0021) |

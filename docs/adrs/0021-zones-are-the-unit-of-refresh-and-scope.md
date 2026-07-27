@@ -1,6 +1,6 @@
 # 0021. Zones are the unit of independent refresh and scope
 
-- Status: Accepted
+- Status: Accepted; state-on-the-wire clause withdrawn by [[0061]] (2026-07-27)
 - Date: 2026-07-21
 
 ## Context
@@ -41,3 +41,21 @@ together.
   addressing the moment the tree is restructured.
 - Any host that refreshes part of a page builds the address from the zone's identity,
   keeping the protocol routing-free ([[0004]]).
+
+## Amendment (2026-07-27)
+
+This record states that a zone "carries that id and its current state on the wire" as one clause,
+with no derivation for either half. [[0061]] splits them and keeps only the first.
+
+The id stands, and now has the reason it was missing: a partial response is one zone's content, and
+the client needs a marker in the whole-view payload to know which region that content replaces. The
+same marker is what scopes a control inside the zone, so a filter writes under the zone's namespace
+without carrying a zone name itself ([[0022]], [[0023]]).
+
+The state half is withdrawn. [[0023]] makes the URL the single source of truth for page state, so a
+copy of that state in the response is read by nothing. Resolved values a control needs in order to
+draw itself — a clamped page number, a total count — travel on that control rather than on the
+boundary.
+
+Everything else here is untouched: the zone is still the unit of refresh and scope, its id is still
+stable and author-given, and identity is still what a host builds an address from.
