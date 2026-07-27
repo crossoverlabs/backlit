@@ -36,7 +36,6 @@ function withBacklit(primitives?: FieldPrimitiveRegistry): Decorator {
 const users: TableNode = {
   kind: 'table',
   meta: {
-    title: 'Users',
     columns: [
       { key: 'name', label: 'Full name', kind: 'text' },
       { key: 'email', label: 'Email', kind: 'text', format: 'email' },

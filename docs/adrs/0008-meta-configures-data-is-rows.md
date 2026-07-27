@@ -27,6 +27,9 @@ filter definitions and their applied values.
 - Filters sit slightly awkwardly: the definition is plainly configuration, and the applied
   values are configuration by this rule too, even though they change per request. Worth
   revisiting only if something concrete breaks.
+- `title` was one of the examples above and is no longer part of `meta`. [[0051]] gave the
+  header to the view, and the field was removed once nothing set it; the rule the example
+  illustrated is unchanged.
 - The wording "what was fetched" has since narrowed. Coercion at emit ([[0015]]) rebuilds
   `data` from the declared columns and normalises each value, and defective cells are
   omitted ([[0017]]), so `data` is no longer literally the fetched rows — unlisted fetched

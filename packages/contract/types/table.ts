@@ -12,7 +12,6 @@ import type { Field } from './fields.ts'
 export type TableNode = {
   kind: 'table'
   meta: {
-    title?: string
     columns: Field[]
   }
   data: Record<string, unknown>[]

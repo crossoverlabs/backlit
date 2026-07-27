@@ -44,7 +44,6 @@ export const usersListView: ViewNode = {
       {
         kind: 'table',
         meta: {
-          title: 'Users',
           columns: [
             { key: 'name', label: 'Full name', kind: 'text' },
             { key: 'email', label: 'Email', kind: 'text', format: 'email' },

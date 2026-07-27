@@ -30,14 +30,6 @@ test.group('Table | structure', () => {
     assert.deepEqual(node.data, [])
   })
 
-  test('include the title when set and omit it otherwise', ({ assert }) => {
-    const titled = table().useTitle('Users').setColumns([]).withData([])[TO_NODE]()
-    const untitled = table().setColumns([]).withData([])[TO_NODE]()
-
-    assert.equal(titled.meta.title, 'Users')
-    assert.notProperty(untitled.meta, 'title')
-  })
-
   test('emit an empty object per row when there are no columns', ({ assert }) => {
     const node = table()
       .setColumns([])

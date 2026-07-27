@@ -15,7 +15,6 @@ import { coerceField, fieldsRemappers } from '../fields_remapper.ts'
 import type { DefectReporter, Nodeable, Remapper } from '../types.ts'
 
 export class TableBuilder implements Nodeable<TableNode> {
-  #title?: string
   #data: Record<string, unknown>[] = []
   #columns: Nodeable<Field>[] = []
   #remapper: Remapper = fieldsRemappers
@@ -23,11 +22,6 @@ export class TableBuilder implements Nodeable<TableNode> {
 
   static create() {
     return new TableBuilder()
-  }
-
-  useTitle(title: string) {
-    this.#title = title
-    return this
   }
 
   setColumns(columns: Nodeable<Field>[]) {
@@ -98,7 +92,6 @@ export class TableBuilder implements Nodeable<TableNode> {
     return {
       kind: 'table',
       meta: {
-        ...(this.#title !== undefined ? { title: this.#title } : {}),
         columns,
       },
       data,
