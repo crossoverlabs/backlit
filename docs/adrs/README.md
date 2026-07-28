@@ -122,3 +122,4 @@ is documented stops being a judgement call.
 | [0061](0061-a-zone-crosses-the-wire-as-a-plain-node.md) | A zone crosses the wire as a plain node carrying its id (settles 0060; amends 0021) |
 | [0062](0062-a-type-alias-must-earn-its-name.md) | A type alias must earn its name; a union over aliases is inlined |
 | [0063](0063-code-comments-are-plain-english-and-cover-every-member.md) | Code comments are plain English, cite no ADRs, and cover every property and method |
+| [0064](0064-a-props-type-is-written-at-the-component.md) | A props type is written at the component; a protocol type is not narrowed (applies 0062) |
