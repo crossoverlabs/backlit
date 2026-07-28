@@ -9,6 +9,7 @@
 
 import { useCallback } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useParams } from '@tanstack/react-router'
 
 import type { ZoneNode } from '@backlit/contract'
 
@@ -36,6 +37,31 @@ export function useManifest() {
     queryFn: () => client.getManifest(),
     staleTime: Infinity,
   })
+}
+
+/**
+ * The area the current address sits in, found by asking which area registered
+ * the addressed resource ([[0036]]). Membership is total — a resource is
+ * registered *into* an area — so this answers for any view of any resource,
+ * including one no menu names.
+ *
+ * It is a lookup, not a derivation: the manifest already carries the answer.
+ * `undefined` means there is nothing to look up yet — the manifest is still in
+ * flight, or the address names no resource, as on a host-authored page. The
+ * caller decides what that means for its chrome, which is [[0043]]: a region
+ * that has not resolved is the host's to draw, not Backlit's to guess.
+ */
+export function useArea(): string | undefined {
+  const { data: manifest } = useManifest()
+  const { resource } = useParams({ strict: false })
+
+  if (!manifest || !resource) {
+    return undefined
+  }
+
+  return Object.keys(manifest.areas).find((area) =>
+    manifest.areas[area]?.resources.includes(resource)
+  )
 }
 
 /**

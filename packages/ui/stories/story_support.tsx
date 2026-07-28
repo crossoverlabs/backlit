@@ -51,11 +51,16 @@ export function withBacklit(primitives?: FieldPrimitiveRegistry): Decorator {
 
 export const manifest: Manifest = {
   preferences: { title: 'Backlit Admin' },
-  navigation: [
-    { label: 'Users', resource: 'users', view: 'list' },
-    { label: 'Posts', resource: 'posts', view: 'list' },
-    { label: 'Settings', resource: 'settings', view: 'general' },
-  ],
+  areas: {
+    main: {
+      resources: ['users', 'posts', 'settings'],
+      navigation: [
+        { label: 'Users', resource: 'users', view: 'list' },
+        { label: 'Posts', resource: 'posts', view: 'list' },
+        { label: 'Settings', resource: 'settings', view: 'general' },
+      ],
+    },
+  },
 }
 
 const usersTable: TableNode = {

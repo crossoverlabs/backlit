@@ -33,6 +33,17 @@ export const E_UNKNOWN_NAVIGATION_RESOURCE = createError<[label: string, resourc
 )
 
 /**
+ * Thrown when the same resource name is registered in two areas. Resource names
+ * are globally unique because the wire addresses a resource by name alone, with
+ * no area in it — two areas claiming one name would leave the address
+ * ambiguous. Args fill the message: the name, then the two areas.
+ */
+export const E_DUPLICATE_RESOURCE = createError<[name: string, first: string, second: string]>(
+  'Resource "%s" is registered in both the "%s" and "%s" areas. Resource names must be unique across areas.',
+  'E_DUPLICATE_RESOURCE'
+)
+
+/**
  * Thrown when two views are registered under the same id on one resource. A
  * view id must be unique within its resource, since it is how the view is
  * addressed. Args fill the message: the view id, then the resource name.

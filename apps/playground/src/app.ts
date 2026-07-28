@@ -6,18 +6,32 @@ import { defineApp } from '@backlit/sdk'
  * imports a resource — that happens on the first request for one of its views.
  */
 export const app = defineApp({
-  preferences: { title: 'Backlit Commerce' },
-  resources: {
-    products: () => import('./resources/products.ts'),
-    categories: () => import('./resources/categories.ts'),
-    orders: () => import('./resources/orders.ts'),
-    customers: () => import('./resources/customers.ts'),
+  preferences: {
+    title: 'Backlit Commerce',
+    logo: '/logo.svg',
+    colors: { primary: 'oklch(0.55 0.18 265)', accent: 'oklch(0.76 0.14 85)' },
   },
-  navigation: [
-    { label: 'Overview', resource: 'orders', view: 'overview', icon: 'insights' },
-    { label: 'Products', resource: 'products', view: 'list', icon: 'products' },
-    { label: 'Categories', resource: 'categories', view: 'list', icon: 'categories' },
-    { label: 'Orders', resource: 'orders', view: 'list', icon: 'orders' },
-    { label: 'Customers', resource: 'customers', view: 'list', icon: 'customers' },
-  ],
+  areas: {
+    main: {
+      resources: {
+        products: () => import('./resources/products.ts'),
+        categories: () => import('./resources/categories.ts'),
+        orders: () => import('./resources/orders.ts'),
+        customers: () => import('./resources/customers.ts'),
+      },
+      navigation: [
+        { label: 'Overview', resource: 'orders', view: 'overview', icon: 'insights' },
+        { label: 'Products', resource: 'products', view: 'list', icon: 'products' },
+        { label: 'Categories', resource: 'categories', view: 'list', icon: 'categories' },
+        { label: 'Orders', resource: 'orders', view: 'list', icon: 'orders' },
+        { label: 'Customers', resource: 'customers', view: 'list', icon: 'customers' },
+      ],
+    },
+    settings: {
+      resources: {
+        preferences: () => import('./resources/preferences.ts'),
+      },
+      navigation: [{ label: 'Preferences', resource: 'preferences', view: 'list' }],
+    },
+  },
 })

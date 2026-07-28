@@ -28,7 +28,7 @@ function withProviders(client: BacklitClient) {
 
 describe('useManifest', () => {
   test('resolves the manifest from the client', async () => {
-    const manifest = { preferences: { title: 'App' }, navigation: [] }
+    const manifest = { preferences: { title: 'App' }, areas: {} }
     const client: BacklitClient = {
       getManifest: vi.fn().mockResolvedValue(manifest),
       getView: vi.fn(),

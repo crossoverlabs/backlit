@@ -24,7 +24,7 @@ function stubFetch(handler: (url: string) => Response) {
 
 describe('createClient', () => {
   test('getManifest fetches /manifest and parses it', async () => {
-    const manifest = { preferences: { title: 'App' }, navigation: [] }
+    const manifest = { preferences: { title: 'App' }, areas: {} }
     stubFetch(() => new Response(JSON.stringify(manifest), { status: 200 }))
 
     const client = createClient({ baseUrl: 'http://host.test' })

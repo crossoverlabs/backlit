@@ -201,3 +201,12 @@ export type BacklitAppProps = {
   icons?: IconRegistry
   children: React.ReactNode
 }
+
+/**
+ * What `BacklitNavigation` takes: which area's menu to render. Areas are the
+ * app's own names, so a host that has only ever declared one gets it by
+ * default and never says which.
+ */
+export type BacklitNavigationProps = {
+  menu?: string
+}

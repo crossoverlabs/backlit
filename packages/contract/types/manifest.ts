@@ -36,6 +36,21 @@ export type NavigationItem = {
 }
 
 /**
+ * One area of the app: a named region with its own resources and its own menu.
+ * An area is the unit a shell swaps between — a primary admin and a settings
+ * area are two areas, not two apps.
+ *
+ * `resources` is the names registered under the area, not what they hold: it is
+ * what lets a shell answer "which area is this address in" for any resource,
+ * including one that appears in no menu. Membership is total because a resource
+ * is registered *into* an area, so the answer is a lookup and never a guess.
+ */
+export type ManifestArea = {
+  resources: string[]
+  navigation: NavigationItem[]
+}
+
+/**
  * The app-shell boot payload: what a renderer needs to come up before it
  * requests any view. It is not a catalog of resources or views; what a resource
  * holds is discovered when one of its views is requested.
@@ -46,5 +61,5 @@ export type NavigationItem = {
  */
 export type Manifest = {
   preferences: AppPreferences
-  navigation: NavigationItem[]
+  areas: Record<string, ManifestArea>
 }

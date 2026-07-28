@@ -32,10 +32,15 @@ describe('BacklitNavigation', () => {
   test('renders a link per navigation item, addressed by identity', async () => {
     const manifest = {
       preferences: {},
-      navigation: [
-        { label: 'Users', resource: 'users', view: 'list' },
-        { label: 'Posts', resource: 'posts', view: 'list' },
-      ],
+      areas: {
+        main: {
+          resources: ['users', 'posts'],
+          navigation: [
+            { label: 'Users', resource: 'users', view: 'list' },
+            { label: 'Posts', resource: 'posts', view: 'list' },
+          ],
+        },
+      },
     }
     const client: BacklitClient = {
       getManifest: vi.fn().mockResolvedValue(manifest),

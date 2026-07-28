@@ -19,18 +19,20 @@ import {
 } from '@backlit/design-system'
 import { useManifest } from '../hooks.ts'
 import { useBacklit } from '../context.ts'
+import type { BacklitNavigationProps } from '../types.ts'
 
 // Fixed placeholder rows for the loading state — stable keys, no reordering.
 const SKELETON_ROWS = ['a', 'b', 'c', 'd', 'e']
 
 /**
- * The manifest-driven navigation, rendered with the coss sidebar menu. Each
- * entry becomes a menu button that renders a router link — the destination is
- * built from the entry's identity (resource and view), never a stored URL.
- * While the manifest loads the menu shows skeleton rows; if it fails the nav
- * renders nothing, leaving the rest of the shell alive.
+ * One area's manifest-driven navigation, rendered with the coss sidebar menu.
+ * Each entry becomes a menu button that renders a router link — the destination
+ * is built from the entry's identity (resource and view), never a stored URL,
+ * and it carries no area in it: an area is what a shell shows, not where an
+ * address points. While the manifest loads the menu shows skeleton rows; if it
+ * fails the nav renders nothing, leaving the rest of the shell alive.
  */
-export function BacklitNavigation() {
+export function BacklitNavigation({ menu = 'main' }: BacklitNavigationProps) {
   const { data: manifest, isPending } = useManifest()
   const { icons } = useBacklit()
   const { pathname } = useLocation()
@@ -51,7 +53,10 @@ export function BacklitNavigation() {
     )
   }
 
-  if (!manifest) {
+  // A menu the app never declared renders nothing, the same as a failed
+  // manifest: the rest of the shell stays alive either way.
+  const area = manifest?.areas[menu]
+  if (!area) {
     return null
   }
 
@@ -59,7 +64,7 @@ export function BacklitNavigation() {
     <SidebarGroup>
       <SidebarGroupContent>
         <SidebarMenu>
-          {manifest.navigation.map((item) => {
+          {area.navigation.map((item) => {
             const to = `/${item.resource}/${item.view}`
             const Icon = item.icon ? icons[item.icon] : undefined
             return (

@@ -197,14 +197,48 @@ export type NavigationInput<ResourceKey extends string> = {
 }
 
 /**
- * The shape passed to `defineApp`. `resources` is a map of lazy loaders keyed by
- * the name a navigation entry addresses; `navigation` is authored against those
- * keys.
+ * Every resource name registered across the areas. Mapping each area to its own
+ * keys and indexing the result unions them, which is what a request addresses:
+ * a name alone, with no area in it.
  */
-export type AppConfig<Resources extends Record<string, ResourceLoader>> = {
+export type ResourceNames<AreaResources extends Record<string, Record<string, ResourceLoader>>> = {
+  [Area in keyof AreaResources]: keyof AreaResources[Area] & string
+}[keyof AreaResources]
+
+/**
+ * The loader registered under a name, found across the areas. Areas that do not
+ * hold the name contribute `never`, which drops out of the union, so what is
+ * left is the one loader as registered — the precision `loadResource` returns.
+ */
+export type ResourceLoaderFor<
+  AreaResources extends Record<string, Record<string, ResourceLoader>>,
+  Name extends ResourceNames<AreaResources>,
+> = {
+  [Area in keyof AreaResources]: Name extends keyof AreaResources[Area]
+    ? AreaResources[Area][Name]
+    : never
+}[keyof AreaResources]
+
+/**
+ * The shape passed to `defineApp`. An app is a set of areas, and a resource is
+ * registered into one of them rather than at the app, so membership is total:
+ * every resource has an area, including one that no menu names.
+ *
+ * The generic is the areas' *resource maps* rather than the areas themselves,
+ * which is what keeps inference alive: `resources` in the mapped type below is
+ * a direct reference to `AreaResources[Area]`, so the compiler can read the map
+ * back out of the argument. Wrapping the area in an alias breaks that, and the
+ * failure is silent — the generic widens to its constraint and every check
+ * inside it quietly stops firing.
+ */
+export type AppConfig<AreaResources extends Record<string, Record<string, ResourceLoader>>> = {
   preferences?: AppPreferences
-  resources: Resources
-  navigation: NavigationInput<keyof Resources & string>[]
+  areas: {
+    [Area in keyof AreaResources]: {
+      resources: AreaResources[Area]
+      navigation: NavigationInput<keyof AreaResources[Area] & string>[]
+    }
+  }
 }
 
 /**
