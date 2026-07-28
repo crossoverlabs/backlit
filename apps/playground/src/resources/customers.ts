@@ -24,16 +24,13 @@ const customers = defineResource('customers', [
   fields.date('joinedAt').useLabel('Joined').useFormat('date'),
 ])
 
-customers.view(
-  'list',
-  () => {
-    const rows = from('customers').sort('spent', 'desc').all()
+customers.view('list', (_, view) => {
+  view.useTitle('Customers').useDescription("People who've bought from you.")
 
-    return table()
-      .setColumns(customers.pick('name', 'email', 'orders', 'status', 'joinedAt', 'spent'))
-      .withData(rows)
-  },
-  { title: 'Customers', description: "People who've bought from you." }
-)
+  const rows = from('customers').sort('spent', 'desc').all()
+  return table()
+    .setColumns(customers.pick('name', 'email', 'orders', 'status', 'joinedAt', 'spent'))
+    .withData(rows)
+})
 
 export default customers

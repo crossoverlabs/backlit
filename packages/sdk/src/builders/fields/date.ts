@@ -8,44 +8,71 @@
  */
 
 import type { DateField, DateFormats } from '@backlit/contract'
-import type { Named, Nodeable } from '../../types.ts'
+import type { FieldBuilder, Nodeable } from '../../types.ts'
 import { FIELD_NAME, TO_NODE } from '../../symbols.ts'
 
+/**
+ * Builds a date field: a point in time, sent as an ISO string.
+ */
 export class DateFieldBuilder<Name extends string = string>
-  implements Nodeable<DateField>, Named<Name>
+  implements Nodeable<DateField>, FieldBuilder<Name>
 {
+  /** The field's name, which is the key its value travels under. */
   #name: Name
+
+  /** The heading shown for this field. */
   #label: string | undefined
+
+  /** How much of the date to show, and how much detail. */
   #format: DateFormats | undefined
+
+  /** Which control to edit this field with. */
   #inputHint: NonNullable<DateField['inputHint']> | undefined
 
-  static create<Name extends string>(name: Name) {
-    return new DateFieldBuilder(name)
-  }
-
+  /**
+   * Takes the field's name.
+   */
   constructor(name: Name) {
     this.#name = name
   }
 
+  /**
+   * The field's name, exposed under a symbol so a resource can find this field
+   * by name without that name colliding with anything on the node.
+   */
   get [FIELD_NAME](): Name {
     return this.#name
   }
 
+  /**
+   * Sets the heading shown for this field.
+   */
   useLabel(text: string) {
     this.#label = text
     return this
   }
 
+  /**
+   * Sets how much of the date is shown.
+   */
   useFormat(format: DateFormats) {
     this.#format = format
     return this
   }
 
+  /**
+   * Sets which control edits this field.
+   */
   useInputHint(hint: NonNullable<DateField['inputHint']>) {
     this.#inputHint = hint
     return this
   }
 
+  /**
+   * Returns a copy carrying the same settings. The copy is independent, so
+   * changing it leaves the original alone — which is what lets one field be
+   * reused and then adjusted.
+   */
   clone(): DateFieldBuilder<Name> {
     const cloned = new DateFieldBuilder(this.#name)
     cloned.#label = this.#label
@@ -54,6 +81,10 @@ export class DateFieldBuilder<Name extends string = string>
     return cloned
   }
 
+  /**
+   * Builds the field node. A field with no label gets an empty one, and anything
+   * optional is left off entirely when it was never set.
+   */
   [TO_NODE]() {
     return {
       kind: 'date',

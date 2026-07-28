@@ -12,6 +12,15 @@ import type { Field } from '@backlit/contract'
 import { E_MISSING_FIELD_REMAPPER } from './errors.ts'
 import type { OnDefect, Remapper } from './types.ts'
 
+/**
+ * The default conversion for every built-in field kind.
+ *
+ * Each one takes whatever the adapter handed back and returns what the protocol
+ * expects for that kind. `null` and `undefined` both come back as `null`, since
+ * an empty value is data rather than a mistake. Anything that cannot be
+ * converted goes to `onDefect`, which reports it and returns `undefined` so the
+ * key is left off the row.
+ */
 export const fieldsRemappers: Remapper = {
   text(value, _field, onDefect) {
     if (value === null || value === undefined) {
@@ -255,15 +264,15 @@ export const fieldsRemappers: Remapper = {
 }
 
 /**
- * Sets the global default coercion for a field kind. Use this for quirks that
- * belong to the data source, not one block — an adapter that hands back epoch
- * seconds, or `'Y'`/`'N'` booleans — so every block inherits the fix instead of
- * repeating `useRemapper`. Works for built-in kinds (overriding the default) and
- * for host-added kinds alike; `useRemapper` still overrides per-table on top.
+ * Changes how a field kind is converted everywhere.
  *
- * A kind added to the `Fields` interface but never registered here (nor passed
- * via `useRemapper`) throws at emit (see `TableBuilder`), which is how
- * exhaustiveness is enforced across the augmentation boundary.
+ * Use it for quirks of the data source rather than of one table — an adapter
+ * that returns epoch seconds, or `'Y'` and `'N'` for booleans — so every table
+ * gets the fix without repeating `useRemapper`. It works for built-in kinds and
+ * for kinds a host added, and `useRemapper` still overrides it on one table.
+ *
+ * A kind that was added to `Fields` but never registered here throws when a
+ * value of that kind is converted, which is what catches the gap.
  */
 export function registerRemapper<Kind extends Field['kind']>(
   kind: Kind,
@@ -273,12 +282,13 @@ export function registerRemapper<Kind extends Field['kind']>(
 }
 
 /**
- * Coerces a single value against its field — the whole of coercion. Given a
- * column and a raw value it returns the wire value, or `undefined` for a defect
- * reported through `onDefect`. It assumes nothing about where the value came
- * from or where the result goes; how it reached the value and what it does with
- * the result are the caller's call. A field kind with no remapper throws — that
- * is a configuration gap, not bad data.
+ * Converts one value against its field, and is the whole of conversion. Given a
+ * field and a raw value it returns what should be sent, or `undefined` when the
+ * value was reported through `onDefect`.
+ *
+ * It assumes nothing about where the value came from or what the caller does
+ * with the result. A field kind with no conversion registered throws, since that
+ * is a gap in the setup rather than bad data.
  */
 export function coerceField(
   field: Field,

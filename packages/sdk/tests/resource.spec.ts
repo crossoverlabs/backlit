@@ -15,6 +15,7 @@ import type {
 } from '../src/builders/fields/main.ts'
 
 import { TO_NODE } from '../src/symbols.ts'
+import { E_DUPLICATE_FIELD, E_UNKNOWN_FIELD } from '../src/errors.ts'
 import { table } from '../src/builders/table.ts'
 import { defineResource } from '../src/resource.ts'
 import { fields } from '../src/builders/fields/main.ts'
@@ -39,7 +40,8 @@ test.group('Resource', () => {
   test('throw when two fields share a name', ({ assert }) => {
     assert.throws(
       () => defineResource('users', [fields.text('email'), fields.text('email')]),
-      'Duplicate field "email" defined on resource "users"'
+      E_DUPLICATE_FIELD,
+      'Duplicate field "email" defined on resource "users".'
     )
   })
 })
@@ -72,7 +74,8 @@ test.group('Resource | pick', () => {
     assert.throws(
       // @ts-expect-error 'nope' is not a field on the users resource
       () => users.pick('nope'),
-      'Cannot pick unknown field "nope" from resource "users"'
+      E_UNKNOWN_FIELD,
+      'Cannot pick unknown field "nope" from resource "users".'
     )
   })
 
@@ -82,7 +85,8 @@ test.group('Resource | pick', () => {
     assert.throws(
       // @ts-expect-error 'emial' is a typo, not a field on the users resource
       () => users.pick('id', 'emial'),
-      'Cannot pick unknown field "emial" from resource "users"'
+      E_UNKNOWN_FIELD,
+      'Cannot pick unknown field "emial" from resource "users".'
     )
   })
 

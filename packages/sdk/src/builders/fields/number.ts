@@ -8,44 +8,71 @@
  */
 
 import type { NumberField, NumberFormats } from '@backlit/contract'
-import type { Named, Nodeable } from '../../types.ts'
+import type { FieldBuilder, Nodeable } from '../../types.ts'
 import { FIELD_NAME, TO_NODE } from '../../symbols.ts'
 
+/**
+ * Builds a number field: a value shown as a number.
+ */
 export class NumberFieldBuilder<Name extends string = string>
-  implements Nodeable<NumberField>, Named<Name>
+  implements Nodeable<NumberField>, FieldBuilder<Name>
 {
+  /** The field's name, which is the key its value travels under. */
   #name: Name
+
+  /** The heading shown for this field. */
   #label: string | undefined
+
+  /** How to present the number — as currency, a percentage, and so on. */
   #format: NumberFormats | undefined
+
+  /** How much each tick of the editing control moves the value. */
   #step: number | undefined
 
-  static create<Name extends string>(name: Name) {
-    return new NumberFieldBuilder(name)
-  }
-
+  /**
+   * Takes the field's name.
+   */
   constructor(name: Name) {
     this.#name = name
   }
 
+  /**
+   * The field's name, exposed under a symbol so a resource can find this field
+   * by name without that name colliding with anything on the node.
+   */
   get [FIELD_NAME](): Name {
     return this.#name
   }
 
+  /**
+   * Sets the heading shown for this field.
+   */
   useLabel(text: string) {
     this.#label = text
     return this
   }
 
+  /**
+   * Sets how the number is presented.
+   */
   useFormat(format: NumberFormats) {
     this.#format = format
     return this
   }
 
+  /**
+   * Sets how much each tick of the editing control moves the value.
+   */
   useStep(step: number) {
     this.#step = step
     return this
   }
 
+  /**
+   * Returns a copy carrying the same settings. The copy is independent, so
+   * changing it leaves the original alone — which is what lets one field be
+   * reused and then adjusted.
+   */
   clone(): NumberFieldBuilder<Name> {
     const cloned = new NumberFieldBuilder(this.#name)
     cloned.#label = this.#label
@@ -54,6 +81,10 @@ export class NumberFieldBuilder<Name extends string = string>
     return cloned
   }
 
+  /**
+   * Builds the field node. A field with no label gets an empty one, and anything
+   * optional is left off entirely when it was never set.
+   */
   [TO_NODE]() {
     return {
       kind: 'number',

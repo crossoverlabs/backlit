@@ -25,8 +25,9 @@ import { section } from '../src/builders/section.ts'
 import { RESOLVE, RESOLVE_FOR, TO_NODE } from '../src/symbols.ts'
 import { widgets } from '../src/builders/widgets/factory.ts'
 import { zone, type ZoneBuilder } from '../src/builders/zone.ts'
-import { resolveContent, resolveContentFor, resolveProduced } from '../src/resolver.ts'
-import type { Composable, Nodeable, Producible, Resolveable } from '../src/types.ts'
+import { toNodes, toZoneNode } from '../src/utils.ts'
+import { ViewContext } from '../src/view_context.ts'
+import type { Nodeable, Producer, Resolveable } from '../src/types.ts'
 
 /*
  * These assert on types rather than values, so what proves them is `tsc
@@ -34,6 +35,8 @@ import type { Composable, Nodeable, Producible, Resolveable } from '../src/types
  * typecheck if the line they precede ever starts compiling — they are the half
  * that catches a constraint being loosened by accident.
  */
+const ctx = new ViewContext({ resource: 'orders', view: 'overview' })
+
 test.group('Types | the block family', () => {
   test('reach Block through the Widgets interface it extends', ({ expectTypeOf }) => {
     // `Blocks extends Widgets`, and `keyof` picks up inherited members — which
@@ -142,21 +145,29 @@ test.group('Types | the resolve seam', () => {
     >()
   })
 
-  test('keep the family through the walk', ({ expectTypeOf }) => {
-    // The walk is generic so a group's slot resolves to the widget family rather
-    // than widening to `Block` on the way through — plus the boundary an
-    // authored slot admits ([[0061]]).
-    expectTypeOf(resolveContent<Widget>).returns.resolves.toEqualTypeOf<(Widget | ZoneNode)[]>()
-    expectTypeOf(resolveContent<Block>).returns.resolves.toEqualTypeOf<(Block | ZoneNode)[]>()
-    expectTypeOf(resolveContentFor).returns.resolves.toEqualTypeOf<ZoneNode | undefined>()
+  test('keep the family while resolving', ({ expectTypeOf }) => {
+    // Resolving is generic, so a group's slot comes back as the widget family
+    // rather than widening to `Block` on the way through — plus the zone a slot
+    // accepts alongside its own nodes.
+    const widgetProducers: Producer<Widget>[] = []
+    const blockProducers: Producer<Block>[] = []
+
+    expectTypeOf(toNodes(widgetProducers, ctx)).resolves.toEqualTypeOf<(Widget | ZoneNode)[]>()
+    expectTypeOf(toNodes(blockProducers, ctx)).resolves.toEqualTypeOf<(Block | ZoneNode)[]>()
+    expectTypeOf(toZoneNode).returns.resolves.toEqualTypeOf<ZoneNode | undefined>()
   })
 
-  test('leave no boundary in a produced slot', ({ expectTypeOf }) => {
-    // `resolveProduced` is the zone's own path, and it takes `Producible` — the
-    // authoring-side twin of `ZoneNode.slots.content` being `Block[]`.
-    expectTypeOf(resolveProduced<Widget>).returns.resolves.toEqualTypeOf<Widget[]>()
-    expectTypeOf<Producible<Widget>>().toExtend<Composable<Widget>>()
-    expectTypeOf<ZoneBuilder<StatWidget>>().not.toExtend<Producible<Widget>>()
+  test('leave no zone inside a zone', ({ expectTypeOf }) => {
+    // Passing producers that cannot be zones selects the narrow signature, whose
+    // result holds no zone — the authoring side of `ZoneNode.slots.content`
+    // being `Block[]`. This also pins the overload order: were the wider
+    // signature written first, this same call would resolve to it and the
+    // assertion below would fail.
+    const zoneFree: (Nodeable<Widget> | Resolveable<Widget>)[] = []
+
+    expectTypeOf(toNodes(zoneFree, ctx)).resolves.toEqualTypeOf<Widget[]>()
+    expectTypeOf<Nodeable<Widget> | Resolveable<Widget>>().toExtend<Producer<Widget>>()
+    expectTypeOf<ZoneBuilder<StatWidget>>().not.toExtend<Nodeable<Widget> | Resolveable<Widget>>()
   })
 
   test('infer what a zone produces, with no annotation', ({ expectTypeOf }) => {
@@ -191,8 +202,8 @@ test.group('Types | the resolve seam', () => {
       zone('revenue', () => widgets.stat('Revenue', '$1.2M')),
     ])
 
-    expectTypeOf<ZoneBuilder<StatWidget>>().toExtend<Composable<Widget>>()
-    expectTypeOf<ZoneBuilder<StatWidget>>().toExtend<Composable>()
+    expectTypeOf<ZoneBuilder<StatWidget>>().toExtend<Producer<Widget>>()
+    expectTypeOf<ZoneBuilder<StatWidget>>().toExtend<Producer>()
   })
 
   test('refuse a zone whose production the slot refuses', () => {
@@ -210,18 +221,18 @@ test.group('Types | the resolve seam', () => {
   })
 
   test('refuse a zone inside a zone', () => {
-    // [[0056]]. A zone's callback returns `Producible`, which excludes the
-    // boundary — so the rule is the type, not a check anything runs.
+    // A zone's callback cannot return another zone, so the rule is the type
+    // itself rather than a check something runs.
     zone('outer', () =>
       // @ts-expect-error a zone may not produce a zone
       zone('inner', () => widgets.stat('Revenue', '$1.2M'))
     )
   })
 
-  test('let a narrowed composable stand in for a wider one', ({ expectTypeOf }) => {
-    // `Composable<Widget>` flows into a `Composable[]` slot, which is what lets
-    // one walk serve every container.
-    expectTypeOf<Composable<Widget>>().toExtend<Composable>()
-    expectTypeOf<Composable>().not.toExtend<Composable<Widget>>()
+  test('let a narrowed producer stand in for a wider one', ({ expectTypeOf }) => {
+    // `Producer<Widget>` flows into a `Producer[]` slot, which is what lets one
+    // resolver serve every builder.
+    expectTypeOf<Producer<Widget>>().toExtend<Producer>()
+    expectTypeOf<Producer>().not.toExtend<Producer<Widget>>()
   })
 })

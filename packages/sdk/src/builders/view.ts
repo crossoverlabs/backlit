@@ -9,67 +9,86 @@
 
 import type { ViewNode, ZoneNode } from '@backlit/contract'
 
+import { toNodes, toZoneNode } from '../utils.ts'
 import { RESOLVE, RESOLVE_FOR } from '../symbols.ts'
-import { resolveContent, resolveContentFor } from '../resolver.ts'
-import type { ResolveContext } from '../resolve_context.ts'
-import type { Composable, Resolveable } from '../types.ts'
+import type { ViewContext } from '../view_context.ts'
+import type { Producer, Resolveable } from '../types.ts'
 
 /**
- * Builds a `view` node. The view is the root of the composition and is walked
- * like any other container ([[0055]]) — it holds an authored slot, so it
- * resolves rather than converts.
+ * Builds the view node: the root of the tree a request returns. It carries the
+ * page's title and description, and everything shown on the page sits in its
+ * content.
  */
 export class ViewBuilder implements Resolveable<ViewNode> {
+  /** The view's id, which is how a request addresses it. */
   #id: string
-  #title?: string
-  #description?: string
-  #content: Composable[] = []
 
-  static create(id: string) {
-    return new ViewBuilder(id)
-  }
+  /** Heading shown at the top of the page. */
+  #title?: string
+
+  /** Line shown under the title. */
+  #description?: string
+
+  /** What the page shows, in the order it renders. */
+  #content: Producer[] = []
 
   constructor(id: string) {
     this.#id = id
   }
 
+  /**
+   * Sets the heading shown at the top of the page.
+   */
   useTitle(title: string) {
     this.#title = title
     return this
   }
 
+  /**
+   * Sets the line shown under the title.
+   */
   useDescription(description: string) {
     this.#description = description
     return this
   }
 
-  useContent(nodes: Composable[]) {
+  /**
+   * Sets what the page shows, in the order given. This replaces the content, so
+   * calling it twice keeps only the second list.
+   */
+  useContent(nodes: Producer[]) {
     this.#content = nodes
     return this
   }
 
-  async [RESOLVE](ctx: ResolveContext): Promise<ViewNode> {
+  /**
+   * Builds the view node. The title and description are left off the node
+   * entirely when they were never set.
+   */
+  async [RESOLVE](ctx: ViewContext): Promise<ViewNode> {
     return {
       kind: 'view',
       id: this.#id,
       ...(this.#title !== undefined && { title: this.#title }),
       ...(this.#description !== undefined && { description: this.#description }),
       slots: {
-        content: await resolveContent(this.#content, ctx),
+        content: await toNodes(this.#content, ctx),
       },
     } satisfies ViewNode
   }
 
   /**
-   * Descends for one zone and returns it bare. The view is itself the root zone
-   * ([[0021]]), so a request naming the view's own id is a whole-view request
-   * and goes through `RESOLVE`; this path is for the zones below it.
+   * Finds one zone somewhere in the page's content and returns it. The view node
+   * itself is never built on this path.
    */
-  async [RESOLVE_FOR](ctx: ResolveContext, zoneId: string): Promise<ZoneNode | undefined> {
-    return resolveContentFor(this.#content, ctx, zoneId)
+  async [RESOLVE_FOR](ctx: ViewContext, zoneId: string): Promise<ZoneNode | undefined> {
+    return toZoneNode(this.#content, ctx, zoneId)
   }
 }
 
+/**
+ * Defines a view from its id.
+ */
 export function view(id: string) {
-  return ViewBuilder.create(id)
+  return new ViewBuilder(id)
 }

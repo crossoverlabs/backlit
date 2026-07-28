@@ -9,61 +9,79 @@
 
 import type { SectionNode, ZoneNode } from '@backlit/contract'
 
+import { toNodes, toZoneNode } from '../utils.ts'
 import { RESOLVE, RESOLVE_FOR } from '../symbols.ts'
-import { resolveContent, resolveContentFor } from '../resolver.ts'
-import type { ResolveContext } from '../resolve_context.ts'
-import type { Composable, Resolveable } from '../types.ts'
+import type { ViewContext } from '../view_context.ts'
+import type { Producer, Resolveable } from '../types.ts'
 
 /**
- * Builds a `section` node ([[0057]]): the chrome that names a band of a view.
- * The title is a constructor argument rather than a `use*` method because it is
- * the reason the node exists; everything else is optional. The slot takes blocks
- * of any kind, a section included, and they render in the order given.
+ * Builds the section node: a named band of a page, holding anything a page can
+ * hold — another section included — in the order it was given.
+ *
+ * The heading is a constructor argument rather than a `use*` method, since
+ * naming the band is the whole reason a section exists.
  */
 export class SectionBuilder implements Resolveable<SectionNode> {
+  /** The section's heading. Required, since naming a band is why it exists. */
   #title: string
+
+  /** Line shown under the title. */
   #description?: string
-  #content: Composable[] = []
 
-  static create(title: string) {
-    return new SectionBuilder(title)
-  }
+  /** What the section holds, in the order it renders. */
+  #content: Producer[] = []
 
+  /**
+   * Takes the section's heading.
+   */
   constructor(title: string) {
     this.#title = title
   }
 
+  /**
+   * Sets the line shown under the title.
+   */
   useDescription(description: string) {
     this.#description = description
     return this
   }
 
-  useContent(nodes: Composable[]) {
+  /**
+   * Sets what the section holds, in the order given. This replaces the content,
+   * so calling it twice keeps only the second list.
+   */
+  useContent(nodes: Producer[]) {
     this.#content = nodes
     return this
   }
 
-  async [RESOLVE](ctx: ResolveContext): Promise<SectionNode> {
+  /**
+   * Builds the section node. The description is left off the node entirely when
+   * it was never set.
+   */
+  async [RESOLVE](ctx: ViewContext): Promise<SectionNode> {
     return {
       kind: 'section',
       title: this.#title,
       ...(this.#description !== undefined && { description: this.#description }),
       slots: {
-        content: await resolveContent(this.#content, ctx),
+        content: await toNodes(this.#content, ctx),
       },
     } satisfies SectionNode
   }
 
   /**
-   * A section emits nothing of its own on a partial request. Its chrome is
-   * already on screen, so it bubbles whatever the descent found ([[0056]]) —
-   * which is why there is no branch here on what kind of request this is.
+   * Finds one zone among the section's content and returns it. The section node
+   * itself is never built on this path, so there is nothing here to branch on.
    */
-  async [RESOLVE_FOR](ctx: ResolveContext, zoneId: string): Promise<ZoneNode | undefined> {
-    return resolveContentFor(this.#content, ctx, zoneId)
+  async [RESOLVE_FOR](ctx: ViewContext, zoneId: string): Promise<ZoneNode | undefined> {
+    return toZoneNode(this.#content, ctx, zoneId)
   }
 }
 
+/**
+ * Defines a section from its heading.
+ */
 export function section(title: string) {
-  return SectionBuilder.create(title)
+  return new SectionBuilder(title)
 }

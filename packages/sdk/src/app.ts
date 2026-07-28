@@ -7,88 +7,86 @@
  * file that was distributed with this source code.
  */
 
+import type { UnWrapLazyImport } from '@poppinss/types'
 import type { AppPreferences, Manifest, ManifestArea } from '@backlit/contract'
 
 import type {
   AppConfig,
-  NavigationInput,
+  NavigationEntry,
   ResourceLoader,
-  ResourceLoaderFor,
-  ResourceNames,
+  ExtractResourceLoader,
+  ExtractResourceNames,
 } from './types.ts'
 import {
+  E_UNKNOWN_RESOURCE,
   E_DUPLICATE_RESOURCE,
   E_UNKNOWN_NAVIGATION_RESOURCE,
-  E_UNKNOWN_RESOURCE,
 } from './errors.ts'
 
 /**
- * The app is the authoring host that assembles resources. It registers resources
- * behind lazy loaders and holds the authored navigation, and it never crosses
- * the wire — like the resource, what reaches a renderer is only what it produces.
- * Today that is the manifest: the app-shell boot payload.
+ * Everything registered under one admin: the resources, grouped into areas, and
+ * the navigation pointing at them.
+ *
+ * The app owns the resource namespace. A name is unique across every area,
+ * because a request addresses a resource by name alone.
  */
 export class App<AreaResources extends Record<string, Record<string, ResourceLoader>>> {
+  /** How the admin presents itself — its title, logo and colours. */
   #preferences: AppPreferences
 
   /**
-   * Every area's resources as one map. The wire addresses a resource by name
-   * with no area in it, so the lookup a request performs is flat; the areas are
-   * an authoring and shell concern, not an addressing one.
+   * Every area's resources in one flat map, since a request looks a resource up
+   * by name alone. Areas are for authoring and for the menu, not for addressing.
    */
   #resources: Record<string, ResourceLoader> = {}
 
-  /** Which area each resource was registered in, kept for the duplicate check. */
+  /**
+   * Which area each resource came from, kept for the duplicate check.
+   */
   #resourceAreas: Record<string, string> = {}
 
+  /**
+   * App areas and their resources + nav
+   */
   #areas: Record<string, ManifestArea> = {}
 
-  static create<AreaResources extends Record<string, Record<string, ResourceLoader>>>(
-    config: AppConfig<AreaResources>
-  ) {
-    return new App<AreaResources>(config)
-  }
-
   /**
-   * The config is read at its erased shape: registering areas is uniform over
-   * them and does not care which resources each holds. The generic is carried by
-   * the class for `loadResource` alone, which is the only place the exact map
-   * is worth keeping.
+   * The config is taken at its erased shape, because registering areas is the
+   * same work whichever resources they hold. The class keeps the generic for
+   * `loadResource`, the one place the exact map is worth having.
    */
   constructor(config: {
     preferences?: AppPreferences
     areas: Record<
       string,
-      { resources: Record<string, ResourceLoader>; navigation: NavigationInput<string>[] }
+      { resources: Record<string, ResourceLoader>; navigation: NavigationEntry<string>[] }
     >
   }) {
     this.#preferences = config.preferences ?? {}
 
-    // Flatten every area's resources first, so the navigation pass below can
-    // see the whole set. A menu may legitimately point at another area's
-    // resource, and validating each area as it is read would reject that on
-    // ordering alone.
-    for (const [area, { resources }] of Object.entries(config.areas)) {
-      for (const [name, loader] of Object.entries(resources)) {
+    /**
+     * Creating a flat map of resources, while also ensuring that two
+     * areas do not register the same resource.
+     */
+    for (const [area, { resources, navigation }] of Object.entries(config.areas)) {
+      const resourceNames = Object.keys(resources)
+
+      for (const name of resourceNames) {
         const claimedBy = this.#resourceAreas[name]
         if (claimedBy !== undefined) {
           throw new E_DUPLICATE_RESOURCE([name, claimedBy, area])
         }
-        this.#resources[name] = loader
+        this.#resources[name] = resources[name]!
         this.#resourceAreas[name] = area
       }
-    }
 
-    // Navigation is authored, not derived, so a bad reference is an authoring
-    // mistake caught here. Only the resource is checked: a missing view is
-    // caught later, when the entry is followed and a request is served.
-    for (const [area, { resources, navigation }] of Object.entries(config.areas)) {
       this.#areas[area] = {
-        resources: Object.keys(resources),
+        resources: resourceNames,
         navigation: navigation.map((item) => {
           if (!Object.hasOwn(this.#resources, item.resource)) {
             throw new E_UNKNOWN_NAVIGATION_RESOURCE([item.label, item.resource])
           }
+
           return {
             label: item.label,
             resource: item.resource,
@@ -101,32 +99,25 @@ export class App<AreaResources extends Record<string, Record<string, ResourceLoa
   }
 
   /**
-   * Imports a registered resource and returns it, typed exactly as it was
-   * registered. This is where a resource's module is first evaluated — the lazy
-   * load firing on demand. The return type is read straight off the loader, so
-   * the caller gets the precise resource.
+   * Runs a resource's import and returns it, typed as it was registered. Until
+   * this is called the app holds only the name, so no resource module has run.
    */
-  async loadResource<Name extends ResourceNames<AreaResources>>(
+  async loadResource<Name extends ExtractResourceNames<AreaResources>>(
     name: Name
-  ): Promise<
-    Awaited<ReturnType<Extract<ResourceLoaderFor<AreaResources, Name>, ResourceLoader>>>['default']
-  > {
+  ): Promise<UnWrapLazyImport<ExtractResourceLoader<AreaResources, Name>>> {
     const loader = this.#resources[name]
     if (!loader) {
       throw new E_UNKNOWN_RESOURCE([name])
     }
 
-    // The dynamic import is untyped I/O; the exact type is recovered from the
-    // registered loader, so the single assertion sits at that boundary.
     const module = await loader()
-    return module.default as Awaited<
-      ReturnType<Extract<ResourceLoaderFor<AreaResources, Name>, ResourceLoader>>
-    >['default']
+    return module.default as UnWrapLazyImport<ExtractResourceLoader<AreaResources, Name>>
   }
 
   /**
-   * Produces the manifest: the app-shell boot payload. It is built from the app
-   * shell alone, without importing any resource, so answering it keeps boot cold.
+   * The payload the client boots from: the preferences, and each area's resource
+   * names and menu. It is built from what the app was registered with, so no
+   * resource is imported to answer it.
    */
   toManifest(): Manifest {
     return {
@@ -136,8 +127,11 @@ export class App<AreaResources extends Record<string, Record<string, ResourceLoa
   }
 }
 
+/**
+ * Defines the app from its areas.
+ */
 export function defineApp<AreaResources extends Record<string, Record<string, ResourceLoader>>>(
   config: AppConfig<AreaResources>
 ) {
-  return App.create(config)
+  return new App<AreaResources>(config)
 }

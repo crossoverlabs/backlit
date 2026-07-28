@@ -19,41 +19,64 @@ import { NumberFieldBuilder } from './number.ts'
 import { BooleanFieldBuilder } from './boolean.ts'
 
 /**
- * The factory behind the `fields` export. It is macroable: a host registers a
- * builder for a custom field kind with `FieldsFactory.macro('image', ...)` and
- * merges the method's type via `declare module '@backlit/sdk'`. Built-in kinds
- * are declared as real methods below. Any registered builder must still satisfy
- * the `Nodeable<Field> & Named<Name>` symbol contract so it composes into a
- * table's columns.
+ * The factory behind the `fields` export. The built-in kinds are the methods
+ * below.
+ *
+ * It is macroable, so a host can add a builder for its own field kind with
+ * `FieldsFactory.macro('image', ...)` and declare the method's type through
+ * `declare module '@backlit/sdk'`. Whatever it adds still has to satisfy
+ * `FieldBuilder<Name>`, or it will not go into a table's columns.
  */
 export class FieldsFactory extends Macroable {
+  /**
+   * Defines a text field.
+   */
   text<Name extends string>(name: Name) {
     return new TextFieldBuilder(name)
   }
 
+  /**
+   * Defines a number field.
+   */
   number<Name extends string>(name: Name) {
     return new NumberFieldBuilder(name)
   }
 
+  /**
+   * Defines a boolean field.
+   */
   boolean<Name extends string>(name: Name) {
     return new BooleanFieldBuilder(name)
   }
 
+  /**
+   * Defines a date field.
+   */
   date<Name extends string>(name: Name) {
     return new DateFieldBuilder(name)
   }
 
+  /**
+   * Defines an enum field from the options its value may take.
+   */
   enum<Name extends string>(name: Name, options: EnumField['options']) {
     return new EnumFieldBuilder(name, options)
   }
 
+  /**
+   * Defines a ref field from the record it points at.
+   */
   ref<Name extends string>(name: Name, target: RefField['target']) {
     return new RefFieldBuilder(name, target)
   }
 
+  /**
+   * Defines a has field from the resource whose records point back here.
+   */
   has<Name extends string>(name: Name, target: RelationTarget) {
     return new HasFieldBuilder(name, target)
   }
 }
 
+/** The field builders, and where a host's own fields are added. */
 export const fields = new FieldsFactory()

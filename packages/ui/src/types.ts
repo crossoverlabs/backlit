@@ -12,12 +12,12 @@ import type {
   Block,
   Field,
   Manifest,
-  SectionNode,
-  StatWidget,
-  TableNode,
   ViewNode,
-  WidgetGroupNode,
   ZoneNode,
+  TableNode,
+  StatWidget,
+  SectionNode,
+  WidgetGroupNode,
 } from '@backlit/contract'
 
 /**

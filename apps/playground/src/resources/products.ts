@@ -28,16 +28,14 @@ const products = defineResource('products', [
   fields.date('updatedAt').useLabel('Updated').useFormat('relative'),
 ])
 
-products.view(
-  'list',
-  () => {
-    const rows = from('products').sort('updatedAt', 'desc').all()
+products.view('list', (_, view) => {
+  view.useTitle('Products').useDescription('Your catalog — everything available for sale.')
 
-    return table()
-      .setColumns(products.pick('name', 'sku', 'category', 'stock', 'status', 'updatedAt', 'price'))
-      .withData(rows)
-  },
-  { title: 'Products', description: 'Your catalog — everything available for sale.' }
-)
+  const rows = from('products').sort('updatedAt', 'desc').all()
+
+  return table()
+    .setColumns(products.pick('name', 'sku', 'category', 'stock', 'status', 'updatedAt', 'price'))
+    .withData(rows)
+})
 
 export default products

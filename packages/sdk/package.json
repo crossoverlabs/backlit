@@ -37,6 +37,7 @@
     "@backlit/contract": "workspace:*",
     "@poppinss/exception": "catalog:",
     "@poppinss/macroable": "catalog:",
+    "@poppinss/types": "catalog:",
     "drizzle-orm": "^0.45.2"
   },
   "prettier": "@adonisjs/prettier-config",

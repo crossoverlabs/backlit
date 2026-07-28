@@ -54,10 +54,31 @@ export const E_DUPLICATE_VIEW = createError<[id: string, resource: string]>(
 )
 
 /**
+ * Thrown when two fields on one resource share a name. A field name is the key
+ * its value travels under, so two fields claiming one name would overwrite each
+ * other. Args fill the message: the field name, then the resource name.
+ */
+export const E_DUPLICATE_FIELD = createError<[name: string, resource: string]>(
+  'Duplicate field "%s" defined on resource "%s".',
+  'E_DUPLICATE_FIELD'
+)
+
+/**
+ * Thrown when a field is picked by a name the resource does not have. The types
+ * already refuse an unknown name, so reaching this means the name came from
+ * somewhere untyped. Args fill the message: the field name, then the resource
+ * name.
+ */
+export const E_UNKNOWN_FIELD = createError<[name: string, resource: string]>(
+  'Cannot pick unknown field "%s" from resource "%s".',
+  'E_UNKNOWN_FIELD'
+)
+
+/**
  * Thrown when a resource is loaded by a name the app never registered. This is
- * the request-time boundary where an address is resolved, so an unknown name is
- * a not-found, thrown as a branded error a host can map to its own response.
- * Args fill the message: the resource name.
+ * where a request's address is turned into something real, so an unknown name is
+ * a not-found rather than a mistake in the code, and a host can map it to
+ * whatever response it wants. Args fill the message: the resource name.
  */
 export const E_UNKNOWN_RESOURCE = createError<[name: string]>(
   'Resource "%s" is not registered on the app.',
@@ -65,14 +86,14 @@ export const E_UNKNOWN_RESOURCE = createError<[name: string]>(
 )
 
 /**
- * Thrown when two zones in one view share an id. An id is how a zone is
- * addressed for refresh ([[0021]]), so a duplicate leaves both unaddressable —
- * structural invalidity, which throws rather than reporting a defect ([[0029]]).
+ * Thrown when two zones in one view share an id. An id is how a refresh asks for
+ * a zone, so a duplicate leaves neither of them reachable. That is a broken tree
+ * rather than bad data, which is why it throws instead of being reported.
  *
- * This is the one zone rule the types cannot carry, because an id is a runtime
- * string. The walk registers every zone it meets, skipped ones included, so a
- * duplicate surfaces on every request rather than only the ones that reach both
- * ([[0056]]). Args fill the message: the duplicated id.
+ * This is the one zone rule the types cannot carry, because an id is a string
+ * decided at runtime. Every zone registers its id, including the ones a partial
+ * request skips, so a duplicate throws on every request rather than only the
+ * ones that reach both. Args fill the message: the duplicated id.
  */
 export const E_DUPLICATE_ZONE = createError<[id: string]>(
   'Duplicate zone "%s" in one view. A zone id must be unique within its view.',

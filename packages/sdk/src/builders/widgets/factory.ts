@@ -12,25 +12,33 @@ import type { Widget } from '@backlit/contract'
 
 import { WidgetGroupBuilder } from './group.ts'
 import { StatWidgetBuilder } from './stat.ts'
-import type { Composable } from '../../types.ts'
+import type { Producer } from '../../types.ts'
 
 /**
- * The factory behind the `widgets` export. It is macroable in the same way as
- * `FieldsFactory`: a host registers a builder for a custom widget kind with
- * `WidgetsFactory.macro('gauge', ...)` and merges the method's type via
- * `declare module '@backlit/sdk'`, alongside merging the node into `Widgets`.
+ * The factory behind the `widgets` export.
  *
- * `group` sits here rather than beside `section` because the container it builds
- * is named for this family and accepts nothing else ([[0057]]).
+ * It is macroable, so a host can add a builder for its own widget kind with
+ * `WidgetsFactory.macro('gauge', ...)`, declare the method's type through
+ * `declare module '@backlit/sdk'`, and add the node to `Widgets`.
+ *
+ * `group` lives here rather than next to `section` because the node it builds
+ * takes widgets and nothing else.
  */
 export class WidgetsFactory extends Macroable {
+  /**
+   * Defines a stat from its label and formatted figure.
+   */
   stat(title: string, value: string) {
     return new StatWidgetBuilder(title, value)
   }
 
-  group(widgets: Composable<Widget>[]) {
+  /**
+   * Defines a group from the widgets it holds.
+   */
+  group(widgets: Producer<Widget>[]) {
     return new WidgetGroupBuilder(widgets)
   }
 }
 
+/** The widget builders, and where a host's own widgets are added. */
 export const widgets = new WidgetsFactory()

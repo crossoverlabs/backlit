@@ -9,7 +9,7 @@
 
 import { test } from '@japa/runner'
 
-import { ResolveContext } from '../src/resolve_context.ts'
+import { ViewContext } from '../src/view_context.ts'
 
 /** The view these builders are resolved under; no zone reads it here. */
 const request = { resource: 'orders', view: 'list' }
@@ -21,13 +21,13 @@ import { widgets } from '../src/builders/widgets/factory.ts'
 
 test.group('Widget group', () => {
   test('emit a widget-group node carrying no chrome of its own', async ({ assert }) => {
-    const node = await widgets.group([])[RESOLVE](new ResolveContext(request))
+    const node = await widgets.group([])[RESOLVE](new ViewContext(request))
 
     assert.deepEqual(node, { kind: 'widget-group', slots: { content: [] } })
   })
 
   test('find nothing for a zone that is not below it', async ({ assert }) => {
-    const found = await widgets.group([])[RESOLVE_FOR](new ResolveContext(request), 'revenue')
+    const found = await widgets.group([])[RESOLVE_FOR](new ViewContext(request), 'revenue')
 
     assert.isUndefined(found)
   })
@@ -35,14 +35,14 @@ test.group('Widget group', () => {
   test('sit in a section, which is where a group is named', async ({ assert }) => {
     const node = await section('Revenue')
       .useContent([widgets.group([])])
-      [RESOLVE](new ResolveContext(request))
+      [RESOLVE](new ViewContext(request))
 
     assert.equal(node.slots.content[0]!.kind, 'widget-group')
   })
 
   test('emit a node assignable to the contract type', async ({ expectTypeOf }) => {
     expectTypeOf(
-      await widgets.group([])[RESOLVE](new ResolveContext(request))
+      await widgets.group([])[RESOLVE](new ViewContext(request))
     ).toExtend<WidgetGroupNode>()
   })
 })

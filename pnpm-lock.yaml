@@ -27,6 +27,9 @@ catalogs:
     '@poppinss/macroable':
       specifier: ^1.1.2
       version: 1.1.2
+    '@poppinss/types':
+      specifier: ^1.2.1
+      version: 1.2.1
     '@storybook/react-vite':
       specifier: ^10.5.2
       version: 10.5.2
@@ -332,6 +335,9 @@ importers:
       '@poppinss/macroable':
         specifier: 'catalog:'
         version: 1.1.2
+      '@poppinss/types':
+        specifier: 'catalog:'
+        version: 1.2.1
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.2

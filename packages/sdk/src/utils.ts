@@ -7,7 +7,11 @@
  * file that was distributed with this source code.
  */
 
-import type { DefectReporter } from './types.ts'
+import type { Block, ZoneNode } from '@backlit/contract'
+
+import type { ViewContext } from './view_context.ts'
+import { RESOLVE, RESOLVE_FOR, TO_NODE } from './symbols.ts'
+import type { DefectReporter, Nodeable, Producer, Resolveable } from './types.ts'
 
 /**
  * Reports defects to the console without interrupting the render. This is the
@@ -16,4 +20,63 @@ import type { DefectReporter } from './types.ts'
  */
 export const warnOnDefect: DefectReporter = (defect) => {
   console.warn(`[backlit] table column "${defect.key}" at row ${defect.rowIndex}: ${defect.reason}`)
+}
+
+/**
+ * Turns producers into their nodes. A producer with slots is resolved, one
+ * without slots is converted. They all run at once, and the order they were
+ * written in is kept.
+ *
+ * Whether a zone can come back is decided by what goes in, and the two
+ * signatures are how that is said:
+ *
+ * - Hand it producers that cannot be zones and you get plain nodes. This is the
+ *   signature a zone's own slot uses, because zones cannot be nested and the
+ *   contract types `ZoneNode.slots.content` as `Block[]`.
+ * - Hand it any producer and a `ZoneNode` may come back, since a slot takes a
+ *   zone anywhere it takes one of its own nodes.
+ *
+ * The zone-free signature has to stay first. A list with no zones in it fits
+ * both, so whichever is written first is the one it gets, and putting the wider
+ * one on top would quietly hand a zone's slot a type the contract refuses.
+ */
+export function toNodes<Node extends Block>(
+  producers: (Nodeable<Node> | Resolveable<Node>)[],
+  ctx: ViewContext
+): Promise<Node[]>
+export function toNodes<Node extends Block>(
+  producers: Producer<Node>[],
+  ctx: ViewContext
+): Promise<(Node | ZoneNode)[]>
+export async function toNodes(
+  producers: Producer<Block>[],
+  ctx: ViewContext
+): Promise<(Block | ZoneNode)[]> {
+  return Promise.all(
+    producers.map((producer) => {
+      return RESOLVE in producer ? producer[RESOLVE](ctx) : producer[TO_NODE]()
+    })
+  )
+}
+
+/**
+ * Finds the zone carrying this id somewhere under these producers and returns
+ * its node. Only that zone runs — nothing else is built.
+ *
+ * A producer without slots is skipped rather than converted. It holds no other
+ * producers, so it cannot hold a zone, and nothing is built only to be thrown
+ * away. Every zone that is reached registers its id even when it is skipped, so
+ * two zones sharing an id throw on a partial request and not only on a full one.
+ *
+ * `undefined` means no zone under these producers carries that id.
+ */
+export async function toZoneNode(
+  nodes: Producer[],
+  ctx: ViewContext,
+  zoneId: string
+): Promise<ZoneNode | undefined> {
+  const matchingZones = await Promise.all(
+    nodes.filter((node) => RESOLVE in node).map((node) => node[RESOLVE_FOR](ctx, zoneId))
+  )
+  return matchingZones.find((node) => node !== undefined)
 }

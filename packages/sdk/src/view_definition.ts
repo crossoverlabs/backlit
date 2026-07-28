@@ -10,88 +10,65 @@
 import type { ViewNode, ZoneNode } from '@backlit/contract'
 
 import { view } from './builders/view.ts'
+import type { ViewResolver } from './types.ts'
+import { ViewContext } from './view_context.ts'
 import { RESOLVE, RESOLVE_FOR } from './symbols.ts'
-import { ResolveContext } from './resolve_context.ts'
-import type { ViewContext, ViewOptions, ViewResolver } from './types.ts'
 
 /**
- * A view authored on a resource: the producer that, when run, yields a view
- * node. It is authoring-only and never crosses the wire — running it does.
+ * A view registered on a resource.
  *
- * The type carries the resource name and the view id, so a cross-reference to a
- * view is checked and, in a reference cycle, can be broken with an explicit
- * annotation such as `ViewDefinition<'users', 'list'>`.
+ * The resource name and the view id are type parameters, so a reference to
+ * another view is checked. Break a reference cycle by writing the type out:
+ * `ViewDefinition<'users', 'list'>`.
  */
 export class ViewDefinition<Resource extends string, Id extends string> {
+  /** The resource this view belongs to. */
   readonly resource: Resource
-  readonly id: Id
-  #resolver: ViewResolver
-  #options: ViewOptions
 
-  constructor(resource: Resource, id: Id, resolver: ViewResolver, options: ViewOptions = {}) {
+  /** The view's id, unique within its resource. */
+  readonly id: Id
+
+  /** Runs on each request to build the view's content. */
+  #resolver: ViewResolver
+
+  /**
+   * Takes the resource this view belongs to, the view's id, and its resolver.
+   */
+  constructor(resource: Resource, id: Id, resolver: ViewResolver) {
     this.resource = resource
     this.id = id
     this.#resolver = resolver
-    this.#options = options
   }
 
   /**
-   * Runs the view whole. Composition, then a walk that produces every zone it
-   * meets. A view is a producer, so this is where data is fetched — fresh on
-   * each call.
+   * Runs the resolver and hands back the view builder, filled but not yet
+   * resolved.
+   */
+  async #compose(ctx: ViewContext) {
+    const viewBuilder = view(this.id)
+    const content = await this.#resolver(ctx, viewBuilder)
+
+    return viewBuilder.useContent(Array.isArray(content) ? content : [content])
+  }
+
+  /**
+   * Resolves to a tree of nodes
    */
   async resolve(): Promise<ViewNode> {
-    const ctx = new ResolveContext(this.#request())
-    const builder = await this.#compose(ctx.request)
+    const ctx = new ViewContext({ resource: this.resource, view: this.id })
+    const viewBuilder = await this.#compose(ctx)
 
-    return builder[RESOLVE](ctx)
+    return viewBuilder[RESOLVE](ctx)
   }
 
   /**
-   * Runs the view for one zone. The walk descends the composition, produces the
-   * zone whose id this is, and skips every other before its callback is touched
-   * ([[0056]]). The result is the bare zone node — no chrome around it, because
-   * the layout is already on screen.
-   *
-   * `undefined` means no zone in this view carries that id, which a host answers
-   * as a not-found rather than an error.
+   * Resolves a single zone by its id or undefined when no zone found for
+   * the matching id in this view.
    */
   async resolveZone(zoneId: string): Promise<ZoneNode | undefined> {
-    const ctx = new ResolveContext(this.#request())
-    const builder = await this.#compose(ctx.request)
+    const ctx = new ViewContext({ resource: this.resource, view: this.id })
+    const viewBuilder = await this.#compose(ctx)
 
-    return builder[RESOLVE_FOR](ctx, zoneId)
-  }
-
-  /**
-   * Builds the context a request runs under. The identity comes from the
-   * definition, so neither an author nor a host repeats what it already knows;
-   * the rest of the request state joins here as it lands.
-   */
-  #request(): ViewContext {
-    return { resource: this.resource, view: this.id }
-  }
-
-  /**
-   * Evaluates the resolver and applies the view's authored header ([[0051]]),
-   * yielding the composition tree without walking it.
-   *
-   * This runs on every request, partial included ([[0056]]) — composition must
-   * be allowed to fetch, since a view whose zones come from the database cannot
-   * declare them otherwise. It is why the guidance for authors is that anything
-   * which queries belongs inside a zone rather than beside one.
-   */
-  async #compose(request: ViewContext) {
-    const content = await this.#resolver(request)
-    const builder = view(this.id).useContent(Array.isArray(content) ? content : [content])
-
-    if (this.#options.title !== undefined) {
-      builder.useTitle(this.#options.title)
-    }
-    if (this.#options.description !== undefined) {
-      builder.useDescription(this.#options.description)
-    }
-
-    return builder
+    return viewBuilder[RESOLVE_FOR](ctx, zoneId)
   }
 }

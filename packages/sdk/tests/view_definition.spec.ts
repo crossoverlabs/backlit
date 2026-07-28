@@ -53,6 +53,36 @@ test.group('Resource views', () => {
     assert.deepEqual(nodeOfKind(node.slots.content[0], 'table').data, [{ id: 7 }])
   })
 
+  test('carry the title and description the resolver set on the builder', async ({ assert }) => {
+    const users = defineResource('users', [fields.number('id')])
+    const list = users.view('list', (_, view) => {
+      view.useTitle('Users').useDescription('Everyone with an account.')
+
+      return table()
+        .setColumns([fields.number('id')])
+        .withData([])
+    })
+
+    const node = await list.resolve()
+
+    assert.equal(node.title, 'Users')
+    assert.equal(node.description, 'Everyone with an account.')
+  })
+
+  test('omit the title and description when the resolver sets neither', async ({ assert }) => {
+    const users = defineResource('users', [fields.number('id')])
+    const list = users.view('list', () =>
+      table()
+        .setColumns([fields.number('id')])
+        .withData([])
+    )
+
+    const node = await list.resolve()
+
+    assert.notProperty(node, 'title')
+    assert.notProperty(node, 'description')
+  })
+
   test('await an async resolver before emitting', async ({ assert }) => {
     const users = defineResource('users', [fields.number('id')])
     const list = users.view('list', async () => {

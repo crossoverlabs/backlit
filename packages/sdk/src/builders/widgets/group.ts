@@ -10,43 +10,45 @@
 import type { Widget, WidgetGroupNode, ZoneNode } from '@backlit/contract'
 
 import { RESOLVE, RESOLVE_FOR } from '../../symbols.ts'
-import { resolveContent, resolveContentFor } from '../../resolver.ts'
-import type { ResolveContext } from '../../resolve_context.ts'
-import type { Composable, Resolveable } from '../../types.ts'
+import { toNodes, toZoneNode } from '../../utils.ts'
+import type { ViewContext } from '../../view_context.ts'
+import type { Producer, Resolveable } from '../../types.ts'
 
 /**
- * Builds a `widget-group` node ([[0057]]): a set of widgets that belong
- * together. The widgets are a constructor argument because they are the whole
- * node — a group carries no chrome, so there is nothing else to configure.
+ * Builds the widget group node: a row of widgets that belong together.
  *
- * The slot is narrowed to the widget family, which is what makes this a group of
- * widgets rather than a second way to say "section".
+ * A group takes widgets and nothing else, which is what separates it from a
+ * section. It has no heading of its own either, so the widgets are a constructor
+ * argument — they are the whole node.
  */
 export class WidgetGroupBuilder implements Resolveable<WidgetGroupNode> {
-  #content: Composable<Widget>[]
+  /** The widgets in the group, in the order they render. */
+  #content: Producer<Widget>[]
 
-  static create(widgets: Composable<Widget>[]) {
-    return new WidgetGroupBuilder(widgets)
-  }
-
-  constructor(widgets: Composable<Widget>[]) {
+  /**
+   * Takes the widgets the group holds.
+   */
+  constructor(widgets: Producer<Widget>[]) {
     this.#content = widgets
   }
 
-  async [RESOLVE](ctx: ResolveContext): Promise<WidgetGroupNode> {
+  /**
+   * Builds the widget group node.
+   */
+  async [RESOLVE](ctx: ViewContext): Promise<WidgetGroupNode> {
     return {
       kind: 'widget-group',
       slots: {
-        content: await resolveContent(this.#content, ctx),
+        content: await toNodes(this.#content, ctx),
       },
     } satisfies WidgetGroupNode
   }
 
   /**
-   * A group emits nothing of its own on a partial request — it bubbles what the
-   * descent found ([[0056]]), the same as any other container.
+   * Finds one zone among the group's widgets and returns it. The group node
+   * itself is never built on this path.
    */
-  async [RESOLVE_FOR](ctx: ResolveContext, zoneId: string): Promise<ZoneNode | undefined> {
-    return resolveContentFor(this.#content, ctx, zoneId)
+  async [RESOLVE_FOR](ctx: ViewContext, zoneId: string): Promise<ZoneNode | undefined> {
+    return toZoneNode(this.#content, ctx, zoneId)
   }
 }

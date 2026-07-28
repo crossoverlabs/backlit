@@ -14,41 +14,71 @@ import { warnOnDefect } from '../utils.ts'
 import { coerceField, fieldsRemappers } from '../fields_remapper.ts'
 import type { DefectReporter, Nodeable, Remapper } from '../types.ts'
 
+/**
+ * Builds the table node: rows of records shown under a set of columns.
+ *
+ * Columns are fields, so each one knows its own kind. Every value is converted
+ * to what the protocol expects for that kind before it is sent, and a value that
+ * cannot be converted is left out and reported rather than failing the table.
+ */
 export class TableBuilder implements Nodeable<TableNode> {
+  /** The rows to show, each keyed by column name. */
   #data: Record<string, unknown>[] = []
+
+  /** The fields shown as columns, in the order they render. */
   #columns: Nodeable<Field>[] = []
+
+  /** Converts each value to what the protocol expects for its column's kind. */
   #remapper: Remapper = fieldsRemappers
+
+  /** Where a value that could not be converted gets reported. */
   #onDefect: DefectReporter = warnOnDefect
 
-  static create() {
-    return new TableBuilder()
-  }
-
+  /**
+   * Sets the columns, in the order they render. This replaces them, so calling
+   * it twice keeps only the second list.
+   */
   setColumns(columns: Nodeable<Field>[]) {
     this.#columns = columns
     return this
   }
 
+  /**
+   * Sets the rows to show. This replaces them, so calling it twice keeps only
+   * the second list.
+   */
   withData(data: Record<string, unknown>[]) {
     this.#data = data
     return this
   }
 
   /**
-   * Overrides coercion for one or more field kinds. The given methods are
-   * layered over the defaults, so an override handles only the kinds it names
-   * and everything else keeps the standard behaviour.
+   * Changes how values are converted, for the field kinds named and no others.
+   * The overrides are layered over the defaults, so every kind left out keeps
+   * its standard conversion.
    */
   useRemapper(overrides: Partial<Remapper>) {
     this.#remapper = { ...fieldsRemappers, ...overrides }
     return this
   }
 
+  /**
+   * Sets what happens to a value that could not be converted. The default warns
+   * on the console; a reporter may throw instead to fail loudly in development.
+   */
   onDefect(reporter: DefectReporter) {
     this.#onDefect = reporter
     return this
   }
 
+  /**
+   * Builds the table node, converting every value to what its column expects.
+   *
+   * Only the declared columns are read, so anything else on a row is ignored.
+   * Two things count as a defect, and both leave the key off that row rather
+   * than failing the table: a column missing from the row, and a value that
+   * cannot be converted.
+   */
   [TO_NODE]() {
     const columns = this.#columns.map((column) => column[TO_NODE]())
 
@@ -56,9 +86,6 @@ export class TableBuilder implements Nodeable<TableNode> {
       const remapped: Record<string, unknown> = {}
 
       for (const column of columns) {
-        // A key the row never carried is a defect: a renamed column, or a shape
-        // the query did not flatten. `Object.hasOwn` is what tells this apart
-        // from a key that is present with an empty value.
         if (!Object.hasOwn(row, column.key)) {
           this.#onDefect({
             rowIndex,
@@ -99,6 +126,9 @@ export class TableBuilder implements Nodeable<TableNode> {
   }
 }
 
+/**
+ * Defines a table.
+ */
 export function table() {
-  return TableBuilder.create()
+  return new TableBuilder()
 }

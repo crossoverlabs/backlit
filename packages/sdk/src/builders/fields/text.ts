@@ -8,44 +8,71 @@
  */
 
 import type { TextField, TextFormats } from '@backlit/contract'
-import type { Named, Nodeable } from '../../types.ts'
+import type { FieldBuilder, Nodeable } from '../../types.ts'
 import { FIELD_NAME, TO_NODE } from '../../symbols.ts'
 
+/**
+ * Builds a text field: a value shown as text.
+ */
 export class TextFieldBuilder<Name extends string = string>
-  implements Nodeable<TextField>, Named<Name>
+  implements Nodeable<TextField>, FieldBuilder<Name>
 {
+  /** The field's name, which is the key its value travels under. */
   #name: Name
+
+  /** The heading shown for this field. */
   #label: string | undefined
+
+  /** How to present the text — as an email, a URL, and so on. */
   #format: TextFormats | undefined
+
+  /** Which control to edit this field with. */
   #inputHint: NonNullable<TextField['inputHint']> | undefined
 
-  static create<Name extends string>(name: Name) {
-    return new TextFieldBuilder(name)
-  }
-
+  /**
+   * Takes the field's name.
+   */
   constructor(name: Name) {
     this.#name = name
   }
 
+  /**
+   * The field's name, exposed under a symbol so a resource can find this field
+   * by name without that name colliding with anything on the node.
+   */
   get [FIELD_NAME](): Name {
     return this.#name
   }
 
+  /**
+   * Sets the heading shown for this field.
+   */
   useLabel(text: string) {
     this.#label = text
     return this
   }
 
+  /**
+   * Sets how the text is presented.
+   */
   useFormat(format: TextFormats) {
     this.#format = format
     return this
   }
 
+  /**
+   * Sets which control edits this field.
+   */
   useInputHint(hint: NonNullable<TextField['inputHint']>) {
     this.#inputHint = hint
     return this
   }
 
+  /**
+   * Returns a copy carrying the same settings. The copy is independent, so
+   * changing it leaves the original alone — which is what lets one field be
+   * reused and then adjusted.
+   */
   clone(): TextFieldBuilder<Name> {
     const cloned = new TextFieldBuilder(this.#name)
     cloned.#label = this.#label
@@ -54,6 +81,10 @@ export class TextFieldBuilder<Name extends string = string>
     return cloned
   }
 
+  /**
+   * Builds the field node. A field with no label gets an empty one, and anything
+   * optional is left off entirely when it was never set.
+   */
   [TO_NODE]() {
     return {
       kind: 'text',

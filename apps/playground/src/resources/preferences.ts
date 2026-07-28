@@ -17,23 +17,21 @@ const preferences = defineResource('preferences', [
   fields.text('value').useLabel('Value'),
 ])
 
-preferences.view(
-  'list',
-  () => {
-    const authored = app.toManifest().preferences
+preferences.view('list', (_, view) => {
+  view.useTitle('Preferences').useDescription('How this app presents itself.')
 
-    const rows = [
-      ...(authored.title ? [{ setting: 'Title', value: authored.title }] : []),
-      ...(authored.logo ? [{ setting: 'Logo', value: authored.logo }] : []),
-      ...Object.entries(authored.colors ?? {}).map(([name, value]) => ({
-        setting: `Colour — ${name}`,
-        value,
-      })),
-    ]
+  const authored = app.toManifest().preferences
 
-    return table().setColumns(preferences.pick('setting', 'value')).withData(rows)
-  },
-  { title: 'Preferences', description: 'How this app presents itself.' }
-)
+  const rows = [
+    ...(authored.title ? [{ setting: 'Title', value: authored.title }] : []),
+    ...(authored.logo ? [{ setting: 'Logo', value: authored.logo }] : []),
+    ...Object.entries(authored.colors ?? {}).map(([name, value]) => ({
+      setting: `Colour — ${name}`,
+      value,
+    })),
+  ]
+
+  return table().setColumns(preferences.pick('setting', 'value')).withData(rows)
+})
 
 export default preferences

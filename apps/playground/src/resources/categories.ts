@@ -14,14 +14,11 @@ const categories = defineResource('categories', [
   fields.number('products').useLabel('Products').useFormat('integer'),
 ])
 
-categories.view(
-  'list',
-  () => {
-    const rows = from('categories').all()
+categories.view('list', (_, view) => {
+  view.useTitle('Categories').useDescription('How your catalog is organised.')
 
-    return table().setColumns(categories.pick('name', 'slug', 'products')).withData(rows)
-  },
-  { title: 'Categories', description: 'How your catalog is organised.' }
-)
+  const rows = from('categories').all()
+  return table().setColumns(categories.pick('name', 'slug', 'products')).withData(rows)
+})
 
 export default categories

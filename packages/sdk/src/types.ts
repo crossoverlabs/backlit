@@ -7,153 +7,143 @@
  * file that was distributed with this source code.
  */
 
+import type { AsyncOrSync, LazyImport, OneOrMore } from '@poppinss/types'
 import type { AppPreferences, Block, Field, ZoneNode } from '@backlit/contract'
-import type { FIELD_NAME, RESOLVE, RESOLVE_FOR, TO_NODE } from './symbols.ts'
-import type { ResolveContext } from './resolve_context.ts'
+
+import type { ViewContext } from './view_context.ts'
+import type { ViewBuilder } from './builders/view.ts'
 import type { ZoneBuilder } from './builders/zone.ts'
+import type { FIELD_NAME, RESOLVE, RESOLVE_FOR, TO_NODE } from './symbols.ts'
 
 /**
- * A builder whose node is known without fetching. It converts synchronously and
- * is terminal in a walk: a table, a field, any block that holds data rather than
- * nodes ([[0055]]).
+ * A union of names extracted from the resources registered across every area.
+ */
+export type ExtractResourceNames<Areas extends Record<string, Record<string, ResourceLoader>>> = {
+  [Area in keyof Areas]: keyof Areas[Area] & string
+}[keyof Areas]
+
+/**
+ * Extracts the loader for a resource name across all the areas.
+ */
+export type ExtractResourceLoader<
+  Areas extends Record<string, Record<string, ResourceLoader>>,
+  Name extends ExtractResourceNames<Areas>,
+> = {
+  [Area in keyof Areas]: Name extends keyof Areas[Area] ? Areas[Area][Name] : never
+}[keyof Areas]
+
+/**
+ * A union of the names of the given field builders.
+ */
+export type ExtractFieldNames<Fields extends readonly FieldBuilder<string>[]> =
+  Fields[number][typeof FIELD_NAME]
+
+/**
+ * Picks field builders out by name, in the order the names are given. It maps
+ * over the names rather than the fields, which is what keeps `pick('sku',
+ * 'name')` returning those two builders in that order.
+ */
+export type PickFieldBuilders<
+  Fields extends readonly FieldBuilder<string>[],
+  Keys extends readonly string[],
+> = { -readonly [Index in keyof Keys]: Extract<Fields[number], FieldBuilder<Keys[Index]>> }
+
+/**
+ * A builder with no slots. There is nothing to compute before the node exists,
+ * so the builder can hand it back right away, without fetching or awaiting.
+ * Tables and fields work this way — they hold data, not other builders.
  */
 export interface Nodeable<T> {
   [TO_NODE](): T
 }
 
 /**
- * A builder that holds an authored slot and is therefore walked rather than
- * converted ([[0055]], [[0056]]). The two paths are separate methods so a
- * container never branches on which request it is serving:
+ * A builder with slots. Its slots have to be filled before its node exists, so
+ * it is resolved instead of converted. The two ways of resolving it are separate
+ * methods, so the builder never has to check what kind of request it is serving:
  *
- * - `RESOLVE` builds the whole tree, this node included, and is what a
- *   whole-view request runs.
- * - `RESOLVE_FOR` descends looking for one zone and returns it bare — no chrome
- *   around it, because the chrome is already on screen. It returns `undefined`
- *   when the target is not below this node, so a caller can tell "not mine"
- *   from "found".
+ * - `RESOLVE` builds the entire tree, this node included. This is what a request
+ *   for the full view runs.
+ * - `RESOLVE_FOR` goes looking for a single zone and returns just that zone,
+ *   with nothing wrapped around it, since the rest of the page is already on
+ *   screen. `undefined` is returned when the zone is not a child of this node.
  */
 export interface Resolveable<Node> {
-  [RESOLVE](ctx: ResolveContext): Promise<Node>
-  [RESOLVE_FOR](ctx: ResolveContext, zoneId: string): Promise<ZoneNode | undefined>
+  [RESOLVE](ctx: ViewContext): Promise<Node>
+  [RESOLVE_FOR](ctx: ViewContext, zoneId: string): Promise<ZoneNode | undefined>
 }
 
 /**
- * What may sit in a produced slot: a leaf that converts, or a container that is
- * walked — never a boundary. It is the authoring-side twin of the contract's
- * `ZoneNode.slots.content` being `Block[]` rather than admitting a zone, and it
- * is where [[0056]]'s no-zone-in-a-zone invariant is enforced for an author: a
- * zone's callback returns this, so a zone producing a zone does not compile.
+ * What a slot asks for: something that produces this kind of node when the slot
+ * is resolved. It may be a builder without slots, a builder with slots, or a
+ * zone. `toNodes` tells them apart, so whoever owns the slot does not
+ * have to.
+ *
+ * The type parameter narrows a slot to one family of nodes — a widget group
+ * takes `Producer<Widget>` — and zones are narrowed by it too:
+ * `ZoneBuilder<StatWidget>` fits `Producer<Widget>`, `ZoneBuilder<TableNode>`
+ * does not. This is checked while the code is written, and is not checked again
+ * once the node crosses the wire.
  */
-export type Producible<Node extends Block = Block> = Nodeable<Node> | Resolveable<Node>
+export type Producer<Node extends Block = Block> =
+  Nodeable<Node> | Resolveable<Node> | ZoneBuilder<Node>
 
 /**
- * Anything that may sit in an authored slot, which is [[0055]]'s three tiers seen
- * from the authoring side: a leaf, a container, or a host. `resolveContent`
- * tells them apart so a container's author does not have to.
+ * A field builder. Every field is a builder without slots, so it converts to its
+ * node directly, and it carries its own name at the type level. The name is on a
+ * symbol so it cannot clash with anything on the field node.
  *
- * The parameter narrows a slot to one family — a widget group takes
- * `Composable<Widget>` — and it reaches the boundary too, which is the whole of
- * [[0060]]: `ZoneBuilder<StatWidget>` satisfies `Composable<Widget>` and
- * `ZoneBuilder<TableNode>` does not. That check happens here, at authoring time,
- * and is deliberately not restated on the wire ([[0061]]).
+ * `FieldBuilder<string>` is any field builder, whatever it is called.
  */
-export type Composable<Node extends Block = Block> = Producible<Node> | ZoneBuilder<Node>
-
-export interface Named<Name extends string> {
+export interface FieldBuilder<Name extends string> extends Nodeable<Field> {
   readonly [FIELD_NAME]: Name
 }
 
-export type AnyFieldBuilder = Nodeable<Field> & Named<string>
-
-export type FieldNameOf<Fields extends readonly AnyFieldBuilder[]> =
-  Fields[number][typeof FIELD_NAME]
-
-export type PickedFields<
-  Fields extends readonly AnyFieldBuilder[],
-  Keys extends readonly string[],
-> = { -readonly [Index in keyof Keys]: Extract<Fields[number], Named<Keys[Index]>> }
-
 /**
- * The request context handed to a view's resolver and to every zone's callback
- * below it. It says which view is being resolved, and grows into the rest of the
- * request-scoped state — filters, sort, pagination, the user — as those land.
+ * Builds a view's content. It runs on every request: it fetches whatever the
+ * view displays and returns the producers for it, so data is never baked into
+ * the definition. Return one or several — a page made of two sections returns
+ * both.
  *
- * The identity is here rather than beside the walk because it is part of what a
- * request is: a request is always *for* a view. A zone stamps itself from it, so
- * a zone node is addressable on its own without anything travelling alongside
- * the node ([[0061]]).
+ * The view builder is handed over as well, so the title and description are set
+ * here alongside everything else the view needs a query to know.
+ */
+export type ViewResolver = (ctx: ViewContext, view: ViewBuilder) => AsyncOrSync<OneOrMore<Producer>>
+
+/**
+ * Builds a zone's content — the same job as `ViewResolver`, one level down. It
+ * runs when the full view is requested, and on a partial request for this zone.
+ * It is skipped entirely on a partial request for a different zone.
  *
- * A `ViewDefinition` composes this from its own resource and id, so neither an
- * author nor a host repeats what the definition already knows.
- */
-export type ViewContext = {
-  /** The resource the view belongs to. */
-  resource: string
-  /** The view's id — not a zone's. */
-  view: string
-}
-
-/**
- * A view's producer. It is evaluated per request: it fetches whatever the view
- * displays and returns its content. The view node is built from what it returns,
- * so data is never baked into the definition. One node or several — a view whose
- * page is two sections returns both.
- */
-export type ViewResolver = (
-  ctx: ViewContext
-) => Composable | Composable[] | Promise<Composable | Composable[]>
-
-/**
- * Which view a walk is resolving. It is not authored — the `ViewDefinition`
- * knows both halves and supplies them — and a zone stamps itself with it, so a
- * zone node on the wire is addressable on its own ([[0061]]).
- */
-export type ViewIdentity = {
-  resource: string
-  view: string
-}
-
-/**
- * A zone's resolver, the twin of `ViewResolver` one tier down. It is the
- * callback [[0021]] gives the zone: evaluated on a whole-view request and on a
- * partial naming this zone, skipped entirely on a partial naming another.
- *
- * It returns `Producible`, not `Composable`, which is what refuses a zone
- * producing a zone ([[0056]]) without a rule anything has to check.
+ * Zones cannot be nested, hence a zone resolver cannot resolve a nested zone.
  */
 export type ZoneResolver<Node extends Block> = (
   ctx: ViewContext
-) => Producible<Node> | Producible<Node>[] | Promise<Producible<Node> | Producible<Node>[]>
+) => AsyncOrSync<OneOrMore<Nodeable<Node> | Resolveable<Node>>>
 
 /**
- * The view's authored header ([[0051]]): a title and a line of description for
- * the page. Both are optional and static per view — the producer's statement
- * about the page, set when the view is registered, not fetched per request.
- */
-export type ViewOptions = {
-  title?: string
-  description?: string
-}
-
-/**
- * Reports that a remapper could not coerce a value. Always returns `undefined`,
- * so a remapper can `return onDefect(reason)` in one statement. The caller owns
- * both the reason's context (row, column) and the policy (throw, warn, collect).
+ * Reports that a remapper could not convert a value. It always returns
+ * `undefined`, so a remapper can report and give up in one line:
+ * `return onDefect(reason)`.
+ *
+ * The remapper only supplies the reason. Which row and column it came from, and
+ * what to do about it — throw, warn, or collect — are the caller's.
  */
 export type OnDefect = (reason: string) => undefined
 
 /**
- * A remapper turns whatever an adapter hands back into the representation the
- * protocol specifies for a field kind. It never decides presentation, that is
- * the renderer's job, driven by the hints on the field.
+ * Turns whatever the adapter hands back into the shape the protocol expects for
+ * a field kind. It never decides how a value looks — that is the renderer's job,
+ * driven by the hints on the field.
  *
- * A remapper owns the whole value, empty cases included: `null` and `undefined`
- * both reach it, and it decides whether they are empty data or a defect. Only a
- * missing key is withheld, because absence is the caller's concern, not the
- * field's. A value that cannot be coerced is a defect: call `onDefect` with the
- * reason and return its `undefined`, so the caller omits the key and reports
- * where.
+ * A remapper is given the whole value, empty ones included. Both `null` and
+ * `undefined` reach it, and it decides whether they mean "no data" or "something
+ * is wrong". The one thing it never sees is a missing key, because a missing key
+ * is the caller's problem, not the field's.
+ *
+ * When a value cannot be converted, call `onDefect` with the reason and return
+ * what it gives back. The caller then leaves the key out and records where it
+ * went wrong.
  */
 export type Remapper = {
   [Kind in Field['kind']]: (
@@ -164,9 +154,10 @@ export type Remapper = {
 }
 
 /**
- * A value the producer could not put on the wire, located to a row and column.
- * `rowIndex` is the position within the fetched result set, not a stable record
- * identity, so it is only meaningful alongside the query that produced it.
+ * A value that could not be sent, with the row and column it came from.
+ *
+ * `rowIndex` is the position in the fetched rows, not a record id, so it only
+ * means something next to the query that produced those rows.
  */
 export interface Defect {
   rowIndex: number
@@ -177,19 +168,20 @@ export interface Defect {
 }
 
 /**
- * A lazy handle to a resource module. The app holds resources behind these, so
- * a resource is imported only when a request targets one of its views; until
- * then it is never evaluated. The module's default export is the resource.
+ * A lazy handle to a resource module, whose default export is the resource. The
+ * app holds resources behind these, so a resource module is only imported once a
+ * request asks for one of its views.
  */
-export type ResourceLoader = () => Promise<{ default: unknown }>
+export type ResourceLoader = LazyImport<unknown>
 
 /**
- * One authored navigation entry. `resource` is constrained to the keys of the
- * app's registered resources, so a menu can only point at a resource the app
- * has. The `view` within it is a plain string — a view that does not exist is
- * caught when the entry is followed, not at authoring time.
+ * One entry in the menu. `resource` is limited to the resources the app has
+ * registered, so a menu cannot point at one that does not exist.
+ *
+ * `view` is only a string, so an entry naming a view that was never registered
+ * is caught when someone follows it rather than when it is written.
  */
-export type NavigationInput<ResourceKey extends string> = {
+export type NavigationEntry<ResourceKey extends string> = {
   label: string
   resource: ResourceKey
   view: string
@@ -197,53 +189,30 @@ export type NavigationInput<ResourceKey extends string> = {
 }
 
 /**
- * Every resource name registered across the areas. Mapping each area to its own
- * keys and indexing the result unions them, which is what a request addresses:
- * a name alone, with no area in it.
- */
-export type ResourceNames<AreaResources extends Record<string, Record<string, ResourceLoader>>> = {
-  [Area in keyof AreaResources]: keyof AreaResources[Area] & string
-}[keyof AreaResources]
-
-/**
- * The loader registered under a name, found across the areas. Areas that do not
- * hold the name contribute `never`, which drops out of the union, so what is
- * left is the one loader as registered — the precision `loadResource` returns.
- */
-export type ResourceLoaderFor<
-  AreaResources extends Record<string, Record<string, ResourceLoader>>,
-  Name extends ResourceNames<AreaResources>,
-> = {
-  [Area in keyof AreaResources]: Name extends keyof AreaResources[Area]
-    ? AreaResources[Area][Name]
-    : never
-}[keyof AreaResources]
-
-/**
- * The shape passed to `defineApp`. An app is a set of areas, and a resource is
- * registered into one of them rather than at the app, so membership is total:
- * every resource has an area, including one that no menu names.
+ * The shape passed to `defineApp`. Resources are registered inside an area and
+ * not on the app itself, so every resource has an area — including one no menu
+ * points at.
  *
- * The generic is the areas' *resource maps* rather than the areas themselves,
- * which is what keeps inference alive: `resources` in the mapped type below is
- * a direct reference to `AreaResources[Area]`, so the compiler can read the map
- * back out of the argument. Wrapping the area in an alias breaks that, and the
- * failure is silent — the generic widens to its constraint and every check
- * inside it quietly stops firing.
+ * The generic is the areas' resource maps rather than the areas themselves,
+ * because `resources` below has to point straight at `Areas[Area]` for the
+ * compiler to read the map back out of the argument. Wrapping the area in
+ * an alias breaks inference silently: the generic widens to its constraint and
+ * every check inside it stops firing.
  */
-export type AppConfig<AreaResources extends Record<string, Record<string, ResourceLoader>>> = {
+export type AppConfig<Areas extends { [area: string]: { [resource: string]: ResourceLoader } }> = {
   preferences?: AppPreferences
   areas: {
-    [Area in keyof AreaResources]: {
-      resources: AreaResources[Area]
-      navigation: NavigationInput<keyof AreaResources[Area] & string>[]
+    [Area in keyof Areas]: {
+      resources: Areas[Area]
+      navigation: NavigationEntry<keyof Areas[Area] & string>[]
     }
   }
 }
 
 /**
- * Decides what happens when a cell cannot be coerced. Called once per defect.
- * It never changes the wire, which always omits the defective key; it exists to
- * report. A reporter may throw to fail loudly in development.
+ * Decides what happens when a cell cannot be converted. Called once per defect.
+ *
+ * It cannot change what gets sent — the bad key is left out either way. It is
+ * only there to report, and it may throw to fail loudly during development.
  */
 export type DefectReporter = (defect: Defect) => void

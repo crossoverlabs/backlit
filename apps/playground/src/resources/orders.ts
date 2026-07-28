@@ -37,17 +37,15 @@ const orders = defineResource('orders', [
   fields.date('placedAt').useLabel('Placed').useFormat('date'),
 ])
 
-orders.view(
-  'list',
-  () => {
-    const rows = from('orders').sort('placedAt', 'desc').all()
+orders.view('list', (_, view) => {
+  view.useTitle('Orders').useDescription('Every order placed, and where it is in fulfilment.')
 
-    return table()
-      .setColumns(orders.pick('reference', 'customer', 'items', 'status', 'placedAt', 'total'))
-      .withData(rows)
-  },
-  { title: 'Orders', description: 'Every order placed, and where it is in fulfilment.' }
-)
+  const rows = from('orders').sort('placedAt', 'desc').all()
+
+  return table()
+    .setColumns(orders.pick('reference', 'customer', 'items', 'status', 'placedAt', 'total'))
+    .withData(rows)
+})
 
 /**
  * The orders overview: a band of figures over the fulfilment queue, each in its
@@ -62,58 +60,56 @@ orders.view(
  * Every value is formatted in the producer, because that is where the currency
  * and the locale are known; the widget carries the finished string.
  */
-orders.view(
-  'overview',
-  () => {
-    return section('Last 30 days')
-      .useDescription('Every order placed this period, and what is still open.')
-      .useContent([
-        zone('figures', () => {
-          const rows = from('orders').sort('placedAt').all()
-          const revenue = rows.reduce((sum, row) => sum + (row.total as number), 0)
-          const cancelled = rows.filter((row) => row.status === 'cancelled').length
-          const open = rows.filter((row) => row.status === 'pending' || row.status === 'paid')
+orders.view('overview', (_, view) => {
+  view.useTitle('Overview').useDescription('How the store performed over the last 30 days.')
 
-          return widgets.group([
-            widgets
-              .stat('Revenue', money.format(revenue))
-              .useIcon('revenue')
-              .useTone('success')
-              // The clock is the visible proof a partial ran: refresh this zone
-              // and only this line moves.
-              .useDescription(`As of ${clock.format(new Date())}`, { icon: 'trending-up' })
-              .usePoints(
-                rows.map((row) => row.total as number),
-                { label: 'By order date' }
-              ),
-            widgets
-              .stat('Orders', String(rows.length))
-              .useIcon('orders')
-              .useDescription(`${open.length} still to ship`),
-            widgets
-              .stat('Average order', money.format(revenue / rows.length))
-              .useIcon('payments')
-              .useDescription('Per order this period'),
-            widgets
-              .stat('Cancelled', String(cancelled))
-              .useIcon('activity')
-              .useTone(cancelled > 0 ? 'danger' : 'neutral')
-              .useDescription(cancelled > 0 ? 'Needs a look' : 'None this period'),
-          ])
-        }),
-        zone('queue', () => {
-          const outstanding = from('orders')
-            .sort('placedAt')
-            .all()
-            .filter((row) => row.status === 'pending' || row.status === 'paid')
+  return section('Last 30 days')
+    .useDescription('Every order placed this period, and what is still open.')
+    .useContent([
+      zone('figures', () => {
+        const rows = from('orders').sort('placedAt').all()
+        const revenue = rows.reduce((sum, row) => sum + (row.total as number), 0)
+        const cancelled = rows.filter((row) => row.status === 'cancelled').length
+        const open = rows.filter((row) => row.status === 'pending' || row.status === 'paid')
 
-          return table()
-            .setColumns(orders.pick('reference', 'customer', 'status', 'total'))
-            .withData(outstanding)
-        }),
-      ])
-  },
-  { title: 'Overview', description: 'How the store performed over the last 30 days.' }
-)
+        return widgets.group([
+          widgets
+            .stat('Revenue', money.format(revenue))
+            .useIcon('revenue')
+            .useTone('success')
+            // The clock is the visible proof a partial ran: refresh this zone
+            // and only this line moves.
+            .useDescription(`As of ${clock.format(new Date())}`, { icon: 'trending-up' })
+            .usePoints(
+              rows.map((row) => row.total as number),
+              { label: 'By order date' }
+            ),
+          widgets
+            .stat('Orders', String(rows.length))
+            .useIcon('orders')
+            .useDescription(`${open.length} still to ship`),
+          widgets
+            .stat('Average order', money.format(revenue / rows.length))
+            .useIcon('payments')
+            .useDescription('Per order this period'),
+          widgets
+            .stat('Cancelled', String(cancelled))
+            .useIcon('activity')
+            .useTone(cancelled > 0 ? 'danger' : 'neutral')
+            .useDescription(cancelled > 0 ? 'Needs a look' : 'None this period'),
+        ])
+      }),
+      zone('queue', () => {
+        const outstanding = from('orders')
+          .sort('placedAt')
+          .all()
+          .filter((row) => row.status === 'pending' || row.status === 'paid')
+
+        return table()
+          .setColumns(orders.pick('reference', 'customer', 'status', 'total'))
+          .withData(outstanding)
+      }),
+    ])
+})
 
 export default orders

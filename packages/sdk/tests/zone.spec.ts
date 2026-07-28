@@ -20,7 +20,7 @@ import { widgets } from '../src/builders/widgets/factory.ts'
 import { defineResource } from '../src/resource.ts'
 import { RESOLVE, RESOLVE_FOR } from '../src/symbols.ts'
 import { E_DUPLICATE_ZONE } from '../src/errors.ts'
-import { ResolveContext } from '../src/resolve_context.ts'
+import { ViewContext } from '../src/view_context.ts'
 
 /** The view these zones are resolved under; each stamps itself with it. */
 const request = { resource: 'orders', view: 'overview' }
@@ -38,7 +38,7 @@ function countingZone(id: string, label = id) {
 test.group('Zone', () => {
   test('emit a zone node carrying its id and what the callback produced', async ({ assert }) => {
     const node = await zone('revenue', () => widgets.stat('Revenue', '$1.2M'))[RESOLVE](
-      new ResolveContext(request)
+      new ViewContext(request)
     )
 
     assert.deepEqual(node, {
@@ -54,7 +54,7 @@ test.group('Zone', () => {
     // A zone id is unique only within its view, so the triple is what makes the
     // node addressable on its own ([[0061]]). The author never writes these.
     const node = await zone('revenue', () => widgets.stat('Revenue', '$1'))[RESOLVE](
-      new ResolveContext({ resource: 'customers', view: 'dashboard' })
+      new ViewContext({ resource: 'customers', view: 'dashboard' })
     )
 
     assert.equal(node.resource, 'customers')
@@ -63,12 +63,10 @@ test.group('Zone', () => {
   })
 
   test('accept one node or several from the callback', async ({ assert }) => {
-    const single = await zone('a', () => widgets.stat('A', '1'))[RESOLVE](
-      new ResolveContext(request)
-    )
+    const single = await zone('a', () => widgets.stat('A', '1'))[RESOLVE](new ViewContext(request))
     const several = await zone('b', () => [widgets.stat('A', '1'), widgets.stat('B', '2')])[
       RESOLVE
-    ](new ResolveContext(request))
+    ](new ViewContext(request))
 
     assert.lengthOf(single.slots.content, 1)
     assert.lengthOf(several.slots.content, 2)
@@ -78,7 +76,7 @@ test.group('Zone', () => {
     const node = await zone('revenue', async () => {
       await Promise.resolve()
       return widgets.stat('Revenue', '$1.2M')
-    })[RESOLVE](new ResolveContext(request))
+    })[RESOLVE](new ViewContext(request))
 
     assert.equal(node.slots.content[0]!.kind, 'stat')
   })
@@ -86,7 +84,7 @@ test.group('Zone', () => {
   test('sit in an authored slot and resolve in place', async ({ assert }) => {
     const node = await section('Overview')
       .useContent([zone('revenue', () => widgets.stat('Revenue', '$1.2M'))])
-      [RESOLVE](new ResolveContext(request))
+      [RESOLVE](new ViewContext(request))
 
     const boundary = nodeOfKind(node.slots.content[0], 'zone')
     assert.equal(boundary.id, 'revenue')
@@ -95,7 +93,7 @@ test.group('Zone', () => {
   test('sit in a family-typed slot beside a bare member', async ({ assert }) => {
     const node = await widgets
       .group([widgets.stat('Orders', '12'), zone('revenue', () => widgets.stat('Revenue', '$1'))])
-      [RESOLVE](new ResolveContext(request))
+      [RESOLVE](new ViewContext(request))
 
     assert.deepEqual(
       node.slots.content.map((child) => child.kind),
@@ -108,7 +106,7 @@ test.group('Zone | a partial request', () => {
   test('return the bare zone, with no chrome around it', async ({ assert }) => {
     const found = await section('Overview')
       .useContent([zone('revenue', () => widgets.stat('Revenue', '$1.2M'))])
-      [RESOLVE_FOR](new ResolveContext(request), 'revenue')
+      [RESOLVE_FOR](new ViewContext(request), 'revenue')
 
     // The section is already on screen, so it emits nothing of its own ([[0056]]).
     assert.equal(found?.kind, 'zone')
@@ -126,7 +124,7 @@ test.group('Zone | a partial request', () => {
       ]),
     ])
 
-    const found = await deep[RESOLVE_FOR](new ResolveContext(request), 'revenue')
+    const found = await deep[RESOLVE_FOR](new ViewContext(request), 'revenue')
 
     assert.equal(found?.id, 'revenue')
   })
@@ -139,7 +137,7 @@ test.group('Zone | a partial request', () => {
 
     await section('Overview')
       .useContent([target.builder, other.builder])
-      [RESOLVE_FOR](new ResolveContext(request), 'revenue')
+      [RESOLVE_FOR](new ViewContext(request), 'revenue')
 
     assert.equal(target.calls.count, 1)
     assert.equal(other.calls.count, 0)
@@ -151,7 +149,7 @@ test.group('Zone | a partial request', () => {
 
     await section('Overview')
       .useContent([target.builder, other.builder])
-      [RESOLVE](new ResolveContext(request))
+      [RESOLVE](new ViewContext(request))
 
     assert.equal(target.calls.count, 1)
     assert.equal(other.calls.count, 1)
@@ -160,7 +158,7 @@ test.group('Zone | a partial request', () => {
   test('find nothing for an id no zone carries', async ({ assert }) => {
     const found = await section('Overview')
       .useContent([zone('revenue', () => widgets.stat('Revenue', '$1'))])
-      [RESOLVE_FOR](new ResolveContext(request), 'missing')
+      [RESOLVE_FOR](new ViewContext(request), 'missing')
 
     assert.isUndefined(found)
   })
@@ -182,7 +180,7 @@ test.group('Zone | a partial request', () => {
           .setColumns([fields.number('id')])
           .withData(rows),
       ])
-      [RESOLVE_FOR](new ResolveContext(request), 'revenue')
+      [RESOLVE_FOR](new ViewContext(request), 'revenue')
 
     assert.isFalse(coerced)
   })
@@ -196,7 +194,7 @@ test.group('Zone | a duplicate id', () => {
     ])
 
     await assert.rejects(
-      () => view[RESOLVE](new ResolveContext(request)),
+      () => view[RESOLVE](new ViewContext(request)),
       E_DUPLICATE_ZONE,
       'Duplicate zone "revenue" in one view. A zone id must be unique within its view.'
     )
@@ -211,7 +209,7 @@ test.group('Zone | a duplicate id', () => {
     ])
 
     await assert.rejects(
-      () => view[RESOLVE_FOR](new ResolveContext(request), 'something-else'),
+      () => view[RESOLVE_FOR](new ViewContext(request), 'something-else'),
       E_DUPLICATE_ZONE
     )
   })
@@ -221,8 +219,8 @@ test.group('Zone | a duplicate id', () => {
     const two = section('Two').useContent([zone('revenue', () => widgets.stat('B', '2'))])
 
     // A separate walk each time, which is what a per-request registry means.
-    const first = await one[RESOLVE](new ResolveContext(request))
-    const second = await two[RESOLVE](new ResolveContext(request))
+    const first = await one[RESOLVE](new ViewContext(request))
+    const second = await two[RESOLVE](new ViewContext(request))
 
     assert.lengthOf(first.slots.content, 1)
     assert.lengthOf(second.slots.content, 1)
