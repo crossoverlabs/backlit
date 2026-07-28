@@ -13,23 +13,28 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import { createClient } from './client.ts'
 import { BacklitProvider } from './provider.tsx'
-import type { BacklitClientConfig, BacklitContextValue } from './types.ts'
+import type { BacklitClientConfig, BacklitContextValue, LinkComponent } from './types.ts'
 
 /**
- * The environment a Backlit frontend runs on: the Query client, the transport and
- * the primitive and block registries — what a consumer never tunes. It builds the
- * client from `baseUrl`, sets up the cache, and provides the one Backlit context
- * around the host's app as children. The router and shell are the host's, mounted
- * inside this ([[0044]]); it knows nothing of routing.
+ * Sets up everything a Backlit frontend needs to run and wraps the application
+ * in it: the request cache, the client built from `baseUrl`, and the components
+ * used to render fields, nodes and icons.
+ *
+ * The application is passed as children and renders inside this, which is where
+ * its router goes. Nothing here knows about routing.
  */
 export function BacklitApp({
   baseUrl,
+  link,
   primitives,
   blocks,
   icons,
   children,
 }: Partial<BacklitContextValue> &
-  BacklitClientConfig & { children: React.ReactNode }): React.ReactElement {
+  BacklitClientConfig & {
+    link: LinkComponent
+    children: React.ReactNode
+  }): React.ReactElement {
   const [queryClient] = useState(() => new QueryClient())
   const [client] = useState(() => createClient({ baseUrl }))
 
@@ -37,6 +42,7 @@ export function BacklitApp({
     <QueryClientProvider client={queryClient}>
       <BacklitProvider
         client={client}
+        link={link}
         {...(primitives && { primitives })}
         {...(blocks && { blocks })}
         {...(icons && { icons })}

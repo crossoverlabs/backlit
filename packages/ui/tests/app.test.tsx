@@ -14,7 +14,7 @@ import { describe, expect, test, vi } from 'vitest'
 
 import { BacklitApp } from '../src/app.tsx'
 import type { BacklitClientContract } from '../src/types.ts'
-import { createTestRouter, renderApp } from './harness.tsx'
+import { createTestRouter, renderApp, testLink } from './harness.tsx'
 
 describe('BacklitCollectionPage routing', () => {
   test("renders the addressed view's content", async () => {
@@ -69,7 +69,7 @@ describe('BacklitApp composition', () => {
     )
 
     render(
-      <BacklitApp baseUrl="/api">
+      <BacklitApp baseUrl="/api" link={testLink}>
         <RouterProvider router={router} />
       </BacklitApp>
     )

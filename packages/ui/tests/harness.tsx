@@ -17,25 +17,49 @@ import {
   createRoute,
   createRouter,
   RouterProvider,
+  useParams,
 } from '@tanstack/react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
 
 import { BacklitProvider } from '../src/provider.tsx'
 import { BacklitCollectionPage } from '../src/pages/collection_page.tsx'
-import type { BacklitClientContract } from '../src/types.ts'
+import type { BacklitClientContract, LinkComponent } from '../src/types.ts'
 
-/** A host-style router: `root` is the shell, the catch-all renders BacklitCollectionPage. */
+/**
+ * The application's link. A plain anchor is enough here: the tests navigate by
+ * setting the router's initial history entry, never by clicking, and an anchor
+ * keeps the harness independent of how the router types its routes. It is also
+ * what an application with no router would supply.
+ */
+export const testLink: LinkComponent = ({ resource, view, children, className }) => (
+  <a className={className} href={`/${resource}/${view}`}>
+    {children}
+  </a>
+)
+
+/** The host-side plumbing 0065 asks for: the route holds the address and passes it down. */
+function CollectionRoute() {
+  const { resource = '', view = '' } = useParams({ strict: false })
+  return <BacklitCollectionPage resource={resource} view={view} />
+}
+
+/** A host-style router: `root` is the shell, `$resource/$view` renders the collection page. */
 export function createTestRouter(root: () => ReactElement, path = '/') {
   const rootRoute = createRootRoute({ component: root })
+  const indexRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/',
+    component: () => null,
+  })
   const viewRoute = createRoute({
     getParentRoute: () => rootRoute,
-    path: '$',
-    component: BacklitCollectionPage,
+    path: '$resource/$view',
+    component: CollectionRoute,
   })
 
   return createRouter({
-    routeTree: rootRoute.addChildren([viewRoute]),
+    routeTree: rootRoute.addChildren([indexRoute, viewRoute]),
     history: createMemoryHistory({ initialEntries: [path] }),
   })
 }
@@ -51,7 +75,7 @@ export function renderApp(options: {
 
   return render(
     <QueryClientProvider client={queryClient}>
-      <BacklitProvider client={options.client}>
+      <BacklitProvider client={options.client} link={testLink}>
         <RouterProvider router={router} />
       </BacklitProvider>
     </QueryClientProvider>

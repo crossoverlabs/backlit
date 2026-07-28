@@ -4,30 +4,59 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  Link,
   Outlet,
   RouterProvider,
+  useParams,
 } from '@tanstack/react-router'
 
 import { FolderOpenIcon } from 'lucide-react'
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@backlit/design-system'
-import { BacklitApp, BacklitCollectionPage } from '@backlit/ui'
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@backlit/design-system'
+import { BacklitApp, BacklitCollectionPage, BacklitShell } from '@backlit/ui'
+import type { LinkComponent } from '@backlit/ui/types'
 
-import { AppShell } from './shell.tsx'
 import '@backlit/ui/style.css'
 
 /*
  * The host owns the router ([[0044]]). This builds a code-based TanStack router —
- * the shell as the root route, Backlit's default collection page dropped into a
+ * Backlit's shell as the root route, its default collection page dropped into a
  * `$resource/$view` route — and mounts it inside `BacklitApp`, which supplies the
  * transport and registries. `BacklitApp` knows nothing of routing.
+ *
+ * The app authors no chrome ([[0066]]): the shell, the sidebar and the brand all
+ * come from `@backlit/ui`, drawn from the manifest this app declared in
+ * `defineApp`. What is left here is routing and the link that serves it.
  */
 
+/*
+ * The link Backlit renders through ([[0065]]). It is handed an address and turns
+ * it into this app's URL, which is the whole of what Backlit knows about routing:
+ * the `$resource/$view` shape lives here and nowhere in the renderer.
+ */
+const link: LinkComponent = ({ resource, view, children, className }) => (
+  <Link className={className} params={{ resource, view }} to="/$resource/$view">
+    {children}
+  </Link>
+)
+
+// The shell is the root route, so it reads the address the router matched and
+// hands it to Backlit ([[0065]]) — which area to draw follows from it.
 const rootRoute = createRootRoute({
-  component: () => (
-    <AppShell>
-      <Outlet />
-    </AppShell>
-  ),
+  component: function Root() {
+    const { resource, view } = useParams({ strict: false })
+
+    return (
+      <BacklitShell {...(resource && { resource })} {...(view && { view })}>
+        <Outlet />
+      </BacklitShell>
+    )
+  },
 })
 
 // The landing route, shown before a resource is picked from the navigation.
@@ -47,12 +76,15 @@ const indexRoute = createRoute({
   ),
 })
 
-// The default view page. It reads the resource and view from the URL itself, so
-// the route only needs to render it under the `$resource/$view` address.
+// The default view page. The route that matched holds the address, so it reads
+// its own params and hands them down ([[0065]]); Backlit never sees a path.
 const viewRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/$resource/$view',
-  component: BacklitCollectionPage,
+  component: function ViewRoute() {
+    const { resource, view } = viewRoute.useParams()
+    return <BacklitCollectionPage resource={resource} view={view} />
+  },
 })
 
 const routeTree = rootRoute.addChildren([indexRoute, viewRoute])
@@ -71,7 +103,7 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <BacklitApp baseUrl="/api">
+    <BacklitApp baseUrl="/api" link={link}>
       <RouterProvider router={router} />
     </BacklitApp>
   </StrictMode>

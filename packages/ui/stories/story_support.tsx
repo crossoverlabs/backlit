@@ -23,11 +23,25 @@ import {
   createRoute,
   createRouter,
   RouterProvider,
+  useParams,
 } from '@tanstack/react-router'
 
 import { BacklitProvider } from '../src/provider.tsx'
 import { BacklitCollectionPage } from '../src/pages/collection_page.tsx'
-import type { BacklitClientContract, FieldPrimitiveRegistry } from '../src/types.ts'
+import type { BacklitClientContract, FieldPrimitiveRegistry, LinkComponent } from '../src/types.ts'
+
+/** The application's link. An anchor is enough: a story never navigates. */
+export const storyLink: LinkComponent = ({ resource, view, children, className }) => (
+  <a className={className} href={`/${resource}/${view}`}>
+    {children}
+  </a>
+)
+
+/** Stands in for an application's route: it reads the address and passes it down. */
+function CollectionRoute() {
+  const { resource = '', view = '' } = useParams({ strict: false })
+  return <BacklitCollectionPage resource={resource} view={view} />
+}
 
 /*
  * A block renders from its node, so it never calls the client — but every
@@ -43,7 +57,7 @@ export const stubClient: BacklitClientContract = {
 /** Wraps a block story in a Backlit context, with optional primitive overrides. */
 export function withBacklit(primitives?: FieldPrimitiveRegistry): Decorator {
   return (Story) => (
-    <BacklitProvider client={stubClient} {...(primitives && { primitives })}>
+    <BacklitProvider client={stubClient} link={storyLink} {...(primitives && { primitives })}>
       <Story />
     </BacklitProvider>
   )
@@ -96,7 +110,7 @@ export const usersListView: ViewNode = {
 
 /**
  * A view whose content is two sections — the shape a page takes once it displays
- * more than one thing. The view's own header ([[0051]]) sits above them, and each
+ * more than one thing. The view's own header sits above them, and each
  * section names its own band.
  */
 export const sectionedView: ViewNode = {
@@ -229,20 +243,25 @@ function BacklitStoryHarness({
   const [client] = useState(() => params?.client ?? mockClient())
   const [router] = useState(() => {
     const rootRoute = createRootRoute({ component: () => <>{children}</> })
+    const indexRoute = createRoute({
+      getParentRoute: () => rootRoute,
+      path: '/',
+      component: () => null,
+    })
     const viewRoute = createRoute({
       getParentRoute: () => rootRoute,
-      path: '$',
-      component: BacklitCollectionPage,
+      path: '$resource/$view',
+      component: CollectionRoute,
     })
     return createRouter({
-      routeTree: rootRoute.addChildren([viewRoute]),
+      routeTree: rootRoute.addChildren([indexRoute, viewRoute]),
       history: createMemoryHistory({ initialEntries: [params?.path ?? '/users/list'] }),
     })
   })
 
   return (
     <QueryClientProvider client={queryClient}>
-      <BacklitProvider client={client}>
+      <BacklitProvider client={client} link={storyLink}>
         <RouterProvider router={router} />
       </BacklitProvider>
     </QueryClientProvider>

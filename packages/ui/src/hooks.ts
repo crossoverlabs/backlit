@@ -9,23 +9,28 @@
 
 import { useCallback } from 'react'
 import type { ZoneNode } from '@backlit/contract'
-import { useParams } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { useBacklit } from './context.ts'
 
 /**
- * The cache key a zone's data is held under: the view, then the zone within it
- * ([[0024]]). The zone's own state joins here when it lands, which is what makes
- * a filter change a different key rather than an invalidation.
+ * Builds the cache key one zone's data is stored under: the resource, the view
+ * within it, then the zone within that.
+ *
+ * It takes the three strings rather than a zone node because callers that
+ * refresh a zone often do not have the node — a button in the sidebar knows only
+ * which zone it targets.
  */
-function zoneKey(zone: ZoneNode) {
-  return ['backlit', 'zone', zone.resource, zone.view, zone.id]
+function zoneKey(resource: string, view: string, id: string) {
+  return ['backlit', 'zone', resource, view, id]
 }
 
 /**
- * Loads the app-shell manifest. It changes rarely, so it is held indefinitely
- * and shared by every part that reads it — one request backs the whole shell.
+ * Fetches the manifest: the payload the frontend boots from, listing the app's
+ * areas, their resources and their menus.
+ *
+ * It never goes stale, so the request is made once and every component that
+ * reads it shares that one result for the lifetime of the page.
  */
 export function useManifest() {
   const { client } = useBacklit()
@@ -38,37 +43,43 @@ export function useManifest() {
 }
 
 /**
- * The area the current address sits in, found by asking which area registered
- * the addressed resource ([[0036]]). Membership is total — a resource is
- * registered *into* an area — so this answers for any view of any resource,
- * including one no menu names.
+ * Finds which area a resource belongs to. Every resource is registered into
+ * exactly one area, so this answers for any resource, including one that appears
+ * in no menu.
  *
- * It is a lookup, not a derivation: the manifest already carries the answer.
- * `undefined` means there is nothing to look up yet — the manifest is still in
- * flight, or the address names no resource, as on a host-authored page. The
- * caller decides what that means for its chrome, which is [[0043]]: a region
- * that has not resolved is the host's to draw, not Backlit's to guess.
+ * The resource is a parameter rather than something read from the URL, because
+ * the component calling this is rendered by the application's router and already
+ * knows which resource it is showing.
+ *
+ * Passing no resource — on a landing page, or a screen the application wrote
+ * itself — returns the first area the app declared. `Manifest.areas` keeps the
+ * order they were declared in, so the first key is the app's main area.
+ *
+ * Returns `undefined` only when there is no answer to give: the manifest has not
+ * arrived, or the app declared no areas at all.
  */
-export function useArea(): string | undefined {
+export function useArea(resource?: string): string | undefined {
   const { data: manifest } = useManifest()
-  const { resource } = useParams({ strict: false })
 
-  if (!manifest || !resource) {
+  if (!manifest) {
     return undefined
   }
 
-  return Object.keys(manifest.areas).find((area) =>
-    manifest.areas[area]?.resources.includes(resource)
-  )
+  const areas = Object.keys(manifest.areas)
+  const owning = resource
+    ? areas.find((area) => manifest.areas[area]?.resources.includes(resource))
+    : undefined
+
+  return owning ?? areas[0]
 }
 
 /**
- * Loads a view node by address. The data is `null` when the view does not exist
- * — the not-found the outlet renders — which is distinct from a query error.
+ * Fetches one view by resource and view name. Data of `null` means the view does
+ * not exist, which is a different outcome from the request failing.
  *
- * There is no cross-navigation `keepPreviousData` here yet: without zone state,
- * an address change is always a different view, which should drop to a skeleton.
- * Keeping the previous view arrives with the state that makes it meaningful.
+ * Previous data is deliberately not kept across a change of address: every
+ * address is a different view, so the page drops to its loading state rather
+ * than showing the last view's content under the new one's name.
  */
 export function useView(resource: string, view: string) {
   const { client } = useBacklit()
@@ -80,30 +91,30 @@ export function useView(resource: string, view: string) {
 }
 
 /**
- * Holds one zone's content. The zone is the unit that fetches ([[0045]]) and
- * maps to a query ([[0024]]); everything below it stays a pure function of its
- * node.
+ * Holds the current content of one zone, and refetches just that zone when it is
+ * refreshed. Everything rendered below a zone is a plain function of the node
+ * this returns.
  *
- * The node from the whole-view response seeds the cache, so the first render
- * costs no request — a partial is only ever issued on a refresh. The node is
- * self-describing ([[0061]]), so nothing has to be threaded alongside it for
- * this to know what to ask for.
+ * The node passed in already came down with the view, so it seeds the cache and
+ * the first render costs no request. A request is only made when the zone is
+ * refreshed. A zone node carries its own resource, view and id, so nothing else
+ * has to be passed alongside it.
  *
- * A refetch that finds nothing keeps what is on screen: the zone was in the view
- * a moment ago, and blanking a region because a later composition dropped it is
- * worse than showing the last good content.
+ * A refetch that comes back empty keeps whatever is already on screen. The zone
+ * was in the view a moment ago, and blanking part of the page because a later
+ * response dropped it is worse than showing content that is slightly old.
  */
 export function useZone(node: ZoneNode) {
   const { client } = useBacklit()
 
   const query = useQuery({
-    queryKey: zoneKey(node),
+    queryKey: zoneKey(node.resource, node.view, node.id),
     queryFn: () => client.getZone(node.resource, node.view, node.id),
     initialData: node,
-    // The seed arrived with the view a moment ago, so it is fresh. Without this
-    // it would be stale on arrival and every zone would fire a partial on first
-    // paint — the whole-view response paid for, then immediately re-fetched.
-    // Refreshing is an invalidation ([[0024]]), which refetches regardless.
+    // The seeded node arrived with the view moments ago, so it counts as fresh.
+    // Without this, every zone would treat its seed as stale and immediately
+    // refetch on first paint — paying for the view response, then discarding it.
+    // Refreshing invalidates the entry, which refetches whatever this says.
     staleTime: Infinity,
   })
 
@@ -111,21 +122,20 @@ export function useZone(node: ZoneNode) {
 }
 
 /**
- * Refreshes zones by invalidating their cache entries ([[0024]]). Called with no
- * argument it refreshes every zone on the page, which is what a page-level
- * control wants; called with a node it refreshes that one.
+ * Returns a function that refreshes zones by discarding their cached data.
  *
- * This is the seam a filter control will drive once zone state lands. Until
- * then it is how a host triggers a partial at all.
+ * Called with no arguments it refreshes every zone on the page. Called with a
+ * resource, view and zone id it refreshes only that zone. The three are separate
+ * arguments because the control triggering a refresh usually sits outside the
+ * zone it targets and has no node to pass.
  */
 export function useZoneRefresh() {
   const queryClient = useQueryClient()
 
   return useCallback(
-    (zone?: ZoneNode) => {
-      return queryClient.invalidateQueries({
-        queryKey: zone ? zoneKey(zone) : ['backlit', 'zone'],
-      })
+    (resource?: string, view?: string, id?: string) => {
+      const address = resource && view && id ? zoneKey(resource, view, id) : ['backlit', 'zone']
+      return queryClient.invalidateQueries({ queryKey: address })
     },
     [queryClient]
   )

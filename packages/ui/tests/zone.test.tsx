@@ -17,6 +17,7 @@ import { useZoneRefresh } from '../src/hooks.ts'
 import { BacklitNode } from '../src/node.tsx'
 import { BacklitProvider } from '../src/provider.tsx'
 import type { BacklitClientContract } from '../src/types.ts'
+import { testLink } from './harness.tsx'
 
 function stat(value: string): StatWidget {
   return { kind: 'stat', title: 'Revenue', value }
@@ -35,7 +36,7 @@ function zoneNode(value: string): ZoneNode {
 /*
  * Renders the boundary the way a view would, plus a button standing in for
  * whatever will eventually drive a refresh — a filter control, once zone state
- * lands ([[0022]]).
+ * lands.
  */
 function renderZone(client: BacklitClientContract, node: ZoneNode) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -45,7 +46,7 @@ function renderZone(client: BacklitClientContract, node: ZoneNode) {
 
     return (
       <>
-        <button type="button" onClick={() => void refresh(node)}>
+        <button type="button" onClick={() => void refresh(node.resource, node.view, node.id)}>
           refresh
         </button>
         <BacklitNode node={node} />
@@ -55,7 +56,7 @@ function renderZone(client: BacklitClientContract, node: ZoneNode) {
 
   return render(
     <QueryClientProvider client={queryClient}>
-      <BacklitProvider client={client}>
+      <BacklitProvider client={client} link={testLink}>
         <Harness />
       </BacklitProvider>
     </QueryClientProvider>
@@ -72,7 +73,7 @@ describe('ZoneBlock', () => {
 
     renderZone(client, zoneNode('$1.2M'))
 
-    // Seeded from the node, so the first paint costs no request ([[0024]]).
+    // Seeded from the node, so the first paint costs no request.
     expect(await screen.findByText('$1.2M')).toBeTruthy()
     expect(client.getZone).not.toHaveBeenCalled()
   })

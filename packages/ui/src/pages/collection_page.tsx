@@ -7,8 +7,6 @@
  * file that was distributed with this source code.
  */
 
-import { useLocation } from '@tanstack/react-router'
-
 import { FileQuestionIcon } from 'lucide-react'
 
 import {
@@ -27,14 +25,17 @@ import { useView } from '../hooks.ts'
 import { BacklitNode } from '../node.tsx'
 
 /**
- * The default collection page a host drops into its `$resource/$view` route. It
- * renders the view addressed by the current URL: it fetches the node, then shows a
- * generic pending state, a not-found, or the view's content blocks. The view's
- * shape is unknown until the node arrives, so the pending state is generic.
+ * The default page for a view: it fetches the named view and renders it, showing
+ * a spinner while it loads, a message if it fails, and a not-found if no such
+ * view exists. The spinner is a plain one because nothing is known about the
+ * view's layout until it arrives.
+ *
+ * An application renders this from its own route for a resource and a view.
+ * Which view to show is passed in rather than read from the URL, because the
+ * route that matched already knows — which is also what keeps URLs entirely the
+ * application's business. This page never sees a path.
  */
-export function BacklitCollectionPage() {
-  const { pathname } = useLocation()
-  const [resource = '', view = ''] = pathname.replace(/^\/+/, '').split('/')
+export function BacklitCollectionPage({ resource, view }: { resource: string; view: string }) {
   const query = useView(resource, view)
 
   if (!resource || !view) {
@@ -71,9 +72,9 @@ export function BacklitCollectionPage() {
 
   const { title, description } = query.data
 
-  // The view's content stacks in document order, so the page owns the rhythm
-  // between blocks. A set that should be laid out any other way says so by being
-  // a container ([[0054]]); nothing here reads what a block is.
+  // Content is stacked in the order it arrived, and the spacing between items is
+  // set here. Anything that needs a different arrangement says so by being a
+  // node that groups its own children — nothing here inspects what it renders.
   return (
     <div className="flex flex-col gap-8">
       {title || description ? (

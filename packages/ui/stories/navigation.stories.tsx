@@ -10,7 +10,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
 import { Sidebar, SidebarContent, SidebarProvider } from '@backlit/design-system'
-import { BacklitNavigation } from '../src/elements/navigation.tsx'
+import { BacklitNavigation } from '../src/elements/sidebar/navigation.tsx'
 import { backlitDecorator, mockClient } from './story_support.tsx'
 
 function NavSidebar() {

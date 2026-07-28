@@ -3,16 +3,16 @@
  *
  * (c) Backlit
  *
- * The public surface of `@backlit/ui`: the node dispatcher and its context, plus
- * the app runtime a host mounts — `BacklitApp`, the manifest-driven navigation,
- * the default collection page, and the data hooks. Primitives, blocks and types
- * keep their own subpaths.
+ * What `@backlit/ui` exports: the component that renders a node and the context
+ * it reads, the runtime an application wraps itself in, the shell and sidebar,
+ * the default page for a view, and the hooks that fetch. Field renderers, node
+ * renderers and types are importable from their own subpaths.
  */
 
 export * from './node.tsx'
 export * from './context.ts'
+export * from './elements/main.ts'
 export { BacklitApp } from './app.tsx'
-export { BacklitNavigation } from './elements/navigation.tsx'
 export { BacklitCollectionPage } from './pages/collection_page.tsx'
 export { defaultIcons } from './icons/registry.ts'
 export { useArea, useManifest, useView, useZone, useZoneRefresh } from './hooks.ts'

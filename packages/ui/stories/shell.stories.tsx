@@ -7,7 +7,6 @@
  * file that was distributed with this source code.
  */
 
-import type { ReactNode } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Outlet } from '@tanstack/react-router'
 
@@ -20,34 +19,10 @@ import {
   SidebarInset,
   SidebarProvider,
 } from '@backlit/design-system'
-import { BacklitNavigation } from '../src/elements/navigation.tsx'
+import { BacklitShell } from '../src/elements/shell.tsx'
+import { BacklitBrand } from '../src/elements/sidebar/brand.tsx'
+import { BacklitNavigation } from '../src/elements/sidebar/navigation.tsx'
 import { backlitDecorator } from './story_support.tsx'
-
-/**
- * The whole app shell a host composes: a coss sidebar with Backlit's navigation,
- * and the content area holding the router outlet. Everything is coss;
- * `<BacklitNavigation/>` and the `<Outlet/>` are the only anchors — the shell is
- * the host's root route ([[0044]]).
- */
-function Shell({ inject }: { inject?: ReactNode }) {
-  return (
-    <SidebarProvider>
-      <Sidebar>
-        <SidebarHeader>Backlit Admin</SidebarHeader>
-        <SidebarContent>
-          <BacklitNavigation />
-          {inject}
-        </SidebarContent>
-        <SidebarFooter>
-          <Badge variant="secondary">v0.0.0</Badge>
-        </SidebarFooter>
-      </Sidebar>
-      <SidebarInset>
-        <Outlet />
-      </SidebarInset>
-    </SidebarProvider>
-  )
-}
 
 const meta: Meta = {
   title: 'App/Shell',
@@ -62,14 +37,56 @@ export default meta
 
 type Story = StoryObj
 
+/**
+ * The shell Backlit ships: the frame, the sidebar, the brand from the app's
+ * preferences and the area's menu, all from the manifest. An application passes
+ * which view is on screen and its own page content, and writes no layout.
+ */
 export const Default: Story = {
-  render: () => <Shell />,
+  render: () => (
+    <BacklitShell resource="users" view="list">
+      <Outlet />
+    </BacklitShell>
+  ),
 }
 
 /**
- * The composition seam: a custom coss element injected between the navigation
- * and the footer, arranged by JSX order — no slot API.
+ * The address names no resource — a landing page. The sidebar still draws,
+ * because the area falls back to the primary one, which is what a shell should
+ * show when it has nothing better to go on.
  */
-export const WithInjection: Story = {
-  render: () => <Shell inject={<Badge>Pro plan</Badge>} />,
+export const NoAddress: Story = {
+  parameters: { backlit: { path: '/' } },
+  render: () => (
+    <BacklitShell>
+      <Outlet />
+    </BacklitShell>
+  ),
+}
+
+/**
+ * The other path that stays open: an application that wants its own chrome
+ * builds it from the same parts. The brand and the navigation are exported
+ * separately, so a custom frame is assembly rather than a fork — it is just no
+ * longer the path the package is designed around.
+ */
+export const HostComposed: Story = {
+  render: () => (
+    <SidebarProvider>
+      <Sidebar>
+        <SidebarHeader>
+          <BacklitBrand />
+        </SidebarHeader>
+        <SidebarContent>
+          <BacklitNavigation active={{ resource: 'users', view: 'list' }} />
+        </SidebarContent>
+        <SidebarFooter>
+          <Badge variant="secondary">v0.0.0</Badge>
+        </SidebarFooter>
+      </Sidebar>
+      <SidebarInset>
+        <Outlet />
+      </SidebarInset>
+    </SidebarProvider>
+  ),
 }

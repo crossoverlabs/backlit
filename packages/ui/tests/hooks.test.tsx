@@ -15,13 +15,16 @@ import { describe, expect, test, vi } from 'vitest'
 import { useManifest, useView } from '../src/hooks.ts'
 import { BacklitProvider } from '../src/provider.tsx'
 import type { BacklitClientContract } from '../src/types.ts'
+import { testLink } from './harness.tsx'
 
 function withProviders(client: BacklitClientContract) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
   return ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>
-      <BacklitProvider client={client}>{children}</BacklitProvider>
+      <BacklitProvider client={client} link={testLink}>
+        {children}
+      </BacklitProvider>
     </QueryClientProvider>
   )
 }

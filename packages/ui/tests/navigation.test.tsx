@@ -11,7 +11,7 @@ import type { Manifest } from '@backlit/contract'
 import { screen, waitFor } from '@testing-library/react'
 import { describe, expect, test, vi } from 'vitest'
 
-import { BacklitNavigation } from '../src/elements/navigation.tsx'
+import { BacklitNavigation } from '../src/elements/sidebar/navigation.tsx'
 import { SidebarProvider } from '@backlit/design-system'
 import type { BacklitClientContract } from '../src/types.ts'
 import { renderApp } from './harness.tsx'

@@ -11,40 +11,47 @@ import type React from 'react'
 import type { Block, Field, Manifest, ViewNode, ZoneNode } from '@backlit/contract'
 
 /**
- * A field is rendered for one of two targets: `display` (read-only, as in a
- * table cell) or `input` (a form control). Targets become the suffix on a
- * registry key, so a kind resolves to a distinct primitive per target.
+ * Which of the two ways a field can be shown. `display` is read-only, as in a
+ * table cell; `input` is an editable form control. The target is part of the key
+ * a field's renderer is looked up under, so one field kind can have a different
+ * component for each.
  */
 export type PrimitiveTarget = 'display' | 'input'
 
+/** What every field renderer receives: the field, its value, and what is rendering it. */
 export type FieldPrimitiveProps<F extends Field = Field> = {
+  /** The field being rendered, carrying its kind and everything that kind defines. */
   field: F
+  /** The value to render, untyped because what a field holds depends on its kind. */
   value: unknown
   /**
-   * The block component rendering this primitive. Opaque on purpose: a primitive
-   * may compare it by identity to adapt (`parent === SomeBlock`), but it is not
-   * meant to reach into it.
+   * The component this field is being rendered inside. It is passed as an opaque
+   * reference: comparing it (`parent === TableBlock`) to render differently in
+   * one place is expected, reading properties off it is not.
    */
   parent: React.ElementType
 }
 
 /**
- * A protocol-aware renderer for a single field kind. Typed for its kind at
- * definition (`FieldPrimitiveComponent<EnumField>`), stored in the registry under a
- * kind+target key, and resolved by `field.kind` at render.
+ * A component that renders one value of one field kind. It is written for a
+ * specific kind (`FieldPrimitiveComponent<EnumField>`), registered under that
+ * kind, and picked at render time by looking at `field.kind`.
  */
 export type FieldPrimitiveComponent<F extends Field = Field> = React.ComponentType<
   FieldPrimitiveProps<F>
 >
 
 /**
- * A partial map keyed by `${kind}${Target}` — `textDisplay`, `textInput`,
- * `enumDisplay`, and so on — each entry typed for its kind. Partial so a host
- * override names only the keys it replaces; the built-in defaults fill the rest.
+ * Every field renderer the app can use, keyed by field kind and target —
+ * `textDisplay`, `textInput`, `enumDisplay` and so on. Each entry is typed for
+ * the kind its key names.
  *
- * `fallback` is the escape hatch: the primitive used when a field's kind has no
- * entry, so an unmapped kind still renders. It travels with the registry, which
- * lets a host replace the fallback like any other primitive.
+ * Every key is optional so an application can supply only the ones it wants to
+ * change; the built-in components fill in the rest.
+ *
+ * `fallback` renders any field whose kind has no entry, so an unrecognised kind
+ * still shows something instead of breaking the page. It sits in the map like
+ * the others, so it can be replaced the same way.
  */
 export type FieldPrimitiveRegistry = Partial<
   {
@@ -55,22 +62,25 @@ export type FieldPrimitiveRegistry = Partial<
 >
 
 /**
- * The nodes that have a block renderer. Derived from the contract's `Blocks`
- * registry, so a host that merges a kind into it gets an entry in `BlockRegistry`
- * and a `BacklitNode` that dispatches to it, without editing this type.
+ * Every node that can appear in a view's content and be rendered by looking up
+ * its kind. It comes from the contract's `Blocks`, so an application that adds a
+ * kind there can register a component for it without changing this type.
  *
- * The boundary is unioned in rather than coming from the registry, because a
- * zone is not a block ([[0055]]) and is deliberately absent from `Blocks`
- * ([[0061]]) — but it does arrive in a content slot, so dispatch must know it.
+ * `ZoneNode` is added separately because it is not one of the `Blocks`, but it
+ * does arrive in a view's content, so rendering has to handle it.
  */
 export type BlockNode = Block | ZoneNode
 
+/** A component that renders one node. Written for a specific node kind. */
 export type BlockComponent<Node extends BlockNode = BlockNode> = React.ComponentType<{ node: Node }>
 
 /**
- * A partial map of node kind to block. `fallback` is the block rendered when a
- * node's kind has no entry — it warns once and renders nothing, the block-tier
- * mirror of the primitive registry's `fallback`.
+ * Every node renderer the app can use, keyed by node kind, with every key
+ * optional so an application supplies only what it replaces.
+ *
+ * `fallback` renders any node whose kind has no entry. It warns once in
+ * development and draws nothing, so an unknown kind leaves a gap rather than
+ * taking the page down.
  */
 export type BlockRegistry = Partial<
   {
@@ -78,60 +88,87 @@ export type BlockRegistry = Partial<
   } & { fallback: BlockComponent }
 >
 
-/** A registry-resolvable icon: a component taking an optional `className`. */
+/** A component that draws one icon, taking an optional class name. */
 export type IconComponent = React.ComponentType<{ className?: string }>
 
 /**
- * A map of icon token to component ([[0052]]). A navigation entry names its icon
- * by token; the renderer resolves it here. A host merges its own tokens over the
- * built-in defaults; an unknown token resolves to nothing and renders no icon,
- * the nav-tier echo of the primitive and block fallbacks.
+ * Every icon the app can use, keyed by the name a menu entry refers to it by. A
+ * menu entry names an icon as a string rather than shipping a component, and
+ * this is where that string is resolved. A name with no entry draws no icon.
  */
 export type IconRegistry = Record<string, IconComponent>
 
 /**
- * The one Backlit context: the transport a hook or data block fetches through,
- * and the registries a renderer resolves against — a primitive per field
- * kind+target, a block per node kind, an icon per navigation token. There is no
- * partial form; every consumer reads this same shape. Built-in defaults are
- * layered under a host's overrides by the provider.
+ * A component that renders a link to one view. It receives which view to link
+ * to — a resource and a view name — and decides for itself what URL that is.
+ *
+ * This is the only thing Backlit needs from a router, and the application
+ * supplies it. Because the URL is built here, Backlit never constructs or reads
+ * a path, and the application is free to mount it under any URL scheme it likes.
+ * An application with no router can return a plain anchor.
+ *
+ * `children` and `className` are passed through because the link is rendered
+ * inside the design system's menu button, which supplies both.
+ */
+export type LinkComponent = React.ComponentType<{
+  resource: string
+  view: string
+  children?: React.ReactNode
+  className?: string
+}>
+
+/**
+ * Everything the renderer needs, shared through one React context: the client it
+ * fetches through, the link it navigates with, and the components it renders
+ * fields, nodes and icons with.
+ *
+ * Every field is required. The provider fills each one, layering an
+ * application's overrides on top of the built-in defaults, so a component
+ * reading this never has to handle a missing entry.
  */
 export type BacklitContextValue = {
+  /** Fetches the manifest, views and zones. */
   client: BacklitClientContract
+  /** Renders a link to a view. Supplied by the application. */
+  link: LinkComponent
+  /** The component to render each field kind with. */
   primitives: FieldPrimitiveRegistry
+  /** The component to render each node kind with. */
   blocks: BlockRegistry
+  /** The component to draw each named icon with. */
   icons: IconRegistry
 }
 
-/** The row shape a table's data model works over. */
+/** One row of a table's data. Keys are field names; what the values hold depends on each field's kind. */
 export type TableRowData = Record<string, unknown>
 
-/**
- * How the client reaches the Backlit host. `baseUrl` is where the app's routes
- * are mounted; the client builds its request URLs under it.
- */
+/** Settings for the built-in client. */
 export type BacklitClientConfig = {
+  /** Where the backend is mounted. Every request URL is built under it. */
   baseUrl: string
 }
 
 /**
- * The transport between the frontend and the Backlit host. It fetches the wire
- * payloads — the manifest, a view node, one zone of a view — and nothing more;
- * caching, refresh and rendering sit above it. A missing view or zone is a
- * not-found (`null`), distinct from a failed request, which throws.
+ * Fetches the three payloads the frontend needs. It does nothing else —
+ * caching, refreshing and rendering all happen above it.
  *
- * A contract, not a class: `createClient` is the built-in implementation, and a
- * host that fetches its own way — a different auth scheme, a test double, a
- * non-`fetch` transport — implements these three methods and hands the result
- * to the provider instead.
+ * A view or zone that does not exist comes back as `null`; a request that fails
+ * throws. Those are different outcomes and callers treat them differently.
+ *
+ * This is an interface rather than a class so an application can supply its own:
+ * a different authentication scheme, a stub in tests, or a transport that is not
+ * `fetch`. `createClient` is the built-in implementation.
  */
 export interface BacklitClientContract {
+  /** Fetches the manifest the frontend boots from. */
   getManifest(): Promise<Manifest>
+  /** Fetches one whole view. `null` when no such view exists. */
   getView(resource: string, view: string): Promise<ViewNode | null>
   /**
-   * Fetches one zone of a view. The address is the view's — a partial is marked
-   * by a header, not a distinct URL, so the address stays equal to the page's
-   * canonical state ([[0023]]).
+   * Fetches one zone of a view. `null` when the view holds no zone with that id.
+   *
+   * It requests the view's own URL and marks the request as being for a single
+   * zone with a header, so the URL always stays the address of the whole page.
    */
   getZone(resource: string, view: string, zoneId: string): Promise<ZoneNode | null>
 }

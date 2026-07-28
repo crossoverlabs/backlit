@@ -7,53 +7,53 @@
  * file that was distributed with this source code.
  */
 
-import { Link, useLocation } from '@tanstack/react-router'
-
 import {
-  SidebarGroup,
-  SidebarGroupContent,
   SidebarMenu,
-  SidebarMenuButton,
+  SidebarGroup,
   SidebarMenuItem,
-  SidebarMenuSkeleton,
+  SidebarMenuButton,
+  SidebarGroupContent,
 } from '@backlit/design-system'
-import { useManifest } from '../hooks.ts'
-import { useBacklit } from '../context.ts'
-
-// Fixed placeholder rows for the loading state — stable keys, no reordering.
-const SKELETON_ROWS = ['a', 'b', 'c', 'd', 'e']
+import { useManifest } from '../../hooks.ts'
+import { useBacklit } from '../../context.ts'
+import { SidebarSkeleton } from './sidebar_skeleton.tsx'
 
 /**
- * One area's manifest-driven navigation, rendered with the coss sidebar menu.
- * Each entry becomes a menu button that renders a router link — the destination
- * is built from the entry's identity (resource and view), never a stored URL,
- * and it carries no area in it: an area is what a shell shows, not where an
- * address points. While the manifest loads the menu shows skeleton rows; if it
- * fails the nav renders nothing, leaving the rest of the shell alive.
+ * The menu for one area, listing the entries that area declared on the server.
+ *
+ * Each entry becomes a button that links to a view. An entry names the resource
+ * and view it points at rather than storing a URL, so the application decides
+ * what URL that becomes. No entry names an area: the area decides which menu is
+ * shown, not where a link goes.
+ *
+ * `active` is the resource and view currently on screen, used to mark the
+ * matching entry. It is compared field by field rather than as a URL.
+ *
+ * While the manifest loads, placeholder rows are shown. If it fails, or names no
+ * such menu, nothing is drawn and the rest of the page keeps working.
  */
-export function BacklitNavigation({ menu = 'main' }: { menu?: string }) {
+export function BacklitNavigation({
+  menu = 'main',
+  active,
+}: {
+  menu?: string
+  active?: { resource: string; view: string }
+}) {
   const { data: manifest, isPending } = useManifest()
-  const { icons } = useBacklit()
-  const { pathname } = useLocation()
+  const { icons, link: Link } = useBacklit()
 
   if (isPending) {
     return (
       <SidebarGroup>
         <SidebarGroupContent>
-          <SidebarMenu>
-            {SKELETON_ROWS.map((row) => (
-              <SidebarMenuItem key={row}>
-                <SidebarMenuSkeleton />
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
+          <SidebarSkeleton />
         </SidebarGroupContent>
       </SidebarGroup>
     )
   }
 
-  // A menu the app never declared renders nothing, the same as a failed
-  // manifest: the rest of the shell stays alive either way.
+  // A menu the app never declared draws nothing, the same as a manifest that
+  // failed to load. Either way the rest of the page keeps working.
   const area = manifest?.areas[menu]
   if (!area) {
     return null
@@ -64,11 +64,14 @@ export function BacklitNavigation({ menu = 'main' }: { menu?: string }) {
       <SidebarGroupContent>
         <SidebarMenu>
           {area.navigation.map((item) => {
-            const to = `/${item.resource}/${item.view}`
             const Icon = item.icon ? icons[item.icon] : undefined
+            const isActive = active?.resource === item.resource && active.view === item.view
             return (
-              <SidebarMenuItem key={to}>
-                <SidebarMenuButton isActive={pathname === to} render={<Link to={to} />}>
+              <SidebarMenuItem key={`${item.resource}/${item.view}`}>
+                <SidebarMenuButton
+                  isActive={isActive}
+                  render={<Link resource={item.resource} view={item.view} />}
+                >
                   {Icon ? <Icon /> : null}
                   {item.label}
                 </SidebarMenuButton>
