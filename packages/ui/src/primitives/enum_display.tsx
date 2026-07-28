@@ -14,9 +14,9 @@ import { Badge } from '@backlit/design-system'
 import type { FieldPrimitiveProps } from '../types.ts'
 
 /**
- * Maps an option's semantic tone ([[0053]]) to a themed badge variant. An option
- * with no tone falls through to the neutral secondary badge, so an untoned enum
- * renders exactly as before.
+ * Maps the meaning an enum option declares — success, danger and so on — to the
+ * badge style that shows it. An option that declares none falls through to the
+ * plain secondary badge.
  */
 const TONE_VARIANT = {
   neutral: 'secondary',
@@ -26,6 +26,14 @@ const TONE_VARIANT = {
   danger: 'error',
 } as const satisfies Record<Tone, string>
 
+/**
+ * Renders an enum field by showing the label of the matching option rather than
+ * the stored value. A field holding several values renders all of them.
+ *
+ * A field asking to be shown as a badge gets one per value, coloured by the
+ * meaning that option declared; otherwise the labels are joined as text. A value
+ * matching no declared option is printed as it is.
+ */
 export function EnumDisplay({ field, value }: FieldPrimitiveProps<EnumField>): React.ReactNode {
   if (value === null || value === undefined) {
     return ''

@@ -13,8 +13,9 @@ import { E_REQUEST_FAILED } from './errors.ts'
 import type { BacklitClientContract, BacklitClientConfig } from './types.ts'
 
 /**
- * Creates the transport to a Backlit host. It knows only how to fetch the wire
- * payloads from a base URL; caching, refresh and rendering sit above it.
+ * Builds the default client: it fetches the manifest, views and zones from a
+ * base URL and does nothing else. Caching, refreshing and rendering all happen
+ * above it.
  */
 export function createClient(config: BacklitClientConfig): BacklitClientContract {
   const base = config.baseUrl.replace(/\/+$/, '')

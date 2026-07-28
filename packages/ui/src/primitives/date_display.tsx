@@ -40,9 +40,11 @@ function formatRelative(date: Date): string {
 }
 
 /**
- * Renders a `date` wire value — an ISO string ([[0015]]) — by its format: a medium
- * date, a date and time, a time, or a relative phrase. An unparseable value
- * renders empty rather than showing "Invalid Date".
+ * Renders a date field. The value always arrives as an ISO string, and the
+ * field's `format` decides how it is shown: a medium date, a date and time, a
+ * time on its own, or a phrase like "3 days ago".
+ *
+ * A value that cannot be parsed renders as empty rather than "Invalid Date".
  */
 export function DateDisplay({ field, value }: FieldPrimitiveProps<DateField>): React.ReactNode {
   if (value === null || value === undefined || value === '') {

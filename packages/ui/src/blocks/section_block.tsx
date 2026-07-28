@@ -13,17 +13,18 @@ import { BacklitNode } from '../node.tsx'
 import type { SectionNode } from '@backlit/contract'
 
 /**
- * Renders a protocol `section` node ([[0057]]): a titled band of a view. A
- * section is chrome, so it has no model and no cell — it draws its header and
- * dispatches each child back through `BacklitNode`, which is why it is the whole
- * block rather than an assembly of parts ([[0030]]).
+ * Renders a `section` node: a titled band of a page with content under it.
  *
- * Arrangement is document order and nothing else. A set that should be laid out
- * together says so by being a group, not by sitting next to its neighbours
- * ([[0054]]), so this component never looks at what its children are.
+ * It draws a heading and renders each child through `BacklitNode`. It holds no
+ * data of its own, which is why it is one component rather than the separate
+ * model and cell parts a data-driven node is split into.
  *
- * Collapsing, anchoring and any other interaction affordance would be added here
- * and stay here — none of it reaches the wire ([[0059]]).
+ * Children are laid out in the order they arrived and nothing else. A set of
+ * things that belongs together says so by being a node that groups them, not by
+ * being adjacent, so this never inspects what its children are.
+ *
+ * Anything interactive added here — collapsing, linking to a heading — would
+ * stay here. None of it is sent to or from the server.
  */
 export function SectionBlock({ node }: { node: SectionNode }): React.ReactElement {
   return (

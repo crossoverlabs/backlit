@@ -65,7 +65,7 @@ export const Titled: Story = {
   },
 }
 
-/** The description is optional; a section with a bare title renders one line of chrome. */
+/** The description is optional; a section with only a title renders a single heading line. */
 export const TitleOnly: Story = {
   args: {
     node: {
@@ -78,7 +78,7 @@ export const TitleOnly: Story = {
 
 /**
  * A section holds blocks of any kind, a section included, which is how
- * subsections are written ([[0057]]).
+ * subsections are written.
  */
 export const Subsections: Story = {
   args: {
@@ -98,7 +98,7 @@ export const Subsections: Story = {
 
 /**
  * Two blocks in one section render in the order they were authored and nothing
- * else — a section never arranges by looking at what its children are ([[0054]]).
+ * else — a section never arranges by looking at what its children are.
  */
 export const TwoBlocks: Story = {
   args: {
@@ -110,7 +110,7 @@ export const TwoBlocks: Story = {
   },
 }
 
-/** An empty section is legal and renders as its chrome alone. */
+/** A section with no content is valid and renders as just its heading. */
 export const Empty: Story = {
   args: {
     node: {

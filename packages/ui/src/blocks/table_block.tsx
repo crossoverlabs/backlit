@@ -70,13 +70,17 @@ export function useTableModel(node: TableNode): TableInstance<TableRowData> {
 }
 
 /**
- * Renders a protocol `table` node: `useTableModel` for the data model, coss ui
- * primitives for the markup. The `Frame` mats the `variant="card"` table — coss's
- * table idiom — so the rounded, bordered body with row dividers and hover comes
- * from the design system, not hand-rolled chrome. The table carries no title; that
- * is the view's header ([[0051]]). Each cell resolves its display renderer from the
- * registry by `field.kind`, so a host can override how a field looks — or import
- * `useTableModel` and `FieldCell` to reskin the block wholesale.
+ * Renders a `table` node: `useTableModel` builds the model, and the design
+ * system's table components draw it. `Frame` wraps the card-variant table so the
+ * rounded border, row dividers and hover state all come from the design system
+ * rather than being written here.
+ *
+ * A table has no title of its own — the page heading names what is on screen.
+ *
+ * Each cell looks up how to render its value by the field's kind, so an
+ * application can change how one kind of field looks everywhere at once. An
+ * application replacing the table's markup entirely can import `useTableModel`
+ * and `FieldCell` and keep both behaviours.
  */
 export function TableBlock({ node }: { node: TableNode }): React.ReactElement {
   const table = useTableModel(node)

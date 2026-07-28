@@ -78,7 +78,7 @@ export const Untoned: Story = {
 
 /**
  * An unknown icon token resolves to nothing and renders without one, rather
- * than failing ([[0052]]).
+ * than failing.
  */
 export const UnknownIcon: Story = {
   args: {

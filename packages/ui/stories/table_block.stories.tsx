@@ -61,7 +61,7 @@ export const Empty: Story = {
 }
 
 /**
- * A host override: `BacklitProvider` replaces the built-in enum display
+ * An application override: `BacklitProvider` replaces the built-in enum display
  * primitive, so the role column renders as plain uppercase text instead of the
  * default badge — without touching the block or the protocol.
  */

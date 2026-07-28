@@ -3,9 +3,11 @@
  *
  * (c) Backlit
  *
- * The coss design system, exported under `@backlit/design-system`: the vendored
- * coss ui components ([[0040]]), the `cn` helper and the media-query hook. Backlit
- * composes these; the dependency runs one way and never back ([[0047]], [[0048]]).
+ * What `@backlit/design-system` exports: the coss ui components kept in this
+ * repository, the `cn` class-name helper, and the media-query hook.
+ *
+ * The rest of Backlit builds on these. Nothing here imports from the rest of
+ * Backlit, so the dependency only ever runs one way.
  */
 
 export * from './components/main.ts'

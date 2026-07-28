@@ -3,10 +3,10 @@
  *
  * (c) Backlit
  *
- * The built-in icon registry ([[0052]]): a map of navigation icon token to a
- * lucide component. It is the default a host's `icons` override is layered over,
- * so an app names an icon by a stable token and the client decides how it looks.
- * An unknown token resolves to nothing and renders no icon.
+ * The icons a menu entry can name, mapped to their lucide components. An
+ * application's own icons are layered on top of these, so the server names an
+ * icon with a string that stays the same while the frontend decides what it
+ * looks like. A name that is not in the map draws no icon.
  */
 
 import {
@@ -34,6 +34,7 @@ import {
 
 import type { IconRegistry } from '../types.ts'
 
+/** Every icon name a menu entry can use, mapped to the component that draws it. */
 export const defaultIcons: IconRegistry = {
   'activity': ActivityIcon,
   'apps': LayoutGridIcon,

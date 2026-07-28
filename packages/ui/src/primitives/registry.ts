@@ -21,10 +21,12 @@ import type { FieldPrimitiveProps, FieldPrimitiveRegistry } from '../types.ts'
 const warnedKinds = new Set<string>()
 
 /**
- * Rendered when a field kind has no display primitive — a plain fallback plus a
- * one-time dev warning, so an unmapped kind is visible but never throws in the
- * render path. Not exported: it reaches consumers as the registry's `fallback`
- * entry, so a host swaps it the same way it swaps any other primitive.
+ * Renders any field whose kind has no component registered. It prints the value
+ * plainly and warns once in development, so an unrecognised kind still shows
+ * something rather than throwing while rendering.
+ *
+ * It is not exported: it is reached as the registry's `fallback` entry, which is
+ * also how an application replaces it.
  */
 function FallbackDisplay({ field, value }: FieldPrimitiveProps): React.ReactNode {
   if (!warnedKinds.has(field.kind)) {
@@ -37,10 +39,12 @@ function FallbackDisplay({ field, value }: FieldPrimitiveProps): React.ReactNode
 }
 
 /**
- * The built-in display primitives, keyed by `${kind}Display`. Text has no
- * primitive of its own — it renders its wire value straight through
- * `formatValue`; number and date format by their `format` hint. `fallback`
- * catches any kind without an entry.
+ * The components Backlit renders each field kind with when showing it read-only,
+ * keyed by kind.
+ *
+ * Text has no component of its own: its value is printed as it arrived. Number
+ * and date each format according to the `format` their field declares.
+ * `fallback` covers any kind with no entry.
  */
 export const displayPrimitives: FieldPrimitiveRegistry = {
   textDisplay: ({ value }) => formatValue(value),

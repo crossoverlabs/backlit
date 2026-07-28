@@ -13,6 +13,10 @@ import type { HasField } from '@backlit/contract'
 import { relationDisplay } from './helpers.ts'
 import type { FieldPrimitiveProps } from '../types.ts'
 
+/**
+ * Renders a field holding related records — the ones this record owns — by
+ * showing what the relation resolved to.
+ */
 export function HasDisplay({ field, value }: FieldPrimitiveProps<HasField>): React.ReactNode {
   return relationDisplay(field, value)
 }

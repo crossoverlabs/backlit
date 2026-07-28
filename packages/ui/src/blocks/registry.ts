@@ -17,10 +17,12 @@ import type { BlockNode, BlockRegistry } from '../types.ts'
 const warnedKinds = new Set<string>()
 
 /**
- * Rendered when a node kind has no block — a one-time dev warning and nothing
- * else, so an unmapped kind never throws in the render path. The block-tier
- * mirror of the primitives' `FallbackDisplay`; not exported, it reaches the
- * renderer as the registry's `fallback` entry.
+ * Renders any node whose kind has no component registered. It warns once in
+ * development and draws nothing, so an unrecognised kind leaves a gap in the
+ * page rather than throwing while rendering.
+ *
+ * It is not exported: it is reached as the registry's `fallback` entry, which is
+ * also how an application replaces it.
  */
 function FallbackBlock({ node }: { node: BlockNode }): null {
   if (!warnedKinds.has(node.kind)) {
@@ -31,11 +33,12 @@ function FallbackBlock({ node }: { node: BlockNode }): null {
 }
 
 /**
- * The blocks a renderer ships with, keyed by node kind. Layered under a host's
- * `blocks` overrides by the provider, the same way `displayPrimitives` seeds the
- * primitive registry. Kept apart from the context module on purpose: a block
- * reads the context through `useBacklit`, so folding the blocks into that module
- * would cycle context → blocks → context.
+ * The components Backlit renders each node kind with, which an application's own
+ * entries are layered on top of.
+ *
+ * It is kept out of the context module deliberately. These components read the
+ * context through `useBacklit`, so putting them in that module would make it
+ * import itself through them.
  */
 export const builtinBlocks: BlockRegistry = {
   'zone': ZoneBlock,

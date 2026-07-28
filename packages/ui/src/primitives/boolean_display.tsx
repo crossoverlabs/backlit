@@ -11,6 +11,10 @@ import type React from 'react'
 
 import type { FieldPrimitiveProps } from '../types.ts'
 
+/**
+ * Renders a boolean field as "Yes" or "No". A value that was never set renders
+ * as empty, which is distinct from a value that is false.
+ */
 export function BooleanDisplay({ value }: FieldPrimitiveProps): React.ReactNode {
   if (value === null || value === undefined) {
     return ''

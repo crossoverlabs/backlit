@@ -14,16 +14,17 @@ import { BacklitNode } from '../node.tsx'
 import type { ZoneNode } from '@backlit/contract'
 
 /**
- * Renders a protocol `zone` node: a boundary, so it draws nothing of its own and
- * renders what its callback produced. A zone is not chrome — naming a region is
- * a section's job ([[0057]]) — and it carries no layout, so it adds no wrapper
- * that would change how its content sits in the enclosing slot.
+ * Renders a `zone` node: the part of a page that can reload on its own.
  *
- * This is the one component in the block tier that fetches, and deliberately so:
- * the zone is the unit of refresh ([[0021]], [[0045]]). It reads its content
- * through the cache, seeded by the node the whole-view response already carried,
- * so the request only happens when the zone is refreshed. Everything it renders
- * below stays a pure function of its node.
+ * It draws nothing itself and adds no wrapper element, so its content sits
+ * exactly where the zone does. Giving a region a heading is a section's job, not
+ * a zone's.
+ *
+ * This is the only node component that fetches, which is the point of a zone:
+ * refreshing one reloads just this part of the page. Its content comes from the
+ * cache, already filled in by the response that delivered the whole view, so no
+ * request is made until it is refreshed. Everything below it renders purely from
+ * the node it returns.
  */
 export function ZoneBlock({ node }: { node: ZoneNode }): React.ReactElement {
   const zone = useZone(node)

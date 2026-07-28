@@ -13,14 +13,15 @@ import { BacklitNode } from '../node.tsx'
 import type { WidgetGroupNode } from '@backlit/contract'
 
 /**
- * Renders a protocol `widget-group` node ([[0057]]): a set of widgets drawn as
- * peers. The arrangement is this renderer's answer to what the family is —
- * self-contained, equally-weighted tiles — so it fills by track width rather
- * than by a column count, and the node carries no say in it. Another surface may
- * stack the same group instead.
+ * Renders a `widget-group` node: a set of widgets shown as equal tiles.
  *
- * `min()` on the track floor is what keeps a wide tile from overflowing a narrow
- * viewport: below the floor the grid collapses to a single column.
+ * How they are arranged is decided here, not by the server. The node says these
+ * widgets belong together; this lays them out as a grid that fits as many
+ * per row as the width allows. A different frontend could stack the same group
+ * in a single column instead.
+ *
+ * `min()` on the minimum track width is what stops a tile overflowing a narrow
+ * screen: below that width the grid drops to one column.
  */
 export function WidgetGroupBlock({ node }: { node: WidgetGroupNode }): React.ReactElement {
   return (

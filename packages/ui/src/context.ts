@@ -13,14 +13,22 @@ import { E_MISSING_BACKLIT_PROVIDER } from './errors.ts'
 import type { BacklitContextValue } from './types.ts'
 
 /**
- * The single Backlit context — the client and registries every consumer reads.
- * There is no working default: without a provider there is no client and no
- * blocks, so `useBacklit` throws rather than render against a degraded context.
- * Kept in its own module so a block can read the context without importing the
- * provider (which imports the blocks).
+ * Holds the client, the link and the component registries for everything
+ * rendered below the provider.
+ *
+ * It defaults to `null` rather than to a usable value. Without a provider there
+ * is no client to fetch through and no components to render with, so reading it
+ * throws instead of quietly rendering a broken page.
+ *
+ * It lives in its own module so that a component can read the context without
+ * importing the provider, which imports every component in turn.
  */
 export const BacklitContext = createContext<BacklitContextValue | null>(null)
 
+/**
+ * Reads the Backlit context. Throws if called outside a provider, which is
+ * always a mistake in how the app is assembled rather than a state to handle.
+ */
 export function useBacklit(): BacklitContextValue {
   const value = use(BacklitContext)
   if (!value) {

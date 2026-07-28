@@ -3,10 +3,10 @@
  *
  * (c) Backlit
  *
- * The one compiled stylesheet a host loads. `@backlit/ui` owns the Tailwind
- * compile ([[0047]]): it pulls in the design-system theme and scans both the
- * design system's components and its own primitives, blocks and pages, so every
- * utility class from either package lands in the shipped `dist/style.css`.
+ * The single stylesheet an application imports. Tailwind is compiled here: this
+ * pulls in the design system's theme and scans both that package's components
+ * and this one's, so every utility class either of them uses ends up in the
+ * shipped `dist/style.css` and an application runs no build of its own.
  */
 
 @import 'tailwindcss';

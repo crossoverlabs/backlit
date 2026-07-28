@@ -15,10 +15,10 @@ import type { Tone, StatWidget } from '@backlit/contract'
 import { useBacklit } from '../context.ts'
 
 /**
- * Maps a tone ([[0053]]) to the theme's foreground token. The stat carries one
- * tone for the whole widget and this renderer spends it on the description line
- * and the sparkline stroke, which is where a figure's direction reads; another
- * renderer may spend it elsewhere ([[0058]]).
+ * Maps the meaning a stat declares — success, danger and so on — to the theme's
+ * text colour for it. A stat declares one meaning for the whole card, and this
+ * component uses it on the description line and the sparkline, which is where a
+ * figure going up or down actually reads.
  */
 const TONE_TEXT = {
   neutral: 'text-muted-foreground',
@@ -29,13 +29,13 @@ const TONE_TEXT = {
 } as const satisfies Record<Tone, string>
 
 /**
- * The stat's sparkline: the node's values normalised into a viewBox and drawn as
- * a polyline. It is deliberately dependency-free and unlabelled — the points are
- * context for the figure above them, not a chart, and a chart widget when it
- * lands is its own node rather than a bigger version of this ([[0058]]).
+ * A tiny inline line graph: the values scaled to fit a fixed box and drawn as a
+ * single polyline. It uses no charting library and has no axes or labels on
+ * purpose — it is there to give the figure above it some shape, not to be read
+ * precisely. A real chart is a different node with its own component.
  *
- * A flat series has no range to normalise against, so it draws down the middle
- * rather than dividing by zero.
+ * A series where every value is the same has no range to scale against, so it is
+ * drawn along the middle instead of dividing by zero.
  */
 export function Sparkline({ values }: { values: number[] }): React.ReactElement | null {
   if (values.length < 2) {
@@ -69,14 +69,16 @@ export function Sparkline({ values }: { values: number[] }): React.ReactElement 
 }
 
 /**
- * Renders a protocol `stat` node ([[0058]]): one pre-formatted figure with its
- * label. The value is printed as it arrived — the producer already resolved
- * currency, locale and rounding — with `tabular-nums` so a row of stats aligns
- * on its digits.
+ * Renders a `stat` node: a single figure with a label, and optionally an icon, a
+ * description and a sparkline.
  *
- * Icons are resolved by token from the registry ([[0052]]); an unknown token
- * renders no icon rather than failing. The widget has no slots, so nothing here
- * dispatches back through `BacklitNode`.
+ * The value is printed exactly as it arrived. Currency, locale and rounding were
+ * all decided on the server, so nothing is reformatted here. `tabular-nums`
+ * keeps the digits aligned when several stats sit in a row.
+ *
+ * Icons are named by the server and looked up in the icon registry; a name that
+ * is not there draws no icon instead of failing. A stat holds no child nodes, so
+ * nothing here renders back through `BacklitNode`.
  */
 export function StatBlock({ node }: { node: StatWidget }): React.ReactElement {
   const { icons } = useBacklit()
