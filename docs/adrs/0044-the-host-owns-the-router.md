@@ -1,6 +1,6 @@
 # 0044. The host owns the router; Backlit ships pages, not routing
 
-- Status: Accepted
+- Status: Accepted; TanStack-coupling clause retracted by [[0065]], shell clause amended by [[0066]] (2026-07-28)
 - Date: 2026-07-23
 
 ## Context
@@ -57,3 +57,18 @@ view route leaves search unvalidated so nothing is stripped in passing.
   render plumbing. This amends [[0041]], whose router-ownership clause is retracted.
 - The escape hatch [[0041]] deferred — a screen outside the view protocol — is dissolved: it is
   just another route file the host authors.
+
+## Amendment (2026-07-28)
+
+Two clauses are superseded. The coupling this record accepted — "Backlit's data blocks consume
+TanStack Router directly, so the host's router must be a TanStack router" — is retracted by
+[[0065]]. The renderer now takes a `Link` component through its context and reads no URL at all,
+so any router works and the host's ownership of it is real rather than nominal.
+
+The clause giving the host "the shell as its own root route" is amended by [[0066]]: Backlit
+ships the shell, drawn from the manifest, and the host mounts it as a route component instead of
+writing one.
+
+What stands is the decision itself. The host still constructs, configures and mounts its own
+router, Backlit still ships no build tooling, and a bespoke screen is still just another route
+the host authors.

@@ -1,6 +1,6 @@
 # 0041. BacklitApp owns the router and Query client; the consumer composes the shell
 
-- Status: Accepted; router clause amended by [[0044]] (2026-07-23)
+- Status: Accepted; router clause amended by [[0044]] (2026-07-23), shell-composition clause retracted by [[0066]] (2026-07-28)
 - Date: 2026-07-23
 
 ## Context
@@ -41,3 +41,19 @@ this record is the rest: `BacklitApp` still owns and hides the Query client, the
 registries, and the consumer still composes rather than configures. The escape hatch this record
 deferred — a page outside the view protocol — is no longer needed: such a page is just another
 route file the host authors.
+
+## Amendment (2026-07-28)
+
+The shell-composition half is retracted by [[0066]]. This record reasoned that a consumer "cares
+about the shell — the sidebar, where content sits, what they slot into it", and gave them the
+frame on that basis. In practice the frame is identical in every app, the area lookup inside it
+is Backlit's own manifest semantics, and the brand it draws was already on the manifest and
+merely unread. Backlit now ships the shell.
+
+What stands, and is strengthened rather than weakened: layout never becomes a Backlit slot
+vocabulary. The shipped shell takes no region props, because every host-authored fragment the
+composed shell carried was a placeholder for something Backlit will render from the manifest
+itself.
+
+`BacklitApp` continues to own and hide the Query client, the transport and the registries, which
+is the part of this record nothing has touched.

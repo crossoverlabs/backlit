@@ -1,6 +1,6 @@
 # 0064. A props type is written at the component, and a protocol type is not narrowed
 
-- Status: Accepted
+- Status: Accepted; zone-refresh clause superseded by the amendment below (2026-07-28)
 - Date: 2026-07-28
 
 ## Context
@@ -56,7 +56,8 @@ ZoneNode })` answers what it takes without a jump, which is the same saving [[00
   own type over the component, which was always available and never needed our name.
 - `ZoneIdentity` is deleted and `zoneKey`/`useZoneRefresh` take `ZoneNode`. A host refreshing a
   zone passes the node it is already rendering. If a caller ever genuinely holds only an
-  address, that is the point to reconsider — on evidence, not in advance.
+  address, that is the point to reconsider — on evidence, not in advance. (Superseded the same
+  day; see the amendment below.)
 - A block's props type and its node type are now the same fact stated once. Adding a block
   means importing its node from `@backlit/contract` and annotating the parameter; there is no
   second edit in `types.ts`.
@@ -71,3 +72,21 @@ stand in for a signature that would have been shorter written out.
 Nor does this reach the contract. `@backlit/contract` names node shapes deliberately and they
 are the vocabulary everything else spends; this record governs the renderer's own types, which
 sit above them.
+
+## Amendment (2026-07-28)
+
+The evidence this record asked for arrived immediately. The playground's refresh control sits in
+the shell header, outside the zone it refreshes, and its own comment already said what that
+implies: "it names the zone by identity rather than holding its node, which is what a control
+outside the boundary has to do." Taking a `ZoneNode` made that call impossible to type, and
+`@backlit/ui` passing its checks in isolation hid it until the workspace was built together.
+
+`zoneKey` and `useZoneRefresh` now take the three parts positionally —
+`refresh(resource, view, id)`. This keeps both halves of the decision rather than trading one for
+the other: no `Pick` narrows the contract type, and no alias names the triple, so nothing was
+reintroduced. What changes is only that a caller which cannot hold a node is no longer required
+to.
+
+The rule stands, and so does its reasoning. What this shows is the failure mode of the rule
+applied to a *parameter* rather than a props type: a function's parameter is a claim about what
+its callers have, and the contract type is the right answer only when every caller holds one.
