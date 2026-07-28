@@ -48,7 +48,14 @@ fixes where that typing lives, after 0060 was read both ways in the same sitting
 SDK's, and a zone crosses the wire as a plain node carrying its id, so content slots widen by a plain
 union and no type parameter reaches the protocol. It also splits 0021's untested claim that a zone
 carries "its id and its current state" — the id earns a derivation, the state clause is withdrawn
-because 0023 already makes the URL the single source of truth.
+because 0023 already makes the URL the single source of truth. Record 0062 turns on the SDK's own
+readability: a type alias whose whole content is another alias is inlined rather than kept, because
+the chain it builds is paid for on every read and collected only once at the definition. It collapses
+the four-name slot vocabulary to one, `Producer`, and renames it for what a slot actually asks for.
+Record 0063 does the same for the prose: comments are written for a reader with no ADR history, cite
+no records and borrow none of their vocabulary, define a thing by what makes it that thing rather
+than by its most visible effect, and cover every property and every method so that whether a member
+is documented stops being a judgement call.
 
 | # | Decision |
 | --- | --- |
@@ -113,3 +120,5 @@ because 0023 already makes the URL the single source of truth.
 | [0059](0059-interaction-chrome-is-the-renderers.md) | Interaction chrome is the renderer's; a zone is earned by fetch-affecting state |
 | [0060](0060-a-zone-is-typed-by-what-it-produces.md) | A zone is typed by what it produces (tier settled by 0061) |
 | [0061](0061-a-zone-crosses-the-wire-as-a-plain-node.md) | A zone crosses the wire as a plain node carrying its id (settles 0060; amends 0021) |
+| [0062](0062-a-type-alias-must-earn-its-name.md) | A type alias must earn its name; a union over aliases is inlined |
+| [0063](0063-code-comments-are-plain-english-and-cover-every-member.md) | Code comments are plain English, cite no ADRs, and cover every property and method |
