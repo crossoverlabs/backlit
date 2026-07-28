@@ -26,10 +26,10 @@ import {
   TableHeader,
   TableRow,
 } from '@backlit/design-system'
-import type { TableNode } from '@backlit/contract'
+import type { Field, TableNode } from '@backlit/contract'
 
 import { useBacklit } from '../context.ts'
-import type { FieldCellProps, FieldPrimitive, RowData, TableBlockProps } from '../types.ts'
+import type { FieldPrimitiveComponent, TableRowData } from '../types.ts'
 
 /**
  * Resolves the display primitive for a field from the registry, falling back to
@@ -37,9 +37,10 @@ import type { FieldCellProps, FieldPrimitive, RowData, TableBlockProps } from '.
  * has none. The cell half of the block, exported so a custom table can reuse the
  * registry-backed cell without reimplementing resolution.
  */
-export function FieldCell({ field, value }: FieldCellProps): React.ReactElement {
+export function FieldCell({ field, value }: { field: Field; value: unknown }): React.ReactElement {
   const { primitives } = useBacklit()
-  const Primitive = (primitives[`${field.kind}Display`] ?? primitives.fallback) as FieldPrimitive
+  const Primitive = (primitives[`${field.kind}Display`] ??
+    primitives.fallback) as FieldPrimitiveComponent
   return <Primitive field={field} value={value} parent={TableBlock} />
 }
 
@@ -48,8 +49,8 @@ export function FieldCell({ field, value }: FieldCellProps): React.ReactElement 
  * cell delegating to `FieldCell`. The state half of the block, exported so a
  * host that only reskins the markup can drive it from the same model.
  */
-export function useTableModel(node: TableNode): TableInstance<RowData> {
-  const columns = useMemo<ColumnDef<RowData>[]>(() => {
+export function useTableModel(node: TableNode): TableInstance<TableRowData> {
+  const columns = useMemo<ColumnDef<TableRowData>[]>(() => {
     return node.meta.columns.map((field) => ({
       id: field.key,
       accessorKey: field.key,
@@ -61,7 +62,7 @@ export function useTableModel(node: TableNode): TableInstance<RowData> {
   // TanStack Table returns instance methods the React Compiler cannot memoize;
   // opting this call out is the maintainers' recommended integration.
   // eslint-disable-next-line react-hooks/incompatible-library
-  return useReactTable<RowData>({
+  return useReactTable<TableRowData>({
     data: node.data,
     columns,
     getCoreRowModel: getCoreRowModel(),
@@ -77,7 +78,7 @@ export function useTableModel(node: TableNode): TableInstance<RowData> {
  * registry by `field.kind`, so a host can override how a field looks — or import
  * `useTableModel` and `FieldCell` to reskin the block wholesale.
  */
-export function TableBlock({ node }: TableBlockProps): React.ReactElement {
+export function TableBlock({ node }: { node: TableNode }): React.ReactElement {
   const table = useTableModel(node)
   const rows = table.getRowModel().rows
   const columnCount = node.meta.columns.length

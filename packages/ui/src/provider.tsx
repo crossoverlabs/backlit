@@ -14,7 +14,7 @@ import { BacklitContext } from './context.ts'
 import { defaultIcons } from './icons/registry.ts'
 import { builtinBlocks } from './blocks/registry.ts'
 import { displayPrimitives } from './primitives/registry.ts'
-import type { BacklitContextValue, BacklitProviderProps } from './types.ts'
+import type { BacklitClientContract, BacklitContextValue } from './types.ts'
 
 /**
  * Provides the one Backlit context: the transport, plus the registries a renderer
@@ -28,7 +28,10 @@ export function BacklitProvider({
   blocks,
   icons,
   children,
-}: BacklitProviderProps): React.ReactElement {
+}: Partial<BacklitContextValue> & {
+  client: BacklitClientContract
+  children: React.ReactNode
+}): React.ReactElement {
   const value = useMemo<BacklitContextValue>(
     () => ({
       client,

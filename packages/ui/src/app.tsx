@@ -13,7 +13,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import { createClient } from './client.ts'
 import { BacklitProvider } from './provider.tsx'
-import type { BacklitAppProps } from './types.ts'
+import type { BacklitClientConfig, BacklitContextValue } from './types.ts'
 
 /**
  * The environment a Backlit frontend runs on: the Query client, the transport and
@@ -28,7 +28,8 @@ export function BacklitApp({
   blocks,
   icons,
   children,
-}: BacklitAppProps): React.ReactElement {
+}: Partial<BacklitContextValue> &
+  BacklitClientConfig & { children: React.ReactNode }): React.ReactElement {
   const [queryClient] = useState(() => new QueryClient())
   const [client] = useState(() => createClient({ baseUrl }))
 

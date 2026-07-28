@@ -10,10 +10,9 @@
 import type React from 'react'
 
 import { Card, CardHeader } from '@backlit/design-system'
-import type { Tone } from '@backlit/contract'
+import type { Tone, StatWidget } from '@backlit/contract'
 
 import { useBacklit } from '../context.ts'
-import type { SparklineProps, StatBlockProps } from '../types.ts'
 
 /**
  * Maps a tone ([[0053]]) to the theme's foreground token. The stat carries one
@@ -38,7 +37,7 @@ const TONE_TEXT = {
  * A flat series has no range to normalise against, so it draws down the middle
  * rather than dividing by zero.
  */
-export function Sparkline({ values }: SparklineProps): React.ReactElement | null {
+export function Sparkline({ values }: { values: number[] }): React.ReactElement | null {
   if (values.length < 2) {
     return null
   }
@@ -79,7 +78,7 @@ export function Sparkline({ values }: SparklineProps): React.ReactElement | null
  * renders no icon rather than failing. The widget has no slots, so nothing here
  * dispatches back through `BacklitNode`.
  */
-export function StatBlock({ node }: StatBlockProps): React.ReactElement {
+export function StatBlock({ node }: { node: StatWidget }): React.ReactElement {
   const { icons } = useBacklit()
   const Icon = node.icon ? icons[node.icon] : undefined
   const DescriptionIcon = node.description?.icon ? icons[node.description.icon] : undefined

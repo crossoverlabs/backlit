@@ -27,14 +27,14 @@ import {
 
 import { BacklitProvider } from '../src/provider.tsx'
 import { BacklitCollectionPage } from '../src/pages/collection_page.tsx'
-import type { BacklitClient, FieldPrimitiveRegistry } from '../src/types.ts'
+import type { BacklitClientContract, FieldPrimitiveRegistry } from '../src/types.ts'
 
 /*
  * A block renders from its node, so it never calls the client — but every
  * consumer reads the one full context, so a story assembles a proper one. This
  * stub stands in for the transport a block does not touch.
  */
-export const stubClient: BacklitClient = {
+export const stubClient: BacklitClientContract = {
   getManifest: () => Promise.reject(new Error('no backend in this story')),
   getView: () => Promise.reject(new Error('no backend in this story')),
   getZone: () => Promise.reject(new Error('no backend in this story')),
@@ -190,11 +190,11 @@ type MockOptions = {
 }
 
 /**
- * A `BacklitClient` backed by fixtures. Each method can be told to hang
+ * A `BacklitClientContract` backed by fixtures. Each method can be told to hang
  * (`'pending'`), reject (`'error'`), or resolve a value — enough to drive every
  * loading state from a story.
  */
-export function mockClient(options: MockOptions = {}): BacklitClient {
+export function mockClient(options: MockOptions = {}): BacklitClientContract {
   return {
     getManifest: () =>
       options.manifest === 'pending'
@@ -212,7 +212,7 @@ export function mockClient(options: MockOptions = {}): BacklitClient {
 }
 
 export type BacklitStoryParams = {
-  client?: BacklitClient
+  client?: BacklitClientContract
   path?: string
 }
 

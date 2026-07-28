@@ -11,7 +11,7 @@ import type React from 'react'
 
 import { useZone } from '../hooks.ts'
 import { BacklitNode } from '../node.tsx'
-import type { ZoneBlockProps } from '../types.ts'
+import type { ZoneNode } from '@backlit/contract'
 
 /**
  * Renders a protocol `zone` node: a boundary, so it draws nothing of its own and
@@ -25,7 +25,7 @@ import type { ZoneBlockProps } from '../types.ts'
  * so the request only happens when the zone is refreshed. Everything it renders
  * below stays a pure function of its node.
  */
-export function ZoneBlock({ node }: ZoneBlockProps): React.ReactElement {
+export function ZoneBlock({ node }: { node: ZoneNode }): React.ReactElement {
   const zone = useZone(node)
 
   return (

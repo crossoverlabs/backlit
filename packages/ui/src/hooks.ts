@@ -8,20 +8,18 @@
  */
 
 import { useCallback } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useParams } from '@tanstack/react-router'
-
 import type { ZoneNode } from '@backlit/contract'
+import { useParams } from '@tanstack/react-router'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { useBacklit } from './context.ts'
-import type { ZoneIdentity } from './types.ts'
 
 /**
  * The cache key a zone's data is held under: the view, then the zone within it
  * ([[0024]]). The zone's own state joins here when it lands, which is what makes
  * a filter change a different key rather than an invalidation.
  */
-function zoneKey(zone: ZoneIdentity) {
+function zoneKey(zone: ZoneNode) {
   return ['backlit', 'zone', zone.resource, zone.view, zone.id]
 }
 
@@ -124,7 +122,7 @@ export function useZoneRefresh() {
   const queryClient = useQueryClient()
 
   return useCallback(
-    (zone?: ZoneIdentity) => {
+    (zone?: ZoneNode) => {
       return queryClient.invalidateQueries({
         queryKey: zone ? zoneKey(zone) : ['backlit', 'zone'],
       })

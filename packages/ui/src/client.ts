@@ -10,13 +10,13 @@
 import type { Manifest, ViewNode, ZoneNode } from '@backlit/contract'
 
 import { E_REQUEST_FAILED } from './errors.ts'
-import type { BacklitClient, BacklitClientConfig } from './types.ts'
+import type { BacklitClientContract, BacklitClientConfig } from './types.ts'
 
 /**
  * Creates the transport to a Backlit host. It knows only how to fetch the wire
  * payloads from a base URL; caching, refresh and rendering sit above it.
  */
-export function createClient(config: BacklitClientConfig): BacklitClient {
+export function createClient(config: BacklitClientConfig): BacklitClientContract {
   const base = config.baseUrl.replace(/\/+$/, '')
 
   return {
@@ -38,16 +38,15 @@ export function createClient(config: BacklitClientConfig): BacklitClient {
       if (response.status === 404) {
         return null
       }
+
       if (!response.ok) {
         throw new E_REQUEST_FAILED(['GET', url, response.status])
       }
+
       return (await response.json()) as ViewNode
     },
 
     async getZone(resource, view, zoneId) {
-      // The view's own address, with the partial marked by a header rather than
-      // a distinct URL, so the address stays equal to the page's canonical
-      // state ([[0023]]).
       const url = `${base}/${resource}/${view}`
       const response = await fetch(url, { headers: { 'X-Backlit-Zone': zoneId } })
 
@@ -56,9 +55,11 @@ export function createClient(config: BacklitClientConfig): BacklitClient {
       if (response.status === 404) {
         return null
       }
+
       if (!response.ok) {
         throw new E_REQUEST_FAILED(['GET', url, response.status])
       }
+
       return (await response.json()) as ZoneNode
     },
   }

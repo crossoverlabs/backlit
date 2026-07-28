@@ -10,7 +10,7 @@
 import type React from 'react'
 
 import { useBacklit } from './context.ts'
-import type { BacklitNodeProps, BlockComponent } from './types.ts'
+import type { BlockNode, BlockComponent } from './types.ts'
 
 /**
  * Renders a protocol node by resolving its block from the registry, falling back
@@ -18,7 +18,7 @@ import type { BacklitNodeProps, BlockComponent } from './types.ts'
  * has none. Dispatch reads the context, so it must run under a provider; without
  * one `useBacklit` throws ([[0046]]).
  */
-export function BacklitNode({ node }: BacklitNodeProps): React.ReactElement | null {
+export function BacklitNode({ node }: { node: BlockNode }): React.ReactElement | null {
   const { blocks } = useBacklit()
   const Block = (blocks[node.kind] ?? blocks.fallback) as BlockComponent | undefined
 

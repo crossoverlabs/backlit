@@ -10,7 +10,7 @@
 import type React from 'react'
 
 import { BacklitNode } from '../node.tsx'
-import type { SectionBlockProps } from '../types.ts'
+import type { SectionNode } from '@backlit/contract'
 
 /**
  * Renders a protocol `section` node ([[0057]]): a titled band of a view. A
@@ -25,7 +25,7 @@ import type { SectionBlockProps } from '../types.ts'
  * Collapsing, anchoring and any other interaction affordance would be added here
  * and stay here — none of it reaches the wire ([[0059]]).
  */
-export function SectionBlock({ node }: SectionBlockProps): React.ReactElement {
+export function SectionBlock({ node }: { node: SectionNode }): React.ReactElement {
   return (
     <section className="flex flex-col gap-4">
       <header className="flex flex-col gap-1">

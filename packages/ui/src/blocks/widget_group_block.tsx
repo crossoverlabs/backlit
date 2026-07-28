@@ -10,7 +10,7 @@
 import type React from 'react'
 
 import { BacklitNode } from '../node.tsx'
-import type { WidgetGroupBlockProps } from '../types.ts'
+import type { WidgetGroupNode } from '@backlit/contract'
 
 /**
  * Renders a protocol `widget-group` node ([[0057]]): a set of widgets drawn as
@@ -22,7 +22,7 @@ import type { WidgetGroupBlockProps } from '../types.ts'
  * `min()` on the track floor is what keeps a wide tile from overflowing a narrow
  * viewport: below the floor the grid collapses to a single column.
  */
-export function WidgetGroupBlock({ node }: WidgetGroupBlockProps): React.ReactElement {
+export function WidgetGroupBlock({ node }: { node: WidgetGroupNode }): React.ReactElement {
   return (
     <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(15rem,100%),1fr))]">
       {node.slots.content.map((widget, index) => {

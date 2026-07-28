@@ -8,17 +8,7 @@
  */
 
 import type React from 'react'
-import type {
-  Block,
-  Field,
-  Manifest,
-  ViewNode,
-  ZoneNode,
-  TableNode,
-  StatWidget,
-  SectionNode,
-  WidgetGroupNode,
-} from '@backlit/contract'
+import type { Block, Field, Manifest, ViewNode, ZoneNode } from '@backlit/contract'
 
 /**
  * A field is rendered for one of two targets: `display` (read-only, as in a
@@ -40,10 +30,12 @@ export type FieldPrimitiveProps<F extends Field = Field> = {
 
 /**
  * A protocol-aware renderer for a single field kind. Typed for its kind at
- * definition (`FieldPrimitive<EnumField>`), stored in the registry under a
+ * definition (`FieldPrimitiveComponent<EnumField>`), stored in the registry under a
  * kind+target key, and resolved by `field.kind` at render.
  */
-export type FieldPrimitive<F extends Field = Field> = React.ComponentType<FieldPrimitiveProps<F>>
+export type FieldPrimitiveComponent<F extends Field = Field> = React.ComponentType<
+  FieldPrimitiveProps<F>
+>
 
 /**
  * A partial map keyed by `${kind}${Target}` — `textDisplay`, `textInput`,
@@ -56,10 +48,10 @@ export type FieldPrimitive<F extends Field = Field> = React.ComponentType<FieldP
  */
 export type FieldPrimitiveRegistry = Partial<
   {
-    [Kind in Field['kind'] as `${Kind}${Capitalize<PrimitiveTarget>}`]: FieldPrimitive<
+    [Kind in Field['kind'] as `${Kind}${Capitalize<PrimitiveTarget>}`]: FieldPrimitiveComponent<
       Extract<Field, { kind: Kind }>
     >
-  } & { fallback: FieldPrimitive }
+  } & { fallback: FieldPrimitiveComponent }
 >
 
 /**
@@ -105,63 +97,14 @@ export type IconRegistry = Record<string, IconComponent>
  * layered under a host's overrides by the provider.
  */
 export type BacklitContextValue = {
-  client: BacklitClient
+  client: BacklitClientContract
   primitives: FieldPrimitiveRegistry
   blocks: BlockRegistry
   icons: IconRegistry
 }
 
 /** The row shape a table's data model works over. */
-export type RowData = Record<string, unknown>
-
-export type TableBlockProps = {
-  node: TableNode
-}
-
-export type SectionBlockProps = {
-  node: SectionNode
-}
-
-export type WidgetGroupBlockProps = {
-  node: WidgetGroupNode
-}
-
-export type StatBlockProps = {
-  node: StatWidget
-}
-
-export type ZoneBlockProps = {
-  node: ZoneNode
-}
-
-/**
- * What addresses one zone: the triple a zone node carries ([[0061]]). A control
- * inside a zone has the whole node and passes it; a host refreshing a zone by
- * name has only these three, so the narrower shape is what the refresh seam
- * takes.
- */
-export type ZoneIdentity = Pick<ZoneNode, 'resource' | 'view' | 'id'>
-
-export type SparklineProps = {
-  values: number[]
-}
-
-export type FieldCellProps = {
-  field: Field
-  value: unknown
-}
-
-export type BacklitNodeProps = {
-  node: BlockNode
-}
-
-export type BacklitProviderProps = {
-  client: BacklitClient
-  primitives?: FieldPrimitiveRegistry
-  blocks?: BlockRegistry
-  icons?: IconRegistry
-  children: React.ReactNode
-}
+export type TableRowData = Record<string, unknown>
 
 /**
  * How the client reaches the Backlit host. `baseUrl` is where the app's routes
@@ -176,8 +119,13 @@ export type BacklitClientConfig = {
  * payloads — the manifest, a view node, one zone of a view — and nothing more;
  * caching, refresh and rendering sit above it. A missing view or zone is a
  * not-found (`null`), distinct from a failed request, which throws.
+ *
+ * A contract, not a class: `createClient` is the built-in implementation, and a
+ * host that fetches its own way — a different auth scheme, a test double, a
+ * non-`fetch` transport — implements these three methods and hands the result
+ * to the provider instead.
  */
-export interface BacklitClient {
+export interface BacklitClientContract {
   getManifest(): Promise<Manifest>
   getView(resource: string, view: string): Promise<ViewNode | null>
   /**
@@ -186,27 +134,4 @@ export interface BacklitClient {
    * canonical state ([[0023]]).
    */
   getZone(resource: string, view: string, zoneId: string): Promise<ZoneNode | null>
-}
-
-/**
- * What `BacklitApp` takes: where the host is mounted (`baseUrl`), optional
- * registry overrides, and the host's app as children — its router mounted inside.
- * The Query client, the transport and the registries are owned internally; the
- * router and shell are the host's ([[0044]]).
- */
-export type BacklitAppProps = {
-  baseUrl: string
-  primitives?: FieldPrimitiveRegistry
-  blocks?: BlockRegistry
-  icons?: IconRegistry
-  children: React.ReactNode
-}
-
-/**
- * What `BacklitNavigation` takes: which area's menu to render. Areas are the
- * app's own names, so a host that has only ever declared one gets it by
- * default and never says which.
- */
-export type BacklitNavigationProps = {
-  menu?: string
 }

@@ -19,7 +19,6 @@ import {
 } from '@backlit/design-system'
 import { useManifest } from '../hooks.ts'
 import { useBacklit } from '../context.ts'
-import type { BacklitNavigationProps } from '../types.ts'
 
 // Fixed placeholder rows for the loading state — stable keys, no reordering.
 const SKELETON_ROWS = ['a', 'b', 'c', 'd', 'e']
@@ -32,7 +31,7 @@ const SKELETON_ROWS = ['a', 'b', 'c', 'd', 'e']
  * address points. While the manifest loads the menu shows skeleton rows; if it
  * fails the nav renders nothing, leaving the rest of the shell alive.
  */
-export function BacklitNavigation({ menu = 'main' }: BacklitNavigationProps) {
+export function BacklitNavigation({ menu = 'main' }: { menu?: string }) {
   const { data: manifest, isPending } = useManifest()
   const { icons } = useBacklit()
   const { pathname } = useLocation()

@@ -16,7 +16,7 @@ import { describe, expect, test, vi } from 'vitest'
 import { useZoneRefresh } from '../src/hooks.ts'
 import { BacklitNode } from '../src/node.tsx'
 import { BacklitProvider } from '../src/provider.tsx'
-import type { BacklitClient } from '../src/types.ts'
+import type { BacklitClientContract } from '../src/types.ts'
 
 function stat(value: string): StatWidget {
   return { kind: 'stat', title: 'Revenue', value }
@@ -37,7 +37,7 @@ function zoneNode(value: string): ZoneNode {
  * whatever will eventually drive a refresh — a filter control, once zone state
  * lands ([[0022]]).
  */
-function renderZone(client: BacklitClient, node: ZoneNode) {
+function renderZone(client: BacklitClientContract, node: ZoneNode) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
   function Harness(): ReactNode {
@@ -64,7 +64,7 @@ function renderZone(client: BacklitClient, node: ZoneNode) {
 
 describe('ZoneBlock', () => {
   test('renders the content the whole-view response already carried', async () => {
-    const client: BacklitClient = {
+    const client: BacklitClientContract = {
       getManifest: vi.fn(),
       getView: vi.fn(),
       getZone: vi.fn(),
@@ -78,7 +78,7 @@ describe('ZoneBlock', () => {
   })
 
   test('refetches only itself and swaps its content in', async () => {
-    const client: BacklitClient = {
+    const client: BacklitClientContract = {
       getManifest: vi.fn(),
       getView: vi.fn(),
       getZone: vi.fn().mockResolvedValue(zoneNode('$9.9M')),
@@ -96,7 +96,7 @@ describe('ZoneBlock', () => {
   })
 
   test('keeps what is on screen when a refetch finds no such zone', async () => {
-    const client: BacklitClient = {
+    const client: BacklitClientContract = {
       getManifest: vi.fn(),
       getView: vi.fn(),
       getZone: vi.fn().mockResolvedValue(null),

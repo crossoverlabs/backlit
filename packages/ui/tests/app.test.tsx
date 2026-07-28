@@ -13,7 +13,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, test, vi } from 'vitest'
 
 import { BacklitApp } from '../src/app.tsx'
-import type { BacklitClient } from '../src/types.ts'
+import type { BacklitClientContract } from '../src/types.ts'
 import { createTestRouter, renderApp } from './harness.tsx'
 
 describe('BacklitCollectionPage routing', () => {
@@ -31,7 +31,7 @@ describe('BacklitCollectionPage routing', () => {
         ],
       },
     }
-    const client: BacklitClient = {
+    const client: BacklitClientContract = {
       getManifest: vi.fn(),
       getView: vi.fn().mockResolvedValue(node),
       getZone: vi.fn(),
@@ -44,7 +44,7 @@ describe('BacklitCollectionPage routing', () => {
   })
 
   test('renders a not-found for a missing view', async () => {
-    const client: BacklitClient = {
+    const client: BacklitClientContract = {
       getManifest: vi.fn(),
       getView: vi.fn().mockResolvedValue(null),
       getZone: vi.fn(),

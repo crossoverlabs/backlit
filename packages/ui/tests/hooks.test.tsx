@@ -14,9 +14,9 @@ import { describe, expect, test, vi } from 'vitest'
 
 import { useManifest, useView } from '../src/hooks.ts'
 import { BacklitProvider } from '../src/provider.tsx'
-import type { BacklitClient } from '../src/types.ts'
+import type { BacklitClientContract } from '../src/types.ts'
 
-function withProviders(client: BacklitClient) {
+function withProviders(client: BacklitClientContract) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
   return ({ children }: { children: ReactNode }) => (
@@ -29,7 +29,7 @@ function withProviders(client: BacklitClient) {
 describe('useManifest', () => {
   test('resolves the manifest from the client', async () => {
     const manifest = { preferences: { title: 'App' }, areas: {} }
-    const client: BacklitClient = {
+    const client: BacklitClientContract = {
       getManifest: vi.fn().mockResolvedValue(manifest),
       getView: vi.fn(),
       getZone: vi.fn(),
@@ -45,7 +45,7 @@ describe('useManifest', () => {
 describe('useView', () => {
   test('resolves a view node by address', async () => {
     const node = { kind: 'view', id: 'list', slots: { content: [] } }
-    const client: BacklitClient = {
+    const client: BacklitClientContract = {
       getManifest: vi.fn(),
       getView: vi.fn().mockResolvedValue(node),
       getZone: vi.fn(),
@@ -61,7 +61,7 @@ describe('useView', () => {
   })
 
   test('exposes null data for a missing view', async () => {
-    const client: BacklitClient = {
+    const client: BacklitClientContract = {
       getManifest: vi.fn(),
       getView: vi.fn().mockResolvedValue(null),
       getZone: vi.fn(),

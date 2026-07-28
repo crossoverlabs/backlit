@@ -13,10 +13,10 @@ import { describe, expect, test, vi } from 'vitest'
 
 import { BacklitNavigation } from '../src/elements/navigation.tsx'
 import { SidebarProvider } from '@backlit/design-system'
-import type { BacklitClient } from '../src/types.ts'
+import type { BacklitClientContract } from '../src/types.ts'
 import { renderApp } from './harness.tsx'
 
-function renderNav(client: BacklitClient, path = '/') {
+function renderNav(client: BacklitClientContract, path = '/') {
   return renderApp({
     root: () => (
       <SidebarProvider>
@@ -42,7 +42,7 @@ describe('BacklitNavigation', () => {
         },
       },
     }
-    const client: BacklitClient = {
+    const client: BacklitClientContract = {
       getManifest: vi.fn().mockResolvedValue(manifest),
       getView: vi.fn(),
       getZone: vi.fn(),
@@ -56,7 +56,7 @@ describe('BacklitNavigation', () => {
   })
 
   test('shows skeleton rows while the manifest loads', async () => {
-    const client: BacklitClient = {
+    const client: BacklitClientContract = {
       getManifest: vi.fn(() => new Promise<Manifest>(() => {})),
       getView: vi.fn(),
       getZone: vi.fn(),

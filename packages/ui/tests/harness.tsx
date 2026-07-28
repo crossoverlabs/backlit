@@ -23,7 +23,7 @@ import { render } from '@testing-library/react'
 
 import { BacklitProvider } from '../src/provider.tsx'
 import { BacklitCollectionPage } from '../src/pages/collection_page.tsx'
-import type { BacklitClient } from '../src/types.ts'
+import type { BacklitClientContract } from '../src/types.ts'
 
 /** A host-style router: `root` is the shell, the catch-all renders BacklitCollectionPage. */
 export function createTestRouter(root: () => ReactElement, path = '/') {
@@ -44,7 +44,7 @@ export function createTestRouter(root: () => ReactElement, path = '/') {
 export function renderApp(options: {
   root: () => ReactElement
   path?: string
-  client: BacklitClient
+  client: BacklitClientContract
 }) {
   const router = createTestRouter(options.root, options.path)
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
