@@ -13,8 +13,8 @@ import type { Manifest } from '@backlit/contract'
 import { defineApp } from '../src/app.ts'
 import { table } from '../src/builders/table.ts'
 import { defineResource } from '../src/resource.ts'
-import { fields } from '../src/builders/fields/main.ts'
 import type { ResourceLoader } from '../src/types.ts'
+import { fields } from '../src/builders/fields/main.ts'
 
 // A stub loader — this step only registers loaders; nothing imports them yet.
 const loader: ResourceLoader = async () => ({ default: {} })
@@ -39,6 +39,7 @@ test.group('App', () => {
           navigation: [{ label: 'Users', resource: 'users', view: 'list' }],
         },
       },
+      extensions: [],
     })
   })
 

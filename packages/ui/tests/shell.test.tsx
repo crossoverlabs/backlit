@@ -8,12 +8,12 @@
  */
 
 import type { Manifest } from '@backlit/contract'
-import { screen, waitFor } from '@testing-library/react'
 import { describe, expect, test, vi } from 'vitest'
+import { screen, waitFor } from '@testing-library/react'
 
+import { renderApp } from './harness.tsx'
 import { BacklitShell } from '../src/elements/shell.tsx'
 import type { BacklitClientContract } from '../src/types.ts'
-import { renderApp } from './harness.tsx'
 
 const manifest: Manifest = {
   preferences: { title: 'Backlit Commerce', logo: '/logo.svg' },
@@ -27,6 +27,7 @@ const manifest: Manifest = {
       navigation: [{ label: 'Preferences', resource: 'preferences', view: 'list' }],
     },
   },
+  extensions: [],
 }
 
 function clientFor(payload: Manifest | Promise<Manifest>): BacklitClientContract {

@@ -51,6 +51,24 @@ export type ManifestArea = {
 }
 
 /**
+ * One extension the server has installed, as it identifies itself.
+ *
+ * It carries an identity and nothing about what the extension contains. The
+ * client uses it to notice that the two sides disagree about which extensions
+ * are installed at all, which is the only disagreement the server is in a
+ * position to describe: it knows the extensions it was handed, and it has no
+ * record of the block kinds they can emit.
+ *
+ * The version is optional and is compared as a plain string. Two sides that
+ * report different versions are reported as differing, with both values, and no
+ * meaning is read into which is higher.
+ */
+export type ManifestExtension = {
+  name: string
+  version?: string
+}
+
+/**
  * The app-shell boot payload: what a renderer needs to come up before it
  * requests any view. It is not a catalog of resources or views; what a resource
  * holds is discovered when one of its views is requested.
@@ -62,4 +80,9 @@ export type ManifestArea = {
 export type Manifest = {
   preferences: AppPreferences
   areas: Record<string, ManifestArea>
+  /**
+   * The extensions installed on the server. Always present: an app with none
+   * reports an empty list, which is an answer rather than an absence.
+   */
+  extensions: ManifestExtension[]
 }

@@ -8,7 +8,7 @@
  */
 
 import type { AsyncOrSync, LazyImport, OneOrMore } from '@poppinss/types'
-import type { AppPreferences, Block, Field, ZoneNode } from '@backlit/contract'
+import type { AppPreferences, Block, Field, ManifestExtension, ZoneNode } from '@backlit/contract'
 
 import type { ViewContext } from './view_context.ts'
 import type { ViewBuilder } from './builders/view.ts'
@@ -182,6 +182,40 @@ export interface Defect {
 }
 
 /**
+ * The server half of an extension: a function the app runs once, which does
+ * whatever the extension needs doing and says what it is.
+ *
+ * It is a function rather than a description of what to install because the
+ * things it extends are classes, and a class only widens by merging an interface
+ * into it. That merge has to be written by hand, so the extension writes it, and
+ * then adds the method itself:
+ *
+ * ```ts
+ * declare module '@backlit/sdk' {
+ *   interface FieldsFactory {
+ *     calendarDate<Name extends string>(name: Name): CalendarDateFieldBuilder<Name>
+ *   }
+ * }
+ *
+ * export default function calendar(): ManifestExtension {
+ *   FieldsFactory.macro('calendarDate', (name) => new CalendarDateFieldBuilder(name))
+ *   registerRemapper('calendarDate', coerceCalendarDate)
+ *   return { name: 'calendar', version: '1.0.0' }
+ * }
+ * ```
+ *
+ * Doing it this way is what keeps the two halves honest. `macro` only takes a
+ * name the factory's interface declares, and only a value matching the signature
+ * declared for it, so an extension that forgets its augmentation or implements
+ * it differently does not compile. A list of things to install could only
+ * restate those names as strings and hope they matched.
+ *
+ * What it returns is how the extension identifies itself to the client, which is
+ * the one thing the app needs back from it.
+ */
+export type BacklitExtension = () => ManifestExtension
+
+/**
  * A lazy handle to a resource module, whose default export is the resource. The
  * app holds resources behind these, so a resource module is only imported once a
  * request asks for one of its views.
@@ -215,6 +249,13 @@ export type NavigationEntry<ResourceKey extends string> = {
  */
 export type AppConfig<Areas extends { [area: string]: { [resource: string]: ResourceLoader } }> = {
   preferences?: AppPreferences
+  /**
+   * The extensions this app installs, run in the order given. They run as the
+   * app is built, which is before any resource module does, since a resource is
+   * only imported once a request asks for one of its views. That is what lets a
+   * resource use a builder an extension added.
+   */
+  extensions?: BacklitExtension[]
   areas: {
     [Area in keyof Areas]: {
       resources: Areas[Area]

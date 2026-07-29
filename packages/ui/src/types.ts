@@ -118,9 +118,33 @@ export type LinkComponent = React.ComponentType<{
 }>
 
 /**
+ * The client half of an extension: what it draws, and what it calls itself.
+ *
+ * It is a plain object rather than something to run, because everything it adds
+ * goes into a map that is already typed for it. A field kind added to the
+ * contract makes `calendarDateDisplay` a valid key here on its own, so listing
+ * it is checked without any step in between.
+ *
+ * The name has to be the one the server half returns. It is how the two sides
+ * are matched, and a mismatch reads as each side missing an extension the other
+ * has. The version is optional, and is reported next to the server's when the
+ * two differ.
+ *
+ * Every registry is optional and partial, the same as an application's own, so
+ * an extension names only what it draws.
+ */
+export type BacklitClientExtension = {
+  name: string
+  version?: string
+  primitives?: FieldPrimitiveRegistry
+  blocks?: BlockRegistry
+  icons?: IconRegistry
+}
+
+/**
  * Everything the renderer needs, shared through one React context: the client it
- * fetches through, the link it navigates with, and the components it renders
- * fields, nodes and icons with.
+ * fetches through, the link it navigates with, the components it renders fields,
+ * nodes and icons with, and the extensions those came from.
  *
  * Every field is required. The provider fills each one, layering an
  * application's overrides on top of the built-in defaults, so a component
@@ -131,6 +155,15 @@ export type BacklitContextValue = {
   client: BacklitClientContract
   /** Renders a link to a view. Supplied by the application. */
   link: LinkComponent
+  /**
+   * The extensions installed on this client, in the order they were given.
+   *
+   * Their components are already merged into the registries below, so nothing
+   * renders from this. It is kept because it is the only record of where those
+   * components came from, which is what lets a kind nothing can draw say which
+   * extensions were present when it could not be drawn.
+   */
+  extensions: BacklitClientExtension[]
   /** The component to render each field kind with. */
   primitives: FieldPrimitiveRegistry
   /** The component to render each node kind with. */

@@ -20,8 +20,9 @@ import {
 } from '@backlit/design-system'
 import { BacklitApp, BacklitCollectionPage, BacklitShell } from '@backlit/ui'
 import type { LinkComponent } from '@backlit/ui/types'
+import calendar from '@backlit/calendar/client'
 
-import '@backlit/ui/style.css'
+import './app.css'
 
 /*
  * The host owns the router ([[0044]]). This builds a code-based TanStack router —
@@ -103,7 +104,7 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <BacklitApp baseUrl="/api" link={link}>
+    <BacklitApp baseUrl="/api" link={link} extensions={[calendar]}>
       <RouterProvider router={router} />
     </BacklitApp>
   </StrictMode>

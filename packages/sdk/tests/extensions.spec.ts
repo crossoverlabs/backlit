@@ -8,14 +8,17 @@
  */
 
 import { test } from '@japa/runner'
-import type { Field, FieldBase, Fields } from '@backlit/contract'
+import type { Field, FieldBase, Fields, ManifestExtension } from '@backlit/contract'
 
-import { FIELD_NAME, TO_NODE } from '../src/symbols.ts'
-import type { FieldBuilder, Nodeable } from '../src/types.ts'
+import { defineApp } from '../src/app.ts'
 import { table } from '../src/builders/table.ts'
-import { fields, FieldsFactory } from '../src/builders/fields/main.ts'
+import { captureConsoleWarn } from './helpers.ts'
+import { FIELD_NAME, TO_NODE } from '../src/symbols.ts'
+import { ExtensionManager } from '../src/extensions.ts'
 import { E_MISSING_FIELD_REMAPPER } from '../src/errors.ts'
+import { fields, FieldsFactory } from '../src/builders/fields/main.ts'
 import { fieldsRemappers, registerRemapper } from '../src/fields_remapper.ts'
+import type { BacklitExtension, FieldBuilder, Nodeable } from '../src/types.ts'
 
 /**
  * A stand-in for a host-added field kind. In a real host this arrives through
@@ -117,5 +120,131 @@ test.group('Extensions | macroable factory', (group) => {
     const builder = (fields as unknown as { avatar(name: string): Nodeable<Field> }).avatar('photo')
 
     assert.equal((builder[TO_NODE]() as { kind: string; key: string }).key, 'photo')
+  })
+})
+
+test.group('Extensions | the manager runs them', () => {
+  test('run an extension and report how it identifies itself', ({ assert }) => {
+    const manager = new ExtensionManager()
+    manager.install(() => ({ name: 'calendar', version: '1.0.0' }))
+
+    assert.deepEqual(manager.list(), [{ name: 'calendar', version: '1.0.0' }])
+  })
+
+  test('run the same extension once, however many times it is listed', ({ assert }) => {
+    let runs = 0
+    const calendar: BacklitExtension = () => {
+      runs++
+      return { name: 'calendar' }
+    }
+
+    const manager = new ExtensionManager()
+    manager.install(calendar)
+    manager.install(calendar)
+
+    assert.equal(runs, 1)
+    assert.deepEqual(manager.list(), [{ name: 'calendar' }])
+  })
+
+  test('run both extensions sharing a name, and say so', ({ assert }) => {
+    // The name is how the client recognises an extension, not a claim on
+    // anything — so neither is refused, and the app is told the client will see
+    // one where there are two.
+    const manager = new ExtensionManager()
+
+    const warnings = captureConsoleWarn(() => {
+      manager.install(() => ({ name: 'calendar', version: '1.0.0' }))
+      manager.install(() => ({ name: 'calendar', version: '2.0.0' }))
+    })
+
+    assert.lengthOf(manager.list(), 2)
+    assert.lengthOf(warnings, 1)
+    assert.match(warnings[0]!, /two different extensions call themselves "calendar"/)
+  })
+
+  test('keep the order they were installed in', ({ assert }) => {
+    const manager = new ExtensionManager()
+    manager.install(() => ({ name: 'calendar' }))
+    manager.install(() => ({ name: 'charts' }))
+
+    assert.deepEqual(
+      manager.list().map((extension) => extension.name),
+      ['calendar', 'charts']
+    )
+  })
+})
+
+test.group('Extensions | the app installs them', () => {
+  test('run every extension the app was given and carry them on the manifest', ({ assert }) => {
+    const ran: string[] = []
+    const extension = (name: string): BacklitExtension => {
+      return () => {
+        ran.push(name)
+        return { name, version: '1.0.0' }
+      }
+    }
+
+    const app = defineApp({
+      extensions: [extension('calendar'), extension('charts')],
+      areas: { main: { resources: {}, navigation: [] } },
+    })
+
+    assert.deepEqual(ran, ['calendar', 'charts'])
+    assert.deepEqual(app.toManifest().extensions, [
+      { name: 'calendar', version: '1.0.0' },
+      { name: 'charts', version: '1.0.0' },
+    ])
+  })
+
+  test('report no extensions when the app installs none', ({ assert }) => {
+    const app = defineApp({ areas: { main: { resources: {}, navigation: [] } } })
+
+    assert.deepEqual(app.toManifest().extensions, [])
+  })
+
+  test('run extensions before anything a resource could ask for', ({ assert }) => {
+    // A resource is behind a lazy import, so nothing in it has run by the time
+    // the app is built. That is what lets a resource be written against a
+    // builder an extension adds.
+    let installedDuringConstruction = false
+
+    defineApp({
+      extensions: [
+        () => {
+          installedDuringConstruction = true
+          return { name: 'calendar' }
+        },
+      ],
+      areas: {
+        main: {
+          resources: { orders: async () => ({ default: {} }) },
+          navigation: [{ label: 'Orders', resource: 'orders', view: 'list' }],
+        },
+      },
+    })
+
+    assert.isTrue(installedDuringConstruction)
+  })
+
+  test('report each app only the extensions it was given', ({ assert }) => {
+    const calendar: BacklitExtension = () => ({ name: 'calendar' })
+    const charts: BacklitExtension = () => ({ name: 'charts' })
+
+    const first = defineApp({
+      extensions: [calendar],
+      areas: { main: { resources: {}, navigation: [] } },
+    })
+    const second = defineApp({
+      extensions: [calendar, charts],
+      areas: { main: { resources: {}, navigation: [] } },
+    })
+
+    assert.deepEqual(first.toManifest().extensions, [{ name: 'calendar' }])
+    assert.deepEqual(second.toManifest().extensions, [{ name: 'calendar' }, { name: 'charts' }])
+  })
+
+  test('what an extension returns is what the manifest carries', ({ expectTypeOf }) => {
+    const manager = new ExtensionManager()
+    expectTypeOf(manager.list()).toEqualTypeOf<ManifestExtension[]>()
   })
 })

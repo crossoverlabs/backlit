@@ -17,8 +17,8 @@ import type { BacklitClientConfig, BacklitContextValue, LinkComponent } from './
 
 /**
  * Sets up everything a Backlit frontend needs to run and wraps the application
- * in it: the request cache, the client built from `baseUrl`, and the components
- * used to render fields, nodes and icons.
+ * in it: the request cache, the client built from `baseUrl`, the extensions
+ * installed, and the components used to render fields, nodes and icons.
  *
  * The application is passed as children and renders inside this, which is where
  * its router goes. Nothing here knows about routing.
@@ -26,6 +26,7 @@ import type { BacklitClientConfig, BacklitContextValue, LinkComponent } from './
 export function BacklitApp({
   baseUrl,
   link,
+  extensions,
   primitives,
   blocks,
   icons,
@@ -43,6 +44,7 @@ export function BacklitApp({
       <BacklitProvider
         client={client}
         link={link}
+        {...(extensions && { extensions })}
         {...(primitives && { primitives })}
         {...(blocks && { blocks })}
         {...(icons && { icons })}

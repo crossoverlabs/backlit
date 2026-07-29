@@ -1,0 +1,66 @@
+{
+  "name": "@backlit/calendar",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A Backlit extension: the calendar node, its builder and the block that draws it",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25.0.0"
+  },
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/main.d.ts",
+      "default": "./dist/main.js"
+    },
+    "./client": {
+      "types": "./dist/client.d.ts",
+      "default": "./dist/client.js"
+    },
+    "./types": {
+      "types": "./dist/types.d.ts",
+      "default": "./dist/types.js"
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p src/client/tsconfig.json",
+    "format": "prettier --write .",
+    "lint": "eslint . && eslint src/client -c src/client/eslint.config.js",
+    "test": "vitest run"
+  },
+  "prettier": "@adonisjs/prettier-config",
+  "peerDependencies": {
+    "@backlit/contract": "workspace:*",
+    "@backlit/design-system": "workspace:*",
+    "@backlit/sdk": "workspace:*",
+    "@backlit/ui": "workspace:*",
+    "react": "catalog:"
+  },
+  "devDependencies": {
+    "@adonisjs/prettier-config": "^1.5.0",
+    "@backlit/contract": "workspace:*",
+    "@backlit/design-system": "workspace:*",
+    "@backlit/eslint-config": "workspace:*",
+    "@backlit/sdk": "workspace:*",
+    "@backlit/tsconfig": "workspace:*",
+    "@backlit/ui": "workspace:*",
+    "@testing-library/jest-dom": "catalog:",
+    "@testing-library/react": "catalog:",
+    "@types/react": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "eslint": "catalog:",
+    "jsdom": "catalog:",
+    "prettier": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

@@ -1,0 +1,27 @@
+/*
+ * The application's one stylesheet, compiled here rather than assembled from the
+ * ones each package ships.
+ *
+ * Two separately compiled Tailwind stylesheets cannot be safely combined. Every
+ * utility lands in the same layer at the same specificity, so which one wins is
+ * decided by source order — and Tailwind relies on that order, emitting a
+ * variant after the utility it has to beat. Two sheets are each sorted correctly
+ * on their own and wrong together: the second sheet's `hidden` arrives after the
+ * first sheet's `md:flex` and quietly wins, and the sidebar disappears.
+ *
+ * Compiling once removes the possibility. There is one utility layer, sorted
+ * once, over every source that contributes to this application.
+ */
+
+@import 'tailwindcss';
+@import '@backlit/design-system/theme.css';
+
+/*
+ * Everything whose classes end up on this page. Sources rather than built
+ * output, because a class has to be readable as written for the scanner to find
+ * it.
+ */
+@source '../../../../packages/design-system/src/**/*.{ts,tsx}';
+@source '../../../../packages/ui/src/**/*.{ts,tsx}';
+@source '../../../../packages/calendar/src/client/**/*.{ts,tsx}';
+@source './**/*.{ts,tsx}';

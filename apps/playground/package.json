@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p src/client/tsconfig.json"
   },
   "dependencies": {
+    "@backlit/calendar": "workspace:*",
     "@backlit/contract": "workspace:*",
     "@backlit/design-system": "workspace:*",
     "@backlit/sdk": "workspace:*",
@@ -23,10 +24,12 @@
   },
   "devDependencies": {
     "@backlit/tsconfig": "workspace:*",
+    "@tailwindcss/vite": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
+    "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:"
   }

@@ -12,6 +12,7 @@ import type { ZoneNode } from '@backlit/contract'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { useBacklit } from './context.ts'
+import { reportExtensionParity } from './utils.ts'
 
 /**
  * Builds the cache key one zone's data is stored under: the resource, the view
@@ -31,15 +32,23 @@ function zoneKey(resource: string, view: string, id: string) {
  *
  * It never goes stale, so the request is made once and every component that
  * reads it shares that one result for the lifetime of the page.
+ *
+ * It is also where the two sides' extensions are compared, because every way of
+ * booting the frontend reads the manifest — including an application that draws
+ * its own frame instead of Backlit's shell.
  */
 export function useManifest() {
-  const { client } = useBacklit()
+  const { client, extensions } = useBacklit()
 
-  return useQuery({
+  const manifest = useQuery({
     queryKey: ['backlit', 'manifest'],
     queryFn: () => client.getManifest(),
     staleTime: Infinity,
   })
+
+  reportExtensionParity(extensions, manifest.data?.extensions)
+
+  return manifest
 }
 
 /**

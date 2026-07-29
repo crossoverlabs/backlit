@@ -7,13 +7,13 @@
  * file that was distributed with this source code.
  */
 
-import type { Manifest, ViewNode } from '@backlit/contract'
-import { screen, waitFor } from '@testing-library/react'
 import { describe, expect, test, vi } from 'vitest'
+import { screen, waitFor } from '@testing-library/react'
+import type { Manifest, ViewNode } from '@backlit/contract'
 
+import { renderApp } from './harness.tsx'
 import { BacklitShell } from '../src/elements/shell.tsx'
 import type { BacklitClientContract } from '../src/types.ts'
-import { renderApp } from './harness.tsx'
 
 const manifest: Manifest = {
   preferences: { title: 'Backlit Commerce' },
@@ -28,6 +28,7 @@ const manifest: Manifest = {
       ],
     },
   },
+  extensions: [],
 }
 
 function viewNode(node: Partial<ViewNode> = {}): ViewNode {

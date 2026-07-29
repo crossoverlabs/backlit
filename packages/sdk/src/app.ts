@@ -10,18 +10,20 @@
 import type { UnWrapLazyImport } from '@poppinss/types'
 import type { AppPreferences, Manifest, ManifestArea } from '@backlit/contract'
 
-import type {
-  AppConfig,
-  NavigationEntry,
-  ResourceLoader,
-  ExtractResourceLoader,
-  ExtractResourceNames,
-} from './types.ts'
 import {
   E_UNKNOWN_RESOURCE,
   E_DUPLICATE_RESOURCE,
   E_UNKNOWN_NAVIGATION_RESOURCE,
 } from './errors.ts'
+import type {
+  AppConfig,
+  ResourceLoader,
+  NavigationEntry,
+  BacklitExtension,
+  ExtractResourceNames,
+  ExtractResourceLoader,
+} from './types.ts'
+import { ExtensionManager } from './extensions.ts'
 
 /**
  * Everything registered under one admin: the resources, grouped into areas, and
@@ -50,6 +52,9 @@ export class App<AreaResources extends Record<string, Record<string, ResourceLoa
    */
   #areas: Record<string, ManifestArea> = {}
 
+  /** The extensions this app installed, and how each of them identifies itself. */
+  #extensions = new ExtensionManager()
+
   /**
    * The config is taken at its erased shape, because registering areas is the
    * same work whichever resources they hold. The class keeps the generic for
@@ -57,12 +62,23 @@ export class App<AreaResources extends Record<string, Record<string, ResourceLoa
    */
   constructor(config: {
     preferences?: AppPreferences
+    extensions?: BacklitExtension[]
     areas: Record<
       string,
       { resources: Record<string, ResourceLoader>; navigation: NavigationEntry<string>[] }
     >
   }) {
     this.#preferences = config.preferences ?? {}
+
+    /**
+     * Extensions run first, so that a resource can be written against a builder
+     * one of them adds. Nothing depends on that ordering today, since resources
+     * sit behind lazy imports and none of them has run yet, but it is the order
+     * the app reads in and the one that would matter if that changed.
+     */
+    for (const extension of config.extensions ?? []) {
+      this.#extensions.install(extension)
+    }
 
     /**
      * Creating a flat map of resources, while also ensuring that two
@@ -115,14 +131,15 @@ export class App<AreaResources extends Record<string, Record<string, ResourceLoa
   }
 
   /**
-   * The payload the client boots from: the preferences, and each area's resource
-   * names and menu. It is built from what the app was registered with, so no
-   * resource is imported to answer it.
+   * The payload the client boots from: the preferences, each area's resource
+   * names and menu, and the extensions installed. It is built from what the app
+   * was registered with, so no resource is imported to answer it.
    */
   toManifest(): Manifest {
     return {
       preferences: this.#preferences,
       areas: this.#areas,
+      extensions: this.#extensions.list(),
     }
   }
 }

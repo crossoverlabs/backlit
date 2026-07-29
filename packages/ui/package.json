@@ -49,6 +49,7 @@
     "lucide-react": "catalog:"
   },
   "peerDependencies": {
+    "@backlit/contract": "workspace:*",
     "@backlit/design-system": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:"

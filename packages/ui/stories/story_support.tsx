@@ -12,11 +12,6 @@
  * entry.
  */
 
-import type { ReactNode } from 'react'
-import { useState } from 'react'
-import type { Manifest, TableNode, ViewNode } from '@backlit/contract'
-import type { Decorator } from '@storybook/react-vite'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   createMemoryHistory,
   createRootRoute,
@@ -25,6 +20,11 @@ import {
   RouterProvider,
   useParams,
 } from '@tanstack/react-router'
+import { useState } from 'react'
+import type { ReactNode } from 'react'
+import type { Decorator } from '@storybook/react-vite'
+import type { Manifest, TableNode, ViewNode } from '@backlit/contract'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import { BacklitProvider } from '../src/provider.tsx'
 import { BacklitCollectionPage } from '../src/pages/collection_page.tsx'
@@ -75,6 +75,7 @@ export const manifest: Manifest = {
       ],
     },
   },
+  extensions: [],
 }
 
 const usersTable: TableNode = {

@@ -1,0 +1,15 @@
+{
+  "extends": "@backlit/tsconfig/server",
+  "compilerOptions": {
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "src",
+    "tsdown.config.ts"
+  ],
+  "exclude": [
+    "src/client"
+  ]
+}

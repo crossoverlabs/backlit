@@ -10,6 +10,7 @@
 export * from './errors.ts'
 export * from './app.ts'
 export * from './resource.ts'
+export * from './extensions.ts'
 export * from './view_definition.ts'
 export * from './view_context.ts'
 export * from './utils.ts'
