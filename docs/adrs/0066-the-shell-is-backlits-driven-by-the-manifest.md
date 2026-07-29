@@ -1,6 +1,6 @@
 # 0066. The shell is Backlit's, driven by the manifest
 
-- Status: Accepted; amends [[0041]] and [[0044]]
+- Status: Accepted; frame gains the page header (2026-07-29); amends [[0041]] and [[0044]]
 - Date: 2026-07-28
 
 ## Context
@@ -75,3 +75,29 @@ build tooling, no CLI, and no route discovery follow from this record.
 
 Nor does it make the shell the only way in. The collection page, the navigation and the node
 dispatcher stay independently exported; the shell composes them rather than absorbing them.
+
+## Amendment (2026-07-29)
+
+The frame draws the page's header. This record listed "a header with a trigger" among the parts that
+never vary between apps, and left the page's own title to the page — where [[0051]] had put it, and
+where it scrolled away with the content.
+
+`BacklitPageHeader` is a slim bar in the content inset: the view's title, its line running on after
+it, and the icon taken from the menu entry pointing at the same address. It is an element rather than
+a block ([[0050]]) — authored structure reading server data, not something the protocol describes.
+
+Three things follow, and each is why this belongs here rather than in the page:
+
+- It holds still while the content scrolls, which is the whole reason for moving it.
+- It has somewhere to put page-level controls when the action node exists. A page header inside the
+  scrolling region would have had nowhere to hang them.
+- The icon costs no authoring. The manifest already carries one per menu entry ([[0052]]), so a page
+  is marked the way the navigation marks it and neither is written twice.
+
+It takes the address rather than a title, which is [[0065]]'s rule holding: the frame knows which
+page is showing and reads the view through the same request the page makes, so the title costs no
+second fetch. A view naming neither a title nor a description draws no bar at all, and so does a
+screen the application wrote itself.
+
+[[0051]] is unaffected in substance — a view still carries its own header on the node. What changes
+is only which component draws it.

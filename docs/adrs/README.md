@@ -56,6 +56,29 @@ Record 0063 does the same for the prose: comments are written for a reader with 
 no records and borrow none of their vocabulary, define a thing by what makes it that thing rather
 than by its most visible effect, and cover every property and every method so that whether a member
 is documented stops being a judgement call.
+Records 0068–0069 open the read-only display vocabulary and retire the assumption it was resting on.
+A group of fields becomes a field kind rather than an item wrapper on the block that wanted it first,
+so a composite property — an address written over five columns — is said once and every block taking
+fields gets it, at the cost of the field union no longer being a leaf. The properties block is then
+the table with its cardinality swapped: a keyed projection of declared fields over one record, with
+no slot, so it stays terminal and admits no boundary inside a key-value row. Together they supersede
+0027, whose premise that a detail view is a form in read mode fails on the observation that display
+and input never reach parity in either direction — something the renderer had already encoded by
+keying a separate component per target.
+Records 0070–0072 rebuild the page's visual vocabulary against real admin screens, and settle a
+disposition along with it: the block library is purpose-built and expected to grow, rather than kept
+small and generic. 0070 inverts 0057 by moving chrome off the section and onto a new panel — the
+bounded thing a reader takes in whole, and the only node that draws a surface — which leaves the
+section a chromeless band with an optional heading and stops every block boxing itself. 0071 then
+gives that band a second region, `aside`, after refusing a panel group on 0057's own test: widgets
+tile because their family's nature says so, panels have no nature to derive an arrangement from, and
+a group for them could only have carried a layout knob. Regions are few and stable where arrangements
+are unbounded, which is the whole trade. 0072 renames 0069's block to `datalist` and adds the one
+thing a renderer cannot infer — which fields read as peers — stating peer-ness rather than a column
+count so arrangement stays where 0025 left it. 0073 then closes half of what 0069 left open: an
+order's totals are the footer of the table they summarise rather than a list beside it, carrying a
+label and values keyed by the columns they sit under, with the label's span derived from the earliest
+column a line names so the payload never counts one.
 
 | # | Decision |
 | --- | --- |
@@ -125,3 +148,9 @@ is documented stops being a judgement call.
 | [0064](0064-a-props-type-is-written-at-the-component.md) | A props type is written at the component; a protocol type is not narrowed (applies 0062) |
 | [0065](0065-the-renderer-takes-a-link-not-a-router.md) | The renderer takes a Link, not a router (retracts 0044's TanStack coupling) |
 | [0066](0066-the-shell-is-backlits-driven-by-the-manifest.md) | The shell is Backlit's, driven by the manifest (amends 0041 and 0044) |
+| [0068](0068-a-group-of-fields-is-a-field-kind.md) | A group of fields is a field kind, not a block's item wrapper |
+| [0069](0069-a-properties-block-is-a-projection-over-one-record.md) | A properties block is a keyed projection over one record (supersedes 0027; renamed by 0072) |
+| [0070](0070-chrome-belongs-to-the-panel.md) | Chrome belongs to the panel; a section is a band of the page (inverts 0057) |
+| [0071](0071-a-pages-regions-are-slots-not-a-container.md) | A page's regions are slots on the section, not a container (refines 0025) |
+| [0072](0072-a-datalist-reads-left-to-right.md) | A datalist reads left to right, and peers share a row (renames 0069's block) |
+| [0073](0073-a-table-footer-is-a-label-and-values-under-columns.md) | A table footer is a label and values under named columns |

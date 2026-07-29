@@ -1,6 +1,6 @@
 # 0057. A container is named for the family it holds; chrome is a separate node
 
-- Status: Accepted
+- Status: Accepted; chrome clause inverted by [[0070]], panel group refused by [[0071]] (2026-07-29)
 - Date: 2026-07-27
 
 ## Context
