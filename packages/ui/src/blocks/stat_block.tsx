@@ -9,7 +9,6 @@
 
 import type React from 'react'
 
-import { Card, CardHeader } from '@backlit/design-system'
 import type { Tone, StatWidget } from '@backlit/contract'
 
 import { useBacklit } from '../context.ts'
@@ -79,6 +78,9 @@ export function Sparkline({ values }: { values: number[] }): React.ReactElement 
  * Icons are named by the server and looked up in the icon registry; a name that
  * is not there draws no icon instead of failing. A stat holds no child nodes, so
  * nothing here renders back through `BacklitNode`.
+ *
+ * It draws no surface of its own. A group of stats is one strip and a lone stat
+ * belongs in a panel, so a figure that boxed itself would always be boxed twice.
  */
 export function StatBlock({ node }: { node: StatWidget }): React.ReactElement {
   const { icons } = useBacklit()
@@ -87,8 +89,8 @@ export function StatBlock({ node }: { node: StatWidget }): React.ReactElement {
   const toneText = TONE_TEXT[node.tone ?? 'neutral']
 
   return (
-    <Card>
-      <CardHeader className="gap-2">
+    <div className="flex flex-col">
+      <div className="flex flex-col gap-2 p-5">
         <div className="flex items-center gap-2 text-muted-foreground">
           {Icon ? <Icon className="size-4" /> : null}
           <span className="font-medium text-sm">{node.title}</span>
@@ -115,7 +117,7 @@ export function StatBlock({ node }: { node: StatWidget }): React.ReactElement {
             ) : null}
           </div>
         ) : null}
-      </CardHeader>
-    </Card>
+      </div>
+    </div>
   )
 }

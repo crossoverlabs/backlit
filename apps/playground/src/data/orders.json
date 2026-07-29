@@ -1,10 +1,399 @@
 [
-  { "id": 1001, "reference": "#1001", "customer": { "id": 3, "name": "Grace Hopper" }, "items": 4, "total": 512.75, "status": "delivered", "placedAt": "2026-07-14T00:00:00.000Z" },
-  { "id": 1002, "reference": "#1002", "customer": { "id": 1, "name": "Ada Lovelace" }, "items": 2, "total": 229, "status": "shipped", "placedAt": "2026-07-18T00:00:00.000Z" },
-  { "id": 1003, "reference": "#1003", "customer": { "id": 5, "name": "Linus Torvalds" }, "items": 1, "total": 149, "status": "paid", "placedAt": "2026-07-20T00:00:00.000Z" },
-  { "id": 1004, "reference": "#1004", "customer": { "id": 2, "name": "Alan Turing" }, "items": 6, "total": 318.5, "status": "pending", "placedAt": "2026-07-21T00:00:00.000Z" },
-  { "id": 1005, "reference": "#1005", "customer": { "id": 7, "name": "Dennis Ritchie" }, "items": 3, "total": 96, "status": "cancelled", "placedAt": "2026-07-15T00:00:00.000Z" },
-  { "id": 1006, "reference": "#1006", "customer": { "id": 8, "name": "Barbara Liskov" }, "items": 2, "total": 137, "status": "paid", "placedAt": "2026-07-21T00:00:00.000Z" },
-  { "id": 1007, "reference": "#1007", "customer": { "id": 3, "name": "Grace Hopper" }, "items": 5, "total": 640.2, "status": "shipped", "placedAt": "2026-07-22T00:00:00.000Z" },
-  { "id": 1008, "reference": "#1008", "customer": { "id": 4, "name": "Katherine Johnson" }, "items": 1, "total": 18, "status": "delivered", "placedAt": "2026-07-10T00:00:00.000Z" }
+  {
+    "id": 1001,
+    "reference": "#1001",
+    "customer": {
+      "id": 3,
+      "name": "Grace Hopper"
+    },
+    "items": 4,
+    "total": 679.77,
+    "status": "delivered",
+    "placedAt": "2026-07-14T00:00:00.000Z",
+    "email": "grace.hopper@example.com",
+    "phone": null,
+    "channel": "Online store",
+    "note": "Leave with the neighbour at number 14.",
+    "shippingMethod": "Standard shipping",
+    "carrier": "Royal Mail",
+    "trackingNumber": "TRK901001",
+    "lines": [
+      {
+        "id": 10010,
+        "product": {
+          "id": 1,
+          "name": "Aurora Wireless Headphones"
+        },
+        "sku": "AUR-100",
+        "quantity": 3,
+        "unitPrice": 199.99,
+        "lineTotal": 599.97
+      },
+      {
+        "id": 10011,
+        "product": {
+          "id": 7,
+          "name": "Ember Ceramic Mug"
+        },
+        "sku": "EMB-700",
+        "quantity": 1,
+        "unitPrice": 18,
+        "lineTotal": 18
+      }
+    ],
+    "subtotal": 617.97,
+    "shipping": 0,
+    "tax": 61.8,
+    "shipLine1": "221B Baker Street",
+    "shipLine2": "Flat 2",
+    "shipCity": "London",
+    "shipPostcode": "NW1 6XE",
+    "shipCountry": "United Kingdom"
+  },
+  {
+    "id": 1002,
+    "reference": "#1002",
+    "customer": {
+      "id": 1,
+      "name": "Ada Lovelace"
+    },
+    "items": 3,
+    "total": 71.4,
+    "status": "shipped",
+    "placedAt": "2026-07-18T00:00:00.000Z",
+    "email": "ada.lovelace@example.com",
+    "phone": "+44 20 7946 0102",
+    "channel": "Point of sale",
+    "note": null,
+    "shippingMethod": "Express shipping",
+    "carrier": "DHL Express",
+    "trackingNumber": "TRK901002",
+    "lines": [
+      {
+        "id": 10020,
+        "product": {
+          "id": 2,
+          "name": "Meridian Cotton Tee"
+        },
+        "sku": "MER-220",
+        "quantity": 1,
+        "unitPrice": 29,
+        "lineTotal": 29
+      },
+      {
+        "id": 10021,
+        "product": {
+          "id": 8,
+          "name": "Field Notes Journal"
+        },
+        "sku": "FN-810",
+        "quantity": 2,
+        "unitPrice": 12.5,
+        "lineTotal": 25
+      }
+    ],
+    "subtotal": 54,
+    "shipping": 12,
+    "tax": 5.4,
+    "shipLine1": "1600 Amphitheatre Pkwy",
+    "shipLine2": null,
+    "shipCity": "Mountain View",
+    "shipPostcode": "94043",
+    "shipCountry": "United States"
+  },
+  {
+    "id": 1003,
+    "reference": "#1003",
+    "customer": {
+      "id": 5,
+      "name": "Linus Torvalds"
+    },
+    "items": 2,
+    "total": 327.8,
+    "status": "paid",
+    "placedAt": "2026-07-20T00:00:00.000Z",
+    "email": "linus.torvalds@example.com",
+    "phone": "+44 20 7946 0103",
+    "channel": "Online store",
+    "note": null,
+    "shippingMethod": "Next-day courier",
+    "carrier": "UPS",
+    "trackingNumber": "TRK901003",
+    "lines": [
+      {
+        "id": 10030,
+        "product": {
+          "id": 5,
+          "name": "Nimbus Mechanical Keyboard"
+        },
+        "sku": "NMB-500",
+        "quantity": 2,
+        "unitPrice": 149,
+        "lineTotal": 298
+      }
+    ],
+    "subtotal": 298,
+    "shipping": 0,
+    "tax": 29.8,
+    "shipLine1": "4 Privet Drive",
+    "shipLine2": null,
+    "shipCity": "Little Whinging",
+    "shipPostcode": "GU21 4AA",
+    "shipCountry": "United Kingdom"
+  },
+  {
+    "id": 1004,
+    "reference": "#1004",
+    "customer": {
+      "id": 2,
+      "name": "Alan Turing"
+    },
+    "items": 6,
+    "total": 477.95,
+    "status": "pending",
+    "placedAt": "2026-07-21T00:00:00.000Z",
+    "email": "alan.turing@example.com",
+    "phone": null,
+    "channel": "Point of sale",
+    "note": null,
+    "shippingMethod": "Standard shipping",
+    "carrier": "Royal Mail",
+    "trackingNumber": "TRK901004",
+    "lines": [
+      {
+        "id": 10040,
+        "product": {
+          "id": 3,
+          "name": "Copper Pour-Over Kettle"
+        },
+        "sku": "COP-330",
+        "quantity": 3,
+        "unitPrice": 89.5,
+        "lineTotal": 268.5
+      },
+      {
+        "id": 10041,
+        "product": {
+          "id": 7,
+          "name": "Ember Ceramic Mug"
+        },
+        "sku": "EMB-700",
+        "quantity": 1,
+        "unitPrice": 18,
+        "lineTotal": 18
+      },
+      {
+        "id": 10042,
+        "product": {
+          "id": 9,
+          "name": "Halo Desk Lamp"
+        },
+        "sku": "HAL-900",
+        "quantity": 2,
+        "unitPrice": 74,
+        "lineTotal": 148
+      }
+    ],
+    "subtotal": 434.5,
+    "shipping": 0,
+    "tax": 43.45,
+    "shipLine1": "12 Rue de Rivoli",
+    "shipLine2": "Bâtiment C",
+    "shipCity": "Paris",
+    "shipPostcode": "75004",
+    "shipCountry": "France"
+  },
+  {
+    "id": 1005,
+    "reference": "#1005",
+    "customer": {
+      "id": 7,
+      "name": "Dennis Ritchie"
+    },
+    "items": 1,
+    "total": 25.75,
+    "status": "cancelled",
+    "placedAt": "2026-07-15T00:00:00.000Z",
+    "email": "dennis.ritchie@example.com",
+    "phone": "+44 20 7946 0105",
+    "channel": "Online store",
+    "note": "Leave with the neighbour at number 14.",
+    "shippingMethod": "Express shipping",
+    "carrier": "DHL Express",
+    "trackingNumber": "TRK901005",
+    "lines": [
+      {
+        "id": 10050,
+        "product": {
+          "id": 8,
+          "name": "Field Notes Journal"
+        },
+        "sku": "FN-810",
+        "quantity": 1,
+        "unitPrice": 12.5,
+        "lineTotal": 12.5
+      }
+    ],
+    "subtotal": 12.5,
+    "shipping": 12,
+    "tax": 1.25,
+    "shipLine1": "8 Bahnhofstrasse",
+    "shipLine2": null,
+    "shipCity": "Zürich",
+    "shipPostcode": "8001",
+    "shipCountry": "Switzerland"
+  },
+  {
+    "id": 1006,
+    "reference": "#1006",
+    "customer": {
+      "id": 8,
+      "name": "Barbara Liskov"
+    },
+    "items": 5,
+    "total": 258.5,
+    "status": "paid",
+    "placedAt": "2026-07-21T00:00:00.000Z",
+    "email": "barbara.liskov@example.com",
+    "phone": "+44 20 7946 0106",
+    "channel": "Point of sale",
+    "note": null,
+    "shippingMethod": "Next-day courier",
+    "carrier": "UPS",
+    "trackingNumber": "TRK901006",
+    "lines": [
+      {
+        "id": 10060,
+        "product": {
+          "id": 2,
+          "name": "Meridian Cotton Tee"
+        },
+        "sku": "MER-220",
+        "quantity": 2,
+        "unitPrice": 29,
+        "lineTotal": 58
+      },
+      {
+        "id": 10061,
+        "product": {
+          "id": 6,
+          "name": "Loom Merino Scarf"
+        },
+        "sku": "LOM-610",
+        "quantity": 3,
+        "unitPrice": 59,
+        "lineTotal": 177
+      }
+    ],
+    "subtotal": 235,
+    "shipping": 0,
+    "tax": 23.5,
+    "shipLine1": "221B Baker Street",
+    "shipLine2": "Flat 2",
+    "shipCity": "London",
+    "shipPostcode": "NW1 6XE",
+    "shipCountry": "United Kingdom"
+  },
+  {
+    "id": 1007,
+    "reference": "#1007",
+    "customer": {
+      "id": 3,
+      "name": "Grace Hopper"
+    },
+    "items": 6,
+    "total": 986.67,
+    "status": "shipped",
+    "placedAt": "2026-07-22T00:00:00.000Z",
+    "email": "grace.hopper@example.com",
+    "phone": null,
+    "channel": "Online store",
+    "note": null,
+    "shippingMethod": "Standard shipping",
+    "carrier": "Royal Mail",
+    "trackingNumber": "TRK901007",
+    "lines": [
+      {
+        "id": 10070,
+        "product": {
+          "id": 1,
+          "name": "Aurora Wireless Headphones"
+        },
+        "sku": "AUR-100",
+        "quantity": 3,
+        "unitPrice": 199.99,
+        "lineTotal": 599.97
+      },
+      {
+        "id": 10071,
+        "product": {
+          "id": 5,
+          "name": "Nimbus Mechanical Keyboard"
+        },
+        "sku": "NMB-500",
+        "quantity": 1,
+        "unitPrice": 149,
+        "lineTotal": 149
+      },
+      {
+        "id": 10072,
+        "product": {
+          "id": 9,
+          "name": "Halo Desk Lamp"
+        },
+        "sku": "HAL-900",
+        "quantity": 2,
+        "unitPrice": 74,
+        "lineTotal": 148
+      }
+    ],
+    "subtotal": 896.97,
+    "shipping": 0,
+    "tax": 89.7,
+    "shipLine1": "1600 Amphitheatre Pkwy",
+    "shipLine2": null,
+    "shipCity": "Mountain View",
+    "shipPostcode": "94043",
+    "shipCountry": "United States"
+  },
+  {
+    "id": 1008,
+    "reference": "#1008",
+    "customer": {
+      "id": 4,
+      "name": "Katherine Johnson"
+    },
+    "items": 1,
+    "total": 31.8,
+    "status": "delivered",
+    "placedAt": "2026-07-10T00:00:00.000Z",
+    "email": "katherine.johnson@example.com",
+    "phone": "+44 20 7946 0108",
+    "channel": "Point of sale",
+    "note": null,
+    "shippingMethod": "Express shipping",
+    "carrier": "DHL Express",
+    "trackingNumber": "TRK901008",
+    "lines": [
+      {
+        "id": 10080,
+        "product": {
+          "id": 7,
+          "name": "Ember Ceramic Mug"
+        },
+        "sku": "EMB-700",
+        "quantity": 1,
+        "unitPrice": 18,
+        "lineTotal": 18
+      }
+    ],
+    "subtotal": 18,
+    "shipping": 12,
+    "tax": 1.8,
+    "shipLine1": "4 Privet Drive",
+    "shipLine2": null,
+    "shipCity": "Little Whinging",
+    "shipPostcode": "GU21 4AA",
+    "shipCountry": "United Kingdom"
+  }
 ]

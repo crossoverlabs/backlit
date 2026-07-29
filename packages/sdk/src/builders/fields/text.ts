@@ -23,6 +23,9 @@ export class TextFieldBuilder<Name extends string = string>
   /** The heading shown for this field. */
   #label: string | undefined
 
+  /** The supporting line shown under the heading. */
+  #description: string | undefined
+
   /** How to present the text — as an email, a URL, and so on. */
   #format: TextFormats | undefined
 
@@ -53,6 +56,14 @@ export class TextFieldBuilder<Name extends string = string>
   }
 
   /**
+   * Sets the supporting line shown under the heading.
+   */
+  useDescription(text: string) {
+    this.#description = text
+    return this
+  }
+
+  /**
    * Sets how the text is presented.
    */
   useFormat(format: TextFormats) {
@@ -76,6 +87,7 @@ export class TextFieldBuilder<Name extends string = string>
   clone(): TextFieldBuilder<Name> {
     const cloned = new TextFieldBuilder(this.#name)
     cloned.#label = this.#label
+    cloned.#description = this.#description
     cloned.#format = this.#format
     cloned.#inputHint = this.#inputHint
     return cloned
@@ -90,6 +102,7 @@ export class TextFieldBuilder<Name extends string = string>
       kind: 'text',
       key: this.#name,
       label: this.#label ?? '',
+      ...(this.#description !== undefined ? { description: this.#description } : {}),
       ...(this.#format !== undefined ? { format: this.#format } : {}),
       ...(this.#inputHint !== undefined ? { inputHint: this.#inputHint } : {}),
     } satisfies TextField

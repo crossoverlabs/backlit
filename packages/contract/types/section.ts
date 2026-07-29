@@ -11,25 +11,37 @@ import type { Block } from './blocks.ts'
 import type { ZoneNode } from './zone.ts'
 
 /**
- * A named region of a view ([[0057]]). A section is chrome: it names and
- * delimits a band of content and constrains nothing about what goes in it, so
- * its slot takes blocks of any kind, rendered in document order.
+ * A band of a page. It draws no surface of its own — it gives the run of
+ * content inside it vertical rhythm, and a heading when one is worth having.
  *
- * `title` is required because chrome is the only reason the node exists — an
- * untitled section is a wrapper that says nothing, and an unnamed run of blocks
- * is what the enclosing slot already is. A section may hold a section, which is
- * how subsections are written.
+ * A section holding a section is how a band is subdivided, and the inner one is
+ * simply a smaller band with a quieter heading.
  *
- * It is not a host: collapse, anchors and hover are the renderer's and never
- * reach the wire, and a section becomes a zone only by owning state that changes
- * what is fetched ([[0059]]).
+ * Collapsing it, linking to its heading and revealing things on hover are all
+ * decided by whatever draws it and never travel; a section only becomes a
+ * refresh boundary by owning state that changes what is fetched, which it never
+ * does on its own.
  */
 export type SectionNode = {
   kind: 'section'
-  title: string
+  /**
+   * Heading for the band. A band that reads as one without being named — the
+   * figures across the top of a record page — goes without.
+   */
+  title?: string
   description?: string
-  /** Any block, and a boundary wherever one may stand ([[0056]], [[0061]]). */
   slots: {
+    /** The band itself, drawn in the order it was given. */
     content: (Block | ZoneNode)[]
+    /**
+     * What belongs beside the band rather than in it — a record's identity and
+     * standing while its activity runs alongside.
+     *
+     * The two are regions rather than places: one surface sets them side by
+     * side, another stacks them, and a reader with no screen at all takes the
+     * band first and this second. A band with nothing here is simply the full
+     * width, which is most of them.
+     */
+    aside?: (Block | ZoneNode)[]
   }
 }

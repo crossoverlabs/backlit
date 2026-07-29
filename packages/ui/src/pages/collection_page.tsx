@@ -70,23 +70,14 @@ export function BacklitCollectionPage({ resource, view }: { resource: string; vi
     )
   }
 
-  const { title, description } = query.data
-
   // Content is stacked in the order it arrived, and the spacing between items is
   // set here. Anything that needs a different arrangement says so by being a
   // node that groups its own children — nothing here inspects what it renders.
+  //
+  // The view's title and the line under it are drawn by the frame, not here, so
+  // they hold still while this scrolls.
   return (
     <div className="flex flex-col gap-8">
-      {title || description ? (
-        <header className="flex flex-col gap-1">
-          {title ? (
-            <h1 className="font-heading font-semibold text-2xl text-foreground tracking-tight">
-              {title}
-            </h1>
-          ) : null}
-          {description ? <p className="text-muted-foreground text-sm">{description}</p> : null}
-        </header>
-      ) : null}
       {query.data.slots.content.map((block, index) => {
         // Content order is fixed per view and blocks carry no id, so the index
         // is a stable key here.

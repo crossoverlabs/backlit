@@ -23,6 +23,9 @@ export class NumberFieldBuilder<Name extends string = string>
   /** The heading shown for this field. */
   #label: string | undefined
 
+  /** The supporting line shown under the heading. */
+  #description: string | undefined
+
   /** How to present the number — as currency, a percentage, and so on. */
   #format: NumberFormats | undefined
 
@@ -53,6 +56,14 @@ export class NumberFieldBuilder<Name extends string = string>
   }
 
   /**
+   * Sets the supporting line shown under the heading.
+   */
+  useDescription(text: string) {
+    this.#description = text
+    return this
+  }
+
+  /**
    * Sets how the number is presented.
    */
   useFormat(format: NumberFormats) {
@@ -76,6 +87,7 @@ export class NumberFieldBuilder<Name extends string = string>
   clone(): NumberFieldBuilder<Name> {
     const cloned = new NumberFieldBuilder(this.#name)
     cloned.#label = this.#label
+    cloned.#description = this.#description
     cloned.#format = this.#format
     cloned.#step = this.#step
     return cloned
@@ -90,6 +102,7 @@ export class NumberFieldBuilder<Name extends string = string>
       kind: 'number',
       key: this.#name,
       label: this.#label ?? '',
+      ...(this.#description !== undefined ? { description: this.#description } : {}),
       ...(this.#format !== undefined ? { format: this.#format } : {}),
       ...(this.#step !== undefined ? { step: this.#step } : {}),
     } satisfies NumberField

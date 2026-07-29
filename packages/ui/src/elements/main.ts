@@ -8,4 +8,5 @@
  */
 
 export * from './shell.tsx'
+export * from './page_header.tsx'
 export * from './sidebar/main.ts'

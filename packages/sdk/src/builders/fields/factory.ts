@@ -8,10 +8,13 @@
  */
 
 import Macroable from '@poppinss/macroable'
-import type { EnumField, RefField, RelationTarget } from '@backlit/contract'
+import type { EnumField, Field, RefField, RelationTarget } from '@backlit/contract'
+
+import type { Nodeable } from '../../types.ts'
 
 import { HasFieldBuilder } from './has.ts'
 import { RefFieldBuilder } from './ref.ts'
+import { GroupFieldBuilder } from './group.ts'
 import { DateFieldBuilder } from './date.ts'
 import { EnumFieldBuilder } from './enum.ts'
 import { TextFieldBuilder } from './text.ts'
@@ -75,6 +78,13 @@ export class FieldsFactory extends Macroable {
    */
   has<Name extends string>(name: Name, target: RelationTarget) {
     return new HasFieldBuilder(name, target)
+  }
+
+  /**
+   * Defines a group from the fields that together are one property.
+   */
+  group<Name extends string>(name: Name, fields: Nodeable<Field>[]) {
+    return new GroupFieldBuilder(name, fields)
   }
 }
 

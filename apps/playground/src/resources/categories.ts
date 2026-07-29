@@ -1,4 +1,4 @@
-import { defineResource, fields, table } from '@backlit/sdk'
+import { defineResource, fields, panel, table } from '@backlit/sdk'
 
 import { from } from '../data/query.ts'
 
@@ -18,7 +18,9 @@ categories.view('list', (_, view) => {
   view.useTitle('Categories').useDescription('How your catalog is organised.')
 
   const rows = from('categories').all()
-  return table().setColumns(categories.pick('name', 'slug', 'products')).withData(rows)
+  return panel([
+    table().setColumns(categories.pick('name', 'slug', 'products')).withData(rows),
+  ]).useHeader('All categories', { icon: 'categories', description: `${rows.length} in total` })
 })
 
 export default categories

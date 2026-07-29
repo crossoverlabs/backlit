@@ -14,6 +14,7 @@ import { RefDisplay } from './ref_display.tsx'
 import { HasDisplay } from './has_display.tsx'
 import { DateDisplay } from './date_display.tsx'
 import { EnumDisplay } from './enum_display.tsx'
+import { GroupDisplay } from './group_display.tsx'
 import { NumberDisplay } from './number_display.tsx'
 import { BooleanDisplay } from './boolean_display.tsx'
 import type { FieldPrimitiveProps, FieldPrimitiveRegistry } from '../types.ts'
@@ -43,8 +44,9 @@ function FallbackDisplay({ field, value }: FieldPrimitiveProps): React.ReactNode
  * keyed by kind.
  *
  * Text has no component of its own: its value is printed as it arrived. Number
- * and date each format according to the `format` their field declares.
- * `fallback` covers any kind with no entry.
+ * and date each format according to the `format` their field declares. Group
+ * renders the fields it holds, so it reaches back into this map for each of
+ * them. `fallback` covers any kind with no entry.
  */
 export const displayPrimitives: FieldPrimitiveRegistry = {
   textDisplay: ({ value }) => formatValue(value),
@@ -54,5 +56,6 @@ export const displayPrimitives: FieldPrimitiveRegistry = {
   enumDisplay: EnumDisplay,
   refDisplay: RefDisplay,
   hasDisplay: HasDisplay,
+  groupDisplay: GroupDisplay,
   fallback: FallbackDisplay,
 }

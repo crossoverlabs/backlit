@@ -13,6 +13,12 @@ export type Cardinality = 'one' | 'many'
 export type FieldBase = {
   key: string
   label: string
+  /**
+   * A line of supporting text for the label. It is declared with the field, so
+   * the same wording reaches a properties row, a form's help text and a table
+   * header without being restated at each one.
+   */
+  description?: string
 }
 
 export type TextFormats = 'email' | 'url' | 'phone'
@@ -74,6 +80,26 @@ export type HasField = FieldBase & {
 }
 
 /**
+ * Several fields that are one property of the record. An address written over
+ * five columns is one `Address`, not five properties a renderer happens to stack.
+ *
+ * Grouping is decided where a screen is composed rather than where a resource is
+ * declared, so the record arrives flat and the children are read from it under
+ * their own keys. What travels is an object at the group's key holding those
+ * children, which is what lets whatever draws it recurse the same way at every
+ * level.
+ *
+ * The label is required, as it is on every field. A group with no name says only
+ * "draw these together", which is a layout instruction rather than a statement
+ * about the record, and how the parts are laid out belongs to whatever is
+ * drawing them.
+ */
+export type GroupField = FieldBase & {
+  kind: 'group'
+  fields: Field[]
+}
+
+/**
  * The registry of field kinds, keyed by each kind's `kind` discriminant. `Field`
  * is derived from it, so this interface — not a hand-written union — is the one
  * place the set of kinds is declared.
@@ -102,6 +128,7 @@ export interface Fields {
   enum: EnumField
   ref: RefField
   has: HasField
+  group: GroupField
 }
 
 export type Field = Fields[keyof Fields]

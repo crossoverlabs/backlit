@@ -18,18 +18,18 @@ import {
 } from '@tanstack/react-table'
 
 import {
-  Frame,
   Table,
   TableBody,
   TableCell,
+  TableFooter,
   TableHead,
   TableHeader,
   TableRow,
 } from '@backlit/design-system'
 import type { Field, TableNode } from '@backlit/contract'
 
-import { useBacklit } from '../context.ts'
-import type { FieldPrimitiveComponent, TableRowData } from '../types.ts'
+import { FieldValue } from '../primitives/field_value.tsx'
+import type { TableRowData } from '../types.ts'
 
 /**
  * Resolves the display primitive for a field from the registry, falling back to
@@ -38,10 +38,7 @@ import type { FieldPrimitiveComponent, TableRowData } from '../types.ts'
  * registry-backed cell without reimplementing resolution.
  */
 export function FieldCell({ field, value }: { field: Field; value: unknown }): React.ReactElement {
-  const { primitives } = useBacklit()
-  const Primitive = (primitives[`${field.kind}Display`] ??
-    primitives.fallback) as FieldPrimitiveComponent
-  return <Primitive field={field} value={value} parent={TableBlock} />
+  return <FieldValue field={field} parent={TableBlock} value={value} />
 }
 
 /**
@@ -71,11 +68,14 @@ export function useTableModel(node: TableNode): TableInstance<TableRowData> {
 
 /**
  * Renders a `table` node: `useTableModel` builds the model, and the design
- * system's table components draw it. `Frame` wraps the card-variant table so the
- * rounded border, row dividers and hover state all come from the design system
- * rather than being written here.
+ * system's table components draw it.
  *
- * A table has no title of its own — the page heading names what is on screen.
+ * It draws no surface and has no title. A panel is what bounds it and where its
+ * heading goes, so a table put in one is not boxed twice.
+ *
+ * A footer line puts its label across the columns before the earliest one it
+ * carries a value under, which is worked out here from the columns it names. The
+ * payload counts no columns and spans none.
  *
  * Each cell looks up how to render its value by the field's kind, so an
  * application can change how one kind of field looks everywhere at once. An
@@ -94,47 +94,72 @@ export function TableBlock({ node }: { node: TableNode }): React.ReactElement {
   )
 
   return (
-    <Frame>
-      <Table variant="card">
-        <TableHeader>
-          {table.getHeaderGroups().map((headerGroup) => (
-            <TableRow className="hover:bg-transparent" key={headerGroup.id}>
-              {headerGroup.headers.map((header) => (
-                <TableHead
-                  className={alignEnd.has(header.column.id) ? 'text-end' : ''}
-                  key={header.id}
-                >
-                  {header.isPlaceholder
-                    ? null
-                    : flexRender(header.column.columnDef.header, header.getContext())}
-                </TableHead>
+    <Table>
+      <TableHeader className="bg-transparent">
+        {table.getHeaderGroups().map((headerGroup) => (
+          <TableRow className="hover:bg-transparent" key={headerGroup.id}>
+            {headerGroup.headers.map((header) => (
+              <TableHead
+                className={alignEnd.has(header.column.id) ? 'text-end' : ''}
+                key={header.id}
+              >
+                {header.isPlaceholder
+                  ? null
+                  : flexRender(header.column.columnDef.header, header.getContext())}
+              </TableHead>
+            ))}
+          </TableRow>
+        ))}
+      </TableHeader>
+      <TableBody>
+        {rows.length ? (
+          rows.map((row) => (
+            <TableRow key={row.id}>
+              {row.getVisibleCells().map((cell) => (
+                <TableCell className={alignEnd.has(cell.column.id) ? 'text-end' : ''} key={cell.id}>
+                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                </TableCell>
               ))}
             </TableRow>
-          ))}
-        </TableHeader>
-        <TableBody>
-          {rows.length ? (
-            rows.map((row) => (
-              <TableRow key={row.id}>
-                {row.getVisibleCells().map((cell) => (
+          ))
+        ) : (
+          <TableRow>
+            <TableCell className="h-24 text-center text-muted-foreground" colSpan={columnCount}>
+              No records.
+            </TableCell>
+          </TableRow>
+        )}
+      </TableBody>
+
+      {node.footer?.length ? (
+        <TableFooter>
+          {node.footer.map((row) => {
+            // The label occupies the columns before the earliest one this line
+            // names, so a line naming only the last column spans everything in
+            // front of it. Nothing on the wire counts columns.
+            const named = node.meta.columns.filter((column) => column.key in row.values)
+            const from = Math.min(...named.map((column) => node.meta.columns.indexOf(column)))
+
+            return (
+              <TableRow key={row.label}>
+                <TableCell className="font-medium" colSpan={from}>
+                  {row.label}
+                </TableCell>
+                {node.meta.columns.slice(from).map((column) => (
                   <TableCell
-                    className={alignEnd.has(cell.column.id) ? 'text-end' : ''}
-                    key={cell.id}
+                    className={alignEnd.has(column.key) ? 'text-end font-medium' : 'font-medium'}
+                    key={column.key}
                   >
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    {column.key in row.values ? (
+                      <FieldCell field={column} value={row.values[column.key]} />
+                    ) : null}
                   </TableCell>
                 ))}
               </TableRow>
-            ))
-          ) : (
-            <TableRow>
-              <TableCell className="h-24 text-center text-muted-foreground" colSpan={columnCount}>
-                No records.
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
-    </Frame>
+            )
+          })}
+        </TableFooter>
+      ) : null}
+    </Table>
   )
 }

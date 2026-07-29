@@ -110,10 +110,11 @@ test.group('Types | composition', () => {
     ])
   })
 
-  test('require the parts a node cannot render without', () => {
-    // @ts-expect-error a section is chrome, so its title is not optional
-    section()
+  test('take a section with no heading, for a band that reads as one', ({ expectTypeOf }) => {
+    expectTypeOf(section).toBeCallableWith()
+  })
 
+  test('require the parts a node cannot render without', () => {
     // @ts-expect-error a stat renders neither a naked number nor a bare label
     widgets.stat('Total revenue')
   })

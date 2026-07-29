@@ -24,6 +24,7 @@ export const app = defineApp({
         { label: 'Products', resource: 'products', view: 'list', icon: 'products' },
         { label: 'Categories', resource: 'categories', view: 'list', icon: 'categories' },
         { label: 'Orders', resource: 'orders', view: 'list', icon: 'orders' },
+        { label: 'Order detail', resource: 'orders', view: 'detail', icon: 'orders' },
         { label: 'Customers', resource: 'customers', view: 'list', icon: 'customers' },
       ],
     },

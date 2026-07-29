@@ -1,0 +1,139 @@
+/*
+ * @backlit/ui
+ *
+ * (c) Backlit
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+import type React from 'react'
+
+import type { DatalistNode, Field } from '@backlit/contract'
+
+import { isEmptyValue } from '../primitives/helpers.ts'
+import { FieldValue } from '../primitives/field_value.tsx'
+
+/**
+ * Groups the fields into the runs they are drawn as. A field named in one of the
+ * node's peer sets is drawn with the rest of that set, at the position of
+ * whichever member comes first; every other field is a run of one.
+ *
+ * A name in a set matching no field is ignored, so a stale name leaves a shorter
+ * row rather than an empty column.
+ */
+function toRuns(node: DatalistNode): Field[][] {
+  const sets = node.meta.rows ?? []
+  const runs: Field[][] = []
+  const drawn = new Set<string>()
+
+  for (const field of node.meta.fields) {
+    if (drawn.has(field.key)) {
+      continue
+    }
+
+    const peers = sets.find((set) => set.includes(field.key))
+
+    if (!peers) {
+      runs.push([field])
+      drawn.add(field.key)
+      continue
+    }
+
+    const run = peers
+      .map((key) => node.meta.fields.find((candidate) => candidate.key === key))
+      .filter((candidate): candidate is Field => candidate !== undefined)
+
+    for (const member of run) {
+      drawn.add(member.key)
+    }
+    runs.push(run)
+  }
+
+  return runs
+}
+
+/**
+ * Draws a field's name, with the supporting line under it when it has one.
+ */
+function Label({ field }: { field: Field }): React.ReactElement {
+  return (
+    <dt className="text-muted-foreground">
+      {field.label}
+      {field.description ? (
+        <span className="block text-xs opacity-80">{field.description}</span>
+      ) : null}
+    </dt>
+  )
+}
+
+/**
+ * Draws a field's value, or a dash when there is nothing to show.
+ *
+ * An empty field keeps its place rather than vanishing, so an empty property
+ * reads as empty. In a table an empty cell is explained by the grid around it;
+ * here there is nothing to explain it.
+ */
+function Value({ field, value }: { field: Field; value: unknown }): React.ReactElement {
+  return isEmptyValue(value) ? (
+    <span className="text-muted-foreground">&mdash;</span>
+  ) : (
+    <FieldValue field={field} parent={DatalistBlock} value={value} />
+  )
+}
+
+/**
+ * Renders a `datalist` node: one record shown through the fields chosen for it.
+ *
+ * A field on its own is a row reading left to right — its name on one side, its
+ * value on the other — which is how a record's details are scanned. Fields the
+ * node says are peers share a row instead, and stack their name over their value
+ * so the row divides evenly.
+ *
+ * Both layouts answer to the width of the list rather than the width of the
+ * window, because the same list is a wide band on one page and a narrow column
+ * beside another. Given too little room a left-to-right row stacks, which is
+ * what stops a long address being wrung out down the right-hand edge.
+ *
+ * How many peers sit on a line is decided here and never sent. They share the
+ * row's width and drop to one column when the space runs out.
+ *
+ * It draws no surface. A panel is what bounds it, and the panel is where its
+ * heading goes.
+ *
+ * Each value is drawn by looking up its field's kind, so an application can
+ * change how one kind looks everywhere at once.
+ */
+export function DatalistBlock({ node }: { node: DatalistNode }): React.ReactElement {
+  return (
+    <dl className="@container flex flex-col divide-y divide-border/60 text-sm">
+      {toRuns(node).map((run) =>
+        run.length === 1 ? (
+          <div
+            className="flex flex-col gap-1 px-5 py-3 @md:flex-row @md:items-baseline @md:justify-between @md:gap-6"
+            key={run[0]!.key}
+          >
+            <Label field={run[0]!} />
+            <dd className="min-w-0 text-foreground @md:shrink-0 @md:text-end">
+              <Value field={run[0]!} value={node.data[run[0]!.key]} />
+            </dd>
+          </div>
+        ) : (
+          <div
+            className="grid gap-x-6 gap-y-3 px-5 py-3 [grid-template-columns:repeat(auto-fit,minmax(min(10rem,100%),1fr))]"
+            key={run.map((field) => field.key).join('|')}
+          >
+            {run.map((field) => (
+              <div className="flex min-w-0 flex-col gap-1" key={field.key}>
+                <Label field={field} />
+                <dd className="text-foreground">
+                  <Value field={field} value={node.data[field.key]} />
+                </dd>
+              </div>
+            ))}
+          </div>
+        )
+      )}
+    </dl>
+  )
+}

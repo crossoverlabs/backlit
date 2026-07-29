@@ -14,6 +14,7 @@ import { TO_NODE } from '../src/symbols.ts'
 import { table } from '../src/builders/table.ts'
 import { fields } from '../src/builders/fields/main.ts'
 import { captureConsoleWarn, captureDefects } from './helpers.ts'
+import { E_FOOTER_LABEL_HAS_NO_ROOM, E_UNKNOWN_FOOTER_COLUMN } from '../src/errors.ts'
 
 test.group('Table | structure', () => {
   test('emit a table node carrying its columns', ({ assert }) => {
@@ -167,5 +168,104 @@ test.group('Table | types', () => {
     table().useRemapper({
       number: (value) => (typeof value === 'number' ? value : null),
     })
+  })
+})
+
+test.group('Table | footer', () => {
+  const columns = [
+    fields.text('item'),
+    fields.number('quantity').useFormat('integer'),
+    fields.number('unitPrice').useFormat('currency'),
+    fields.number('lineTotal').useFormat('currency'),
+  ]
+
+  test('leave the footer off entirely when the table summarises nothing', ({ assert }) => {
+    const node = table().setColumns(columns).withData([])[TO_NODE]()
+
+    assert.notProperty(node, 'footer')
+  })
+
+  test('emit each line with its values under the columns they belong to', ({ assert }) => {
+    const node = table()
+      .setColumns(columns)
+      .withData([])
+      .withFooter([
+        { label: 'Subtotal', values: { lineTotal: 896.97 } },
+        { label: 'Total', values: { quantity: 6, lineTotal: 986.67 } },
+      ])
+      [TO_NODE]()
+
+    assert.deepEqual(node.footer, [
+      { label: 'Subtotal', values: { lineTotal: 896.97 } },
+      { label: 'Total', values: { quantity: 6, lineTotal: 986.67 } },
+    ])
+  })
+
+  test('convert a footer value against its own column', ({ assert }) => {
+    const node = table()
+      .setColumns(columns)
+      .withData([])
+      .withFooter([{ label: 'Subtotal', values: { lineTotal: '896.97' } }])
+      [TO_NODE]()
+
+    // The column is a number, so the string arrives as one — the same
+    // conversion the rows above it get.
+    assert.deepEqual(node.footer?.[0]!.values, { lineTotal: 896.97 })
+  })
+
+  test('take a value left undefined as nothing to show rather than a mistake', ({ assert }) => {
+    const node = table()
+      .setColumns(columns)
+      .withData([])
+      .onDefect(() => {})
+      .withFooter([{ label: 'Tax', values: { lineTotal: undefined } }])
+      [TO_NODE]()
+
+    assert.deepEqual(node.footer?.[0]!.values, { lineTotal: null })
+  })
+
+  test('throw when a line names a column the table does not have', ({ assert }) => {
+    assert.throws(
+      () =>
+        table()
+          .setColumns(columns)
+          .withData([])
+          // @ts-expect-error a name that is not a column does not compile either
+          .withFooter([{ label: 'Total', values: { nonesuch: 1 } }])
+          [TO_NODE](),
+      E_UNKNOWN_FOOTER_COLUMN,
+      /column "nonesuch"/
+    )
+  })
+
+  test('throw when a line leaves its label nowhere to sit', ({ assert }) => {
+    assert.throws(
+      () =>
+        table()
+          .setColumns(columns)
+          .withData([])
+          .withFooter([{ label: 'Total', values: { item: 'x' } }])
+          [TO_NODE](),
+      E_FOOTER_LABEL_HAS_NO_ROOM,
+      /first column/
+    )
+  })
+
+  test('replace the footer rather than adding to it', ({ assert }) => {
+    const node = table()
+      .setColumns(columns)
+      .withData([])
+      .withFooter([{ label: 'Subtotal', values: { lineTotal: 1 } }])
+      .withFooter([{ label: 'Total', values: { lineTotal: 2 } }])
+      [TO_NODE]()
+
+    assert.lengthOf(node.footer!, 1)
+    assert.equal(node.footer![0]!.label, 'Total')
+  })
+
+  test('accept only the names this table has', ({ expectTypeOf }) => {
+    expectTypeOf(table().setColumns(columns).withFooter).toBeCallableWith([
+      { label: 'Total', values: { lineTotal: 1 } },
+    ])
   })
 })

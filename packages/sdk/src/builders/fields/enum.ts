@@ -26,6 +26,9 @@ export class EnumFieldBuilder<Name extends string = string>
   /** The heading shown for this field. */
   #label: string | undefined
 
+  /** The supporting line shown under the heading. */
+  #description: string | undefined
+
   /** How to show the value — as a badge, plain text, and so on. */
   #displayHint: NonNullable<EnumField['displayHint']> | undefined
 
@@ -60,6 +63,14 @@ export class EnumFieldBuilder<Name extends string = string>
   }
 
   /**
+   * Sets the supporting line shown under the heading.
+   */
+  useDescription(text: string) {
+    this.#description = text
+    return this
+  }
+
+  /**
    * Sets how the value is shown.
    */
   useDisplayHint(hint: NonNullable<EnumField['displayHint']>) {
@@ -90,6 +101,7 @@ export class EnumFieldBuilder<Name extends string = string>
   clone(): EnumFieldBuilder<Name> {
     const cloned = new EnumFieldBuilder(this.#name, [...this.#options])
     cloned.#label = this.#label
+    cloned.#description = this.#description
     cloned.#displayHint = this.#displayHint
     cloned.#inputHint = this.#inputHint
     cloned.#cardinality = this.#cardinality
@@ -105,6 +117,7 @@ export class EnumFieldBuilder<Name extends string = string>
       kind: 'enum',
       key: this.#name,
       label: this.#label ?? '',
+      ...(this.#description !== undefined ? { description: this.#description } : {}),
       options: this.#options,
       ...(this.#displayHint !== undefined ? { displayHint: this.#displayHint } : {}),
       ...(this.#inputHint !== undefined ? { inputHint: this.#inputHint } : {}),

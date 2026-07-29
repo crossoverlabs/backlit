@@ -1,4 +1,4 @@
-import { defineResource, fields, table } from '@backlit/sdk'
+import { defineResource, fields, panel, table } from '@backlit/sdk'
 
 import { app } from '../app.ts'
 
@@ -31,7 +31,9 @@ preferences.view('list', (_, view) => {
     })),
   ]
 
-  return table().setColumns(preferences.pick('setting', 'value')).withData(rows)
+  return panel([
+    table().setColumns(preferences.pick('setting', 'value')).withData(rows),
+  ]).useHeader('Settings', { icon: 'settings', description: 'What this store is configured with' })
 })
 
 export default preferences

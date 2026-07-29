@@ -9,7 +9,10 @@
 
 import type { Widgets } from './widgets.ts'
 import type { TableNode } from './table.ts'
+import type { PanelNode } from './panel.ts'
+import type { CalloutNode } from './callout.ts'
 import type { SectionNode } from './section.ts'
+import type { DatalistNode } from './datalist.ts'
 import type { WidgetGroupNode } from './widget_group.ts'
 
 /**
@@ -33,7 +36,10 @@ import type { WidgetGroupNode } from './widget_group.ts'
  */
 export interface Blocks extends Widgets {
   'table': TableNode
+  'panel': PanelNode
+  'callout': CalloutNode
   'section': SectionNode
+  'datalist': DatalistNode
   'widget-group': WidgetGroupNode
 }
 

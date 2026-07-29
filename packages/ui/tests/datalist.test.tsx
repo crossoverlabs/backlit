@@ -1,0 +1,218 @@
+/*
+ * @backlit/ui
+ *
+ * (c) Backlit
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+import type { DatalistNode, TableNode } from '@backlit/contract'
+import { render, screen } from '@testing-library/react'
+import { describe, expect, test } from 'vitest'
+
+import { BacklitNode } from '../src/node.tsx'
+import { BacklitProvider } from '../src/provider.tsx'
+import type { BacklitClientContract } from '../src/types.ts'
+import { testLink } from './harness.tsx'
+
+/** The block reads nothing from the client; the provider needs one all the same. */
+const client = {} as BacklitClientContract
+
+function renderNode(node: DatalistNode | TableNode): ReturnType<typeof render> {
+  return render(
+    <BacklitProvider client={client} link={testLink}>
+      <BacklitNode node={node} />
+    </BacklitProvider>
+  )
+}
+
+function propertiesNode(node: Partial<DatalistNode> = {}): DatalistNode {
+  return {
+    kind: 'datalist',
+    meta: { fields: [{ kind: 'text', key: 'number', label: 'Order' }] },
+    data: { number: 'A-1042' },
+    ...node,
+  }
+}
+
+describe('DatalistBlock', () => {
+  test('draws each field as its label and its value', () => {
+    renderNode(
+      propertiesNode({
+        meta: {
+          fields: [
+            { kind: 'text', key: 'number', label: 'Order' },
+            { kind: 'number', key: 'total', label: 'Total', format: 'currency' },
+          ],
+        },
+        data: { number: 'A-1042', total: 1220 },
+      })
+    )
+
+    expect(screen.getByText('Order')).toBeInTheDocument()
+    expect(screen.getByText('A-1042')).toBeInTheDocument()
+    expect(screen.getByText('Total')).toBeInTheDocument()
+    expect(screen.getByText('$1,220.00')).toBeInTheDocument()
+  })
+
+  test('draws a field through the component registered for its kind', () => {
+    renderNode(
+      propertiesNode({
+        meta: {
+          fields: [
+            {
+              kind: 'enum',
+              key: 'status',
+              label: 'Status',
+              displayHint: 'badge',
+              options: [{ value: 'paid', label: 'Paid', tone: 'success' }],
+            },
+          ],
+        },
+        data: { status: 'paid' },
+      })
+    )
+
+    expect(screen.getByText('Paid')).toBeInTheDocument()
+  })
+
+  test('keeps a row with no value and marks it as empty', () => {
+    renderNode(
+      propertiesNode({
+        meta: { fields: [{ kind: 'text', key: 'phone', label: 'Phone' }] },
+        data: { phone: null },
+      })
+    )
+
+    expect(screen.getByText('Phone')).toBeInTheDocument()
+    expect(screen.getByText('—')).toBeInTheDocument()
+  })
+
+  test('draws a field description under its label', () => {
+    renderNode(
+      propertiesNode({
+        meta: {
+          fields: [
+            { kind: 'text', key: 'note', label: 'Note', description: 'Shown on the receipt' },
+          ],
+        },
+        data: { note: 'Leave at door' },
+      })
+    )
+
+    expect(screen.getByText('Shown on the receipt')).toBeInTheDocument()
+  })
+})
+
+describe('DatalistBlock | groups', () => {
+  const address: DatalistNode = propertiesNode({
+    meta: {
+      fields: [
+        {
+          kind: 'group',
+          key: 'address',
+          label: 'Shipping address',
+          fields: [
+            { kind: 'text', key: 'line1', label: 'Line 1' },
+            { kind: 'text', key: 'line2', label: 'Line 2' },
+            { kind: 'text', key: 'city', label: 'City' },
+          ],
+        },
+      ],
+    },
+    data: { address: { line1: '12 Baker St', line2: null, city: 'London' } },
+  })
+
+  test('draws one label for the group and every part under it', () => {
+    renderNode(address)
+
+    expect(screen.getByText('Shipping address')).toBeInTheDocument()
+    expect(screen.getByText('12 Baker St')).toBeInTheDocument()
+    expect(screen.getByText('London')).toBeInTheDocument()
+  })
+
+  test('does not draw the labels of the fields inside it', () => {
+    renderNode(address)
+
+    expect(screen.queryByText('Line 1')).not.toBeInTheDocument()
+    expect(screen.queryByText('City')).not.toBeInTheDocument()
+  })
+
+  test('leaves out a part with no value rather than drawing a gap', () => {
+    renderNode(address)
+
+    expect(screen.queryByText('—')).not.toBeInTheDocument()
+  })
+
+  test('marks the whole property empty when no part has a value', () => {
+    renderNode({
+      ...address,
+      data: { address: { line1: null, line2: null, city: null } },
+    })
+
+    expect(screen.getByText('—')).toBeInTheDocument()
+  })
+})
+
+describe('TableBlock | footer', () => {
+  const columns: TableNode['meta']['columns'] = [
+    { kind: 'text', key: 'item', label: 'Item' },
+    { kind: 'number', key: 'quantity', label: 'Qty', format: 'integer' },
+    { kind: 'number', key: 'unitPrice', label: 'Unit price', format: 'currency' },
+    { kind: 'number', key: 'lineTotal', label: 'Total', format: 'currency' },
+  ]
+
+  function tableNode(footer?: TableNode['footer']): TableNode {
+    return {
+      kind: 'table',
+      meta: { columns },
+      data: [{ item: 'Mug', quantity: 2, unitPrice: 9, lineTotal: 18 }],
+      ...(footer && { footer }),
+    }
+  }
+
+  test('draws no footer when the table summarises nothing', () => {
+    const { container } = renderNode(tableNode())
+
+    expect(container.querySelector('tfoot')).toBeNull()
+  })
+
+  test('spans the label across every column before the first one a line names', () => {
+    const { container } = renderNode(
+      tableNode([{ label: 'Subtotal', values: { lineTotal: 896.97 } }])
+    )
+    const label = container.querySelector('tfoot td')
+
+    expect(label?.textContent).toBe('Subtotal')
+    expect(label?.getAttribute('colspan')).toBe('3')
+  })
+
+  test('shortens the span when a line names an earlier column too', () => {
+    const { container } = renderNode(
+      tableNode([{ label: 'Total', values: { unitPrice: 9, lineTotal: 986.67 } }])
+    )
+    const label = container.querySelector('tfoot td')
+
+    expect(label?.getAttribute('colspan')).toBe('2')
+  })
+
+  test('draws a footer value through the component its column names', () => {
+    renderNode(tableNode([{ label: 'Subtotal', values: { lineTotal: 896.97 } }]))
+
+    // The column is currency, so the footer formats as the rows above it do.
+    expect(screen.getByText('$896.97')).toBeInTheDocument()
+  })
+
+  test('leaves a column the line does not name empty rather than shifting the rest', () => {
+    const { container } = renderNode(
+      tableNode([{ label: 'Total', values: { quantity: 6, lineTotal: 986.67 } }])
+    )
+    const cells = container.querySelectorAll('tfoot td')
+
+    // Label spanning one column, then quantity, unitPrice (empty), lineTotal.
+    expect(cells).toHaveLength(4)
+    expect(cells[2]?.textContent).toBe('')
+    expect(cells[3]?.textContent).toBe('$986.67')
+  })
+})

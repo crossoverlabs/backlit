@@ -10,8 +10,8 @@
 import { test } from '@japa/runner'
 import type { Field, FieldBase, Fields } from '@backlit/contract'
 
-import { TO_NODE } from '../src/symbols.ts'
-import type { Nodeable } from '../src/types.ts'
+import { FIELD_NAME, TO_NODE } from '../src/symbols.ts'
+import type { FieldBuilder, Nodeable } from '../src/types.ts'
 import { table } from '../src/builders/table.ts'
 import { fields, FieldsFactory } from '../src/builders/fields/main.ts'
 import { E_MISSING_FIELD_REMAPPER } from '../src/errors.ts'
@@ -27,10 +27,13 @@ type AvatarField = FieldBase & { kind: 'avatar'; url: string }
 
 /**
  * A hand-rolled column whose emitted node carries an unknown kind — enough to
- * exercise the runtime dispatch without touching the type-level union.
+ * exercise the runtime dispatch without touching the type-level union. It
+ * carries its name under the same symbol a real field builder does, since that
+ * is what a host adding a kind has to satisfy.
  */
-function unknownColumn(kind: string, key: string): Nodeable<Field> {
+function unknownColumn(kind: string, key: string): FieldBuilder<string> {
   return {
+    [FIELD_NAME]: key,
     [TO_NODE]: () => ({ kind, key, label: key }) as unknown as Field,
   }
 }

@@ -23,6 +23,9 @@ export class DateFieldBuilder<Name extends string = string>
   /** The heading shown for this field. */
   #label: string | undefined
 
+  /** The supporting line shown under the heading. */
+  #description: string | undefined
+
   /** How much of the date to show, and how much detail. */
   #format: DateFormats | undefined
 
@@ -53,6 +56,14 @@ export class DateFieldBuilder<Name extends string = string>
   }
 
   /**
+   * Sets the supporting line shown under the heading.
+   */
+  useDescription(text: string) {
+    this.#description = text
+    return this
+  }
+
+  /**
    * Sets how much of the date is shown.
    */
   useFormat(format: DateFormats) {
@@ -76,6 +87,7 @@ export class DateFieldBuilder<Name extends string = string>
   clone(): DateFieldBuilder<Name> {
     const cloned = new DateFieldBuilder(this.#name)
     cloned.#label = this.#label
+    cloned.#description = this.#description
     cloned.#format = this.#format
     cloned.#inputHint = this.#inputHint
     return cloned
@@ -90,6 +102,7 @@ export class DateFieldBuilder<Name extends string = string>
       kind: 'date',
       key: this.#name,
       label: this.#label ?? '',
+      ...(this.#description !== undefined ? { description: this.#description } : {}),
       ...(this.#format !== undefined ? { format: this.#format } : {}),
       ...(this.#inputHint !== undefined ? { inputHint: this.#inputHint } : {}),
     } satisfies DateField

@@ -20,6 +20,13 @@ import type { OnDefect, Remapper } from './types.ts'
  * an empty value is data rather than a mistake. Anything that cannot be
  * converted goes to `onDefect`, which reports it and returns `undefined` so the
  * key is left off the row.
+ *
+ * `group` is the one that reads differently. It is handed the whole record
+ * rather than a value at its own key, because its children are what read from
+ * the record, and it assembles them into the object that travels under its key.
+ * It converts those children with the conversions below, so an override passed
+ * to a single block does not reach inside a group — `registerRemapper` is the
+ * one that does, since it replaces the conversion everything shares.
  */
 export const fieldsRemappers: Remapper = {
   text(value, _field, onDefect) {
@@ -261,6 +268,20 @@ export const fieldsRemappers: Remapper = {
 
     return record
   },
+
+  group(value, field, onDefect) {
+    if (value === null || value === undefined) {
+      return null
+    }
+
+    if (typeof value !== 'object' || Array.isArray(value)) {
+      return onDefect(`expected a record to read the grouped fields from, got ${typeof value}`)
+    }
+
+    return remapData(field.fields, value as Record<string, unknown>, (member, _raw, reason) =>
+      onDefect(`"${member.key}": ${reason}`)
+    )
+  },
 }
 
 /**
@@ -304,4 +325,56 @@ export function coerceField(
   }
 
   return coerce(value, field, onDefect)
+}
+
+/**
+ * Converts a whole record against the fields that describe it, and is what any
+ * block holding fields and data runs at emit. A table runs it once per row, a
+ * datalist once for its record, and a group once for its children.
+ *
+ * Only the declared fields are read, so anything else on the record is ignored.
+ * Two things count as a defect, and both leave the key off rather than failing
+ * the block: a field missing from the record, and a value that could not be
+ * converted.
+ *
+ * A group is the one field not read at its own key, since its children are what
+ * read from the record. It is handed the record whole and returns the object
+ * that travels under its key. That rule lives here so there is one copy of it.
+ *
+ * `onDefect` is given the field a defect came from, so a caller reports as much
+ * about it as it has somewhere to put.
+ */
+export function remapData(
+  fields: Field[],
+  record: Record<string, unknown>,
+  onDefect: (field: Field, value: unknown, reason: string) => void,
+  remappers: Remapper = fieldsRemappers
+): Record<string, unknown> {
+  const converted: Record<string, unknown> = {}
+
+  for (const field of fields) {
+    const grouped = field.kind === 'group'
+
+    if (!grouped && !Object.hasOwn(record, field.key)) {
+      onDefect(field, undefined, 'the field is missing from the record')
+      continue
+    }
+
+    const raw = grouped ? record : record[field.key]
+    const value = coerceField(
+      field,
+      raw,
+      (reason) => {
+        onDefect(field, raw, reason)
+        return undefined
+      },
+      remappers
+    )
+
+    if (value !== undefined) {
+      converted[field.key] = value
+    }
+  }
+
+  return converted
 }

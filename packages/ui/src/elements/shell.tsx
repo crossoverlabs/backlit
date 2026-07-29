@@ -12,6 +12,7 @@ import type React from 'react'
 import { SidebarInset, SidebarProvider } from '@backlit/design-system'
 import { useArea } from '../hooks.ts'
 import { BacklitSidebar } from './sidebar/main.ts'
+import { BacklitPageHeader } from './page_header.tsx'
 
 /**
  * The frame every Backlit screen sits in: a sidebar, and the page content beside
@@ -30,9 +31,9 @@ import { BacklitSidebar } from './sidebar/main.ts'
  * its loading state and settles in place. Mounting it only once the manifest
  * landed would make the whole sidebar appear a moment after the page.
  *
- * There is no header here. The one control the frame owns — collapsing the
- * sidebar — lives in the sidebar, so this region holds nothing but the
- * application's own content.
+ * The page's own header is drawn here rather than by the page, so it holds still
+ * while the content scrolls under it. It appears only once an address is known;
+ * a screen the application wrote itself gets the frame and nothing else.
  */
 export function BacklitShell({
   resource,
@@ -51,6 +52,7 @@ export function BacklitShell({
       <BacklitSidebar {...(area && { area })} {...(active && { active })} />
 
       <SidebarInset>
+        {active ? <BacklitPageHeader resource={active.resource} view={active.view} /> : null}
         <div className="flex flex-1 flex-col gap-4 p-6">{children}</div>
       </SidebarInset>
     </SidebarProvider>

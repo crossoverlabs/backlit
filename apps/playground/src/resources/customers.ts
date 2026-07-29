@@ -1,4 +1,4 @@
-import { defineResource, fields, table } from '@backlit/sdk'
+import { defineResource, fields, panel, table } from '@backlit/sdk'
 
 import { from } from '../data/query.ts'
 
@@ -28,9 +28,11 @@ customers.view('list', (_, view) => {
   view.useTitle('Customers').useDescription("People who've bought from you.")
 
   const rows = from('customers').sort('spent', 'desc').all()
-  return table()
-    .setColumns(customers.pick('name', 'email', 'orders', 'status', 'joinedAt', 'spent'))
-    .withData(rows)
+  return panel([
+    table()
+      .setColumns(customers.pick('name', 'email', 'orders', 'status', 'joinedAt', 'spent'))
+      .withData(rows),
+  ]).useHeader('All customers', { icon: 'customers', description: `${rows.length} in total` })
 })
 
 export default customers

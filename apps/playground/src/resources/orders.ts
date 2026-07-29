@@ -1,6 +1,17 @@
-import { defineResource, fields, section, table, widgets, zone } from '@backlit/sdk'
+import {
+  callout,
+  datalist,
+  defineResource,
+  fields,
+  panel,
+  section,
+  table,
+  widgets,
+  zone,
+} from '@backlit/sdk'
 
 import { from } from '../data/query.ts'
+import customers from './customers.ts'
 
 const money = new Intl.NumberFormat('en-US', {
   style: 'currency',
@@ -35,16 +46,54 @@ const orders = defineResource('orders', [
     .useLabel('Status')
     .useDisplayHint('badge'),
   fields.date('placedAt').useLabel('Placed').useFormat('date'),
+  fields.text('email').useLabel('Email').useFormat('email'),
+  fields.text('phone').useLabel('Phone').useFormat('phone'),
+  fields.text('channel').useLabel('Sales channel'),
+  fields.text('note').useLabel('Note').useDescription('Shown to the courier on the label'),
+  fields.text('shippingMethod').useLabel('Shipping method'),
+  fields.text('carrier').useLabel('Carrier'),
+  fields.text('trackingNumber').useLabel('Tracking number'),
+  fields.text('shipLine1').useLabel('Address line 1'),
+  fields.text('shipLine2').useLabel('Address line 2'),
+  fields.text('shipCity').useLabel('City'),
+  fields.text('shipPostcode').useLabel('Postcode'),
+  fields.text('shipCountry').useLabel('Country'),
+  fields.number('subtotal').useLabel('Subtotal').useFormat('currency'),
+  fields.number('shipping').useLabel('Shipping').useFormat('currency'),
+  fields.number('tax').useLabel('Tax').useFormat('currency'),
 ])
+
+/**
+ * The columns of an order's basket. They are declared here rather than on a
+ * resource because a line item is never addressed on its own — it is only ever
+ * read as part of the order it belongs to.
+ *
+ * `item` is a group: the product and its SKU are one column, not two. Grouping
+ * is decided here, where the screen is composed, which is why the rows stay flat
+ * and the group reads the two keys off them.
+ */
+const lineItemColumns = [
+  fields
+    .group('item', [
+      fields.ref('product', { resource: 'products', displayKey: 'name', linkIdentifier: 'id' }),
+      fields.text('sku'),
+    ])
+    .useLabel('Item'),
+  fields.number('quantity').useLabel('Qty').useFormat('integer'),
+  fields.number('unitPrice').useLabel('Unit price').useFormat('currency'),
+  fields.number('lineTotal').useLabel('Total').useFormat('currency'),
+]
 
 orders.view('list', (_, view) => {
   view.useTitle('Orders').useDescription('Every order placed, and where it is in fulfilment.')
 
   const rows = from('orders').sort('placedAt', 'desc').all()
 
-  return table()
-    .setColumns(orders.pick('reference', 'customer', 'items', 'status', 'placedAt', 'total'))
-    .withData(rows)
+  return panel([
+    table()
+      .setColumns(orders.pick('reference', 'customer', 'status', 'placedAt', 'items', 'total'))
+      .withData(rows),
+  ]).useHeader('All orders', { icon: 'orders', description: `${rows.length} in total` })
 })
 
 /**
@@ -105,11 +154,126 @@ orders.view('overview', (_, view) => {
           .all()
           .filter((row) => row.status === 'pending' || row.status === 'paid')
 
-        return table()
-          .setColumns(orders.pick('reference', 'customer', 'status', 'total'))
-          .withData(outstanding)
+        return panel([
+          table()
+            .setColumns(orders.pick('reference', 'customer', 'status', 'total'))
+            .withData(outstanding),
+        ]).useHeader('Fulfilment queue', {
+          icon: 'shipping',
+          description: `${outstanding.length} orders still to ship`,
+        })
       }),
     ])
+})
+
+/**
+ * One order, shown as panels of its own details over a single record.
+ *
+ * The record is the most recent order rather than one named by the request,
+ * because a view is addressed by its resource and id and nothing else yet —
+ * there is no way for a resolver to learn which order it was asked for. That is
+ * the piece this screen is waiting on; everything below it is real.
+ *
+ * Three things are worth reading here. The shipping address is five columns
+ * declared as one property, which is what a group field is for. The basket is a
+ * table and the totals beside it are a datalist, because they are
+ * the same data at different cardinalities and the section holds both in order. And
+ * nothing owns state that changes what is fetched, so there is not a zone on the
+ * page — a record that is read and not filtered reloads as one thing.
+ */
+orders.view('detail', (_, view) => {
+  const order = from('orders').sort('placedAt', 'desc').first()!
+  const lines = order.lines as Record<string, unknown>[]
+  const customerId = (order.customer as { id: number }).id
+  const customer = from('customers').where('id', customerId).first()!
+
+  view
+    .useTitle(`Order ${order.reference}`)
+    .useDescription(`Placed ${new Date(order.placedAt as string).toDateString()}`)
+
+  return [
+    // A band that reads as one without being named. The figures are one strip,
+    // not four cards, because the set is the bounded thing here.
+    section().useContent([
+      widgets.group([
+        widgets.stat('Order total', money.format(order.total as number)).useIcon('payments'),
+        widgets.stat('Items', String(order.items)).useIcon('orders'),
+        widgets
+          .stat('Status', String(order.status))
+          .useIcon('activity')
+          .useTone(order.status === 'cancelled' ? 'danger' : 'success'),
+        widgets.stat('Channel', String(order.channel)).useIcon('insights'),
+      ]),
+    ]),
+
+    // The order's own contents run down the band; who it is for and where it is
+    // going sit beside it. Whether that ends up as two columns is decided by
+    // whatever draws it.
+    section()
+      .useContent([
+        panel([
+          datalist()
+            .setFields(orders.pick('reference', 'placedAt', 'status', 'channel', 'note'))
+            .withData(order),
+        ]).useHeader('Order details', { icon: 'orders' }),
+
+        // The totals summarise the lines above them, so they are the table's
+        // footer rather than a list of their own. Each names the column its
+        // value sits under; how far the label reaches is worked out from that.
+        panel([
+          table()
+            .setColumns(lineItemColumns)
+            .withData(lines)
+            .withFooter([
+              { label: 'Subtotal', values: { lineTotal: order.subtotal } },
+              { label: 'Shipping', values: { lineTotal: order.shipping } },
+              { label: 'Tax', values: { lineTotal: order.tax } },
+              { label: 'Total', values: { quantity: order.items, lineTotal: order.total } },
+            ]),
+        ])
+          .useHeader('Items', { description: `${lines.length} lines on this order.` })
+          .useFooter('Totals exclude any refunds issued after fulfilment.', { icon: 'activity' }),
+    ])
+      .useAside([
+        // The customer's own fields, bound to the customer record inside an
+        // orders view. A field is not tied to the resource that declared it.
+        // Peers share a row and stack their labels; everything else reads left
+        // to right. What that looks like is the frontend's call, not this one's.
+        panel([
+          datalist()
+            .setFields(customers.pick('name', 'email', 'orders', 'spent', 'joinedAt'))
+            .withData(customer)
+            .rows(['name', 'email'], ['orders', 'spent']),
+        ]).useHeader('Customer', {
+          icon: 'customers',
+          badge: { label: String(order.status), tone: order.status === 'cancelled' ? 'danger' : 'success' },
+        }),
+
+        panel([
+          callout('This order has already shipped. Changing the address will not reroute it.')
+            .useTone('warning')
+            .useIcon('shipping'),
+          datalist()
+            .setFields([
+              ...orders.pick('phone'),
+              fields
+                .group(
+                  'shipTo',
+                  orders.pick('shipLine1', 'shipLine2', 'shipCity', 'shipPostcode', 'shipCountry')
+                )
+                .useLabel('Shipping address'),
+              ...orders.pick('shippingMethod'),
+              fields
+                .group('tracking', orders.pick('carrier', 'trackingNumber'))
+                .useLabel('Tracking'),
+            ])
+            .withData(order),
+        ]).useHeader('Shipping', {
+          icon: 'shipping',
+          description: 'Where this order is going',
+        }),
+      ]),
+  ]
 })
 
 export default orders

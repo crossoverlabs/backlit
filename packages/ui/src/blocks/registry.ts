@@ -10,7 +10,10 @@
 import { StatBlock } from './stat_block.tsx'
 import { TableBlock } from './table_block.tsx'
 import { ZoneBlock } from './zone_block.tsx'
+import { PanelBlock } from './panel_block.tsx'
+import { CalloutBlock } from './callout_block.tsx'
 import { SectionBlock } from './section_block.tsx'
+import { DatalistBlock } from './datalist_block.tsx'
 import { WidgetGroupBlock } from './widget_group_block.tsx'
 import type { BlockNode, BlockRegistry } from '../types.ts'
 
@@ -44,7 +47,10 @@ export const builtinBlocks: BlockRegistry = {
   'zone': ZoneBlock,
   'stat': StatBlock,
   'table': TableBlock,
+  'panel': PanelBlock,
+  'callout': CalloutBlock,
   'section': SectionBlock,
+  'datalist': DatalistBlock,
   'widget-group': WidgetGroupBlock,
   'fallback': FallbackBlock,
 }

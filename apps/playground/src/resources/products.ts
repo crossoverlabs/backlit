@@ -1,4 +1,4 @@
-import { defineResource, fields, table } from '@backlit/sdk'
+import { defineResource, fields, panel, table } from '@backlit/sdk'
 
 import { from } from '../data/query.ts'
 
@@ -33,9 +33,11 @@ products.view('list', (_, view) => {
 
   const rows = from('products').sort('updatedAt', 'desc').all()
 
-  return table()
-    .setColumns(products.pick('name', 'sku', 'category', 'stock', 'status', 'updatedAt', 'price'))
-    .withData(rows)
+  return panel([
+    table()
+      .setColumns(products.pick('name', 'sku', 'category', 'status', 'updatedAt', 'stock', 'price'))
+      .withData(rows),
+  ]).useHeader('Catalogue', { icon: 'products', description: `${rows.length} products` })
 })
 
 export default products

@@ -23,6 +23,9 @@ export class BooleanFieldBuilder<Name extends string = string>
   /** The heading shown for this field. */
   #label: string | undefined
 
+  /** The supporting line shown under the heading. */
+  #description: string | undefined
+
   /** How to show the value — as a tick, a badge, and so on. */
   #displayHint: NonNullable<BooleanField['displayHint']> | undefined
 
@@ -53,6 +56,14 @@ export class BooleanFieldBuilder<Name extends string = string>
   }
 
   /**
+   * Sets the supporting line shown under the heading.
+   */
+  useDescription(text: string) {
+    this.#description = text
+    return this
+  }
+
+  /**
    * Sets how the value is shown.
    */
   useDisplayHint(hint: NonNullable<BooleanField['displayHint']>) {
@@ -76,6 +87,7 @@ export class BooleanFieldBuilder<Name extends string = string>
   clone(): BooleanFieldBuilder<Name> {
     const cloned = new BooleanFieldBuilder(this.#name)
     cloned.#label = this.#label
+    cloned.#description = this.#description
     cloned.#displayHint = this.#displayHint
     cloned.#inputHint = this.#inputHint
     return cloned
@@ -90,6 +102,7 @@ export class BooleanFieldBuilder<Name extends string = string>
       kind: 'boolean',
       key: this.#name,
       label: this.#label ?? '',
+      ...(this.#description !== undefined ? { description: this.#description } : {}),
       ...(this.#displayHint !== undefined ? { displayHint: this.#displayHint } : {}),
       ...(this.#inputHint !== undefined ? { inputHint: this.#inputHint } : {}),
     } satisfies BooleanField

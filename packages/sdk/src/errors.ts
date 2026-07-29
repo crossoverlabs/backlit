@@ -99,3 +99,26 @@ export const E_DUPLICATE_ZONE = createError<[id: string]>(
   'Duplicate zone "%s" in one view. A zone id must be unique within its view.',
   'E_DUPLICATE_ZONE'
 )
+
+/**
+ * Thrown at emit when a table's footer names a column the table does not have.
+ * A footer line puts its values under named columns, so a name that matches
+ * none has nowhere to go — that is a typo rather than missing data, and missing
+ * data is what an undefined value already covers. Args fill the message: the
+ * line's label, then the unknown column name.
+ */
+export const E_UNKNOWN_FOOTER_COLUMN = createError<[label: string, column: string]>(
+  'Table footer "%s" puts a value under column "%s", which the table does not have.',
+  'E_UNKNOWN_FOOTER_COLUMN'
+)
+
+/**
+ * Thrown at emit when a table's footer puts a value under the first column. The
+ * label of a footer line occupies the columns before the first one it names, so
+ * naming the first leaves the label nowhere to sit. Args fill the message: the
+ * line's label, then the first column's name.
+ */
+export const E_FOOTER_LABEL_HAS_NO_ROOM = createError<[label: string, column: string]>(
+  'Table footer "%s" puts a value under "%s", the first column, leaving its label nowhere to sit.',
+  'E_FOOTER_LABEL_HAS_NO_ROOM'
+)

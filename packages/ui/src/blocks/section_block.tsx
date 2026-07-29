@@ -13,11 +13,20 @@ import { BacklitNode } from '../node.tsx'
 import type { SectionNode } from '@backlit/contract'
 
 /**
- * Renders a `section` node: a titled band of a page with content under it.
+ * Renders a `section` node: a band of a page, with a heading when it has one.
  *
- * It draws a heading and renders each child through `BacklitNode`. It holds no
+ * It draws no surface — what it gives the run of content inside it is vertical
+ * rhythm. A band that reads as one without being named draws no header at all
+ * rather than an empty one.
+ *
+ * It renders each child through `BacklitNode`. It holds no
  * data of its own, which is why it is one component rather than the separate
  * model and cell parts a data-driven node is split into.
+ *
+ * A band with something beside it is set out in two columns here, the aside
+ * narrower than the band and sticking as the band scrolls past it. That is this
+ * surface's answer to two regions; a narrow screen stacks them instead, and the
+ * payload says nothing either way.
  *
  * Children are laid out in the order they arrived and nothing else. A set of
  * things that belongs together says so by being a node that groups them, not by
@@ -27,22 +36,48 @@ import type { SectionNode } from '@backlit/contract'
  * stay here. None of it is sent to or from the server.
  */
 export function SectionBlock({ node }: { node: SectionNode }): React.ReactElement {
+  const aside = node.slots.aside ?? []
+
   return (
     <section className="flex flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        <h2 className="font-heading font-semibold text-foreground text-lg tracking-tight">
-          {node.title}
-        </h2>
-        {node.description ? (
-          <p className="text-muted-foreground text-sm">{node.description}</p>
+      {node.title || node.description ? (
+        <header className="flex flex-col gap-1">
+          {node.title ? (
+            <h2 className="font-heading font-semibold text-foreground text-lg tracking-tight">
+              {node.title}
+            </h2>
+          ) : null}
+          {node.description ? (
+            <p className="text-muted-foreground text-sm">{node.description}</p>
+          ) : null}
+        </header>
+      ) : null}
+
+      <div
+        className={
+          aside.length
+            ? 'grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'
+            : 'flex flex-col gap-4'
+        }
+      >
+        <div className="flex min-w-0 flex-col gap-4">
+          {node.slots.content.map((block, index) => {
+            // Content order is fixed per view and blocks carry no id, so the
+            // index is a stable key here.
+            // eslint-disable-next-line @eslint-react/no-array-index-key
+            return <BacklitNode key={index} node={block} />
+          })}
+        </div>
+
+        {aside.length ? (
+          <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-4">
+            {aside.map((block, index) => {
+              // eslint-disable-next-line @eslint-react/no-array-index-key
+              return <BacklitNode key={index} node={block} />
+            })}
+          </div>
         ) : null}
-      </header>
-      {node.slots.content.map((block, index) => {
-        // Content order is fixed per view and blocks carry no id, so the index
-        // is a stable key here.
-        // eslint-disable-next-line @eslint-react/no-array-index-key
-        return <BacklitNode key={index} node={block} />
-      })}
+      </div>
     </section>
   )
 }

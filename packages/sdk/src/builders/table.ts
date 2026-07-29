@@ -11,8 +11,16 @@ import type { Field, TableNode } from '@backlit/contract'
 
 import { TO_NODE } from '../symbols.ts'
 import { warnOnDefect } from '../utils.ts'
-import { coerceField, fieldsRemappers } from '../fields_remapper.ts'
-import type { DefectReporter, Nodeable, Remapper } from '../types.ts'
+import { fieldsRemappers, remapData } from '../fields_remapper.ts'
+import { E_FOOTER_LABEL_HAS_NO_ROOM, E_UNKNOWN_FOOTER_COLUMN } from '../errors.ts'
+import type {
+  DefectReporter,
+  ExtractFieldNames,
+  FieldBuilder,
+  Nodeable,
+  Remapper,
+  TableFooterRow,
+} from '../types.ts'
 
 /**
  * Builds the table node: rows of records shown under a set of columns.
@@ -20,13 +28,20 @@ import type { DefectReporter, Nodeable, Remapper } from '../types.ts'
  * Columns are fields, so each one knows its own kind. Every value is converted
  * to what the protocol expects for that kind before it is sent, and a value that
  * cannot be converted is left out and reported rather than failing the table.
+ *
+ * The column names travel with the builder's type, so a footer naming a column
+ * the table does not have is caught while the code is written rather than when
+ * the page is opened.
  */
-export class TableBuilder implements Nodeable<TableNode> {
+export class TableBuilder<Columns extends string = string> implements Nodeable<TableNode> {
   /** The rows to show, each keyed by column name. */
   #data: Record<string, unknown>[] = []
 
   /** The fields shown as columns, in the order they render. */
   #columns: Nodeable<Field>[] = []
+
+  /** The lines summarising the rows, in the order they render. */
+  #footer: TableFooterRow<Columns>[] = []
 
   /** Converts each value to what the protocol expects for its column's kind. */
   #remapper: Remapper = fieldsRemappers
@@ -37,9 +52,34 @@ export class TableBuilder implements Nodeable<TableNode> {
   /**
    * Sets the columns, in the order they render. This replaces them, so calling
    * it twice keeps only the second list.
+   *
+   * The names come back out in the builder's type, which is what lets a footer
+   * be checked against them.
    */
-  setColumns(columns: Nodeable<Field>[]) {
-    this.#columns = columns
+  setColumns<const Fields extends readonly FieldBuilder<string>[]>(
+    columns: Fields
+  ): TableBuilder<ExtractFieldNames<Fields>> {
+    this.#columns = [...columns]
+    return this as unknown as TableBuilder<ExtractFieldNames<Fields>>
+  }
+
+  /**
+   * Sets the lines summarising the rows — a subtotal, a tax, a total — each
+   * with its values under the columns they belong to.
+   *
+   * Only this table's column names will compile, since a name matching no
+   * column has nowhere to put its value. A value may be left undefined, which
+   * shows as empty; naming a column that does not exist is a typo and throws
+   * when the node is built.
+   *
+   * How far a line's label reaches is never stated here. It runs up to the
+   * earliest column the line names, so naming the last column alone spans the
+   * label across everything before it.
+   *
+   * This replaces the lines, so calling it twice keeps only the second lot.
+   */
+  withFooter(rows: TableFooterRow<Columns>[]) {
+    this.#footer = rows
     return this
   }
 
@@ -82,38 +122,49 @@ export class TableBuilder implements Nodeable<TableNode> {
   [TO_NODE]() {
     const columns = this.#columns.map((column) => column[TO_NODE]())
 
-    const data = this.#data.map((row, rowIndex) => {
-      const remapped: Record<string, unknown> = {}
+    const data = this.#data.map((row, rowIndex) =>
+      remapData(
+        columns,
+        row,
+        (field, value, reason) => {
+          this.#onDefect({ rowIndex, key: field.key, kind: field.kind, value, reason })
+        },
+        this.#remapper
+      )
+    )
 
-      for (const column of columns) {
-        if (!Object.hasOwn(row, column.key)) {
-          this.#onDefect({
-            rowIndex,
-            key: column.key,
-            kind: column.kind,
-            value: undefined,
-            reason: 'column is missing from the row',
-          })
-          continue
+    const footer = this.#footer.map((row) => {
+      const named = Object.keys(row.values)
+
+      for (const column of named) {
+        const at = columns.findIndex((candidate) => candidate.key === column)
+
+        if (at === -1) {
+          throw new E_UNKNOWN_FOOTER_COLUMN([row.label, column])
         }
 
-        const raw = row[column.key]
-        const value = coerceField(
-          column,
-          raw,
-          (reason) => {
-            this.#onDefect({ rowIndex, key: column.key, kind: column.kind, value: raw, reason })
-            return undefined
-          },
-          this.#remapper
-        )
-
-        if (value !== undefined) {
-          remapped[column.key] = value
+        // The label occupies the columns before the earliest one named, so
+        // naming the first leaves it nowhere to sit.
+        if (at === 0) {
+          throw new E_FOOTER_LABEL_HAS_NO_ROOM([row.label, column])
         }
       }
 
-      return remapped
+      // The values are described by the same columns the rows are, so they run
+      // through the same conversion and a subtotal formats like a line total.
+      const only = columns.filter((column) => named.includes(column.key))
+
+      return {
+        label: row.label,
+        values: remapData(
+          only,
+          row.values,
+          (field, value, reason) => {
+            this.#onDefect({ rowIndex: 0, key: field.key, kind: field.kind, value, reason })
+          },
+          this.#remapper
+        ),
+      }
     })
 
     return {
@@ -122,6 +173,7 @@ export class TableBuilder implements Nodeable<TableNode> {
         columns,
       },
       data,
+      ...(footer.length > 0 && { footer }),
     } satisfies TableNode
   }
 }

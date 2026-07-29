@@ -89,6 +89,20 @@ export type Producer<Node extends Block = Block> =
   Nodeable<Node> | Resolveable<Node> | ZoneBuilder<Node>
 
 /**
+ * One line summarising a table's rows: a label, and the values it puts under the
+ * columns they belong to.
+ *
+ * `Columns` is the names the table actually has, so only those compile. A value
+ * may be left undefined, which shows as empty — that is missing data rather than
+ * a mistake, and it is the reason naming a column that does not exist is treated
+ * as the typo it is instead.
+ */
+export type TableFooterRow<Columns extends string> = {
+  label: string
+  values: Partial<Record<Columns, unknown>>
+}
+
+/**
  * A field builder. Every field is a builder without slots, so it converts to its
  * node directly, and it carries its own name at the type level. The name is on a
  * symbol so it cannot clash with anything on the field node.

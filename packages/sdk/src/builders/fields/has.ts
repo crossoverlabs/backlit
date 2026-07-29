@@ -27,6 +27,9 @@ export class HasFieldBuilder<Name extends string = string>
   /** The heading shown for this field. */
   #label: string | undefined
 
+  /** The supporting line shown under the heading. */
+  #description: string | undefined
+
   /** Whether this covers one record, or several. */
   #cardinality: Cardinality | undefined
 
@@ -55,6 +58,14 @@ export class HasFieldBuilder<Name extends string = string>
   }
 
   /**
+   * Sets the supporting line shown under the heading.
+   */
+  useDescription(text: string) {
+    this.#description = text
+    return this
+  }
+
+  /**
    * Sets whether this covers one record, or several.
    */
   useCardinality(cardinality: Cardinality) {
@@ -69,6 +80,7 @@ export class HasFieldBuilder<Name extends string = string>
   clone(): HasFieldBuilder<Name> {
     const cloned = new HasFieldBuilder(this.#name, { ...this.#target })
     cloned.#label = this.#label
+    cloned.#description = this.#description
     cloned.#cardinality = this.#cardinality
     return cloned
   }
@@ -82,6 +94,7 @@ export class HasFieldBuilder<Name extends string = string>
       kind: 'has',
       key: this.#name,
       label: this.#label ?? '',
+      ...(this.#description !== undefined ? { description: this.#description } : {}),
       target: this.#target,
       ...(this.#cardinality !== undefined ? { cardinality: this.#cardinality } : {}),
     } satisfies HasField

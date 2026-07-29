@@ -15,26 +15,34 @@ import type { ViewContext } from '../view_context.ts'
 import type { Producer, Resolveable } from '../types.ts'
 
 /**
- * Builds the section node: a named band of a page, holding anything a page can
- * hold — another section included — in the order it was given.
+ * Builds the section node: a band of a page, holding anything a page can hold —
+ * another section included — in the order it was given.
  *
- * The heading is a constructor argument rather than a `use*` method, since
- * naming the band is the whole reason a section exists.
+ * It draws no surface. What it gives the run of content inside it is vertical
+ * rhythm, and a heading when one is worth having; the surface around a thing
+ * comes from putting that thing in a panel.
+ *
+ * The heading is a constructor argument so the common case reads as
+ * `section('Basket')`, and it is optional because a band that reads as one
+ * without being named does not need a name.
  */
 export class SectionBuilder implements Resolveable<SectionNode> {
-  /** The section's heading. Required, since naming a band is why it exists. */
-  #title: string
+  /** The section's heading. */
+  #title: string | undefined
 
   /** Line shown under the title. */
-  #description?: string
+  #description: string | undefined
 
   /** What the section holds, in the order it renders. */
   #content: Producer[] = []
 
+  /** What sits beside the band rather than in it. */
+  #aside: Producer[] = []
+
   /**
-   * Takes the section's heading.
+   * Takes the section's heading, if it has one.
    */
-  constructor(title: string) {
+  constructor(title?: string) {
     this.#title = title
   }
 
@@ -56,16 +64,29 @@ export class SectionBuilder implements Resolveable<SectionNode> {
   }
 
   /**
-   * Builds the section node. The description is left off the node entirely when
-   * it was never set.
+   * Sets what sits beside the band rather than in it — a record's identity and
+   * standing while its activity runs alongside. Whether the two end up side by
+   * side is decided by whatever draws them.
+   *
+   * This replaces it, so calling it twice keeps only the second list.
+   */
+  useAside(nodes: Producer[]) {
+    this.#aside = nodes
+    return this
+  }
+
+  /**
+   * Builds the section node. The heading and the line under it are left off the
+   * node entirely when they were never set.
    */
   async [RESOLVE](ctx: ViewContext): Promise<SectionNode> {
     return {
       kind: 'section',
-      title: this.#title,
+      ...(this.#title !== undefined && { title: this.#title }),
       ...(this.#description !== undefined && { description: this.#description }),
       slots: {
         content: await toNodes(this.#content, ctx),
+        ...(this.#aside.length > 0 && { aside: await toNodes(this.#aside, ctx) }),
       },
     } satisfies SectionNode
   }
@@ -75,13 +96,13 @@ export class SectionBuilder implements Resolveable<SectionNode> {
    * itself is never built on this path, so there is nothing here to branch on.
    */
   async [RESOLVE_FOR](ctx: ViewContext, zoneId: string): Promise<ZoneNode | undefined> {
-    return toZoneNode(this.#content, ctx, zoneId)
+    return (await toZoneNode(this.#content, ctx, zoneId)) ?? toZoneNode(this.#aside, ctx, zoneId)
   }
 }
 
 /**
- * Defines a section from its heading.
+ * Defines a section, with a heading when it needs one.
  */
-export function section(title: string) {
+export function section(title?: string) {
   return new SectionBuilder(title)
 }
