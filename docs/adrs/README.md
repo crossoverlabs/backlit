@@ -79,6 +79,44 @@ count so arrangement stays where 0025 left it. 0073 then closes half of what 006
 order's totals are the footer of the table they summarise rather than a list beside it, carrying a
 label and values keyed by the columns they sit under, with the label's span derived from the earliest
 column a line names so the payload never counts one.
+Records 0074–0076 turn the extension seams into something a person installs. 0074 names the unit: two
+imports and two array entries for the consumer, layered built-ins then extensions then the
+application's own maps, run from the app constructor — which is early enough only because 0035 loads
+resources lazily. Its server half is a function that calls `macro` itself rather than a description
+of what to install, because a factory is a class, a class only widens by an interface merge that has
+to be written by hand, and `macro` is already checked against that merge; a record of names would
+restate it and check nothing. The client half stays declarative, since what it extends is a mapped
+type that widens on its own. 0075 then separates the two questions 0018 looked like it had answered
+together: kinds are open, a kind's shape is closed, and the rule is carried by the declaration form —
+node shapes are `type` and cannot be merged, kind registries are `interface` and are meant to be,
+factories are macroable and builders are not. 0076 closes what the two installations leave open, and
+draws the line at what each side can honestly say: the server knows which extensions it was handed,
+so that is diffed once at boot from the manifest in both directions, and neither side can say which
+extension owed a missing kind, so nothing guesses — the fallbacks report what has no renderer and
+leave the conclusion to the reader. Everything warns, nothing gates, and no list is maintained by
+hand on either side.
+Records 0077–0079 come out of building the first extension, a calendar, and two of the three exist
+because the design was wrong in ways only a real consumer could show. 0077 gives the block tier a
+second shape: where a block's fields are interchangeable it holds a list, and where they are not it
+names each role as a property holding the field that fills it — which makes a typo unrepresentable
+and a start typed as a date, neither of which a bag of string keys into a list could do. It also
+keeps the calendar terminal, states its window rather than deriving one, and puts the zone the days
+are counted on onto the node, since which cell an evening event lands in depends on where the reader
+is standing. 0078 records a build rule the augmentation thesis silently depended on: a package whose
+types an extension augments must never bundle the contract into its declarations, because a copied
+interface cannot be merged into — the renderer had been shipping a frozen copy of `Blocks`, and no
+correct extension could have compiled against it. 0079 does the same for CSS, and reverses its own first
+answer. An extension's classes are in nothing the renderer scanned, so the extension compiled and
+shipped a stylesheet of its own — which made the sidebar vanish, because two separately compiled
+Tailwind sheets share one utility layer where source order decides everything and each sheet is
+sorted correctly only alone. The extension's stray `hidden`, scanned out of a variable name, beat the
+renderer's `md:flex`. So an extension ships no CSS at all and the application compiles once over
+every package that puts classes on its page, at a cost of one `@source` line each. It also withdraws
+the claim that an application runs no build of its own.
+Three pieces are parked rather than built, each in the record it follows from: **row views**, which is
+what a calendar click needs and what `orders/detail` is faking today (0077); **the view's query
+string**, which is what paging and filters both need (0077); and **the standalone client**, the
+drop-in `<script>` and `<link>` mode that would make "you never write frontend code" true (0079).
 
 | # | Decision |
 | --- | --- |
@@ -154,3 +192,9 @@ column a line names so the payload never counts one.
 | [0071](0071-a-pages-regions-are-slots-not-a-container.md) | A page's regions are slots on the section, not a container (refines 0025) |
 | [0072](0072-a-datalist-reads-left-to-right.md) | A datalist reads left to right, and peers share a row (renames 0069's block) |
 | [0073](0073-a-table-footer-is-a-label-and-values-under-columns.md) | A table footer is a label and values under named columns |
+| [0074](0074-an-extension-is-one-unit-per-side.md) | An extension is one unit installed on each side (realises 0018's thesis) |
+| [0075](0075-kinds-are-open-blocks-are-closed.md) | Kinds are open, blocks are closed (separates the two questions 0018 conflated) |
+| [0076](0076-extension-parity-is-identity-not-capability.md) | Extension parity is checked on identity, not on capability |
+| [0077](0077-a-block-names-its-fields-for-their-roles.md) | A block names its fields for the roles they fill (parks row views and the view query string) |
+| [0078](0078-the-contract-is-never-bundled.md) | The contract is never bundled into a package that ships it |
+| [0079](0079-extension-css-is-compiled-by-the-application.md) | Extension CSS is compiled by the application, not shipped (parks the standalone client) |
