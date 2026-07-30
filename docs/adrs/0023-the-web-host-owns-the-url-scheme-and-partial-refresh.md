@@ -1,6 +1,6 @@
 # 0023. The web host owns the URL scheme and partial refresh
 
-- Status: Accepted
+- Status: Accepted; second request shape added by [[0081]] (2026-07-30)
 - Date: 2026-07-21
 
 ## Context
@@ -43,3 +43,19 @@ consume; no filter is ever placed across a zone boundary.
   part of the URL changed.
 - The action and mutation return path is left open, and may reopen the header-versus-subpath
   choice for the partial signal.
+
+## Amendment (2026-07-30)
+
+"The URL is the single source of truth for page state" holds for the state this record was written
+about — filters, sort and pagination — and does not extend to a form's draft. A half-typed tax ID, a
+shipping address and an array of basket lines are too long for a query string, private enough that
+every proxy between the browser and the server would log them, and meaningless to share.
+
+[[0081]] adds a second request shape rather than changing this one. A zone that accepts data carries
+its declared paths in a request body and is a POST; a zone whose state is in the query string keeps
+the header-on-the-same-address scheme above and stays a GET. Which shape a partial takes is a property
+of the zone, not a mode of the host, so nothing here needs a flag.
+
+The last consequence anticipated this — "may reopen the header-versus-subpath choice" — and the answer
+is neither. The address is unchanged; only the method and the body differ, because a GET with a body is
+not a thing.

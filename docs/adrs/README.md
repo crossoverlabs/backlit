@@ -113,6 +113,29 @@ sorted correctly only alone. The extension's stray `hidden`, scanned out of a va
 renderer's `md:flex`. So an extension ships no CSS at all and the application compiles once over
 every package that puts classes on its page, at a cost of one `@source` line each. It also withdraws
 the claim that an application runs no build of its own.
+Records 0080–0083 open forms, and were written against a throwaway prototype rather than from
+reasoning alone — several of them say what they say because the obvious version was built first and
+observed failing. 0080 gives the form the node shape 0069 left unwritten: a block with an authored
+slot, not a fourth tier beside the zone, because a form has no identity, no state and no callback and
+scopes submission rather than a fetch. Its fields live in sibling blocks sorted by what they submit —
+own keys, a nested object, an array of rows — and a read-only block inside a form registers nothing, so
+"show me the details" and "fill them in" become one zone with two answers. 0081 is the load-bearing
+one and amends 0023: a zone declares the field paths it reads, and that declaration is both the refresh
+trigger and the request body, so no second concept exists to drift. A zone whose needs are not all
+filled is never called, which is the whole of cascade sequencing and replaces the dependency graph that
+looks unavoidable — clearing an upstream value leaves a downstream need unfilled, so an impossible
+combination is never sent rather than guarded against. A partial that carries data is a POST; filters
+keep 0023's GET. 0082 splits the two things that look like one feature: reveal hides and never touches
+values, a zone clears what it produced because that value is wrong rather than hidden, and getting
+those backwards each way was the longest wrong turn in the design. Its condition is data rather than a
+closure, a record of path to expected value that is an AND with no OR — needing OR is the signal to use
+a zone — which is the whole of what kept an expression language off the wire. 0083 keeps actions
+separate and pays the cost properly: a form is created from its action and its field names are checked
+against that action's input, so nothing is generated and nothing is restated. The check is compile-time
+only and always will be, because Standard Schema exposes no runtime introspection; requiredness moves
+into the schema, and whether it agrees with the form's conditions is the one thing that cannot be
+verified.
+
 Three pieces are parked rather than built, each in the record it follows from: **row views**, which is
 what a calendar click needs and what `orders/detail` is faking today (0077); **the view's query
 string**, which is what paging and filters both need (0077); and **the standalone client**, the
@@ -198,3 +221,7 @@ drop-in `<script>` and `<link>` mode that would make "you never write frontend c
 | [0077](0077-a-block-names-its-fields-for-their-roles.md) | A block names its fields for the roles they fill (parks row views and the view query string) |
 | [0078](0078-the-contract-is-never-bundled.md) | The contract is never bundled into a package that ships it |
 | [0079](0079-extension-css-is-compiled-by-the-application.md) | Extension CSS is compiled by the application, not shipped (parks the standalone client) |
+| [0080](0080-a-form-is-a-block-with-an-authored-slot.md) | A form is a block with an authored slot (completes 0069) |
+| [0081](0081-a-zone-declares-what-it-needs.md) | A zone declares what it needs, and the declaration is the projection (amends 0023) |
+| [0082](0082-reveal-hides-only-a-zone-invalidates.md) | Reveal hides; only a zone invalidates |
+| [0083](0083-a-form-binds-to-its-actions-schema.md) | A form binds to its action's schema; names are checked, never restated |
