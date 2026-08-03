@@ -54,8 +54,20 @@ test.group('Field | enum | node', () => {
 })
 
 test.group('Field | enum | types', () => {
-  test('preserve the field name as a literal', ({ expectTypeOf }) => {
-    expectTypeOf(fields.enum('role', ROLE_OPTIONS)).toEqualTypeOf<EnumFieldBuilder<'role'>>()
+  test('preserve the field name and the options as literals', ({ expectTypeOf }) => {
+    expectTypeOf(fields.enum('role', ROLE_OPTIONS)).toEqualTypeOf<
+      EnumFieldBuilder<'role', typeof ROLE_OPTIONS>
+    >()
+  })
+
+  test('hand back the option values and labels as tuples of literals', ({ expectTypeOf }) => {
+    const role = fields.enum('role', [
+      { value: 'admin', label: 'Admin' },
+      { value: 'user', label: 'User' },
+    ])
+
+    expectTypeOf(role.getOptionValues()).toEqualTypeOf<readonly ['admin', 'user']>()
+    expectTypeOf(role.getOptionLabels()).toEqualTypeOf<readonly ['Admin', 'User']>()
   })
 
   test('emit a node assignable to the contract type', ({ expectTypeOf }) => {
@@ -68,6 +80,15 @@ test.group('Field | enum | types', () => {
   })
 })
 
+test.group('Field | enum | options', () => {
+  test('list the option values and labels in declaration order', ({ assert }) => {
+    const role = fields.enum('role', ROLE_OPTIONS)
+
+    assert.deepEqual(role.getOptionValues(), ['admin', 'user'])
+    assert.deepEqual(role.getOptionLabels(), ['Admin', 'User'])
+  })
+})
+
 test.group('Field | enum | clone', () => {
   test('copy the full configuration', ({ assert }) => {
     const source = fields.enum('role', ROLE_OPTIONS).useLabel('Role').useCardinality('one')
@@ -75,13 +96,15 @@ test.group('Field | enum | clone', () => {
     assert.deepEqual(source.clone()[TO_NODE](), source[TO_NODE]())
   })
 
-  test('give the clone its own options array', ({ assert }) => {
-    const source = fields.enum('role', [{ value: 'admin', label: 'Admin' }])
-    const clone = source.clone()
+  test('emit an options array of its own, leaving the builder alone', ({ assert }) => {
+    // Widened on purpose: this test mutates the emitted options, which a
+    // literal-typed tuple would refuse at compile time.
+    const options: EnumField['options'] = [{ value: 'admin', label: 'Admin' }]
+    const source = fields.enum('role', options)
 
-    clone[TO_NODE]().options.push({ value: 'user', label: 'User' })
+    source[TO_NODE]().options.push({ value: 'user', label: 'User' })
 
     assert.lengthOf(source[TO_NODE]().options, 1)
-    assert.lengthOf(clone[TO_NODE]().options, 2)
+    assert.deepEqual(source.getOptionValues(), ['admin'])
   })
 })

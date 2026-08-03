@@ -75,6 +75,42 @@ export const E_UNKNOWN_FIELD = createError<[name: string, resource: string]>(
 )
 
 /**
+ * Thrown when two actions are registered under the same id on one resource. An
+ * action id must be unique within its resource, since the pair is what names
+ * the action everywhere — `orders.place` — and two claiming one name would
+ * leave the address ambiguous. Args fill the message: the action id, then the
+ * resource name.
+ */
+export const E_DUPLICATE_ACTION = createError<[id: string, resource: string]>(
+  'Duplicate action "%s" defined on resource "%s".',
+  'E_DUPLICATE_ACTION'
+)
+
+/**
+ * Thrown when a payload does not pass an action's schema. The schema's issues
+ * ride on `cause`, so whoever catches this — a host turning it into a response,
+ * a form mapping issues back onto fields — has the full report rather than a
+ * flattened message. Args fill the message: the action's unique name.
+ */
+export const E_ACTION_VALIDATION_FAILED = createError<[action: string]>(
+  'Validation failed for action "%s".',
+  'E_ACTION_VALIDATION_FAILED'
+)
+
+/**
+ * Thrown by `ctx.fail()` when a handler refuses the payload — an email already
+ * taken, a card declined, a slot booked while the form was open. The schema
+ * could not have known any of it, and the handler is the only place that can,
+ * so it says so in the same terms the schema does: the issues ride on `cause`
+ * and reach a form as `ActionIssue[]`, indistinguishable in shape from a
+ * validation failure. Args fill the message: the action's unique name.
+ */
+export const E_ACTION_FAILED = createError<[action: string]>(
+  'Action "%s" refused the payload.',
+  'E_ACTION_FAILED'
+)
+
+/**
  * Thrown when a resource is loaded by a name the app never registered. This is
  * where a request's address is turned into something real, so an unknown name is
  * a not-found rather than a mistake in the code, and a host can map it to

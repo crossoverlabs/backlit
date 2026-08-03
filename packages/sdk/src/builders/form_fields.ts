@@ -1,0 +1,88 @@
+/*
+ * @backlit/sdk
+ *
+ * (c) Backlit
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+import type { Field, FormFieldsNode } from '@backlit/contract'
+
+import { TO_NODE } from '../symbols.ts'
+import type { FieldBuilder, Nodeable } from '../types.ts'
+
+/**
+ * Builds the form-fields node: a run of fields that submit flat, each value at
+ * its own key.
+ *
+ * It has no factory of its own — it is created through `form.fields()`, which
+ * is where its names are checked against the action's input ([[0083]]). The
+ * names survive here as a type parameter, so everything keyed by field name
+ * on this block only compiles with a name the block actually holds.
+ *
+ * It carries no chrome. A run of fields that wants a heading or a surface is
+ * put in a panel or a section like anything else ([[0070]]) — the block says
+ * only what submits, never how it is dressed.
+ */
+export class FormFieldsBuilder<Names extends string = string> implements Nodeable<FormFieldsNode> {
+  /** The fields, in the order they are drawn. */
+  #fields: FieldBuilder<Names>[]
+
+  /** Sets of field names that read as peers. */
+  #rows: Names[][] = []
+
+  /**
+   * Told the field nodes this block emitted, at the moment it emits them. The
+   * form that minted this block listens here to coerce its initial values
+   * against exactly what reached the tree — a block that never emits never
+   * reports, so the two cannot disagree. The block itself knows nothing about
+   * what the listener does.
+   */
+  #onEmit: ((fields: Field[]) => void) | undefined
+
+  /**
+   * Takes the fields this block holds, and optionally whoever wants to know
+   * when they are emitted. There is nothing to add later — a block is its
+   * fields, and a second run of fields is a second block.
+   */
+  constructor(fields: FieldBuilder<Names>[], onEmit?: (fields: Field[]) => void) {
+    this.#fields = fields
+    this.#onEmit = onEmit
+  }
+
+  /**
+   * Says which fields read as peers, one set per argument, the same statement
+   * a datalist makes:
+   *
+   * ```ts
+   * form.fields(...).rows(['firstname', 'lastname'], ['email', 'phone'])
+   * ```
+   *
+   * Only names this block holds compile. A field left out of every set stands
+   * on its own, which is the ordinary case, and how many peers share a line is
+   * decided by whatever draws them.
+   *
+   * It replaces the sets, so calling it twice keeps only the second lot.
+   */
+  rows(...sets: Names[][]) {
+    this.#rows = sets
+    return this
+  }
+
+  /**
+   * Builds the form-fields node, reporting the emitted field nodes before
+   * handing the node back. The rows are left off entirely when none were
+   * declared.
+   */
+  [TO_NODE]() {
+    const fields = this.#fields.map((field) => field[TO_NODE]())
+    this.#onEmit?.(fields)
+
+    return {
+      kind: 'form-fields',
+      fields,
+      ...(this.#rows.length > 0 && { rows: this.#rows }),
+    } satisfies FormFieldsNode
+  }
+}

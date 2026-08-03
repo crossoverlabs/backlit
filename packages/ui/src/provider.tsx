@@ -9,9 +9,11 @@
 
 import type React from 'react'
 import { useMemo } from 'react'
+import { Toaster, ToastProvider } from '@backlit/design-system'
 
 import type {
   LinkComponent,
+  NavigateFunction,
   BacklitContextValue,
   BacklitClientContract,
   BacklitClientExtension,
@@ -19,7 +21,7 @@ import type {
 import { BacklitContext } from './context.ts'
 import { defaultIcons } from './icons/registry.ts'
 import { builtinBlocks } from './blocks/registry.ts'
-import { displayPrimitives } from './primitives/registry.ts'
+import { displayPrimitives, inputPrimitives } from './primitives/registry.ts'
 
 /**
  * Merges registries in the order they win, each one layered over the last.
@@ -55,6 +57,7 @@ function layer<Registry extends object>(
 export function BacklitProvider({
   client,
   link,
+  navigate,
   extensions,
   primitives,
   blocks,
@@ -63,6 +66,7 @@ export function BacklitProvider({
 }: Partial<BacklitContextValue> & {
   client: BacklitClientContract
   link: LinkComponent
+  navigate: NavigateFunction
   children: React.ReactNode
 }): React.ReactElement {
   const value = useMemo<BacklitContextValue>(() => {
@@ -71,12 +75,26 @@ export function BacklitProvider({
     return {
       client,
       link,
+      navigate,
       extensions: installed,
-      primitives: layer(displayPrimitives, [...installed.map((e) => e.primitives), primitives]),
+      primitives: layer({ ...displayPrimitives, ...inputPrimitives }, [
+        ...installed.map((e) => e.primitives),
+        primitives,
+      ]),
       blocks: layer(builtinBlocks, [...installed.map((e) => e.blocks), blocks]),
       icons: layer(defaultIcons, [...installed.map((e) => e.icons), icons]),
     }
-  }, [client, link, extensions, primitives, blocks, icons])
+  }, [client, link, navigate, extensions, primitives, blocks, icons])
 
-  return <BacklitContext value={value}>{children}</BacklitContext>
+  // The notice queue sits outside the tree that raises notices, so one survives
+  // whatever raised it going away — a form that redirects still leaves its
+  // "Customer created" on the screen it landed on ([[0092]]).
+  return (
+    <ToastProvider>
+      <BacklitContext value={value}>
+        {children}
+        <Toaster />
+      </BacklitContext>
+    </ToastProvider>
+  )
 }

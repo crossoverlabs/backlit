@@ -8,18 +8,18 @@ import {
   table,
   widgets,
   zone,
-} from '@backlit/sdk'
+} from "@backlit/sdk";
 
-import { from } from '../data/query.ts'
-import customers from './customers.ts'
+import { from } from "../data/query.ts";
+import customers from "./customers.ts";
 
-const money = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
+const money = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
   maximumFractionDigits: 0,
-})
+});
 
-const clock = new Intl.DateTimeFormat('en-US', { timeStyle: 'medium' })
+const clock = new Intl.DateTimeFormat("en-US", { timeStyle: "medium" });
 
 /**
  * The order list. `customer` is a `ref` into the customers resource — each row
@@ -27,41 +27,48 @@ const clock = new Intl.DateTimeFormat('en-US', { timeStyle: 'medium' })
  * currency total, a toned status badge, and the date the order was placed. Rows
  * are read from `data/orders.json` through the query language, newest first.
  */
-const orders = defineResource('orders', [
-  fields.number('id').useLabel('ID'),
-  fields.text('reference').useLabel('Order'),
+const orders = defineResource("orders", [
+  fields.number("id").useLabel("ID"),
+  fields.text("reference").useLabel("Order"),
   fields
-    .ref('customer', { resource: 'customers', displayKey: 'name', linkIdentifier: 'id' })
-    .useLabel('Customer'),
-  fields.number('items').useLabel('Items').useFormat('integer'),
-  fields.number('total').useLabel('Total').useFormat('currency'),
+    .ref("customer", {
+      resource: "customers",
+      displayKey: "name",
+      linkIdentifier: "id",
+    })
+    .useLabel("Customer"),
+  fields.number("items").useLabel("Items").useFormat("integer"),
+  fields.number("total").useLabel("Total").useFormat("currency"),
   fields
-    .enum('status', [
-      { value: 'pending', label: 'Pending', tone: 'warning' },
-      { value: 'paid', label: 'Paid', tone: 'info' },
-      { value: 'shipped', label: 'Shipped', tone: 'info' },
-      { value: 'delivered', label: 'Delivered', tone: 'success' },
-      { value: 'cancelled', label: 'Cancelled', tone: 'danger' },
+    .enum("status", [
+      { value: "pending", label: "Pending", tone: "warning" },
+      { value: "paid", label: "Paid", tone: "info" },
+      { value: "shipped", label: "Shipped", tone: "info" },
+      { value: "delivered", label: "Delivered", tone: "success" },
+      { value: "cancelled", label: "Cancelled", tone: "danger" },
     ])
-    .useLabel('Status')
-    .useDisplayHint('badge'),
-  fields.date('placedAt').useLabel('Placed').useFormat('date'),
-  fields.text('email').useLabel('Email').useFormat('email'),
-  fields.text('phone').useLabel('Phone').useFormat('phone'),
-  fields.text('channel').useLabel('Sales channel'),
-  fields.text('note').useLabel('Note').useDescription('Shown to the courier on the label'),
-  fields.text('shippingMethod').useLabel('Shipping method'),
-  fields.text('carrier').useLabel('Carrier'),
-  fields.text('trackingNumber').useLabel('Tracking number'),
-  fields.text('shipLine1').useLabel('Address line 1'),
-  fields.text('shipLine2').useLabel('Address line 2'),
-  fields.text('shipCity').useLabel('City'),
-  fields.text('shipPostcode').useLabel('Postcode'),
-  fields.text('shipCountry').useLabel('Country'),
-  fields.number('subtotal').useLabel('Subtotal').useFormat('currency'),
-  fields.number('shipping').useLabel('Shipping').useFormat('currency'),
-  fields.number('tax').useLabel('Tax').useFormat('currency'),
-])
+    .useLabel("Status")
+    .useDisplayHint("badge"),
+  fields.date("placedAt").useLabel("Placed").useFormat("date"),
+  fields.text("email").useLabel("Email").useFormat("email"),
+  fields.text("phone").useLabel("Phone").useFormat("phone"),
+  fields.text("channel").useLabel("Sales channel"),
+  fields
+    .text("note")
+    .useLabel("Note")
+    .useDescription("Shown to the courier on the label"),
+  fields.text("shippingMethod").useLabel("Shipping method"),
+  fields.text("carrier").useLabel("Carrier"),
+  fields.text("trackingNumber").useLabel("Tracking number"),
+  fields.text("shipLine1").useLabel("Address line 1"),
+  fields.text("shipLine2").useLabel("Address line 2"),
+  fields.text("shipCity").useLabel("City"),
+  fields.text("shipPostcode").useLabel("Postcode"),
+  fields.text("shipCountry").useLabel("Country"),
+  fields.number("subtotal").useLabel("Subtotal").useFormat("currency"),
+  fields.number("shipping").useLabel("Shipping").useFormat("currency"),
+  fields.number("tax").useLabel("Tax").useFormat("currency"),
+]);
 
 /**
  * The columns of an order's basket. They are declared here rather than on a
@@ -74,27 +81,45 @@ const orders = defineResource('orders', [
  */
 const lineItemColumns = [
   fields
-    .group('item', [
-      fields.ref('product', { resource: 'products', displayKey: 'name', linkIdentifier: 'id' }),
-      fields.text('sku'),
+    .group("item", [
+      fields.ref("product", {
+        resource: "products",
+        displayKey: "name",
+        linkIdentifier: "id",
+      }),
+      fields.text("sku"),
     ])
-    .useLabel('Item'),
-  fields.number('quantity').useLabel('Qty').useFormat('integer'),
-  fields.number('unitPrice').useLabel('Unit price').useFormat('currency'),
-  fields.number('lineTotal').useLabel('Total').useFormat('currency'),
-]
+    .useLabel("Item"),
+  fields.number("quantity").useLabel("Qty").useFormat("integer"),
+  fields.number("unitPrice").useLabel("Unit price").useFormat("currency"),
+  fields.number("lineTotal").useLabel("Total").useFormat("currency"),
+];
 
-orders.view('list', (_, view) => {
-  view.useTitle('Orders').useDescription('Every order placed, and where it is in fulfilment.')
+orders.view("list", (_, view) => {
+  view
+    .useTitle("Orders")
+    .useDescription("Every order placed, and where it is in fulfilment.");
 
-  const rows = from('orders').sort('placedAt', 'desc').all()
+  const rows = from("orders").sort("placedAt", "desc").all();
 
   return panel([
     table()
-      .setColumns(orders.pick('reference', 'customer', 'status', 'placedAt', 'items', 'total'))
+      .setColumns(
+        orders.pick(
+          "reference",
+          "customer",
+          "status",
+          "placedAt",
+          "items",
+          "total",
+        ),
+      )
       .withData(rows),
-  ]).useHeader('All orders', { icon: 'orders', description: `${rows.length} in total` })
-})
+  ]).useHeader("All orders", {
+    icon: "orders",
+    description: `${rows.length} in total`,
+  });
+});
 
 /**
  * The orders overview: a band of figures over the fulfilment queue, each in its
@@ -109,62 +134,75 @@ orders.view('list', (_, view) => {
  * Every value is formatted in the producer, because that is where the currency
  * and the locale are known; the widget carries the finished string.
  */
-orders.view('overview', (_, view) => {
-  view.useTitle('Overview').useDescription('How the store performed over the last 30 days.')
+orders.view("overview", (_, view) => {
+  view
+    .useTitle("Overview")
+    .useDescription("How the store performed over the last 30 days.");
 
-  return section('Last 30 days')
-    .useDescription('Every order placed this period, and what is still open.')
+  return section("Last 30 days")
+    .useDescription("Every order placed this period, and what is still open.")
     .useContent([
-      zone('figures', () => {
-        const rows = from('orders').sort('placedAt').all()
-        const revenue = rows.reduce((sum, row) => sum + (row.total as number), 0)
-        const cancelled = rows.filter((row) => row.status === 'cancelled').length
-        const open = rows.filter((row) => row.status === 'pending' || row.status === 'paid')
+      zone("figures", () => {
+        const rows = from("orders").sort("placedAt").all();
+        const revenue = rows.reduce(
+          (sum, row) => sum + (row.total as number),
+          0,
+        );
+        const cancelled = rows.filter(
+          (row) => row.status === "cancelled",
+        ).length;
+        const open = rows.filter(
+          (row) => row.status === "pending" || row.status === "paid",
+        );
 
         return widgets.group([
           widgets
-            .stat('Revenue', money.format(revenue))
-            .useIcon('revenue')
-            .useTone('success')
+            .stat("Revenue", money.format(revenue))
+            .useIcon("revenue")
+            .useTone("success")
             // The clock is the visible proof a partial ran: refresh this zone
             // and only this line moves.
-            .useDescription(`As of ${clock.format(new Date())}`, { icon: 'trending-up' })
+            .useDescription(`As of ${clock.format(new Date())}`, {
+              icon: "trending-up",
+            })
             .usePoints(
               rows.map((row) => row.total as number),
-              { label: 'By order date' }
+              { label: "By order date" },
             ),
           widgets
-            .stat('Orders', String(rows.length))
-            .useIcon('orders')
+            .stat("Orders", String(rows.length))
+            .useIcon("orders")
             .useDescription(`${open.length} still to ship`),
           widgets
-            .stat('Average order', money.format(revenue / rows.length))
-            .useIcon('payments')
-            .useDescription('Per order this period'),
+            .stat("Average order", money.format(revenue / rows.length))
+            .useIcon("payments")
+            .useDescription("Per order this period"),
           widgets
-            .stat('Cancelled', String(cancelled))
-            .useIcon('activity')
-            .useTone(cancelled > 0 ? 'danger' : 'neutral')
-            .useDescription(cancelled > 0 ? 'Needs a look' : 'None this period'),
-        ])
+            .stat("Cancelled", String(cancelled))
+            .useIcon("activity")
+            .useTone(cancelled > 0 ? "danger" : "neutral")
+            .useDescription(
+              cancelled > 0 ? "Needs a look" : "None this period",
+            ),
+        ]);
       }),
-      zone('queue', () => {
-        const outstanding = from('orders')
-          .sort('placedAt')
+      zone("queue", () => {
+        const outstanding = from("orders")
+          .sort("placedAt")
           .all()
-          .filter((row) => row.status === 'pending' || row.status === 'paid')
+          .filter((row) => row.status === "pending" || row.status === "paid");
 
         return panel([
           table()
-            .setColumns(orders.pick('reference', 'customer', 'status', 'total'))
+            .setColumns(orders.pick("reference", "customer", "status", "total"))
             .withData(outstanding),
-        ]).useHeader('Fulfilment queue', {
-          icon: 'shipping',
+        ]).useHeader("Fulfilment queue", {
+          icon: "shipping",
           description: `${outstanding.length} orders still to ship`,
-        })
+        });
       }),
-    ])
-})
+    ]);
+});
 
 /**
  * One order, shown as panels of its own details over a single record.
@@ -181,28 +219,32 @@ orders.view('overview', (_, view) => {
  * nothing owns state that changes what is fetched, so there is not a zone on the
  * page — a record that is read and not filtered reloads as one thing.
  */
-orders.view('detail', (_, view) => {
-  const order = from('orders').sort('placedAt', 'desc').first()!
-  const lines = order.lines as Record<string, unknown>[]
-  const customerId = (order.customer as { id: number }).id
-  const customer = from('customers').where('id', customerId).first()!
+orders.view("detail", (_, view) => {
+  const order = from("orders").sort("placedAt", "desc").first()!;
+  const lines = order.lines as Record<string, unknown>[];
+  const customerId = (order.customer as { id: number }).id;
+  const customer = from("customers").where("id", customerId).first()!;
 
   view
     .useTitle(`Order ${order.reference}`)
-    .useDescription(`Placed ${new Date(order.placedAt as string).toDateString()}`)
+    .useDescription(
+      `Placed ${new Date(order.placedAt as string).toDateString()}`,
+    );
 
   return [
     // A band that reads as one without being named. The figures are one strip,
     // not four cards, because the set is the bounded thing here.
     section().useContent([
       widgets.group([
-        widgets.stat('Order total', money.format(order.total as number)).useIcon('payments'),
-        widgets.stat('Items', String(order.items)).useIcon('orders'),
         widgets
-          .stat('Status', String(order.status))
-          .useIcon('activity')
-          .useTone(order.status === 'cancelled' ? 'danger' : 'success'),
-        widgets.stat('Channel', String(order.channel)).useIcon('insights'),
+          .stat("Order total", money.format(order.total as number))
+          .useIcon("payments"),
+        widgets.stat("Items", String(order.items)).useIcon("orders"),
+        widgets
+          .stat("Status", String(order.status))
+          .useIcon("activity")
+          .useTone(order.status === "cancelled" ? "danger" : "success"),
+        widgets.stat("Channel", String(order.channel)).useIcon("insights"),
       ]),
     ]),
 
@@ -213,9 +255,11 @@ orders.view('detail', (_, view) => {
       .useContent([
         panel([
           datalist()
-            .setFields(orders.pick('reference', 'placedAt', 'status', 'channel', 'note'))
+            .setFields(
+              orders.pick("reference", "placedAt", "status", "channel", "note"),
+            )
             .withData(order),
-        ]).useHeader('Order details', { icon: 'orders' }),
+        ]).useHeader("Order details", { icon: "orders" }),
 
         // The totals summarise the lines above them, so they are the table's
         // footer rather than a list of their own. Each names the column its
@@ -225,15 +269,22 @@ orders.view('detail', (_, view) => {
             .setColumns(lineItemColumns)
             .withData(lines)
             .withFooter([
-              { label: 'Subtotal', values: { lineTotal: order.subtotal } },
-              { label: 'Shipping', values: { lineTotal: order.shipping } },
-              { label: 'Tax', values: { lineTotal: order.tax } },
-              { label: 'Total', values: { quantity: order.items, lineTotal: order.total } },
+              { label: "Subtotal", values: { lineTotal: order.subtotal } },
+              { label: "Shipping", values: { lineTotal: order.shipping } },
+              { label: "Tax", values: { lineTotal: order.tax } },
+              {
+                label: "Total",
+                values: { quantity: order.items, lineTotal: order.total },
+              },
             ]),
         ])
-          .useHeader('Items', { description: `${lines.length} lines on this order.` })
-          .useFooter('Totals exclude any refunds issued after fulfilment.', { icon: 'activity' }),
-    ])
+          .useHeader("Items", {
+            description: `${lines.length} lines on this order.`,
+          })
+          .useFooter("Totals exclude any refunds issued after fulfilment.", {
+            icon: "activity",
+          }),
+      ])
       .useAside([
         // The customer's own fields, bound to the customer record inside an
         // orders view. A field is not tied to the resource that declared it.
@@ -241,39 +292,52 @@ orders.view('detail', (_, view) => {
         // to right. What that looks like is the frontend's call, not this one's.
         panel([
           datalist()
-            .setFields(customers.pick('name', 'email', 'orders', 'spent', 'joinedAt'))
+            .setFields(
+              customers.pick("name", "email", "orders", "spent", "joinedAt"),
+            )
             .withData(customer)
-            .rows(['name', 'email'], ['orders', 'spent']),
-        ]).useHeader('Customer', {
-          icon: 'customers',
-          badge: { label: String(order.status), tone: order.status === 'cancelled' ? 'danger' : 'success' },
+            .rows(["name", "email"], ["orders", "spent"]),
+        ]).useHeader("Customer", {
+          icon: "customers",
+          badge: {
+            label: String(order.status),
+            tone: order.status === "cancelled" ? "danger" : "success",
+          },
         }),
 
         panel([
-          callout('This order has already shipped. Changing the address will not reroute it.')
-            .useTone('warning')
-            .useIcon('shipping'),
+          callout(
+            "This order has already shipped. Changing the address will not reroute it.",
+          )
+            .useTone("warning")
+            .useIcon("shipping"),
           datalist()
             .setFields([
-              ...orders.pick('phone'),
+              ...orders.pick("phone"),
               fields
                 .group(
-                  'shipTo',
-                  orders.pick('shipLine1', 'shipLine2', 'shipCity', 'shipPostcode', 'shipCountry')
+                  "shipTo",
+                  orders.pick(
+                    "shipLine1",
+                    "shipLine2",
+                    "shipCity",
+                    "shipPostcode",
+                    "shipCountry",
+                  ),
                 )
-                .useLabel('Shipping address'),
-              ...orders.pick('shippingMethod'),
+                .useLabel("Shipping address"),
+              ...orders.pick("shippingMethod"),
               fields
-                .group('tracking', orders.pick('carrier', 'trackingNumber'))
-                .useLabel('Tracking'),
+                .group("tracking", orders.pick("carrier", "trackingNumber"))
+                .useLabel("Tracking"),
             ])
             .withData(order),
-        ]).useHeader('Shipping', {
-          icon: 'shipping',
-          description: 'Where this order is going',
+        ]).useHeader("Shipping", {
+          icon: "shipping",
+          description: "Where this order is going",
         }),
       ]),
-  ]
-})
+  ];
+});
 
-export default orders
+export default orders;

@@ -7,10 +7,24 @@
  * file that was distributed with this source code.
  */
 
+import type { StandardSchemaV1 } from '@standard-schema/spec'
+
 import { FIELD_NAME } from './symbols.ts'
 import { ViewDefinition } from './view_definition.ts'
-import { E_DUPLICATE_FIELD, E_DUPLICATE_VIEW, E_UNKNOWN_FIELD } from './errors.ts'
-import type { ExtractFieldNames, FieldBuilder, PickFieldBuilders, ViewResolver } from './types.ts'
+import { ActionDefinition } from './action_definition.ts'
+import {
+  E_DUPLICATE_ACTION,
+  E_DUPLICATE_FIELD,
+  E_DUPLICATE_VIEW,
+  E_UNKNOWN_FIELD,
+} from './errors.ts'
+import type {
+  ActionHandler,
+  ExtractFieldNames,
+  FieldBuilder,
+  PickFieldBuilders,
+  ViewResolver,
+} from './types.ts'
 
 /**
  * A named entity the app exposes — orders, customers, products. The name is how
@@ -29,6 +43,9 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilder<
   /** The views registered on this resource, keyed by view id. */
   #views: Map<string, ViewDefinition<Name, string>>
 
+  /** The actions registered on this resource, keyed by action id. */
+  #actions: Map<string, ActionDefinition<Name, string, any>>
+
   /**
    * Takes the resource's name and its fields, refusing two fields under one
    * name.
@@ -37,6 +54,7 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilder<
     this.#name = name
     this.#fields = new Map()
     this.#views = new Map()
+    this.#actions = new Map()
 
     for (const field of fields) {
       const key = field[FIELD_NAME]
@@ -73,6 +91,21 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilder<
   }
 
   /**
+   * Returns one named field — `pick` for a single name, without the array
+   * around it. It is how a field is reached for what it knows rather than to
+   * be placed: `orders.get('status').getOptionValues()` hands a validator the
+   * option set the field declares. Only names this resource has will compile.
+   */
+  get<Key extends ExtractFieldNames<Fields>>(key: Key): Extract<Fields[number], FieldBuilder<Key>> {
+    const field = this.#fields.get(key)
+    if (!field) {
+      throw new E_UNKNOWN_FIELD([key, this.#name])
+    }
+
+    return field as Extract<Fields[number], FieldBuilder<Key>>
+  }
+
+  /**
    * Registers a view on this resource and returns it. There is no separate
    * registration step — creating it is what registers it. Hold on to the
    * returned definition to reference this view from another one.
@@ -94,6 +127,35 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilder<
    */
   getView(id: string): ViewDefinition<Name, string> | undefined {
     return this.#views.get(id)
+  }
+
+  /**
+   * Registers an action on this resource and returns it. Creating it is what
+   * registers it, the same as a view. Hold on to the returned definition —
+   * it is what a form is created from, and what carries the schema's input
+   * type for the form to check its field names against ([[0083]]).
+   */
+  action<Id extends string, Schema extends StandardSchemaV1>(
+    id: Id,
+    schema: Schema,
+    handler: ActionHandler<Schema>
+  ): ActionDefinition<Name, Id, Schema> {
+    if (this.#actions.has(id)) {
+      throw new E_DUPLICATE_ACTION([id, this.#name])
+    }
+
+    const definition = new ActionDefinition(this.#name, id, schema, handler)
+    this.#actions.set(id, definition)
+    return definition
+  }
+
+  /**
+   * Returns the action registered under this id, or `undefined` when there is
+   * none. A request naming an action that does not exist is a not-found, so
+   * this returns rather than throws.
+   */
+  getAction(id: string): ActionDefinition<Name, string, any> | undefined {
+    return this.#actions.get(id)
   }
 }
 

@@ -40,6 +40,7 @@ function clientFor(view: ViewNode | null): BacklitClientContract {
     getManifest: vi.fn().mockResolvedValue(manifest),
     getView: vi.fn().mockResolvedValue(view),
     getZone: vi.fn(),
+    runAction: vi.fn(),
   }
 }
 

@@ -8,8 +8,9 @@
  */
 
 import { useCallback } from 'react'
-import type { ZoneNode } from '@backlit/contract'
+import { useToastManager } from '@backlit/design-system'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import type { ActionResult, ZoneNode } from '@backlit/contract'
 
 import { useBacklit } from './context.ts'
 import { reportExtensionParity } from './utils.ts'
@@ -147,5 +148,73 @@ export function useZoneRefresh() {
       return queryClient.invalidateQueries({ queryKey: address })
     },
     [queryClient]
+  )
+}
+
+/**
+ * Returns a function that carries out what an action answered with ([[0092]]):
+ * it shows whatever the action said, then does the one thing it asked the
+ * screen to do.
+ *
+ * The notices come first in every case, because a redirect takes the screen
+ * away and the queue lives above it — a notice raised here is still on the page
+ * that is landed on.
+ *
+ * There is only ever one outcome, so this is a choice and never an order of
+ * operations: a handler that redirects cannot also have asked for a refresh.
+ *
+ * Refreshing names zones by id alone. A zone id is unique within its view and a
+ * page shows one view, so matching on the id is enough — and it means an action
+ * can name a zone without knowing which view the person is looking at, which it
+ * has no way to learn. Naming none refreshes everything the page is built from,
+ * the view included, since a page with no zones would otherwise refresh nothing.
+ */
+export function useActionResult() {
+  const { navigate } = useBacklit()
+  const toast = useToastManager()
+  const queryClient = useQueryClient()
+
+  return useCallback(
+    (result: ActionResult) => {
+      if (!result.ok) {
+        return
+      }
+
+      for (const notice of result.notify ?? []) {
+        toast.add({
+          ...(notice.title !== undefined && { title: notice.title }),
+          description: notice.text,
+          ...(notice.tone !== undefined && { type: notice.tone }),
+        })
+      }
+
+      const outcome = result.outcome
+      if (outcome === undefined) {
+        return
+      }
+
+      if (outcome.kind === 'redirect') {
+        navigate({
+          resource: outcome.resource,
+          view: outcome.view,
+          ...(outcome.id !== undefined && { id: outcome.id }),
+        })
+        return
+      }
+
+      const named = outcome.zones
+      if (named === undefined || named.length === 0) {
+        void queryClient.invalidateQueries({ queryKey: ['backlit'] })
+        return
+      }
+
+      void queryClient.invalidateQueries({
+        predicate: (query) => {
+          const [, kind, , , id] = query.queryKey as string[]
+          return kind === 'zone' && id !== undefined && named.includes(id)
+        },
+      })
+    },
+    [navigate, toast, queryClient]
   )
 }

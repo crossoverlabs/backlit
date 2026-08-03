@@ -30,6 +30,9 @@ catalogs:
     '@poppinss/types':
       specifier: ^1.2.1
       version: 1.2.1
+    '@standard-schema/spec':
+      specifier: ^1.1.0
+      version: 1.1.0
     '@storybook/react-vite':
       specifier: ^10.5.2
       version: 10.5.2
@@ -105,6 +108,9 @@ catalogs:
     react-dom:
       specifier: ^19.2.7
       version: 19.2.7
+    react-hook-form:
+      specifier: ^7.66.0
+      version: 7.84.0
     storybook:
       specifier: ^10.5.2
       version: 10.5.2
@@ -132,6 +138,9 @@ catalogs:
     vitest:
       specifier: ^4.1.10
       version: 4.1.10
+    zod:
+      specifier: ^4.1.0
+      version: 4.4.3
 
 importers:
 
@@ -188,6 +197,9 @@ importers:
       react-dom:
         specifier: 'catalog:'
         version: 19.2.7(react@19.2.7)
+      zod:
+        specifier: 'catalog:'
+        version: 4.4.3
     devDependencies:
       '@backlit/tsconfig':
         specifier: workspace:*
@@ -410,6 +422,9 @@ importers:
       '@poppinss/types':
         specifier: 'catalog:'
         version: 1.2.1
+      '@standard-schema/spec':
+        specifier: 'catalog:'
+        version: 1.1.0
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.2
@@ -471,6 +486,9 @@ importers:
       lucide-react:
         specifier: 'catalog:'
         version: 1.24.0(react@19.2.7)
+      react-hook-form:
+        specifier: 'catalog:'
+        version: 7.84.0(react@19.2.7)
     devDependencies:
       '@adonisjs/prettier-config':
         specifier: ^1.5.0
@@ -3069,6 +3087,12 @@ packages:
     resolution: {integrity: sha512-t0BRVXvbiE/o20Hfw669rLbMCDWtYZLvmJigy2f0MxsXF+71pxhR3xOkspmsO8h3ZlNzyibAmtCa3l4lYKk6gQ==}
     peerDependencies:
       react: ^19.2.7
+
+  react-hook-form@7.84.0:
+    resolution: {integrity: sha512-+hWvQP6GLco56mDwrbU4XnHix8t1z90ltZsDIrREl+jnQFQxYLX8oAzqe/Xn8nHpmoXTY5M6oEXrAhbP1qevNQ==}
+    engines: {node: '>=18.0.0'}
+    peerDependencies:
+      react: ^16.8.0 || ^17 || ^18 || ^19
 
   react-is@17.0.2:
     resolution: {integrity: sha512-w2GsyukL62IJnlaff/nRegPQR94C/XXamvMWmSHRJ4y7Ts/4ocGRmTHvOs8PSE6pB3dWOrD/nueuU5sduBsQ4w==}
@@ -5872,6 +5896,10 @@ snapshots:
     dependencies:
       react: 19.2.7
       scheduler: 0.27.0
+
+  react-hook-form@7.84.0(react@19.2.7):
+    dependencies:
+      react: 19.2.7
 
   react-is@17.0.2: {}
 

@@ -14,7 +14,7 @@ import { describe, expect, test, vi } from 'vitest'
 
 import { BacklitApp } from '../src/app.tsx'
 import type { BacklitClientContract } from '../src/types.ts'
-import { createTestRouter, renderApp, testLink } from './harness.tsx'
+import { createTestRouter, renderApp, testLink, testNavigate } from './harness.tsx'
 
 describe('BacklitCollectionPage routing', () => {
   test("renders the addressed view's content", async () => {
@@ -35,6 +35,7 @@ describe('BacklitCollectionPage routing', () => {
       getManifest: vi.fn(),
       getView: vi.fn().mockResolvedValue(node),
       getZone: vi.fn(),
+      runAction: vi.fn(),
     }
 
     renderApp({ root: () => <Outlet />, path: '/users/list', client })
@@ -48,6 +49,7 @@ describe('BacklitCollectionPage routing', () => {
       getManifest: vi.fn(),
       getView: vi.fn().mockResolvedValue(null),
       getZone: vi.fn(),
+      runAction: vi.fn(),
     }
 
     renderApp({ root: () => <Outlet />, path: '/users/missing', client })
@@ -69,7 +71,7 @@ describe('BacklitApp composition', () => {
     )
 
     render(
-      <BacklitApp baseUrl="/api" link={testLink}>
+      <BacklitApp baseUrl="/api" link={testLink} navigate={testNavigate}>
         <RouterProvider router={router} />
       </BacklitApp>
     )

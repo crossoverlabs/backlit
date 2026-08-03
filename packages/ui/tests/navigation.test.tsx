@@ -46,6 +46,7 @@ describe('BacklitNavigation', () => {
       getManifest: vi.fn().mockResolvedValue(manifest),
       getView: vi.fn(),
       getZone: vi.fn(),
+      runAction: vi.fn(),
     }
 
     renderNav(client)
@@ -60,6 +61,7 @@ describe('BacklitNavigation', () => {
       getManifest: vi.fn(() => new Promise<Manifest>(() => {})),
       getView: vi.fn(),
       getZone: vi.fn(),
+      runAction: vi.fn(),
     }
 
     const { container } = renderNav(client)

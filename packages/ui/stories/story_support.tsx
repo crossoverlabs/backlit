@@ -28,7 +28,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import { BacklitProvider } from '../src/provider.tsx'
 import { BacklitCollectionPage } from '../src/pages/collection_page.tsx'
-import type { BacklitClientContract, FieldPrimitiveRegistry, LinkComponent } from '../src/types.ts'
+import type {
+  LinkComponent,
+  NavigateFunction,
+  BacklitClientContract,
+  FieldPrimitiveRegistry,
+} from '../src/types.ts'
 
 /** The application's link. An anchor is enough: a story never navigates. */
 export const storyLink: LinkComponent = ({ resource, view, children, className }) => (
@@ -36,6 +41,12 @@ export const storyLink: LinkComponent = ({ resource, view, children, className }
     {children}
   </a>
 )
+
+/**
+ * Stands in for an application's programmatic navigation. A story has nowhere
+ * to go, so this records nothing and does nothing.
+ */
+export const storyNavigate: NavigateFunction = () => {}
 
 /** Stands in for an application's route: it reads the address and passes it down. */
 function CollectionRoute() {
@@ -52,14 +63,27 @@ export const stubClient: BacklitClientContract = {
   getManifest: () => Promise.reject(new Error('no backend in this story')),
   getView: () => Promise.reject(new Error('no backend in this story')),
   getZone: () => Promise.reject(new Error('no backend in this story')),
+  runAction: () => Promise.reject(new Error('no backend in this story')),
 }
 
 /** Wraps a block story in a Backlit context, with optional primitive overrides. */
 export function withBacklit(primitives?: FieldPrimitiveRegistry): Decorator {
   return (Story) => (
-    <BacklitProvider client={stubClient} link={storyLink} {...(primitives && { primitives })}>
-      <Story />
-    </BacklitProvider>
+    // The cache is here because a block may read it as it renders — a form
+    // holds the refresh half of an action's outcome ([[0092]]) — even though a
+    // story never fetches through it.
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <BacklitProvider
+        client={stubClient}
+        link={storyLink}
+        navigate={storyNavigate}
+        {...(primitives && { primitives })}
+      >
+        <Story />
+      </BacklitProvider>
+    </QueryClientProvider>
   )
 }
 
@@ -223,6 +247,7 @@ export function mockClient(options: MockOptions = {}): BacklitClientContract {
     // No story drives a partial refresh yet; the whole-view payload is what
     // seeds a zone, so this is only here to satisfy the transport's shape.
     getZone: () => Promise.resolve(null),
+    runAction: () => Promise.resolve({ ok: true }),
   }
 }
 
@@ -262,7 +287,7 @@ function BacklitStoryHarness({
 
   return (
     <QueryClientProvider client={queryClient}>
-      <BacklitProvider client={client} link={storyLink}>
+      <BacklitProvider client={client} link={storyLink} navigate={storyNavigate}>
         <RouterProvider router={router} />
       </BacklitProvider>
     </QueryClientProvider>

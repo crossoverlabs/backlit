@@ -7,6 +7,7 @@
  * file that was distributed with this source code.
  */
 
+import type { StandardSchemaV1 } from '@standard-schema/spec'
 import type { Block, Field, ZoneNode } from '@backlit/contract'
 import type { Defect, OnDefect } from '../src/types.ts'
 
@@ -73,6 +74,25 @@ export function remap<F extends Field>(
     return undefined
   })
   return { result, reason }
+}
+
+/**
+ * A minimal standard schema for specs. The input type is declared by the
+ * caller and, unless a `validate` is given, trusted at runtime — which is all
+ * a spec about the authoring layer needs, since the binding it exercises is
+ * compile-time only ([[0083]]). Pass a `validate` to exercise the runtime
+ * path: issues, transforms, or both.
+ */
+export function stubSchema<Input extends Record<string, unknown>>(
+  validate?: (value: unknown) => StandardSchemaV1.Result<Input>
+): StandardSchemaV1<Input, Input> {
+  return {
+    '~standard': {
+      version: 1,
+      vendor: 'backlit.specs',
+      validate: validate ?? ((value) => ({ value: value as Input })),
+    },
+  }
 }
 
 /**

@@ -13,7 +13,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import { createClient } from './client.ts'
 import { BacklitProvider } from './provider.tsx'
-import type { BacklitClientConfig, BacklitContextValue, LinkComponent } from './types.ts'
+import type {
+  LinkComponent,
+  NavigateFunction,
+  BacklitClientConfig,
+  BacklitContextValue,
+} from './types.ts'
 
 /**
  * Sets up everything a Backlit frontend needs to run and wraps the application
@@ -26,6 +31,7 @@ import type { BacklitClientConfig, BacklitContextValue, LinkComponent } from './
 export function BacklitApp({
   baseUrl,
   link,
+  navigate,
   extensions,
   primitives,
   blocks,
@@ -34,6 +40,7 @@ export function BacklitApp({
 }: Partial<BacklitContextValue> &
   BacklitClientConfig & {
     link: LinkComponent
+    navigate: NavigateFunction
     children: React.ReactNode
   }): React.ReactElement {
   const [queryClient] = useState(() => new QueryClient())
@@ -44,6 +51,7 @@ export function BacklitApp({
       <BacklitProvider
         client={client}
         link={link}
+        navigate={navigate}
         {...(extensions && { extensions })}
         {...(primitives && { primitives })}
         {...(blocks && { blocks })}

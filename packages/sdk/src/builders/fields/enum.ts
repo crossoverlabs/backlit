@@ -7,21 +7,29 @@
  * file that was distributed with this source code.
  */
 
-import type { Cardinality, EnumField } from '@backlit/contract'
+import type { Cardinality, EnumField, EnumOption } from '@backlit/contract'
 import type { FieldBuilder, Nodeable } from '../../types.ts'
 import { FIELD_NAME, TO_NODE } from '../../symbols.ts'
 
 /**
  * Builds an enum field: a value drawn from a fixed set of options.
+ *
+ * The options are a type parameter, captured as literals by the factory. That
+ * is what lets `getOptionValues()` return a tuple a validator accepts —
+ * `z.enum(status.getOptionValues())` — so the set an action validates against
+ * is the set the field declares, stated once.
  */
-export class EnumFieldBuilder<Name extends string = string>
+export class EnumFieldBuilder<
+  Name extends string = string,
+  Options extends readonly EnumOption[] = readonly EnumOption[],
+>
   implements Nodeable<EnumField>, FieldBuilder<Name>
 {
   /** The field's name, which is the key its value travels under. */
   #name: Name
 
   /** The options the value may take, each with its own label and meaning. */
-  #options: EnumField['options']
+  #options: Options
 
   /** The heading shown for this field. */
   #label: string | undefined
@@ -41,7 +49,7 @@ export class EnumFieldBuilder<Name extends string = string>
   /**
    * Takes the field's name and the options it may take.
    */
-  constructor(name: Name, options: EnumField['options']) {
+  constructor(name: Name, options: Options) {
     this.#name = name
     this.#options = options
   }
@@ -95,11 +103,37 @@ export class EnumFieldBuilder<Name extends string = string>
   }
 
   /**
+   * The values the options allow, in the order they were declared. Written for
+   * handing to a validator — options declared inline arrive as a tuple of
+   * literals, which is what `z.enum(status.getOptionValues())` needs — so the
+   * set an action accepts is the set the field declares.
+   */
+  getOptionValues(): { [Index in keyof Options]: Options[Index]['value'] } {
+    return this.#options.map((option) => option.value) as {
+      [Index in keyof Options]: Options[Index]['value']
+    }
+  }
+
+  /**
+   * The labels of the options, in the order they were declared — the wording a
+   * message reaches for when it names the choices.
+   */
+  getOptionLabels(): { [Index in keyof Options]: Options[Index]['label'] } {
+    return this.#options.map((option) => option.label) as {
+      [Index in keyof Options]: Options[Index]['label']
+    }
+  }
+
+  /**
    * Returns a copy carrying the same settings. The options are copied too, so
    * changing either field's options leaves the other alone.
    */
-  clone(): EnumFieldBuilder<Name> {
-    const cloned = new EnumFieldBuilder(this.#name, [...this.#options])
+  clone(): EnumFieldBuilder<Name, Options> {
+    // A spread of the options is the same tuple element for element, which the
+    // compiler cannot see through a generic — hence the assertion via unknown.
+    const cloned = new EnumFieldBuilder<Name, Options>(this.#name, [
+      ...this.#options,
+    ] as unknown as Options)
     cloned.#label = this.#label
     cloned.#description = this.#description
     cloned.#displayHint = this.#displayHint
@@ -118,7 +152,7 @@ export class EnumFieldBuilder<Name extends string = string>
       key: this.#name,
       label: this.#label ?? '',
       ...(this.#description !== undefined ? { description: this.#description } : {}),
-      options: this.#options,
+      options: [...this.#options],
       ...(this.#displayHint !== undefined ? { displayHint: this.#displayHint } : {}),
       ...(this.#inputHint !== undefined ? { inputHint: this.#inputHint } : {}),
       ...(this.#cardinality !== undefined ? { cardinality: this.#cardinality } : {}),

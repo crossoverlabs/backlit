@@ -15,14 +15,14 @@ import { describe, expect, test, vi } from 'vitest'
 import { useManifest, useView } from '../src/hooks.ts'
 import { BacklitProvider } from '../src/provider.tsx'
 import type { BacklitClientContract } from '../src/types.ts'
-import { testLink } from './harness.tsx'
+import { testLink, testNavigate } from './harness.tsx'
 
 function withProviders(client: BacklitClientContract) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
   return ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>
-      <BacklitProvider client={client} link={testLink}>
+      <BacklitProvider client={client} link={testLink} navigate={testNavigate}>
         {children}
       </BacklitProvider>
     </QueryClientProvider>
@@ -36,6 +36,7 @@ describe('useManifest', () => {
       getManifest: vi.fn().mockResolvedValue(manifest),
       getView: vi.fn(),
       getZone: vi.fn(),
+      runAction: vi.fn(),
     }
 
     const { result } = renderHook(() => useManifest(), { wrapper: withProviders(client) })
@@ -52,6 +53,7 @@ describe('useView', () => {
       getManifest: vi.fn(),
       getView: vi.fn().mockResolvedValue(node),
       getZone: vi.fn(),
+      runAction: vi.fn(),
     }
 
     const { result } = renderHook(() => useView('users', 'list'), {
@@ -68,6 +70,7 @@ describe('useView', () => {
       getManifest: vi.fn(),
       getView: vi.fn().mockResolvedValue(null),
       getZone: vi.fn(),
+      runAction: vi.fn(),
     }
 
     const { result } = renderHook(() => useView('users', 'missing'), {

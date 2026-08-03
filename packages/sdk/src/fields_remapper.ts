@@ -292,6 +292,13 @@ export const fieldsRemappers: Remapper = {
  * gets the fix without repeating `useRemapper`. It works for built-in kinds and
  * for kinds a host added, and `useRemapper` still overrides it on one table.
  *
+ * A remapper normalises and never formats ([[0084]]). What it returns is the
+ * kind's canonical wire value — `1234.5`, never `"$1,234"` — because the same
+ * value a datalist displays is what seeds an edit form's controls, so a
+ * formatting remapper registered here would put its formatting inside every
+ * input and then inside every submission. Presentation is the renderer's,
+ * made at paint from the hints on the field.
+ *
  * A kind that was added to `Fields` but never registered here throws when a
  * value of that kind is converted, which is what catches the gap.
  */
@@ -325,6 +332,79 @@ export function coerceField(
   }
 
   return coerce(value, field, onDefect)
+}
+
+/**
+ * Converts a form's input values against the fields it shows — the same
+ * conversions as `remapData`, read the way a form's data is shaped rather than
+ * the way a record is ([[0084]]). The object mirrors the submission, and it
+ * differs from a record on three rules:
+ *
+ * - It is legitimately partial. A create form opens with almost nothing, so a
+ *   key that is absent is skipped rather than reported.
+ * - A group is read at its own key, not from the record whole. A group
+ *   submits nested, so its children already sit inside the object at its key
+ *   and are converted there.
+ * - A key with no declared field passes through untouched. It is payload
+ *   rather than display — a server-injected default that never renders — so
+ *   there is no field kind to coerce it toward.
+ *
+ * A value that cannot be converted is reported and left off, same as a record.
+ */
+export function remapFormInput(
+  fields: Field[],
+  input: Record<string, unknown>,
+  onDefect: (field: Field, value: unknown, reason: string) => void,
+  remappers: Remapper = fieldsRemappers
+): Record<string, unknown> {
+  const converted: Record<string, unknown> = { ...input }
+
+  for (const field of fields) {
+    if (!Object.hasOwn(input, field.key)) {
+      continue
+    }
+
+    const raw = input[field.key]
+
+    if (field.kind === 'group') {
+      if (raw === null || raw === undefined) {
+        converted[field.key] = null
+        continue
+      }
+
+      if (typeof raw !== 'object' || Array.isArray(raw)) {
+        onDefect(field, raw, `expected an object at the group's key, got ${typeof raw}`)
+        delete converted[field.key]
+        continue
+      }
+
+      converted[field.key] = remapFormInput(
+        field.fields,
+        raw as Record<string, unknown>,
+        onDefect,
+        remappers
+      )
+      continue
+    }
+
+    const value = coerceField(
+      field,
+      raw,
+      (reason) => {
+        onDefect(field, raw, reason)
+        return undefined
+      },
+      remappers
+    )
+
+    if (value === undefined) {
+      delete converted[field.key]
+    } else {
+      converted[field.key] = value
+    }
+  }
+
+  return converted
 }
 
 /**

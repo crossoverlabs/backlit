@@ -8,9 +8,11 @@
  */
 
 import type { AsyncOrSync, LazyImport, OneOrMore } from '@poppinss/types'
+import type { StandardSchemaV1 } from '@standard-schema/spec'
 import type { AppPreferences, Block, Field, ManifestExtension, ZoneNode } from '@backlit/contract'
 
 import type { ViewContext } from './view_context.ts'
+import type { ActionContext } from './action_context.ts'
 import type { ViewBuilder } from './builders/view.ts'
 import type { ZoneBuilder } from './builders/zone.ts'
 import type { FIELD_NAME, RESOLVE, RESOLVE_FOR, TO_NODE } from './symbols.ts'
@@ -112,6 +114,26 @@ export type TableFooterRow<Columns extends string> = {
 export interface FieldBuilder<Name extends string> extends Nodeable<Field> {
   readonly [FIELD_NAME]: Name
 }
+
+/**
+ * Runs an action with its validated payload and the invocation's context. The
+ * payload is the schema's output, so whatever the schema transforms or
+ * defaults on the way through is already applied by the time the handler sees
+ * it.
+ */
+export type ActionHandler<Schema extends StandardSchemaV1> = (
+  payload: StandardSchemaV1.InferOutput<Schema>,
+  ctx: ActionContext
+) => AsyncOrSync<unknown>
+
+/**
+ * The draft a form opens with. The keys are checked against the action's
+ * input, so a typo'd key is a compile error; the values are deliberately not —
+ * they arrive raw from whatever adapter fetched the record and are coerced to
+ * each field's wire shape at emit, the same seam every data-carrying block
+ * runs through.
+ */
+export type FormInitial<Input> = { [Key in keyof Input]?: unknown }
 
 /**
  * Builds a view's content. It runs on every request: it fetches whatever the

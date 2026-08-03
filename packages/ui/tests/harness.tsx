@@ -24,7 +24,7 @@ import { render } from '@testing-library/react'
 
 import { BacklitProvider } from '../src/provider.tsx'
 import { BacklitCollectionPage } from '../src/pages/collection_page.tsx'
-import type { BacklitClientContract, LinkComponent } from '../src/types.ts'
+import type { BacklitClientContract, LinkComponent, NavigateFunction } from '../src/types.ts'
 
 /**
  * The application's link. A plain anchor is enough here: the tests navigate by
@@ -37,6 +37,13 @@ export const testLink: LinkComponent = ({ resource, view, children, className })
     {children}
   </a>
 )
+
+/**
+ * The application's programmatic navigation. It does nothing by default, since
+ * most tests render a block that never redirects; a test that cares passes its
+ * own spy instead and asserts on what it was called with.
+ */
+export const testNavigate: NavigateFunction = () => {}
 
 /** The host-side plumbing 0065 asks for: the route holds the address and passes it down. */
 function CollectionRoute() {
@@ -75,7 +82,7 @@ export function renderApp(options: {
 
   return render(
     <QueryClientProvider client={queryClient}>
-      <BacklitProvider client={options.client} link={testLink}>
+      <BacklitProvider client={options.client} link={testLink} navigate={testNavigate}>
         <RouterProvider router={router} />
       </BacklitProvider>
     </QueryClientProvider>

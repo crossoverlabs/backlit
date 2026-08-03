@@ -12,14 +12,18 @@ import type React from 'react'
 import { formatValue } from './helpers.ts'
 import { RefDisplay } from './ref_display.tsx'
 import { HasDisplay } from './has_display.tsx'
+import { TextInput } from './text_input.tsx'
+import { EnumInput } from './enum_input.tsx'
 import { DateDisplay } from './date_display.tsx'
 import { EnumDisplay } from './enum_display.tsx'
 import { GroupDisplay } from './group_display.tsx'
 import { NumberDisplay } from './number_display.tsx'
 import { BooleanDisplay } from './boolean_display.tsx'
-import type { FieldPrimitiveProps, FieldPrimitiveRegistry } from '../types.ts'
+import type { FieldInputProps, FieldPrimitiveProps, FieldPrimitiveRegistry } from '../types.ts'
 
 const warnedKinds = new Set<string>()
+
+const warnedInputKinds = new Set<string>()
 
 /**
  * Renders any field whose kind has no component registered. It prints the value
@@ -37,6 +41,24 @@ function FallbackDisplay({ field, value }: FieldPrimitiveProps): React.ReactNode
     )
   }
   return formatValue(value)
+}
+
+/**
+ * Renders any field whose kind has no control registered. It draws nothing and
+ * warns once in development — an input that cannot edit is worse than a gap,
+ * because a control that looks editable and submits nothing lies twice.
+ *
+ * It is not exported: it is reached as the registry's `fallbackInput` entry,
+ * which is also how an application replaces it.
+ */
+function FallbackInput({ field }: FieldInputProps): React.ReactNode {
+  if (!warnedInputKinds.has(field.kind)) {
+    warnedInputKinds.add(field.kind)
+    console.warn(
+      `[backlit] no input primitive registered for field kind "${field.kind}"; rendering nothing.`
+    )
+  }
+  return null
 }
 
 /**
@@ -58,4 +80,15 @@ export const displayPrimitives: FieldPrimitiveRegistry = {
   hasDisplay: HasDisplay,
   groupDisplay: GroupDisplay,
   fallback: FallbackDisplay,
+}
+
+/**
+ * The controls Backlit edits each field kind with, keyed by kind. Text and
+ * enum are the first two — the kinds the basic form slice needs — and
+ * `fallbackInput` covers the rest until each gets a control of its own.
+ */
+export const inputPrimitives: FieldPrimitiveRegistry = {
+  textInput: TextInput,
+  enumInput: EnumInput,
+  fallbackInput: FallbackInput,
 }

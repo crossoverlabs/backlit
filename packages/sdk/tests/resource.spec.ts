@@ -46,6 +46,29 @@ test.group('Resource', () => {
   })
 })
 
+test.group('Resource | get', () => {
+  test('return one field by its name', ({ assert }) => {
+    const email = usersResource().get('email')
+
+    assert.equal(email[TO_NODE]().key, 'email')
+  })
+
+  test('infer the exact builder of the named field', ({ expectTypeOf }) => {
+    expectTypeOf(usersResource().get('email')).toEqualTypeOf<TextFieldBuilder<'email'>>()
+  })
+
+  test('reject an unknown field name at the type level', ({ assert }) => {
+    const users = usersResource()
+
+    assert.throws(
+      // @ts-expect-error 'nope' is not a field on the users resource
+      () => users.get('nope'),
+      E_UNKNOWN_FIELD,
+      'Cannot pick unknown field "nope" from resource "users".'
+    )
+  })
+})
+
 test.group('Resource | pick', () => {
   test('return the picked builders in the requested order', ({ assert }) => {
     const picked = usersResource().pick('email', 'id')

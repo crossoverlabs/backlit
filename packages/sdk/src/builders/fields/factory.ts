@@ -8,7 +8,7 @@
  */
 
 import Macroable from '@poppinss/macroable'
-import type { EnumField, Field, RefField, RelationTarget } from '@backlit/contract'
+import type { EnumOption, Field, RefField, RelationTarget } from '@backlit/contract'
 
 import type { Nodeable } from '../../types.ts'
 
@@ -60,9 +60,14 @@ export class FieldsFactory extends Macroable {
   }
 
   /**
-   * Defines an enum field from the options its value may take.
+   * Defines an enum field from the options its value may take. The options are
+   * captured as literals, so `getOptionValues()` on the returned builder hands
+   * a validator the exact tuple the field declares.
    */
-  enum<Name extends string>(name: Name, options: EnumField['options']) {
+  enum<Name extends string, const Options extends readonly EnumOption[]>(
+    name: Name,
+    options: Options
+  ) {
     return new EnumFieldBuilder(name, options)
   }
 

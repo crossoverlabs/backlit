@@ -135,6 +135,26 @@ against that action's input, so nothing is generated and nothing is restated. Th
 only and always will be, because Standard Schema exposes no runtime introspection; requiredness moves
 into the schema, and whether it agrees with the form's conditions is the one thing that cannot be
 verified.
+Record 0084 pins the invariant that forms made load-bearing: a remapper normalises representation and
+never presentation, because the same remapped value a datalist displays is what seeds an edit form's
+controls — a remapper that returned `"$1,234"` would put `"$1,234"` in the input and then in the
+submission. Display and input diverge only at the renderer; a canonical shape that is itself wrong for
+a semantic gets a new kind rather than a formatted variant; and the outbound direction belongs to the
+action's schema, so the SDK coerces adapter-to-wire and nothing else.
+Records 0085–0089 carry forms from record to working screen. 0085 settles the question 0083 parked by
+asking what each control *is*: submit invokes the bound action and clear restores the draft, so both
+cross the wire as wording and the renderer places them — not blocks, not a slot, and never a second
+action. 0086 resolves the ambiguity a form exposed in 0068's group — the first place data flows back —
+by making the rule one line: a group's key holds an object, display and submission alike, and the name
+gate stops at that key knowingly. 0087 gives the form one channel for its opening draft, because the
+edit form needs it anyway and per-field defaults would be a second mechanism covering the weaker half;
+keys are checked, values coerce at emit, and the fields a draft coerces against are exactly the ones
+that reached the tree, reported by each block as it emits. 0088 records the three-way prototype
+bake-off the renderer's state model came from: the DOM owns every value, react-hook-form supplies the
+bookkeeping, TanStack Form is out on a recorded type collapse, and `shouldUnregister` is the
+load-bearing configuration an upgrade must re-verify. 0089 extends 0083's thesis one level down —
+option sets, like names, are declared once and derived — with the enum builder carrying its options as
+literal types so `z.enum(field.getOptionValues())` compiles without a cast.
 
 Three pieces are parked rather than built, each in the record it follows from: **row views**, which is
 what a calendar click needs and what `orders/detail` is faking today (0077); **the view's query
@@ -225,3 +245,12 @@ drop-in `<script>` and `<link>` mode that would make "you never write frontend c
 | [0081](0081-a-zone-declares-what-it-needs.md) | A zone declares what it needs, and the declaration is the projection (amends 0023) |
 | [0082](0082-reveal-hides-only-a-zone-invalidates.md) | Reveal hides; only a zone invalidates |
 | [0083](0083-a-form-binds-to-its-actions-schema.md) | A form binds to its action's schema; names are checked, never restated |
+| [0084](0084-a-remapper-normalises-a-renderer-formats.md) | A remapper normalises, a renderer formats (extends 0015/0019 to forms) |
+| [0085](0085-submit-and-clear-are-wording-on-the-node.md) | Submit and clear are wording on the node, not blocks and not a slot (settles 0083's parked question) |
+| [0086](0086-a-group-submits-the-way-it-displays.md) | A group submits the way it displays: one object at its key (resolves 0068/0080) |
+| [0087](0087-the-form-owns-its-opening-draft.md) | The form owns its opening draft; fields carry no defaults |
+| [0088](0088-form-state-is-the-doms-rhf-is-the-bookkeeping.md) | Form state is the DOM's; react-hook-form is the bookkeeping |
+| [0089](0089-an-option-set-is-declared-once-and-derived.md) | An option set is declared on the field and derived everywhere (extends 0083) |
+| [0090](0090-a-refusal-is-an-answer-and-issues-are-its-vocabulary.md) | A refusal is an answer, and issues are its whole vocabulary (settles 0083's failure path; parks the response API) |
+| [0091](0091-an-issue-lands-where-its-path-points.md) | An issue lands where its path points, and the form's head takes the rest |
+| [0092](0092-an-action-answers-with-one-outcome.md) | An action answers with one outcome, and notices ride along (settles 0090's parked response API; extends 0065) |

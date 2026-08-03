@@ -8,9 +8,11 @@
  */
 
 import { StatBlock } from './stat_block.tsx'
+import { FormBlock } from './form_block.tsx'
 import { TableBlock } from './table_block.tsx'
 import { ZoneBlock } from './zone_block.tsx'
 import { PanelBlock } from './panel_block.tsx'
+import { FormFieldsBlock } from './form_fields_block.tsx'
 import { CalloutBlock } from './callout_block.tsx'
 import { SectionBlock } from './section_block.tsx'
 import { DatalistBlock } from './datalist_block.tsx'
@@ -46,11 +48,13 @@ function FallbackBlock({ node }: { node: BlockNode }): null {
 export const builtinBlocks: BlockRegistry = {
   'zone': ZoneBlock,
   'stat': StatBlock,
+  'form': FormBlock,
   'table': TableBlock,
   'panel': PanelBlock,
   'callout': CalloutBlock,
   'section': SectionBlock,
   'datalist': DatalistBlock,
+  'form-fields': FormFieldsBlock,
   'widget-group': WidgetGroupBlock,
   'fallback': FallbackBlock,
 }

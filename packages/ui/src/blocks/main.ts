@@ -9,10 +9,12 @@
 
 export * from './registry.ts'
 export * from './zone_block.tsx'
+export * from './form_block.tsx'
 export * from './stat_block.tsx'
 export * from './table_block.tsx'
 export * from './panel_block.tsx'
 export * from './callout_block.tsx'
 export * from './section_block.tsx'
 export * from './datalist_block.tsx'
+export * from './form_fields_block.tsx'
 export * from './widget_group_block.tsx'

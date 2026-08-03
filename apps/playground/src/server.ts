@@ -59,6 +59,41 @@ api.get('/:resource/:view', async (c) => {
   return c.json(await definition.resolve())
 })
 
+// One action, invoked. The address is the resource's, with the action named
+// under a segment of its own so it can never be read as a view id, and the
+// method is what separates a submission from a read ([[0023]] — the web host
+// owns the URL scheme).
+//
+// A refusal answers 422: the payload arrived, was judged and was answered, and
+// the body carries the code and the issues. That leaves 400 meaning what it
+// already means here — the request could not be taken at all — so the client
+// reads a status rather than sniffing a body. Anything the handler throws is a
+// fault and falls through to a 500, which is a different thing again.
+api.post('/:resource/actions/:action', async (c) => {
+  const { resource, action } = c.req.param()
+
+  const loaded = await backlit
+    .loadResource(resource as Parameters<typeof backlit.loadResource>[0])
+    .catch(() => null)
+
+  if (!loaded) {
+    return c.json({ error: `Unknown resource "${resource}"` }, 404)
+  }
+
+  const definition = loaded.getAction(action)
+  if (!definition) {
+    return c.json({ error: `Unknown action "${resource}.${action}"` }, 404)
+  }
+
+  const payload = await c.req.json<unknown>().catch(() => undefined)
+  if (payload === undefined) {
+    return c.json({ error: 'Expected a JSON body.' }, 400)
+  }
+
+  const result = await definition.attempt(payload)
+  return c.json(result, result.ok ? 200 : 422)
+})
+
 const server = new Hono()
 server.route('/api', api)
 

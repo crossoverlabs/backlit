@@ -1,0 +1,239 @@
+/*
+ * @backlit/sdk
+ *
+ * (c) Backlit
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+import type { StandardSchemaV1 } from '@standard-schema/spec'
+import type { Field, FormNode, ZoneNode } from '@backlit/contract'
+
+import { RESOLVE, RESOLVE_FOR } from '../symbols.ts'
+import { FormFieldsBuilder } from './form_fields.ts'
+import type { ViewContext } from '../view_context.ts'
+import type { ActionDefinition } from '../action_definition.ts'
+import { toNodes, toZoneNode, warnOnDefect } from '../utils.ts'
+import { fieldsRemappers, remapFormInput } from '../fields_remapper.ts'
+import type {
+  DefectReporter,
+  FieldBuilder,
+  FormInitial,
+  Producer,
+  Remapper,
+  Resolveable,
+} from '../types.ts'
+
+/**
+ * Builds the form node: the boundary submission is scoped to ([[0080]]).
+ *
+ * It is a container in [[0055]]'s sense — a block with an authored slot — so
+ * the author composes its inside from the same vocabulary as a page: runs of
+ * fields from `fields()`, panels around them, read-only blocks beside them.
+ * The form itself only knows which action it submits to.
+ *
+ * `Input` is the action's input, carried from `createForm.for()` ([[0083]]).
+ * It is what `fields()` checks names against and what `useInitial()` checks
+ * keys against, which is the whole of the binding: the schema owns the names,
+ * the form references them, and a reference the schema cannot vouch for does
+ * not compile.
+ *
+ * Like every builder holding request data, an instance serves one resolve at
+ * a time — it is created inside a view resolver, which runs per request.
+ */
+export class FormBuilder<Input extends Record<string, unknown>> implements Resolveable<FormNode> {
+  /** The resource the action this form submits to belongs to. */
+  #resource: string
+
+  /** The id of the action this form submits to, unique within that resource. */
+  #action: string
+
+  /** What the form holds, in the order it renders. */
+  #content: Producer[] = []
+
+  /** The values the form opens with, raw until emit. */
+  #initial: Record<string, unknown> | undefined
+
+  /**
+   * The initial values as they coerce during one resolve. Holding a value is
+   * what arms `#remapInput`: the resolve arms it from `#initial` on the way
+   * in and clears it on the way out, so a field block emitting outside a
+   * resolve of this form — or with no initial values to coerce — folds into
+   * nothing.
+   */
+  #coercing: Record<string, unknown> | undefined
+
+  /** What the submit control says. */
+  #submit: FormNode['submit']
+
+  /** What the clear control says, when the form offers one. */
+  #clear: FormNode['clear']
+
+  /** Converts each initial value to what its field's kind expects. */
+  #remapper: Remapper = fieldsRemappers
+
+  /** Where an initial value that could not be converted gets reported. */
+  #onDefect: DefectReporter = warnOnDefect
+
+  /**
+   * Coerces the slice of the initial values a field block just emitted. It is
+   * handed to every block `fields()` mints and runs as the block emits, so
+   * the fields the initial values coerce against are exactly the fields that
+   * reached the tree — held nowhere, found by no walk ([[0084]]). Each call
+   * folds into the accumulator, so any number of blocks may report during one
+   * resolve; keys a call's fields do not cover pass through untouched.
+   */
+  #remapInput = (fields: Field[]) => {
+    if (this.#coercing === undefined) {
+      return
+    }
+
+    this.#coercing = remapFormInput(
+      fields,
+      this.#coercing,
+      (field, value, reason) => {
+        this.#onDefect({ rowIndex: 0, key: field.key, kind: field.kind, value, reason })
+      },
+      this.#remapper
+    )
+  }
+
+  /**
+   * Takes the resource and id of the action this form submits to. Use
+   * `createForm.for()` rather than constructing directly — the factory is
+   * what carries the action's input into `Input`.
+   */
+  constructor(resource: string, action: string) {
+    this.#resource = resource
+    this.#action = action
+  }
+
+  /**
+   * Defines a run of fields that submit flat, returning the block to place
+   * anywhere in the form's content — directly, inside a panel, wherever the
+   * screen wants it. That is why it is its own call rather than a chain: the
+   * author places what it returns.
+   *
+   * Only field names the action's input has will compile ([[0083]]). The
+   * check is `fields ⊆ input`, so an input key with no field — a default,
+   * something the server injects — is fine.
+   */
+  fields<Names extends Extract<keyof Input, string>>(
+    ...picked: FieldBuilder<Names>[]
+  ): FormFieldsBuilder<Names> {
+    return new FormFieldsBuilder(picked, this.#remapInput)
+  }
+
+  /**
+   * Sets what the form holds, in the order given. This replaces the content,
+   * so calling it twice keeps only the second list.
+   */
+  useContent(content: Producer[]) {
+    this.#content = content
+    return this
+  }
+
+  /**
+   * Sets the values the form opens with. An edit form seeds the record here;
+   * a create form seeds its defaults, or nothing.
+   *
+   * The keys are checked against the action's input; the values are not —
+   * they arrive raw from whatever fetched them and are coerced to each
+   * field's wire shape at emit, through the same remapping every
+   * data-carrying block runs ([[0084]]).
+   */
+  useInitial(values: FormInitial<Input>) {
+    this.#initial = values
+    return this
+  }
+
+  /**
+   * Sets what the submit control says. The control itself is the renderer's
+   * ([[0059]]) — this is only its wording, and a form that never calls this
+   * gets the renderer's own.
+   */
+  useSubmit(label: string) {
+    this.#submit = { label }
+    return this
+  }
+
+  /**
+   * Offers a clear control and sets what it says. Clearing puts the draft
+   * back to the form's initial values on the client; nothing travels. A form
+   * that never calls this shows no clear control, which is most forms.
+   */
+  useClear(label: string) {
+    this.#clear = { label }
+    return this
+  }
+
+  /**
+   * Changes how initial values are converted, for the field kinds named and
+   * no others. The overrides are layered over the defaults, so every kind
+   * left out keeps its standard conversion.
+   */
+  useRemapper(overrides: Partial<Remapper>) {
+    this.#remapper = { ...fieldsRemappers, ...overrides }
+    return this
+  }
+
+  /**
+   * Sets what happens to an initial value that could not be converted. The
+   * default warns on the console; a reporter may throw instead to fail loudly
+   * in development.
+   */
+  onDefect(reporter: DefectReporter) {
+    this.#onDefect = reporter
+    return this
+  }
+
+  /**
+   * Builds the form node. Resolving the content is what coerces the initial
+   * values: each field block reports its fields as it emits, and the slice of
+   * the initial values those fields cover converts right there. Anything
+   * never set is left off the node entirely.
+   */
+  async [RESOLVE](ctx: ViewContext): Promise<FormNode> {
+    this.#coercing = this.#initial === undefined ? undefined : { ...this.#initial }
+
+    const content = await toNodes(this.#content, ctx)
+
+    const initial = this.#coercing
+    this.#coercing = undefined
+
+    return {
+      kind: 'form',
+      resource: this.#resource,
+      action: this.#action,
+      ...(initial !== undefined && { initial }),
+      ...(this.#submit !== undefined && { submit: this.#submit }),
+      ...(this.#clear !== undefined && { clear: this.#clear }),
+      slots: {
+        content,
+      },
+    } satisfies FormNode
+  }
+
+  /**
+   * Finds one zone among the form's content and returns it. The form node
+   * itself is never built on this path.
+   */
+  async [RESOLVE_FOR](ctx: ViewContext, zoneId: string): Promise<ZoneNode | undefined> {
+    return toZoneNode(this.#content, ctx, zoneId)
+  }
+}
+
+/**
+ * Creates a form from the action it submits to, which is the only way one is
+ * created ([[0083]]). The action's schema types the returned builder, so the
+ * form's field names and initial keys are checked against what the action
+ * accepts — nothing is generated from the schema, and nothing is restated.
+ */
+export const createForm = {
+  for<Schema extends StandardSchemaV1<Record<string, unknown>, unknown>>(
+    action: ActionDefinition<string, string, Schema>
+  ): FormBuilder<StandardSchemaV1.InferInput<Schema>> {
+    return new FormBuilder(action.resource, action.id)
+  },
+}

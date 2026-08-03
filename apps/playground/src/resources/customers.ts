@@ -1,6 +1,7 @@
-import { defineResource, fields, panel, table } from '@backlit/sdk'
+import { z } from "zod";
+import { createForm, defineResource, fields, panel, table } from "@backlit/sdk";
 
-import { from } from '../data/query.ts'
+import { from } from "../data/query.ts";
 
 /**
  * The customer list. It carries an email (a text format), lifetime order count
@@ -8,31 +9,109 @@ import { from } from '../data/query.ts'
  * date. Orders reference these records by name and id. Rows are read from
  * `data/customers.json` through the query language, highest spend first.
  */
-const customers = defineResource('customers', [
-  fields.number('id').useLabel('ID'),
-  fields.text('name').useLabel('Name'),
-  fields.text('email').useLabel('Email').useFormat('email'),
-  fields.number('orders').useLabel('Orders').useFormat('integer'),
-  fields.number('spent').useLabel('Spent').useFormat('currency'),
+const customers = defineResource("customers", [
+  fields.number("id").useLabel("ID"),
+  fields.text("name").useLabel("Name"),
+  fields.text("email").useLabel("Email").useFormat("email"),
+  fields.number("orders").useLabel("Orders").useFormat("integer"),
+  fields.number("spent").useLabel("Spent").useFormat("currency"),
   fields
-    .enum('status', [
-      { value: 'active', label: 'Active', tone: 'success' },
-      { value: 'inactive', label: 'Inactive', tone: 'neutral' },
+    .enum("status", [
+      { value: "active", label: "Active", tone: "success" },
+      { value: "inactive", label: "Inactive", tone: "neutral" },
     ])
-    .useLabel('Status')
-    .useDisplayHint('badge'),
-  fields.date('joinedAt').useLabel('Joined').useFormat('date'),
-])
+    .useLabel("Status")
+    .useDisplayHint("badge"),
+  fields.date("joinedAt").useLabel("Joined").useFormat("date"),
+]);
 
-customers.view('list', (_, view) => {
-  view.useTitle('Customers').useDescription("People who've bought from you.")
+/**
+ * What a new customer must arrive as. The schema lives with the action, not
+ * the fields ([[0083]]): the same action stays callable by an MCP tool or an
+ * agent, and every caller gets the same validation. The `notes` key exists
+ * only here — nothing on the resource vouches for it, the schema alone does.
+ */
+const createCustomer = customers.action(
+  "create",
+  z.object({
+    name: z.string().min(2),
+    email: z.email(),
+    // The option set is the field's; the validator restates nothing.
+    status: z.enum(customers.get("status").getOptionValues()),
+    notes: z.string().optional(),
+  }),
+  // The email check is the half of validation a schema cannot do: it is a
+  // question about what is already stored, and the answer changes between one
+  // submission and the next. `ctx.fail` is how the handler says so in the same
+  // terms the schema refuses in, keyed by the field the person has to fix.
+  //
+  // Nowhere to write yet — the data set is a JSON file — so a payload that
+  // survives the check lands on the list rather than being persisted. The
+  // notice travels with the redirect and is read on the page it arrives at.
+  async (payload, ctx) => {
+    const taken = from("customers").all() as { email: string }[];
 
-  const rows = from('customers').sort('spent', 'desc').all()
+    if (taken.some((customer) => customer.email === payload.email)) {
+      ctx.fail(
+        { email: "A customer with this email already exists." },
+        { code: "E_EMAIL_TAKEN" },
+      );
+    }
+
+    return ctx
+      .redirect("customers", "list")
+      .notify({ text: `${payload.name} was added.`, tone: "success" });
+  },
+);
+
+customers.view("create", (_, view) => {
+  view
+    .useTitle("New customer")
+    .useDescription("Add someone to the customer list.");
+
+  const form = createForm.for(createCustomer);
+
+  return form
+    .useContent([
+      panel([
+        form
+          .fields(
+            ...customers.pick("name", "email", "status"),
+            fields
+              .text("notes")
+              .useLabel("Notes")
+              .useDescription("Only the team sees this.")
+              .useInputHint("textarea"),
+          )
+          .rows(["name", "email"]),
+      ]).useHeader("Profile", { icon: "customers" }),
+    ])
+    .useInitial({ status: "active" })
+    .useSubmit("Create customer")
+    .useClear("Start over");
+});
+
+customers.view("list", (_, view) => {
+  view.useTitle("Customers").useDescription("People who've bought from you.");
+
+  const rows = from("customers").sort("spent", "desc").all();
   return panel([
     table()
-      .setColumns(customers.pick('name', 'email', 'orders', 'status', 'joinedAt', 'spent'))
+      .setColumns(
+        customers.pick(
+          "name",
+          "email",
+          "orders",
+          "status",
+          "joinedAt",
+          "spent",
+        ),
+      )
       .withData(rows),
-  ]).useHeader('All customers', { icon: 'customers', description: `${rows.length} in total` })
-})
+  ]).useHeader("All customers", {
+    icon: "customers",
+    description: `${rows.length} in total`,
+  });
+});
 
-export default customers
+export default customers;

@@ -10,13 +10,16 @@
 import { BacklitApp, BacklitNode } from '@backlit/ui'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
-import type { LinkComponent } from '@backlit/ui/types'
+import type { LinkComponent, NavigateFunction } from '@backlit/ui/types'
 
 import calendarExtension from '../src/client/main.ts'
 import type { CalendarNode } from '../src/types.ts'
 
 /** A link that navigates nowhere, which is all a calendar needs of one. */
 const link: LinkComponent = ({ children }) => <span>{children}</span>
+
+/** Nor does a calendar ever ask to be sent somewhere; the provider requires one all the same. */
+const navigate: NavigateFunction = () => {}
 
 /**
  * Renders a node through the registry rather than by calling the component, so
@@ -28,7 +31,7 @@ const link: LinkComponent = ({ children }) => <span>{children}</span>
  */
 function renderNode(node: CalendarNode): ReturnType<typeof render> {
   return render(
-    <BacklitApp baseUrl="/api" link={link} extensions={[calendarExtension]}>
+    <BacklitApp baseUrl="/api" link={link} navigate={navigate} extensions={[calendarExtension]}>
       <BacklitNode node={node} />
     </BacklitApp>
   )

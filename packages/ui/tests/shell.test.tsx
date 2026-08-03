@@ -35,6 +35,7 @@ function clientFor(payload: Manifest | Promise<Manifest>): BacklitClientContract
     getManifest: vi.fn().mockReturnValue(Promise.resolve(payload)),
     getView: vi.fn().mockResolvedValue(null),
     getZone: vi.fn(),
+    runAction: vi.fn(),
   }
 }
 

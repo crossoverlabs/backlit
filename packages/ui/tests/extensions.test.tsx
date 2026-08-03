@@ -13,7 +13,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, renderHook, screen, waitFor } from '@testing-library/react'
 
-import { testLink } from './harness.tsx'
+import { testLink, testNavigate } from './harness.tsx'
 import { useManifest } from '../src/hooks.ts'
 import { BacklitNode } from '../src/node.tsx'
 import { BacklitProvider } from '../src/provider.tsx'
@@ -33,6 +33,7 @@ function clientFor(manifest: Manifest): BacklitClientContract {
     getManifest: vi.fn().mockResolvedValue(manifest),
     getView: vi.fn(),
     getZone: vi.fn(),
+    runAction: vi.fn(),
   }
 }
 
@@ -48,7 +49,12 @@ function withProviders(client: BacklitClientContract, extensions: BacklitClientE
 
   return ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>
-      <BacklitProvider client={client} link={testLink} extensions={extensions}>
+      <BacklitProvider
+        client={client}
+        link={testLink}
+        navigate={testNavigate}
+        extensions={extensions}
+      >
         {children}
       </BacklitProvider>
     </QueryClientProvider>
@@ -69,6 +75,7 @@ describe('extension registries', () => {
       <BacklitProvider
         client={clientFor(manifestWith([]))}
         link={testLink}
+        navigate={testNavigate}
         extensions={[extension]}
       >
         <BacklitNode node={{ kind: 'calendar' } as never} />
@@ -88,6 +95,7 @@ describe('extension registries', () => {
       <BacklitProvider
         client={clientFor(manifestWith([]))}
         link={testLink}
+        navigate={testNavigate}
         extensions={[extension]}
       >
         <BacklitNode node={{ kind: 'callout', text: 'built in' }} />
@@ -100,6 +108,7 @@ describe('extension registries', () => {
       <BacklitProvider
         client={clientFor(manifestWith([]))}
         link={testLink}
+        navigate={testNavigate}
         extensions={[extension]}
         blocks={{ callout: () => <p>application callout</p> }}
       >
@@ -124,6 +133,7 @@ describe('extension registries', () => {
       <BacklitProvider
         client={clientFor(manifestWith([]))}
         link={testLink}
+        navigate={testNavigate}
         extensions={[first, second]}
       >
         <BacklitNode node={{ kind: 'callout', text: 'built in' }} />

@@ -19,7 +19,7 @@ import {
   EmptyTitle,
 } from '@backlit/design-system'
 import { BacklitApp, BacklitCollectionPage, BacklitShell } from '@backlit/ui'
-import type { LinkComponent } from '@backlit/ui/types'
+import type { LinkComponent, NavigateFunction } from '@backlit/ui/types'
 import calendar from '@backlit/calendar/client'
 
 import './app.css'
@@ -45,6 +45,19 @@ const link: LinkComponent = ({ resource, view, children, className }) => (
     {children}
   </Link>
 )
+
+/*
+ * The same job as the link, for when nothing was clicked: an action's outcome
+ * says where to go and this host turns that into a navigation ([[0092]]).
+ *
+ * The record a redirect names is dropped here, because this app's URL scheme has
+ * nowhere to put it — `$resource/$view` is the whole of it, and a view cannot yet
+ * be told which record it is about. Nothing is invented in the meantime: a param
+ * no resolver can read would be an address that lies.
+ */
+const navigate: NavigateFunction = ({ resource, view }) => {
+  void router.navigate({ to: '/$resource/$view', params: { resource, view } })
+}
 
 // The shell is the root route, so it reads the address the router matched and
 // hands it to Backlit ([[0065]]) — which area to draw follows from it.
@@ -104,7 +117,7 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <BacklitApp baseUrl="/api" link={link} extensions={[calendar]}>
+    <BacklitApp baseUrl="/api" link={link} navigate={navigate} extensions={[calendar]}>
       <RouterProvider router={router} />
     </BacklitApp>
   </StrictMode>

@@ -17,7 +17,7 @@ import { useZoneRefresh } from '../src/hooks.ts'
 import { BacklitNode } from '../src/node.tsx'
 import { BacklitProvider } from '../src/provider.tsx'
 import type { BacklitClientContract } from '../src/types.ts'
-import { testLink } from './harness.tsx'
+import { testLink, testNavigate } from './harness.tsx'
 
 function stat(value: string): StatWidget {
   return { kind: 'stat', title: 'Revenue', value }
@@ -56,7 +56,7 @@ function renderZone(client: BacklitClientContract, node: ZoneNode) {
 
   return render(
     <QueryClientProvider client={queryClient}>
-      <BacklitProvider client={client} link={testLink}>
+      <BacklitProvider client={client} link={testLink} navigate={testNavigate}>
         <Harness />
       </BacklitProvider>
     </QueryClientProvider>
@@ -69,6 +69,7 @@ describe('ZoneBlock', () => {
       getManifest: vi.fn(),
       getView: vi.fn(),
       getZone: vi.fn(),
+      runAction: vi.fn(),
     }
 
     renderZone(client, zoneNode('$1.2M'))
@@ -83,6 +84,7 @@ describe('ZoneBlock', () => {
       getManifest: vi.fn(),
       getView: vi.fn(),
       getZone: vi.fn().mockResolvedValue(zoneNode('$9.9M')),
+      runAction: vi.fn(),
     }
 
     renderZone(client, zoneNode('$1.2M'))
@@ -101,6 +103,7 @@ describe('ZoneBlock', () => {
       getManifest: vi.fn(),
       getView: vi.fn(),
       getZone: vi.fn().mockResolvedValue(null),
+      runAction: vi.fn(),
     }
 
     renderZone(client, zoneNode('$1.2M'))

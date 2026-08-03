@@ -8,7 +8,7 @@
  */
 
 import type React from 'react'
-import type { Block, Field, Manifest, ViewNode, ZoneNode } from '@backlit/contract'
+import type { ActionResult, Block, Field, Manifest, ViewNode, ZoneNode } from '@backlit/contract'
 
 /**
  * Which of the two ways a field can be shown. `display` is read-only, as in a
@@ -42,23 +42,52 @@ export type FieldPrimitiveComponent<F extends Field = Field> = React.ComponentTy
 >
 
 /**
+ * What every field control receives: the field, and the submission path it
+ * writes to. There is no `value` — controls are uncontrolled, seeded by the
+ * form's initial values and owned by the DOM after that, with the form's state
+ * wiring reached through context rather than props.
+ */
+export type FieldInputProps<F extends Field = Field> = {
+  /** The field being edited, carrying its kind and everything that kind defines. */
+  field: F
+  /**
+   * The path this control's value submits under — `taxId`, `shipTo.line1`. It
+   * is the name the control registers with the form, so what the form reads is
+   * keyed the way the action expects it.
+   */
+  name: string
+}
+
+/**
+ * A component that edits one value of one field kind. It is written for a
+ * specific kind (`FieldInputComponent<EnumField>`), registered under that kind,
+ * and picked at render time by looking at `field.kind`.
+ */
+export type FieldInputComponent<F extends Field = Field> = React.ComponentType<FieldInputProps<F>>
+
+/**
  * Every field renderer the app can use, keyed by field kind and target —
  * `textDisplay`, `textInput`, `enumDisplay` and so on. Each entry is typed for
- * the kind its key names.
+ * the kind its key names, and for its target: a display entry receives a value
+ * to show, an input entry receives a path to register.
  *
  * Every key is optional so an application can supply only the ones it wants to
  * change; the built-in components fill in the rest.
  *
- * `fallback` renders any field whose kind has no entry, so an unrecognised kind
- * still shows something instead of breaking the page. It sits in the map like
- * the others, so it can be replaced the same way.
+ * `fallback` renders any field whose kind has no display entry, so an
+ * unrecognised kind still shows something instead of breaking the page.
+ * `fallbackInput` is its input-target twin — the two cannot be one component
+ * because their props differ. Both sit in the map like the others, so they can
+ * be replaced the same way.
  */
 export type FieldPrimitiveRegistry = Partial<
   {
-    [Kind in Field['kind'] as `${Kind}${Capitalize<PrimitiveTarget>}`]: FieldPrimitiveComponent<
+    [Kind in Field['kind'] as `${Kind}Display`]: FieldPrimitiveComponent<
       Extract<Field, { kind: Kind }>
     >
-  } & { fallback: FieldPrimitiveComponent }
+  } & {
+    [Kind in Field['kind'] as `${Kind}Input`]: FieldInputComponent<Extract<Field, { kind: Kind }>>
+  } & { fallback: FieldPrimitiveComponent; fallbackInput: FieldInputComponent }
 >
 
 /**
@@ -118,6 +147,21 @@ export type LinkComponent = React.ComponentType<{
 }>
 
 /**
+ * Goes to a view without anything having been clicked — what an action's
+ * redirect needs once it has run ([[0092]]).
+ *
+ * It is [[0065]]'s reasoning applied a second time: a `Link` is the only thing
+ * Backlit needs from a router when a person navigates, and this is the only
+ * thing it needs when the server does. The application supplies both, builds
+ * the URL in both, and Backlit reads no path either way.
+ *
+ * It is required for the same reason the link is. There is no sensible guess,
+ * and no real application goes without: a create that cannot land on what it
+ * created, or on the list it joined, is not a finished screen.
+ */
+export type NavigateFunction = (target: { resource: string; view: string; id?: string }) => void
+
+/**
  * The client half of an extension: what it draws, and what it calls itself.
  *
  * It is a plain object rather than something to run, because everything it adds
@@ -155,6 +199,8 @@ export type BacklitContextValue = {
   client: BacklitClientContract
   /** Renders a link to a view. Supplied by the application. */
   link: LinkComponent
+  /** Goes to a view when an action's outcome says to. Supplied by the application. */
+  navigate: NavigateFunction
   /**
    * The extensions installed on this client, in the order they were given.
    *
@@ -204,4 +250,15 @@ export interface BacklitClientContract {
    * zone with a header, so the URL always stays the address of the whole page.
    */
   getZone(resource: string, view: string, zoneId: string): Promise<ZoneNode | null>
+  /**
+   * Submits a payload to one action of a resource. The node carries the two
+   * halves of the identity and this builds the address from them ([[0004]]),
+   * the same as every other method here.
+   *
+   * A refused payload comes back as a result rather than a throw: it is an
+   * answer, not a failure, and a form has something to draw from it. A request
+   * that never reached the action — an unknown resource, a fault in the
+   * handler — throws, because there is nothing to put next to a field.
+   */
+  runAction(resource: string, action: string, payload: unknown): Promise<ActionResult>
 }

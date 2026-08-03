@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { Manifest, ViewNode, ZoneNode } from '@backlit/contract'
+import type { ActionResult, Manifest, ViewNode, ZoneNode } from '@backlit/contract'
 
 import { E_REQUEST_FAILED } from './errors.ts'
 import type { BacklitClientContract, BacklitClientConfig } from './types.ts'
@@ -62,6 +62,29 @@ export function createClient(config: BacklitClientConfig): BacklitClientContract
       }
 
       return (await response.json()) as ZoneNode
+    },
+
+    async runAction(resource, action, payload) {
+      // The action sits under a segment of its own so it is never read as a
+      // view id on the same resource's URL, and the method is what separates a
+      // submission from a read.
+      const url = `${base}/${resource}/actions/${action}`
+
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+
+      // A refusal is an answer and comes back as one. Every other failing
+      // status means the payload never got as far as being judged — an unknown
+      // action, a body the host would not take, a fault while running — and
+      // none of those has anything to say next to a field.
+      if (response.ok || response.status === 422) {
+        return (await response.json()) as ActionResult
+      }
+
+      throw new E_REQUEST_FAILED(['POST', url, response.status])
     },
   }
 }
