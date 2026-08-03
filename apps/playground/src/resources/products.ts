@@ -1,6 +1,7 @@
-import { defineResource, fields, panel, table } from '@backlit/sdk'
+import { callout, datalist, defineResource, fields, panel, table } from '@backlit/sdk'
 
 import { from } from '../data/query.ts'
+import { categoryDetail } from './categories.ts'
 
 /**
  * The product catalog. It exercises the richer field kinds — a `ref` to the
@@ -13,7 +14,7 @@ const products = defineResource('products', [
   fields.text('name').useLabel('Product'),
   fields.text('sku').useLabel('SKU'),
   fields
-    .ref('category', { resource: 'categories', displayKey: 'name', linkIdentifier: 'id' })
+    .ref('category', { linkTo: categoryDetail, displayKey: 'name', linkIdentifier: 'id' })
     .useLabel('Category'),
   fields.number('price').useLabel('Price').useFormat('currency'),
   fields.number('stock').useLabel('Stock').useFormat('integer'),
@@ -27,6 +28,28 @@ const products = defineResource('products', [
     .useDisplayHint('badge'),
   fields.date('updatedAt').useLabel('Updated').useFormat('relative'),
 ])
+
+/**
+ * One product, addressed by id ([[0093]]). Exported because an order line's
+ * `product` ref points at it.
+ */
+export const productDetail = products.rowView('detail', (ctx, view) => {
+  const product = from('products').where('id', Number(ctx.rowId)).first()
+
+  if (!product) {
+    view.useTitle('Product not found')
+    return callout(`No product with id ${ctx.rowId}.`).useTone('warning')
+  }
+
+  view.useTitle(product.name as string).useDescription(product.sku as string)
+
+  return panel([
+    datalist()
+      .setFields(products.pick('name', 'sku', 'category', 'price', 'stock'))
+      .withData(product)
+      .rows(['name', 'sku']),
+  ]).useHeader('Product', { icon: 'products' })
+})
 
 products.view('list', (_, view) => {
   view.useTitle('Products').useDescription('Your catalog — everything available for sale.')

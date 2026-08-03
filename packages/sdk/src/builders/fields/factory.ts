@@ -8,9 +8,9 @@
  */
 
 import Macroable from '@poppinss/macroable'
-import type { EnumOption, Field, RefField, RelationTarget } from '@backlit/contract'
+import type { EnumOption, Field } from '@backlit/contract'
 
-import type { Nodeable } from '../../types.ts'
+import type { Nodeable, RefTargetInput, RelationTargetInput } from '../../types.ts'
 
 import { HasFieldBuilder } from './has.ts'
 import { RefFieldBuilder } from './ref.ts'
@@ -73,15 +73,22 @@ export class FieldsFactory extends Macroable {
 
   /**
    * Defines a ref field from the record it points at.
+   *
+   * The view is the row view one of those records is shown by, and it is passed
+   * as the view itself rather than named ([[0093]]). Two things follow: only a
+   * view addressed by a row can be given, since a collection view has nothing
+   * to do with the id this field carries, and the resource comes from the view
+   * rather than being restated beside it.
    */
-  ref<Name extends string>(name: Name, target: RefField['target']) {
+  ref<Name extends string>(name: Name, target: RefTargetInput) {
     return new RefFieldBuilder(name, target)
   }
 
   /**
-   * Defines a has field from the resource whose records point back here.
+   * Defines a has field from the resource whose records point back here. Its
+   * target is read the same way a ref's is.
    */
-  has<Name extends string>(name: Name, target: RelationTarget) {
+  has<Name extends string>(name: Name, target: RelationTargetInput) {
     return new HasFieldBuilder(name, target)
   }
 

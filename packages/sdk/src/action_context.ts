@@ -96,14 +96,15 @@ export class ActionContext {
 
   /**
    * Sends the person to another view once the action has run, optionally to
-   * the record it is about — which is how a create lands on what it created.
+   * the row it is about — which is how a create lands on what it created
+   * ([[0093]]).
    *
    * ```ts
-   * return ctx.redirect('customers', 'show', customer.id).notify('Customer created.')
+   * return ctx.redirect('customers', 'detail', customer.id).notify('Customer created.')
    * ```
    */
-  redirect(resource: string, view: string, id?: string | number): RedirectResponse {
-    return new RedirectResponse(resource, view, id)
+  redirect(resource: string, view: string, rowId?: string | number): RedirectResponse {
+    return new RedirectResponse(resource, view, rowId)
   }
 
   /**
@@ -116,5 +117,30 @@ export class ActionContext {
    */
   refresh(...zones: string[]): RefreshResponse {
     return new RefreshResponse(zones)
+  }
+}
+
+/**
+ * What a row action's handler is handed: the same context, carrying the row the
+ * invocation acts on as a required value ([[0093]]).
+ *
+ * It is the action-side twin of `RowViewContext`, and for the same reason — an
+ * update written around the possibility of not knowing which row it updates is
+ * a worse thing to write than one that is always told.
+ *
+ * The id arrives in the address rather than the payload, which is what keeps it
+ * out of the schema's hands: what was typed is validated, and which row it
+ * applies to is not something a submission can rewrite.
+ */
+export class RowActionContext extends ActionContext {
+  /** The row this invocation acts on. */
+  readonly rowId: string
+
+  /**
+   * Takes the action this invocation is for and the row it acts on.
+   */
+  constructor(invocation: { resource: string; action: string; rowId: string }) {
+    super(invocation)
+    this.rowId = invocation.rowId
   }
 }

@@ -87,7 +87,10 @@ export function FormBlock({ node }: { node: FormNode }): React.ReactElement {
         className="flex flex-col gap-4"
         noValidate
         onSubmit={form.handleSubmit(async (draft) => {
-          const result = await client.runAction(node.resource, node.action, draft)
+          // The draft is what the controls hold; the row this form edits is not
+          // one of them, so it travels beside the payload rather than in it
+          // ([[0093]]).
+          const result = await client.runAction(node.resource, node.action, draft, node.rowId)
 
           if (!result.ok) {
             place(result.issues)

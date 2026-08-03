@@ -11,7 +11,8 @@ import {
 } from "@backlit/sdk";
 
 import { from } from "../data/query.ts";
-import customers from "./customers.ts";
+import customers, { customerDetail } from "./customers.ts";
+import { productDetail } from "./products.ts";
 
 const money = new Intl.NumberFormat("en-US", {
   style: "currency",
@@ -32,7 +33,7 @@ const orders = defineResource("orders", [
   fields.text("reference").useLabel("Order"),
   fields
     .ref("customer", {
-      resource: "customers",
+      linkTo: customerDetail,
       displayKey: "name",
       linkIdentifier: "id",
     })
@@ -83,7 +84,7 @@ const lineItemColumns = [
   fields
     .group("item", [
       fields.ref("product", {
-        resource: "products",
+        linkTo: productDetail,
         displayKey: "name",
         linkIdentifier: "id",
       }),

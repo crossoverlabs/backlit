@@ -62,7 +62,7 @@ describe('useView', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(result.current.data).toEqual(node)
-    expect(client.getView).toHaveBeenCalledWith('users', 'list')
+    expect(client.getView).toHaveBeenCalledWith('users', 'list', undefined)
   })
 
   test('exposes null data for a missing view', async () => {

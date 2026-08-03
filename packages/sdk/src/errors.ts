@@ -122,6 +122,19 @@ export const E_UNKNOWN_RESOURCE = createError<[name: string]>(
 )
 
 /**
+ * Thrown when a row view or a row action is reached without the row it is
+ * addressed by ([[0093]]). Either exists to work on one row and has no answer
+ * without one, so this fails before the resolver or the schema runs rather than
+ * handing either an `undefined` to discover. A host reads `needsRow` to answer
+ * the address as a not-found instead of reaching this at all. Args fill the
+ * message: the resource name, then the view or action id.
+ */
+export const E_ROW_ID_REQUIRED = createError<[resource: string, id: string]>(
+  '"%s.%s" is addressed by a row and was reached without one.',
+  'E_ROW_ID_REQUIRED'
+)
+
+/**
  * Thrown when two zones in one view share an id. An id is how a refresh asks for
  * a zone, so a duplicate leaves neither of them reachable. That is a broken tree
  * rather than bad data, which is why it throws instead of being reported.

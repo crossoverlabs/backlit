@@ -64,11 +64,11 @@ export type ActionOutcome =
       resource: string
       view: string
       /**
-       * The record the view is about, when it is about one. Carried as a
-       * string because an address is a string wherever it lands, whatever the
-       * store calls its keys.
+       * The row to land on, when the view named is a row view ([[0093]]).
+       * Carried as a string because an address is a string wherever it lands,
+       * whatever the store calls its keys.
        */
-      id?: string
+      rowId?: string
     }
   | {
       kind: 'refresh'

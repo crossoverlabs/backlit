@@ -62,6 +62,11 @@ export class ZoneBuilder<Produces extends Block> implements Resolveable<ZoneNode
       id: this.id,
       resource: ctx.resource,
       view: ctx.view,
+      // The rest of the address it was produced under. A partial response is a
+      // bare zone, so a zone in a row view that did not carry the row could not
+      // be refetched — the second request would resolve against another row, or
+      // none ([[0093]]).
+      ...(ctx.rowId !== undefined && { rowId: ctx.rowId }),
       slots: {
         content: await toNodes(nodes, ctx),
       },

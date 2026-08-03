@@ -10,7 +10,7 @@
 import { test } from '@japa/runner'
 import type { RefField } from '@backlit/contract'
 
-import { ORG_TARGET } from '../helpers.ts'
+import { ORG_TARGET, ORG_TARGET_NODE } from '../helpers.ts'
 import { TO_NODE } from '../../src/symbols.ts'
 import { fields, type RefFieldBuilder } from '../../src/builders/fields/main.ts'
 
@@ -26,7 +26,7 @@ test.group('Field | ref | node', () => {
       kind: 'ref',
       key: 'org',
       label: 'Organisation',
-      target: ORG_TARGET,
+      target: ORG_TARGET_NODE,
       cardinality: 'one',
     })
   })
@@ -36,7 +36,7 @@ test.group('Field | ref | node', () => {
       kind: 'ref',
       key: 'org',
       label: '',
-      target: ORG_TARGET,
+      target: ORG_TARGET_NODE,
     })
   })
 
@@ -68,12 +68,15 @@ test.group('Field | ref | clone', () => {
   })
 
   test('give the clone its own relation target', ({ assert }) => {
-    const source = fields.ref('org', { resource: 'orgs', displayKey: 'name', linkIdentifier: 'id' })
+    const target = { ...ORG_TARGET }
+    const source = fields.ref('org', target)
     const clone = source.clone()
 
-    clone[TO_NODE]().target.displayKey = 'slug'
+    // The source holds the object it was given; the clone copied it, so this
+    // reaches one and not the other.
+    target.displayKey = 'slug'
 
-    assert.equal(source[TO_NODE]().target.displayKey, 'name')
-    assert.equal(clone[TO_NODE]().target.displayKey, 'slug')
+    assert.equal(source[TO_NODE]().target.displayKey, 'slug')
+    assert.equal(clone[TO_NODE]().target.displayKey, 'name')
   })
 })

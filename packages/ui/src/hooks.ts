@@ -23,8 +23,8 @@ import { reportExtensionParity } from './utils.ts'
  * refresh a zone often do not have the node — a button in the sidebar knows only
  * which zone it targets.
  */
-function zoneKey(resource: string, view: string, id: string) {
-  return ['backlit', 'zone', resource, view, id]
+function zoneKey(resource: string, view: string, id: string, rowId?: string) {
+  return ['backlit', 'zone', resource, view, id, rowId]
 }
 
 /**
@@ -91,12 +91,14 @@ export function useArea(resource?: string): string | undefined {
  * address is a different view, so the page drops to its loading state rather
  * than showing the last view's content under the new one's name.
  */
-export function useView(resource: string, view: string) {
+export function useView(resource: string, view: string, rowId?: string) {
   const { client } = useBacklit()
 
   return useQuery({
-    queryKey: ['backlit', 'view', resource, view],
-    queryFn: () => client.getView(resource, view),
+    // The row is part of the key, so two rows of one view are two entries
+    // rather than one that keeps being replaced ([[0093]]).
+    queryKey: ['backlit', 'view', resource, view, rowId],
+    queryFn: () => client.getView(resource, view, rowId),
   })
 }
 
@@ -118,8 +120,8 @@ export function useZone(node: ZoneNode) {
   const { client } = useBacklit()
 
   const query = useQuery({
-    queryKey: zoneKey(node.resource, node.view, node.id),
-    queryFn: () => client.getZone(node.resource, node.view, node.id),
+    queryKey: zoneKey(node.resource, node.view, node.id, node.rowId),
+    queryFn: () => client.getZone(node.resource, node.view, node.id, node.rowId),
     initialData: node,
     // The seeded node arrived with the view moments ago, so it counts as fresh.
     // Without this, every zone would treat its seed as stale and immediately
@@ -143,8 +145,9 @@ export function useZoneRefresh() {
   const queryClient = useQueryClient()
 
   return useCallback(
-    (resource?: string, view?: string, id?: string) => {
-      const address = resource && view && id ? zoneKey(resource, view, id) : ['backlit', 'zone']
+    (resource?: string, view?: string, id?: string, rowId?: string) => {
+      const address =
+        resource && view && id ? zoneKey(resource, view, id, rowId) : ['backlit', 'zone']
       return queryClient.invalidateQueries({ queryKey: address })
     },
     [queryClient]
@@ -197,7 +200,7 @@ export function useActionResult() {
         navigate({
           resource: outcome.resource,
           view: outcome.view,
-          ...(outcome.id !== undefined && { id: outcome.id }),
+          ...(outcome.rowId !== undefined && { rowId: outcome.rowId }),
         })
         return
       }

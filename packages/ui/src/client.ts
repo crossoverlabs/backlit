@@ -30,8 +30,10 @@ export function createClient(config: BacklitClientConfig): BacklitClientContract
       return (await response.json()) as Manifest
     },
 
-    async getView(resource, view) {
-      const url = `${base}/${resource}/${view}`
+    async getView(resource, view, rowId) {
+      // A row view's id is the last segment of its address ([[0093]]); a
+      // collection view has none and the address ends at the view.
+      const url = `${base}/${resource}/${view}${rowId === undefined ? '' : `/${rowId}`}`
       const response = await fetch(url)
 
       // A missing view is an ordinary not-found, not a failure — the caller
@@ -47,8 +49,8 @@ export function createClient(config: BacklitClientConfig): BacklitClientContract
       return (await response.json()) as ViewNode
     },
 
-    async getZone(resource, view, zoneId) {
-      const url = `${base}/${resource}/${view}`
+    async getZone(resource, view, zoneId, rowId) {
+      const url = `${base}/${resource}/${view}${rowId === undefined ? '' : `/${rowId}`}`
       const response = await fetch(url, { headers: { 'X-Backlit-Zone': zoneId } })
 
       // No zone in the view carries that id — an ordinary not-found, the same
@@ -64,11 +66,12 @@ export function createClient(config: BacklitClientConfig): BacklitClientContract
       return (await response.json()) as ZoneNode
     },
 
-    async runAction(resource, action, payload) {
+    async runAction(resource, action, payload, rowId) {
       // The action sits under a segment of its own so it is never read as a
       // view id on the same resource's URL, and the method is what separates a
-      // submission from a read.
-      const url = `${base}/${resource}/actions/${action}`
+      // submission from a read. A row action names its row last, the same way a
+      // row view does ([[0093]]).
+      const url = `${base}/${resource}/actions/${action}${rowId === undefined ? '' : `/${rowId}`}`
 
       const response = await fetch(url, {
         method: 'POST',

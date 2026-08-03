@@ -277,7 +277,25 @@ describe('FormBlock | submission', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Submit' }))
 
     await waitFor(() =>
-      expect(runAction).toHaveBeenCalledWith('orders', 'place', { name: 'Harminder Virk' })
+      // A create form is about no row, so the invocation names none.
+      expect(runAction).toHaveBeenCalledWith(
+        'orders',
+        'place',
+        { name: 'Harminder Virk' },
+        undefined
+      )
+    )
+  })
+
+  test('names the row it edits in the invocation, never in the draft', async () => {
+    const { runAction } = renderWithResult({ ok: true }, formNode({ rowId: '42' }))
+
+    fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'Ada' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Submit' }))
+
+    // The draft holds what was typed and nothing else; the row travels beside it.
+    await waitFor(() =>
+      expect(runAction).toHaveBeenCalledWith('orders', 'place', { name: 'Ada' }, '42')
     )
   })
 
@@ -351,13 +369,17 @@ describe('FormBlock | submission', () => {
     const { navigate } = renderWithResult({
       ok: true,
       notify: [{ text: 'Customer created.' }],
-      outcome: { kind: 'redirect', resource: 'customers', view: 'show', id: '42' },
+      outcome: { kind: 'redirect', resource: 'customers', view: 'detail', rowId: '42' },
     })
 
     fireEvent.click(screen.getByRole('button', { name: 'Submit' }))
 
     await waitFor(() =>
-      expect(navigate).toHaveBeenCalledWith({ resource: 'customers', view: 'show', id: '42' })
+      expect(navigate).toHaveBeenCalledWith({
+        resource: 'customers',
+        view: 'detail',
+        rowId: '42',
+      })
     )
     // The notice outlives the screen that raised it, which is the whole reason
     // the queue sits above the tree.

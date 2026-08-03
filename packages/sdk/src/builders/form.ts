@@ -206,6 +206,10 @@ export class FormBuilder<Input extends Record<string, unknown>> implements Resol
       kind: 'form',
       resource: this.#resource,
       action: this.#action,
+      // The row a form edits is the row its page was addressed with, so it is
+      // taken from the request rather than set by the author ([[0093]]). A form
+      // in a collection view has none, and its action is invoked without one.
+      ...(ctx.rowId !== undefined && { rowId: ctx.rowId }),
       ...(initial !== undefined && { initial }),
       ...(this.#submit !== undefined && { submit: this.#submit }),
       ...(this.#clear !== undefined && { clear: this.#clear }),

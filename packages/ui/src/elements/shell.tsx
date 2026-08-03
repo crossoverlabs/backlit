@@ -38,10 +38,13 @@ import { BacklitPageHeader } from './page_header.tsx'
 export function BacklitShell({
   resource,
   view,
+  rowId,
   children,
 }: {
   resource?: string
   view?: string
+  /** The row on screen, when the address named one ([[0093]]). */
+  rowId?: string
   children: React.ReactNode
 }): React.ReactElement {
   const area = useArea(resource)
@@ -52,7 +55,13 @@ export function BacklitShell({
       <BacklitSidebar {...(area && { area })} {...(active && { active })} />
 
       <SidebarInset>
-        {active ? <BacklitPageHeader resource={active.resource} view={active.view} /> : null}
+        {active ? (
+          <BacklitPageHeader
+            resource={active.resource}
+            {...(rowId !== undefined && { rowId })}
+            view={active.view}
+          />
+        ) : null}
         <div className="flex flex-1 flex-col gap-4 p-6">{children}</div>
       </SidebarInset>
     </SidebarProvider>

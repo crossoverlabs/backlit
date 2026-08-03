@@ -8,7 +8,8 @@
  */
 
 import type { Cardinality, RefField } from '@backlit/contract'
-import type { FieldBuilder, Nodeable } from '../../types.ts'
+import type { FieldBuilder, Nodeable, RefTargetInput } from '../../types.ts'
+import { toRelationTarget } from './relation.ts'
 import { FIELD_NAME, TO_NODE } from '../../symbols.ts'
 
 /**
@@ -21,8 +22,8 @@ export class RefFieldBuilder<Name extends string = string>
   /** The field's name, which is the key its value travels under. */
   #name: Name
 
-  /** Which resource is pointed at, what to show of it, and how to link to it. */
-  #target: RefField['target']
+  /** Which row view is pointed at, what to show of the record, and how to link to it. */
+  #target: RefTargetInput
 
   /** The heading shown for this field. */
   #label: string | undefined
@@ -36,7 +37,7 @@ export class RefFieldBuilder<Name extends string = string>
   /**
    * Takes the field's name and what it points at.
    */
-  constructor(name: Name, target: RefField['target']) {
+  constructor(name: Name, target: RefTargetInput) {
     this.#name = name
     this.#target = target
   }
@@ -95,7 +96,7 @@ export class RefFieldBuilder<Name extends string = string>
       key: this.#name,
       label: this.#label ?? '',
       ...(this.#description !== undefined ? { description: this.#description } : {}),
-      target: this.#target,
+      target: toRelationTarget(this.#target),
       ...(this.#cardinality !== undefined ? { cardinality: this.#cardinality } : {}),
     } satisfies RefField
   }

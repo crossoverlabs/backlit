@@ -10,8 +10,8 @@
 import type { StandardSchemaV1 } from '@standard-schema/spec'
 
 import { FIELD_NAME } from './symbols.ts'
-import { ViewDefinition } from './view_definition.ts'
-import { ActionDefinition } from './action_definition.ts'
+import { RowViewDefinition, ViewDefinition } from './view_definition.ts'
+import { ActionDefinition, RowActionDefinition } from './action_definition.ts'
 import {
   E_DUPLICATE_ACTION,
   E_DUPLICATE_FIELD,
@@ -20,6 +20,8 @@ import {
 } from './errors.ts'
 import type {
   ActionHandler,
+  RowActionHandler,
+  RowViewResolver,
   ExtractFieldNames,
   FieldBuilder,
   PickFieldBuilders,
@@ -40,10 +42,14 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilder<
   /** The fields this resource has, keyed by field name. */
   #fields: Map<string, FieldBuilder<string>>
 
-  /** The views registered on this resource, keyed by view id. */
+  /**
+   * The views registered on this resource, keyed by view id. Both kinds share
+   * the map and the id space, since both are reached through the same address
+   * ([[0093]]).
+   */
   #views: Map<string, ViewDefinition<Name, string>>
 
-  /** The actions registered on this resource, keyed by action id. */
+  /** The actions registered on this resource, keyed by action id. Both kinds share it. */
   #actions: Map<string, ActionDefinition<Name, string, any>>
 
   /**
@@ -121,9 +127,35 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilder<
   }
 
   /**
+   * Registers a view addressed by a row — `resource/view/:id` ([[0093]]) — and
+   * returns it. It registers the same way a collection view does and shares the
+   * id space with them, since both are reached through the same address.
+   *
+   * Its resolver is handed a context whose `rowId` is a required value, so the
+   * screen that exists to show one row is written as though it always has one,
+   * which it does: a request naming no row never reaches it.
+   *
+   * The returned definition is what a relation names to say where it leads, and
+   * only a row view can be named there — which is why holding on to it matters
+   * more here than for a collection view.
+   */
+  rowView<Id extends string>(id: Id, resolver: RowViewResolver): RowViewDefinition<Name, Id> {
+    if (this.#views.has(id)) {
+      throw new E_DUPLICATE_VIEW([id, this.#name])
+    }
+
+    const definition = new RowViewDefinition(this.#name, id, resolver as ViewResolver)
+    this.#views.set(id, definition)
+    return definition
+  }
+
+  /**
    * Returns the view registered under this id, or `undefined` when there is
    * none. A request naming a view that does not exist is a not-found, so this
    * returns rather than throws.
+   *
+   * A row view comes back as one of these too, which is all a host needs: it
+   * reads `needsRow` to judge the address ([[0093]]).
    */
   getView(id: string): ViewDefinition<Name, string> | undefined {
     return this.#views.get(id)
@@ -145,6 +177,38 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilder<
     }
 
     const definition = new ActionDefinition(this.#name, id, schema, handler)
+    this.#actions.set(id, definition)
+    return definition
+  }
+
+  /**
+   * Registers an action invoked against one row — update, archive, cancel
+   * ([[0093]]) — and returns it. It shares the id space with plain actions,
+   * since both are reached through the same address.
+   *
+   * Its handler is given a context whose `rowId` is a required value, so an
+   * update is written as though it always knows what it updates, which it does:
+   * an invocation naming no row never reaches it.
+   *
+   * The schema still describes only what was typed. The row is not in it and
+   * should not be — a payload that could name its own row is a payload that can
+   * be pointed at someone else's.
+   */
+  rowAction<Id extends string, Schema extends StandardSchemaV1>(
+    id: Id,
+    schema: Schema,
+    handler: RowActionHandler<Schema>
+  ): RowActionDefinition<Name, Id, Schema> {
+    if (this.#actions.has(id)) {
+      throw new E_DUPLICATE_ACTION([id, this.#name])
+    }
+
+    const definition = new RowActionDefinition(
+      this.#name,
+      id,
+      schema,
+      handler as ActionHandler<Schema>
+    )
     this.#actions.set(id, definition)
     return definition
   }

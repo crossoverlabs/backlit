@@ -27,8 +27,12 @@ api.get('/manifest', (c) => c.json(backlit.toManifest()))
 // response is that zone's node instead of the whole view — a header rather than
 // a distinct URL, so the address stays equal to the page's canonical state
 // ([[0023]]).
-api.get('/:resource/:view', async (c) => {
-  const { resource, view } = c.req.param()
+// A row view names its row in the last segment ([[0093]]). It is the same
+// handler: which kind of view was addressed decides whether the id belongs, and
+// the two mismatches — a row view without one, a collection view with one — are
+// both addresses that do not exist.
+api.get('/:resource/:view/:rowId?', async (c) => {
+  const { resource, view, rowId } = c.req.param()
 
   const loaded = await backlit
     .loadResource(resource as Parameters<typeof backlit.loadResource>[0])
@@ -43,9 +47,13 @@ api.get('/:resource/:view', async (c) => {
     return c.json({ error: `Unknown view "${resource}/${view}"` }, 404)
   }
 
+  if (definition.needsRow !== (rowId !== undefined)) {
+    return c.json({ error: `No address "${resource}/${view}${rowId ? `/${rowId}` : ''}"` }, 404)
+  }
+
   const zoneId = c.req.header('X-Backlit-Zone')
   if (zoneId) {
-    const zone = await definition.resolveZone(zoneId)
+    const zone = await definition.resolveZone(zoneId, rowId)
 
     // No zone in this view carries that id. A not-found rather than an error:
     // composition ran and simply had nothing to answer with.
@@ -56,7 +64,7 @@ api.get('/:resource/:view', async (c) => {
     return c.json(zone)
   }
 
-  return c.json(await definition.resolve())
+  return c.json(await definition.resolve(rowId))
 })
 
 // One action, invoked. The address is the resource's, with the action named
@@ -69,8 +77,8 @@ api.get('/:resource/:view', async (c) => {
 // already means here — the request could not be taken at all — so the client
 // reads a status rather than sniffing a body. Anything the handler throws is a
 // fault and falls through to a 500, which is a different thing again.
-api.post('/:resource/actions/:action', async (c) => {
-  const { resource, action } = c.req.param()
+api.post('/:resource/actions/:action/:rowId?', async (c) => {
+  const { resource, action, rowId } = c.req.param()
 
   const loaded = await backlit
     .loadResource(resource as Parameters<typeof backlit.loadResource>[0])
@@ -85,12 +93,19 @@ api.post('/:resource/actions/:action', async (c) => {
     return c.json({ error: `Unknown action "${resource}.${action}"` }, 404)
   }
 
+  // The same judgement the view route makes: a row action invoked without a row
+  // and a plain one invoked with one are both addresses that do not exist, and
+  // neither is a payload that failed ([[0093]]).
+  if (definition.needsRow !== (rowId !== undefined)) {
+    return c.json({ error: `No address for "${resource}.${action}"` }, 404)
+  }
+
   const payload = await c.req.json<unknown>().catch(() => undefined)
   if (payload === undefined) {
     return c.json({ error: 'Expected a JSON body.' }, 400)
   }
 
-  const result = await definition.attempt(payload)
+  const result = await definition.attempt(payload, rowId)
   return c.json(result, result.ok ? 200 : 422)
 })
 

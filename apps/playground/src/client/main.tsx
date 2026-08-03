@@ -18,7 +18,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@backlit/design-system'
-import { BacklitApp, BacklitCollectionPage, BacklitShell } from '@backlit/ui'
+import { BacklitApp, BacklitCollectionPage, BacklitRowPage, BacklitShell } from '@backlit/ui'
 import type { LinkComponent, NavigateFunction } from '@backlit/ui/types'
 import calendar from '@backlit/calendar/client'
 
@@ -40,33 +40,45 @@ import './app.css'
  * it into this app's URL, which is the whole of what Backlit knows about routing:
  * the `$resource/$view` shape lives here and nowhere in the renderer.
  */
-const link: LinkComponent = ({ resource, view, children, className }) => (
-  <Link className={className} params={{ resource, view }} to="/$resource/$view">
-    {children}
-  </Link>
-)
+const link: LinkComponent = ({ resource, view, rowId, children, className }) =>
+  rowId === undefined ? (
+    <Link className={className} params={{ resource, view }} to="/$resource/$view">
+      {children}
+    </Link>
+  ) : (
+    // A row view's address ends in the row ([[0093]]). Which segment that is,
+    // and that it is a segment at all rather than a query parameter, is this
+    // app's business — the renderer hands over identity and nothing else.
+    <Link className={className} params={{ resource, view, rowId }} to="/$resource/$view/$rowId">
+      {children}
+    </Link>
+  )
 
 /*
  * The same job as the link, for when nothing was clicked: an action's outcome
  * says where to go and this host turns that into a navigation ([[0092]]).
  *
- * The record a redirect names is dropped here, because this app's URL scheme has
- * nowhere to put it — `$resource/$view` is the whole of it, and a view cannot yet
- * be told which record it is about. Nothing is invented in the meantime: a param
- * no resolver can read would be an address that lies.
+ * A redirect naming a row lands on that row's address, which is the half
+ * [[0092]] had to carry and could not honour until row views existed.
  */
-const navigate: NavigateFunction = ({ resource, view }) => {
-  void router.navigate({ to: '/$resource/$view', params: { resource, view } })
+const navigate: NavigateFunction = ({ resource, view, rowId }) => {
+  void (rowId === undefined
+    ? router.navigate({ to: '/$resource/$view', params: { resource, view } })
+    : router.navigate({ to: '/$resource/$view/$rowId', params: { resource, view, rowId } }))
 }
 
 // The shell is the root route, so it reads the address the router matched and
 // hands it to Backlit ([[0065]]) — which area to draw follows from it.
 const rootRoute = createRootRoute({
   component: function Root() {
-    const { resource, view } = useParams({ strict: false })
+    const { resource, view, rowId } = useParams({ strict: false })
 
     return (
-      <BacklitShell {...(resource && { resource })} {...(view && { view })}>
+      <BacklitShell
+        {...(resource && { resource })}
+        {...(view && { view })}
+        {...(rowId && { rowId })}
+      >
         <Outlet />
       </BacklitShell>
     )
@@ -101,7 +113,20 @@ const viewRoute = createRoute({
   },
 })
 
-const routeTree = rootRoute.addChildren([indexRoute, viewRoute])
+// A view about one row ([[0093]]). It is a route of its own because the address
+// carries a segment more, and it renders the row page rather than the
+// collection one — the two are different screens, and this route knows which it
+// matched. The row reaches the page from params here, never from a path there.
+const rowViewRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/$resource/$view/$rowId',
+  component: function RowViewRoute() {
+    const { resource, view, rowId } = rowViewRoute.useParams()
+    return <BacklitRowPage resource={resource} rowId={rowId} view={view} />
+  },
+})
+
+const routeTree = rootRoute.addChildren([indexRoute, viewRoute, rowViewRoute])
 const router = createRouter({ routeTree })
 
 declare module '@tanstack/react-router' {

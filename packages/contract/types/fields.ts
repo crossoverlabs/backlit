@@ -60,6 +60,17 @@ export type EnumField = FieldBase & {
 
 export type RelationTarget = {
   resource: string
+  /**
+   * The view on that resource one of these records is shown by — a record view,
+   * which is to say one addressed with an id ([[0093]]).
+   *
+   * The identifier beside it has been carried since relations existed and had
+   * nowhere to go; this is the other half of the address, so a relation finally
+   * renders as a way to reach the thing it points at. It is named at authoring
+   * time by passing the view itself, so a view that does not take a record
+   * cannot be named here.
+   */
+  view: string
   displayKey: string
   linkIdentifier: string
 }

@@ -41,9 +41,21 @@ export type FormNode = {
    */
   action: string
   /**
+   * The row this form edits, when it edits one ([[0093]]). It is the id the row
+   * view was addressed with, and the invocation is addressed with it in turn; a
+   * create form has none.
+   *
+   * It is on the node rather than in the payload because it is not something
+   * the person filled in. A submission is what the form's controls hold, and
+   * identity has no control — so the split is identity in the address, data in
+   * the body. That is also the safer half: the schema validates what was typed,
+   * and which row it applies to is not something a submission can rewrite.
+   */
+  rowId?: string
+  /**
    * The draft the form opens with, keyed the way the submission is shaped. An
-   * edit form seeds it with the record; a create form goes without and every
-   * control starts empty.
+   * edit form seeds it with the row it edits; a create form goes without and
+   * every control starts empty.
    *
    * Values reach here through the same per-kind remapping every data-carrying
    * node uses, so a raw adapter value is coerced to its field's wire shape. A

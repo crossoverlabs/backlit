@@ -10,6 +10,7 @@
 import type { StandardSchemaV1 } from '@standard-schema/spec'
 import type { Block, Field, ZoneNode } from '@backlit/contract'
 import type { Defect, OnDefect } from '../src/types.ts'
+import { defineResource } from '../src/resource.ts'
 
 /**
  * Narrows a node taken from a content slot to one kind, throwing when it is
@@ -39,10 +40,21 @@ export const ROLE_OPTIONS = [
 ]
 
 /**
- * A sample relation target for `ref`/`has` fields.
+ * A sample relation target for `ref`/`has` fields, as one is authored: the row
+ * view the relation leads to, and what to read off the related record. It holds
+ * a real view because that is what a relation now takes ([[0093]]) — only a row
+ * view compiles here.
  */
 export const ORG_TARGET = {
+  linkTo: defineResource('orgs', []).rowView('detail', () => []),
+  displayKey: 'name',
+  linkIdentifier: 'id',
+}
+
+/** The same target as it travels on a node: the view flattened to what it names. */
+export const ORG_TARGET_NODE = {
   resource: 'orgs',
+  view: 'detail',
   displayKey: 'name',
   linkIdentifier: 'id',
 }

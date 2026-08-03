@@ -142,6 +142,12 @@ export type IconRegistry = Record<string, IconComponent>
 export type LinkComponent = React.ComponentType<{
   resource: string
   view: string
+  /**
+   * The row that view is addressed by, when it is a row view ([[0093]]). A
+   * relation renders through here, which is what finally gives the identifier
+   * it has always carried somewhere to lead.
+   */
+  rowId?: string
   children?: React.ReactNode
   className?: string
 }>
@@ -159,7 +165,7 @@ export type LinkComponent = React.ComponentType<{
  * and no real application goes without: a create that cannot land on what it
  * created, or on the list it joined, is not a finished screen.
  */
-export type NavigateFunction = (target: { resource: string; view: string; id?: string }) => void
+export type NavigateFunction = (target: { resource: string; view: string; rowId?: string }) => void
 
 /**
  * The client half of an extension: what it draws, and what it calls itself.
@@ -241,15 +247,19 @@ export type BacklitClientConfig = {
 export interface BacklitClientContract {
   /** Fetches the manifest the frontend boots from. */
   getManifest(): Promise<Manifest>
-  /** Fetches one whole view. `null` when no such view exists. */
-  getView(resource: string, view: string): Promise<ViewNode | null>
+  /**
+   * Fetches one whole view. `null` when no such view exists — which includes a
+   * row view asked for without a row, and a collection view asked for with one:
+   * both are addresses that do not exist ([[0093]]).
+   */
+  getView(resource: string, view: string, rowId?: string): Promise<ViewNode | null>
   /**
    * Fetches one zone of a view. `null` when the view holds no zone with that id.
    *
    * It requests the view's own URL and marks the request as being for a single
    * zone with a header, so the URL always stays the address of the whole page.
    */
-  getZone(resource: string, view: string, zoneId: string): Promise<ZoneNode | null>
+  getZone(resource: string, view: string, zoneId: string, rowId?: string): Promise<ZoneNode | null>
   /**
    * Submits a payload to one action of a resource. The node carries the two
    * halves of the identity and this builds the address from them ([[0004]]),
@@ -260,5 +270,10 @@ export interface BacklitClientContract {
    * that never reached the action — an unknown resource, a fault in the
    * handler — throws, because there is nothing to put next to a field.
    */
-  runAction(resource: string, action: string, payload: unknown): Promise<ActionResult>
+  runAction(
+    resource: string,
+    action: string,
+    payload: unknown,
+    rowId?: string
+  ): Promise<ActionResult>
 }

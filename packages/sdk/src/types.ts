@@ -11,8 +11,9 @@ import type { AsyncOrSync, LazyImport, OneOrMore } from '@poppinss/types'
 import type { StandardSchemaV1 } from '@standard-schema/spec'
 import type { AppPreferences, Block, Field, ManifestExtension, ZoneNode } from '@backlit/contract'
 
-import type { ViewContext } from './view_context.ts'
-import type { ActionContext } from './action_context.ts'
+import type { RowViewContext, ViewContext } from './view_context.ts'
+import type { RowViewDefinition } from './view_definition.ts'
+import type { ActionContext, RowActionContext } from './action_context.ts'
 import type { ViewBuilder } from './builders/view.ts'
 import type { ZoneBuilder } from './builders/zone.ts'
 import type { FIELD_NAME, RESOLVE, RESOLVE_FOR, TO_NODE } from './symbols.ts'
@@ -127,6 +128,19 @@ export type ActionHandler<Schema extends StandardSchemaV1> = (
 ) => AsyncOrSync<unknown>
 
 /**
+ * Runs a row action — the same job as `ActionHandler`, for an action invoked
+ * against one row ([[0093]]).
+ *
+ * The only difference is the context: `ctx.rowId` is a required value here, so
+ * the handler updates the row it was pointed at rather than looking for one in
+ * a payload that should not be carrying it.
+ */
+export type RowActionHandler<Schema extends StandardSchemaV1> = (
+  payload: StandardSchemaV1.InferOutput<Schema>,
+  ctx: RowActionContext
+) => AsyncOrSync<unknown>
+
+/**
  * The draft a form opens with. The keys are checked against the action's
  * input, so a typo'd key is a compile error; the values are deliberately not —
  * they arrive raw from whatever adapter fetched the record and are coerced to
@@ -145,6 +159,54 @@ export type FormInitial<Input> = { [Key in keyof Input]?: unknown }
  * here alongside everything else the view needs a query to know.
  */
 export type ViewResolver = (ctx: ViewContext, view: ViewBuilder) => AsyncOrSync<OneOrMore<Producer>>
+
+/**
+ * The row view a relation leads to, given as the view itself rather than named
+ * ([[0093]]). A name would be a string nothing checks; the reference means a
+ * view that is not addressed by a row cannot be pointed at, since a link
+ * landing on one would arrive carrying an id nothing reads.
+ *
+ * A function is taken as readily as the view. Two resources that point at each
+ * other are an import cycle, and at module evaluation one of them is not
+ * initialised yet — deferring the read to emit is what lets the pair exist. It
+ * is the shape to reach for only when there is a cycle to break.
+ */
+export type RowViewReference =
+  RowViewDefinition<string, string> | (() => RowViewDefinition<string, string>)
+
+/**
+ * How a relation's target is authored ([[0093]]): the row view one of those
+ * records is shown by, plus what to read off the related record.
+ *
+ * The resource is not restated here — it is taken from the view, which knows
+ * its own. The two keys are plain strings and stay unchecked: only a `Resource`
+ * carries its field names as types, and taking one of those as well was refused
+ * as a second reference to write for a typo the remapper already reports.
+ */
+export type RelationTargetInput = {
+  linkTo: RowViewReference
+  displayKey: string
+  linkIdentifier: string
+}
+
+/** A ref's target: a relation's, plus what a selection control reads ([[0093]]). */
+export type RefTargetInput = RelationTargetInput & {
+  selectionKey?: string
+  selectionIdentifier?: string
+}
+
+/**
+ * Builds a row view's content — the same job as `ViewResolver`, for a view
+ * addressed by a row ([[0093]]).
+ *
+ * The only difference is the context: `ctx.rowId` is a required value here, so
+ * the resolver fetches the row it was asked for rather than working around the
+ * possibility of not knowing which one.
+ */
+export type RowViewResolver = (
+  ctx: RowViewContext,
+  view: ViewBuilder
+) => AsyncOrSync<OneOrMore<Producer>>
 
 /**
  * Builds a zone's content — the same job as `ViewResolver`, one level down. It

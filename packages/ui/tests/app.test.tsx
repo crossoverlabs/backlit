@@ -41,7 +41,7 @@ describe('BacklitCollectionPage routing', () => {
     renderApp({ root: () => <Outlet />, path: '/users/list', client })
 
     await waitFor(() => expect(screen.getByText('Ada')).toBeInTheDocument())
-    expect(client.getView).toHaveBeenCalledWith('users', 'list')
+    expect(client.getView).toHaveBeenCalledWith('users', 'list', undefined)
   })
 
   test('renders a not-found for a missing view', async () => {

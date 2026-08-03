@@ -113,13 +113,13 @@ test.group('Actions | execution', () => {
   test('carry what a handler said and where it sent the person, together', async ({ assert }) => {
     const customers = defineResource('customers', [])
     const create = customers.action('create', stubSchema<{ name: string }>(), (_, ctx) =>
-      ctx.redirect('customers', 'show', 42).notify('Customer created.')
+      ctx.redirect('customers', 'detail', 42).notify('Customer created.')
     )
 
     assert.deepEqual(await create.attempt({ name: 'Ada' }), {
       ok: true,
       notify: [{ text: 'Customer created.' }],
-      outcome: { kind: 'redirect', resource: 'customers', view: 'show', id: '42' },
+      outcome: { kind: 'redirect', resource: 'customers', view: 'detail', rowId: '42' },
     })
   })
 
@@ -229,6 +229,63 @@ test.group('Actions | execution', () => {
     })
 
     await assert.rejects(() => place.attempt({ taxId: 'ABCDE1234F' }), 'the database is on fire')
+  })
+
+  test('hand a row action the row it was invoked against, and never the payload', async ({
+    assert,
+  }) => {
+    const customers = defineResource('customers', [])
+    const seen: unknown[] = []
+
+    const update = customers.rowAction('update', stubSchema<{ name: string }>(), (payload, ctx) => {
+      seen.push(payload, ctx.rowId)
+      return ctx.notify('Saved.')
+    })
+
+    assert.isTrue(update.needsRow)
+    assert.deepEqual(await update.attempt({ name: 'Ada' }, '42'), {
+      ok: true,
+      notify: [{ text: 'Saved.' }],
+    })
+    assert.deepEqual(seen[0], { name: 'Ada' })
+    assert.equal(seen[1], '42')
+  })
+
+  test('refuse a row action invoked without a row, before the schema runs', async ({ assert }) => {
+    const customers = defineResource('customers', [])
+    const validated: unknown[] = []
+
+    const update = customers.rowAction(
+      'update',
+      stubSchema<{ name: string }>((value) => {
+        validated.push(value)
+        return { value: value as { name: string } }
+      }),
+      () => 'never reached'
+    )
+
+    await assert.rejects(
+      () => update.attempt({ name: 'Ada' }),
+      '"customers.update" is addressed by a row and was reached without one.'
+    )
+
+    // The address was judged before the payload was: an invocation that named
+    // no row is not a submission that failed validation.
+    assert.deepEqual(validated, [])
+  })
+
+  test('leave a plain action unaddressed by a row, whatever it is handed', async ({ assert }) => {
+    const customers = defineResource('customers', [])
+    const seen: unknown[] = []
+
+    const create = customers.action('create', stubSchema<{ name: string }>(), (_, ctx) => {
+      seen.push('rowId' in ctx)
+      return undefined
+    })
+
+    assert.isFalse(create.needsRow)
+    assert.deepEqual(await create.attempt({ name: 'Ada' }, '42'), { ok: true })
+    assert.deepEqual(seen, [false])
   })
 
   test('return issues from validate without throwing', async ({ assert }) => {

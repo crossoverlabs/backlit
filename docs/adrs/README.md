@@ -254,3 +254,4 @@ drop-in `<script>` and `<link>` mode that would make "you never write frontend c
 | [0090](0090-a-refusal-is-an-answer-and-issues-are-its-vocabulary.md) | A refusal is an answer, and issues are its whole vocabulary (settles 0083's failure path; parks the response API) |
 | [0091](0091-an-issue-lands-where-its-path-points.md) | An issue lands where its path points, and the form's head takes the rest |
 | [0092](0092-an-action-answers-with-one-outcome.md) | An action answers with one outcome, and notices ride along (settles 0090's parked response API; extends 0065) |
+| [0093](0093-a-row-view-is-addressed-by-an-id.md) | A row view is addressed by an id, and a relation leads to one (settles 0077's parked row views) |

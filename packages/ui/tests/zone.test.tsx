@@ -94,7 +94,8 @@ describe('ZoneBlock', () => {
 
     // The partial replaced the region, and the whole view was never refetched.
     await waitFor(() => expect(screen.getByText('$9.9M')).toBeTruthy())
-    expect(client.getZone).toHaveBeenCalledWith('orders', 'overview', 'revenue')
+    // A zone in a collection view carries no row, and the address ends there.
+    expect(client.getZone).toHaveBeenCalledWith('orders', 'overview', 'revenue', undefined)
     expect(client.getView).not.toHaveBeenCalled()
   })
 

@@ -36,13 +36,21 @@ import { useManifest, useView } from '../hooks.ts'
 export function BacklitPageHeader({
   resource,
   view,
+  rowId,
 }: {
   resource: string
   view: string
+  /**
+   * The row the page was addressed with, for a row view ([[0093]]). It has to
+   * be here for the sentence above to stay true: the header reads the view
+   * through the same request the page does, and on a row view an address
+   * without the row is a different request — one that does not exist.
+   */
+  rowId?: string
 }): React.ReactElement | null {
   const { icons } = useBacklit()
   const { data: manifest } = useManifest()
-  const { data: node } = useView(resource, view)
+  const { data: node } = useView(resource, view, rowId)
 
   const entry = manifest
     ? Object.values(manifest.areas)

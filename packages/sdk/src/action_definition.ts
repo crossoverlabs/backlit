@@ -12,9 +12,9 @@ import type { ActionIssue, ActionResult } from '@backlit/contract'
 
 import { TO_RESULT } from './symbols.ts'
 import type { ActionHandler } from './types.ts'
-import { ActionContext } from './action_context.ts'
+import { ActionContext, RowActionContext } from './action_context.ts'
 import { ActionResponse } from './action_response.ts'
-import { E_ACTION_FAILED, E_ACTION_VALIDATION_FAILED } from './errors.ts'
+import { E_ACTION_FAILED, E_ACTION_VALIDATION_FAILED, E_ROW_ID_REQUIRED } from './errors.ts'
 
 /**
  * An action registered on a resource: a validation schema and a function, and
@@ -111,15 +111,42 @@ export class ActionDefinition<
    * response status, issues mapped back onto a form — without this class
    * knowing any caller exists.
    */
-  async execute(input: unknown): Promise<unknown> {
-    const result = await this.validate(input)
+  async execute(input: unknown, rowId?: string): Promise<unknown> {
+    // The address is judged first. A row action reached without a row was
+    // never addressed at all, which is a different failure from a payload that
+    // does not pass — and validating first would report the second when the
+    // first is what went wrong.
+    const ctx = this.context(rowId)
 
+    const result = await this.validate(input)
     if (result.issues) {
       throw new E_ACTION_VALIDATION_FAILED([this.name], { cause: result.issues })
     }
 
-    const ctx = new ActionContext({ resource: this.resource, action: this.id })
     return await this.#handler(result.value, ctx)
+  }
+
+  /**
+   * Whether this action is invoked against a row ([[0093]]). A plain action is
+   * not; a row action is.
+   *
+   * It is here for the host, which reads it to judge an address before the
+   * schema runs — an update reached without a row, and a create reached with
+   * one, are both addresses that do not exist.
+   *
+   * A row action narrows this to the literal `true`, so the two are
+   * distinguishable to a caller that must be handed one and not the other.
+   */
+  get needsRow(): boolean {
+    return false
+  }
+
+  /**
+   * Builds the context for one invocation. A plain action is not invoked
+   * against a row, so an id arriving here is read by nothing.
+   */
+  protected context(_rowId?: string): ActionContext {
+    return new ActionContext({ resource: this.resource, action: this.id })
   }
 
   /**
@@ -143,9 +170,9 @@ export class ActionDefinition<
    * agent reads a throw more naturally than a discriminated union, and neither
    * has a field to hang a message on.
    */
-  async attempt(input: unknown): Promise<ActionResult> {
+  async attempt(input: unknown, rowId?: string): Promise<ActionResult> {
     try {
-      const returned = await this.execute(input)
+      const returned = await this.execute(input, rowId)
 
       // A handler that built a response said something about what happens
       // next; one that returned anything else — a record, nothing at all —
@@ -170,5 +197,41 @@ export class ActionDefinition<
 
       throw error
     }
+  }
+}
+
+/**
+ * An action invoked against one row — update, archive, cancel ([[0093]]).
+ *
+ * It differs from a plain action in the two ways a row view differs from a
+ * collection view, and no others. Its handler is given a `RowActionContext`,
+ * where the row is a required value, and it is addressed with that row:
+ * `resource/actions/action/:id`.
+ *
+ * The schema is unchanged and still describes only what was typed. The row is
+ * not in it and never should be — a payload that could name its own row is a
+ * payload that can be pointed at someone else's.
+ */
+export class RowActionDefinition<
+  Resource extends string,
+  Id extends string,
+  Schema extends StandardSchemaV1,
+> extends ActionDefinition<Resource, Id, Schema> {
+  override get needsRow(): true {
+    return true
+  }
+
+  /**
+   * Builds the context, refusing an invocation that named no row. It throws
+   * rather than reporting a refusal because this is not the payload being
+   * wrong: the address never named what to act on, which a host answers as a
+   * not-found before the schema is ever consulted.
+   */
+  protected override context(rowId?: string): RowActionContext {
+    if (rowId === undefined) {
+      throw new E_ROW_ID_REQUIRED([this.resource, this.id])
+    }
+
+    return new RowActionContext({ resource: this.resource, action: this.id, rowId })
   }
 }

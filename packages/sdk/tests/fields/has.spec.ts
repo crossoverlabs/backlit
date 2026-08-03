@@ -12,9 +12,21 @@ import type { HasField } from '@backlit/contract'
 
 import { ORG_TARGET } from '../helpers.ts'
 import { TO_NODE } from '../../src/symbols.ts'
+import { defineResource } from '../../src/resource.ts'
 import { fields, type HasFieldBuilder } from '../../src/builders/fields/main.ts'
 
-const POSTS_TARGET = { resource: 'posts', displayKey: 'title', linkIdentifier: 'id' }
+/** What a `has` target looks like authored, and what it becomes on the node. */
+const POSTS_TARGET = {
+  linkTo: defineResource('posts', []).rowView('detail', () => []),
+  displayKey: 'title',
+  linkIdentifier: 'id',
+}
+const POSTS_TARGET_NODE = {
+  resource: 'posts',
+  view: 'detail',
+  displayKey: 'title',
+  linkIdentifier: 'id',
+}
 
 test.group('Field | has | node', () => {
   test('produce a node with every option set', ({ assert }) => {
@@ -28,7 +40,7 @@ test.group('Field | has | node', () => {
       kind: 'has',
       key: 'posts',
       label: 'Posts',
-      target: POSTS_TARGET,
+      target: POSTS_TARGET_NODE,
       cardinality: 'many',
     })
   })
@@ -38,7 +50,7 @@ test.group('Field | has | node', () => {
       kind: 'has',
       key: 'posts',
       label: '',
-      target: POSTS_TARGET,
+      target: POSTS_TARGET_NODE,
     })
   })
 
@@ -75,16 +87,15 @@ test.group('Field | has | clone', () => {
   })
 
   test('give the clone its own relation target', ({ assert }) => {
-    const source = fields.has('posts', {
-      resource: 'posts',
-      displayKey: 'title',
-      linkIdentifier: 'id',
-    })
+    const target = { ...POSTS_TARGET }
+    const source = fields.has('posts', target)
     const clone = source.clone()
 
-    clone[TO_NODE]().target.displayKey = 'slug'
+    // The source holds the object it was given; the clone copied it, so this
+    // reaches one and not the other.
+    target.displayKey = 'slug'
 
-    assert.equal(source[TO_NODE]().target.displayKey, 'title')
-    assert.equal(clone[TO_NODE]().target.displayKey, 'slug')
+    assert.equal(source[TO_NODE]().target.displayKey, 'slug')
+    assert.equal(clone[TO_NODE]().target.displayKey, 'title')
   })
 })

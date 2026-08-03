@@ -48,6 +48,15 @@ export type ZoneNode = {
   resource: string
   /** The id of the view this zone sits in, not the zone's own. */
   view: string
+  /**
+   * The row that view was addressed with, when it is a row view ([[0093]]).
+   *
+   * It travels for the same reason `resource` and `view` do: a partial response
+   * is a bare zone node, and a zone that cannot say which row it belongs to
+   * cannot be refetched — the second request would resolve against a different
+   * row, or none. A zone in a collection view has none.
+   */
+  rowId?: string
   slots: {
     content: Block[]
   }

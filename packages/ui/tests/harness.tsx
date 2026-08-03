@@ -32,8 +32,8 @@ import type { BacklitClientContract, LinkComponent, NavigateFunction } from '../
  * keeps the harness independent of how the router types its routes. It is also
  * what an application with no router would supply.
  */
-export const testLink: LinkComponent = ({ resource, view, children, className }) => (
-  <a className={className} href={`/${resource}/${view}`}>
+export const testLink: LinkComponent = ({ resource, view, rowId, children, className }) => (
+  <a className={className} href={`/${resource}/${view}${rowId === undefined ? '' : `/${rowId}`}`}>
     {children}
   </a>
 )

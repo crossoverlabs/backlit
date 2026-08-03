@@ -7,8 +7,9 @@
  * file that was distributed with this source code.
  */
 
-import type { Cardinality, HasField, RelationTarget } from '@backlit/contract'
-import type { FieldBuilder, Nodeable } from '../../types.ts'
+import type { Cardinality, HasField } from '@backlit/contract'
+import type { FieldBuilder, Nodeable, RelationTargetInput } from '../../types.ts'
+import { toRelationTarget } from './relation.ts'
 import { FIELD_NAME, TO_NODE } from '../../symbols.ts'
 
 /**
@@ -22,7 +23,7 @@ export class HasFieldBuilder<Name extends string = string>
   #name: Name
 
   /** Which resource holds those records, what to show of them, and how to link. */
-  #target: RelationTarget
+  #target: RelationTargetInput
 
   /** The heading shown for this field. */
   #label: string | undefined
@@ -36,7 +37,7 @@ export class HasFieldBuilder<Name extends string = string>
   /**
    * Takes the field's name and the resource whose records point back here.
    */
-  constructor(name: Name, target: RelationTarget) {
+  constructor(name: Name, target: RelationTargetInput) {
     this.#name = name
     this.#target = target
   }
@@ -95,7 +96,7 @@ export class HasFieldBuilder<Name extends string = string>
       key: this.#name,
       label: this.#label ?? '',
       ...(this.#description !== undefined ? { description: this.#description } : {}),
-      target: this.#target,
+      target: toRelationTarget(this.#target),
       ...(this.#cardinality !== undefined ? { cardinality: this.#cardinality } : {}),
     } satisfies HasField
   }

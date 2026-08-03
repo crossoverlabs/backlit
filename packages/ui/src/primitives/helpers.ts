@@ -8,7 +8,6 @@
  */
 
 import type React from 'react'
-import type { HasField, RefField } from '@backlit/contract'
 
 /**
  * Whether a value is one there is nothing to show for. An empty value is data
@@ -43,24 +42,4 @@ export function formatValue(value: unknown): React.ReactNode {
     return JSON.stringify(value)
   }
   return String(value)
-}
-
-/**
- * Renders a relation (one record or many) as a comma-joined list of display
- * keys. Shared by the `ref` and `has` primitives, which differ only in field
- * type.
- */
-export function relationDisplay(field: RefField | HasField, value: unknown): React.ReactNode {
-  if (value === null || value === undefined) {
-    return ''
-  }
-
-  const records = Array.isArray(value) ? value : [value]
-  return records
-    .map((record) =>
-      record !== null && typeof record === 'object'
-        ? String((record as Record<string, unknown>)[field.target.displayKey] ?? '')
-        : String(record)
-    )
-    .join(', ')
 }

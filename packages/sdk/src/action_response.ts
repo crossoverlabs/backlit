@@ -74,8 +74,8 @@ export class ActionResponse {
  * create that should land on what it created, or on the list it joined.
  *
  * It names identity and never an address ([[0004]]): the resource, the view,
- * and the record when the view is about one. The client builds the URL from
- * those, the same as every other address in Backlit.
+ * and the row when that view is addressed by one. The client builds the URL
+ * from those, the same as every other address in Backlit.
  */
 export class RedirectResponse extends ActionResponse {
   /** The resource to go to. */
@@ -84,19 +84,20 @@ export class RedirectResponse extends ActionResponse {
   /** The view on that resource. */
   #view: string
 
-  /** The record that view is about, when it is about one. */
-  #id: string | undefined
+  /** The row that view is about, when it is a row view. */
+  #rowId: string | undefined
 
   /**
-   * Takes where to go: a resource, a view on it, and optionally the record the
-   * view is about. A number id is taken as readily as a string, since a store's
-   * keys are its own business, and becomes a string on the way out.
+   * Takes where to go: a resource, a view on it, and optionally the row that
+   * view is addressed by ([[0093]]). A number is taken as readily as a string,
+   * since a store's keys are its own business, and becomes a string on the way
+   * out — an address is a string wherever it lands.
    */
-  constructor(resource: string, view: string, id?: string | number) {
+  constructor(resource: string, view: string, rowId?: string | number) {
     super()
     this.#resource = resource
     this.#view = view
-    this.#id = id === undefined ? undefined : String(id)
+    this.#rowId = rowId === undefined ? undefined : String(rowId)
   }
 
   protected override outcome(): ActionOutcome {
@@ -104,7 +105,7 @@ export class RedirectResponse extends ActionResponse {
       kind: 'redirect',
       resource: this.#resource,
       view: this.#view,
-      ...(this.#id !== undefined && { id: this.#id }),
+      ...(this.#rowId !== undefined && { rowId: this.#rowId }),
     }
   }
 }

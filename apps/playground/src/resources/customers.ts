@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { createForm, defineResource, fields, panel, table } from "@backlit/sdk";
+import { callout, createForm, defineResource, fields, panel, table } from "@backlit/sdk";
 
 import { from } from "../data/query.ts";
 
@@ -64,6 +64,26 @@ const createCustomer = customers.action(
   },
 );
 
+/**
+ * What an edit submits. It is a row action ([[0093]]): the handler is told which
+ * customer it is changing, and the schema never mentions one — a payload that
+ * could name its own row is a payload that can be pointed at someone else's.
+ */
+const updateCustomer = customers.rowAction(
+  "update",
+  z.object({
+    name: z.string().min(2),
+    email: z.email(),
+    status: z.enum(customers.get("status").getOptionValues()),
+  }),
+  // Nowhere to write yet, the same as create. The notice proves the row reached
+  // the handler, which is the whole point of the address carrying it.
+  async (payload, ctx) =>
+    ctx
+      .refresh()
+      .notify({ text: `Saved ${payload.name} (#${ctx.rowId}).`, tone: "success" }),
+);
+
 customers.view("create", (_, view) => {
   view
     .useTitle("New customer")
@@ -89,6 +109,43 @@ customers.view("create", (_, view) => {
     .useInitial({ status: "active" })
     .useSubmit("Create customer")
     .useClear("Start over");
+});
+
+/**
+ * One customer, addressed by id ([[0093]]). The resolver is handed the row it
+ * was asked for as a required value, which is the whole difference from a
+ * collection view — `from("customers").where("id", ...)` rather than the
+ * `.first()` a detail screen used to settle for.
+ *
+ * It is exported because a relation points at it. A ref names the view itself
+ * rather than its name, so this const is what makes `orders.customer` a link.
+ */
+export const customerDetail = customers.rowView("detail", (ctx, view) => {
+  const customer = from("customers").where("id", Number(ctx.rowId)).first();
+
+  if (!customer) {
+    view.useTitle("Customer not found");
+    return callout(`No customer with id ${ctx.rowId}.`).useTone("warning");
+  }
+
+  view.useTitle(customer.name as string).useDescription(customer.email as string);
+
+  const form = createForm.for(updateCustomer);
+
+  return form
+    .useContent([
+      panel([
+        form
+          .fields(...customers.pick("name", "email", "status"))
+          .rows(["name", "email"]),
+      ]).useHeader("Profile", { icon: "customers" }),
+    ])
+    .useInitial({
+      name: customer.name,
+      email: customer.email,
+      status: customer.status,
+    })
+    .useSubmit("Save changes");
 });
 
 customers.view("list", (_, view) => {
