@@ -22,7 +22,7 @@ import { useManifest } from '../../hooks.ts'
  * arrived both look like empty preferences — and only one of them should hold
  * space for something about to appear.
  *
- * The logo is whatever URL the app gave and is served by the application; it is
+ * The logo is whatever URL the app gave and is served by the host; it is
  * only constrained to a row-sized box here. When a name is shown beside it the
  * logo is decorative and its alt text is empty, so screen readers announce the
  * name once. With no name, the logo is what identifies the app and is labelled.

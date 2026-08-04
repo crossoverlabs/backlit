@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { ActionResult, FormFieldsNode, FormNode } from '@backlit/contract'
+import type { ActionResponse, FormFieldsNode, FormNode } from '@backlit/contract'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { Mock } from 'vitest'
 import { describe, expect, test, vi } from 'vitest'
@@ -51,7 +51,7 @@ function renderNode(
 function fieldsNode(node: Partial<FormFieldsNode> = {}): FormFieldsNode {
   return {
     kind: 'form-fields',
-    fields: [{ kind: 'text', key: 'name', label: 'Full name' }],
+    fields: [{ kind: 'text', name: 'name', label: 'Full name' }],
     ...node,
   }
 }
@@ -59,8 +59,7 @@ function fieldsNode(node: Partial<FormFieldsNode> = {}): FormFieldsNode {
 function formNode(node: Partial<FormNode> = {}): FormNode {
   return {
     kind: 'form',
-    resource: 'orders',
-    action: 'place',
+    target: { resource: 'orders', action: 'place' },
     slots: { content: [fieldsNode()] },
     ...node,
   }
@@ -84,7 +83,7 @@ describe('FormBlock', () => {
               fields: [
                 {
                   kind: 'text',
-                  key: 'notes',
+                  name: 'notes',
                   label: 'Notes',
                   description: 'Anything the team should know.',
                   inputHint: 'textarea',
@@ -106,7 +105,7 @@ describe('FormBlock', () => {
         slots: {
           content: [
             fieldsNode({
-              fields: [{ kind: 'text', key: 'email', label: 'Email', format: 'email' }],
+              fields: [{ kind: 'text', name: 'email', label: 'Email', format: 'email' }],
             }),
           ],
         },
@@ -125,7 +124,7 @@ describe('FormBlock', () => {
               fields: [
                 {
                   kind: 'enum',
-                  key: 'channel',
+                  name: 'channel',
                   label: 'Channel',
                   inputHint: 'select',
                   options: [
@@ -151,10 +150,10 @@ describe('FormBlock', () => {
           content: [
             fieldsNode({
               fields: [
-                { kind: 'text', key: 'name', label: 'Full name' },
+                { kind: 'text', name: 'name', label: 'Full name' },
                 {
                   kind: 'enum',
-                  key: 'channel',
+                  name: 'channel',
                   label: 'Channel',
                   options: [{ value: 'web', label: 'Web' }],
                 },
@@ -176,7 +175,7 @@ describe('FormBlock', () => {
           content: [
             {
               kind: 'panel',
-              header: { title: 'Customer' },
+              title: 'Customer',
               slots: { content: [fieldsNode()] },
             },
           ],
@@ -216,18 +215,18 @@ describe('FormBlock', () => {
     expect(control).toHaveValue('Harminder Virk')
   })
 
-  test('draws peers named by rows inside one shared line', () => {
+  test('draws declared peers inside one shared line', () => {
     const { container } = renderNode(
       formNode({
         slots: {
           content: [
             fieldsNode({
               fields: [
-                { kind: 'text', key: 'name', label: 'Full name' },
-                { kind: 'text', key: 'email', label: 'Email' },
-                { kind: 'text', key: 'notes', label: 'Notes' },
+                { kind: 'text', name: 'name', label: 'Full name' },
+                { kind: 'text', name: 'email', label: 'Email' },
+                { kind: 'text', name: 'notes', label: 'Notes' },
               ],
-              rows: [['name', 'email']],
+              peers: [['name', 'email']],
             }),
           ],
         },
@@ -244,7 +243,7 @@ describe('FormBlock', () => {
       formNode({
         slots: {
           content: [
-            fieldsNode({ fields: [{ kind: 'number', key: 'quantity', label: 'Quantity' }] }),
+            fieldsNode({ fields: [{ kind: 'number', name: 'quantity', label: 'Quantity' }] }),
           ],
         },
       })
@@ -256,20 +255,20 @@ describe('FormBlock', () => {
 })
 
 describe('FormBlock | submission', () => {
-  /** Renders against a client that answers the submission with `result`. */
-  function renderWithResult(
-    result: ActionResult,
+  /** Renders against a client that answers the submission with `response`. */
+  function renderWithResponse(
+    response: ActionResponse,
     node = formNode()
   ): { runAction: Mock; navigate: Mock } {
-    const runAction = vi.fn().mockResolvedValue(result)
+    const runAction = vi.fn().mockResolvedValue(response)
     const navigate = vi.fn()
     renderNode(node, { runAction }, navigate)
 
     return { runAction, navigate }
   }
 
-  test('sends the draft to the action the node names, in the two halves the client takes', async () => {
-    const { runAction } = renderWithResult({ ok: true })
+  test('sends the payload to the action the node targets, beside its address', async () => {
+    const { runAction } = renderWithResponse({ ok: true, kind: 'bare' })
 
     fireEvent.change(screen.getByLabelText('Full name'), {
       target: { value: 'Harminder Virk' },
@@ -277,7 +276,7 @@ describe('FormBlock | submission', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Submit' }))
 
     await waitFor(() =>
-      // A create form is about no row, so the invocation names none.
+      // A create form carries no params, so the invocation names none.
       expect(runAction).toHaveBeenCalledWith(
         'orders',
         'place',
@@ -287,31 +286,35 @@ describe('FormBlock | submission', () => {
     )
   })
 
-  test('names the row it edits in the invocation, never in the draft', async () => {
-    const { runAction } = renderWithResult({ ok: true }, formNode({ rowId: '42' }))
+  test('names the params it is addressed with in the invocation, never in the payload', async () => {
+    const { runAction } = renderWithResponse(
+      { ok: true, kind: 'bare' },
+      formNode({ target: { resource: 'orders', action: 'place', params: ['42'] } })
+    )
 
     fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'Ada' } })
     fireEvent.click(screen.getByRole('button', { name: 'Submit' }))
 
-    // The draft holds what was typed and nothing else; the row travels beside it.
+    // The payload holds what was typed and nothing else; the address travels
+    // beside it.
     await waitFor(() =>
-      expect(runAction).toHaveBeenCalledWith('orders', 'place', { name: 'Ada' }, '42')
+      expect(runAction).toHaveBeenCalledWith('orders', 'place', { name: 'Ada' }, ['42'])
     )
   })
 
-  test('puts an issue next to the field its path names, in place of the description', async () => {
-    renderWithResult(
+  test('puts an error next to the field its path names, in place of the description', async () => {
+    renderWithResponse(
       {
         ok: false,
         code: 'E_ACTION_VALIDATION_FAILED',
-        issues: [{ path: 'name', message: 'Too short.' }],
+        errors: [{ path: 'name', message: 'Too short.' }],
       },
       formNode({
         slots: {
           content: [
             fieldsNode({
               fields: [
-                { kind: 'text', key: 'name', label: 'Full name', description: 'As on the card.' },
+                { kind: 'text', name: 'name', label: 'Full name', description: 'As on the card.' },
               ],
             }),
           ],
@@ -326,11 +329,11 @@ describe('FormBlock | submission', () => {
     expect(screen.getByLabelText('Full name')).toHaveAttribute('aria-invalid', 'true')
   })
 
-  test('puts an issue that names no field at the head of the form, all of them', async () => {
-    renderWithResult({
+  test('puts an error that names no field at the head of the form, all of them', async () => {
+    renderWithResponse({
       ok: false,
       code: 'E_PAYMENT_DECLINED',
-      issues: [{ message: 'Payment was declined.' }, { message: 'The basket has since changed.' }],
+      errors: [{ message: 'Payment was declined.' }, { message: 'The basket has since changed.' }],
     })
 
     fireEvent.click(screen.getByRole('button', { name: 'Submit' }))
@@ -341,7 +344,7 @@ describe('FormBlock | submission', () => {
   })
 
   test('says nothing at the head of a form that was not refused', async () => {
-    const { runAction } = renderWithResult({ ok: true })
+    const { runAction } = renderWithResponse({ ok: true, kind: 'bare' })
 
     fireEvent.click(screen.getByRole('button', { name: 'Submit' }))
 
@@ -349,9 +352,10 @@ describe('FormBlock | submission', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
-  test('shows what the action said, each notice in the order it was given', async () => {
-    renderWithResult({
+  test('shows what the action said, each notification in the order it was given', async () => {
+    renderWithResponse({
       ok: true,
+      kind: 'bare',
       notify: [
         { text: 'Customer created.' },
         { title: 'Heads up', text: 'Two lines were trimmed.', tone: 'warning' },
@@ -366,10 +370,11 @@ describe('FormBlock | submission', () => {
   })
 
   test('goes where a redirect said, carrying the record it named', async () => {
-    const { navigate } = renderWithResult({
+    const { navigate } = renderWithResponse({
       ok: true,
+      kind: 'redirect',
+      target: { resource: 'customers', view: 'detail', params: ['42'] },
       notify: [{ text: 'Customer created.' }],
-      outcome: { kind: 'redirect', resource: 'customers', view: 'detail', rowId: '42' },
     })
 
     fireEvent.click(screen.getByRole('button', { name: 'Submit' }))
@@ -378,18 +383,19 @@ describe('FormBlock | submission', () => {
       expect(navigate).toHaveBeenCalledWith({
         resource: 'customers',
         view: 'detail',
-        rowId: '42',
+        params: ['42'],
       })
     )
-    // The notice outlives the screen that raised it, which is the whole reason
-    // the queue sits above the tree.
+    // The notification outlives the screen that raised it, which is the whole
+    // reason the queue sits above the tree.
     expect(screen.getByText('Customer created.')).toBeInTheDocument()
   })
 
-  test('stays where it is when the outcome is a refresh', async () => {
-    const { navigate } = renderWithResult({
+  test('stays where it is when the response is a refresh', async () => {
+    const { navigate } = renderWithResponse({
       ok: true,
-      outcome: { kind: 'refresh', zones: ['basket'] },
+      kind: 'refresh',
+      zones: ['basket'],
     })
 
     fireEvent.click(screen.getByRole('button', { name: 'Submit' }))

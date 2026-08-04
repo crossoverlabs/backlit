@@ -39,7 +39,7 @@ export function GroupDisplay({
   }
 
   const record = value as Record<string, unknown>
-  const shown = field.fields.filter((member) => !isEmptyValue(record[member.key]))
+  const shown = field.fields.filter((member) => !isEmptyValue(record[member.name]))
 
   if (shown.length === 0) {
     return ''
@@ -50,8 +50,8 @@ export function GroupDisplay({
       {shown.map((member) => (
         // Each part gets its own element: a field renders as bare text when its
         // kind has nothing to wrap it in, and bare text will not stack.
-        <span key={member.key}>
-          <FieldValue field={member} parent={parent} value={record[member.key]} />
+        <span key={member.name}>
+          <FieldValue field={member} parent={parent} value={record[member.name]} />
         </span>
       ))}
     </span>

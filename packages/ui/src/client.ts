@@ -7,15 +7,26 @@
  * file that was distributed with this source code.
  */
 
-import type { ActionResult, Manifest, ViewNode, ZoneNode } from '@backlit/contract'
+import type { ActionResponse, Manifest, ViewNode, ZoneNode } from '@backlit/contract'
 
 import { E_REQUEST_FAILED } from './errors.ts'
 import type { BacklitClientContract, BacklitClientConfig } from './types.ts'
 
 /**
+ * Serializes an address tail: the param values in declared order, each its own
+ * encoded segment ([[0094]]). The client never interprets the values — it
+ * forwards them, and the host zips them against the declaration it holds.
+ */
+function tail(params: string[] | undefined): string {
+  return params === undefined || params.length === 0
+    ? ''
+    : `/${params.map(encodeURIComponent).join('/')}`
+}
+
+/**
  * Builds the default client: it fetches the manifest, views and zones from a
- * base URL and does nothing else. Caching, refreshing and rendering all happen
- * above it.
+ * base URL and runs actions, nothing else. Caching, refreshing and rendering
+ * all happen above it.
  */
 export function createClient(config: BacklitClientConfig): BacklitClientContract {
   const base = config.baseUrl.replace(/\/+$/, '')
@@ -30,14 +41,14 @@ export function createClient(config: BacklitClientConfig): BacklitClientContract
       return (await response.json()) as Manifest
     },
 
-    async getView(resource, view, rowId) {
-      // A row view's id is the last segment of its address ([[0093]]); a
-      // collection view has none and the address ends at the view.
-      const url = `${base}/${resource}/${view}${rowId === undefined ? '' : `/${rowId}`}`
+    async getView(resource, view, params) {
+      // The address is a fixed prefix and a positional tail ([[0094]]); a view
+      // without params ends at its name.
+      const url = `${base}/${resource}/${view}${tail(params)}`
       const response = await fetch(url)
 
       // A missing view is an ordinary not-found, not a failure — the caller
-      // renders it as such, distinct from a thrown transport error.
+      // renders it as such, distinct from a thrown fetch error.
       if (response.status === 404) {
         return null
       }
@@ -49,12 +60,12 @@ export function createClient(config: BacklitClientConfig): BacklitClientContract
       return (await response.json()) as ViewNode
     },
 
-    async getZone(resource, view, zoneId, rowId) {
-      const url = `${base}/${resource}/${view}${rowId === undefined ? '' : `/${rowId}`}`
-      const response = await fetch(url, { headers: { 'X-Backlit-Zone': zoneId } })
+    async getZone(resource, view, zone, params) {
+      const url = `${base}/${resource}/${view}${tail(params)}`
+      const response = await fetch(url, { headers: { 'X-Backlit-Zone': zone } })
 
-      // No zone in the view carries that id — an ordinary not-found, the same
-      // as a missing view, and distinct from a thrown transport error.
+      // No zone in the view carries that name — an ordinary not-found, the
+      // same as a missing view, and distinct from a thrown fetch error.
       if (response.status === 404) {
         return null
       }
@@ -66,12 +77,12 @@ export function createClient(config: BacklitClientConfig): BacklitClientContract
       return (await response.json()) as ZoneNode
     },
 
-    async runAction(resource, action, payload, rowId) {
+    async runAction(resource, action, payload, params) {
       // The action sits under a segment of its own so it is never read as a
-      // view id on the same resource's URL, and the method is what separates a
-      // submission from a read. A row action names its row last, the same way a
-      // row view does ([[0093]]).
-      const url = `${base}/${resource}/actions/${action}${rowId === undefined ? '' : `/${rowId}`}`
+      // view name on the same resource's URL, and the method is what separates
+      // a POST carrying a payload from a read. The params tail rides last, the
+      // same way a view's does ([[0094]]).
+      const url = `${base}/${resource}/actions/${action}${tail(params)}`
 
       const response = await fetch(url, {
         method: 'POST',
@@ -79,12 +90,12 @@ export function createClient(config: BacklitClientConfig): BacklitClientContract
         body: JSON.stringify(payload),
       })
 
-      // A refusal is an answer and comes back as one. Every other failing
+      // A failure is an answer and comes back as one. Every other failing
       // status means the payload never got as far as being judged — an unknown
-      // action, a body the host would not take, a fault while running — and
-      // none of those has anything to say next to a field.
+      // action, a body the host would not take, an unexpected throw while
+      // running — and none of those has anything to say next to a field.
       if (response.ok || response.status === 422) {
-        return (await response.json()) as ActionResult
+        return (await response.json()) as ActionResponse
       }
 
       throw new E_REQUEST_FAILED(['POST', url, response.status])

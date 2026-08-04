@@ -15,12 +15,11 @@ import { TableBlock } from '../src/blocks/table_block.tsx'
 
 const users: TableNode = {
   kind: 'table',
-  meta: {
-    columns: [
-      { key: 'name', label: 'Full name', kind: 'text' },
-      { key: 'email', label: 'Email', kind: 'text', format: 'email' },
+  fields: [
+      { name: 'name', label: 'Full name', kind: 'text' },
+      { name: 'email', label: 'Email', kind: 'text', format: 'email' },
       {
-        key: 'role',
+        name: 'role',
         label: 'Role',
         kind: 'enum',
         displayHint: 'badge',
@@ -29,9 +28,8 @@ const users: TableNode = {
           { value: 'member', label: 'Member' },
         ],
       },
-      { key: 'createdAt', label: 'Created', kind: 'date', format: 'date' },
-    ],
-  },
+    { name: 'createdAt', label: 'Created', kind: 'date', format: 'date' },
+  ],
   data: [
     { name: 'Ada Lovelace', email: 'ada@backlit.dev', role: 'admin', createdAt: '2026-01-04' },
     { name: 'Alan Turing', email: 'alan@backlit.dev', role: 'member', createdAt: '2026-02-19' },

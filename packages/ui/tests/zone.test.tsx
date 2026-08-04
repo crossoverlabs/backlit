@@ -26,7 +26,7 @@ function stat(value: string): StatWidget {
 function zoneNode(value: string): ZoneNode {
   return {
     kind: 'zone',
-    id: 'revenue',
+    name: 'revenue',
     resource: 'orders',
     view: 'overview',
     slots: { content: [stat(value)] },
@@ -46,7 +46,7 @@ function renderZone(client: BacklitClientContract, node: ZoneNode) {
 
     return (
       <>
-        <button type="button" onClick={() => void refresh(node.resource, node.view, node.id)}>
+        <button type="button" onClick={() => void refresh(node.resource, node.view, node.name)}>
           refresh
         </button>
         <BacklitNode node={node} />

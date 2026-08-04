@@ -72,20 +72,20 @@ Names and vocabulary:
 
 ## 3. Web renderer (`packages/ui`)
 
-- [ ] Pages collapse: `BacklitRowPage` + `BacklitCollectionPage` → one page taking
+- [x] Pages collapse: `BacklitRowPage` + `BacklitCollectionPage` → one page taking
       `params`; playground routes follow (splat tail, forwarded blind).
-- [ ] `zoneKey` / `useView` / `useZone` / `useZoneRefresh` / `runAction` /
+- [x] `zoneKey` / `useView` / `useZone` / `useZoneRefresh` / `runAction` /
       `LinkComponent` / `NavigateFunction`: `rowId` → `params` (ordered tail in URLs,
       segments encoded).
-- [ ] Registry constants: `displayPrimitives` → `builtinDisplayPrimitives`,
+- [x] Registry constants: `displayPrimitives` → `builtinDisplayPrimitives`,
       `inputPrimitives` → `builtinInputPrimitives`, `defaultIcons` → `builtinIcons`
       (`builtinBlocks` already fits).
-- [ ] `toRuns` renamed with peers vocabulary; "run" leaves the docblocks.
-- [ ] `BacklitNavigation` `menu` prop → `area`.
-- [ ] `hooks.ts` local `address` (a cache key, not an Address) renamed.
-- [ ] `useActionResult` exported from hooks but not `main.ts` — public or internal?
-      **(decide)**
-- [ ] Prose sweep: transport → client; application/consumer → host; frame → shell;
+- [x] `toRuns` renamed with peers vocabulary; "run" leaves the docblocks.
+- [x] `BacklitNavigation` `menu` prop → `area`.
+- [x] `hooks.ts` local `address` (a cache key, not an Address) renamed.
+- [x] `useActionResult` renamed `useActionResponse`; stays internal to the package
+      (decided 2026-08-04 — it exports from hooks for blocks, not from `main.ts`).
+- [x] Prose sweep: transport → client; application/consumer → host; frame → shell;
       cold skeleton / held content → skeleton, loading state; menu → navigation.
 
 ## 4. Calendar extension (`packages/calendar`)

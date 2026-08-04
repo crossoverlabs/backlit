@@ -15,12 +15,12 @@ import { useManifest, useView } from '../hooks.ts'
 /**
  * The band at the top of a page, naming what is on screen.
  *
- * It sits in the frame rather than in the page, so it stays put while the
+ * It sits in the shell rather than in the page, so it stays put while the
  * content scrolls beneath it and has somewhere to put page-level controls when
  * those exist. That is also why it takes the address rather than a title: the
- * frame knows which page is showing, not what that page decided to call itself.
+ * shell knows which page is showing, not what that page decided to call itself.
  *
- * The title comes from the view and the icon from the menu entry pointing at it,
+ * The title comes from the view and the icon from the navigation entry pointing at it,
  * so a page is marked with the same icon the navigation marks it with and
  * neither is authored twice. A view naming neither a title nor a line under it
  * draws nothing at all rather than an empty bar.
@@ -36,21 +36,22 @@ import { useManifest, useView } from '../hooks.ts'
 export function BacklitPageHeader({
   resource,
   view,
-  rowId,
+  params,
 }: {
   resource: string
   view: string
   /**
-   * The row the page was addressed with, for a row view ([[0093]]). It has to
-   * be here for the sentence above to stay true: the header reads the view
-   * through the same request the page does, and on a row view an address
-   * without the row is a different request — one that does not exist.
+   * The values the page was addressed with, for a view with params
+   * ([[0094]]). They have to be here for the sentence above to stay true: the
+   * header reads the view through the same request the page does, and an
+   * address without its values is a different request — one that does not
+   * exist.
    */
-  rowId?: string
+  params?: string[]
 }): React.ReactElement | null {
   const { icons } = useBacklit()
   const { data: manifest } = useManifest()
-  const { data: node } = useView(resource, view, rowId)
+  const { data: node } = useView(resource, view, params)
 
   const entry = manifest
     ? Object.values(manifest.areas)

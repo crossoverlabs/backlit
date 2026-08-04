@@ -48,13 +48,13 @@ export function FieldCell({ field, value }: { field: Field; value: unknown }): R
  */
 export function useTableModel(node: TableNode): TableInstance<TableRowData> {
   const columns = useMemo<ColumnDef<TableRowData>[]>(() => {
-    return node.meta.columns.map((field) => ({
-      id: field.key,
-      accessorKey: field.key,
+    return node.fields.map((field) => ({
+      id: field.name,
+      accessorKey: field.name,
       header: field.label,
       cell: (info) => <FieldCell field={field} value={info.getValue()} />,
     }))
-  }, [node.meta.columns])
+  }, [node.fields])
 
   // TanStack Table returns instance methods the React Compiler cannot memoize;
   // opting this call out is the maintainers' recommended integration.
@@ -70,12 +70,12 @@ export function useTableModel(node: TableNode): TableInstance<TableRowData> {
  * Renders a `table` node: `useTableModel` builds the model, and the design
  * system's table components draw it.
  *
- * It draws no surface and has no title. A panel is what bounds it and where its
- * heading goes, so a table put in one is not boxed twice.
+ * How it is bounded is the panel's business — a table put in one is not boxed
+ * twice, and its title lives there too.
  *
- * A footer line puts its label across the columns before the earliest one it
- * carries a value under, which is worked out here from the columns it names. The
- * payload counts no columns and spans none.
+ * A footer row puts its label across the columns drawn before the earliest
+ * field it carries a value under, which is worked out here from the fields it
+ * names. The payload counts no columns and spans none.
  *
  * Each cell looks up how to render its value by the field's kind, so an
  * application can change how one kind of field looks everywhere at once. An
@@ -85,12 +85,12 @@ export function useTableModel(node: TableNode): TableInstance<TableRowData> {
 export function TableBlock({ node }: { node: TableNode }): React.ReactElement {
   const table = useTableModel(node)
   const rows = table.getRowModel().rows
-  const columnCount = node.meta.columns.length
+  const columnCount = node.fields.length
 
   // Numeric columns align right so a column of figures reads down its ones place.
-  // Keyed by field key, which is the TanStack column id set in `useTableModel`.
+  // Keyed by field name, which is the TanStack column id set in `useTableModel`.
   const alignEnd = new Set(
-    node.meta.columns.filter((field) => field.kind === 'number').map((field) => field.key)
+    node.fields.filter((field) => field.kind === 'number').map((field) => field.name)
   )
 
   return (
@@ -134,24 +134,24 @@ export function TableBlock({ node }: { node: TableNode }): React.ReactElement {
       {node.footer?.length ? (
         <TableFooter>
           {node.footer.map((row) => {
-            // The label occupies the columns before the earliest one this line
-            // names, so a line naming only the last column spans everything in
-            // front of it. Nothing on the wire counts columns.
-            const named = node.meta.columns.filter((column) => column.key in row.values)
-            const from = Math.min(...named.map((column) => node.meta.columns.indexOf(column)))
+            // The label occupies the columns drawn before the earliest field
+            // this footer row names, so one naming only the last field spans
+            // everything in front of it. Nothing on the wire counts columns.
+            const named = node.fields.filter((field) => field.name in row.values)
+            const from = Math.min(...named.map((field) => node.fields.indexOf(field)))
 
             return (
               <TableRow key={row.label}>
                 <TableCell className="font-medium" colSpan={from}>
                   {row.label}
                 </TableCell>
-                {node.meta.columns.slice(from).map((column) => (
+                {node.fields.slice(from).map((field) => (
                   <TableCell
-                    className={alignEnd.has(column.key) ? 'text-end font-medium' : 'font-medium'}
-                    key={column.key}
+                    className={alignEnd.has(field.name) ? 'text-end font-medium' : 'font-medium'}
+                    key={field.name}
                   >
-                    {column.key in row.values ? (
-                      <FieldCell field={column} value={row.values[column.key]} />
+                    {field.name in row.values ? (
+                      <FieldCell field={field} value={row.values[field.name]} />
                     ) : null}
                   </TableCell>
                 ))}

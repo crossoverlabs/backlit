@@ -25,29 +25,26 @@ import { useView } from '../hooks.ts'
 import { BacklitNode } from '../node.tsx'
 
 /**
- * Fetches one view and renders it: a spinner while it loads, a message if it
- * fails, a not-found if no such view exists. The spinner is a plain one because
- * nothing is known about the view's layout until it arrives.
+ * The page: fetches one view by its address and renders it — a spinner while
+ * it loads, a message if it fails, a not-found if no such address exists. The
+ * spinner is a plain one because nothing is known about the view's layout
+ * until it arrives.
  *
- * It is what both page components are, and the whole of what separates them is
- * the address they hand it — a collection view is `resource/view`, a row view
- * has the row too ([[0093]]). Neither of them, and nothing here, ever sees a
- * path: the route that matched already knew, and passed it down.
- *
- * It is not exported from the package. An application renders the page that
- * says which kind of address it is on, so the pair reads as two screens rather
- * than one with a flag.
+ * The address is passed in rather than read from the URL: the host's route
+ * that matched already holds it, and how an address serializes into a URL is
+ * the host's business ([[0094]]) — this page never sees a path. `params` is
+ * the ordered tail the route captured, forwarded blind.
  */
-export function ViewPage({
+export function BacklitViewPage({
   resource,
   view,
-  rowId,
+  params,
 }: {
   resource: string
   view: string
-  rowId?: string
+  params?: string[]
 }) {
-  const query = useView(resource, view, rowId)
+  const query = useView(resource, view, params)
 
   if (!resource || !view) {
     return null
@@ -85,7 +82,7 @@ export function ViewPage({
   // set here. Anything that needs a different arrangement says so by being a
   // node that groups its own children — nothing here inspects what it renders.
   //
-  // The view's title and the line under it are drawn by the frame, not here, so
+  // The view's title and the line under it are drawn by the shell, not here, so
   // they hold still while this scrolls.
   return (
     <div className="flex flex-col gap-8">

@@ -30,7 +30,7 @@ function renderNode(node: DatalistNode | TableNode): ReturnType<typeof render> {
 function propertiesNode(node: Partial<DatalistNode> = {}): DatalistNode {
   return {
     kind: 'datalist',
-    meta: { fields: [{ kind: 'text', key: 'number', label: 'Order' }] },
+    fields: [{ kind: 'text', name: 'number', label: 'Order' }],
     data: { number: 'A-1042' },
     ...node,
   }
@@ -40,12 +40,10 @@ describe('DatalistBlock', () => {
   test('draws each field as its label and its value', () => {
     renderNode(
       propertiesNode({
-        meta: {
-          fields: [
-            { kind: 'text', key: 'number', label: 'Order' },
-            { kind: 'number', key: 'total', label: 'Total', format: 'currency' },
-          ],
-        },
+        fields: [
+          { kind: 'text', name: 'number', label: 'Order' },
+          { kind: 'number', name: 'total', label: 'Total', format: 'currency' },
+        ],
         data: { number: 'A-1042', total: 1220 },
       })
     )
@@ -59,17 +57,15 @@ describe('DatalistBlock', () => {
   test('draws a field through the component registered for its kind', () => {
     renderNode(
       propertiesNode({
-        meta: {
-          fields: [
-            {
-              kind: 'enum',
-              key: 'status',
-              label: 'Status',
-              displayHint: 'badge',
-              options: [{ value: 'paid', label: 'Paid', tone: 'success' }],
-            },
-          ],
-        },
+        fields: [
+          {
+            kind: 'enum',
+            name: 'status',
+            label: 'Status',
+            displayHint: 'badge',
+            options: [{ value: 'paid', label: 'Paid', tone: 'success' }],
+          },
+        ],
         data: { status: 'paid' },
       })
     )
@@ -80,7 +76,7 @@ describe('DatalistBlock', () => {
   test('keeps a row with no value and marks it as empty', () => {
     renderNode(
       propertiesNode({
-        meta: { fields: [{ kind: 'text', key: 'phone', label: 'Phone' }] },
+        fields: [{ kind: 'text', name: 'phone', label: 'Phone' }],
         data: { phone: null },
       })
     )
@@ -92,11 +88,9 @@ describe('DatalistBlock', () => {
   test('draws a field description under its label', () => {
     renderNode(
       propertiesNode({
-        meta: {
-          fields: [
-            { kind: 'text', key: 'note', label: 'Note', description: 'Shown on the receipt' },
-          ],
-        },
+        fields: [
+          { kind: 'text', name: 'note', label: 'Note', description: 'Shown on the receipt' },
+        ],
         data: { note: 'Leave at door' },
       })
     )
@@ -107,20 +101,18 @@ describe('DatalistBlock', () => {
 
 describe('DatalistBlock | groups', () => {
   const address: DatalistNode = propertiesNode({
-    meta: {
-      fields: [
-        {
-          kind: 'group',
-          key: 'address',
-          label: 'Shipping address',
-          fields: [
-            { kind: 'text', key: 'line1', label: 'Line 1' },
-            { kind: 'text', key: 'line2', label: 'Line 2' },
-            { kind: 'text', key: 'city', label: 'City' },
-          ],
-        },
-      ],
-    },
+    fields: [
+      {
+        kind: 'group',
+        name: 'address',
+        label: 'Shipping address',
+        fields: [
+          { kind: 'text', name: 'line1', label: 'Line 1' },
+          { kind: 'text', name: 'line2', label: 'Line 2' },
+          { kind: 'text', name: 'city', label: 'City' },
+        ],
+      },
+    ],
     data: { address: { line1: '12 Baker St', line2: null, city: 'London' } },
   })
 
@@ -156,17 +148,17 @@ describe('DatalistBlock | groups', () => {
 })
 
 describe('TableBlock | footer', () => {
-  const columns: TableNode['meta']['columns'] = [
-    { kind: 'text', key: 'item', label: 'Item' },
-    { kind: 'number', key: 'quantity', label: 'Qty', format: 'integer' },
-    { kind: 'number', key: 'unitPrice', label: 'Unit price', format: 'currency' },
-    { kind: 'number', key: 'lineTotal', label: 'Total', format: 'currency' },
+  const fields: TableNode['fields'] = [
+    { kind: 'text', name: 'item', label: 'Item' },
+    { kind: 'number', name: 'quantity', label: 'Qty', format: 'integer' },
+    { kind: 'number', name: 'unitPrice', label: 'Unit price', format: 'currency' },
+    { kind: 'number', name: 'lineTotal', label: 'Total', format: 'currency' },
   ]
 
   function tableNode(footer?: TableNode['footer']): TableNode {
     return {
       kind: 'table',
-      meta: { columns },
+      fields,
       data: [{ item: 'Mug', quantity: 2, unitPrice: 9, lineTotal: 18 }],
       ...(footer && { footer }),
     }
@@ -178,7 +170,7 @@ describe('TableBlock | footer', () => {
     expect(container.querySelector('tfoot')).toBeNull()
   })
 
-  test('spans the label across every column before the first one a line names', () => {
+  test('spans the label across every column before the first field a footer row names', () => {
     const { container } = renderNode(
       tableNode([{ label: 'Subtotal', values: { lineTotal: 896.97 } }])
     )
@@ -188,7 +180,7 @@ describe('TableBlock | footer', () => {
     expect(label?.getAttribute('colspan')).toBe('3')
   })
 
-  test('shortens the span when a line names an earlier column too', () => {
+  test('shortens the span when a footer row names an earlier field too', () => {
     const { container } = renderNode(
       tableNode([{ label: 'Total', values: { unitPrice: 9, lineTotal: 986.67 } }])
     )
@@ -197,14 +189,14 @@ describe('TableBlock | footer', () => {
     expect(label?.getAttribute('colspan')).toBe('2')
   })
 
-  test('draws a footer value through the component its column names', () => {
+  test('draws a footer value through the component its field names', () => {
     renderNode(tableNode([{ label: 'Subtotal', values: { lineTotal: 896.97 } }]))
 
-    // The column is currency, so the footer formats as the rows above it do.
+    // The field is currency, so the footer formats as the rows above it do.
     expect(screen.getByText('$896.97')).toBeInTheDocument()
   })
 
-  test('leaves a column the line does not name empty rather than shifting the rest', () => {
+  test('leaves a column the footer row does not name empty rather than shifting the rest', () => {
     const { container } = renderNode(
       tableNode([{ label: 'Total', values: { quantity: 6, lineTotal: 986.67 } }])
     )

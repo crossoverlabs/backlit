@@ -142,11 +142,10 @@ describe('PanelBlock | header and footer', () => {
   test('draws the title, the quieter line under it, and the badge', () => {
     renderNode(
       panelNode({
-        header: {
-          title: 'Payout',
-          description: 'Paid every Friday',
-          badge: { label: 'Draft', tone: 'warning' },
-        },
+        title: 'Payout',
+        description: 'Paid every Friday',
+        badge: 'Draft',
+        badgeTone: 'warning',
       })
     )
 
@@ -157,29 +156,29 @@ describe('PanelBlock | header and footer', () => {
 
   test('shows a badge tone without the payload naming a colour', () => {
     const toned = renderNode(
-      panelNode({ header: { title: 'Payout', badge: { label: 'Draft', tone: 'danger' } } })
+      panelNode({ title: 'Payout', badge: 'Draft', badgeTone: 'danger' })
     )
     expect(screen.getByText('Draft').className).toContain('destructive')
     toned.unmount()
 
     // A badge declaring no tone reads as plain standing, not as bad news.
-    renderNode(panelNode({ header: { title: 'Payout', badge: { label: 'Draft' } } }))
+    renderNode(panelNode({ title: 'Payout', badge: 'Draft' }))
     expect(screen.getByText('Draft').className).not.toContain('destructive')
   })
 
-  test('draws the header icon its token names, and none for a token the registry lacks', () => {
-    const known = renderNode(panelNode({ header: { title: 'Payout', icon: 'truck' } }))
+  test('draws the icon a title names, and none for a name the registry lacks', () => {
+    const known = renderNode(panelNode({ title: 'Payout', titleIcon: 'truck' }))
     expect(screen.getByTestId('truck-icon')).toBeInTheDocument()
     known.unmount()
 
-    renderNode(panelNode({ header: { title: 'Payout', icon: 'nonesuch' } }))
+    renderNode(panelNode({ title: 'Payout', titleIcon: 'nonesuch' }))
     expect(screen.queryByTestId('truck-icon')).not.toBeInTheDocument()
     expect(screen.getByText('Payout')).toBeInTheDocument()
   })
 
-  test('draws the closing line under everything the panel holds', () => {
+  test('draws the footnote under everything the panel holds', () => {
     const { container } = renderNode(
-      panelNode({ footer: { text: 'Rates are estimated', icon: 'truck' } })
+      panelNode({ footnote: 'Rates are estimated', footnoteIcon: 'truck' })
     )
 
     expect(screen.getByText('Rates are estimated')).toBeInTheDocument()

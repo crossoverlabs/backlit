@@ -6,8 +6,8 @@
  * Storybook-only harness: fixtures, a mock client, and the two decorators a
  * story picks between. `backlitDecorator` plays the host for app-runtime stories
  * — a router whose root is the story's shell and whose catch-all is
- * BacklitCollectionPage, wrapped in BacklitApp's provider stack against a mock
- * transport and a memory history. `withBacklit` is the smaller one for block
+ * BacklitViewPage, wrapped in BacklitApp's provider stack against a mock
+ * client and a memory history. `withBacklit` is the smaller one for block
  * stories, which render a node directly and need only the context. Not a build
  * entry.
  */
@@ -27,7 +27,7 @@ import type { Manifest, TableNode, ViewNode } from '@backlit/contract'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import { BacklitProvider } from '../src/provider.tsx'
-import { BacklitCollectionPage } from '../src/pages/collection_page.tsx'
+import { BacklitViewPage } from '../src/pages/view_page.tsx'
 import type {
   LinkComponent,
   NavigateFunction,
@@ -51,13 +51,13 @@ export const storyNavigate: NavigateFunction = () => {}
 /** Stands in for an application's route: it reads the address and passes it down. */
 function CollectionRoute() {
   const { resource = '', view = '' } = useParams({ strict: false })
-  return <BacklitCollectionPage resource={resource} view={view} />
+  return <BacklitViewPage resource={resource} view={view} />
 }
 
 /*
  * A block renders from its node, so it never calls the client — but every
  * consumer reads the one full context, so a story assembles a proper one. This
- * stub stands in for the transport a block does not touch.
+ * stub stands in for the client a block does not touch.
  */
 export const stubClient: BacklitClientContract = {
   getManifest: () => Promise.reject(new Error('no backend in this story')),
@@ -104,22 +104,20 @@ export const manifest: Manifest = {
 
 const usersTable: TableNode = {
   kind: 'table',
-  meta: {
-    columns: [
-      { key: 'name', label: 'Full name', kind: 'text' },
-      { key: 'email', label: 'Email', kind: 'text', format: 'email' },
-      {
-        key: 'role',
-        label: 'Role',
-        kind: 'enum',
-        displayHint: 'badge',
-        options: [
-          { value: 'admin', label: 'Admin' },
-          { value: 'member', label: 'Member' },
-        ],
-      },
-    ],
-  },
+  fields: [
+    { name: 'name', label: 'Full name', kind: 'text' },
+    { name: 'email', label: 'Email', kind: 'text', format: 'email' },
+    {
+      name: 'role',
+      label: 'Role',
+      kind: 'enum',
+      displayHint: 'badge',
+      options: [
+        { value: 'admin', label: 'Admin' },
+        { value: 'member', label: 'Member' },
+      ],
+    },
+  ],
   data: [
     { name: 'Ada Lovelace', email: 'ada@backlit.dev', role: 'admin' },
     { name: 'Alan Turing', email: 'alan@backlit.dev', role: 'member' },
@@ -129,7 +127,8 @@ const usersTable: TableNode = {
 
 export const usersListView: ViewNode = {
   kind: 'view',
-  id: 'list',
+  resource: 'users',
+  name: 'list',
   slots: { content: [usersTable] },
 }
 
@@ -140,7 +139,8 @@ export const usersListView: ViewNode = {
  */
 export const sectionedView: ViewNode = {
   kind: 'view',
-  id: 'overview',
+  resource: 'users',
+  name: 'overview',
   title: 'Users',
   description: 'Everyone with access to this workspace.',
   slots: {
@@ -167,7 +167,8 @@ export const sectionedView: ViewNode = {
  */
 export const dashboardView: ViewNode = {
   kind: 'view',
-  id: 'overview',
+  resource: 'users',
+  name: 'overview',
   title: 'Overview',
   description: 'How the store performed over the last 30 days.',
   slots: {
@@ -186,9 +187,10 @@ export const dashboardView: ViewNode = {
                     kind: 'stat',
                     title: 'Total revenue',
                     value: '$48,120',
-                    icon: 'revenue',
+                    titleIcon: 'revenue',
                     tone: 'success',
-                    description: { text: '12% up on last month', icon: 'trending-up' },
+                    description: '12% up on last month',
+            descriptionIcon: 'trending-up',
                     points: {
                       values: [12, 18, 15, 22, 19, 26, 24, 31, 28, 35],
                       label: 'Last 30 days',
@@ -198,17 +200,19 @@ export const dashboardView: ViewNode = {
                     kind: 'stat',
                     title: 'Orders',
                     value: '1,204',
-                    icon: 'orders',
+                    titleIcon: 'orders',
                     tone: 'success',
-                    description: { text: '4% up on last month', icon: 'trending-up' },
+                    description: '4% up on last month',
+            descriptionIcon: 'trending-up',
                   },
                   {
                     kind: 'stat',
                     title: 'Conversion',
                     value: '3.2%',
-                    icon: 'conversion',
+                    titleIcon: 'conversion',
                     tone: 'danger',
-                    description: { text: '0.4pt down on last month', icon: 'trending-down' },
+                    description: '0.4pt down on last month',
+            descriptionIcon: 'trending-down',
                   },
                 ],
               },
@@ -245,9 +249,9 @@ export function mockClient(options: MockOptions = {}): BacklitClientContract {
       return Promise.resolve(options.view === undefined ? usersListView : options.view)
     },
     // No story drives a partial refresh yet; the whole-view payload is what
-    // seeds a zone, so this is only here to satisfy the transport's shape.
+    // seeds a zone, so this is only here to satisfy the client's shape.
     getZone: () => Promise.resolve(null),
-    runAction: () => Promise.resolve({ ok: true }),
+    runAction: () => Promise.resolve({ ok: true, kind: 'bare' }),
   }
 }
 

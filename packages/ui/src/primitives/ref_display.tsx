@@ -8,56 +8,71 @@
  */
 
 import type React from 'react'
-import type { RefField } from '@backlit/contract'
+import type { HasField, RefField } from '@backlit/contract'
 
 import { useBacklit } from '../context.ts'
 import type { FieldPrimitiveProps } from '../types.ts'
 
 /**
- * Reads one related record: what to show of it, and which row it is. Both keys
- * are there by the time a value reaches a renderer — the remapper refuses a
- * related record missing either ([[0084]]) — so this reads a shape rather than
- * defending against one.
+ * Reads one related value: the text to show, and the address tail when the
+ * field's display hint links somewhere. The keys are there by the time a value
+ * reaches a renderer — the remapper refuses a related record missing any it
+ * needs and trims the rest away ([[0084]], [[0095]]) — so this reads a shape
+ * rather than defending against one.
+ *
+ * A value that is ready display text carries no keys at all, which is what an
+ * unlinked relation arrives as.
  */
-function toRelated(record: unknown, field: RefField): { label: string; rowId: string } {
-  if (record === null || typeof record !== 'object') {
-    return { label: String(record), rowId: '' }
+function toRelated(
+  value: unknown,
+  field: RefField | HasField
+): { label: string; params: string[] | undefined } {
+  if (value === null || typeof value !== 'object') {
+    return { label: String(value ?? ''), params: undefined }
   }
 
-  const values = record as Record<string, unknown>
+  const record = value as Record<string, unknown>
+  const target = field.displayHint
 
   return {
-    label: String(values[field.target.displayKey] ?? ''),
-    rowId: String(values[field.target.linkIdentifier] ?? ''),
+    label: String(record[field.displayKey] ?? ''),
+    params:
+      target === undefined ? undefined : target.params.map((key) => String(record[key] ?? '')),
   }
 }
 
 /**
- * Renders a field pointing at another record as a way to reach it ([[0093]]).
+ * Renders a relation's value: the display text, as a link when the field's
+ * display hint targets a view ([[0094]]) and as plain text otherwise.
  *
- * The identifier has been carried on every relation since relations existed and
- * had nowhere to lead. The row view its target names is the other half of the
- * address, and the application's link turns the pair into a URL ([[0065]]), so
- * nothing here knows what that URL is.
+ * The link target carries the view and the keys to read off each related
+ * record for its params; the host's link turns the address into a URL
+ * ([[0065]]), so nothing here knows what that URL is.
  *
- * A ref pointing at several — the many-to-many a `cardinality` of `many`
- * declares — arrives as an array and draws as a run of links, which is why this
- * maps rather than reading one record.
+ * A relation pointing at several — a has, or a ref whose `cardinality` is
+ * `many` — arrives as an array and draws as one link after another, which is
+ * why this maps rather than reading one value.
  *
- * A record whose identifier came through empty draws as plain text: that is
- * data missing rather than a mistake, and a link to nowhere is worse than none.
+ * A record whose param values came through empty draws as plain text: that is
+ * data missing rather than a mistake, and a link to nowhere is worse than
+ * none.
  */
-export function RefDisplay({ field, value }: FieldPrimitiveProps<RefField>): React.ReactNode {
+export function RefDisplay({
+  field,
+  value,
+}: FieldPrimitiveProps<RefField | HasField>): React.ReactNode {
   const { link: Link } = useBacklit()
 
   if (value === null || value === undefined) {
     return ''
   }
 
+  const target = field.displayHint
   const records = Array.isArray(value) ? value : [value]
 
   return records.map((record, index) => {
-    const { label, rowId } = toRelated(record, field)
+    const { label, params } = toRelated(record, field)
+    const complete = params !== undefined && params.every((segment) => segment !== '')
 
     return (
       // Related records are fixed per response and two may share a label, so
@@ -65,13 +80,13 @@ export function RefDisplay({ field, value }: FieldPrimitiveProps<RefField>): Rea
       // eslint-disable-next-line @eslint-react/no-array-index-key
       <span key={index}>
         {index === 0 ? null : ', '}
-        {rowId === '' ? (
+        {target === undefined || !complete ? (
           label
         ) : (
           <Link
-            resource={field.target.resource}
-            rowId={rowId}
-            view={field.target.view}
+            resource={target.resource}
+            params={params}
+            view={target.view}
             className="text-blue-700 underline"
           >
             {label}

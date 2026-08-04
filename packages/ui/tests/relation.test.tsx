@@ -19,16 +19,16 @@ import { testLink, testNavigate } from './harness.tsx'
 /** The block reads nothing from the client; the provider needs one all the same. */
 const client = {} as BacklitClientContract
 
-const target = {
+const CUSTOMER_LINK = {
+  kind: 'link' as const,
   resource: 'customers',
   view: 'detail',
-  displayKey: 'name',
-  linkIdentifier: 'id',
+  params: ['id'],
 }
 
 /** Draws one field over one record, which is the smallest thing that renders a value. */
 function renderField(field: Field, data: Record<string, unknown>): ReturnType<typeof render> {
-  const node: DatalistNode = { kind: 'datalist', meta: { fields: [field] }, data }
+  const node: DatalistNode = { kind: 'datalist', fields: [field], data }
 
   return render(
     <BacklitProvider client={client} link={testLink} navigate={testNavigate}>
@@ -38,9 +38,15 @@ function renderField(field: Field, data: Record<string, unknown>): ReturnType<ty
 }
 
 describe('RefDisplay', () => {
-  test('links to the row it points at, addressed by the identifier it carries', () => {
+  test('links to the record it points at, addressed by the params the target reads', () => {
     renderField(
-      { kind: 'ref', key: 'customer', label: 'Customer', target },
+      {
+        kind: 'ref',
+        name: 'customer',
+        label: 'Customer',
+        displayKey: 'name',
+        displayHint: CUSTOMER_LINK,
+      },
       { customer: { name: 'Ada Lovelace', id: 42 } }
     )
 
@@ -50,7 +56,14 @@ describe('RefDisplay', () => {
 
   test('draws a run of links when the ref points at several', () => {
     renderField(
-      { kind: 'ref', key: 'customer', label: 'Customers', target, cardinality: 'many' },
+      {
+        kind: 'ref',
+        name: 'customer',
+        label: 'Customers',
+        displayKey: 'name',
+        displayHint: CUSTOMER_LINK,
+        cardinality: 'many',
+      },
       {
         customer: [
           { name: 'Ada Lovelace', id: 42 },
@@ -69,9 +82,15 @@ describe('RefDisplay', () => {
     )
   })
 
-  test('draws plain text when the identifier came through empty', () => {
+  test('draws plain text when a param value came through empty', () => {
     renderField(
-      { kind: 'ref', key: 'customer', label: 'Customer', target },
+      {
+        kind: 'ref',
+        name: 'customer',
+        label: 'Customer',
+        displayKey: 'name',
+        displayHint: CUSTOMER_LINK,
+      },
       { customer: { name: 'Ada Lovelace', id: null } }
     )
 
@@ -81,9 +100,9 @@ describe('RefDisplay', () => {
 })
 
 describe('HasDisplay', () => {
-  test('draws the records pointing back as text, not as links', () => {
+  test('draws the records pointing back as text when nothing links them', () => {
     renderField(
-      { kind: 'has', key: 'orders', label: 'Orders', target, cardinality: 'many' },
+      { kind: 'has', name: 'orders', label: 'Orders', displayKey: 'name', cardinality: 'many' },
       {
         orders: [
           { name: 'A-1042', id: 1 },
@@ -92,7 +111,27 @@ describe('HasDisplay', () => {
       }
     )
 
-    expect(screen.getByText('A-1042, A-1043')).toBeInTheDocument()
+    expect(screen.getByText(/A-1042/)).toBeInTheDocument()
+    expect(screen.getByText(/A-1043/)).toBeInTheDocument()
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  })
+
+  test('draws each record as a link when the display hint targets a view', () => {
+    renderField(
+      {
+        kind: 'has',
+        name: 'orders',
+        label: 'Orders',
+        displayKey: 'name',
+        displayHint: CUSTOMER_LINK,
+        cardinality: 'many',
+      },
+      { orders: [{ name: 'A-1042', id: 1 }] }
+    )
+
+    expect(screen.getByRole('link', { name: 'A-1042' })).toHaveAttribute(
+      'href',
+      '/customers/detail/1'
+    )
   })
 })

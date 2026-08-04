@@ -11,7 +11,6 @@ import type React from 'react'
 
 import { formatValue } from './helpers.ts'
 import { RefDisplay } from './ref_display.tsx'
-import { HasDisplay } from './has_display.tsx'
 import { TextInput } from './text_input.tsx'
 import { EnumInput } from './enum_input.tsx'
 import { DateDisplay } from './date_display.tsx'
@@ -70,14 +69,14 @@ function FallbackInput({ field }: FieldInputProps): React.ReactNode {
  * renders the fields it holds, so it reaches back into this map for each of
  * them. `fallback` covers any kind with no entry.
  */
-export const displayPrimitives: FieldPrimitiveRegistry = {
+export const builtinDisplayPrimitives: FieldPrimitiveRegistry = {
   textDisplay: ({ value }) => formatValue(value),
   numberDisplay: NumberDisplay,
   dateDisplay: DateDisplay,
   booleanDisplay: BooleanDisplay,
   enumDisplay: EnumDisplay,
   refDisplay: RefDisplay,
-  hasDisplay: HasDisplay,
+  hasDisplay: RefDisplay,
   groupDisplay: GroupDisplay,
   fallback: FallbackDisplay,
 }
@@ -87,7 +86,7 @@ export const displayPrimitives: FieldPrimitiveRegistry = {
  * enum are the first two — the kinds the basic form slice needs — and
  * `fallbackInput` covers the rest until each gets a control of its own.
  */
-export const inputPrimitives: FieldPrimitiveRegistry = {
+export const builtinInputPrimitives: FieldPrimitiveRegistry = {
   textInput: TextInput,
   enumInput: EnumInput,
   fallbackInput: FallbackInput,

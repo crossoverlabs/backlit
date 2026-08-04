@@ -38,7 +38,7 @@ function FallbackBlock({ node }: { node: BlockNode }): null {
 }
 
 /**
- * The components Backlit renders each node kind with, which an application's own
+ * The components Backlit renders each node kind with, which a host's own
  * entries are layered on top of.
  *
  * It is kept out of the context module deliberately. These components read the

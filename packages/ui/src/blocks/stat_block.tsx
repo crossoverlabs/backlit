@@ -79,13 +79,14 @@ export function Sparkline({ values }: { values: number[] }): React.ReactElement 
  * is not there draws no icon instead of failing. A stat holds no child nodes, so
  * nothing here renders back through `BacklitNode`.
  *
- * It draws no surface of its own. A group of stats is one strip and a lone stat
- * belongs in a panel, so a figure that boxed itself would always be boxed twice.
+ * How it is bounded is its container's business: a group of stats sits in a
+ * widget group and a lone stat in a panel, so a figure that boxed itself would
+ * always be boxed twice.
  */
 export function StatBlock({ node }: { node: StatWidget }): React.ReactElement {
   const { icons } = useBacklit()
-  const Icon = node.icon ? icons[node.icon] : undefined
-  const DescriptionIcon = node.description?.icon ? icons[node.description.icon] : undefined
+  const Icon = node.titleIcon ? icons[node.titleIcon] : undefined
+  const DescriptionIcon = node.descriptionIcon ? icons[node.descriptionIcon] : undefined
   const toneText = TONE_TEXT[node.tone ?? 'neutral']
 
   return (
@@ -100,10 +101,10 @@ export function StatBlock({ node }: { node: StatWidget }): React.ReactElement {
           {node.value}
         </span>
 
-        {node.description ? (
+        {node.description !== undefined ? (
           <span className={`flex items-center gap-1.5 text-sm ${toneText}`}>
             {DescriptionIcon ? <DescriptionIcon className="size-4" /> : null}
-            {node.description.text}
+            {node.description}
           </span>
         ) : null}
 

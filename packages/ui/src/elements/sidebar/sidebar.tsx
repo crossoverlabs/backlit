@@ -20,20 +20,20 @@ import { BacklitBrand } from './brand.tsx'
 import { BacklitNavigation } from './navigation.tsx'
 
 /**
- * The sidebar for one area: the app's brand, then that area's menu. Both come
+ * The sidebar for one area: the app's brand, then that area's navigation. Both come
  * from the manifest, so an application changes what appears here by declaring it
  * on the server, not by passing anything in.
  *
  * It does not decide which area to show — that is resolved by whatever renders
- * it — and the menu is whatever that area declared, so adding an area needs no
+ * it — and the navigation is whatever that area declared, so adding an area needs no
  * change here.
  *
  * `area` is optional because it cannot be known until the manifest arrives.
- * Without it, the brand and the menu each draw their own loading state, so the
+ * Without it, the brand and the navigation each draw their own loading state, so the
  * sidebar is drawn once and fills in rather than appearing all at once.
  *
  * The `inset` variant floats the page content in a rounded panel over a tinted
- * background. An application that wants a different frame builds its own sidebar
+ * background. A host that wants a different shell builds its own sidebar
  * out of `BacklitBrand` and `BacklitNavigation`.
  *
  * The collapse button sits in the header next to the brand, which puts it inside
@@ -58,7 +58,7 @@ export function BacklitSidebar({
       </SidebarHeader>
 
       <SidebarContent>
-        <BacklitNavigation {...(area && { menu: area })} {...(active && { active })} />
+        <BacklitNavigation {...(area && { area })} {...(active && { active })} />
       </SidebarContent>
 
       <SidebarRail />

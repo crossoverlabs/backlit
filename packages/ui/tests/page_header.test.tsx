@@ -32,7 +32,7 @@ const manifest: Manifest = {
 }
 
 function viewNode(node: Partial<ViewNode> = {}): ViewNode {
-  return { kind: 'view', id: 'list', slots: { content: [] }, ...node }
+  return { kind: 'view', resource: 'users', name: 'list', slots: { content: [] }, ...node }
 }
 
 function clientFor(view: ViewNode | null): BacklitClientContract {
@@ -87,7 +87,7 @@ describe('BacklitPageHeader', () => {
   })
 
   test('draws no icon when the entry pointing at the view names none', async () => {
-    const { container } = renderShell(viewNode({ id: 'detail', title: 'Order #1007' }), 'detail')
+    const { container } = renderShell(viewNode({ name: 'detail', title: 'Order #1007' }), 'detail')
 
     await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument())
     expect(container.querySelector('header svg')).toBeNull()

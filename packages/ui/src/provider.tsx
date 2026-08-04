@@ -19,16 +19,16 @@ import type {
   BacklitClientExtension,
 } from './types.ts'
 import { BacklitContext } from './context.ts'
-import { defaultIcons } from './icons/registry.ts'
+import { builtinIcons } from './icons/registry.ts'
 import { builtinBlocks } from './blocks/registry.ts'
-import { displayPrimitives, inputPrimitives } from './primitives/registry.ts'
+import { builtinDisplayPrimitives, builtinInputPrimitives } from './primitives/registry.ts'
 
 /**
  * Merges registries in the order they win, each one layered over the last.
  *
  * Entries arrive built-ins first, then whatever the extensions contribute in the
- * order they were installed, then the application's own — so an extension
- * replaces a built-in and the application replaces anything. An entry that was
+ * order they were installed, then the host's own — so an extension
+ * replaces a built-in and the host replaces anything. An entry that was
  * never supplied is skipped rather than merged as an empty object.
  */
 function layer<Registry extends object>(
@@ -47,12 +47,12 @@ function layer<Registry extends object>(
  *
  * `extensions`, `primitives`, `blocks` and `icons` are all optional. An
  * extension brings registries of its own, and the three registry props are the
- * application's, layered over the built-ins and over every extension — so an
+ * host's, layered over the built-ins and over every extension — so an
  * application always has the last word on what draws what.
  *
  * `client` and `link` are required and have no defaults. There is no sensible
  * guess for where to fetch from, and a link that did not navigate the
- * application's router would be worse than no link at all.
+ * host's router would be worse than no link at all.
  */
 export function BacklitProvider({
   client,
@@ -77,16 +77,16 @@ export function BacklitProvider({
       link,
       navigate,
       extensions: installed,
-      primitives: layer({ ...displayPrimitives, ...inputPrimitives }, [
+      primitives: layer({ ...builtinDisplayPrimitives, ...builtinInputPrimitives }, [
         ...installed.map((e) => e.primitives),
         primitives,
       ]),
       blocks: layer(builtinBlocks, [...installed.map((e) => e.blocks), blocks]),
-      icons: layer(defaultIcons, [...installed.map((e) => e.icons), icons]),
+      icons: layer(builtinIcons, [...installed.map((e) => e.icons), icons]),
     }
   }, [client, link, navigate, extensions, primitives, blocks, icons])
 
-  // The notice queue sits outside the tree that raises notices, so one survives
+  // The notification queue sits outside the tree that raises them, so one survives
   // whatever raised it going away — a form that redirects still leaves its
   // "Customer created" on the screen it landed on ([[0092]]).
   return (

@@ -15,42 +15,42 @@ import { isEmptyValue } from '../primitives/helpers.ts'
 import { FieldValue } from '../primitives/field_value.tsx'
 
 /**
- * Groups the fields into the runs they are drawn as. A field named in one of the
- * node's peer sets is drawn with the rest of that set, at the position of
- * whichever member comes first; every other field is a run of one.
+ * Groups the fields into the lines they are drawn as. A field named in one of
+ * the node's peer sets is drawn with the rest of that set, at the position of
+ * whichever member comes first; every other field stands alone.
  *
- * A name in a set matching no field is ignored, so a stale name leaves a shorter
- * row rather than an empty column.
+ * A name in a set matching no field is ignored, so a stale name leaves a
+ * shorter set rather than an empty column.
  */
-function toRuns(node: DatalistNode): Field[][] {
-  const sets = node.meta.rows ?? []
-  const runs: Field[][] = []
+function toPeerSets(node: DatalistNode): Field[][] {
+  const sets = node.peers ?? []
+  const sets_: Field[][] = []
   const drawn = new Set<string>()
 
-  for (const field of node.meta.fields) {
-    if (drawn.has(field.key)) {
+  for (const field of node.fields) {
+    if (drawn.has(field.name)) {
       continue
     }
 
-    const peers = sets.find((set) => set.includes(field.key))
+    const peers = sets.find((set) => set.includes(field.name))
 
     if (!peers) {
-      runs.push([field])
-      drawn.add(field.key)
+      sets_.push([field])
+      drawn.add(field.name)
       continue
     }
 
     const run = peers
-      .map((key) => node.meta.fields.find((candidate) => candidate.key === key))
+      .map((name) => node.fields.find((candidate) => candidate.name === name))
       .filter((candidate): candidate is Field => candidate !== undefined)
 
     for (const member of run) {
-      drawn.add(member.key)
+      drawn.add(member.name)
     }
-    runs.push(run)
+    sets_.push(run)
   }
 
-  return runs
+  return sets_
 }
 
 /**
@@ -107,27 +107,27 @@ function Value({ field, value }: { field: Field; value: unknown }): React.ReactE
 export function DatalistBlock({ node }: { node: DatalistNode }): React.ReactElement {
   return (
     <dl className="@container flex flex-col divide-y divide-border/60 text-sm">
-      {toRuns(node).map((run) =>
+      {toPeerSets(node).map((run) =>
         run.length === 1 ? (
           <div
             className="flex flex-col gap-1 px-5 py-3 @md:flex-row @md:items-baseline @md:justify-between @md:gap-6"
-            key={run[0]!.key}
+            key={run[0]!.name}
           >
             <Label field={run[0]!} />
             <dd className="min-w-0 text-foreground @md:shrink-0 @md:text-end">
-              <Value field={run[0]!} value={node.data[run[0]!.key]} />
+              <Value field={run[0]!} value={node.data[run[0]!.name]} />
             </dd>
           </div>
         ) : (
           <div
             className="grid gap-x-6 gap-y-3 px-5 py-3 [grid-template-columns:repeat(auto-fit,minmax(min(10rem,100%),1fr))]"
-            key={run.map((field) => field.key).join('|')}
+            key={run.map((field) => field.name).join('|')}
           >
             {run.map((field) => (
-              <div className="flex min-w-0 flex-col gap-1" key={field.key}>
+              <div className="flex min-w-0 flex-col gap-1" key={field.name}>
                 <Label field={field} />
                 <dd className="text-foreground">
-                  <Value field={field} value={node.data[field.key]} />
+                  <Value field={field} value={node.data[field.name]} />
                 </dd>
               </div>
             ))}

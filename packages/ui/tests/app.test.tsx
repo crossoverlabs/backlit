@@ -16,16 +16,17 @@ import { BacklitApp } from '../src/app.tsx'
 import type { BacklitClientContract } from '../src/types.ts'
 import { createTestRouter, renderApp, testLink, testNavigate } from './harness.tsx'
 
-describe('BacklitCollectionPage routing', () => {
+describe('BacklitViewPage routing', () => {
   test("renders the addressed view's content", async () => {
     const node: ViewNode = {
       kind: 'view',
-      id: 'list',
+      resource: 'users',
+      name: 'list',
       slots: {
         content: [
           {
             kind: 'table',
-            meta: { columns: [{ kind: 'text', key: 'name', label: 'Name' }] },
+            fields: [{ kind: 'text', name: 'name', label: 'Name' }],
             data: [{ name: 'Ada' }],
           },
         ],

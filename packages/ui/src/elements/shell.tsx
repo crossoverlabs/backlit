@@ -15,11 +15,11 @@ import { BacklitSidebar } from './sidebar/main.ts'
 import { BacklitPageHeader } from './page_header.tsx'
 
 /**
- * The frame every Backlit screen sits in: a sidebar, and the page content beside
+ * The shell every Backlit screen sits in: a sidebar, and the page content beside
  * it. An application renders this around its own page outlet and passes only
  * which resource and view are currently on screen.
  *
- * Those two values are the whole input. Which area the sidebar shows, which menu
+ * Those two values are the whole input. Which area the sidebar shows, which navigation
  * it lists and which entry is marked current all follow from them and the
  * manifest.
  *
@@ -33,18 +33,18 @@ import { BacklitPageHeader } from './page_header.tsx'
  *
  * The page's own header is drawn here rather than by the page, so it holds still
  * while the content scrolls under it. It appears only once an address is known;
- * a screen the application wrote itself gets the frame and nothing else.
+ * a screen the host wrote itself gets the shell and nothing else.
  */
 export function BacklitShell({
   resource,
   view,
-  rowId,
+  params,
   children,
 }: {
   resource?: string
   view?: string
   /** The row on screen, when the address named one ([[0093]]). */
-  rowId?: string
+  params?: string[]
   children: React.ReactNode
 }): React.ReactElement {
   const area = useArea(resource)
@@ -58,7 +58,7 @@ export function BacklitShell({
         {active ? (
           <BacklitPageHeader
             resource={active.resource}
-            {...(rowId !== undefined && { rowId })}
+            {...(params !== undefined && { params })}
             view={active.view}
           />
         ) : null}

@@ -8,7 +8,7 @@
  */
 
 import type React from 'react'
-import type { ActionResult, Block, Field, Manifest, ViewNode, ZoneNode } from '@backlit/contract'
+import type { ActionResponse, Block, Field, Manifest, ViewNode, ZoneNode } from '@backlit/contract'
 
 /**
  * Which of the two ways a field can be shown. `display` is read-only, as in a
@@ -42,7 +42,7 @@ export type FieldPrimitiveComponent<F extends Field = Field> = React.ComponentTy
 >
 
 /**
- * What every field control receives: the field, and the submission path it
+ * What every field control receives: the field, and the payload path it
  * writes to. There is no `value` — controls are uncontrolled, seeded by the
  * form's initial values and owned by the DOM after that, with the form's state
  * wiring reached through context rather than props.
@@ -121,8 +121,8 @@ export type BlockRegistry = Partial<
 export type IconComponent = React.ComponentType<{ className?: string }>
 
 /**
- * Every icon the app can use, keyed by the name a menu entry refers to it by. A
- * menu entry names an icon as a string rather than shipping a component, and
+ * Every icon the app can use, keyed by the name a navigation entry refers to it by. A
+ * navigation entry names an icon as a string rather than shipping a component, and
  * this is where that string is resolved. A name with no entry draws no icon.
  */
 export type IconRegistry = Record<string, IconComponent>
@@ -131,23 +131,23 @@ export type IconRegistry = Record<string, IconComponent>
  * A component that renders a link to one view. It receives which view to link
  * to — a resource and a view name — and decides for itself what URL that is.
  *
- * This is the only thing Backlit needs from a router, and the application
- * supplies it. Because the URL is built here, Backlit never constructs or reads
- * a path, and the application is free to mount it under any URL scheme it likes.
- * An application with no router can return a plain anchor.
+ * This is the only thing Backlit needs from a router, and the host supplies
+ * it. Because the URL is built here, Backlit never constructs or reads a
+ * path, and the host is free to mount it under any URL scheme it likes. A
+ * host with no router can return a plain anchor.
  *
  * `children` and `className` are passed through because the link is rendered
- * inside the design system's menu button, which supplies both.
+ * inside the design system's sidebar button, which supplies both.
  */
 export type LinkComponent = React.ComponentType<{
   resource: string
   view: string
   /**
-   * The row that view is addressed by, when it is a row view ([[0093]]). A
-   * relation renders through here, which is what finally gives the identifier
-   * it has always carried somewhere to lead.
+   * The values the view is addressed with, in declared order — the address
+   * tail ([[0094]]). A relation renders through here, each link's values read
+   * off its related record.
    */
-  rowId?: string
+  params?: string[]
   children?: React.ReactNode
   className?: string
 }>
@@ -165,7 +165,11 @@ export type LinkComponent = React.ComponentType<{
  * and no real application goes without: a create that cannot land on what it
  * created, or on the list it joined, is not a finished screen.
  */
-export type NavigateFunction = (target: { resource: string; view: string; rowId?: string }) => void
+export type NavigateFunction = (target: {
+  resource: string
+  view: string
+  params?: string[]
+}) => void
 
 /**
  * The client half of an extension: what it draws, and what it calls itself.
@@ -180,7 +184,7 @@ export type NavigateFunction = (target: { resource: string; view: string; rowId?
  * has. The version is optional, and is reported next to the server's when the
  * two differ.
  *
- * Every registry is optional and partial, the same as an application's own, so
+ * Every registry is optional and partial, the same as a host's own, so
  * an extension names only what it draws.
  */
 export type BacklitClientExtension = {
@@ -196,16 +200,16 @@ export type BacklitClientExtension = {
  * fetches through, the link it navigates with, the components it renders fields,
  * nodes and icons with, and the extensions those came from.
  *
- * Every field is required. The provider fills each one, layering an
- * application's overrides on top of the built-in defaults, so a component
+ * Every field is required. The provider fills each one, layering a
+ * host's overrides on top of the built-in defaults, so a component
  * reading this never has to handle a missing entry.
  */
 export type BacklitContextValue = {
   /** Fetches the manifest, views and zones. */
   client: BacklitClientContract
-  /** Renders a link to a view. Supplied by the application. */
+  /** Renders a link to a view. Supplied by the host. */
   link: LinkComponent
-  /** Goes to a view when an action's outcome says to. Supplied by the application. */
+  /** Goes to a view when an action's redirect says to. Supplied by the host. */
   navigate: NavigateFunction
   /**
    * The extensions installed on this client, in the order they were given.
@@ -234,46 +238,55 @@ export type BacklitClientConfig = {
 }
 
 /**
- * Fetches the three payloads the frontend needs. It does nothing else —
- * caching, refreshing and rendering all happen above it.
+ * The fetch client the web renderer speaks to the host's API through: the
+ * manifest, views, zones, and actions. It does nothing else — caching,
+ * refreshing and rendering all happen above it.
  *
- * A view or zone that does not exist comes back as `null`; a request that fails
- * throws. Those are different outcomes and callers treat them differently.
+ * A view or zone that does not exist comes back as `null` — a not-found, not
+ * a failure; a fetch that fails throws. Those are different outcomes and
+ * callers treat them differently.
  *
- * This is an interface rather than a class so an application can supply its own:
- * a different authentication scheme, a stub in tests, or a transport that is not
+ * This is an interface rather than a class so a host can supply its own: a
+ * different authentication scheme, a stub in tests, or a client that is not
  * `fetch`. `createClient` is the built-in implementation.
  */
 export interface BacklitClientContract {
-  /** Fetches the manifest the frontend boots from. */
+  /** Fetches the manifest the client boots from. */
   getManifest(): Promise<Manifest>
   /**
-   * Fetches one whole view. `null` when no such view exists — which includes a
-   * row view asked for without a row, and a collection view asked for with one:
-   * both are addresses that do not exist ([[0093]]).
+   * Fetches one whole view, addressed by its params in declared order
+   * ([[0094]]). `null` when no such address exists — which includes a view
+   * reached with the wrong arity.
    */
-  getView(resource: string, view: string, rowId?: string): Promise<ViewNode | null>
+  getView(resource: string, view: string, params?: string[]): Promise<ViewNode | null>
   /**
-   * Fetches one zone of a view. `null` when the view holds no zone with that id.
+   * Fetches one zone of a view. `null` when the view holds no zone with that
+   * name.
    *
-   * It requests the view's own URL and marks the request as being for a single
-   * zone with a header, so the URL always stays the address of the whole page.
+   * It requests the view's own address and marks the request as being for a
+   * single zone with a header, so the URL always stays the address of the
+   * whole page.
    */
-  getZone(resource: string, view: string, zoneId: string, rowId?: string): Promise<ZoneNode | null>
+  getZone(
+    resource: string,
+    view: string,
+    zone: string,
+    params?: string[]
+  ): Promise<ZoneNode | null>
   /**
-   * Submits a payload to one action of a resource. The node carries the two
-   * halves of the identity and this builds the address from them ([[0004]]),
-   * the same as every other method here.
+   * Submits a payload to one action, addressed by its params in declared
+   * order. The form node carries the target and this builds the URL from it
+   * ([[0004]]), the same as every other method here.
    *
-   * A refused payload comes back as a result rather than a throw: it is an
-   * answer, not a failure, and a form has something to draw from it. A request
-   * that never reached the action — an unknown resource, a fault in the
-   * handler — throws, because there is nothing to put next to a field.
+   * A failure comes back as a response rather than a throw: it is an answer,
+   * and a form has something to draw from it. A request that never reached
+   * the action — an unknown resource, an unexpected throw in the handler —
+   * throws, because there is nothing to put next to a field.
    */
   runAction(
     resource: string,
     action: string,
     payload: unknown,
-    rowId?: string
-  ): Promise<ActionResult>
+    params?: string[]
+  ): Promise<ActionResponse>
 }

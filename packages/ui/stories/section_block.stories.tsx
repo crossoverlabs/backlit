@@ -15,12 +15,11 @@ import { SectionBlock } from '../src/blocks/section_block.tsx'
 
 const orders: TableNode = {
   kind: 'table',
-  meta: {
-    columns: [
-      { key: 'reference', label: 'Order', kind: 'text' },
-      { key: 'total', label: 'Total', kind: 'number', format: 'currency' },
+  fields: [
+      { name: 'reference', label: 'Order', kind: 'text' },
+      { name: 'total', label: 'Total', kind: 'number', format: 'currency' },
       {
-        key: 'status',
+        name: 'status',
         label: 'Status',
         kind: 'enum',
         displayHint: 'badge',
@@ -30,8 +29,7 @@ const orders: TableNode = {
           { value: 'refunded', label: 'Refunded', tone: 'danger' },
         ],
       },
-    ],
-  },
+  ],
   data: [
     { reference: 'BL-1042', total: 128.4, status: 'paid' },
     { reference: 'BL-1043', total: 64, status: 'pending' },

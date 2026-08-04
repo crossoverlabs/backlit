@@ -16,52 +16,52 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '@backlit/design
 import { FieldInput } from '../primitives/field_input.tsx'
 
 /**
- * Groups the fields into the runs they are drawn in: every set of peers named
- * by the node's rows becomes one run, kept in the position of whichever member
- * comes first; every other field is a run of one.
+ * Groups the fields into the lines they are drawn in: every set of peers named
+ * by the node becomes one, kept in the position of whichever member comes
+ * first; every other field stands alone.
  *
- * The same statement a datalist's rows make, read the same way — a name in a
- * set matching no field is ignored, so a stale name leaves a shorter row
+ * The same statement a datalist's peers make, read the same way — a name in a
+ * set matching no field is ignored, so a stale name leaves a shorter set
  * rather than an empty column.
  */
-function toRuns(fields: FieldNode[], sets: string[][]): FieldNode[][] {
-  const runs: FieldNode[][] = []
+function toPeerSets(fields: FieldNode[], sets: string[][]): FieldNode[][] {
+  const grouped: FieldNode[][] = []
   const drawn = new Set<string>()
 
   for (const field of fields) {
-    if (drawn.has(field.key)) {
+    if (drawn.has(field.name)) {
       continue
     }
 
-    const peers = sets.find((set) => set.includes(field.key))
+    const peers = sets.find((set) => set.includes(field.name))
 
     if (!peers) {
-      runs.push([field])
-      drawn.add(field.key)
+      grouped.push([field])
+      drawn.add(field.name)
       continue
     }
 
     const run = peers
-      .map((key) => fields.find((candidate) => candidate.key === key))
+      .map((name) => fields.find((candidate) => candidate.name === name))
       .filter((candidate): candidate is FieldNode => candidate !== undefined)
 
     for (const member of run) {
-      drawn.add(member.key)
+      drawn.add(member.name)
     }
-    runs.push(run)
+    grouped.push(run)
   }
 
-  return runs
+  return grouped
 }
 
 /**
- * One field with its chrome: the label above the control, the supporting line
- * under it, and whatever a refusal said about it. The wrapper is the design
+ * One labelled control: the label above it, the description under it, and
+ * whatever a failure said about it. The wrapper is the design
  * system's field, whose context is what associates the label with whatever
  * control the registry renders — no ids are minted here.
  *
- * The message is read from the form's own error state under the field's key,
- * which is the name the control registered with and the path an issue carries,
+ * The message is read from the form's own error state under the field's name,
+ * which is what the control registered with and the path an error carries,
  * so nothing translates between the two. Marking the wrapper invalid is what
  * puts the control in its error state and tells assistive technology, so both
  * follow from one fact rather than being set twice.
@@ -71,14 +71,14 @@ function toRuns(fields: FieldNode[], sets: string[][]): FieldNode[][] {
  * that has to be acted on.
  */
 function LabelledInput({ field }: { field: FieldNode }): React.ReactElement {
-  const { errors } = useFormState({ name: field.key })
-  const error = get(errors, field.key) as FieldErrorState | undefined
+  const { errors } = useFormState({ name: field.name })
+  const error = get(errors, field.name) as FieldErrorState | undefined
   const message = typeof error?.message === 'string' ? error.message : undefined
 
   return (
     <Field className="w-full gap-1.5" invalid={message !== undefined}>
       {field.label !== '' && <FieldLabel>{field.label}</FieldLabel>}
-      <FieldInput field={field} name={field.key} />
+      <FieldInput field={field} name={field.name} />
       {message !== undefined && <FieldError match>{message}</FieldError>}
       {message === undefined && field.description !== undefined && (
         <FieldDescription>{field.description}</FieldDescription>
@@ -88,22 +88,22 @@ function LabelledInput({ field }: { field: FieldNode }): React.ReactElement {
 }
 
 /**
- * Renders a run of fields that submit flat ([[0080]]): one labelled control
- * per field, in the order they arrived, with peers named by `rows` sharing a
- * line when there is room.
+ * Renders fields that submit flat ([[0080]]): one labelled control per field,
+ * in the order they arrived, with declared peers sharing a line when there is
+ * room.
  *
- * It draws no surface and no heading of its own — a run of fields that wants
- * either is put in a panel, the same as anything else.
+ * How it is bounded and titled is the panel's business — fields that want
+ * either are put in one, the same as anything else.
  */
 export function FormFieldsBlock({ node }: { node: FormFieldsNode }): React.ReactElement {
-  const runs = toRuns(node.fields, node.rows ?? [])
+  const sets = toPeerSets(node.fields, node.peers ?? [])
 
   return (
     <div className="@container flex flex-col gap-4 px-5 py-4">
-      {runs.map((run, index) => {
+      {sets.map((run, index) => {
         const [only] = run
 
-        // Runs are fixed per response and carry no id, so the index is a
+        // Sets are fixed per response and carry no name, so the index is a
         // stable key here.
         if (run.length === 1 && only !== undefined) {
           // eslint-disable-next-line @eslint-react/no-array-index-key
@@ -117,7 +117,7 @@ export function FormFieldsBlock({ node }: { node: FormFieldsNode }): React.React
             key={index}
           >
             {run.map((field) => (
-              <LabelledInput key={field.key} field={field} />
+              <LabelledInput key={field.name} field={field} />
             ))}
           </div>
         )

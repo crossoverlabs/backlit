@@ -3,7 +3,7 @@
  *
  * (c) Backlit
  *
- * The icons a menu entry can name, mapped to their lucide components. An
+ * The icons a navigation entry can name, mapped to their lucide components. An
  * application's own icons are layered on top of these, so the server names an
  * icon with a string that stays the same while the frontend decides what it
  * looks like. A name that is not in the map draws no icon.
@@ -35,8 +35,8 @@ import {
 
 import type { IconRegistry } from '../types.ts'
 
-/** Every icon name a menu entry can use, mapped to the component that draws it. */
-export const defaultIcons: IconRegistry = {
+/** Every icon name a navigation entry can use, mapped to the component that draws it. */
+export const builtinIcons: IconRegistry = {
   'activity': ActivityIcon,
   'apps': LayoutGridIcon,
   'availability': ClockIcon,

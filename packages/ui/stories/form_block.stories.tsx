@@ -16,11 +16,11 @@ import { FormBlock } from '../src/blocks/form_block.tsx'
 const customer: FormFieldsNode = {
   kind: 'form-fields',
   fields: [
-    { kind: 'text', key: 'name', label: 'Full name' },
-    { kind: 'text', key: 'email', label: 'Email', format: 'email' },
+    { kind: 'text', name: 'name', label: 'Full name' },
+    { kind: 'text', name: 'email', label: 'Email', format: 'email' },
     {
       kind: 'enum',
-      key: 'channel',
+      name: 'channel',
       label: 'Channel',
       description: 'Where this order came in from.',
       inputHint: 'select',
@@ -32,13 +32,13 @@ const customer: FormFieldsNode = {
     },
     {
       kind: 'text',
-      key: 'notes',
+      name: 'notes',
       label: 'Notes',
       description: 'Anything the fulfilment team should know.',
       inputHint: 'textarea',
     },
   ],
-  rows: [['name', 'email']],
+  peers: [['name', 'email']],
 }
 
 const meta: Meta<typeof FormBlock> = {
@@ -56,8 +56,7 @@ export const Basic: Story = {
   args: {
     node: {
       kind: 'form',
-      resource: 'orders',
-      action: 'place',
+      target: { resource: 'orders', action: 'place' },
       submit: { label: 'Place order' },
       slots: { content: [customer] },
     } satisfies FormNode,
@@ -69,14 +68,14 @@ export const InPanel: Story = {
   args: {
     node: {
       kind: 'form',
-      resource: 'orders',
-      action: 'place',
+      target: { resource: 'orders', action: 'place' },
       submit: { label: 'Place order' },
       slots: {
         content: [
           {
             kind: 'panel',
-            header: { title: 'Customer', description: 'Who the order ships to.' },
+            title: 'Customer',
+            description: 'Who the order ships to.',
             slots: { content: [customer] },
           },
         ],
@@ -90,8 +89,7 @@ export const Seeded: Story = {
   args: {
     node: {
       kind: 'form',
-      resource: 'orders',
-      action: 'update',
+      target: { resource: 'orders', action: 'update' },
       initial: {
         name: 'Harminder Virk',
         email: 'virk@example.com',

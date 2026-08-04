@@ -12,14 +12,14 @@ import type { FieldErrors } from 'react-hook-form'
 import { Alert, AlertDescription } from '@backlit/design-system'
 
 /**
- * What a refusal said about the submission rather than about any one field —
+ * What a failure said about the payload rather than about any one field —
  * a refinement across two fields, a declined card, anything the server refused
  * for a reason no control owns.
  *
  * It reads whatever sits under react-hook-form's root, which is where the form
  * block puts them and where RHF clears them from on the next submit, so this
  * draws the current answer and holds nothing of its own. Several are drawn as
- * several: a submission can be refused for more than one reason and dropping
+ * several: a payload can be refused for more than one reason and dropping
  * all but the first would hide work the person still has to do.
  *
  * Nothing is drawn when there is nothing to say, so the form has no reserved

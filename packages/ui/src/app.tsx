@@ -21,7 +21,7 @@ import type {
 } from './types.ts'
 
 /**
- * Sets up everything a Backlit frontend needs to run and wraps the application
+ * Sets up everything the web renderer needs to run and wraps the host's app
  * in it: the request cache, the client built from `baseUrl`, the extensions
  * installed, and the components used to render fields, nodes and icons.
  *

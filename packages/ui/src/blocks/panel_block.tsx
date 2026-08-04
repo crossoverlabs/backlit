@@ -37,21 +37,19 @@ const TONE_VARIANT = {
 } as const satisfies Record<Tone, string>
 
 /**
- * Renders a `panel` node: one bounded thing on a page, drawn on its own
- * surface.
+ * Renders a `panel` node: one bounded thing on a page, drawn as a matted frame
+ * with everything it holds sitting together inside — a panel is one thing, so
+ * its contents read as one thing. Two boxes side by side are two panels.
  *
- * This is the only block that draws one. It is a matted frame carrying the
- * heading, with everything it holds sitting together on one inner surface — a
- * panel is one thing, so its contents read as one thing. Two boxes side by side
- * are two panels.
+ * The node's metadata is flat ([[0095]]) and where each value sits is decided
+ * here: the title, its badge and the description above the content, the
+ * footnote below it. A panel that carries none draws no header at all rather
+ * than an empty one, which is how a panel bounding something already obvious
+ * reads.
  *
  * It sets no padding of its own. Each block inside decides what it needs, which
  * is what lets a table run edge to edge in a panel while a list of values sits
  * inset.
- *
- * A panel with no heading draws no header at all rather than an empty one, which
- * is how a panel bounding something already obvious reads. The same goes for its
- * closing line.
  *
  * Icons are named by the server and looked up in the icon registry; a name that
  * is not there draws no icon instead of failing. A badge's tone is a meaning, so
@@ -59,25 +57,24 @@ const TONE_VARIANT = {
  */
 export function PanelBlock({ node }: { node: PanelNode }): React.ReactElement {
   const { icons } = useBacklit()
-  const HeaderIcon = node.header?.icon ? icons[node.header.icon] : undefined
-  const FooterIcon = node.footer?.icon ? icons[node.footer.icon] : undefined
-  const badge = node.header?.badge
+  const TitleIcon = node.titleIcon ? icons[node.titleIcon] : undefined
+  const FootnoteIcon = node.footnoteIcon ? icons[node.footnoteIcon] : undefined
 
   return (
     <CardFrame>
-      {node.header ? (
+      {node.title !== undefined || node.badge !== undefined ? (
         <CardFrameHeader>
           <CardFrameTitle className="flex items-center gap-2">
-            {HeaderIcon ? <HeaderIcon className="size-4 text-muted-foreground" /> : null}
-            {node.header.title}
-            {badge ? (
-              <Badge variant={badge.tone ? TONE_VARIANT[badge.tone] : 'secondary'}>
-                {badge.label}
+            {TitleIcon ? <TitleIcon className="size-4 text-muted-foreground" /> : null}
+            {node.title}
+            {node.badge !== undefined ? (
+              <Badge variant={node.badgeTone ? TONE_VARIANT[node.badgeTone] : 'secondary'}>
+                {node.badge}
               </Badge>
             ) : null}
           </CardFrameTitle>
-          {node.header.description ? (
-            <CardFrameDescription>{node.header.description}</CardFrameDescription>
+          {node.description !== undefined ? (
+            <CardFrameDescription>{node.description}</CardFrameDescription>
           ) : null}
         </CardFrameHeader>
       ) : null}
@@ -91,10 +88,10 @@ export function PanelBlock({ node }: { node: PanelNode }): React.ReactElement {
           })}
         </CardPanel>
       </Card>
-      {node.footer ? (
+      {node.footnote !== undefined ? (
         <CardFrameFooter className="flex items-center gap-2 text-muted-foreground text-sm">
-          {FooterIcon ? <FooterIcon className="size-4 shrink-0" /> : null}
-          {node.footer.text}
+          {FootnoteIcon ? <FootnoteIcon className="size-4 shrink-0" /> : null}
+          {node.footnote}
         </CardFrameFooter>
       ) : null}
     </CardFrame>
