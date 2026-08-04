@@ -15,23 +15,23 @@ const categories = defineResource('categories', [
 ])
 
 /**
- * One category, addressed by id ([[0093]]). It is exported because a product's
- * `category` ref points at it — a relation names the view itself, so this const
- * is what turns that column into a link.
+ * One category, addressed by its declared param ([[0094]]). It is exported
+ * because a product's `category` link targets it — a link target names the
+ * view itself, so this const is what turns that column into a link.
  */
-export const categoryDetail = categories.rowView('detail', (ctx, view) => {
-  const category = from('categories').where('id', Number(ctx.rowId)).first()
+export const categoryDetail = categories.view('detail', { params: ['id'] }, (ctx, view) => {
+  const category = from('categories').where('id', Number(ctx.paramValues.id)).first()
 
   if (!category) {
     view.useTitle('Category not found')
-    return callout(`No category with id ${ctx.rowId}.`).useTone('warning')
+    return callout(`No category with id ${ctx.paramValues.id}.`).useTone('warning')
   }
 
   view.useTitle(category.name as string)
 
   return panel([
     datalist().setFields(categories.pick('name', 'slug', 'products')).withData(category),
-  ]).useHeader('Category', { icon: 'categories' })
+  ]).useTitle('Category', { icon: 'categories' })
 })
 
 categories.view('list', (_, view) => {
@@ -39,8 +39,10 @@ categories.view('list', (_, view) => {
 
   const rows = from('categories').all()
   return panel([
-    table().setColumns(categories.pick('name', 'slug', 'products')).withData(rows),
-  ]).useHeader('All categories', { icon: 'categories', description: `${rows.length} in total` })
+    table().setFields(categories.pick('name', 'slug', 'products')).withData(rows),
+  ])
+    .useTitle('All categories', { icon: 'categories' })
+    .useDescription(`${rows.length} in total`)
 })
 
 export default categories

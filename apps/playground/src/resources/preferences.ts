@@ -32,8 +32,10 @@ preferences.view('list', (_, view) => {
   ]
 
   return panel([
-    table().setColumns(preferences.pick('setting', 'value')).withData(rows),
-  ]).useHeader('Settings', { icon: 'settings', description: 'What this store is configured with' })
+    table().setFields(preferences.pick('setting', 'value')).withData(rows),
+  ])
+    .useTitle('Settings', { icon: 'settings' })
+    .useDescription('What this store is configured with')
 })
 
 export default preferences

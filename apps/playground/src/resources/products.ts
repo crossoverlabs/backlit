@@ -1,7 +1,7 @@
-import { callout, datalist, defineResource, fields, panel, table } from '@backlit/sdk'
+import { callout, datalist, defineResource, fields, linkTo, panel, table } from '@backlit/sdk'
 
 import { from } from '../data/query.ts'
-import { categoryDetail } from './categories.ts'
+import categories, { categoryDetail } from './categories.ts'
 
 /**
  * The product catalog. It exercises the richer field kinds — a `ref` to the
@@ -14,7 +14,11 @@ const products = defineResource('products', [
   fields.text('name').useLabel('Product'),
   fields.text('sku').useLabel('SKU'),
   fields
-    .ref('category', { linkTo: categoryDetail, displayKey: 'name', linkIdentifier: 'id' })
+    .ref('category', {
+      to: () => categories,
+      displayKey: 'name',
+      displayHint: linkTo(() => categoryDetail),
+    })
     .useLabel('Category'),
   fields.number('price').useLabel('Price').useFormat('currency'),
   fields.number('stock').useLabel('Stock').useFormat('integer'),
@@ -30,15 +34,15 @@ const products = defineResource('products', [
 ])
 
 /**
- * One product, addressed by id ([[0093]]). Exported because an order line's
- * `product` ref points at it.
+ * One product, addressed by its declared param ([[0094]]). Exported because an
+ * order line's `product` link targets it.
  */
-export const productDetail = products.rowView('detail', (ctx, view) => {
-  const product = from('products').where('id', Number(ctx.rowId)).first()
+export const productDetail = products.view('detail', { params: ['id'] }, (ctx, view) => {
+  const product = from('products').where('id', Number(ctx.paramValues.id)).first()
 
   if (!product) {
     view.useTitle('Product not found')
-    return callout(`No product with id ${ctx.rowId}.`).useTone('warning')
+    return callout(`No product with id ${ctx.paramValues.id}.`).useTone('warning')
   }
 
   view.useTitle(product.name as string).useDescription(product.sku as string)
@@ -47,8 +51,8 @@ export const productDetail = products.rowView('detail', (ctx, view) => {
     datalist()
       .setFields(products.pick('name', 'sku', 'category', 'price', 'stock'))
       .withData(product)
-      .rows(['name', 'sku']),
-  ]).useHeader('Product', { icon: 'products' })
+      .peers(['name', 'sku']),
+  ]).useTitle('Product', { icon: 'products' })
 })
 
 products.view('list', (_, view) => {
@@ -58,9 +62,11 @@ products.view('list', (_, view) => {
 
   return panel([
     table()
-      .setColumns(products.pick('name', 'sku', 'category', 'status', 'updatedAt', 'stock', 'price'))
+      .setFields(products.pick('name', 'sku', 'category', 'status', 'updatedAt', 'stock', 'price'))
       .withData(rows),
-  ]).useHeader('Catalogue', { icon: 'products', description: `${rows.length} products` })
+  ])
+    .useTitle('Catalogue', { icon: 'products' })
+    .useDescription(`${rows.length} products`)
 })
 
 export default products

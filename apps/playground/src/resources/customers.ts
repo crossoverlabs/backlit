@@ -65,23 +65,25 @@ const createCustomer = customers.action(
 );
 
 /**
- * What an edit submits. It is a row action ([[0093]]): the handler is told which
- * customer it is changing, and the schema never mentions one — a payload that
- * could name its own row is a payload that can be pointed at someone else's.
+ * What an edit submits. The action declares the param it is addressed with
+ * ([[0094]]): the handler is told which customer it is changing, and the
+ * schema never mentions one — a payload that could name its own record is a
+ * payload that can be pointed at someone else's.
  */
-const updateCustomer = customers.rowAction(
+const updateCustomer = customers.action(
   "update",
+  { params: ["id"] },
   z.object({
     name: z.string().min(2),
     email: z.email(),
     status: z.enum(customers.get("status").getOptionValues()),
   }),
-  // Nowhere to write yet, the same as create. The notice proves the row reached
-  // the handler, which is the whole point of the address carrying it.
+  // Nowhere to write yet, the same as create. The notification proves the
+  // address reached the handler, which is the whole point of it carrying one.
   async (payload, ctx) =>
     ctx
       .refresh()
-      .notify({ text: `Saved ${payload.name} (#${ctx.rowId}).`, tone: "success" }),
+      .notify({ text: `Saved ${payload.name} (#${ctx.paramValues.id}).`, tone: "success" }),
 );
 
 customers.view("create", (_, view) => {
@@ -103,8 +105,8 @@ customers.view("create", (_, view) => {
               .useDescription("Only the team sees this.")
               .useInputHint("textarea"),
           )
-          .rows(["name", "email"]),
-      ]).useHeader("Profile", { icon: "customers" }),
+          .peers(["name", "email"]),
+      ]).useTitle("Profile", { icon: "customers" }),
     ])
     .useInitial({ status: "active" })
     .useSubmit("Create customer")
@@ -112,20 +114,20 @@ customers.view("create", (_, view) => {
 });
 
 /**
- * One customer, addressed by id ([[0093]]). The resolver is handed the row it
- * was asked for as a required value, which is the whole difference from a
- * collection view — `from("customers").where("id", ...)` rather than the
- * `.first()` a detail screen used to settle for.
+ * One customer, addressed by its declared param ([[0094]]). The resolver reads
+ * the value back as `ctx.paramValues.id`, typed from the declaration —
+ * `from("customers").where("id", ...)` rather than the `.first()` a detail
+ * screen used to settle for.
  *
- * It is exported because a relation points at it. A ref names the view itself
- * rather than its name, so this const is what makes `orders.customer` a link.
+ * It is exported because links target it. A link target names the view itself
+ * rather than a string, so this const is what makes `orders.customer` a link.
  */
-export const customerDetail = customers.rowView("detail", (ctx, view) => {
-  const customer = from("customers").where("id", Number(ctx.rowId)).first();
+export const customerDetail = customers.view("detail", { params: ["id"] }, (ctx, view) => {
+  const customer = from("customers").where("id", Number(ctx.paramValues.id)).first();
 
   if (!customer) {
     view.useTitle("Customer not found");
-    return callout(`No customer with id ${ctx.rowId}.`).useTone("warning");
+    return callout(`No customer with id ${ctx.paramValues.id}.`).useTone("warning");
   }
 
   view.useTitle(customer.name as string).useDescription(customer.email as string);
@@ -137,8 +139,8 @@ export const customerDetail = customers.rowView("detail", (ctx, view) => {
       panel([
         form
           .fields(...customers.pick("name", "email", "status"))
-          .rows(["name", "email"]),
-      ]).useHeader("Profile", { icon: "customers" }),
+          .peers(["name", "email"]),
+      ]).useTitle("Profile", { icon: "customers" }),
     ])
     .useInitial({
       name: customer.name,
@@ -154,7 +156,7 @@ customers.view("list", (_, view) => {
   const rows = from("customers").sort("spent", "desc").all();
   return panel([
     table()
-      .setColumns(
+      .setFields(
         customers.pick(
           "name",
           "email",
@@ -165,10 +167,9 @@ customers.view("list", (_, view) => {
         ),
       )
       .withData(rows),
-  ]).useHeader("All customers", {
-    icon: "customers",
-    description: `${rows.length} in total`,
-  });
+  ])
+    .useTitle("All customers", { icon: "customers" })
+    .useDescription(`${rows.length} in total`);
 });
 
 export default customers;

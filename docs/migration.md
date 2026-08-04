@@ -97,20 +97,20 @@ Names and vocabulary:
 
 ## 5. Playground host (`apps/playground`)
 
-- [ ] Server: two-route split → one catch-all per side with arity check
+- [x] Server: two-route split → one catch-all per side with arity check
       (`needsRow` reads disappear); zone header untouched.
-- [ ] Client router: splat route; `rowViewRoute` naming dies with it.
-- [ ] Resources rewritten in settled vocabulary (`rowView('detail')` →
+- [x] Client router: splat route; `rowViewRoute` naming dies with it.
+- [x] Resources rewritten in settled vocabulary (`rowView('detail')` →
       `view('detail', { params: ['id'] })`, …); `orders/detail` stops faking with
-      `.first()`.
+      `.first()` and is addressed for real.
 - [ ] `preferences.colors` authored but read by nothing — implement or drop.
       **(decide)**
 
 ## 6. Cross-cutting prose
 
-- [ ] Docblocks and comments across all packages swept against the retired-terms
+- [x] Docblocks and comments across all packages swept against the retired-terms
       table — it is the inverse index for this whole checklist.
-- [ ] ADR 0008's reserved `rowActions` / `bulkActions` table-meta names are stale
+- [x] ADR 0008's reserved `rowActions` / `bulkActions` table-meta names are stale
       against the settled vocabulary; future table affordances get glossary-compliant
       names when they are built.
 

@@ -72,7 +72,7 @@ bookings.view('calendar', (_, view) => {
       .setRange(OPENS, CLOSES)
       .useTimeZone('Europe/Berlin')
       .withData(rows),
-    ]).useHeader('My bookings')
+    ]).useTitle('My bookings')
   ]
 })
 
@@ -82,9 +82,11 @@ bookings.view('list', (_, view) => {
   const rows = from('bookings').sort('startsAt').all()
   return panel([
     table()
-      .setColumns(bookings.pick('summary', 'customer', 'owner', 'startsAt', 'status'))
+      .setFields(bookings.pick('summary', 'customer', 'owner', 'startsAt', 'status'))
       .withData(rows),
-  ]).useHeader('All bookings', { icon: 'bookings', description: `${rows.length} in total` })
+  ])
+    .useTitle('All bookings', { icon: 'bookings' })
+    .useDescription(`${rows.length} in total`)
 })
 
 export default bookings

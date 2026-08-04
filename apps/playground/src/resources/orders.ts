@@ -3,6 +3,7 @@ import {
   datalist,
   defineResource,
   fields,
+  linkTo,
   panel,
   section,
   table,
@@ -12,7 +13,7 @@ import {
 
 import { from } from "../data/query.ts";
 import customers, { customerDetail } from "./customers.ts";
-import { productDetail } from "./products.ts";
+import products, { productDetail } from "./products.ts";
 
 const money = new Intl.NumberFormat("en-US", {
   style: "currency",
@@ -33,9 +34,9 @@ const orders = defineResource("orders", [
   fields.text("reference").useLabel("Order"),
   fields
     .ref("customer", {
-      linkTo: customerDetail,
+      to: () => customers,
       displayKey: "name",
-      linkIdentifier: "id",
+      displayHint: linkTo(() => customerDetail),
     })
     .useLabel("Customer"),
   fields.number("items").useLabel("Items").useFormat("integer"),
@@ -72,21 +73,21 @@ const orders = defineResource("orders", [
 ]);
 
 /**
- * The columns of an order's basket. They are declared here rather than on a
+ * The fields of an order's basket. They are declared here rather than on a
  * resource because a line item is never addressed on its own — it is only ever
  * read as part of the order it belongs to.
  *
- * `item` is a group: the product and its SKU are one column, not two. Grouping
- * is decided here, where the screen is composed, which is why the rows stay flat
- * and the group reads the two keys off them.
+ * `item` is a group: the product and its SKU are one property, not two.
+ * Grouping is decided here, where the screen is composed, which is why the
+ * rows stay flat and the group reads the two keys off them.
  */
-const lineItemColumns = [
+const lineItemFields = [
   fields
     .group("item", [
       fields.ref("product", {
-        linkTo: productDetail,
+        to: () => products,
         displayKey: "name",
-        linkIdentifier: "id",
+        displayHint: linkTo(() => productDetail),
       }),
       fields.text("sku"),
     ])
@@ -105,7 +106,7 @@ orders.view("list", (_, view) => {
 
   return panel([
     table()
-      .setColumns(
+      .setFields(
         orders.pick(
           "reference",
           "customer",
@@ -116,10 +117,9 @@ orders.view("list", (_, view) => {
         ),
       )
       .withData(rows),
-  ]).useHeader("All orders", {
-    icon: "orders",
-    description: `${rows.length} in total`,
-  });
+  ])
+    .useTitle("All orders", { icon: "orders" })
+    .useDescription(`${rows.length} in total`);
 });
 
 /**
@@ -195,33 +195,35 @@ orders.view("overview", (_, view) => {
 
         return panel([
           table()
-            .setColumns(orders.pick("reference", "customer", "status", "total"))
+            .setFields(orders.pick("reference", "customer", "status", "total"))
             .withData(outstanding),
-        ]).useHeader("Fulfilment queue", {
-          icon: "shipping",
-          description: `${outstanding.length} orders still to ship`,
-        });
+        ])
+          .useTitle("Fulfilment queue", { icon: "shipping" })
+          .useDescription(`${outstanding.length} orders still to ship`);
       }),
     ]);
 });
 
 /**
- * One order, shown as panels of its own details over a single record.
+ * One order, addressed by its declared param ([[0094]]) — the `.first()` this
+ * screen used to settle for is gone, because the resolver is finally told
+ * which order it was asked for.
  *
- * The record is the most recent order rather than one named by the request,
- * because a view is addressed by its resource and id and nothing else yet —
- * there is no way for a resolver to learn which order it was asked for. That is
- * the piece this screen is waiting on; everything below it is real.
- *
- * Three things are worth reading here. The shipping address is five columns
- * declared as one property, which is what a group field is for. The basket is a
- * table and the totals beside it are a datalist, because they are
- * the same data at different cardinalities and the section holds both in order. And
- * nothing owns state that changes what is fetched, so there is not a zone on the
- * page — a record that is read and not filtered reloads as one thing.
+ * Three things are worth reading here. The shipping address is five fields
+ * declared as one property, which is what a group field is for. The basket is
+ * a table and the totals beside it are a datalist, because they are the same
+ * data at different cardinalities and the section holds both in order. And
+ * nothing owns state that changes what is fetched, so there is not a zone on
+ * the page — a record that is read and not filtered reloads as one thing.
  */
-orders.view("detail", (_, view) => {
-  const order = from("orders").sort("placedAt", "desc").first()!;
+export const orderDetail = orders.view("detail", { params: ["id"] }, (ctx, view) => {
+  const order = from("orders").where("id", Number(ctx.paramValues.id)).first();
+
+  if (!order) {
+    view.useTitle("Order not found");
+    return callout(`No order with id ${ctx.paramValues.id}.`).useTone("warning");
+  }
+
   const lines = order.lines as Record<string, unknown>[];
   const customerId = (order.customer as { id: number }).id;
   const customer = from("customers").where("id", customerId).first()!;
@@ -260,14 +262,14 @@ orders.view("detail", (_, view) => {
               orders.pick("reference", "placedAt", "status", "channel", "note"),
             )
             .withData(order),
-        ]).useHeader("Order details", { icon: "orders" }),
+        ]).useTitle("Order details", { icon: "orders" }),
 
         // The totals summarise the lines above them, so they are the table's
-        // footer rather than a list of their own. Each names the column its
+        // footer rather than a list of their own. Each names the field its
         // value sits under; how far the label reaches is worked out from that.
         panel([
           table()
-            .setColumns(lineItemColumns)
+            .setFields(lineItemFields)
             .withData(lines)
             .withFooter([
               { label: "Subtotal", values: { lineTotal: order.subtotal } },
@@ -279,10 +281,9 @@ orders.view("detail", (_, view) => {
               },
             ]),
         ])
-          .useHeader("Items", {
-            description: `${lines.length} lines on this order.`,
-          })
-          .useFooter("Totals exclude any refunds issued after fulfilment.", {
+          .useTitle("Items")
+          .useDescription(`${lines.length} lines on this order.`)
+          .useFootnote("Totals exclude any refunds issued after fulfilment.", {
             icon: "activity",
           }),
       ])
@@ -297,14 +298,12 @@ orders.view("detail", (_, view) => {
               customers.pick("name", "email", "orders", "spent", "joinedAt"),
             )
             .withData(customer)
-            .rows(["name", "email"], ["orders", "spent"]),
-        ]).useHeader("Customer", {
-          icon: "customers",
-          badge: {
-            label: String(order.status),
+            .peers(["name", "email"], ["orders", "spent"]),
+        ])
+          .useTitle("Customer", { icon: "customers" })
+          .useBadge(String(order.status), {
             tone: order.status === "cancelled" ? "danger" : "success",
-          },
-        }),
+          }),
 
         panel([
           callout(
@@ -333,10 +332,9 @@ orders.view("detail", (_, view) => {
                 .useLabel("Tracking"),
             ])
             .withData(order),
-        ]).useHeader("Shipping", {
-          icon: "shipping",
-          description: "Where this order is going",
-        }),
+        ])
+          .useTitle("Shipping", { icon: "shipping" })
+          .useDescription("Where this order is going"),
       ]),
   ];
 });
