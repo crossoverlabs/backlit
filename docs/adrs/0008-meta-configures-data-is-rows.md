@@ -1,6 +1,6 @@
 # 0008. `meta` configures a node; `data` is what was fetched
 
-- Status: Accepted; the anticipated `rowActions`/`bulkActions`/`onClick` table-meta keys were never built and their names are now stale (glossary)
+- Status: Accepted; the anticipated `rowActions`/`bulkActions`/`onClick` table-meta keys were never built and their names are now stale (glossary); the `meta` bag is dissolved by [[0095]] — what survives is the fence: author keys live only under `data`
 - Date: 2026-07-17
 
 ## Context

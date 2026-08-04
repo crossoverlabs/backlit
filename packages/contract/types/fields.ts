@@ -11,12 +11,13 @@ import type { Tone } from './tone.ts'
 
 export type Cardinality = 'one' | 'many'
 export type FieldBase = {
-  key: string
+  /** The field's name — the key its value travels under in data and initial values. */
+  name: string
   label: string
   /**
    * A line of supporting text for the label. It is declared with the field, so
-   * the same wording reaches a properties row, a form's help text and a table
-   * header without being restated at each one.
+   * the same wording reaches a datalist, a form and a table header without
+   * being restated at each one.
    */
   description?: string
 }
@@ -61,18 +62,20 @@ export type EnumField = FieldBase & {
 export type RelationTarget = {
   resource: string
   /**
-   * The view on that resource one of these records is shown by — a record view,
-   * which is to say one addressed with an id ([[0093]]).
-   *
-   * The identifier beside it has been carried since relations existed and had
-   * nowhere to go; this is the other half of the address, so a relation finally
-   * renders as a way to reach the thing it points at. It is named at authoring
-   * time by passing the view itself, so a view that does not take a record
-   * cannot be named here.
+   * The view on that resource one of these records is shown by — a view with
+   * params ([[0094]]). It is named at authoring time by passing the view
+   * itself, so a view whose params a relation cannot fill cannot be named
+   * here.
    */
   view: string
+  /** The key on the related record holding the text a link shows. */
   displayKey: string
-  linkIdentifier: string
+  /**
+   * The keys to read off the related record to fill the view's params, in the
+   * view's declared order ([[0094]]) — the renderer reads them per record to
+   * build each link's address tail. Param names never cross the wire.
+   */
+  params: string[]
 }
 
 export type RefField = FieldBase & {
@@ -92,18 +95,19 @@ export type HasField = FieldBase & {
 
 /**
  * Several fields that are one property of the record. An address written over
- * five columns is one `Address`, not five properties a renderer happens to stack.
+ * five fields is one `Address`, not five properties a renderer happens to
+ * stack.
  *
  * Grouping is decided where a screen is composed rather than where a resource is
  * declared, so the record arrives flat and the children are read from it under
- * their own keys. What travels is an object at the group's key holding those
+ * their own names. What travels is an object at the group's name holding those
  * children, which is what lets whatever draws it recurse the same way at every
  * level.
  *
- * The label is required, as it is on every field. A group with no name says only
- * "draw these together", which is a layout instruction rather than a statement
- * about the record, and how the parts are laid out belongs to whatever is
- * drawing them.
+ * The label is required, as it is on every field. A group with no label says
+ * only "draw these together", which is a layout instruction rather than a
+ * statement about the record, and how the parts are laid out belongs to
+ * whatever is drawing them.
  */
 export type GroupField = FieldBase & {
   kind: 'group'

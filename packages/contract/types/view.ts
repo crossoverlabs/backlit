@@ -12,17 +12,25 @@ import type { ZoneNode } from './zone.ts'
 
 export type ViewNode = {
   kind: 'view'
-  id: string
   /**
-   * The view's own header — the page's title and a line of description ([[0051]]).
-   * Both are optional and authored on the view, independent of the navigation
-   * label ([[0037]]); a view that sets neither renders without header chrome.
+   * The view's own address, carried whole: every addressable node describes
+   * itself on the wire, symmetric with the zone. `params` is the values the
+   * view was addressed with, in declared order ([[0094]]); a view without
+   * params carries none.
+   */
+  resource: string
+  name: string
+  params?: string[]
+  /**
+   * The view's title and the description under it ([[0051]]) — both optional,
+   * authored on the view, independent of the navigation label ([[0037]]); a
+   * view that sets neither renders bare.
    */
   title?: string
   description?: string
   /**
-   * The view is the root zone ([[0021]]), so its slot is produced. It admits a
-   * boundary anywhere a block may stand ([[0061]]).
+   * The view is the root zone ([[0021]]): its content comes from its own
+   * resolver, and it admits a zone anywhere a block may stand ([[0061]]).
    */
   slots: {
     content: (Block | ZoneNode)[]

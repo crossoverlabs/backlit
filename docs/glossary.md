@@ -24,6 +24,15 @@ warning, danger.
 One line of supporting text — under a field's label or a node's title — declared once,
 shown wherever its owner is.
 
+### Target
+
+Where a reference leads. A node's own identity sits flat on it; a reference to
+something else nests under target — a relation targets a view (with what to read off
+the related record), a form targets an action, a redirect targets a view.
+
+Inside a relation's target, a *Key property names which key on the related record holds
+text to show; an *Identifier property names which key holds identity.
+
 ## Resource
 
 A named collection of fields, and the authoring surface that views and actions attach
@@ -62,8 +71,8 @@ handler surfaces as one.
 
 ### Success response
 
-What a successful action answers: notifications to show, and optionally what happens
-next — a redirect or a refresh, at most one.
+An action's succeeding answer — a bare, redirect, or refresh response, all at one
+level, each optionally carrying notifications. A handler answers with exactly one.
 
 ## Params
 
@@ -118,15 +127,6 @@ options are the whole declared set.
 How many values a field holds — one or many. Chosen options and linked records alike
 are the field's values.
 
-### Target
-
-Where a relation leads: the view it points at, and what to read off the related record
-on the way. One term for both shapes — the authoring input holding a view reference,
-and the wire form holding resolved names.
-
-Inside a target, a *Key property names which key on the related record holds text to
-show; an *Identifier property names which key holds identity.
-
 ### Primitive
 
 A field, everywhere: fields are the primitives of the system, backend and frontend
@@ -137,13 +137,12 @@ component draws one field, as a display that shows it or an input that edits it.
 
 One element of a rendered tree: anything that crosses the wire with a kind.
 
-### Meta
-
-The configuring half of a node: what shapes rendering — fields, peers — never values.
-
 ### Data
 
-The values half of a node: what was fetched, keyed by field name.
+The property author-keyed values live under: what was fetched, keyed by field name.
+Author-chosen keys never sit directly on a node — they live inside designated value
+properties (data, initial values, a footer row's values); every other key on a node is
+protocol-owned and flat.
 
 ## Block
 
@@ -362,5 +361,6 @@ dependency; one instance, one theme, shared with the host.
 | token (of the theme), token contract    | CSS variable                   |
 | icon token                              | icon name                      |
 | themability defect                      | bug (a hardcoded colour)       |
+| meta (on a node)                        | flat — author keys live in data |
 
 "Row" now means one thing only: a row of data in a table.

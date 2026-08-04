@@ -26,10 +26,16 @@ renders what is present.
 renderer draws for a field on a table — rendering vocabulary, not a wire key. Footer
 values key by field name.
 
-**Peers are the layout grouping, and they live in `meta`.** `meta.peers: string[][]` on
-datalist and form-fields: each set is one horizontal grouping, a field named in none
-stands alone. Form-fields moves its declarations under `meta`, closing the [[0008]]
-violation. A table's footer keeps its own vocabulary — a footer holding footer rows.
+**Peers are the layout grouping.** `peers: string[][]` on datalist and form-fields:
+each set is one horizontal grouping, a field named in none stands alone. A table's
+footer keeps its own vocabulary — a footer holding footer rows.
+
+**`meta` dissolves; a node is flat.** The fence for author-chosen keys was never
+`meta` — it is the value properties themselves (`data`, `initial`, a footer row's
+`values`), where author keys live one level down. Every key directly on a node is
+protocol-owned, so the bag bought grouping and nothing else; `fields` and `peers` sit
+on the node. What survives of [[0008]] is the fence itself: author-chosen keys never
+sit directly on a node.
 
 ## Consequences
 

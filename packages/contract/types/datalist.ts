@@ -25,27 +25,25 @@ import type { Field } from './fields.ts'
  * into is never authored.
  *
  * It holds no other nodes. A property large enough to need one is large enough
- * to want a heading of its own, which is what a section is for.
+ * to want a title of its own, which is what a section is for.
  */
 export type DatalistNode = {
   kind: 'datalist'
-  meta: {
-    /** The fields to show, in the order they are drawn. */
-    fields: Field[]
-    /**
-     * Sets of field names that read as peers — a first and last name, an email
-     * and a phone number — given as one set per entry.
-     *
-     * A field left out of every set stands on its own, which is the ordinary
-     * case. Peers are drawn together and the ones on their own are drawn one
-     * under another; what that looks like is decided by whatever draws them,
-     * and how many sit on a line is never stated here.
-     *
-     * A set is drawn where its first member falls in `fields`, so the order of
-     * the list is what the reader sees either way.
-     */
-    rows?: string[][]
-  }
+  /** The fields to show, in the order they are drawn. */
+  fields: Field[]
+  /**
+   * Sets of field names that sit side by side — a first and last name, an
+   * email and a phone number — given as one set per entry ([[0095]]).
+   *
+   * A field left out of every set stands on its own, which is the ordinary
+   * case. Peers are drawn together and the ones on their own are drawn one
+   * under another; what that looks like is decided by whatever draws them,
+   * and how many sit together is never stated here.
+   *
+   * A set is drawn where its first member falls in `fields`, so the order of
+   * the list is what the reader sees either way.
+   */
+  peers?: string[][]
   /**
    * The record itself, keyed by field name. A field with no value is kept rather
    * than dropped, so an empty property reads as empty instead of vanishing.

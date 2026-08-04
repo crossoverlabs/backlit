@@ -11,8 +11,8 @@ import type { StatWidget } from './stat.ts'
 
 /**
  * The registry of widget kinds, keyed by each kind's `kind` discriminant. A
- * widget is a block with no slots: it holds its own data and is terminal in a
- * walk ([[0058]]).
+ * widget is a block presenting one small figure: it holds its own data, has no
+ * slots, and nothing sits inside it ([[0058]]).
  *
  * Widgets are a named family within the block tier rather than a tier of their
  * own, because a `widget-group`'s slot accepts `Widget[]` and cannot be written

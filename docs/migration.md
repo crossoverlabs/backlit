@@ -13,17 +13,17 @@ settled and mechanical.
 - [ ] `ViewNode.id` → `name`; `ZoneNode.id` → `name`.
 - [ ] `ZoneNode.rowId` → `params?`; `FormNode.rowId` → `params?`.
 - [ ] Redirect shape: `{ resource, view, rowId? }` → `{ resource, view, params? }`.
-- [ ] Action wire per glossary: `ActionIssue` → `ActionError`; the failure branch's
-      `issues` → `errors`; `ActionOutcome` folds into the success response (redirect or
-      refresh, at most one). **(decide: exact type names at edit time)**
+- [x] Action wire per glossary: `ActionIssue` → `ActionError`; the failure branch's
+      `issues` → `errors`; `ActionResult`/`ActionOutcome` replaced by the flat
+      `ActionResponse` union — bare / redirect / refresh / failure at one level,
+      `kind` discriminating the successes (decided 2026-08-04).
 - [ ] Panel metadata flattens: `header { title, description, icon, badge }` and
       `footer` → flat `title`, `titleIcon`, `description`, `descriptionIcon`, `badge`,
       `badgeTone`, `badgeIcon`, `footnote`, `footnoteIcon`.
 - [ ] `StatWidget.description { text, icon }` → `description` + `descriptionIcon`.
-- [ ] `TableNode.meta.columns` → `meta.fields`.
-- [ ] `DatalistNode.meta.rows` → `meta.peers`.
-- [ ] `FormFieldsNode`: bare `fields`/`rows` → `meta.fields`/`meta.peers` (ADR 0008
-      compliance).
+- [x] `meta` dissolved on every node ([[0095]]): `TableNode` carries flat `fields`,
+      `DatalistNode` flat `fields` + `peers`, `FormFieldsNode` flat `fields` + `peers`
+      (its `rows` renamed). Author keys live only under value properties.
 - [ ] `NavigationItem` → `NavigationEntry` (one name with the SDK).
 - [ ] `Protocol` type is referenced by nothing — delete or give it a job. **(decide)**
 - [ ] Docblock sweep for retired terms (record view / row / heading / column / issue /
@@ -91,7 +91,8 @@ Names and vocabulary:
 ## 4. Calendar extension (`packages/calendar`)
 
 - [ ] `TONES` hardcoded colours (`sky-500`, `emerald-500`, …) → theme CSS variables.
-- [ ] Follows contract/SDK renames (fields, params, remap).
+- [ ] Follows contract/SDK renames (fields, params, remap); `CalendarNode.meta`
+      flattens with the rest ([[0095]]).
 - [ ] Prose sweep; "role" vocabulary untouched (calendar's own, still live).
 
 ## 5. Playground host (`apps/playground`)

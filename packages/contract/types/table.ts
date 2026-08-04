@@ -11,22 +11,25 @@ import type { Field } from './fields.ts'
 
 export type TableNode = {
   kind: 'table'
-  meta: {
-    columns: Field[]
-  }
+  /**
+   * The fields the rows are read through ([[0095]]). A column is what the
+   * renderer draws for one of them — rendering vocabulary, not a wire key.
+   */
+  fields: Field[]
+
   data: Record<string, unknown>[]
   /**
-   * Lines summarising the rows above them — a subtotal, a tax, an order's
-   * total, a count down a column.
+   * Footer rows summarising the data rows above them — a subtotal, a tax, an
+   * order's total, a count down a field.
    *
-   * Each holds a label and values keyed by the column each one belongs under, so
-   * they are described by the same columns the rows are and read the same way: a
-   * currency column formats a subtotal exactly as it formats a line.
+   * Each holds a label and values keyed by the field each one belongs under, so
+   * they are described by the same fields the rows are and read the same way: a
+   * currency field formats a subtotal exactly as it formats a line item.
    *
-   * How far the label reaches is worked out from which columns a line names —
-   * up to the earliest of them — so nothing here counts columns or spans them.
-   * A line naming the first column has nowhere to put its label and is refused
-   * when the node is built.
+   * How far the label reaches is worked out from which fields a footer row
+   * names — up to the earliest of them — so nothing here counts columns or
+   * spans them. A footer row naming the first field has nowhere to put its
+   * label and is refused when the node is built.
    */
   footer?: {
     label: string

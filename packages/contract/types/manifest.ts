@@ -8,9 +8,8 @@
  */
 
 /**
- * App-wide presentation settings the shell needs to render its frame. Every
- * field is optional: a shell falls back to its own defaults for anything the
- * app does not set.
+ * App-wide presentation settings the shell reads. Every field is optional: a
+ * shell falls back to its own defaults for anything the app does not set.
  */
 export type AppPreferences = {
   title?: string
@@ -19,35 +18,37 @@ export type AppPreferences = {
 }
 
 /**
- * One entry in the navigation menu. It carries the identity of the view it
- * points at — a resource and a view within it — never a URL or a route, so a
- * host builds the destination with its own conventions.
+ * One entry in an area's navigation. It carries the identity of the view it
+ * points at — a resource and a view within it, one without params ([[0094]]) —
+ * never a URL or a route, so a host builds the destination with its own
+ * conventions.
  */
-export type NavigationItem = {
+export type NavigationEntry = {
   label: string
   resource: string
   view: string
   /**
-   * An icon token for the entry — a semantic name ("users", "bookings"), not a
+   * An icon name for the entry — semantic ("users", "bookings"), not a
    * component. The client resolves it through its icon registry ([[0052]]); an
-   * absent or unknown token renders no icon.
+   * absent or unknown name renders no icon.
    */
   icon?: string
 }
 
 /**
- * One area of the app: a named region with its own resources and its own menu.
- * An area is the unit a shell swaps between — a primary admin and a settings
- * area are two areas, not two apps.
+ * One area of the app: a named region with its own resources and its own
+ * navigation. An area is the unit a shell swaps between — a primary admin and
+ * a settings area are two areas, not two apps.
  *
  * `resources` is the names registered under the area, not what they hold: it is
  * what lets a shell answer "which area is this address in" for any resource,
- * including one that appears in no menu. Membership is total because a resource
- * is registered *into* an area, so the answer is a lookup and never a guess.
+ * including one that appears in no navigation. Membership is total because a
+ * resource is registered *into* an area, so the answer is a lookup and never a
+ * guess.
  */
 export type ManifestArea = {
   resources: string[]
-  navigation: NavigationItem[]
+  navigation: NavigationEntry[]
 }
 
 /**
@@ -69,7 +70,7 @@ export type ManifestExtension = {
 }
 
 /**
- * The app-shell boot payload: what a renderer needs to come up before it
+ * What the client boots from: everything a renderer needs to come up before it
  * requests any view. It is not a catalog of resources or views; what a resource
  * holds is discovered when one of its views is requested.
  *

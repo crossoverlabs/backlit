@@ -13,16 +13,19 @@ translate in their head.
 
 ## Decision
 
-**An action's answer uses the plain words.** The failing branch is a failure:
-`{ ok: false, code, errors }`, each error a message with an optional path. The
-succeeding branch is a success response: notifications, and at most one of redirect or
-refresh. `ActionIssue` becomes `ActionError`; what was "the outcome" is simply what the
-success response carries. A handler receives the validated payload — what survived the
-schema — and "submission" and "input" leave the signatures.
+**An action's answer uses the plain words, and its kinds sit at one level.** The wire
+union is `ActionResponse`: a bare response, a redirect response, or a refresh response
+— `kind` discriminating them, notifications riding on each — and a failure,
+`{ ok: false, code, errors }`, each error a message with an optional path. `ActionIssue`
+becomes `ActionError`; `ActionResult` and "the outcome" dissolve into the flat union. A
+handler receives the validated payload — what survived the schema — and "submission"
+and "input" leave the signatures.
 
-**A node carries a name, not an id.** `ViewNode.id` and `ZoneNode.id` become `name`,
-matching the resource's own key and the rule that record identity travels only as
-params ([[0094]]).
+**A node carries a name, not an id — and an addressable node carries its whole
+address.** `ViewNode.id` and `ZoneNode.id` become `name`, matching the rule that record
+identity travels only as params ([[0094]]). The view joins the zone in carrying
+`resource`, `name` and `params` in full: the two addressable nodes are symmetric at the
+protocol level, and a payload describes itself wherever it lands.
 
 **One name per shape across packages.** `NavigationItem` and `NavigationEntry` were one
 shape with two names; `NavigationEntry` survives on both sides.

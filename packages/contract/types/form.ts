@@ -12,10 +12,9 @@ import type { Block } from './blocks.ts'
 import type { ZoneNode } from './zone.ts'
 
 /**
- * The boundary submission is scoped to ([[0080]]). It is a block with an
- * authored slot, not a host: it has no identity, no state and no callback, and
- * it never refreshes on its own — it scopes what is submitted, and submission
- * is not a fetch.
+ * The block a payload is scoped to ([[0080]]). It is a container block with no
+ * identity, no state and no callback, and it never refreshes on its own — it
+ * scopes what is submitted, and submitting is not a fetch.
  *
  * The fields never sit on the form directly. They live in field-bearing blocks
  * inside the slot, which is what lets a form hold everything a real screen
@@ -27,55 +26,59 @@ import type { ZoneNode } from './zone.ts'
  */
 export type FormNode = {
   kind: 'form'
-  /** The resource the action belongs to, the first half of the address. */
-  resource: string
   /**
-   * The id of the action this form submits to, unique within its resource. The
-   * action's schema is what validated the form's field names at authoring time
-   * ([[0083]]); at runtime the identity is all that travels.
+   * The address of the action this form submits to ([[0094]]) — a form has no
+   * identity of its own; it targets an action's. The action's schema is what
+   * validated the form's field names at authoring time ([[0083]]); at runtime
+   * the address is all that travels.
    *
-   * It is the pair rather than one qualified name for the same reason a zone
-   * carries `resource` and `view` apart ([[0021]]): the halves are what the
-   * host builds an address from ([[0004]]), and a name a renderer has to split
-   * is a name a renderer can split wrongly.
+   * The parts sit apart rather than as one combined string for the same
+   * reason a zone carries `resource` and `view` apart ([[0021]]): they are
+   * what the host builds a URL from ([[0004]]), and a string a renderer has
+   * to split is a string a renderer can split wrongly.
    */
-  action: string
+  target: {
+    /** The resource the action is registered on — not necessarily the resource of the view the form sits in. */
+    resource: string
+    action: string
+    /**
+     * The values the action is addressed with, in declared order — the
+     * address tail ([[0094]]). An edit form carries the values its view was
+     * addressed with; a create form carries none.
+     *
+     * They are here rather than in the payload because they are not something
+     * the person filled in. A payload is what the form's controls hold, and
+     * identity has no control — so the split is identity in the address, data
+     * in the body. That is also the safer half: the schema validates what was
+     * typed, and which record it applies to is not something a payload can
+     * rewrite.
+     */
+    params?: string[]
+  }
   /**
-   * The row this form edits, when it edits one ([[0093]]). It is the id the row
-   * view was addressed with, and the invocation is addressed with it in turn; a
-   * create form has none.
-   *
-   * It is on the node rather than in the payload because it is not something
-   * the person filled in. A submission is what the form's controls hold, and
-   * identity has no control — so the split is identity in the address, data in
-   * the body. That is also the safer half: the schema validates what was typed,
-   * and which row it applies to is not something a submission can rewrite.
-   */
-  rowId?: string
-  /**
-   * The draft the form opens with, keyed the way the submission is shaped. An
-   * edit form seeds it with the row it edits; a create form goes without and
-   * every control starts empty.
+   * The initial values the form opens with, keyed the way the payload is
+   * shaped. An edit form seeds them from the record it edits; a create form
+   * goes without and every control starts empty.
    *
    * Values reach here through the same per-kind remapping every data-carrying
-   * node uses, so a raw adapter value is coerced to its field's wire shape. A
+   * node uses, so a raw adapter value is remapped to its field's wire shape. A
    * key with no field on screen passes through untouched — it is payload, not
-   * display, so there is nothing to coerce it toward.
+   * display, so there is nothing to remap it toward.
    */
   initial?: Record<string, unknown>
   /**
-   * What the submit control says. The control itself is interaction chrome and
-   * the renderer draws and places it ([[0059]]); the node only carries the
-   * wording, and the renderer falls back to its own when it is left off.
+   * What the submit control says. The control itself is the renderer's to draw
+   * and place ([[0059]]); the node only carries the wording, and the renderer
+   * falls back to its own when it is left off.
    */
   submit?: {
     label: string
   }
   /**
-   * Offers a control that puts the draft back to `initial`. Clearing is client
-   * behaviour, not an action — nothing travels when it runs — so like `submit`
-   * it is data the renderer draws from, never a block. A form without one
-   * simply shows no clear control, which is most forms.
+   * Offers a control that puts the controls back to `initial`. Clearing is
+   * client behaviour, not an action — nothing travels when it runs — so like
+   * `submit` it is data the renderer draws from, never a block. A form without
+   * one simply shows no clear control, which is most forms.
    */
   clear?: {
     label: string
@@ -83,8 +86,8 @@ export type FormNode = {
   slots: {
     /**
      * Anything a page can hold, drawn in the order it was given. A zone is
-     * admitted the way every authored slot admits one ([[0061]]), which is what
-     * a basket total or a server-decided region control sits in.
+     * admitted the way every slot admits one ([[0061]]), which is what a
+     * basket total or a server-decided region control sits in.
      */
     content: (Block | ZoneNode)[]
   }
@@ -103,7 +106,7 @@ export type FormNode = {
  * holding its children. Picking a group into a form is opting into that nested
  * shape — the action's schema must expect an object there, and what is inside
  * it is the group's own business, past where the name check reaches. An author
- * who wants the columns flat declares them as fields of their own instead of
+ * who wants the keys flat declares them as fields of their own instead of
  * reaching for a group.
  */
 export type FormFieldsNode = {
@@ -111,9 +114,10 @@ export type FormFieldsNode = {
   /** The fields, in the order they are drawn. */
   fields: Field[]
   /**
-   * Sets of field keys that read as peers, same as a datalist's rows: it states
-   * which fields belong together and nothing about how they are drawn. A field
-   * left out of every set stands on its own, which is the ordinary case.
+   * Sets of field names that sit side by side, same as a datalist's peers: it
+   * states which fields belong together and nothing about how they are drawn.
+   * A field left out of every set stands on its own, which is the ordinary
+   * case.
    */
-  rows?: string[][]
+  peers?: string[][]
 }

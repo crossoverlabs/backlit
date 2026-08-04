@@ -10,11 +10,11 @@
 import type { Widgets } from './widgets.ts'
 import type { TableNode } from './table.ts'
 import type { PanelNode } from './panel.ts'
-import type { FormFieldsNode, FormNode } from './form.ts'
 import type { CalloutNode } from './callout.ts'
 import type { SectionNode } from './section.ts'
 import type { DatalistNode } from './datalist.ts'
 import type { WidgetGroupNode } from './widget_group.ts'
+import type { FormFieldsNode, FormNode } from './form.ts'
 
 /**
  * The registry of block kinds, keyed by each kind's `kind` discriminant. `Block`
