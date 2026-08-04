@@ -118,25 +118,25 @@ function addDays(day: string, count: number): string {
  * not, so an event that runs over a span covers every day between the two.
  */
 export function toEvents(node: CalendarNode): CalendarEvent[] {
-  const { title, start, end, allDay, status, timeZone } = node.meta
+  const { title, start, end, allDay, status, timeZone } = node
   const events: CalendarEvent[] = []
 
   for (const [index, record] of node.data.entries()) {
-    const from = dayOf(record[start.key], timeZone)
+    const from = dayOf(record[start.name], timeZone)
     if (from === undefined) {
       continue
     }
 
-    const to = (end && dayOf(record[end.key], timeZone)) ?? from
-    const fills = allDay ? record[allDay.key] === true : false
-    const option = status?.options.find((candidate) => candidate.value === record[status.key])
-    const time = fills ? undefined : timeOf(record[start.key], timeZone)
+    const to = (end && dayOf(record[end.name], timeZone)) ?? from
+    const fills = allDay ? record[allDay.name] === true : false
+    const option = status?.options.find((candidate) => candidate.value === record[status.name])
+    const time = fills ? undefined : timeOf(record[start.name], timeZone)
 
     events.push({
       // Nothing on the wire identifies an event, so its position stands in. The
       // list is rebuilt whenever the node changes, so the two change together.
       id: String(index),
-      title: record[title.key],
+      title: record[title.name],
       from,
       to: to < from ? from : to,
       allDay: fills,
@@ -165,9 +165,9 @@ export function toEvents(node: CalendarNode): CalendarEvent[] {
  * the component's call, and the count is only right if the placement happened.
  */
 export function toWeeks(node: CalendarNode, events: CalendarEvent[]): CalendarWeek[] {
-  const timeZone = node.meta.timeZone
-  const opens = dayOf(node.meta.range.start, timeZone)
-  const closes = dayOf(node.meta.range.end, timeZone)
+  const timeZone = node.timeZone
+  const opens = dayOf(node.range.start, timeZone)
+  const closes = dayOf(node.range.end, timeZone)
 
   if (opens === undefined || closes === undefined || closes < opens) {
     return []

@@ -40,20 +40,18 @@ function renderNode(node: CalendarNode): ReturnType<typeof render> {
 function nodeWith(data: Record<string, unknown>[]): CalendarNode {
   return {
     kind: 'calendar',
-    meta: {
-      title: { kind: 'text', key: 'summary', label: 'Booking' },
-      start: { kind: 'date', key: 'startsAt', label: 'Starts' },
-      end: { kind: 'date', key: 'endsAt', label: 'Ends' },
-      allDay: { kind: 'boolean', key: 'allDay', label: 'All day' },
-      status: {
-        kind: 'enum',
-        key: 'status',
-        label: 'Status',
-        options: [{ value: 'cancelled', label: 'Cancelled', tone: 'danger' }],
-      },
-      range: { start: '2026-07-01T00:00:00.000Z', end: '2026-07-31T23:59:59.000Z' },
-      timeZone: 'UTC',
+    title: { kind: 'text', name: 'summary', label: 'Booking' },
+    start: { kind: 'date', name: 'startsAt', label: 'Starts' },
+    end: { kind: 'date', name: 'endsAt', label: 'Ends' },
+    allDay: { kind: 'boolean', name: 'allDay', label: 'All day' },
+    status: {
+      kind: 'enum',
+      name: 'status',
+      label: 'Status',
+      options: [{ value: 'cancelled', label: 'Cancelled', tone: 'danger' }],
     },
+    range: { start: '2026-07-01T00:00:00.000Z', end: '2026-07-31T23:59:59.000Z' },
+    timeZone: 'UTC',
     data,
   }
 }
@@ -131,6 +129,6 @@ describe('CalendarBlock', () => {
     // The node never carried a colour; the option carried a meaning and the
     // component chose from it.
     expect(bar?.textContent).toContain('Dropped')
-    expect(bar?.className).toContain('red')
+    expect(bar?.className).toContain('destructive')
   })
 })

@@ -33,20 +33,20 @@ describe('CalendarBuilder', () => {
       [TO_NODE]()
 
     expect(node.kind).toBe('calendar')
-    expect(node.meta.title).toEqual({ kind: 'text', key: 'summary', label: 'Booking' })
-    expect(node.meta.start.kind).toBe('date')
-    expect(node.meta.end?.key).toBe('endsAt')
-    expect(node.meta.allDay?.key).toBe('allDay')
-    expect(node.meta.status?.options).toHaveLength(2)
+    expect(node.title).toEqual({ kind: 'text', name: 'summary', label: 'Booking' })
+    expect(node.start.kind).toBe('date')
+    expect(node.end?.name).toBe('endsAt')
+    expect(node.allDay?.name).toBe('allDay')
+    expect(node.status?.options).toHaveLength(2)
   })
 
   test('leaves a role off entirely when it was never set', () => {
     const node = bookings()[TO_NODE]()
 
-    expect(node.meta).not.toHaveProperty('end')
-    expect(node.meta).not.toHaveProperty('allDay')
-    expect(node.meta).not.toHaveProperty('status')
-    expect(node.meta).not.toHaveProperty('timeZone')
+    expect(node).not.toHaveProperty('end')
+    expect(node).not.toHaveProperty('allDay')
+    expect(node).not.toHaveProperty('status')
+    expect(node).not.toHaveProperty('timeZone')
   })
 
   test('converts every value against the field that describes it', () => {
@@ -78,7 +78,7 @@ describe('CalendarBuilder', () => {
     expect(node.data).toHaveLength(2)
     expect(node.data[1]).toEqual({ summary: 'Broken' })
     expect(defects).toHaveLength(1)
-    expect(defects[0]).toMatchObject({ rowIndex: 1, key: 'startsAt', kind: 'date' })
+    expect(defects[0]).toMatchObject({ index: 1, field: 'startsAt', kind: 'date' })
   })
 
   test('takes the range it was given, in either form', () => {
@@ -86,7 +86,7 @@ describe('CalendarBuilder', () => {
       .setRange(new Date('2026-07-01T00:00:00Z'), new Date('2026-07-31T00:00:00Z'))
       [TO_NODE]()
 
-    expect(fromDates.meta.range).toEqual({
+    expect(fromDates.range).toEqual({
       start: '2026-07-01T00:00:00.000Z',
       end: '2026-07-31T00:00:00.000Z',
     })
@@ -102,7 +102,7 @@ describe('CalendarBuilder', () => {
       ])
       [TO_NODE]()
 
-    expect(node.meta.range).toEqual({
+    expect(node.range).toEqual({
       start: '2026-07-02T09:00:00.000Z',
       end: '2026-07-24T10:00:00.000Z',
     })
@@ -111,13 +111,13 @@ describe('CalendarBuilder', () => {
   test('falls back to a window over today when nothing has a usable date', () => {
     const node = bookings()[TO_NODE]()
 
-    expect(node.meta.range.start).toBe(node.meta.range.end)
-    expect(Number.isNaN(new Date(node.meta.range.start).getTime())).toBe(false)
+    expect(node.range.start).toBe(node.range.end)
+    expect(Number.isNaN(new Date(node.range.start).getTime())).toBe(false)
   })
 
   test('carries the zone the days are counted on', () => {
     const node = bookings().useTimeZone('Europe/Berlin')[TO_NODE]()
 
-    expect(node.meta.timeZone).toBe('Europe/Berlin')
+    expect(node.timeZone).toBe('Europe/Berlin')
   })
 })

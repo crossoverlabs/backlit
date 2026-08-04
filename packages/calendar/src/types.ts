@@ -12,11 +12,12 @@ import type { BooleanField, DateField, EnumField, Field, Tone } from '@backlit/c
 /**
  * Events laid out over the days they fall on.
  *
- * It is a table with the columns given roles instead of an order. A table's
- * columns are interchangeable — any of them may be first — but a calendar's are
- * not: one of them is when the event starts, and nothing else can stand in for
- * it. So each role is its own property holding the field that fills it, and the
- * rows are read under those fields' keys, exactly as a table's rows are.
+ * It is a table with the fields given roles instead of an order. A table's
+ * fields are interchangeable — any of them may be drawn first — but a
+ * calendar's are not: one of them is when the event starts, and nothing else
+ * can stand in for it. So each role is its own property holding the field that
+ * fills it, and the events are read under those fields' names, exactly as a
+ * table's rows are.
  *
  * The roles are ordinary fields, so everything a field already decides decides
  * the same way here. A status shown as a badge on a record is the same badge on
@@ -28,50 +29,48 @@ import type { BooleanField, DateField, EnumField, Field, Tone } from '@backlit/c
  */
 export type CalendarNode = {
   kind: 'calendar'
-  meta: {
-    /** What the event is called. */
-    title: Field
-    /** When it starts. */
-    start: DateField
-    /**
-     * When it ends. Left off for something that happens at a moment rather than
-     * over one — a reminder, a delivery — which reads as a point in its day
-     * instead of a span across days.
-     */
-    end?: DateField
-    /**
-     * Whether the event fills its days rather than sitting at a time in them. It
-     * is a field rather than a setting because it is true of some events and not
-     * others, and the answer is on the record.
-     */
-    allDay?: BooleanField
-    /**
-     * Where the event stands. The option's own tone is what colours it, so a
-     * cancelled booking reads as cancelled without a colour ever being sent.
-     */
-    status?: EnumField
-    /**
-     * The days this data covers, as the first and last moment of the window.
-     *
-     * It is stated rather than worked out from the events, because a window with
-     * nothing in it is still a window: a month with no bookings has to draw its
-     * weeks, and the events cannot say which ones those are.
-     */
-    range: {
-      start: string
-      end: string
-    }
-    /**
-     * Whose clock the days are counted on, as an IANA name.
-     *
-     * Which day an event falls on depends on where you are standing: half past
-     * eleven at night in one zone is the next morning in another, and the two
-     * put the event in different cells. The producer knows whose calendar this
-     * is; the browser only knows whose laptop it is. Left off, the reader's own
-     * zone is used.
-     */
-    timeZone?: string
+  /** What the event is called. */
+  title: Field
+  /** When it starts. */
+  start: DateField
+  /**
+   * When it ends. Left off for something that happens at a moment rather than
+   * over one — a reminder, a delivery — which reads as a point in its day
+   * instead of a span across days.
+   */
+  end?: DateField
+  /**
+   * Whether the event fills its days rather than sitting at a time in them. It
+   * is a field rather than a setting because it is true of some events and not
+   * others, and the answer is on the record.
+   */
+  allDay?: BooleanField
+  /**
+   * Where the event stands. The option's own tone is what colours it, so a
+   * cancelled booking reads as cancelled without a colour ever being sent.
+   */
+  status?: EnumField
+  /**
+   * The days this data covers, as the first and last moment of the window.
+   *
+   * It is stated rather than worked out from the events, because a window with
+   * nothing in it is still a window: a month with no bookings has to draw its
+   * weeks, and the events cannot say which ones those are.
+   */
+  range: {
+    start: string
+    end: string
   }
+  /**
+   * Whose clock the days are counted on, as an IANA name.
+   *
+   * Which day an event falls on depends on where you are standing: half past
+   * eleven at night in one zone is the next morning in another, and the two
+   * put the event in different cells. The producer knows whose calendar this
+   * is; the browser only knows whose laptop it is. Left off, the reader's own
+   * zone is used.
+   */
+  timeZone?: string
   /** The events, each keyed by field name, in no particular order. */
   data: Record<string, unknown>[]
 }

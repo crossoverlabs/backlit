@@ -90,10 +90,10 @@ Names and vocabulary:
 
 ## 4. Calendar extension (`packages/calendar`)
 
-- [ ] `TONES` hardcoded colours (`sky-500`, `emerald-500`, …) → theme CSS variables.
-- [ ] Follows contract/SDK renames (fields, params, remap); `CalendarNode.meta`
+- [x] `TONES` hardcoded colours (`sky-500`, `emerald-500`, …) → theme CSS variables.
+- [x] Follows contract/SDK renames (fields, params, remap); `CalendarNode.meta`
       flattens with the rest ([[0095]]).
-- [ ] Prose sweep; "role" vocabulary untouched (calendar's own, still live).
+- [x] Prose sweep; "role" vocabulary untouched (calendar's own, still live).
 
 ## 5. Playground host (`apps/playground`)
 

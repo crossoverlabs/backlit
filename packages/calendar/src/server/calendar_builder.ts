@@ -8,7 +8,7 @@
  */
 
 import { TO_NODE } from '@backlit/sdk/symbols'
-import { fieldsRemappers, remapData, warnOnDefect } from '@backlit/sdk'
+import { defaultRemapper, remapData, warnOnDefect } from '@backlit/sdk'
 import type { BooleanField, DateField, EnumField, Field } from '@backlit/contract'
 import type { DefectReporter, Nodeable, Remapper } from '@backlit/sdk/types'
 
@@ -41,7 +41,7 @@ export class CalendarBuilder implements Nodeable<CalendarNode> {
   #status: Nodeable<EnumField> | undefined
 
   /** The days this calendar covers. */
-  #range: CalendarNode['meta']['range'] | undefined
+  #range: CalendarNode['range'] | undefined
 
   /** Whose clock the days are counted on. */
   #timeZone: string | undefined
@@ -50,7 +50,7 @@ export class CalendarBuilder implements Nodeable<CalendarNode> {
   #data: Record<string, unknown>[] = []
 
   /** Converts each value to what the protocol expects for its field's kind. */
-  #remapper: Remapper = fieldsRemappers
+  #remapper: Remapper = defaultRemapper
 
   /** Where a value that could not be converted gets reported. */
   #onDefect: DefectReporter = warnOnDefect
@@ -128,7 +128,7 @@ export class CalendarBuilder implements Nodeable<CalendarNode> {
    * its standard conversion.
    */
   useRemapper(overrides: Partial<Remapper>) {
-    this.#remapper = { ...fieldsRemappers, ...overrides }
+    this.#remapper = { ...defaultRemapper, ...overrides }
     return this
   }
 
@@ -158,7 +158,7 @@ export class CalendarBuilder implements Nodeable<CalendarNode> {
     events: Record<string, unknown>[],
     startKey: string,
     endKey: string | undefined
-  ): CalendarNode['meta']['range'] {
+  ): CalendarNode['range'] {
     const keys = endKey === undefined ? [startKey] : [startKey, endKey]
     const moments: number[] = []
 
@@ -204,12 +204,12 @@ export class CalendarBuilder implements Nodeable<CalendarNode> {
 
     const fields = [title, start, end, allDay, status].filter((field) => field !== undefined)
 
-    const data = this.#data.map((event, rowIndex) =>
+    const data = this.#data.map((event, index) =>
       remapData(
         fields,
         event,
         (field, value, reason) => {
-          this.#onDefect({ rowIndex, key: field.key, kind: field.kind, value, reason })
+          this.#onDefect({ index, field: field.name, kind: field.kind, value, reason })
         },
         this.#remapper
       )
@@ -217,15 +217,13 @@ export class CalendarBuilder implements Nodeable<CalendarNode> {
 
     return {
       kind: 'calendar',
-      meta: {
-        title,
-        start,
-        ...(end !== undefined && { end }),
-        ...(allDay !== undefined && { allDay }),
-        ...(status !== undefined && { status }),
-        range: this.#range ?? this.#rangeOver(data, start.key, end?.key),
-        ...(this.#timeZone !== undefined && { timeZone: this.#timeZone }),
-      },
+      title,
+      start,
+      ...(end !== undefined && { end }),
+      ...(allDay !== undefined && { allDay }),
+      ...(status !== undefined && { status }),
+      range: this.#range ?? this.#rangeOver(data, start.name, end?.name),
+      ...(this.#timeZone !== undefined && { timeZone: this.#timeZone }),
       data,
     } satisfies CalendarNode
   }

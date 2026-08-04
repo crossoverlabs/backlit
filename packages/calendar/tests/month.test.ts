@@ -23,23 +23,21 @@ function nodeWith(
 ): CalendarNode {
   return {
     kind: 'calendar',
-    meta: {
-      title: { kind: 'text', key: 'summary', label: 'Booking' },
-      start: { kind: 'date', key: 'startsAt', label: 'Starts' },
-      end: { kind: 'date', key: 'endsAt', label: 'Ends' },
-      allDay: { kind: 'boolean', key: 'allDay', label: 'All day' },
-      status: {
-        kind: 'enum',
-        key: 'status',
-        label: 'Status',
-        options: [
-          { value: 'confirmed', label: 'Confirmed', tone: 'success' },
-          { value: 'cancelled', label: 'Cancelled', tone: 'danger' },
-        ],
-      },
-      range,
-      ...(timeZone !== undefined && { timeZone }),
+    title: { kind: 'text', name: 'summary', label: 'Booking' },
+    start: { kind: 'date', name: 'startsAt', label: 'Starts' },
+    end: { kind: 'date', name: 'endsAt', label: 'Ends' },
+    allDay: { kind: 'boolean', name: 'allDay', label: 'All day' },
+    status: {
+      kind: 'enum',
+      name: 'status',
+      label: 'Status',
+      options: [
+        { value: 'confirmed', label: 'Confirmed', tone: 'success' },
+        { value: 'cancelled', label: 'Cancelled', tone: 'danger' },
+      ],
     },
+    range,
+    ...(timeZone !== undefined && { timeZone }),
     data,
   }
 }

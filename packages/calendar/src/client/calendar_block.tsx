@@ -24,10 +24,10 @@ import { dayOf, LANES_PER_DAY, overflowOf, toEvents, toWeeks } from './month.ts'
  */
 const TONES = {
   neutral: 'bg-muted text-muted-foreground',
-  info: 'bg-sky-500/15 text-sky-700 dark:text-sky-300',
-  success: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
-  warning: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
-  danger: 'bg-red-500/15 text-red-700 dark:text-red-300',
+  info: 'bg-info/15 text-info-foreground',
+  success: 'bg-success/15 text-success-foreground',
+  warning: 'bg-warning/15 text-warning-foreground',
+  danger: 'bg-destructive/15 text-destructive-foreground',
 } as const satisfies Record<Tone, string>
 
 /**
@@ -82,7 +82,7 @@ function EventBar({
       {event.time !== undefined && (
         <span className="mr-1 tabular-nums opacity-70">{event.time}</span>
       )}
-      <FieldValue field={node.meta.title} value={event.title} parent={CalendarBlock} />
+      <FieldValue field={node.title} value={event.title} parent={CalendarBlock} />
     </div>
   )
 }
@@ -174,8 +174,8 @@ export function CalendarBlock({ node }: { node: CalendarNode }): React.ReactElem
     return { events: placed, weeks: toWeeks(node, placed) }
   }, [node])
 
-  const opens = dayOf(node.meta.range.start, node.meta.timeZone)
-  const closes = dayOf(node.meta.range.end, node.meta.timeZone)
+  const opens = dayOf(node.range.start, node.timeZone)
+  const closes = dayOf(node.range.end, node.timeZone)
   const inRange = (day: string) =>
     opens !== undefined && closes !== undefined ? day >= opens && day <= closes : true
 
