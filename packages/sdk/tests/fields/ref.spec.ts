@@ -10,9 +10,9 @@
 import { test } from '@japa/runner'
 import type { RefField } from '@backlit/contract'
 
-import { ORG_LINK, ORG_LINK_NODE, ORG_REF, ORG_DETAIL } from '../helpers.ts'
 import { TO_NODE } from '../../src/symbols.ts'
 import { linkTo } from '../../src/builders/link.ts'
+import { ORG_LINK, ORG_LINK_NODE, ORG_REF, ORG_DETAIL } from '../helpers.ts'
 import { fields, type RefFieldBuilder } from '../../src/builders/fields/main.ts'
 
 test.group('Field | ref | node', () => {
@@ -50,7 +50,10 @@ test.group('Field | ref | node', () => {
 
   test('map a param to a different record key through the link', ({ assert }) => {
     const node = fields
-      .ref('org', { ...ORG_REF, displayHint: linkTo(() => ORG_DETAIL, { params: { id: 'org_id' } }) })
+      .ref('org', {
+        ...ORG_REF,
+        displayHint: linkTo(() => ORG_DETAIL, { params: { id: 'org_id' } }),
+      })
       [TO_NODE]()
 
     assert.deepEqual(node.displayHint, { ...ORG_LINK_NODE, params: ['org_id'] })

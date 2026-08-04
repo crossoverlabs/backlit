@@ -41,13 +41,10 @@ function neededKeys(field: RefField | HasField): string[] {
  * is refused whole — a link to nowhere is worse than an empty value, and the
  * defect says why.
  */
-function remapRelated(
-  value: unknown,
-  field: RefField | HasField,
-  report: ReportDefect
-): unknown {
+function remapRelated(value: unknown, field: RefField | HasField, report: ReportDefect): unknown {
   const keys = neededKeys(field)
-  const linked = field.displayHint !== undefined || ('inputHint' in field && field.inputHint !== undefined)
+  const linked =
+    field.displayHint !== undefined || ('inputHint' in field && field.inputHint !== undefined)
 
   if (typeof value === 'string') {
     return linked ? report('a link needs the related record, got display text') : value
@@ -79,11 +76,7 @@ function remapRelated(
  * one, and one bad member refuses the set — half a list of links is a list
  * that lies about what exists.
  */
-function remapRelation(
-  value: unknown,
-  field: RefField | HasField,
-  report: ReportDefect
-): unknown {
+function remapRelation(value: unknown, field: RefField | HasField, report: ReportDefect): unknown {
   if (value === null || value === undefined) {
     return null
   }
@@ -342,8 +335,7 @@ export function remapField(
   remappers: Remapper = defaultRemapper
 ): unknown {
   const remap = remappers[field.kind] as
-    | ((value: unknown, field: Field, report: ReportDefect) => unknown)
-    | undefined
+    ((value: unknown, field: Field, report: ReportDefect) => unknown) | undefined
 
   if (typeof remap !== 'function') {
     throw new E_MISSING_FIELD_REMAPPER([field.kind, field.name])
