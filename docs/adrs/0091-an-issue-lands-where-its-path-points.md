@@ -1,6 +1,6 @@
 # 0091. An issue lands where its path points, and the form's head takes the rest
 
-- Status: Accepted
+- Status: Accepted; decision stands, vocabulary superseded by the glossary (issue → error)
 - Date: 2026-08-03
 
 ## Context

@@ -1,6 +1,6 @@
 # 0049. Theming is a design-system token contract the host overrides
 
-- Status: Accepted
+- Status: Accepted; the `theme` prop was never built — only the plain-CSS override path shipped
 - Date: 2026-07-23
 
 ## Context

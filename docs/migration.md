@@ -1,0 +1,119 @@
+# Migration checklist — the vocabulary sweep
+
+Everything the glossary (`docs/glossary.md`) and ADR 0094 settled that the code does not
+yet say. Ordered by layer so each one compiles against the one below it: contract →
+SDK → web renderer → calendar → playground → prose. Specs update alongside each item,
+asserting whole emitted trees.
+
+Items marked **(decide)** need a call before or during the edit; everything else is
+settled and mechanical.
+
+## 1. Contract (`packages/contract`)
+
+- [ ] `ViewNode.id` → `name`; `ZoneNode.id` → `name`.
+- [ ] `ZoneNode.rowId` → `params?`; `FormNode.rowId` → `params?`.
+- [ ] Redirect shape: `{ resource, view, rowId? }` → `{ resource, view, params? }`.
+- [ ] Action wire per glossary: `ActionIssue` → `ActionError`; the failure branch's
+      `issues` → `errors`; `ActionOutcome` folds into the success response (redirect or
+      refresh, at most one). **(decide: exact type names at edit time)**
+- [ ] Panel metadata flattens: `header { title, description, icon, badge }` and
+      `footer` → flat `title`, `titleIcon`, `description`, `descriptionIcon`, `badge`,
+      `badgeTone`, `badgeIcon`, `footnote`, `footnoteIcon`.
+- [ ] `StatWidget.description { text, icon }` → `description` + `descriptionIcon`.
+- [ ] `TableNode.meta.columns` → `meta.fields`.
+- [ ] `DatalistNode.meta.rows` → `meta.peers`.
+- [ ] `FormFieldsNode`: bare `fields`/`rows` → `meta.fields`/`meta.peers` (ADR 0008
+      compliance).
+- [ ] `NavigationItem` → `NavigationEntry` (one name with the SDK).
+- [ ] `Protocol` type is referenced by nothing — delete or give it a job. **(decide)**
+- [ ] Docblock sweep for retired terms (record view / row / heading / column / issue /
+      outcome / boot payload / icon token …) — `fields.ts:64` uses both "record view"
+      and "a row view" in one sentence.
+
+## 2. SDK (`packages/sdk`)
+
+Params (ADR 0094):
+
+- [ ] `view(name, { params: [...] }, resolver)` / `action(name, { params }, schema,
+      handler)`; typed `ctx.params` (opaque strings) from the tuple.
+- [ ] Delete `rowView()`, `rowAction()`, `RowViewDefinition`, `RowActionDefinition`,
+      `RowViewContext`, `RowActionContext`, `RowViewResolver`, `RowActionHandler`,
+      `RowViewReference`, `needsRow`.
+- [ ] `resolve(params?)`, `resolveZone(zone, params?)`, `execute(input, params?)`,
+      `attempt(input, params?)`; context built before validation, arity judged first.
+- [ ] `ctx.redirect(resource, view, params?)`.
+- [ ] `address(params?)` method on view/action definitions → `{ resource, view|action,
+      params }` plus derived `key` (`resource/view/…params`); the composite `name`
+      getter (`customers.create`) retires.
+- [ ] Relations: `linkIdentifier` → `linkParams` (record keys → target params,
+      compile-checked against the target's tuple); navigation entries accept only
+      param-less views.
+- [ ] `E_ROW_ID_REQUIRED` → `E_MISSING_PARAMS`; wording per glossary.
+
+Names and vocabulary:
+
+- [ ] Definition `id` properties → `name`; error wording: `E_DUPLICATE_VIEW`,
+      `E_DUPLICATE_ACTION`, `E_DUPLICATE_ZONE` say "name", `E_UNKNOWN_FOOTER_COLUMN` →
+      `E_UNKNOWN_FOOTER_FIELD`.
+- [ ] `Resolveable` → `Resolvable`.
+- [ ] `coerceField` → remap-family name; docblock verbs convert/coerce/normalise →
+      remap.
+- [ ] `fieldsRemappers` → `defaultRemapper`.
+- [ ] Internal `OnDefect` callback type renamed (the reporter keeps the `onDefect`
+      seam name); `Defect.rowIndex` made honest outside tables; `warnOnDefect` message
+      stops saying "table column" for every block.
+- [ ] Builders: `setColumns` → `setFields`; `.rows()` → `.peers()`; panel `useHeader`
+      → per-value setters (`useTitle`, `useBadge`, `useFootnote`, …).
+- [ ] Handler naming: `validate(input)` → payload in, validated payload out; handler
+      parameter is the validated payload.
+- [ ] Docblock sweep: draft → initial values; submission/input → payload; notice →
+      notification; refusal → failure; issue → error; outcome → success response;
+      "the producer" (machinery) → "the SDK" / "at emit".
+
+## 3. Web renderer (`packages/ui`)
+
+- [ ] Pages collapse: `BacklitRowPage` + `BacklitCollectionPage` → one page taking
+      `params`; playground routes follow (splat tail, forwarded blind).
+- [ ] `zoneKey` / `useView` / `useZone` / `useZoneRefresh` / `runAction` /
+      `LinkComponent` / `NavigateFunction`: `rowId` → `params` (ordered tail in URLs,
+      segments encoded).
+- [ ] Registry constants: `displayPrimitives` → `builtinDisplayPrimitives`,
+      `inputPrimitives` → `builtinInputPrimitives`, `defaultIcons` → `builtinIcons`
+      (`builtinBlocks` already fits).
+- [ ] `toRuns` renamed with peers vocabulary; "run" leaves the docblocks.
+- [ ] `BacklitNavigation` `menu` prop → `area`.
+- [ ] `hooks.ts` local `address` (a cache key, not an Address) renamed.
+- [ ] `useActionResult` exported from hooks but not `main.ts` — public or internal?
+      **(decide)**
+- [ ] Prose sweep: transport → client; application/consumer → host; frame → shell;
+      cold skeleton / held content → skeleton, loading state; menu → navigation.
+
+## 4. Calendar extension (`packages/calendar`)
+
+- [ ] `TONES` hardcoded colours (`sky-500`, `emerald-500`, …) → theme CSS variables.
+- [ ] Follows contract/SDK renames (fields, params, remap).
+- [ ] Prose sweep; "role" vocabulary untouched (calendar's own, still live).
+
+## 5. Playground host (`apps/playground`)
+
+- [ ] Server: two-route split → one catch-all per side with arity check
+      (`needsRow` reads disappear); zone header untouched.
+- [ ] Client router: splat route; `rowViewRoute` naming dies with it.
+- [ ] Resources rewritten in settled vocabulary (`rowView('detail')` →
+      `view('detail', { params: ['id'] })`, …); `orders/detail` stops faking with
+      `.first()`.
+- [ ] `preferences.colors` authored but read by nothing — implement or drop.
+      **(decide)**
+
+## 6. Cross-cutting prose
+
+- [ ] Docblocks and comments across all packages swept against the retired-terms
+      table — it is the inverse index for this whole checklist.
+- [ ] ADR 0008's reserved `rowActions` / `bulkActions` table-meta names are stale
+      against the settled vocabulary; future table affordances get glossary-compliant
+      names when they are built.
+
+## Held (not in this sweep)
+
+- needs / produces / projection / reveal — waiting on the zone rework.
+- ADR titles are history and never edited.

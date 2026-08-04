@@ -1,6 +1,6 @@
 # 0043. The frontend loads progressively against a generic cold skeleton
 
-- Status: Accepted
+- Status: Accepted; the held-content clause was not implemented — the code deliberately drops previous data across a change of address
 - Date: 2026-07-23
 
 ## Context

@@ -1,6 +1,6 @@
 # 0077. A block names its fields for the roles they fill
 
-- Status: Accepted
+- Status: Accepted; the parked row-view question was settled by [[0093]], then generalized by [[0094]]
 - Date: 2026-07-29
 
 ## Context

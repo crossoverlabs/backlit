@@ -1,6 +1,6 @@
 # 0092. An action answers with one outcome, and notices ride along
 
-- Status: Accepted; settles the question [[0090]] parked
+- Status: Accepted; settles the question [[0090]] parked; decision stands, vocabulary superseded by the glossary (outcome → success response, notice → notification)
 - Date: 2026-08-03
 
 ## Context

@@ -4,162 +4,9 @@ Settled decisions about the Backlit protocol and its SDK. An ADR records a decis
 has been made and why, so it does not get relitigated or quietly reversed. Design
 exploration lives in `shaping.md`; only this directory records what was settled.
 
-Records 0001–0009 and 0018 concern the protocol (the `@backlit/contract` types); 0010–0017
-and 0019 concern the SDK authoring and emit layers built on it; 0020 begins the renderer
-layer (`@backlit/ui`). Records 0021–0022 add zones and filter scoping across the protocol
-and SDK; 0023–0024 open the web delivery layer — the URL scheme and partial refresh, and the
-client that consumes them. Records 0025–0029 settle the composition model — semantic-not-positional
-nodes, the primitive/block/host tiers, the shared form-and-detail vocabulary, filter-bar
-placement, and the throw-versus-defect boundary. Records 0030–0031 detail how the renderer is
-authored — blocks as overridable parts, and a fallback carried in every registry. Records 0032–0039
-open the application layer — the view's discriminant, the view as a per-request producer, the app
-that assembles resources, lazy per-resource loading, the boot-time manifest, authored navigation,
-direct cross-references, and delivery as methods a host mounts rather than a server Backlit ships.
-Record 0040 fixes the UI's visual basis — every rendered element is a coss component, in the shell
-as much as the blocks. Records 0041–0043 settle the frontend runtime — the app hides the router
-and cache and exposes composition, the app builds on a single shared coss instance, and it loads
-progressively against a generic cold skeleton. Record 0044 then hands router ownership to the
-host: Backlit ships default pages to drop into the host's file-based routes and forwards a view's
-query string to the backend unparsed, amending 0041's router clause. Records 0045–0046 draw the
-data boundary — a block renders while the zone owns the fetch, and the UI runtime is one required
-context supplied by a cache-free provider that the app layer wraps with the query cache. Records
-0047–0049 extract the design system into its own package — a one-way dependency Backlit composes but
-never the reverse, held by definition rather than vigilance, and themed through a token contract the
-host overrides — amending 0040's sourcing and 0042's single-instance mechanism. Record 0050 names the
-authored-elements tier — app chrome like the navigation, kept apart from the server-driven blocks and
-primitives. Records 0051–0052 give a view its own header — a title and description authored on the
-node — and let a navigation entry name an icon by token, resolved through a host-overridable client
-registry the way primitives and blocks are. Record 0053 lets an enum option carry a semantic tone —
-a meaning the renderer maps to a themed badge, not a literal colour — so status columns read by colour
-while the palette stays the host's. Records 0054–0056 settle composition and zone placement: grouping
-is structure the tree carries while only arrangement is the renderer's, the vocabulary is defined by
-slots rather than by tiers — blocks hold data, containers hold authored nodes, hosts hold produced
-ones — and a zone lives in any authored slot, reached by a walk over the composition tree that
-produces one callback and skips the rest. Together they amend 0026, whose layout-block clause is
-withdrawn and whose zone-in-zone invariant is now derived rather than declared, and refine 0025 by
-separating grouping from arrangement. Records 0057–0059 fill in the container and widget vocabulary
-0054 deferred: a container that groups is named for the node family it holds and carries no chrome,
-while a section is chrome and holds blocks of any kind; widgets are a block family with no slots, so
-a stat's sparkline travels as data rather than as a child node; and a titled node earns a zone only
-by owning state that changes what is fetched, leaving collapse, anchors and hover to the renderer.
-Record 0060 keeps 0057's family-typed slots and 0054's per-element refresh from colliding: a zone is
-typed by what it produces, so one producing a widget is admissible wherever a widget is. Record 0061
-fixes where that typing lives, after 0060 was read both ways in the same sitting: the generic is the
-SDK's, and a zone crosses the wire as a plain node carrying its id, so content slots widen by a plain
-union and no type parameter reaches the protocol. It also splits 0021's untested claim that a zone
-carries "its id and its current state" — the id earns a derivation, the state clause is withdrawn
-because 0023 already makes the URL the single source of truth. Record 0062 turns on the SDK's own
-readability: a type alias whose whole content is another alias is inlined rather than kept, because
-the chain it builds is paid for on every read and collected only once at the definition. It collapses
-the four-name slot vocabulary to one, `Producer`, and renames it for what a slot actually asks for.
-Record 0063 does the same for the prose: comments are written for a reader with no ADR history, cite
-no records and borrow none of their vocabulary, define a thing by what makes it that thing rather
-than by its most visible effect, and cover every property and every method so that whether a member
-is documented stops being a judgement call.
-Records 0068–0069 open the read-only display vocabulary and retire the assumption it was resting on.
-A group of fields becomes a field kind rather than an item wrapper on the block that wanted it first,
-so a composite property — an address written over five columns — is said once and every block taking
-fields gets it, at the cost of the field union no longer being a leaf. The properties block is then
-the table with its cardinality swapped: a keyed projection of declared fields over one record, with
-no slot, so it stays terminal and admits no boundary inside a key-value row. Together they supersede
-0027, whose premise that a detail view is a form in read mode fails on the observation that display
-and input never reach parity in either direction — something the renderer had already encoded by
-keying a separate component per target.
-Records 0070–0072 rebuild the page's visual vocabulary against real admin screens, and settle a
-disposition along with it: the block library is purpose-built and expected to grow, rather than kept
-small and generic. 0070 inverts 0057 by moving chrome off the section and onto a new panel — the
-bounded thing a reader takes in whole, and the only node that draws a surface — which leaves the
-section a chromeless band with an optional heading and stops every block boxing itself. 0071 then
-gives that band a second region, `aside`, after refusing a panel group on 0057's own test: widgets
-tile because their family's nature says so, panels have no nature to derive an arrangement from, and
-a group for them could only have carried a layout knob. Regions are few and stable where arrangements
-are unbounded, which is the whole trade. 0072 renames 0069's block to `datalist` and adds the one
-thing a renderer cannot infer — which fields read as peers — stating peer-ness rather than a column
-count so arrangement stays where 0025 left it. 0073 then closes half of what 0069 left open: an
-order's totals are the footer of the table they summarise rather than a list beside it, carrying a
-label and values keyed by the columns they sit under, with the label's span derived from the earliest
-column a line names so the payload never counts one.
-Records 0074–0076 turn the extension seams into something a person installs. 0074 names the unit: two
-imports and two array entries for the consumer, layered built-ins then extensions then the
-application's own maps, run from the app constructor — which is early enough only because 0035 loads
-resources lazily. Its server half is a function that calls `macro` itself rather than a description
-of what to install, because a factory is a class, a class only widens by an interface merge that has
-to be written by hand, and `macro` is already checked against that merge; a record of names would
-restate it and check nothing. The client half stays declarative, since what it extends is a mapped
-type that widens on its own. 0075 then separates the two questions 0018 looked like it had answered
-together: kinds are open, a kind's shape is closed, and the rule is carried by the declaration form —
-node shapes are `type` and cannot be merged, kind registries are `interface` and are meant to be,
-factories are macroable and builders are not. 0076 closes what the two installations leave open, and
-draws the line at what each side can honestly say: the server knows which extensions it was handed,
-so that is diffed once at boot from the manifest in both directions, and neither side can say which
-extension owed a missing kind, so nothing guesses — the fallbacks report what has no renderer and
-leave the conclusion to the reader. Everything warns, nothing gates, and no list is maintained by
-hand on either side.
-Records 0077–0079 come out of building the first extension, a calendar, and two of the three exist
-because the design was wrong in ways only a real consumer could show. 0077 gives the block tier a
-second shape: where a block's fields are interchangeable it holds a list, and where they are not it
-names each role as a property holding the field that fills it — which makes a typo unrepresentable
-and a start typed as a date, neither of which a bag of string keys into a list could do. It also
-keeps the calendar terminal, states its window rather than deriving one, and puts the zone the days
-are counted on onto the node, since which cell an evening event lands in depends on where the reader
-is standing. 0078 records a build rule the augmentation thesis silently depended on: a package whose
-types an extension augments must never bundle the contract into its declarations, because a copied
-interface cannot be merged into — the renderer had been shipping a frozen copy of `Blocks`, and no
-correct extension could have compiled against it. 0079 does the same for CSS, and reverses its own first
-answer. An extension's classes are in nothing the renderer scanned, so the extension compiled and
-shipped a stylesheet of its own — which made the sidebar vanish, because two separately compiled
-Tailwind sheets share one utility layer where source order decides everything and each sheet is
-sorted correctly only alone. The extension's stray `hidden`, scanned out of a variable name, beat the
-renderer's `md:flex`. So an extension ships no CSS at all and the application compiles once over
-every package that puts classes on its page, at a cost of one `@source` line each. It also withdraws
-the claim that an application runs no build of its own.
-Records 0080–0083 open forms, and were written against a throwaway prototype rather than from
-reasoning alone — several of them say what they say because the obvious version was built first and
-observed failing. 0080 gives the form the node shape 0069 left unwritten: a block with an authored
-slot, not a fourth tier beside the zone, because a form has no identity, no state and no callback and
-scopes submission rather than a fetch. Its fields live in sibling blocks sorted by what they submit —
-own keys, a nested object, an array of rows — and a read-only block inside a form registers nothing, so
-"show me the details" and "fill them in" become one zone with two answers. 0081 is the load-bearing
-one and amends 0023: a zone declares the field paths it reads, and that declaration is both the refresh
-trigger and the request body, so no second concept exists to drift. A zone whose needs are not all
-filled is never called, which is the whole of cascade sequencing and replaces the dependency graph that
-looks unavoidable — clearing an upstream value leaves a downstream need unfilled, so an impossible
-combination is never sent rather than guarded against. A partial that carries data is a POST; filters
-keep 0023's GET. 0082 splits the two things that look like one feature: reveal hides and never touches
-values, a zone clears what it produced because that value is wrong rather than hidden, and getting
-those backwards each way was the longest wrong turn in the design. Its condition is data rather than a
-closure, a record of path to expected value that is an AND with no OR — needing OR is the signal to use
-a zone — which is the whole of what kept an expression language off the wire. 0083 keeps actions
-separate and pays the cost properly: a form is created from its action and its field names are checked
-against that action's input, so nothing is generated and nothing is restated. The check is compile-time
-only and always will be, because Standard Schema exposes no runtime introspection; requiredness moves
-into the schema, and whether it agrees with the form's conditions is the one thing that cannot be
-verified.
-Record 0084 pins the invariant that forms made load-bearing: a remapper normalises representation and
-never presentation, because the same remapped value a datalist displays is what seeds an edit form's
-controls — a remapper that returned `"$1,234"` would put `"$1,234"` in the input and then in the
-submission. Display and input diverge only at the renderer; a canonical shape that is itself wrong for
-a semantic gets a new kind rather than a formatted variant; and the outbound direction belongs to the
-action's schema, so the SDK coerces adapter-to-wire and nothing else.
-Records 0085–0089 carry forms from record to working screen. 0085 settles the question 0083 parked by
-asking what each control *is*: submit invokes the bound action and clear restores the draft, so both
-cross the wire as wording and the renderer places them — not blocks, not a slot, and never a second
-action. 0086 resolves the ambiguity a form exposed in 0068's group — the first place data flows back —
-by making the rule one line: a group's key holds an object, display and submission alike, and the name
-gate stops at that key knowingly. 0087 gives the form one channel for its opening draft, because the
-edit form needs it anyway and per-field defaults would be a second mechanism covering the weaker half;
-keys are checked, values coerce at emit, and the fields a draft coerces against are exactly the ones
-that reached the tree, reported by each block as it emits. 0088 records the three-way prototype
-bake-off the renderer's state model came from: the DOM owns every value, react-hook-form supplies the
-bookkeeping, TanStack Form is out on a recorded type collapse, and `shouldUnregister` is the
-load-bearing configuration an upgrade must re-verify. 0089 extends 0083's thesis one level down —
-option sets, like names, are declared once and derived — with the enum builder carrying its options as
-literal types so `z.enum(field.getOptionValues())` compiles without a cast.
-
-Three pieces are parked rather than built, each in the record it follows from: **row views**, which is
-what a calendar click needs and what `orders/detail` is faking today (0077); **the view's query
-string**, which is what paging and filters both need (0077); and **the standalone client**, the
-drop-in `<script>` and `<link>` mode that would make "you never write frontend code" true (0079).
+The present system is described in `../architecture.md`; read that to learn what Backlit
+is, and come here for why. Terms in every record are read through `../glossary.md` — a
+record's vocabulary may be retired while its decision stands.
 
 | # | Decision |
 | --- | --- |
@@ -254,4 +101,7 @@ drop-in `<script>` and `<link>` mode that would make "you never write frontend c
 | [0090](0090-a-refusal-is-an-answer-and-issues-are-its-vocabulary.md) | A refusal is an answer, and issues are its whole vocabulary (settles 0083's failure path; parks the response API) |
 | [0091](0091-an-issue-lands-where-its-path-points.md) | An issue lands where its path points, and the form's head takes the rest |
 | [0092](0092-an-action-answers-with-one-outcome.md) | An action answers with one outcome, and notices ride along (settles 0090's parked response API; extends 0065) |
-| [0093](0093-a-row-view-is-addressed-by-an-id.md) | A row view is addressed by an id, and a relation leads to one (settles 0077's parked row views) |
+| [0093](0093-a-row-view-is-addressed-by-an-id.md) | A row view is addressed by an id, and a relation leads to one (settles 0077's parked row views; row vocabulary superseded by 0094) |
+| [0094](0094-a-view-declares-its-params.md) | A view declares its params, and an address is a triple (supersedes 0093's row vocabulary) |
+| [0095](0095-block-metadata-is-flat-and-fields-are-fields.md) | A block's metadata is flat, and every block declares fields (reshapes 0008-era node shapes) |
+| [0096](0096-the-wire-speaks-the-glossary.md) | The wire speaks the glossary (renames 0090–0092's wire vocabulary; names on nodes) |

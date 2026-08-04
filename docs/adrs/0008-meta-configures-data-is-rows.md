@@ -1,6 +1,6 @@
 # 0008. `meta` configures a node; `data` is what was fetched
 
-- Status: Accepted
+- Status: Accepted; the anticipated `rowActions`/`bulkActions`/`onClick` table-meta keys were never built and their names are now stale (glossary)
 - Date: 2026-07-17
 
 ## Context

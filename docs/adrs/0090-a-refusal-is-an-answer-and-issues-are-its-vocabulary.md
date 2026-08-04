@@ -1,6 +1,6 @@
 # 0090. A refusal is an answer, and issues are its whole vocabulary
 
-- Status: Accepted
+- Status: Accepted; decision stands, vocabulary superseded by the glossary (refusal → failure, issue → error)
 - Date: 2026-08-03
 
 ## Context

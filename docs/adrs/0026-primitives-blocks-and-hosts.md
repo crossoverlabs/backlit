@@ -1,6 +1,6 @@
 # 0026. Primitives, blocks and hosts, and no zone within a zone
 
-- Status: Accepted; layout-block clause withdrawn by [[0055]], invariant derived in [[0056]] (2026-07-27)
+- Status: Accepted; layout-block clause withdrawn by [[0055]], invariant derived in [[0056]] (2026-07-27); the "hosts" tier naming is retired (glossary) — say views and zones
 - Date: 2026-07-22
 
 ## Context
