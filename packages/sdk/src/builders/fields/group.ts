@@ -28,10 +28,10 @@ export class GroupFieldBuilder<Name extends string = string>
   /** The group's name, which is the key its assembled value travels under. */
   #name: Name
 
-  /** The heading shown for this field. */
+  /** The label this field is titled with. */
   #label: string | undefined
 
-  /** The supporting line shown under the heading. */
+  /** The description shown with the label. */
   #description: string | undefined
 
   /** The fields that make up this one property, in the order they are drawn. */
@@ -54,7 +54,7 @@ export class GroupFieldBuilder<Name extends string = string>
   }
 
   /**
-   * Sets the heading shown for this field.
+   * Sets the label this field is titled with.
    */
   useLabel(text: string) {
     this.#label = text
@@ -62,7 +62,7 @@ export class GroupFieldBuilder<Name extends string = string>
   }
 
   /**
-   * Sets the supporting line shown under the heading.
+   * Sets the description shown with the label.
    */
   useDescription(text: string) {
     this.#description = text
@@ -89,7 +89,7 @@ export class GroupFieldBuilder<Name extends string = string>
   [TO_NODE]() {
     return {
       kind: 'group',
-      key: this.#name,
+      name: this.#name,
       label: this.#label ?? '',
       ...(this.#description !== undefined ? { description: this.#description } : {}),
       fields: this.#fields.map((field) => field[TO_NODE]()),

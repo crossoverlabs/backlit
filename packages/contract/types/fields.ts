@@ -59,37 +59,57 @@ export type EnumField = FieldBase & {
   cardinality?: Cardinality
 }
 
-export type RelationTarget = {
+/**
+ * Where a relation's value leads when a context asked for a link. It carries
+ * a kind like every discriminated shape, so richer hints — a lookup, one
+ * day — sit beside it without a renderer guessing what it holds.
+ *
+ * It is named at authoring time by passing the view itself, so a view whose
+ * params a link cannot fill cannot be named here. `params` is the keys to
+ * read off the related record to fill the view's params, in the view's
+ * declared order ([[0094]]) — the renderer reads them per record to build
+ * each link's address tail. Param names never cross the wire. The link's
+ * text is the field's own `displayKey`.
+ */
+export type LinkTarget = {
+  kind: 'link'
   resource: string
-  /**
-   * The view on that resource one of these records is shown by — a view with
-   * params ([[0094]]). It is named at authoring time by passing the view
-   * itself, so a view whose params a relation cannot fill cannot be named
-   * here.
-   */
   view: string
-  /** The key on the related record holding the text a link shows. */
-  displayKey: string
-  /**
-   * The keys to read off the related record to fill the view's params, in the
-   * view's declared order ([[0094]]) — the renderer reads them per record to
-   * build each link's address tail. Param names never cross the wire.
-   */
   params: string[]
 }
 
+/**
+ * A value that denotes one related record. The direction and the display are
+ * the field's whole declaration: the value arrives as the related record (or
+ * as ready display text when nothing more is asked of it), and `displayKey`
+ * says which key on the record holds the text to show — which is what makes
+ * an object displayable without reshaping the query.
+ *
+ * Everything else a context does with the relationship rides the hints: a
+ * link when a view chained one, a lookup when that request shape is designed.
+ */
 export type RefField = FieldBase & {
   kind: 'ref'
-  target: RelationTarget & {
-    selectionKey?: string
-    selectionIdentifier?: string
-  }
+  /** The key on the related record holding the text to display. */
+  displayKey: string
+  /** Shown as a link into this view, when present; as text otherwise. */
+  displayHint?: LinkTarget
   cardinality?: Cardinality
 }
 
+/**
+ * A value that denotes the related records pointing back at this one. It is
+ * never one input — a set of records cannot be a control — so in a form it
+ * only ever shows, as text or as links.
+ */
 export type HasField = FieldBase & {
   kind: 'has'
-  target: RelationTarget
+  /** The key on each related record holding the text to display. */
+  displayKey: string
+  /** Each entry shown as a link into this view, when present; as text otherwise. */
+  displayHint?: LinkTarget
+  /** In a form, the same choice: links when present, text otherwise. */
+  inputHint?: LinkTarget
   cardinality?: Cardinality
 }
 

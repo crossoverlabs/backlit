@@ -38,7 +38,7 @@ export class App<AreaResources extends Record<string, Record<string, ResourceLoa
 
   /**
    * Every area's resources in one flat map, since a request looks a resource up
-   * by name alone. Areas are for authoring and for the menu, not for addressing.
+   * by name alone. Areas are for authoring and navigation, never for addressing.
    */
   #resources: Record<string, ResourceLoader> = {}
 

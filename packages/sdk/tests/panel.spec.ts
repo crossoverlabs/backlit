@@ -28,56 +28,54 @@ test.group('Panel', () => {
     assert.deepEqual(node, { kind: 'panel', slots: { content: [] } })
   })
 
-  test('emit the heading and the closing line only when authored', async ({ assert }) => {
+  test('emit the metadata only when authored', async ({ assert }) => {
     const bare = await panel([])[RESOLVE](new ViewContext(request))
 
-    assert.notProperty(bare, 'header')
-    assert.notProperty(bare, 'footer')
+    assert.notProperty(bare, 'title')
+    assert.notProperty(bare, 'badge')
+    assert.notProperty(bare, 'footnote')
   })
 
-  test('emit a heading with everything that reads with the title', async ({ assert }) => {
+  test('emit the metadata flat, each value with its companion icon', async ({ assert }) => {
     const node = await panel([])
-      .useHeader('Payout', {
-        description: 'Paid every Friday',
-        icon: 'payments',
-        badge: { label: 'Draft', tone: 'warning' },
-      })
+      .useTitle('Payout', { icon: 'payments' })
+      .useDescription('Paid every Friday')
+      .useBadge('Draft', { tone: 'warning' })
       [RESOLVE](new ViewContext(request))
 
-    assert.deepEqual(node.header, {
+    assert.deepEqual(node, {
+      kind: 'panel',
       title: 'Payout',
+      titleIcon: 'payments',
       description: 'Paid every Friday',
-      icon: 'payments',
-      badge: { label: 'Draft', tone: 'warning' },
+      badge: 'Draft',
+      badgeTone: 'warning',
+      slots: { content: [] },
     })
   })
 
-  test('emit a heading of nothing but a title when that is all there is', async ({ assert }) => {
-    const node = await panel([]).useHeader('Payout')[RESOLVE](new ViewContext(request))
+  test('emit nothing but a title when that is all there is', async ({ assert }) => {
+    const node = await panel([]).useTitle('Payout')[RESOLVE](new ViewContext(request))
 
-    assert.deepEqual(node.header, { title: 'Payout' })
+    assert.deepEqual(node, { kind: 'panel', title: 'Payout', slots: { content: [] } })
   })
 
-  test('emit the closing line, with an icon only when one was named', async ({ assert }) => {
+  test('emit the footnote, with an icon only when one was named', async ({ assert }) => {
     const plain = await panel([])
-      .useFooter('Rates are estimated')
+      .useFootnote('Rates are estimated')
       [RESOLVE](new ViewContext(request))
     const iconed = await panel([])
-      .useFooter('Rates are estimated', { icon: 'info' })
+      .useFootnote('Rates are estimated', { icon: 'info' })
       [RESOLVE](new ViewContext(request))
 
-    assert.deepEqual(plain.footer, { text: 'Rates are estimated' })
-    assert.deepEqual(iconed.footer, { text: 'Rates are estimated', icon: 'info' })
-  })
-
-  test('refuse a heading with no title to hang anything on', ({ expectTypeOf }) => {
-    // The title is the argument and the rest are options on it, so an icon or a
-    // badge with nothing to qualify is not writable.
-    expectTypeOf(panel([]).useHeader).parameter(0).toEqualTypeOf<string>()
+    assert.equal(plain.footnote, 'Rates are estimated')
+    assert.notProperty(plain, 'footnoteIcon')
+    assert.equal(iconed.footnote, 'Rates are estimated')
+    assert.equal(iconed.footnoteIcon, 'info')
   })
 
   test('resolve each thing it holds through its own builder', async ({ assert }) => {
-    const node = await panel([table().setColumns([]).withData([])])[RESOLVE](
+    const node = await panel([table().setFields([]).withData([])])[RESOLVE](
       new ViewContext(request)
     )
 
@@ -86,7 +84,7 @@ test.group('Panel', () => {
   })
 
   test('find nothing for a zone that is not below it', async ({ assert }) => {
-    const found = await panel([table().setColumns([]).withData([])])[RESOLVE_FOR](
+    const found = await panel([table().setFields([]).withData([])])[RESOLVE_FOR](
       new ViewContext(request),
       'orders'
     )
@@ -128,7 +126,7 @@ test.group('Section | aside', () => {
 
   test('resolve what sits beside the band through its own builder', async ({ assert }) => {
     const node = await section()
-      .useContent([table().setColumns([]).withData([])])
+      .useContent([table().setFields([]).withData([])])
       .useAside([panel([])])
       [RESOLVE](new ViewContext(request))
 
@@ -145,7 +143,7 @@ test.group('Section | aside', () => {
   test('replace what sits beside the band rather than adding to it', async ({ assert }) => {
     const node = await section()
       .useAside([panel([])])
-      .useAside([table().setColumns([]).withData([])])
+      .useAside([table().setFields([]).withData([])])
       [RESOLVE](new ViewContext(request))
 
     assert.deepEqual(
@@ -156,19 +154,19 @@ test.group('Section | aside', () => {
 
   test('find a zone that sits beside the band', async ({ assert }) => {
     const found = await section()
-      .useContent([table().setColumns([]).withData([])])
-      .useAside([zone('customer', () => table().setColumns([]).withData([]))])
+      .useContent([table().setFields([]).withData([])])
+      .useAside([zone('customer', () => table().setFields([]).withData([]))])
       [RESOLVE_FOR](new ViewContext(request), 'customer')
 
     assert.equal(found?.kind, 'zone')
-    assert.equal(found?.id, 'customer')
+    assert.equal(found?.name, 'customer')
   })
 
   test('register a zone beside the band when another one is asked for', async ({ assert }) => {
     const ctx = new ViewContext(request)
 
     await section()
-      .useAside([zone('customer', () => table().setColumns([]).withData([]))])
+      .useAside([zone('customer', () => table().setFields([]).withData([]))])
       [RESOLVE_FOR](ctx, 'somewhere-else')
 
     // Registering it is what makes a duplicate id throw on every request rather

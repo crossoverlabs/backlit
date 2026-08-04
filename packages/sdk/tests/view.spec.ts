@@ -22,17 +22,17 @@ import { section } from '../src/builders/section.ts'
 import { fields } from '../src/builders/fields/main.ts'
 
 test.group('View', () => {
-  test('emit a view node with an id and a content slot', async ({ assert }) => {
+  test('emit a view node carrying its address and a content slot', async ({ assert }) => {
     const node = await view('users.list').useContent([])[RESOLVE](new ViewContext(request))
 
-    assert.deepEqual(node, { kind: 'view', id: 'users.list', slots: { content: [] } })
+    assert.deepEqual(node, { kind: 'view', resource: 'orders', name: 'users.list', slots: { content: [] } })
   })
 
   test('convert each content node through its builder', async ({ assert }) => {
     const node = await view('users.list')
       .useContent([
         table()
-          .setColumns([fields.number('id')])
+          .setFields([fields.number('id')])
           .withData([{ id: '7' }])
           .onDefect(() => {}),
       ])
@@ -45,8 +45,8 @@ test.group('View', () => {
   test('descend into a container and keep the authored order', async ({ assert }) => {
     const node = await view('dashboard')
       .useContent([
-        section('Revenue').useContent([table().setColumns([]).withData([])]),
-        table().setColumns([]).withData([]),
+        section('Revenue').useContent([table().setFields([]).withData([])]),
+        table().setFields([]).withData([]),
       ])
       [RESOLVE](new ViewContext(request))
 

@@ -50,7 +50,7 @@ test.group('Resource | get', () => {
   test('return one field by its name', ({ assert }) => {
     const email = usersResource().get('email')
 
-    assert.equal(email[TO_NODE]().key, 'email')
+    assert.equal(email[TO_NODE]().name, 'email')
   })
 
   test('infer the exact builder of the named field', ({ expectTypeOf }) => {
@@ -74,7 +74,7 @@ test.group('Resource | pick', () => {
     const picked = usersResource().pick('email', 'id')
 
     assert.deepEqual(
-      picked.map((field) => field[TO_NODE]().key),
+      picked.map((field) => field[TO_NODE]().name),
       ['email', 'id']
     )
   })
@@ -115,10 +115,10 @@ test.group('Resource | pick', () => {
 
   test('feed the picked fields into a table builder', ({ assert }) => {
     const users = usersResource()
-    const node = table().setColumns(users.pick('id', 'email')).withData([])[TO_NODE]()
+    const node = table().setFields(users.pick('id', 'email')).withData([])[TO_NODE]()
 
     assert.deepEqual(
-      node.meta.columns.map((column) => column.key),
+      node.fields.map((field) => field.name),
       ['id', 'email']
     )
   })

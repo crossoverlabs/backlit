@@ -11,11 +11,13 @@ import type { AsyncOrSync, LazyImport, OneOrMore } from '@poppinss/types'
 import type { StandardSchemaV1 } from '@standard-schema/spec'
 import type { AppPreferences, Block, Field, ManifestExtension, ZoneNode } from '@backlit/contract'
 
-import type { RowViewContext, ViewContext } from './view_context.ts'
-import type { RowViewDefinition } from './view_definition.ts'
-import type { ActionContext, RowActionContext } from './action_context.ts'
+import type { ViewContext } from './view_context.ts'
+import type { ActionContext } from './action_context.ts'
 import type { ViewBuilder } from './builders/view.ts'
 import type { ZoneBuilder } from './builders/zone.ts'
+import type { LinkTarget } from './builders/link.ts'
+import type { Resource } from './resource.ts'
+import type { ViewDefinition } from './view_definition.ts'
 import type { FIELD_NAME, RESOLVE, RESOLVE_FOR, TO_NODE } from './symbols.ts'
 
 /**
@@ -52,6 +54,84 @@ export type PickFieldBuilders<
 > = { -readonly [Index in keyof Keys]: Extract<Fields[number], FieldBuilder<Keys[Index]>> }
 
 /**
+ * The params a view or action declares, as a tuple of names ([[0094]]). The
+ * tuple's order is the address tail's order, and the names are what the
+ * resolver or handler reads them back by.
+ */
+export type ParamNames = readonly string[]
+
+/**
+ * The declared params, filled: one string value per name. Every value is an
+ * opaque string the resolver or handler interprets; Backlit never parses one.
+ */
+export type ParamValues<Names extends ParamNames> = { readonly [K in Names[number]]: string }
+
+/**
+ * A view a link may lead to: one that declares at least one param ([[0094]]).
+ * A view without params is a complete address already — a link built from a
+ * record has nothing to add to it, so it cannot be a link's target.
+ */
+export type Linkable = ViewDefinition<string, string, readonly [string, ...string[]]>
+
+/**
+ * The field names of the resource a relation points at, read back out of the
+ * thunk's type — what lets `displayKey` compile only against names the far
+ * resource declares.
+ */
+export type FieldNamesOf<Target> =
+  Target extends Resource<string, infer Fields extends readonly FieldBuilder<string>[]>
+    ? ExtractFieldNames<Fields>
+    : never
+
+/**
+ * How a ref is declared: the direction and the display, and nothing else
+ * ([[0095]]). `to` is a thunk for the import-cycle case and the type anchor
+ * `displayKey` compiles against. Everything a context does with the
+ * relationship rides the hints — a link today, a lookup when that request
+ * shape is designed.
+ */
+export type RefOptions<Target extends Resource<string, readonly FieldBuilder<string>[]>> = {
+  to: () => Target
+  displayKey: FieldNamesOf<Target>
+  displayHint?: LinkTarget
+}
+
+/**
+ * How a has is declared — a ref's declaration with the one difference the
+ * direction forces: a set of records is never one input, so in a form it only
+ * ever shows, and its input hint is a link or nothing.
+ */
+export type HasOptions<Target extends Resource<string, readonly FieldBuilder<string>[]>> = {
+  of: () => Target
+  displayKey: FieldNamesOf<Target>
+  displayHint?: LinkTarget
+  inputHint?: LinkTarget
+}
+
+/**
+ * A view's complete address ([[0094]]): the triple, and its key — the string
+ * form `resource/view/…params`, derived on demand and never carried on the
+ * wire.
+ */
+export type ViewAddress = {
+  resource: string
+  view: string
+  params: string[]
+  key: string
+}
+
+/**
+ * An action's complete address ([[0094]]) — the same shape a view's has, with
+ * the action's name in the middle of the key: `resource/action/…params`.
+ */
+export type ActionAddress = {
+  resource: string
+  action: string
+  params: string[]
+  key: string
+}
+
+/**
  * A builder with no slots. There is nothing to compute before the node exists,
  * so the builder can hand it back right away, without fetching or awaiting.
  * Tables and fields work this way — they hold data, not other builders.
@@ -71,9 +151,9 @@ export interface Nodeable<T> {
  *   with nothing wrapped around it, since the rest of the page is already on
  *   screen. `undefined` is returned when the zone is not a child of this node.
  */
-export interface Resolveable<Node> {
+export interface Resolvable<Node> {
   [RESOLVE](ctx: ViewContext): Promise<Node>
-  [RESOLVE_FOR](ctx: ViewContext, zoneId: string): Promise<ZoneNode | undefined>
+  [RESOLVE_FOR](ctx: ViewContext, zone: string): Promise<ZoneNode | undefined>
 }
 
 /**
@@ -89,20 +169,20 @@ export interface Resolveable<Node> {
  * once the node crosses the wire.
  */
 export type Producer<Node extends Block = Block> =
-  Nodeable<Node> | Resolveable<Node> | ZoneBuilder<Node>
+  Nodeable<Node> | Resolvable<Node> | ZoneBuilder<Node>
 
 /**
- * One line summarising a table's rows: a label, and the values it puts under the
- * columns they belong to.
+ * One footer row summarising a table's data rows: a label, and the values it
+ * puts under the fields they belong to.
  *
- * `Columns` is the names the table actually has, so only those compile. A value
- * may be left undefined, which shows as empty — that is missing data rather than
- * a mistake, and it is the reason naming a column that does not exist is treated
- * as the typo it is instead.
+ * `FieldNames` is the names the table actually declares, so only those compile.
+ * A value may be left undefined, which shows as empty — that is missing data
+ * rather than a mistake, and it is the reason naming a field that does not
+ * exist is treated as the typo it is instead.
  */
-export type TableFooterRow<Columns extends string> = {
+export type TableFooterRow<FieldNames extends string> = {
   label: string
-  values: Partial<Record<Columns, unknown>>
+  values: Partial<Record<FieldNames, unknown>>
 }
 
 /**
@@ -120,32 +200,23 @@ export interface FieldBuilder<Name extends string> extends Nodeable<Field> {
  * Runs an action with its validated payload and the invocation's context. The
  * payload is the schema's output, so whatever the schema transforms or
  * defaults on the way through is already applied by the time the handler sees
- * it.
+ * it. The context carries the params the action was addressed with, typed
+ * from the declaration.
  */
-export type ActionHandler<Schema extends StandardSchemaV1> = (
+export type ActionHandler<
+  Schema extends StandardSchemaV1,
+  Params extends ParamNames = readonly [],
+> = (
   payload: StandardSchemaV1.InferOutput<Schema>,
-  ctx: ActionContext
+  ctx: ActionContext<Params>
 ) => AsyncOrSync<unknown>
 
 /**
- * Runs a row action — the same job as `ActionHandler`, for an action invoked
- * against one row ([[0093]]).
- *
- * The only difference is the context: `ctx.rowId` is a required value here, so
- * the handler updates the row it was pointed at rather than looking for one in
- * a payload that should not be carrying it.
- */
-export type RowActionHandler<Schema extends StandardSchemaV1> = (
-  payload: StandardSchemaV1.InferOutput<Schema>,
-  ctx: RowActionContext
-) => AsyncOrSync<unknown>
-
-/**
- * The draft a form opens with. The keys are checked against the action's
- * input, so a typo'd key is a compile error; the values are deliberately not —
- * they arrive raw from whatever adapter fetched the record and are coerced to
- * each field's wire shape at emit, the same seam every data-carrying block
- * runs through.
+ * The initial values a form opens with. The keys are checked against the
+ * action's input, so a typo'd key is a compile error; the values are
+ * deliberately not — they arrive raw from whatever adapter fetched the record
+ * and are remapped to each field's wire shape at emit, the same seam every
+ * data-carrying block runs through.
  */
 export type FormInitial<Input> = { [Key in keyof Input]?: unknown }
 
@@ -156,78 +227,39 @@ export type FormInitial<Input> = { [Key in keyof Input]?: unknown }
  * both.
  *
  * The view builder is handed over as well, so the title and description are set
- * here alongside everything else the view needs a query to know.
+ * here alongside everything else the view needs a query to know. The context
+ * carries the params the view was addressed with, typed from the declaration.
  */
-export type ViewResolver = (ctx: ViewContext, view: ViewBuilder) => AsyncOrSync<OneOrMore<Producer>>
-
-/**
- * The row view a relation leads to, given as the view itself rather than named
- * ([[0093]]). A name would be a string nothing checks; the reference means a
- * view that is not addressed by a row cannot be pointed at, since a link
- * landing on one would arrive carrying an id nothing reads.
- *
- * A function is taken as readily as the view. Two resources that point at each
- * other are an import cycle, and at module evaluation one of them is not
- * initialised yet — deferring the read to emit is what lets the pair exist. It
- * is the shape to reach for only when there is a cycle to break.
- */
-export type RowViewReference =
-  RowViewDefinition<string, string> | (() => RowViewDefinition<string, string>)
-
-/**
- * How a relation's target is authored ([[0093]]): the row view one of those
- * records is shown by, plus what to read off the related record.
- *
- * The resource is not restated here — it is taken from the view, which knows
- * its own. The two keys are plain strings and stay unchecked: only a `Resource`
- * carries its field names as types, and taking one of those as well was refused
- * as a second reference to write for a typo the remapper already reports.
- */
-export type RelationTargetInput = {
-  linkTo: RowViewReference
-  displayKey: string
-  linkIdentifier: string
-}
-
-/** A ref's target: a relation's, plus what a selection control reads ([[0093]]). */
-export type RefTargetInput = RelationTargetInput & {
-  selectionKey?: string
-  selectionIdentifier?: string
-}
-
-/**
- * Builds a row view's content — the same job as `ViewResolver`, for a view
- * addressed by a row ([[0093]]).
- *
- * The only difference is the context: `ctx.rowId` is a required value here, so
- * the resolver fetches the row it was asked for rather than working around the
- * possibility of not knowing which one.
- */
-export type RowViewResolver = (
-  ctx: RowViewContext,
+export type ViewResolver<Params extends ParamNames = readonly []> = (
+  ctx: ViewContext<Params>,
   view: ViewBuilder
 ) => AsyncOrSync<OneOrMore<Producer>>
 
 /**
  * Builds a zone's content — the same job as `ViewResolver`, one level down. It
- * runs when the full view is requested, and on a partial request for this zone.
- * It is skipped entirely on a partial request for a different zone.
+ * runs when the full view is requested, and on a partial for this zone. It is
+ * skipped entirely on a partial for a different zone.
+ *
+ * The context's params are untyped here — a zone declared inline closes over
+ * its view resolver's typed context when it needs them, and threading the
+ * declaration's tuple through every builder would infect each one's signature
+ * for little in return.
  *
  * Zones cannot be nested, hence a zone resolver cannot resolve a nested zone.
  */
 export type ZoneResolver<Node extends Block> = (
   ctx: ViewContext
-) => AsyncOrSync<OneOrMore<Nodeable<Node> | Resolveable<Node>>>
+) => AsyncOrSync<OneOrMore<Nodeable<Node> | Resolvable<Node>>>
 
 /**
- * Reports that a remapper could not convert a value. It always returns
+ * Reports that a remapper could not remap a value. It always returns
  * `undefined`, so a remapper can report and give up in one line:
- * `return onDefect(reason)`.
+ * `return report(reason)`.
  *
- * The remapper only supplies the reason. Which row and column it came from, and
- * what to do about it — throw, warn, or collect — are the caller's.
+ * The remapper only supplies the reason. Which row and field it came from, and
+ * what to do about it — throw, warn, or collect — are the reporter's.
  */
-export type OnDefect = (reason: string) => undefined
+export type ReportDefect = (reason: string) => undefined
 
 /**
  * Turns whatever the adapter hands back into the shape the protocol expects for
@@ -239,7 +271,7 @@ export type OnDefect = (reason: string) => undefined
  * is wrong". The one thing it never sees is a missing key, because a missing key
  * is the caller's problem, not the field's.
  *
- * When a value cannot be converted, call `onDefect` with the reason and return
+ * When a value cannot be remapped, call `report` with the reason and return
  * what it gives back. The caller then leaves the key out and records where it
  * went wrong.
  */
@@ -247,19 +279,21 @@ export type Remapper = {
   [Kind in Field['kind']]: (
     value: unknown,
     field: Extract<Field, { kind: Kind }>,
-    onDefect: OnDefect
+    report: ReportDefect
   ) => unknown
 }
 
 /**
- * A value that could not be sent, with the row and column it came from.
+ * A value that could not be sent, with where it came from.
  *
- * `rowIndex` is the position in the fetched rows, not a record id, so it only
- * means something next to the query that produced those rows.
+ * `index` is the position in the fetched rows when the block carries many; it
+ * is left off for a block that carries one record. It is a position, not a
+ * record id, so it only means something next to the query that produced the
+ * rows.
  */
 export interface Defect {
-  rowIndex: number
-  key: string
+  index?: number
+  field: string
   kind: Field['kind']
   value: unknown
   reason: string
@@ -283,7 +317,7 @@ export interface Defect {
  *
  * export default function calendar(): ManifestExtension {
  *   FieldsFactory.macro('calendarDate', (name) => new CalendarDateFieldBuilder(name))
- *   registerRemapper('calendarDate', coerceCalendarDate)
+ *   registerRemapper('calendarDate', remapCalendarDate)
  *   return { name: 'calendar', version: '1.0.0' }
  * }
  * ```
@@ -307,11 +341,13 @@ export type BacklitExtension = () => ManifestExtension
 export type ResourceLoader = LazyImport<unknown>
 
 /**
- * One entry in the menu. `resource` is limited to the resources the app has
- * registered, so a menu cannot point at one that does not exist.
+ * One entry in an area's navigation. `resource` is limited to the resources the
+ * app has registered, so navigation cannot point at one that does not exist.
  *
  * `view` is only a string, so an entry naming a view that was never registered
- * is caught when someone follows it rather than when it is written.
+ * is caught when someone follows it rather than when it is written. An entry
+ * may only name a view without params ([[0094]]) — there are no values to fill
+ * an address with from a menu.
  */
 export type NavigationEntry<ResourceKey extends string> = {
   label: string
@@ -322,8 +358,8 @@ export type NavigationEntry<ResourceKey extends string> = {
 
 /**
  * The shape passed to `defineApp`. Resources are registered inside an area and
- * not on the app itself, so every resource has an area — including one no menu
- * points at.
+ * not on the app itself, so every resource has an area — including one no
+ * navigation points at.
  *
  * The generic is the areas' resource maps rather than the areas themselves,
  * because `resources` below has to point straight at `Areas[Area]` for the
@@ -349,7 +385,7 @@ export type AppConfig<Areas extends { [area: string]: { [resource: string]: Reso
 }
 
 /**
- * Decides what happens when a cell cannot be converted. Called once per defect.
+ * Decides what happens when a value cannot be sent. Called once per defect.
  *
  * It cannot change what gets sent — the bad key is left out either way. It is
  * only there to report, and it may throw to fail loudly during development.

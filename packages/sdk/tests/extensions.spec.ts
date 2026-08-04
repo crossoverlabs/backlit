@@ -17,13 +17,13 @@ import { FIELD_NAME, TO_NODE } from '../src/symbols.ts'
 import { ExtensionManager } from '../src/extensions.ts'
 import { E_MISSING_FIELD_REMAPPER } from '../src/errors.ts'
 import { fields, FieldsFactory } from '../src/builders/fields/main.ts'
-import { fieldsRemappers, registerRemapper } from '../src/fields_remapper.ts'
+import { defaultRemapper, registerRemapper } from '../src/fields_remapper.ts'
 import type { BacklitExtension, FieldBuilder, Nodeable } from '../src/types.ts'
 
 /**
  * A stand-in for a host-added field kind. In a real host this arrives through
  * `declare module '@backlit/contract'`; here it stays local so it does not widen
- * the SDK's own `Field` (which would, by design, break `fieldsRemappers`). The
+ * the SDK's own `Field` (which would, by design, break `defaultRemapper`). The
  * end-to-end `declare module` path is proven in the host fixture.
  */
 type AvatarField = FieldBase & { kind: 'avatar'; url: string }
@@ -34,10 +34,10 @@ type AvatarField = FieldBase & { kind: 'avatar'; url: string }
  * carries its name under the same symbol a real field builder does, since that
  * is what a host adding a kind has to satisfy.
  */
-function unknownColumn(kind: string, key: string): FieldBuilder<string> {
+function unknownColumn(kind: string, name: string): FieldBuilder<string> {
   return {
-    [FIELD_NAME]: key,
-    [TO_NODE]: () => ({ kind, key, label: key }) as unknown as Field,
+    [FIELD_NAME]: name,
+    [TO_NODE]: () => ({ kind, name, label: name }) as unknown as Field,
   }
 }
 
@@ -59,7 +59,7 @@ test.group('Extensions | missing coercion guard', () => {
     assert.throws(
       () =>
         table()
-          .setColumns([unknownColumn('avatar', 'pic')])
+          .setFields([unknownColumn('avatar', 'pic')])
           .withData([{ pic: 'x' }])
           [TO_NODE](),
       E_MISSING_FIELD_REMAPPER,
@@ -69,18 +69,18 @@ test.group('Extensions | missing coercion guard', () => {
 })
 
 test.group('Extensions | registerRemapper', (group) => {
-  const originalDate = fieldsRemappers.date
+  const originalDate = defaultRemapper.date
 
   group.each.teardown(() => {
-    delete (fieldsRemappers as Record<string, unknown>).avatar
-    fieldsRemappers.date = originalDate
+    delete (defaultRemapper as Record<string, unknown>).avatar
+    defaultRemapper.date = originalDate
   })
 
   test('coerce a registered custom kind through the default remapper', ({ assert }) => {
     registerRemapper('avatar' as Field['kind'], (value: unknown) => String(value).toUpperCase())
 
     const node = table()
-      .setColumns([unknownColumn('avatar', 'pic')])
+      .setFields([unknownColumn('avatar', 'pic')])
       .withData([{ pic: 'me.png' }])
       [TO_NODE]()
 
@@ -93,7 +93,7 @@ test.group('Extensions | registerRemapper', (group) => {
     registerRemapper('date', () => 'FIXED')
 
     const node = table()
-      .setColumns([fields.date('joined')])
+      .setFields([fields.date('joined')])
       .withData([{ joined: 0 }])
       [TO_NODE]()
 
@@ -114,12 +114,12 @@ test.group('Extensions | macroable factory', (group) => {
       macro(name: string, value: (name: string) => Nodeable<Field>): void
     }
     factory.macro('avatar', (name) => ({
-      [TO_NODE]: () => ({ kind: 'avatar', key: name, label: name }) as unknown as Field,
+      [TO_NODE]: () => ({ kind: 'avatar', name, label: name }) as unknown as Field,
     }))
 
     const builder = (fields as unknown as { avatar(name: string): Nodeable<Field> }).avatar('photo')
 
-    assert.equal((builder[TO_NODE]() as { kind: string; key: string }).key, 'photo')
+    assert.equal((builder[TO_NODE]() as unknown as { kind: string; name: string }).name, 'photo')
   })
 })
 

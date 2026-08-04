@@ -20,10 +20,10 @@ export class BooleanFieldBuilder<Name extends string = string>
   /** The field's name, which is the key its value travels under. */
   #name: Name
 
-  /** The heading shown for this field. */
+  /** The label this field is titled with. */
   #label: string | undefined
 
-  /** The supporting line shown under the heading. */
+  /** The description shown with the label. */
   #description: string | undefined
 
   /** How to show the value — as a tick, a badge, and so on. */
@@ -48,7 +48,7 @@ export class BooleanFieldBuilder<Name extends string = string>
   }
 
   /**
-   * Sets the heading shown for this field.
+   * Sets the label this field is titled with.
    */
   useLabel(text: string) {
     this.#label = text
@@ -56,7 +56,7 @@ export class BooleanFieldBuilder<Name extends string = string>
   }
 
   /**
-   * Sets the supporting line shown under the heading.
+   * Sets the description shown with the label.
    */
   useDescription(text: string) {
     this.#description = text
@@ -100,7 +100,7 @@ export class BooleanFieldBuilder<Name extends string = string>
   [TO_NODE]() {
     return {
       kind: 'boolean',
-      key: this.#name,
+      name: this.#name,
       label: this.#label ?? '',
       ...(this.#description !== undefined ? { description: this.#description } : {}),
       ...(this.#displayHint !== undefined ? { displayHint: this.#displayHint } : {}),

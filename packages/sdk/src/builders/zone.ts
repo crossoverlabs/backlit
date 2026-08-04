@@ -12,10 +12,10 @@ import type { Block, ZoneNode } from '@backlit/contract'
 import { toNodes } from '../utils.ts'
 import { RESOLVE, RESOLVE_FOR } from '../symbols.ts'
 import type { ViewContext } from '../view_context.ts'
-import type { Resolveable, ZoneResolver } from '../types.ts'
+import type { Resolvable, ZoneResolver } from '../types.ts'
 
 /**
- * A part of a view that can be refreshed on its own. The id is how a request
+ * A part of a view that can be refreshed on its own. The name is how a request
  * asks for it, and the callback is what runs when one does.
  *
  * The class is generic over what its callback produces, so a zone fits wherever
@@ -23,9 +23,9 @@ import type { Resolveable, ZoneResolver } from '../types.ts'
  * `Producer<Widget>` slot and `ZoneBuilder<TableNode>` does not. That type
  * parameter belongs to the SDK — the node it resolves to carries none.
  */
-export class ZoneBuilder<Produces extends Block> implements Resolveable<ZoneNode> {
+export class ZoneBuilder<Produces extends Block> implements Resolvable<ZoneNode> {
   /** Identifies the zone within its view, and is how a refresh asks for it. */
-  readonly id: string
+  readonly name: string
 
   /** Runs on each request to build what the zone shows. */
   #resolve: ZoneResolver<Produces>
@@ -39,34 +39,34 @@ export class ZoneBuilder<Produces extends Block> implements Resolveable<ZoneNode
   declare private readonly __produces?: Produces
 
   /**
-   * Takes the zone's id and the callback that fills it.
+   * Takes the zone's name and the callback that fills it.
    */
-  constructor(id: string, resolver: ZoneResolver<Produces>) {
-    this.id = id
+  constructor(name: string, resolver: ZoneResolver<Produces>) {
+    this.name = name
     this.#resolve = resolver
   }
 
   /**
-   * Runs the callback and wraps what it produced in the zone node. The id is
+   * Runs the callback and wraps what it produced in the zone node. The name is
    * registered first, so a duplicate is caught whether or not the callback
    * succeeds.
    */
   async [RESOLVE](ctx: ViewContext): Promise<ZoneNode> {
-    ctx.register(this.id)
+    ctx.register(this.name)
 
     const produced = await this.#resolve(ctx)
     const nodes = Array.isArray(produced) ? produced : [produced]
 
     return {
       kind: 'zone',
-      id: this.id,
+      name: this.name,
       resource: ctx.resource,
       view: ctx.view,
-      // The rest of the address it was produced under. A partial response is a
-      // bare zone, so a zone in a row view that did not carry the row could not
-      // be refetched — the second request would resolve against another row, or
-      // none ([[0093]]).
-      ...(ctx.rowId !== undefined && { rowId: ctx.rowId }),
+      // The rest of the address it was produced under. A partial is a bare
+      // zone, so a zone in a view with params that did not carry them could
+      // not be refetched — the second request would resolve against another
+      // record, or none ([[0094]]).
+      ...(ctx.params.length > 0 && { params: ctx.params }),
       slots: {
         content: await toNodes(nodes, ctx),
       },
@@ -74,20 +74,21 @@ export class ZoneBuilder<Produces extends Block> implements Resolveable<ZoneNode
   }
 
   /**
-   * Answers a partial request. When this is not the zone being asked for, its id
-   * is registered anyway, so two zones sharing an id throw on every request
+   * Answers a partial. When this is not the zone being asked for, its name is
+   * registered anyway, so two zones sharing a name throw on every request
    * rather than only the ones that reach both.
    *
-   * That call has to stay inside the branch. `RESOLVE` registers the id on the
-   * other path, and registering on both would make a zone a duplicate of itself.
+   * That call has to stay inside the branch. `RESOLVE` registers the name on
+   * the other path, and registering on both would make a zone a duplicate of
+   * itself.
    *
    * It never looks below itself. A zone's content comes from its callback, so no
    * zone can sit under this one, and running the callback to check would cost
-   * the very query a partial request exists to avoid.
+   * the very query a partial exists to avoid.
    */
-  async [RESOLVE_FOR](ctx: ViewContext, zoneId: string): Promise<ZoneNode | undefined> {
-    if (this.id !== zoneId) {
-      ctx.register(this.id)
+  async [RESOLVE_FOR](ctx: ViewContext, zone: string): Promise<ZoneNode | undefined> {
+    if (this.name !== zone) {
+      ctx.register(this.name)
       return undefined
     }
 
@@ -96,8 +97,8 @@ export class ZoneBuilder<Produces extends Block> implements Resolveable<ZoneNode
 }
 
 /**
- * Defines a zone from its id and the callback that fills it.
+ * Defines a zone from its name and the callback that fills it.
  */
-export function zone<Node extends Block>(id: string, resolver: ZoneResolver<Node>) {
-  return new ZoneBuilder<Node>(id, resolver)
+export function zone<Node extends Block>(name: string, resolver: ZoneResolver<Node>) {
+  return new ZoneBuilder<Node>(name, resolver)
 }

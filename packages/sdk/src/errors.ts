@@ -10,14 +10,14 @@
 import { createError } from '@poppinss/exception'
 
 /**
- * Thrown at emit when a field kind reaches coercion with no registered remapper.
- * That is a configuration gap — a kind added to `Fields` but never given a
- * coercion — not bad data, so it fails loud. Args fill the message: field kind,
- * then field key.
+ * Thrown at emit when a field kind reaches remapping with no registered
+ * remapper. That is a configuration gap — a kind added to `Fields` but never
+ * given a remapper — not bad data, so it fails loud. Args fill the message:
+ * field kind, then field name.
  */
-export const E_MISSING_FIELD_REMAPPER = createError<[kind: string, key: string]>(
+export const E_MISSING_FIELD_REMAPPER = createError<[kind: string, name: string]>(
   'No remapper for field kind "%s" (field "%s"). Register one globally with ' +
-    'registerRemapper() or per-table via useRemapper().',
+    'registerRemapper() or per-block via useRemapper().',
   'E_MISSING_FIELD_REMAPPER'
 )
 
@@ -25,7 +25,7 @@ export const E_MISSING_FIELD_REMAPPER = createError<[kind: string, key: string]>
  * Thrown when a navigation entry points at a resource the app never registered.
  * That is an authoring mistake — a typo or a resource left off the app — so it
  * fails loud at compose. Args fill the message: the entry's label, then the
- * unknown resource key.
+ * unknown resource name.
  */
 export const E_UNKNOWN_NAVIGATION_RESOURCE = createError<[label: string, resource: string]>(
   'Navigation entry "%s" points at resource "%s", which is not registered on the app.',
@@ -44,11 +44,11 @@ export const E_DUPLICATE_RESOURCE = createError<[name: string, first: string, se
 )
 
 /**
- * Thrown when two views are registered under the same id on one resource. A
- * view id must be unique within its resource, since it is how the view is
- * addressed. Args fill the message: the view id, then the resource name.
+ * Thrown when two views are registered under the same name on one resource. A
+ * view name must be unique within its resource, since it is part of the view's
+ * address. Args fill the message: the view name, then the resource name.
  */
-export const E_DUPLICATE_VIEW = createError<[id: string, resource: string]>(
+export const E_DUPLICATE_VIEW = createError<[name: string, resource: string]>(
   'Duplicate view "%s" defined on resource "%s".',
   'E_DUPLICATE_VIEW'
 )
@@ -75,22 +75,21 @@ export const E_UNKNOWN_FIELD = createError<[name: string, resource: string]>(
 )
 
 /**
- * Thrown when two actions are registered under the same id on one resource. An
- * action id must be unique within its resource, since the pair is what names
- * the action everywhere — `orders.place` — and two claiming one name would
- * leave the address ambiguous. Args fill the message: the action id, then the
- * resource name.
+ * Thrown when two actions are registered under the same name on one resource.
+ * An action name must be unique within its resource, since it is part of the
+ * action's address, and two claiming one name would leave the address
+ * ambiguous. Args fill the message: the action name, then the resource name.
  */
-export const E_DUPLICATE_ACTION = createError<[id: string, resource: string]>(
+export const E_DUPLICATE_ACTION = createError<[name: string, resource: string]>(
   'Duplicate action "%s" defined on resource "%s".',
   'E_DUPLICATE_ACTION'
 )
 
 /**
- * Thrown when a payload does not pass an action's schema. The schema's issues
+ * Thrown when a payload does not pass an action's schema. The schema's errors
  * ride on `cause`, so whoever catches this — a host turning it into a response,
- * a form mapping issues back onto fields — has the full report rather than a
- * flattened message. Args fill the message: the action's unique name.
+ * a form mapping errors back onto fields — has the full report rather than a
+ * flattened message. Args fill the message: the action's address key.
  */
 export const E_ACTION_VALIDATION_FAILED = createError<[action: string]>(
   'Validation failed for action "%s".',
@@ -101,9 +100,9 @@ export const E_ACTION_VALIDATION_FAILED = createError<[action: string]>(
  * Thrown by `ctx.fail()` when a handler refuses the payload — an email already
  * taken, a card declined, a slot booked while the form was open. The schema
  * could not have known any of it, and the handler is the only place that can,
- * so it says so in the same terms the schema does: the issues ride on `cause`
- * and reach a form as `ActionIssue[]`, indistinguishable in shape from a
- * validation failure. Args fill the message: the action's unique name.
+ * so it says so in the same terms the schema does: the errors ride on `cause`
+ * and reach a form as `ActionError[]`, indistinguishable in shape from a
+ * validation failure. Args fill the message: the action's address key.
  */
 export const E_ACTION_FAILED = createError<[action: string]>(
   'Action "%s" refused the payload.',
@@ -122,52 +121,63 @@ export const E_UNKNOWN_RESOURCE = createError<[name: string]>(
 )
 
 /**
- * Thrown when a row view or a row action is reached without the row it is
- * addressed by ([[0093]]). Either exists to work on one row and has no answer
- * without one, so this fails before the resolver or the schema runs rather than
- * handing either an `undefined` to discover. A host reads `needsRow` to answer
- * the address as a not-found instead of reaching this at all. Args fill the
- * message: the resource name, then the view or action id.
+ * Thrown when a view or an action is invoked without the params it declares
+ * ([[0094]]). A declaration is a statement of what the resolver or handler
+ * needs to run at all, so this fails before either runs rather than handing
+ * them an incomplete address to discover. A host judges the address's arity
+ * first and answers a not-found instead of reaching this at all. Args fill the
+ * message: the resource name, then the view or action name.
  */
-export const E_ROW_ID_REQUIRED = createError<[resource: string, id: string]>(
-  '"%s.%s" is addressed by a row and was reached without one.',
-  'E_ROW_ID_REQUIRED'
+export const E_MISSING_PARAMS = createError<[resource: string, name: string]>(
+  '"%s/%s" declares params and was invoked without them.',
+  'E_MISSING_PARAMS'
 )
 
 /**
- * Thrown when two zones in one view share an id. An id is how a refresh asks for
- * a zone, so a duplicate leaves neither of them reachable. That is a broken tree
- * rather than bad data, which is why it throws instead of being reported.
+ * Thrown when two zones in one view share a name. A name is how a refresh asks
+ * for a zone, so a duplicate leaves neither of them reachable. That is a broken
+ * tree rather than bad data, which is why it throws instead of being reported.
  *
- * This is the one zone rule the types cannot carry, because an id is a string
- * decided at runtime. Every zone registers its id, including the ones a partial
- * request skips, so a duplicate throws on every request rather than only the
- * ones that reach both. Args fill the message: the duplicated id.
+ * This is the one zone rule the types cannot carry, because a name is a string
+ * decided at runtime. Every zone registers its name, including the ones a
+ * partial skips, so a duplicate throws on every request rather than only the
+ * ones that reach both. Args fill the message: the duplicated name.
  */
-export const E_DUPLICATE_ZONE = createError<[id: string]>(
-  'Duplicate zone "%s" in one view. A zone id must be unique within its view.',
+export const E_DUPLICATE_ZONE = createError<[name: string]>(
+  'Duplicate zone "%s" in one view. A zone name must be unique within its view.',
   'E_DUPLICATE_ZONE'
 )
 
 /**
- * Thrown at emit when a table's footer names a column the table does not have.
- * A footer line puts its values under named columns, so a name that matches
- * none has nowhere to go — that is a typo rather than missing data, and missing
+ * Thrown at emit when a table's footer names a field the table does not have.
+ * A footer row puts its values under named fields, so a name that matches none
+ * has nowhere to go — that is a typo rather than missing data, and missing
  * data is what an undefined value already covers. Args fill the message: the
- * line's label, then the unknown column name.
+ * footer row's label, then the unknown field name.
  */
-export const E_UNKNOWN_FOOTER_COLUMN = createError<[label: string, column: string]>(
-  'Table footer "%s" puts a value under column "%s", which the table does not have.',
-  'E_UNKNOWN_FOOTER_COLUMN'
+export const E_UNKNOWN_FOOTER_FIELD = createError<[label: string, field: string]>(
+  'Table footer "%s" puts a value under field "%s", which the table does not have.',
+  'E_UNKNOWN_FOOTER_FIELD'
 )
 
 /**
- * Thrown at emit when a table's footer puts a value under the first column. The
- * label of a footer line occupies the columns before the first one it names, so
- * naming the first leaves the label nowhere to sit. Args fill the message: the
- * line's label, then the first column's name.
+ * Thrown at emit when a table's footer puts a value under the first field. The
+ * label of a footer row occupies the columns drawn before the first field it
+ * names, so naming the first leaves the label nowhere to sit. Args fill the
+ * message: the footer row's label, then the first field's name.
  */
-export const E_FOOTER_LABEL_HAS_NO_ROOM = createError<[label: string, column: string]>(
-  'Table footer "%s" puts a value under "%s", the first column, leaving its label nowhere to sit.',
+export const E_FOOTER_LABEL_HAS_NO_ROOM = createError<[label: string, field: string]>(
+  'Table footer "%s" puts a value under "%s", the first field, leaving its label nowhere to sit.',
   'E_FOOTER_LABEL_HAS_NO_ROOM'
+)
+
+/**
+ * Thrown when `lookupVia` is called. The lookup request shape is not designed
+ * yet ([[0094]] settled addresses; a lookup is a fourth request shape beside
+ * the view, the partial and the action). The factory exists so the vocabulary
+ * is reserved, and it throws so authoring a lookup cannot silently do nothing.
+ */
+export const E_LOOKUP_NOT_DESIGNED = createError<[]>(
+  'lookupVia() is reserved vocabulary: the lookup request shape is not designed yet.',
+  'E_LOOKUP_NOT_DESIGNED'
 )

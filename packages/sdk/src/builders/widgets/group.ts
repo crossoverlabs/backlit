@@ -12,7 +12,7 @@ import type { Widget, WidgetGroupNode, ZoneNode } from '@backlit/contract'
 import { RESOLVE, RESOLVE_FOR } from '../../symbols.ts'
 import { toNodes, toZoneNode } from '../../utils.ts'
 import type { ViewContext } from '../../view_context.ts'
-import type { Producer, Resolveable } from '../../types.ts'
+import type { Producer, Resolvable } from '../../types.ts'
 
 /**
  * Builds the widget group node: a row of widgets that belong together.
@@ -21,7 +21,7 @@ import type { Producer, Resolveable } from '../../types.ts'
  * section. It has no heading of its own either, so the widgets are a constructor
  * argument — they are the whole node.
  */
-export class WidgetGroupBuilder implements Resolveable<WidgetGroupNode> {
+export class WidgetGroupBuilder implements Resolvable<WidgetGroupNode> {
   /** The widgets in the group, in the order they render. */
   #content: Producer<Widget>[]
 

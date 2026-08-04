@@ -11,20 +11,21 @@ import type { Block, ZoneNode } from '@backlit/contract'
 
 import type { ViewContext } from './view_context.ts'
 import { RESOLVE, RESOLVE_FOR, TO_NODE } from './symbols.ts'
-import type { DefectReporter, Nodeable, Producer, Resolveable } from './types.ts'
+import type { DefectReporter, Nodeable, Producer, Resolvable } from './types.ts'
 
 /**
  * Reports defects to the console without interrupting the render. This is the
- * safe default for the request path: a broken cell must never take the table
+ * safe default for the request path: a broken value must never take the block
  * down. Swap it via `onDefect` to throw in development or collect for a report.
  */
 export const warnOnDefect: DefectReporter = (defect) => {
-  console.warn(`[backlit] table column "${defect.key}" at row ${defect.rowIndex}: ${defect.reason}`)
+  const where = defect.index === undefined ? '' : ` at row ${defect.index}`
+  console.warn(`[backlit] field "${defect.field}"${where}: ${defect.reason}`)
 }
 
 /**
  * Turns producers into their nodes. A producer with slots is resolved, one
- * without slots is converted. They all run at once, and the order they were
+ * without slots becomes its node at once. They all run together, and the order they were
  * written in is kept.
  *
  * Whether a zone can come back is decided by what goes in, and the two
@@ -41,7 +42,7 @@ export const warnOnDefect: DefectReporter = (defect) => {
  * one on top would quietly hand a zone's slot a type the contract refuses.
  */
 export function toNodes<Node extends Block>(
-  producers: (Nodeable<Node> | Resolveable<Node>)[],
+  producers: (Nodeable<Node> | Resolvable<Node>)[],
   ctx: ViewContext
 ): Promise<Node[]>
 export function toNodes<Node extends Block>(
@@ -63,7 +64,7 @@ export async function toNodes(
  * Finds the zone carrying this id somewhere under these producers and returns
  * its node. Only that zone runs — nothing else is built.
  *
- * A producer without slots is skipped rather than converted. It holds no other
+ * A producer without slots is skipped rather than built. It holds no other
  * producers, so it cannot hold a zone, and nothing is built only to be thrown
  * away. Every zone that is reached registers its id even when it is skipped, so
  * two zones sharing an id throw on a partial request and not only on a full one.

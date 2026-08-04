@@ -20,8 +20,8 @@ export const RESOLVE = Symbol.for('resolve')
 export const RESOLVE_FOR = Symbol.for('resolveFor')
 
 /**
- * Builds the wire result of an action response. It is a symbol for the reason
+ * Builds the wire shape of an action's response. It is a symbol for the reason
  * `TO_NODE` is: a handler author sees `notify()` and nothing else on what they
  * return, and the conversion stays reachable from the one place that needs it.
  */
-export const TO_RESULT = Symbol.for('toResult')
+export const TO_RESPONSE = Symbol.for('toResponse')

@@ -7,34 +7,61 @@
  * file that was distributed with this source code.
  */
 
-import type { ActionIssue, Tone } from '@backlit/contract'
+import type { ActionError, Tone } from '@backlit/contract'
 
 import { E_ACTION_FAILED } from './errors.ts'
-import { ActionResponse, RedirectResponse, RefreshResponse } from './action_response.ts'
+import { BareResponse, RedirectResponse, RefreshResponse } from './action_response.ts'
+
+import type { ParamNames, ParamValues } from './types.ts'
 
 /**
  * Everything one invocation knows, in one object — the action-side counterpart
  * of `ViewContext`. It is created once per invocation and handed to the
  * handler beside the validated payload.
  *
- * It carries the action's identity and the way to refuse a payload, and grows
- * from here: whatever an invocation needs to know or say back — who is calling,
- * what a success or a download looks like — belongs on this object, so the
- * handler's signature never changes to accommodate it.
+ * The generic is the action's declared param names, so `ctx.params` reads back
+ * exactly what was declared ([[0094]]). It carries the action's identity and
+ * the way to refuse a payload, and grows from here: whatever an invocation
+ * needs to know or say back belongs on this object, so the handler's signature
+ * never changes to accommodate it.
  */
-export class ActionContext {
+export class ActionContext<Params extends ParamNames = ParamNames> {
   /** The resource the action belongs to. */
   readonly resource: string
 
-  /** The action's id — unique within its resource. */
+  /** The action's name — unique within its resource. */
   readonly action: string
 
   /**
-   * Takes the action this invocation is for.
+   * The values the action was addressed with, in declared order — the address
+   * tail ([[0094]]). They arrive in the address rather than the payload, which
+   * is what keeps them out of the schema's hands: what was typed is validated,
+   * and which record the invocation applies to is not something a payload can
+   * rewrite.
    */
-  constructor(invocation: { resource: string; action: string }) {
+  readonly params: string[]
+
+  /**
+   * The same values keyed by the declared names, typed from the declaration —
+   * what a handler reads. An action that declares no params gets an empty
+   * record.
+   */
+  readonly paramValues: ParamValues<Params>
+
+  /**
+   * Takes the action this invocation is for, and the params it was addressed
+   * with — ordered as the address carried them, named for the handler.
+   */
+  constructor(invocation: {
+    resource: string
+    action: string
+    params?: string[]
+    paramValues?: ParamValues<Params>
+  }) {
     this.resource = invocation.resource
     this.action = invocation.action
+    this.params = invocation.params ?? []
+    this.paramValues = invocation.paramValues ?? ({} as ParamValues<Params>)
   }
 
   /**
@@ -43,16 +70,16 @@ export class ActionContext {
    * schema had no way to check any of it; this is where those checks live, and
    * this is how their verdict travels.
    *
-   * A string is about the submission as a whole. A record is about named keys,
+   * A string is about the payload as a whole. A record is about named keys,
    * each entry a path into the payload and the message for it — which is the
    * same path the control holding that value registered under, so nothing has
    * to be mapped on the way to a form.
    *
-   * A code names the kind of refusal, and travels with it. It is the only
-   * vocabulary a refusal has for what it *was*, since the transport's is not
+   * A code names the kind of failure, and travels with it. It is the only
+   * vocabulary a failure has for what it *was*, since the transport's is not
    * available to an action that an MCP tool and an agent also call — so this is
    * where an author says `E_EMAIL_TAKEN` instead of reaching for a number, and
-   * a host that wants a finer status maps from it. Left off, the refusal is
+   * a host that wants a finer status maps from it. Left off, the failure is
    * `E_ACTION_FAILED`, which says only that the handler said no.
    *
    * ```ts
@@ -60,20 +87,20 @@ export class ActionContext {
    * ctx.fail({ email: 'A customer with this email already exists.' })
    * ```
    *
-   * It never returns: the issues go out as `E_ACTION_FAILED`, in the shape the
+   * It never returns: the errors go out as `E_ACTION_FAILED`, in the shape the
    * schema's own refusal takes, so nothing downstream asks which of the two
-   * refused.
+   * said no.
    */
   fail(failure: string | Record<string, string>, options?: { code?: string }): never {
-    const issues: ActionIssue[] =
+    const errors: ActionError[] =
       typeof failure === 'string'
         ? [{ message: failure }]
         : Object.entries(failure).map(([path, message]) => ({ path, message }))
 
-    const error = new E_ACTION_FAILED([`${this.resource}.${this.action}`], { cause: issues })
+    const error = new E_ACTION_FAILED([`${this.resource}/${this.action}`], { cause: errors })
 
     // The class fixes the code for every instance it mints; an author naming
-    // this refusal overrides it here, which is the one place that knows the
+    // this failure overrides it here, which is the one place that knows the
     // name. The constructor takes a code too, but its options are typed as
     // `ErrorOptions` alone, so it cannot be given one there.
     if (options?.code !== undefined) {
@@ -87,24 +114,25 @@ export class ActionContext {
    * Says something to the person and leaves the screen alone — "Draft saved",
    * and nothing else happens.
    *
-   * It is the plainest of the three responses and the base the others extend,
-   * so anything it can say they can say too.
+   * It is the bare response and the base the others extend, so anything it can
+   * say they can say too.
    */
-  notify(notification: string | { text: string; title?: string; tone?: Tone }): ActionResponse {
-    return new ActionResponse().notify(notification)
+  notify(notification: string | { text: string; title?: string; tone?: Tone }): BareResponse {
+    return new BareResponse().notify(notification)
   }
 
   /**
-   * Sends the person to another view once the action has run, optionally to
-   * the row it is about — which is how a create lands on what it created
-   * ([[0093]]).
+   * Sends the person to another view once the action has run, with the values
+   * the view is addressed by — which is how a create lands on what it created.
+   * The values are given in the view's declared order ([[0094]]); a number is
+   * carried as the string an address is made of.
    *
    * ```ts
-   * return ctx.redirect('customers', 'detail', customer.id).notify('Customer created.')
+   * return ctx.redirect('customers', 'detail', [customer.id]).notify('Customer created.')
    * ```
    */
-  redirect(resource: string, view: string, rowId?: string | number): RedirectResponse {
-    return new RedirectResponse(resource, view, rowId)
+  redirect(resource: string, view: string, params?: (string | number)[]): RedirectResponse {
+    return new RedirectResponse(resource, view, params)
   }
 
   /**
@@ -117,30 +145,5 @@ export class ActionContext {
    */
   refresh(...zones: string[]): RefreshResponse {
     return new RefreshResponse(zones)
-  }
-}
-
-/**
- * What a row action's handler is handed: the same context, carrying the row the
- * invocation acts on as a required value ([[0093]]).
- *
- * It is the action-side twin of `RowViewContext`, and for the same reason — an
- * update written around the possibility of not knowing which row it updates is
- * a worse thing to write than one that is always told.
- *
- * The id arrives in the address rather than the payload, which is what keeps it
- * out of the schema's hands: what was typed is validated, and which row it
- * applies to is not something a submission can rewrite.
- */
-export class RowActionContext extends ActionContext {
-  /** The row this invocation acts on. */
-  readonly rowId: string
-
-  /**
-   * Takes the action this invocation is for and the row it acts on.
-   */
-  constructor(invocation: { resource: string; action: string; rowId: string }) {
-    super(invocation)
-    this.rowId = invocation.rowId
   }
 }

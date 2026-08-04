@@ -9,74 +9,67 @@
 
 import { E_DUPLICATE_ZONE } from './errors.ts'
 
+import type { ParamNames, ParamValues } from './types.ts'
+
 /**
  * Everything one request knows, in one object. It is created once per request
  * and shared by reference with the view resolver, every zone resolver, and every
  * builder resolved along the way.
+ *
+ * The generic is the view's declared param names, so `ctx.params` reads back
+ * exactly what was declared ([[0094]]). Where the declaration is out of reach —
+ * a zone resolver's signature, a builder's — the default keeps `params` a plain
+ * record of strings.
  */
-export class ViewContext {
+export class ViewContext<Params extends ParamNames = ParamNames> {
   /** The resource the view belongs to. */
   readonly resource: string
 
-  /** The view's id — not a zone's. */
+  /** The view's name — not a zone's. */
   readonly view: string
 
   /**
-   * The row this request named, for a view addressed by one ([[0093]]). A
-   * collection view is not addressed with a row and this is `undefined` there.
-   *
-   * A row view's resolver never reads it from here: it is handed a
-   * `RowViewContext`, where the same value is required rather than optional, so
-   * the resolver that cannot work without an id is never given one that might
-   * be missing.
+   * The values the view was addressed with, in declared order — the address
+   * tail, exactly as a zone or a form node carries it ([[0094]]).
    */
-  readonly rowId: string | undefined
+  readonly params: string[]
 
-  /** Every zone id seen on this request, including the ones it skipped. */
+  /**
+   * The same values keyed by the declared names, typed from the declaration —
+   * what a resolver reads. Every value is an opaque string the resolver
+   * interprets; a view that declares no params gets an empty record.
+   */
+  readonly paramValues: ParamValues<Params>
+
+  /** Every zone name seen on this request, including the ones it skipped. */
   readonly #zones = new Set<string>()
 
   /**
-   * Takes the view this request is for, and the row it named when it named one.
+   * Takes the view this request is for, and the params it was addressed with —
+   * ordered for the nodes that carry the tail, named for the resolver.
    */
-  constructor(request: { resource: string; view: string; rowId?: string }) {
+  constructor(request: {
+    resource: string
+    view: string
+    params?: string[]
+    paramValues?: ParamValues<Params>
+  }) {
     this.resource = request.resource
     this.view = request.view
-    this.rowId = request.rowId
+    this.params = request.params ?? []
+    this.paramValues = request.paramValues ?? ({} as ParamValues<Params>)
   }
 
   /**
-   * Records a zone, refusing a second one under the same id. Two zones sharing
-   * an id leaves neither of them addressable, so this is a broken tree rather
-   * than bad data.
+   * Records a zone, refusing a second one under the same name. Two zones
+   * sharing a name leaves neither of them addressable, so this is a broken
+   * tree rather than bad data.
    */
-  register(zoneId: string) {
-    if (this.#zones.has(zoneId)) {
-      throw new E_DUPLICATE_ZONE([zoneId])
+  register(zone: string) {
+    if (this.#zones.has(zone)) {
+      throw new E_DUPLICATE_ZONE([zone])
     }
 
-    this.#zones.add(zoneId)
-  }
-}
-
-/**
- * What a row view's resolver is handed: the same context, with the row it was
- * addressed with required rather than optional ([[0077]] asked for exactly
- * this — "the id reaching the resolver through a context that carries it as a
- * required value").
- *
- * Nothing is added. The whole of the difference is the type, which is where the
- * difference belongs: a resolver that exists to show one row should not be
- * written around the possibility of not being given one, and a request that
- * names no row never reaches it ([[0093]]).
- */
-export class RowViewContext extends ViewContext {
-  declare readonly rowId: string
-
-  /**
-   * Takes the view this request is for and the row it named, which a row view
-   * always has.
-   */
-  constructor(request: { resource: string; view: string; rowId: string }) {
-    super(request)
+    this.#zones.add(zone)
   }
 }

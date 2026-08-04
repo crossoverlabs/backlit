@@ -12,18 +12,18 @@ import type { ViewNode, ZoneNode } from '@backlit/contract'
 import { toNodes, toZoneNode } from '../utils.ts'
 import { RESOLVE, RESOLVE_FOR } from '../symbols.ts'
 import type { ViewContext } from '../view_context.ts'
-import type { Producer, Resolveable } from '../types.ts'
+import type { Producer, Resolvable } from '../types.ts'
 
 /**
  * Builds the view node: the root of the tree a request returns. It carries the
  * page's title and description, and everything shown on the page sits in its
  * content.
  */
-export class ViewBuilder implements Resolveable<ViewNode> {
-  /** The view's id, which is how a request addresses it. */
-  #id: string
+export class ViewBuilder implements Resolvable<ViewNode> {
+  /** The view's name, part of its address. */
+  #name: string
 
-  /** Heading shown at the top of the page. */
+  /** The title shown at the top of the page. */
   #title?: string
 
   /** Line shown under the title. */
@@ -32,12 +32,12 @@ export class ViewBuilder implements Resolveable<ViewNode> {
   /** What the page shows, in the order it renders. */
   #content: Producer[] = []
 
-  constructor(id: string) {
-    this.#id = id
+  constructor(name: string) {
+    this.#name = name
   }
 
   /**
-   * Sets the heading shown at the top of the page.
+   * Sets the title shown at the top of the page.
    */
   useTitle(title: string) {
     this.#title = title
@@ -68,7 +68,9 @@ export class ViewBuilder implements Resolveable<ViewNode> {
   async [RESOLVE](ctx: ViewContext): Promise<ViewNode> {
     return {
       kind: 'view',
-      id: this.#id,
+      resource: ctx.resource,
+      name: this.#name,
+      ...(ctx.params.length > 0 && { params: ctx.params }),
       ...(this.#title !== undefined && { title: this.#title }),
       ...(this.#description !== undefined && { description: this.#description }),
       slots: {
@@ -81,14 +83,14 @@ export class ViewBuilder implements Resolveable<ViewNode> {
    * Finds one zone somewhere in the page's content and returns it. The view node
    * itself is never built on this path.
    */
-  async [RESOLVE_FOR](ctx: ViewContext, zoneId: string): Promise<ZoneNode | undefined> {
-    return toZoneNode(this.#content, ctx, zoneId)
+  async [RESOLVE_FOR](ctx: ViewContext, zone: string): Promise<ZoneNode | undefined> {
+    return toZoneNode(this.#content, ctx, zone)
   }
 }
 
 /**
- * Defines a view from its id.
+ * Defines a view from its name.
  */
-export function view(id: string) {
-  return new ViewBuilder(id)
+export function view(name: string) {
+  return new ViewBuilder(name)
 }

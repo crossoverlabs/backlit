@@ -7,27 +7,40 @@
  * file that was distributed with this source code.
  */
 
-import type { ActionNotification, ActionOutcome, ActionResult, Tone } from '@backlit/contract'
+import type { ActionNotification, ActionResponse, Tone } from '@backlit/contract'
 
-import { TO_RESULT } from './symbols.ts'
+import { TO_RESPONSE } from './symbols.ts'
 
 /**
  * What a handler returns when it has something to say and nothing to do about
- * the screen: a run of notices, and that is all.
+ * the screen: a bare response — notifications, and that is all.
  *
  * It is also the base the other responses extend, which is what makes
- * `notify()` chain off any of them. Notices live here rather than on each
- * because a notice makes sense whichever outcome it travels with — and because
- * an action that only wants to say "Draft saved" must have somewhere to say it
- * from ([[0092]]).
+ * `notify()` chain off any of them. Notifications live here rather than on
+ * each because a notification makes sense whichever response it travels with —
+ * and because an action that only wants to say "Draft saved" must have
+ * somewhere to say it from ([[0092]]).
  */
-export class ActionResponse {
-  /** The notices, in the order they were added and the order they are shown. */
+export class BareResponse {
+  /**
+   * The notifications, in the order they were added and the order they are
+   * shown.
+   */
   #notifications: ActionNotification[] = []
 
   /**
-   * Adds a notice. A string is the text of a neutral one, which is the common
-   * case; the object form is for a notice that carries a tone or a heading.
+   * The notifications gathered so far, for a subclass building its own wire
+   * shape. Present only when there are any, so a response that never notified
+   * leaves the key off entirely.
+   */
+  protected get notifications(): { notify?: ActionNotification[] } {
+    return this.#notifications.length > 0 ? { notify: this.#notifications } : {}
+  }
+
+  /**
+   * Adds a notification. A string is the text of a neutral one, which is the
+   * common case; the object form is for a notification that carries a tone or
+   * a title.
    *
    * It returns the response, so it chains off whichever one the handler is
    * building:
@@ -45,27 +58,12 @@ export class ActionResponse {
   }
 
   /**
-   * The outcome this response carries, or nothing when it carries none. The
-   * base has none — it says something and leaves the screen alone — and each
-   * subclass answers with its own.
+   * Builds the response that crosses the wire. Anything never set is left off
+   * entirely, so a response that only notified is
+   * `{ ok: true, kind: 'bare', notify: [...] }` and nothing more.
    */
-  protected outcome(): ActionOutcome | undefined {
-    return undefined
-  }
-
-  /**
-   * Builds the result that crosses the wire. Anything never set is left off
-   * entirely, so a response that only notified is `{ ok: true, notify: [...] }`
-   * and nothing more.
-   */
-  [TO_RESULT](): ActionResult {
-    const outcome = this.outcome()
-
-    return {
-      ok: true,
-      ...(this.#notifications.length > 0 && { notify: this.#notifications }),
-      ...(outcome !== undefined && { outcome }),
-    }
+  [TO_RESPONSE](): ActionResponse {
+    return { ok: true, kind: 'bare', ...this.notifications }
   }
 }
 
@@ -73,39 +71,44 @@ export class ActionResponse {
  * Sends the person somewhere else once the action has run — the answer for a
  * create that should land on what it created, or on the list it joined.
  *
- * It names identity and never an address ([[0004]]): the resource, the view,
- * and the row when that view is addressed by one. The client builds the URL
+ * Its target names identity and never a URL ([[0004]]): the resource, the
+ * view, and the values the view is addressed with. The client builds the URL
  * from those, the same as every other address in Backlit.
  */
-export class RedirectResponse extends ActionResponse {
+export class RedirectResponse extends BareResponse {
   /** The resource to go to. */
   #resource: string
 
   /** The view on that resource. */
   #view: string
 
-  /** The row that view is about, when it is a row view. */
-  #rowId: string | undefined
+  /** The values that view is addressed with, in declared order. */
+  #params: string[] | undefined
 
   /**
-   * Takes where to go: a resource, a view on it, and optionally the row that
-   * view is addressed by ([[0093]]). A number is taken as readily as a string,
-   * since a store's keys are its own business, and becomes a string on the way
-   * out — an address is a string wherever it lands.
+   * Takes where to go: a resource, a view on it, and the values the view is
+   * addressed with when it declares params ([[0094]]), in declared order. A
+   * number is taken as readily as a string, since a store's keys are its own
+   * business, and becomes a string on the way out — an address is strings
+   * wherever it lands.
    */
-  constructor(resource: string, view: string, rowId?: string | number) {
+  constructor(resource: string, view: string, params?: (string | number)[]) {
     super()
     this.#resource = resource
     this.#view = view
-    this.#rowId = rowId === undefined ? undefined : String(rowId)
+    this.#params = params === undefined ? undefined : params.map(String)
   }
 
-  protected override outcome(): ActionOutcome {
+  override [TO_RESPONSE](): ActionResponse {
     return {
+      ok: true,
       kind: 'redirect',
-      resource: this.#resource,
-      view: this.#view,
-      ...(this.#rowId !== undefined && { rowId: this.#rowId }),
+      target: {
+        resource: this.#resource,
+        view: this.#view,
+        ...(this.#params !== undefined && this.#params.length > 0 && { params: this.#params }),
+      },
+      ...this.notifications,
     }
   }
 }
@@ -118,12 +121,12 @@ export class RedirectResponse extends ActionResponse {
  * Naming zones refreshes exactly those, which is the unit of independent
  * refresh the protocol already has ([[0021]]); naming none refreshes the page.
  */
-export class RefreshResponse extends ActionResponse {
+export class RefreshResponse extends BareResponse {
   /** The zones to refresh, or none for the whole page. */
   #zones: string[]
 
   /**
-   * Takes the ids of the zones to refresh. Called with none, the whole page
+   * Takes the names of the zones to refresh. Called with none, the whole page
    * refreshes — which is what an action that changed something unnamed means.
    */
   constructor(zones: string[]) {
@@ -131,10 +134,12 @@ export class RefreshResponse extends ActionResponse {
     this.#zones = zones
   }
 
-  protected override outcome(): ActionOutcome {
+  override [TO_RESPONSE](): ActionResponse {
     return {
+      ok: true,
       kind: 'refresh',
       ...(this.#zones.length > 0 && { zones: this.#zones }),
+      ...this.notifications,
     }
   }
 }

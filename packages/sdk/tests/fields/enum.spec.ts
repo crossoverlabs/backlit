@@ -26,7 +26,7 @@ test.group('Field | enum | node', () => {
 
     assert.deepEqual(node, {
       kind: 'enum',
-      key: 'role',
+      name: 'role',
       label: 'Role',
       options: ROLE_OPTIONS,
       displayHint: 'badge',
@@ -38,7 +38,7 @@ test.group('Field | enum | node', () => {
   test('carry the options with only the required arguments', ({ assert }) => {
     assert.deepEqual(fields.enum('role', ROLE_OPTIONS)[TO_NODE](), {
       kind: 'enum',
-      key: 'role',
+      name: 'role',
       label: '',
       options: ROLE_OPTIONS,
     })

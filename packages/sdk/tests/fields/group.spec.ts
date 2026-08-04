@@ -12,7 +12,7 @@ import type { GroupField } from '@backlit/contract'
 
 import { TO_NODE } from '../../src/symbols.ts'
 import { remap } from '../helpers.ts'
-import { fieldsRemappers } from '../../src/fields_remapper.ts'
+import { defaultRemapper } from '../../src/fields_remapper.ts'
 import { fields, type GroupFieldBuilder } from '../../src/builders/fields/main.ts'
 
 test.group('Field | group | node', () => {
@@ -25,12 +25,12 @@ test.group('Field | group | node', () => {
 
     assert.deepEqual(node, {
       kind: 'group',
-      key: 'address',
+      name: 'address',
       label: 'Address',
       description: 'Where the order ships to',
       fields: [
-        { kind: 'text', key: 'line1', label: '' },
-        { kind: 'text', key: 'city', label: '' },
+        { kind: 'text', name: 'line1', label: '' },
+        { kind: 'text', name: 'city', label: '' },
       ],
     })
   })
@@ -38,7 +38,7 @@ test.group('Field | group | node', () => {
   test('default the label to an empty string', ({ assert }) => {
     const node = fields.group('address', [])[TO_NODE]()
 
-    assert.deepEqual(node, { kind: 'group', key: 'address', label: '', fields: [] })
+    assert.deepEqual(node, { kind: 'group', name: 'address', label: '', fields: [] })
   })
 
   test('hold a group, so a group may nest', ({ assert }) => {
@@ -70,7 +70,7 @@ test.group('Field | group | remapper', () => {
 
   test('assemble an object by reading each field off the record', ({ assert }) => {
     const { result, reason } = remap(
-      fieldsRemappers.group,
+      defaultRemapper.group,
       { line1: '12 Baker St', postcode: 6 },
       addressField
     )
@@ -80,25 +80,25 @@ test.group('Field | group | remapper', () => {
   })
 
   test('coerce each field against its own kind', ({ assert }) => {
-    const { result } = remap(fieldsRemappers.group, { line1: 12, postcode: '6' }, addressField)
+    const { result } = remap(defaultRemapper.group, { line1: 12, postcode: '6' }, addressField)
 
     assert.deepEqual(result, { line1: '12', postcode: 6 })
   })
 
   test('emit null for an empty group rather than an empty object', ({ assert }) => {
-    assert.isNull(remap(fieldsRemappers.group, null, addressField).result)
-    assert.isNull(remap(fieldsRemappers.group, undefined, addressField).result)
+    assert.isNull(remap(defaultRemapper.group, null, addressField).result)
+    assert.isNull(remap(defaultRemapper.group, undefined, addressField).result)
   })
 
   test('report a value that is not a record', ({ assert }) => {
-    const { result, reason } = remap(fieldsRemappers.group, 'nope', addressField)
+    const { result, reason } = remap(defaultRemapper.group, 'nope', addressField)
 
     assert.isUndefined(result)
     assert.include(reason!, 'record')
   })
 
   test('name the field it came from when one is missing', ({ assert }) => {
-    const { result, reason } = remap(fieldsRemappers.group, { line1: 'x' }, addressField)
+    const { result, reason } = remap(defaultRemapper.group, { line1: 'x' }, addressField)
 
     assert.deepEqual(result, { line1: 'x' })
     assert.include(reason!, 'postcode')
@@ -106,7 +106,7 @@ test.group('Field | group | remapper', () => {
 
   test('leave out a field that could not be coerced', ({ assert }) => {
     const { result, reason } = remap(
-      fieldsRemappers.group,
+      defaultRemapper.group,
       { line1: 'x', postcode: 'nope' },
       addressField
     )

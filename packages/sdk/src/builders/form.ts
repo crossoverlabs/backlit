@@ -15,18 +15,19 @@ import { FormFieldsBuilder } from './form_fields.ts'
 import type { ViewContext } from '../view_context.ts'
 import type { ActionDefinition } from '../action_definition.ts'
 import { toNodes, toZoneNode, warnOnDefect } from '../utils.ts'
-import { fieldsRemappers, remapFormInput } from '../fields_remapper.ts'
+import { defaultRemapper, remapFormInput } from '../fields_remapper.ts'
 import type {
   DefectReporter,
+  ParamNames,
   FieldBuilder,
   FormInitial,
   Producer,
   Remapper,
-  Resolveable,
+  Resolvable,
 } from '../types.ts'
 
 /**
- * Builds the form node: the boundary submission is scoped to ([[0080]]).
+ * Builds the form node: the block a payload is scoped to ([[0080]]).
  *
  * It is a container in [[0055]]'s sense — a block with an authored slot — so
  * the author composes its inside from the same vocabulary as a page: runs of
@@ -42,7 +43,7 @@ import type {
  * Like every builder holding request data, an instance serves one resolve at
  * a time — it is created inside a view resolver, which runs per request.
  */
-export class FormBuilder<Input extends Record<string, unknown>> implements Resolveable<FormNode> {
+export class FormBuilder<Input extends Record<string, unknown>> implements Resolvable<FormNode> {
   /** The resource the action this form submits to belongs to. */
   #resource: string
 
@@ -71,7 +72,7 @@ export class FormBuilder<Input extends Record<string, unknown>> implements Resol
   #clear: FormNode['clear']
 
   /** Converts each initial value to what its field's kind expects. */
-  #remapper: Remapper = fieldsRemappers
+  #remapper: Remapper = defaultRemapper
 
   /** Where an initial value that could not be converted gets reported. */
   #onDefect: DefectReporter = warnOnDefect
@@ -93,7 +94,7 @@ export class FormBuilder<Input extends Record<string, unknown>> implements Resol
       fields,
       this.#coercing,
       (field, value, reason) => {
-        this.#onDefect({ rowIndex: 0, key: field.key, kind: field.kind, value, reason })
+        this.#onDefect({ field: field.name, kind: field.kind, value, reason })
       },
       this.#remapper
     )
@@ -174,7 +175,7 @@ export class FormBuilder<Input extends Record<string, unknown>> implements Resol
    * left out keeps its standard conversion.
    */
   useRemapper(overrides: Partial<Remapper>) {
-    this.#remapper = { ...fieldsRemappers, ...overrides }
+    this.#remapper = { ...defaultRemapper, ...overrides }
     return this
   }
 
@@ -204,12 +205,15 @@ export class FormBuilder<Input extends Record<string, unknown>> implements Resol
 
     return {
       kind: 'form',
-      resource: this.#resource,
-      action: this.#action,
-      // The row a form edits is the row its page was addressed with, so it is
-      // taken from the request rather than set by the author ([[0093]]). A form
-      // in a collection view has none, and its action is invoked without one.
-      ...(ctx.rowId !== undefined && { rowId: ctx.rowId }),
+      // The values a form's action is addressed with are the values its page
+      // was addressed with, so they are taken from the request rather than
+      // set by the author ([[0094]]). A form in a view without params carries
+      // none, and its action is invoked without any.
+      target: {
+        resource: this.#resource,
+        action: this.#action,
+        ...(ctx.params.length > 0 && { params: ctx.params }),
+      },
       ...(initial !== undefined && { initial }),
       ...(this.#submit !== undefined && { submit: this.#submit }),
       ...(this.#clear !== undefined && { clear: this.#clear }),
@@ -223,8 +227,8 @@ export class FormBuilder<Input extends Record<string, unknown>> implements Resol
    * Finds one zone among the form's content and returns it. The form node
    * itself is never built on this path.
    */
-  async [RESOLVE_FOR](ctx: ViewContext, zoneId: string): Promise<ZoneNode | undefined> {
-    return toZoneNode(this.#content, ctx, zoneId)
+  async [RESOLVE_FOR](ctx: ViewContext, zone: string): Promise<ZoneNode | undefined> {
+    return toZoneNode(this.#content, ctx, zone)
   }
 }
 
@@ -236,8 +240,8 @@ export class FormBuilder<Input extends Record<string, unknown>> implements Resol
  */
 export const createForm = {
   for<Schema extends StandardSchemaV1<Record<string, unknown>, unknown>>(
-    action: ActionDefinition<string, string, Schema>
+    action: ActionDefinition<string, string, Schema, ParamNames>
   ): FormBuilder<StandardSchemaV1.InferInput<Schema>> {
-    return new FormBuilder(action.resource, action.id)
+    return new FormBuilder(action.resource, action.name)
   },
 }

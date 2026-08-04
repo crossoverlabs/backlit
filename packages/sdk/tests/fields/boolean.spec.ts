@@ -24,7 +24,7 @@ test.group('Field | boolean | node', () => {
 
     assert.deepEqual(node, {
       kind: 'boolean',
-      key: 'verified',
+      name: 'verified',
       label: 'Verified',
       displayHint: 'badge',
       inputHint: 'toggle',
@@ -34,7 +34,7 @@ test.group('Field | boolean | node', () => {
   test('default the label to an empty string', ({ assert }) => {
     assert.deepEqual(fields.boolean('active')[TO_NODE](), {
       kind: 'boolean',
-      key: 'active',
+      name: 'active',
       label: '',
     })
   })

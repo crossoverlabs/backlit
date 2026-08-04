@@ -30,14 +30,17 @@ export class StatWidgetBuilder implements Nodeable<StatWidget> {
   /** The figure itself, already formatted for display. */
   #value: string
 
-  /** Name of the icon to draw, looked up by the client. */
-  #icon?: string
+  /** Name of the icon to draw beside the title, looked up by the client. */
+  #titleIcon?: string
 
   /** The meaning to read into the figure — good, bad, neutral. */
   #tone?: Tone
 
-  /** The line under the figure, with an icon of its own. */
-  #description?: StatWidget['description']
+  /** The line under the figure. */
+  #description?: string
+
+  /** An icon name beside the description. */
+  #descriptionIcon?: string
 
   /** The numbers behind the figure, drawn as a sparkline. */
   #points?: StatWidget['points']
@@ -51,11 +54,11 @@ export class StatWidgetBuilder implements Nodeable<StatWidget> {
   }
 
   /**
-   * Names the icon to draw. The client's registry decides what it looks like, so
-   * this is a name and never an image.
+   * Names the icon to draw beside the title. The client's registry decides
+   * what it looks like, so this is a name and never an image.
    */
-  useIcon(token: string) {
-    this.#icon = token
+  useIcon(name: string) {
+    this.#titleIcon = name
     return this
   }
 
@@ -69,12 +72,14 @@ export class StatWidgetBuilder implements Nodeable<StatWidget> {
   }
 
   /**
-   * Sets the line under the figure, usually what it is being compared against.
-   * The icon is part of the text rather than a separate argument, so an icon
-   * with no text cannot be written.
+   * Sets the line under the figure, usually what it is being compared
+   * against, with an optional icon beside it.
    */
   useDescription(text: string, options: { icon?: string } = {}) {
-    this.#description = { text, ...(options.icon !== undefined && { icon: options.icon }) }
+    this.#description = text
+    if (options.icon !== undefined) {
+      this.#descriptionIcon = options.icon
+    }
     return this
   }
 
@@ -97,9 +102,10 @@ export class StatWidgetBuilder implements Nodeable<StatWidget> {
       kind: 'stat',
       title: this.#title,
       value: this.#value,
-      ...(this.#icon !== undefined && { icon: this.#icon }),
+      ...(this.#titleIcon !== undefined && { titleIcon: this.#titleIcon }),
       ...(this.#tone !== undefined && { tone: this.#tone }),
       ...(this.#description !== undefined && { description: this.#description }),
+      ...(this.#descriptionIcon !== undefined && { descriptionIcon: this.#descriptionIcon }),
       ...(this.#points !== undefined && { points: this.#points }),
     } satisfies StatWidget
   }

@@ -31,10 +31,10 @@ export class EnumFieldBuilder<
   /** The options the value may take, each with its own label and meaning. */
   #options: Options
 
-  /** The heading shown for this field. */
+  /** The label this field is titled with. */
   #label: string | undefined
 
-  /** The supporting line shown under the heading. */
+  /** The description shown with the label. */
   #description: string | undefined
 
   /** How to show the value — as a badge, plain text, and so on. */
@@ -63,7 +63,7 @@ export class EnumFieldBuilder<
   }
 
   /**
-   * Sets the heading shown for this field.
+   * Sets the label this field is titled with.
    */
   useLabel(text: string) {
     this.#label = text
@@ -71,7 +71,7 @@ export class EnumFieldBuilder<
   }
 
   /**
-   * Sets the supporting line shown under the heading.
+   * Sets the description shown with the label.
    */
   useDescription(text: string) {
     this.#description = text
@@ -149,7 +149,7 @@ export class EnumFieldBuilder<
   [TO_NODE]() {
     return {
       kind: 'enum',
-      key: this.#name,
+      name: this.#name,
       label: this.#label ?? '',
       ...(this.#description !== undefined ? { description: this.#description } : {}),
       options: [...this.#options],

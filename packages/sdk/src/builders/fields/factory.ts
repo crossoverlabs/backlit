@@ -10,7 +10,8 @@
 import Macroable from '@poppinss/macroable'
 import type { EnumOption, Field } from '@backlit/contract'
 
-import type { Nodeable, RefTargetInput, RelationTargetInput } from '../../types.ts'
+import type { FieldBuilder, HasOptions, Nodeable, RefOptions } from '../../types.ts'
+import type { Resource } from '../../resource.ts'
 
 import { HasFieldBuilder } from './has.ts'
 import { RefFieldBuilder } from './ref.ts'
@@ -72,24 +73,30 @@ export class FieldsFactory extends Macroable {
   }
 
   /**
-   * Defines a ref field from the record it points at.
-   *
-   * The view is the row view one of those records is shown by, and it is passed
-   * as the view itself rather than named ([[0093]]). Two things follow: only a
-   * view addressed by a row can be given, since a collection view has nothing
-   * to do with the id this field carries, and the resource comes from the view
-   * rather than being restated beside it.
+   * Defines a ref field: this record points at one on another resource. The
+   * declaration is the direction and the display ([[0095]]) — the resource it
+   * points at, given as a thunk so `displayKey` compiles against that
+   * resource's own field names, and optionally how it shows. Everything else
+   * a context does with the relationship rides the hints.
    */
-  ref<Name extends string>(name: Name, target: RefTargetInput) {
-    return new RefFieldBuilder(name, target)
+  ref<Name extends string, Target extends Resource<string, readonly FieldBuilder<string>[]>>(
+    name: Name,
+    options: RefOptions<Target>
+  ) {
+    return new RefFieldBuilder(name, options)
   }
 
   /**
-   * Defines a has field from the resource whose records point back here. Its
-   * target is read the same way a ref's is.
+   * Defines a has field: records on another resource point back at this one.
+   * Its declaration reads the same way a ref's does, with the one difference
+   * the direction forces — a set of records is never one input, so its input
+   * hint is a link or nothing.
    */
-  has<Name extends string>(name: Name, target: RelationTargetInput) {
-    return new HasFieldBuilder(name, target)
+  has<Name extends string, Target extends Resource<string, readonly FieldBuilder<string>[]>>(
+    name: Name,
+    options: HasOptions<Target>
+  ) {
+    return new HasFieldBuilder(name, options)
   }
 
   /**

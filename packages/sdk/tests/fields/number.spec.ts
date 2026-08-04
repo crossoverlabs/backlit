@@ -24,7 +24,7 @@ test.group('Field | number | node', () => {
 
     assert.deepEqual(node, {
       kind: 'number',
-      key: 'balance',
+      name: 'balance',
       label: 'Balance',
       format: 'currency',
       step: 5,
@@ -32,7 +32,7 @@ test.group('Field | number | node', () => {
   })
 
   test('default the label to an empty string', ({ assert }) => {
-    assert.deepEqual(fields.number('age')[TO_NODE](), { kind: 'number', key: 'age', label: '' })
+    assert.deepEqual(fields.number('age')[TO_NODE](), { kind: 'number', name: 'age', label: '' })
   })
 
   test('omit optionals that were never set', ({ assert }) => {

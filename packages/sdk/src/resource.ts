@@ -10,8 +10,8 @@
 import type { StandardSchemaV1 } from '@standard-schema/spec'
 
 import { FIELD_NAME } from './symbols.ts'
-import { RowViewDefinition, ViewDefinition } from './view_definition.ts'
-import { ActionDefinition, RowActionDefinition } from './action_definition.ts'
+import { ViewDefinition } from './view_definition.ts'
+import { ActionDefinition } from './action_definition.ts'
 import {
   E_DUPLICATE_ACTION,
   E_DUPLICATE_FIELD,
@@ -20,10 +20,9 @@ import {
 } from './errors.ts'
 import type {
   ActionHandler,
-  RowActionHandler,
-  RowViewResolver,
   ExtractFieldNames,
   FieldBuilder,
+  ParamNames,
   PickFieldBuilders,
   ViewResolver,
 } from './types.ts'
@@ -42,15 +41,11 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilder<
   /** The fields this resource has, keyed by field name. */
   #fields: Map<string, FieldBuilder<string>>
 
-  /**
-   * The views registered on this resource, keyed by view id. Both kinds share
-   * the map and the id space, since both are reached through the same address
-   * ([[0093]]).
-   */
-  #views: Map<string, ViewDefinition<Name, string>>
+  /** The views registered on this resource, keyed by view name. */
+  #views: Map<string, ViewDefinition<Name, string, ParamNames>>
 
-  /** The actions registered on this resource, keyed by action id. Both kinds share it. */
-  #actions: Map<string, ActionDefinition<Name, string, any>>
+  /** The actions registered on this resource, keyed by action name. */
+  #actions: Map<string, ActionDefinition<Name, string, any, ParamNames>>
 
   /**
    * Takes the resource's name and its fields, refusing two fields under one
@@ -63,11 +58,11 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilder<
     this.#actions = new Map()
 
     for (const field of fields) {
-      const key = field[FIELD_NAME]
-      if (this.#fields.has(key)) {
-        throw new E_DUPLICATE_FIELD([key, name])
+      const fieldName = field[FIELD_NAME]
+      if (this.#fields.has(fieldName)) {
+        throw new E_DUPLICATE_FIELD([fieldName, name])
       }
-      this.#fields.set(key, field)
+      this.#fields.set(fieldName, field)
     }
   }
 
@@ -82,83 +77,90 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilder<
    * Returns the named fields, in the order they were asked for. Only names this
    * resource has will compile.
    */
-  pick<const Keys extends readonly ExtractFieldNames<Fields>[]>(
-    ...keys: Keys
-  ): PickFieldBuilders<Fields, Keys> {
-    const picked = keys.map((key) => {
-      const field = this.#fields.get(key)
+  pick<const Names extends readonly ExtractFieldNames<Fields>[]>(
+    ...names: Names
+  ): PickFieldBuilders<Fields, Names> {
+    const picked = names.map((name) => {
+      const field = this.#fields.get(name)
       if (!field) {
-        throw new E_UNKNOWN_FIELD([key, this.#name])
+        throw new E_UNKNOWN_FIELD([name, this.#name])
       }
       return field
     })
 
-    return picked as PickFieldBuilders<Fields, Keys>
+    return picked as PickFieldBuilders<Fields, Names>
   }
 
   /**
    * Returns one named field — `pick` for a single name, without the array
    * around it. It is how a field is reached for what it knows rather than to
    * be placed: `orders.get('status').getOptionValues()` hands a validator the
-   * option set the field declares. Only names this resource has will compile.
+   * options the field declares. Only names this resource has will compile.
    */
-  get<Key extends ExtractFieldNames<Fields>>(key: Key): Extract<Fields[number], FieldBuilder<Key>> {
-    const field = this.#fields.get(key)
+  get<FieldName extends ExtractFieldNames<Fields>>(
+    name: FieldName
+  ): Extract<Fields[number], FieldBuilder<FieldName>> {
+    const field = this.#fields.get(name)
     if (!field) {
-      throw new E_UNKNOWN_FIELD([key, this.#name])
+      throw new E_UNKNOWN_FIELD([name, this.#name])
     }
 
-    return field as Extract<Fields[number], FieldBuilder<Key>>
+    return field as Extract<Fields[number], FieldBuilder<FieldName>>
   }
 
   /**
    * Registers a view on this resource and returns it. There is no separate
    * registration step — creating it is what registers it. Hold on to the
-   * returned definition to reference this view from another one.
+   * returned definition to reference this view from another one, or to point a
+   * link at it.
+   *
+   * A view that declares params ([[0094]]) is scoped by them: its resolver
+   * reads the values back as `ctx.paramValues`, typed from the declaration, and a
+   * request that does not carry them never reaches it.
+   *
+   * ```ts
+   * customers.view('list', (ctx, view) => { ... })
+   * customers.view('detail', { params: ['id'] }, (ctx, view) => { ... })
+   * ```
    */
-  view<Id extends string>(id: Id, resolver: ViewResolver): ViewDefinition<Name, Id> {
-    if (this.#views.has(id)) {
-      throw new E_DUPLICATE_VIEW([id, this.#name])
+  view<ViewName extends string>(
+    name: ViewName,
+    resolver: ViewResolver<readonly []>
+  ): ViewDefinition<Name, ViewName>
+  view<ViewName extends string, const Params extends ParamNames>(
+    name: ViewName,
+    options: { params: Params },
+    resolver: ViewResolver<Params>
+  ): ViewDefinition<Name, ViewName, Params>
+  view(
+    name: string,
+    optionsOrResolver: { params: ParamNames } | ViewResolver<ParamNames>,
+    maybeResolver?: ViewResolver<ParamNames>
+  ): ViewDefinition<Name, string, ParamNames> {
+    if (this.#views.has(name)) {
+      throw new E_DUPLICATE_VIEW([name, this.#name])
     }
 
-    const definition = new ViewDefinition(this.#name, id, resolver)
-    this.#views.set(id, definition)
+    const [params, resolver] =
+      typeof optionsOrResolver === 'function'
+        ? [[] as ParamNames, optionsOrResolver]
+        : [optionsOrResolver.params, maybeResolver!]
+
+    const definition = new ViewDefinition(this.#name, name, params, resolver)
+    this.#views.set(name, definition)
     return definition
   }
 
   /**
-   * Registers a view addressed by a row — `resource/view/:id` ([[0093]]) — and
-   * returns it. It registers the same way a collection view does and shares the
-   * id space with them, since both are reached through the same address.
-   *
-   * Its resolver is handed a context whose `rowId` is a required value, so the
-   * screen that exists to show one row is written as though it always has one,
-   * which it does: a request naming no row never reaches it.
-   *
-   * The returned definition is what a relation names to say where it leads, and
-   * only a row view can be named there — which is why holding on to it matters
-   * more here than for a collection view.
-   */
-  rowView<Id extends string>(id: Id, resolver: RowViewResolver): RowViewDefinition<Name, Id> {
-    if (this.#views.has(id)) {
-      throw new E_DUPLICATE_VIEW([id, this.#name])
-    }
-
-    const definition = new RowViewDefinition(this.#name, id, resolver as ViewResolver)
-    this.#views.set(id, definition)
-    return definition
-  }
-
-  /**
-   * Returns the view registered under this id, or `undefined` when there is
+   * Returns the view registered under this name, or `undefined` when there is
    * none. A request naming a view that does not exist is a not-found, so this
    * returns rather than throws.
    *
-   * A row view comes back as one of these too, which is all a host needs: it
-   * reads `needsRow` to judge the address ([[0093]]).
+   * The definition carries its declared params, which is all a host needs: it
+   * judges the address's arity against them before anything runs ([[0094]]).
    */
-  getView(id: string): ViewDefinition<Name, string> | undefined {
-    return this.#views.get(id)
+  getView(name: string): ViewDefinition<Name, string, ParamNames> | undefined {
+    return this.#views.get(name)
   }
 
   /**
@@ -166,60 +168,64 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilder<
    * registers it, the same as a view. Hold on to the returned definition —
    * it is what a form is created from, and what carries the schema's input
    * type for the form to check its field names against ([[0083]]).
+   *
+   * An action that declares params ([[0094]]) is scoped by them the same way a
+   * view is: the handler reads the values back as `ctx.paramValues`, and the schema
+   * still describes only what was typed. The params are not in it and should
+   * not be — a payload that could name its own record is a payload that can be
+   * pointed at someone else's.
+   *
+   * ```ts
+   * customers.action('create', schema, async (payload, ctx) => { ... })
+   * customers.action('update', { params: ['id'] }, schema, async (payload, ctx) => { ... })
+   * ```
    */
-  action<Id extends string, Schema extends StandardSchemaV1>(
-    id: Id,
+  action<ActionName extends string, Schema extends StandardSchemaV1>(
+    name: ActionName,
     schema: Schema,
-    handler: ActionHandler<Schema>
-  ): ActionDefinition<Name, Id, Schema> {
-    if (this.#actions.has(id)) {
-      throw new E_DUPLICATE_ACTION([id, this.#name])
+    handler: ActionHandler<Schema, readonly []>
+  ): ActionDefinition<Name, ActionName, Schema>
+  action<
+    ActionName extends string,
+    const Params extends ParamNames,
+    Schema extends StandardSchemaV1,
+  >(
+    name: ActionName,
+    options: { params: Params },
+    schema: Schema,
+    handler: ActionHandler<Schema, Params>
+  ): ActionDefinition<Name, ActionName, Schema, Params>
+  action(
+    name: string,
+    optionsOrSchema: { params: ParamNames } | StandardSchemaV1,
+    schemaOrHandler: StandardSchemaV1 | ActionHandler<any, ParamNames>,
+    maybeHandler?: ActionHandler<any, ParamNames>
+  ): ActionDefinition<Name, string, any, ParamNames> {
+    if (this.#actions.has(name)) {
+      throw new E_DUPLICATE_ACTION([name, this.#name])
     }
 
-    const definition = new ActionDefinition(this.#name, id, schema, handler)
-    this.#actions.set(id, definition)
+    const [params, schema, handler] =
+      typeof schemaOrHandler === 'function'
+        ? [[] as ParamNames, optionsOrSchema as StandardSchemaV1, schemaOrHandler]
+        : [
+            (optionsOrSchema as { params: ParamNames }).params,
+            schemaOrHandler as StandardSchemaV1,
+            maybeHandler!,
+          ]
+
+    const definition = new ActionDefinition(this.#name, name, params, schema, handler)
+    this.#actions.set(name, definition)
     return definition
   }
 
   /**
-   * Registers an action invoked against one row — update, archive, cancel
-   * ([[0093]]) — and returns it. It shares the id space with plain actions,
-   * since both are reached through the same address.
-   *
-   * Its handler is given a context whose `rowId` is a required value, so an
-   * update is written as though it always knows what it updates, which it does:
-   * an invocation naming no row never reaches it.
-   *
-   * The schema still describes only what was typed. The row is not in it and
-   * should not be — a payload that could name its own row is a payload that can
-   * be pointed at someone else's.
-   */
-  rowAction<Id extends string, Schema extends StandardSchemaV1>(
-    id: Id,
-    schema: Schema,
-    handler: RowActionHandler<Schema>
-  ): RowActionDefinition<Name, Id, Schema> {
-    if (this.#actions.has(id)) {
-      throw new E_DUPLICATE_ACTION([id, this.#name])
-    }
-
-    const definition = new RowActionDefinition(
-      this.#name,
-      id,
-      schema,
-      handler as ActionHandler<Schema>
-    )
-    this.#actions.set(id, definition)
-    return definition
-  }
-
-  /**
-   * Returns the action registered under this id, or `undefined` when there is
-   * none. A request naming an action that does not exist is a not-found, so
+   * Returns the action registered under this name, or `undefined` when there
+   * is none. A request naming an action that does not exist is a not-found, so
    * this returns rather than throws.
    */
-  getAction(id: string): ActionDefinition<Name, string, any> | undefined {
-    return this.#actions.get(id)
+  getAction(name: string): ActionDefinition<Name, string, any, ParamNames> | undefined {
+    return this.#actions.get(name)
   }
 }
 

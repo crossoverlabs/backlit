@@ -31,26 +31,28 @@ test.group('Stat widget', () => {
     assert.equal(node.value, '3.2%')
   })
 
-  test('carry an icon token and a tone', ({ assert }) => {
+  test('carry an icon name beside the title, and a tone', ({ assert }) => {
     const node = widgets
       .stat('Total revenue', '$48,120')
       .useIcon('revenue')
       .useTone('success')
       [TO_NODE]()
 
-    assert.equal(node.icon, 'revenue')
+    assert.equal(node.titleIcon, 'revenue')
     assert.equal(node.tone, 'success')
   })
 
-  test('nest the description so its icon cannot travel without text', ({ assert }) => {
+  test('carry the description flat, its icon only when one was named', ({ assert }) => {
     const bare = widgets.stat('Orders', '1,204').useDescription('12% up on last month')[TO_NODE]()
     const withIcon = widgets
       .stat('Orders', '1,204')
       .useDescription('12% up on last month', { icon: 'trending-up' })
       [TO_NODE]()
 
-    assert.deepEqual(bare.description, { text: '12% up on last month' })
-    assert.deepEqual(withIcon.description, { text: '12% up on last month', icon: 'trending-up' })
+    assert.equal(bare.description, '12% up on last month')
+    assert.notProperty(bare, 'descriptionIcon')
+    assert.equal(withIcon.description, '12% up on last month')
+    assert.equal(withIcon.descriptionIcon, 'trending-up')
   })
 
   test('carry data points as values rather than as a child node', ({ assert }) => {

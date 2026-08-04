@@ -27,7 +27,7 @@ import { widgets } from '../src/builders/widgets/factory.ts'
 import { zone, type ZoneBuilder } from '../src/builders/zone.ts'
 import { toNodes, toZoneNode } from '../src/utils.ts'
 import { ViewContext } from '../src/view_context.ts'
-import type { Nodeable, Producer, Resolveable } from '../src/types.ts'
+import type { Nodeable, Producer, Resolvable } from '../src/types.ts'
 
 /*
  * These assert on types rather than values, so what proves them is `tsc
@@ -95,7 +95,7 @@ test.group('Types | composition', () => {
 
   test('refuse anything but a widget in a widget group', () => {
     // @ts-expect-error a table is not a widget, so it cannot sit in the group
-    widgets.group([table().setColumns([]).withData([])])
+    widgets.group([table().setFields([]).withData([])])
 
     // @ts-expect-error a section is not a widget either
     widgets.group([section('Revenue')])
@@ -106,7 +106,7 @@ test.group('Types | composition', () => {
     // group around it.
     expectTypeOf(section('Revenue').useContent).toBeCallableWith([
       widgets.stat('Orders', '1,204'),
-      table().setColumns([]).withData([]),
+      table().setFields([]).withData([]),
     ])
   })
 
@@ -121,9 +121,9 @@ test.group('Types | composition', () => {
 })
 
 test.group('Types | the resolve seam', () => {
-  test('make a container Resolveable and a leaf Nodeable', ({ expectTypeOf }) => {
-    expectTypeOf(section('Revenue')).toExtend<Resolveable<SectionNode>>()
-    expectTypeOf(widgets.group([])).toExtend<Resolveable<WidgetGroupNode>>()
+  test('make a container Resolvable and a leaf Nodeable', ({ expectTypeOf }) => {
+    expectTypeOf(section('Revenue')).toExtend<Resolvable<SectionNode>>()
+    expectTypeOf(widgets.group([])).toExtend<Resolvable<WidgetGroupNode>>()
     expectTypeOf(widgets.stat('Orders', '1,204')).toExtend<Nodeable<StatWidget>>()
   })
 
@@ -164,11 +164,11 @@ test.group('Types | the resolve seam', () => {
     // being `Block[]`. This also pins the overload order: were the wider
     // signature written first, this same call would resolve to it and the
     // assertion below would fail.
-    const zoneFree: (Nodeable<Widget> | Resolveable<Widget>)[] = []
+    const zoneFree: (Nodeable<Widget> | Resolvable<Widget>)[] = []
 
     expectTypeOf(toNodes(zoneFree, ctx)).resolves.toEqualTypeOf<Widget[]>()
-    expectTypeOf<Nodeable<Widget> | Resolveable<Widget>>().toExtend<Producer<Widget>>()
-    expectTypeOf<ZoneBuilder<StatWidget>>().not.toExtend<Nodeable<Widget> | Resolveable<Widget>>()
+    expectTypeOf<Nodeable<Widget> | Resolvable<Widget>>().toExtend<Producer<Widget>>()
+    expectTypeOf<ZoneBuilder<StatWidget>>().not.toExtend<Nodeable<Widget> | Resolvable<Widget>>()
   })
 
   test('infer what a zone produces, with no annotation', ({ expectTypeOf }) => {
@@ -178,7 +178,7 @@ test.group('Types | the resolve seam', () => {
       ZoneBuilder<StatWidget>
     >()
 
-    expectTypeOf(zone('orders', () => table().setColumns([]).withData([]))).toEqualTypeOf<
+    expectTypeOf(zone('orders', () => table().setFields([]).withData([]))).toEqualTypeOf<
       ZoneBuilder<TableNode>
     >()
 
@@ -212,7 +212,7 @@ test.group('Types | the resolve seam', () => {
     // than widening to admit any boundary ([[0057]] is not weakened by [[0060]]).
     widgets.group([
       // @ts-expect-error a zone producing a table is not admissible in a Widget slot
-      zone('orders', () => table().setColumns([]).withData([])),
+      zone('orders', () => table().setFields([]).withData([])),
     ])
 
     widgets.group([

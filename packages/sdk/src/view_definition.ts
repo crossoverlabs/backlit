@@ -10,123 +10,133 @@
 import type { ViewNode, ZoneNode } from '@backlit/contract'
 
 import { view } from './builders/view.ts'
-import type { ViewResolver } from './types.ts'
-import { E_ROW_ID_REQUIRED } from './errors.ts'
+import { E_MISSING_PARAMS } from './errors.ts'
 import { RESOLVE, RESOLVE_FOR } from './symbols.ts'
-import { RowViewContext, ViewContext } from './view_context.ts'
+import { ViewContext } from './view_context.ts'
+import type { ParamNames, ParamValues, ViewAddress, ViewResolver } from './types.ts'
 
 /**
  * A view registered on a resource.
  *
- * The resource name and the view id are type parameters, so a reference to
- * another view is checked. Break a reference cycle by writing the type out:
- * `ViewDefinition<'users', 'list'>`.
+ * The resource name, the view name and the declared params are type
+ * parameters, so a reference to another view is checked — including whether
+ * its params can be filled. Break a reference cycle by writing the type out:
+ * `ViewDefinition<'users', 'detail', readonly ['id']>`.
  */
-export class ViewDefinition<Resource extends string, Id extends string> {
+export class ViewDefinition<
+  Resource extends string,
+  Name extends string,
+  Params extends ParamNames = readonly [],
+> {
   /** The resource this view belongs to. */
   readonly resource: Resource
 
-  /** The view's id, unique within its resource. */
-  readonly id: Id
-
-  /** Runs on each request to build the view's content. */
-  #resolver: ViewResolver
+  /** The view's name, unique within its resource. */
+  readonly name: Name
 
   /**
-   * Takes the resource this view belongs to, the view's id, and its resolver.
+   * The params this view declares ([[0094]]): the names, in the order the
+   * address tail carries their values. A view that declares none is complete
+   * on its own.
    */
-  constructor(resource: Resource, id: Id, resolver: ViewResolver) {
+  readonly params: Params
+
+  /** Runs on each request to build the view's content. */
+  #resolver: ViewResolver<Params>
+
+  /**
+   * Takes the resource this view belongs to, the view's name, its declared
+   * params, and its resolver.
+   */
+  constructor(resource: Resource, name: Name, params: Params, resolver: ViewResolver<Params>) {
     this.resource = resource
-    this.id = id
+    this.name = name
+    this.params = params
     this.#resolver = resolver
+  }
+
+  /**
+   * Fills the declared params from the ordered values of an invocation,
+   * refusing one that does not carry every declared value. It throws rather
+   * than returning nothing because every path into the view goes through
+   * here, and a resolver written against declared params has no answer
+   * without them. A host judges the address's arity first and answers a
+   * not-found instead of reaching this at all.
+   */
+  #fill(values: string[]): ParamValues<Params> {
+    if (values.length < this.params.length) {
+      throw new E_MISSING_PARAMS([this.resource, this.name])
+    }
+
+    return Object.fromEntries(
+      this.params.map((name, index) => [name, values[index]])
+    ) as ParamValues<Params>
+  }
+
+  /**
+   * Builds the context for one request from the ordered values the address
+   * carried. Values beyond the declaration are simply not read.
+   */
+  protected context(values: string[]): ViewContext<Params> {
+    return new ViewContext({
+      resource: this.resource,
+      view: this.name,
+      params: values.slice(0, this.params.length),
+      paramValues: this.#fill(values),
+    })
   }
 
   /**
    * Runs the resolver and hands back the view builder, filled but not yet
    * resolved.
    */
-  async #compose(ctx: ViewContext) {
-    const viewBuilder = view(this.id)
+  async #compose(ctx: ViewContext<Params>) {
+    const viewBuilder = view(this.name)
     const content = await this.#resolver(ctx, viewBuilder)
 
     return viewBuilder.useContent(Array.isArray(content) ? content : [content])
   }
 
   /**
-   * Whether this view is addressed with a row ([[0093]]). A collection view is
-   * not; a row view is.
-   *
-   * It is here for the host, which reads it to judge an address before any
-   * resolver runs — a row view reached without an id, and a collection view
-   * reached with one, are both addresses that do not exist.
-   *
-   * A row view narrows this to the literal `true`, which is what tells the two
-   * definitions apart. They are otherwise structurally identical, and `boolean`
-   * is not assignable to `true` — so a collection view cannot be passed where a
-   * row view is asked for, which is what a relation's target relies on.
+   * The view's complete address ([[0094]]), from the ordered values of its
+   * declared params. The key is the address's string form —
+   * `resource/view/…params` — derived here and never carried on the wire. A
+   * number is taken as readily as a string and becomes one on the way out.
    */
-  get needsRow(): boolean {
-    return false
+  address(values: (string | number)[] = []): ViewAddress {
+    const params = values.map(String)
+
+    if (params.length < this.params.length) {
+      throw new E_MISSING_PARAMS([this.resource, this.name])
+    }
+
+    return {
+      resource: this.resource,
+      view: this.name,
+      params,
+      key: [this.resource, this.name, ...params].join('/'),
+    }
   }
 
   /**
-   * Builds the context for one request. A collection view is not addressed with
-   * a row, so an id arriving here is simply carried and read by nothing.
+   * Resolves to a tree of nodes, for the ordered param values the request's
+   * address carried.
    */
-  protected context(rowId?: string): ViewContext {
-    return new ViewContext({ resource: this.resource, view: this.id, ...(rowId && { rowId }) })
-  }
-
-  /**
-   * Resolves to a tree of nodes, for the row named when this view is addressed
-   * with one.
-   */
-  async resolve(rowId?: string): Promise<ViewNode> {
-    const ctx = this.context(rowId)
+  async resolve(values: string[] = []): Promise<ViewNode> {
+    const ctx = this.context(values)
     const viewBuilder = await this.#compose(ctx)
 
     return viewBuilder[RESOLVE](ctx)
   }
 
   /**
-   * Resolves a single zone by its id or undefined when no zone found for
-   * the matching id in this view.
+   * Resolves a single zone by its name, or undefined when no zone in this
+   * view matches it.
    */
-  async resolveZone(zoneId: string, rowId?: string): Promise<ZoneNode | undefined> {
-    const ctx = this.context(rowId)
+  async resolveZone(zone: string, values: string[] = []): Promise<ZoneNode | undefined> {
+    const ctx = this.context(values)
     const viewBuilder = await this.#compose(ctx)
 
-    return viewBuilder[RESOLVE_FOR](ctx, zoneId)
-  }
-}
-
-/**
- * A view addressed by a row ([[0093]]): `resource/view/:id` rather than
- * `resource/view`.
- *
- * It differs from a collection view in two ways and no others. Its resolver is
- * handed a `RowViewContext`, where the id is required, and it is the only kind
- * of view a relation may name — a link landing on a view that expects no row
- * would arrive with an id nothing reads.
- */
-export class RowViewDefinition<Resource extends string, Id extends string> extends ViewDefinition<
-  Resource,
-  Id
-> {
-  override get needsRow(): true {
-    return true
-  }
-
-  /**
-   * Builds the context, refusing a request that named no row. It throws rather
-   * than returning nothing because every path into a view goes through here,
-   * and a resolver written for one row has no answer without one.
-   */
-  protected override context(rowId?: string): RowViewContext {
-    if (rowId === undefined) {
-      throw new E_ROW_ID_REQUIRED([this.resource, this.id])
-    }
-
-    return new RowViewContext({ resource: this.resource, view: this.id, rowId })
+    return viewBuilder[RESOLVE_FOR](ctx, zone)
   }
 }

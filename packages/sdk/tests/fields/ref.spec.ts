@@ -10,73 +10,89 @@
 import { test } from '@japa/runner'
 import type { RefField } from '@backlit/contract'
 
-import { ORG_TARGET, ORG_TARGET_NODE } from '../helpers.ts'
+import { ORG_LINK, ORG_LINK_NODE, ORG_REF, ORG_DETAIL } from '../helpers.ts'
 import { TO_NODE } from '../../src/symbols.ts'
+import { linkTo } from '../../src/builders/link.ts'
 import { fields, type RefFieldBuilder } from '../../src/builders/fields/main.ts'
 
 test.group('Field | ref | node', () => {
   test('produce a node with every option set', ({ assert }) => {
     const node = fields
-      .ref('org', ORG_TARGET)
+      .ref('org', { ...ORG_REF, displayHint: ORG_LINK })
       .useLabel('Organisation')
       .useCardinality('one')
       [TO_NODE]()
 
     assert.deepEqual(node, {
       kind: 'ref',
-      key: 'org',
+      name: 'org',
       label: 'Organisation',
-      target: ORG_TARGET_NODE,
+      displayKey: 'name',
+      displayHint: ORG_LINK_NODE,
       cardinality: 'one',
     })
   })
 
-  test('carry the target with only the required arguments', ({ assert }) => {
-    assert.deepEqual(fields.ref('org', ORG_TARGET)[TO_NODE](), {
+  test('carry only direction and display with the required arguments', ({ assert }) => {
+    assert.deepEqual(fields.ref('org', ORG_REF)[TO_NODE](), {
       kind: 'ref',
-      key: 'org',
+      name: 'org',
       label: '',
-      target: ORG_TARGET_NODE,
+      displayKey: 'name',
     })
   })
 
-  test('omit the cardinality when it was never set', ({ assert }) => {
-    assert.notProperty(fields.ref('org', ORG_TARGET)[TO_NODE](), 'cardinality')
+  test('omit the cardinality and the hint when never set', ({ assert }) => {
+    const node = fields.ref('org', ORG_REF)[TO_NODE]()
+    assert.notProperty(node, 'cardinality')
+    assert.notProperty(node, 'displayHint')
+  })
+
+  test('map a param to a different record key through the link', ({ assert }) => {
+    const node = fields
+      .ref('org', { ...ORG_REF, displayHint: linkTo(() => ORG_DETAIL, { params: { id: 'org_id' } }) })
+      [TO_NODE]()
+
+    assert.deepEqual(node.displayHint, { ...ORG_LINK_NODE, params: ['org_id'] })
   })
 })
 
 test.group('Field | ref | types', () => {
   test('preserve the field name as a literal', ({ expectTypeOf }) => {
-    expectTypeOf(fields.ref('org', ORG_TARGET)).toEqualTypeOf<RefFieldBuilder<'org'>>()
+    expectTypeOf(fields.ref('org', ORG_REF)).toEqualTypeOf<RefFieldBuilder<'org'>>()
   })
 
   test('emit a node assignable to the contract type', ({ expectTypeOf }) => {
-    expectTypeOf(fields.ref('org', ORG_TARGET)[TO_NODE]()).toExtend<RefField>()
+    expectTypeOf(fields.ref('org', ORG_REF)[TO_NODE]()).toExtend<RefField>()
   })
 
   test('reject a cardinality outside the allowed union', () => {
     // @ts-expect-error 'several' is not a Cardinality
-    fields.ref('org', ORG_TARGET).useCardinality('several')
+    fields.ref('org', ORG_REF).useCardinality('several')
+  })
+
+  test('reject a link param the target view never declared', () => {
+    // @ts-expect-error 'slug' is not a param of ORG_DETAIL
+    linkTo(() => ORG_DETAIL, { params: { slug: 'org_slug' } })
   })
 })
 
 test.group('Field | ref | clone', () => {
   test('copy the full configuration', ({ assert }) => {
-    const source = fields.ref('org', ORG_TARGET).useLabel('Organisation').useCardinality('many')
+    const source = fields
+      .ref('org', { ...ORG_REF, displayHint: ORG_LINK })
+      .useLabel('Organisation')
+      .useCardinality('many')
 
     assert.deepEqual(source.clone()[TO_NODE](), source[TO_NODE]())
   })
 
-  test('give the clone its own relation target', ({ assert }) => {
-    const target = { ...ORG_TARGET }
-    const source = fields.ref('org', target)
-    const clone = source.clone()
+  test('let the clone carry its own display hint', ({ assert }) => {
+    const source = fields.ref('org', ORG_REF)
+    const clone = source.clone().useDisplayHint(ORG_LINK)
 
-    // The source holds the object it was given; the clone copied it, so this
-    // reaches one and not the other.
-    target.displayKey = 'slug'
-
-    assert.equal(source[TO_NODE]().target.displayKey, 'slug')
-    assert.equal(clone[TO_NODE]().target.displayKey, 'name')
+    // The clone gained a link; the source it was copied from did not.
+    assert.notProperty(source[TO_NODE](), 'displayHint')
+    assert.deepEqual(clone[TO_NODE]().displayHint, ORG_LINK_NODE)
   })
 })

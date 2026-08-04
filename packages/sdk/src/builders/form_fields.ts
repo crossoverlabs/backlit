@@ -29,8 +29,8 @@ export class FormFieldsBuilder<Names extends string = string> implements Nodeabl
   /** The fields, in the order they are drawn. */
   #fields: FieldBuilder<Names>[]
 
-  /** Sets of field names that read as peers. */
-  #rows: Names[][] = []
+  /** Sets of field names that sit side by side. */
+  #peers: Names[][] = []
 
   /**
    * Told the field nodes this block emitted, at the moment it emits them. The
@@ -52,11 +52,11 @@ export class FormFieldsBuilder<Names extends string = string> implements Nodeabl
   }
 
   /**
-   * Says which fields read as peers, one set per argument, the same statement
+   * Says which fields sit side by side, one set per argument, the same statement
    * a datalist makes:
    *
    * ```ts
-   * form.fields(...).rows(['firstname', 'lastname'], ['email', 'phone'])
+   * form.fields(...).peers(['firstname', 'lastname'], ['email', 'phone'])
    * ```
    *
    * Only names this block holds compile. A field left out of every set stands
@@ -65,14 +65,14 @@ export class FormFieldsBuilder<Names extends string = string> implements Nodeabl
    *
    * It replaces the sets, so calling it twice keeps only the second lot.
    */
-  rows(...sets: Names[][]) {
-    this.#rows = sets
+  peers(...sets: Names[][]) {
+    this.#peers = sets
     return this
   }
 
   /**
    * Builds the form-fields node, reporting the emitted field nodes before
-   * handing the node back. The rows are left off entirely when none were
+   * handing the node back. The peers are left off entirely when none were
    * declared.
    */
   [TO_NODE]() {
@@ -82,7 +82,7 @@ export class FormFieldsBuilder<Names extends string = string> implements Nodeabl
     return {
       kind: 'form-fields',
       fields,
-      ...(this.#rows.length > 0 && { rows: this.#rows }),
+      ...(this.#peers.length > 0 && { peers: this.#peers }),
     } satisfies FormFieldsNode
   }
 }

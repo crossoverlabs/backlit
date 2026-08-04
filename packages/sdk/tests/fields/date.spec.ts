@@ -24,7 +24,7 @@ test.group('Field | date | node', () => {
 
     assert.deepEqual(node, {
       kind: 'date',
-      key: 'createdAt',
+      name: 'createdAt',
       label: 'Created',
       format: 'relative',
       inputHint: 'picker',
@@ -34,7 +34,7 @@ test.group('Field | date | node', () => {
   test('default the label to an empty string', ({ assert }) => {
     assert.deepEqual(fields.date('createdAt')[TO_NODE](), {
       kind: 'date',
-      key: 'createdAt',
+      name: 'createdAt',
       label: '',
     })
   })

@@ -9,8 +9,10 @@
 
 import type { StandardSchemaV1 } from '@standard-schema/spec'
 import type { Block, Field, ZoneNode } from '@backlit/contract'
-import type { Defect, OnDefect } from '../src/types.ts'
+import type { Defect, ReportDefect } from '../src/types.ts'
 import { defineResource } from '../src/resource.ts'
+import { fields } from '../src/builders/fields/main.ts'
+import { linkTo } from '../src/builders/link.ts'
 
 /**
  * Narrows a node taken from a content slot to one kind, throwing when it is
@@ -40,23 +42,27 @@ export const ROLE_OPTIONS = [
 ]
 
 /**
- * A sample relation target for `ref`/`has` fields, as one is authored: the row
- * view the relation leads to, and what to read off the related record. It holds
- * a real view because that is what a relation now takes ([[0093]]) — only a row
- * view compiles here.
+ * A sample resource for `ref`/`has` fields to point at, with the view a link
+ * may target — one that declares a param ([[0094]]), since a view without
+ * params cannot be a link's target.
  */
-export const ORG_TARGET = {
-  linkTo: defineResource('orgs', []).rowView('detail', () => []),
-  displayKey: 'name',
-  linkIdentifier: 'id',
-}
+export const ORGS = defineResource('orgs', [fields.text('name')])
 
-/** The same target as it travels on a node: the view flattened to what it names. */
-export const ORG_TARGET_NODE = {
+/** The view one org is shown by, declared with the param a link fills. */
+export const ORG_DETAIL = ORGS.view('detail', { params: ['id'] }, () => [])
+
+/** A sample relation declaration: direction and display, nothing else. */
+export const ORG_REF = { to: () => ORGS, displayKey: 'name' as const }
+
+/** A link target into the org detail view, as a display hint is authored. */
+export const ORG_LINK = linkTo(() => ORG_DETAIL)
+
+/** The same link as it travels on a node: the view flattened to what it names. */
+export const ORG_LINK_NODE = {
+  kind: 'link' as const,
   resource: 'orgs',
   view: 'detail',
-  displayKey: 'name',
-  linkIdentifier: 'id',
+  params: ['id'],
 }
 
 /**
@@ -72,11 +78,11 @@ export function captureDefects() {
 }
 
 /**
- * Calls a single remapper method with a capturing `onDefect`, returning both the
- * coerced value and the defect reason (if any) so a spec can assert on each.
+ * Calls a single remapper entry with a capturing `report`, returning both the
+ * remapped value and the defect reason (if any) so a spec can assert on each.
  */
 export function remap<F extends Field>(
-  method: (value: unknown, field: F, onDefect: OnDefect) => unknown,
+  method: (value: unknown, field: F, report: ReportDefect) => unknown,
   value: unknown,
   field: F
 ) {

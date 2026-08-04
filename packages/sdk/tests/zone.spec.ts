@@ -36,14 +36,14 @@ function countingZone(id: string, label = id) {
 }
 
 test.group('Zone', () => {
-  test('emit a zone node carrying its id and what the callback produced', async ({ assert }) => {
+  test('emit a zone node carrying its name and what the callback produced', async ({ assert }) => {
     const node = await zone('revenue', () => widgets.stat('Revenue', '$1.2M'))[RESOLVE](
       new ViewContext(request)
     )
 
     assert.deepEqual(node, {
       kind: 'zone',
-      id: 'revenue',
+      name: 'revenue',
       resource: 'orders',
       view: 'overview',
       slots: { content: [{ kind: 'stat', title: 'Revenue', value: '$1.2M' }] },
@@ -59,7 +59,7 @@ test.group('Zone', () => {
 
     assert.equal(node.resource, 'customers')
     assert.equal(node.view, 'dashboard')
-    assert.equal(node.id, 'revenue')
+    assert.equal(node.name, 'revenue')
   })
 
   test('accept one node or several from the callback', async ({ assert }) => {
@@ -87,7 +87,7 @@ test.group('Zone', () => {
       [RESOLVE](new ViewContext(request))
 
     const boundary = nodeOfKind(node.slots.content[0], 'zone')
-    assert.equal(boundary.id, 'revenue')
+    assert.equal(boundary.name, 'revenue')
   })
 
   test('sit in a family-typed slot beside a bare member', async ({ assert }) => {
@@ -110,7 +110,7 @@ test.group('Zone | a partial request', () => {
 
     // The section is already on screen, so it emits nothing of its own ([[0056]]).
     assert.equal(found?.kind, 'zone')
-    assert.equal(found?.id, 'revenue')
+    assert.equal(found?.name, 'revenue')
   })
 
   test('find a zone however deep it sits', async ({ assert }) => {
@@ -126,7 +126,7 @@ test.group('Zone | a partial request', () => {
 
     const found = await deep[RESOLVE_FOR](new ViewContext(request), 'revenue')
 
-    assert.equal(found?.id, 'revenue')
+    assert.equal(found?.name, 'revenue')
   })
 
   test('never touch the callback of a zone it skips', async ({ assert }) => {
@@ -177,7 +177,7 @@ test.group('Zone | a partial request', () => {
     await section('Overview')
       .useContent([
         table()
-          .setColumns([fields.number('id')])
+          .setFields([fields.number('id')])
           .withData(rows),
       ])
       [RESOLVE_FOR](new ViewContext(request), 'revenue')
@@ -196,7 +196,7 @@ test.group('Zone | a duplicate id', () => {
     await assert.rejects(
       () => view[RESOLVE](new ViewContext(request)),
       E_DUPLICATE_ZONE,
-      'Duplicate zone "revenue" in one view. A zone id must be unique within its view.'
+      'Duplicate zone "revenue" in one view. A zone name must be unique within its view.'
     )
   })
 
@@ -242,7 +242,7 @@ test.group('Zone | through a view', () => {
         zone('queue', () => {
           calls.queue += 1
           return table()
-            .setColumns([fields.number('id')])
+            .setFields([fields.number('id')])
             .withData([])
         }),
       ])
@@ -267,7 +267,7 @@ test.group('Zone | through a view', () => {
     const { view, calls } = overview()
     const found = await view.resolveZone('revenue')
 
-    assert.equal(found?.id, 'revenue')
+    assert.equal(found?.name, 'revenue')
     assert.equal(found?.slots.content[0]!.kind, 'stat')
 
     // Composition ran, one callback ran, the other did not ([[0056]]).

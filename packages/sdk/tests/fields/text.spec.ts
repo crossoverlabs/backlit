@@ -24,7 +24,7 @@ test.group('Field | text | node', () => {
 
     assert.deepEqual(node, {
       kind: 'text',
-      key: 'email',
+      name: 'email',
       label: 'Email',
       format: 'email',
       inputHint: 'textarea',
@@ -32,7 +32,7 @@ test.group('Field | text | node', () => {
   })
 
   test('default the label to an empty string', ({ assert }) => {
-    assert.deepEqual(fields.text('email')[TO_NODE](), { kind: 'text', key: 'email', label: '' })
+    assert.deepEqual(fields.text('email')[TO_NODE](), { kind: 'text', name: 'email', label: '' })
   })
 
   test('omit optionals that were never set', ({ assert }) => {

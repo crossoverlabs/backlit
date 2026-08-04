@@ -57,26 +57,25 @@ test.group('Form | structure', () => {
     const form = createForm.for(place)
 
     form.useContent([
-      panel([form.fields(...orders.pick('taxId', 'notes'))]).useHeader('Customer'),
+      panel([form.fields(...orders.pick('taxId', 'notes'))]).useTitle('Customer'),
       form.fields(...orders.pick('role')),
     ])
 
     assert.deepEqual(await form[RESOLVE](ctx()), {
       kind: 'form',
-      resource: 'orders',
-      action: 'place',
+      target: { resource: 'orders', action: 'place' },
       slots: {
         content: [
           {
             kind: 'panel',
-            header: { title: 'Customer' },
+            title: 'Customer',
             slots: {
               content: [
                 {
                   kind: 'form-fields',
                   fields: [
-                    { kind: 'text', key: 'taxId', label: '' },
-                    { kind: 'text', key: 'notes', label: '', inputHint: 'textarea' },
+                    { kind: 'text', name: 'taxId', label: '' },
+                    { kind: 'text', name: 'notes', label: '', inputHint: 'textarea' },
                   ],
                 },
               ],
@@ -85,7 +84,7 @@ test.group('Form | structure', () => {
           {
             kind: 'form-fields',
             fields: [
-              { kind: 'enum', key: 'role', label: '', options: ROLE_OPTIONS, inputHint: 'select' },
+              { kind: 'enum', name: 'role', label: '', options: ROLE_OPTIONS, inputHint: 'select' },
             ],
           },
         ],
@@ -93,34 +92,33 @@ test.group('Form | structure', () => {
     })
   })
 
-  test('carry rows on the block that declared them, and nothing when none were', async ({
+  test('carry peers on the block that declared them, and nothing when none were', async ({
     assert,
   }) => {
     const { orders, place } = makeOrder()
     const form = createForm.for(place)
 
     form.useContent([
-      form.fields(...orders.pick('taxId', 'notes')).rows(['taxId', 'notes']),
+      form.fields(...orders.pick('taxId', 'notes')).peers(['taxId', 'notes']),
       form.fields(...orders.pick('quantity')),
     ])
 
     assert.deepEqual(await form[RESOLVE](ctx()), {
       kind: 'form',
-      resource: 'orders',
-      action: 'place',
+      target: { resource: 'orders', action: 'place' },
       slots: {
         content: [
           {
             kind: 'form-fields',
             fields: [
-              { kind: 'text', key: 'taxId', label: '' },
-              { kind: 'text', key: 'notes', label: '', inputHint: 'textarea' },
+              { kind: 'text', name: 'taxId', label: '' },
+              { kind: 'text', name: 'notes', label: '', inputHint: 'textarea' },
             ],
-            rows: [['taxId', 'notes']],
+            peers: [['taxId', 'notes']],
           },
           {
             kind: 'form-fields',
-            fields: [{ kind: 'number', key: 'quantity', label: '' }],
+            fields: [{ kind: 'number', name: 'quantity', label: '' }],
           },
         ],
       },
@@ -132,8 +130,7 @@ test.group('Form | structure', () => {
 
     assert.deepEqual(await createForm.for(place)[RESOLVE](ctx()), {
       kind: 'form',
-      resource: 'orders',
-      action: 'place',
+      target: { resource: 'orders', action: 'place' },
       slots: { content: [] },
     })
 
@@ -141,8 +138,7 @@ test.group('Form | structure', () => {
       await createForm.for(place).useSubmit('Place order').useClear('Start over')[RESOLVE](ctx()),
       {
         kind: 'form',
-        resource: 'orders',
-        action: 'place',
+        target: { resource: 'orders', action: 'place' },
         submit: { label: 'Place order' },
         clear: { label: 'Start over' },
         slots: { content: [] },
@@ -175,8 +171,7 @@ test.group('Form | initial values', () => {
 
     assert.deepEqual(await form[RESOLVE](ctx()), {
       kind: 'form',
-      resource: 'orders',
-      action: 'place',
+      target: { resource: 'orders', action: 'place' },
       initial: { placedAt: '1970-01-01T00:00:00.000Z', quantity: 2 },
       slots: {
         content: [
@@ -186,14 +181,14 @@ test.group('Form | initial values', () => {
               content: [
                 {
                   kind: 'form-fields',
-                  fields: [{ kind: 'date', key: 'placedAt', label: '' }],
+                  fields: [{ kind: 'date', name: 'placedAt', label: '' }],
                 },
               ],
             },
           },
           {
             kind: 'form-fields',
-            fields: [{ kind: 'number', key: 'quantity', label: '' }],
+            fields: [{ kind: 'number', name: 'quantity', label: '' }],
           },
         ],
       },
@@ -210,8 +205,7 @@ test.group('Form | initial values', () => {
 
     assert.deepEqual(await form[RESOLVE](ctx()), {
       kind: 'form',
-      resource: 'orders',
-      action: 'place',
+      target: { resource: 'orders', action: 'place' },
       initial: { address: { line1: '12', city: 'London' } },
       slots: {
         content: [
@@ -220,11 +214,11 @@ test.group('Form | initial values', () => {
             fields: [
               {
                 kind: 'group',
-                key: 'address',
+                name: 'address',
                 label: 'Address',
                 fields: [
-                  { kind: 'text', key: 'line1', label: '' },
-                  { kind: 'text', key: 'city', label: '' },
+                  { kind: 'text', name: 'line1', label: '' },
+                  { kind: 'text', name: 'city', label: '' },
                 ],
               },
             ],
@@ -274,8 +268,7 @@ test.group('Form | initial values', () => {
     assert.deepEqual(node.initial, { taxId: 'ABCDE1234F' })
     assert.deepEqual(defects, [
       {
-        rowIndex: 0,
-        key: 'quantity',
+        field: 'quantity',
         kind: 'number',
         value: 'a lot',
         reason: 'expected a number, got "a lot"',
@@ -358,10 +351,10 @@ test.group('Form | the schema binding', () => {
     const { orders, place } = makeOrder()
     const form = createForm.for(place)
 
-    form.fields(...orders.pick('taxId', 'notes')).rows(['taxId', 'notes'])
+    form.fields(...orders.pick('taxId', 'notes')).peers(['taxId', 'notes'])
 
     // @ts-expect-error 'role' is in the action's input but not in this block
-    form.fields(...orders.pick('taxId', 'notes')).rows(['taxId', 'role'])
+    form.fields(...orders.pick('taxId', 'notes')).peers(['taxId', 'role'])
 
     assert.isTrue(true)
   })

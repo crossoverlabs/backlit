@@ -12,7 +12,7 @@ import type { SectionNode, ZoneNode } from '@backlit/contract'
 import { toNodes, toZoneNode } from '../utils.ts'
 import { RESOLVE, RESOLVE_FOR } from '../symbols.ts'
 import type { ViewContext } from '../view_context.ts'
-import type { Producer, Resolveable } from '../types.ts'
+import type { Producer, Resolvable } from '../types.ts'
 
 /**
  * Builds the section node: a band of a page, holding anything a page can hold —
@@ -26,7 +26,7 @@ import type { Producer, Resolveable } from '../types.ts'
  * `section('Basket')`, and it is optional because a band that reads as one
  * without being named does not need a name.
  */
-export class SectionBuilder implements Resolveable<SectionNode> {
+export class SectionBuilder implements Resolvable<SectionNode> {
   /** The section's heading. */
   #title: string | undefined
 

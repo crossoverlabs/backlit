@@ -10,23 +10,23 @@ settled and mechanical.
 
 ## 1. Contract (`packages/contract`)
 
-- [ ] `ViewNode.id` → `name`; `ZoneNode.id` → `name`.
-- [ ] `ZoneNode.rowId` → `params?`; `FormNode.rowId` → `params?`.
-- [ ] Redirect shape: `{ resource, view, rowId? }` → `{ resource, view, params? }`.
+- [x] `ViewNode.id` → `name`; `ZoneNode.id` → `name`.
+- [x] `ZoneNode.rowId` → `params?`; `FormNode.rowId` → `params?`.
+- [x] Redirect shape: `{ resource, view, rowId? }` → `{ resource, view, params? }`.
 - [x] Action wire per glossary: `ActionIssue` → `ActionError`; the failure branch's
       `issues` → `errors`; `ActionResult`/`ActionOutcome` replaced by the flat
       `ActionResponse` union — bare / redirect / refresh / failure at one level,
       `kind` discriminating the successes (decided 2026-08-04).
-- [ ] Panel metadata flattens: `header { title, description, icon, badge }` and
+- [x] Panel metadata flattens: `header { title, description, icon, badge }` and
       `footer` → flat `title`, `titleIcon`, `description`, `descriptionIcon`, `badge`,
       `badgeTone`, `badgeIcon`, `footnote`, `footnoteIcon`.
-- [ ] `StatWidget.description { text, icon }` → `description` + `descriptionIcon`.
+- [x] `StatWidget.description { text, icon }` → `description` + `descriptionIcon`.
 - [x] `meta` dissolved on every node ([[0095]]): `TableNode` carries flat `fields`,
       `DatalistNode` flat `fields` + `peers`, `FormFieldsNode` flat `fields` + `peers`
       (its `rows` renamed). Author keys live only under value properties.
-- [ ] `NavigationItem` → `NavigationEntry` (one name with the SDK).
-- [ ] `Protocol` type is referenced by nothing — delete or give it a job. **(decide)**
-- [ ] Docblock sweep for retired terms (record view / row / heading / column / issue /
+- [x] `NavigationItem` → `NavigationEntry` (one name with the SDK).
+- [x] `Protocol` type deleted (decided 2026-08-04).
+- [x] Docblock sweep for retired terms (record view / row / heading / column / issue /
       outcome / boot payload / icon token …) — `fields.ts:64` uses both "record view"
       and "a row view" in one sentence.
 
@@ -34,39 +34,39 @@ settled and mechanical.
 
 Params (ADR 0094):
 
-- [ ] `view(name, { params: [...] }, resolver)` / `action(name, { params }, schema,
+- [x] `view(name, { params: [...] }, resolver)` / `action(name, { params }, schema,
       handler)`; typed `ctx.params` (opaque strings) from the tuple.
-- [ ] Delete `rowView()`, `rowAction()`, `RowViewDefinition`, `RowActionDefinition`,
+- [x] Delete `rowView()`, `rowAction()`, `RowViewDefinition`, `RowActionDefinition`,
       `RowViewContext`, `RowActionContext`, `RowViewResolver`, `RowActionHandler`,
       `RowViewReference`, `needsRow`.
-- [ ] `resolve(params?)`, `resolveZone(zone, params?)`, `execute(input, params?)`,
+- [x] `resolve(params?)`, `resolveZone(zone, params?)`, `execute(input, params?)`,
       `attempt(input, params?)`; context built before validation, arity judged first.
-- [ ] `ctx.redirect(resource, view, params?)`.
-- [ ] `address(params?)` method on view/action definitions → `{ resource, view|action,
+- [x] `ctx.redirect(resource, view, params?)`.
+- [x] `address(params?)` method on view/action definitions → `{ resource, view|action,
       params }` plus derived `key` (`resource/view/…params`); the composite `name`
       getter (`customers.create`) retires.
-- [ ] Relations: `linkIdentifier` → `linkParams` (record keys → target params,
+- [x] Relations: `linkIdentifier` → `linkParams` (record keys → target params,
       compile-checked against the target's tuple); navigation entries accept only
       param-less views.
-- [ ] `E_ROW_ID_REQUIRED` → `E_MISSING_PARAMS`; wording per glossary.
+- [x] `E_ROW_ID_REQUIRED` → `E_MISSING_PARAMS`; wording per glossary.
 
 Names and vocabulary:
 
-- [ ] Definition `id` properties → `name`; error wording: `E_DUPLICATE_VIEW`,
+- [x] Definition `id` properties → `name`; error wording: `E_DUPLICATE_VIEW`,
       `E_DUPLICATE_ACTION`, `E_DUPLICATE_ZONE` say "name", `E_UNKNOWN_FOOTER_COLUMN` →
       `E_UNKNOWN_FOOTER_FIELD`.
-- [ ] `Resolveable` → `Resolvable`.
-- [ ] `coerceField` → remap-family name; docblock verbs convert/coerce/normalise →
+- [x] `Resolveable` → `Resolvable`.
+- [x] `coerceField` → remap-family name; docblock verbs convert/coerce/normalise →
       remap.
-- [ ] `fieldsRemappers` → `defaultRemapper`.
-- [ ] Internal `OnDefect` callback type renamed (the reporter keeps the `onDefect`
+- [x] `fieldsRemappers` → `defaultRemapper`.
+- [x] Internal `OnDefect` callback type renamed (the reporter keeps the `onDefect`
       seam name); `Defect.rowIndex` made honest outside tables; `warnOnDefect` message
       stops saying "table column" for every block.
-- [ ] Builders: `setColumns` → `setFields`; `.rows()` → `.peers()`; panel `useHeader`
+- [x] Builders: `setColumns` → `setFields`; `.rows()` → `.peers()`; panel `useHeader`
       → per-value setters (`useTitle`, `useBadge`, `useFootnote`, …).
-- [ ] Handler naming: `validate(input)` → payload in, validated payload out; handler
+- [x] Handler naming: `validate(input)` → payload in, validated payload out; handler
       parameter is the validated payload.
-- [ ] Docblock sweep: draft → initial values; submission/input → payload; notice →
+- [x] Docblock sweep: draft → initial values; submission/input → payload; notice →
       notification; refusal → failure; issue → error; outcome → success response;
       "the producer" (machinery) → "the SDK" / "at emit".
 

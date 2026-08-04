@@ -157,7 +157,7 @@ test.group('App', () => {
     const users = defineResource('users', [fields.number('id')])
     users.view('list', () =>
       table()
-        .setColumns([fields.number('id')])
+        .setFields([fields.number('id')])
         .withData([])
     )
     const taxRegions = defineResource('taxRegions', [fields.text('code')])
@@ -180,7 +180,7 @@ test.group('App', () => {
     expectTypeOf(loaded).toEqualTypeOf<typeof users>()
     expectTypeOf(loadedTaxRegions).toEqualTypeOf<typeof taxRegions>()
     assert.strictEqual(loaded, users)
-    assert.equal(loaded.getView('list')?.id, 'list')
+    assert.equal(loaded.getView('list')?.name, 'list')
   })
 
   test('do not import a resource until it is loaded', async ({ assert }) => {

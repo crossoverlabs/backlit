@@ -24,7 +24,7 @@ test.group('Datalist | structure', () => {
 
     assert.equal(node.kind, 'datalist')
     assert.deepEqual(
-      node.meta.fields.map((field) => field.key),
+      node.fields.map((field) => field.name),
       ['number', 'total']
     )
     assert.deepEqual(node.data, { number: 'A-1', total: 12 })
@@ -68,7 +68,7 @@ test.group('Datalist | data coercion', () => {
     })
   })
 
-  test('report a field missing from the record against row zero', ({ assert }) => {
+  test('report a field missing from the record, with no row index', ({ assert }) => {
     const { defects, reporter } = captureDefects()
 
     datalist()
@@ -78,7 +78,7 @@ test.group('Datalist | data coercion', () => {
       [TO_NODE]()
 
     assert.lengthOf(defects, 1)
-    assert.deepInclude(defects[0]!, { rowIndex: 0, key: 'number', kind: 'text', value: undefined })
+    assert.deepInclude(defects[0]!, { field: 'number', kind: 'text', value: undefined })
     assert.include(defects[0]!.reason, 'missing')
   })
 
@@ -92,7 +92,7 @@ test.group('Datalist | data coercion', () => {
       [TO_NODE]()
 
     assert.deepEqual(node.data, {})
-    assert.deepInclude(defects[0]!, { rowIndex: 0, key: 'total', kind: 'number', value: 'oops' })
+    assert.deepInclude(defects[0]!, { field: 'total', kind: 'number', value: 'oops' })
   })
 
   test('take a remapper override for one kind and keep the defaults for the rest', ({ assert }) => {
