@@ -1,6 +1,6 @@
 # 0084. A remapper normalises, a renderer formats
 
-- Status: Accepted
+- Status: Accepted; the related-record refusal retold over declared keys by [[0097]]
 - Date: 2026-08-03
 
 ## Context

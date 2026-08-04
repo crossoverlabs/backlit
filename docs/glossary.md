@@ -30,8 +30,8 @@ Where a reference leads. A node's own identity sits flat on it; a reference to
 something else nests under target — a relation targets a view (with what to read off
 the related record), a form targets an action, a redirect targets a view.
 
-Inside a relation's target, a *Key property names which key on the related record holds
-text to show; an *Identifier property names which key holds identity.
+A relation's display text comes from the field's own displayKey; its target carries
+only where the link leads and the keys that fill its params.
 
 ## Resource
 
@@ -78,7 +78,9 @@ level, each optionally carrying notifications. A handler answers with exactly on
 
 The named, ordered values a view or action declares it needs in order to be scoped — an
 id, an id and a slug, a parent id and an id. Every param arrives as an opaque string
-that the resolver or handler interprets; Backlit never parses one.
+that the resolver or handler interprets; Backlit never parses one. In a resolver or a
+handler the values read back by name as `paramValues`; `params` is the same values in
+declared order, exactly as a node carries them.
 
 ## Address
 
@@ -115,7 +117,9 @@ How a value reads — currency, email, a relative date. A format is a variant of
 ### Hint
 
 A presentation knob on a field, and only that: displayHint says how a value is shown
-when read-only; inputHint says which control edits it. A format is not a hint.
+when read-only; inputHint says which control edits it. Each kind declares what its
+hints accept — a boolean's are words like badge, a relation's are targets. A format is
+not a hint.
 
 ### Option
 

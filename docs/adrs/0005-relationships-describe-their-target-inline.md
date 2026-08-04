@@ -1,6 +1,6 @@
 # 0005. Relationships describe their target inline
 
-- Status: Accepted
+- Status: Accepted; inline target superseded by [[0097]] — a relation's uses ride the hints
 - Date: 2026-07-17
 
 ## Context

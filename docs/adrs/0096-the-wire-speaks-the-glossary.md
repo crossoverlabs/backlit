@@ -27,6 +27,12 @@ identity travels only as params ([[0094]]). The view joins the zone in carrying
 `resource`, `name` and `params` in full: the two addressable nodes are symmetric at the
 protocol level, and a payload describes itself wherever it lands.
 
+**A node's own identity sits flat; a reference nests under `target`.** The zone and
+the view carry their addresses as their own flat properties — what they are. A form,
+a redirect and a relation point at something else, so each nests its destination under
+one word: the form's action, the redirect's view, the relation's link. One shape for
+"where this leads", everywhere.
+
 **One name per shape across packages.** `NavigationItem` and `NavigationEntry` were one
 shape with two names; `NavigationEntry` survives on both sides.
 

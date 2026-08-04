@@ -1,6 +1,6 @@
 # 0006. `ref` and `has` differ structurally, not by a flag
 
-- Status: Accepted
+- Status: Accepted; amended by [[0097]] — the structural difference now includes input shape
 - Date: 2026-07-17
 
 ## Context

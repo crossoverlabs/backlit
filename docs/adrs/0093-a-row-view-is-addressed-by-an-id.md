@@ -1,6 +1,6 @@
 # 0093. A row view is addressed by an id, and a relation leads to one
 
-- Status: Accepted; settles the row-view question [[0077]] parked; row vocabulary superseded by [[0094]]
+- Status: Accepted; settles the row-view question [[0077]] parked; row vocabulary superseded by [[0094]]; relation thesis replaced by [[0097]]
 - Date: 2026-08-03
 
 ## Context
