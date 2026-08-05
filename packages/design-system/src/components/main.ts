@@ -10,10 +10,12 @@
  */
 
 export * from './ui/alert.tsx'
+export * from './ui/autocomplete.tsx'
 export * from './ui/avatar.tsx'
 export * from './ui/badge.tsx'
 export * from './ui/button.tsx'
 export * from './ui/card.tsx'
+export * from './ui/combobox.tsx'
 export * from './ui/empty.tsx'
 export * from './ui/field.tsx'
 export * from './ui/frame.tsx'
