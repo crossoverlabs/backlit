@@ -23,7 +23,7 @@ import type {
   ExtractResourceNames,
   ExtractResourceLoader,
 } from './types.ts'
-import { ExtensionManager } from './extensions.ts'
+import { ExtensionManager } from './extension_manager.ts'
 
 /**
  * Everything registered under one admin: the resources, grouped into areas, and
