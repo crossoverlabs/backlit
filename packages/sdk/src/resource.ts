@@ -19,12 +19,12 @@ import {
   E_UNKNOWN_FIELD,
 } from './errors.ts'
 import type {
-  ActionHandler,
-  ExtractFieldNames,
-  FieldBuilder,
   ParamNames,
-  PickFieldBuilders,
+  FieldBuilder,
   ViewResolver,
+  ActionHandler,
+  PickFieldBuilders,
+  ExtractFieldNames,
 } from './types.ts'
 
 /**
