@@ -36,3 +36,22 @@ export function useBacklit(): BacklitContextValue {
   }
   return value
 }
+
+/**
+ * The initial values of the nearest form, exactly as its node carried them
+ * ([[0099]]). The form's own state holds the split version — a selected
+ * option collapsed to its value half — so the pair, and with it the label a
+ * picker opens showing, survives only here.
+ *
+ * It defaults to `undefined` rather than throwing: an input outside a form,
+ * or inside a form that opened with nothing, simply has nothing to read.
+ */
+export const FormInitialContext = createContext<Record<string, unknown> | undefined>(undefined)
+
+/**
+ * Reads the nearest form's raw initial values, or `undefined` when there are
+ * none to read.
+ */
+export function useFormInitial(): Record<string, unknown> | undefined {
+  return use(FormInitialContext)
+}

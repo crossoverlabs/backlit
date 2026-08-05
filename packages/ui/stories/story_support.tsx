@@ -64,6 +64,7 @@ export const stubClient: BacklitClientContract = {
   getView: () => Promise.reject(new Error('no backend in this story')),
   getZone: () => Promise.reject(new Error('no backend in this story')),
   runAction: () => Promise.reject(new Error('no backend in this story')),
+  getLookup: () => Promise.reject(new Error('no backend in this story')),
 }
 
 /** Wraps a block story in a Backlit context, with optional primitive overrides. */
@@ -252,6 +253,8 @@ export function mockClient(options: MockOptions = {}): BacklitClientContract {
     // seeds a zone, so this is only here to satisfy the client's shape.
     getZone: () => Promise.resolve(null),
     runAction: () => Promise.resolve({ ok: true, kind: 'bare' }),
+    // No story drives a picker yet either; same reason as getZone above.
+    getLookup: () => Promise.resolve(null),
   }
 }
 

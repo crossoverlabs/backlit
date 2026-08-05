@@ -9,16 +9,23 @@
 
 import type { BooleanField } from '@backlit/contract'
 import type { FieldBuilder, Nodeable } from '../../types.ts'
-import { FIELD_NAME, TO_NODE } from '../../symbols.ts'
+import { FIELD_NAME, FIELD_VALUE, TO_NODE } from '../../symbols.ts'
 
 /**
  * Builds a boolean field: a value that is either true or false.
  */
 export class BooleanFieldBuilder<Name extends string = string>
-  implements Nodeable<BooleanField>, FieldBuilder<Name>
+  implements Nodeable<BooleanField>, FieldBuilder<Name, boolean>
 {
   /** The field's name, which is the key its value travels under. */
   #name: Name
+
+  /*
+   * Puts the kind's wire value on the instance type, so whatever reads this
+   * field's value — a lookup pick, a form binding, a renderer — reads a
+   * boolean. Never assigned, never read.
+   */
+  declare readonly [FIELD_VALUE]?: boolean
 
   /** The label this field is titled with. */
   #label: string | undefined

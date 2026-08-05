@@ -12,17 +12,21 @@ import type { StandardSchemaV1 } from '@standard-schema/spec'
 import { FIELD_NAME } from './symbols.ts'
 import { ViewDefinition } from './view_definition.ts'
 import { ActionDefinition } from './action_definition.ts'
+import { LookupDefinition } from './lookup_definition.ts'
 import {
   E_DUPLICATE_ACTION,
   E_DUPLICATE_FIELD,
+  E_DUPLICATE_LOOKUP,
   E_DUPLICATE_VIEW,
   E_UNKNOWN_FIELD,
 } from './errors.ts'
 import type {
   ParamNames,
+  FieldByName,
   FieldBuilder,
   ViewResolver,
   ActionHandler,
+  LookupResolver,
   PickFieldBuilders,
   ExtractFieldNames,
 } from './types.ts'
@@ -47,6 +51,9 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilder<
   /** The actions registered on this resource, keyed by action name. */
   #actions: Map<string, ActionDefinition<Name, string, any, ParamNames>>
 
+  /** The lookups registered on this resource, keyed by lookup name. */
+  #lookups: Map<string, LookupDefinition<Name, string, readonly FieldBuilder<string>[]>>
+
   /**
    * Takes the resource's name and its fields, refusing two fields under one
    * name.
@@ -56,6 +63,7 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilder<
     this.#fields = new Map()
     this.#views = new Map()
     this.#actions = new Map()
+    this.#lookups = new Map()
 
     for (const field of fields) {
       const fieldName = field[FIELD_NAME]
@@ -99,13 +107,13 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilder<
    */
   get<FieldName extends ExtractFieldNames<Fields>>(
     name: FieldName
-  ): Extract<Fields[number], FieldBuilder<FieldName>> {
+  ): FieldByName<Fields, FieldName> {
     const field = this.#fields.get(name)
     if (!field) {
       throw new E_UNKNOWN_FIELD([name, this.#name])
     }
 
-    return field as Extract<Fields[number], FieldBuilder<FieldName>>
+    return field as FieldByName<Fields, FieldName>
   }
 
   /**
@@ -226,6 +234,46 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilder<
    */
   getAction(name: string): ActionDefinition<Name, string, any, ParamNames> | undefined {
     return this.#actions.get(name)
+  }
+
+  /**
+   * Registers a lookup on this resource and returns it ([[0099]]). Creating it
+   * is what registers it, the same as a view. Hold on to the returned
+   * definition — it is what a consumer's `lookupVia` references, and what
+   * carries the resolver's declared fields for the consumer's narrowing to
+   * check against.
+   *
+   * The resolver is handed the builder the definition mints, the same way a
+   * view resolver is handed its view builder:
+   *
+   * ```ts
+   * const customersLookup = customers.lookup('picker', async (ctx, lookup) => {
+   *   return lookup
+   *     .setFields(customers.pick('id', 'avatar', 'name'))
+   *     .withData(await search(ctx.query))
+   * })
+   * ```
+   */
+  lookup<LookupName extends string, const LookupFields extends readonly FieldBuilder<string>[]>(
+    name: LookupName,
+    resolver: LookupResolver<LookupFields>
+  ): LookupDefinition<Name, LookupName, LookupFields> {
+    if (this.#lookups.has(name)) {
+      throw new E_DUPLICATE_LOOKUP([name, this.#name])
+    }
+
+    const definition = new LookupDefinition(this.#name, name, resolver)
+    this.#lookups.set(name, definition)
+    return definition
+  }
+
+  /**
+   * Returns the lookup registered under this name, or `undefined` when there
+   * is none. A request naming a lookup that does not exist is a not-found, so
+   * this returns rather than throws.
+   */
+  getLookup(name: string): LookupDefinition<Name, string, readonly FieldBuilder<string>[]> | undefined {
+    return this.#lookups.get(name)
   }
 }
 

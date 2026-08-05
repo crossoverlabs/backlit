@@ -11,6 +11,7 @@ import type React from 'react'
 
 import { formatValue } from './helpers.ts'
 import { RefDisplay } from './ref_display.tsx'
+import { RefInput } from './ref_input.tsx'
 import { TextInput } from './text_input.tsx'
 import { EnumInput } from './enum_input.tsx'
 import { DateDisplay } from './date_display.tsx'
@@ -82,12 +83,14 @@ export const builtinDisplayPrimitives: FieldPrimitiveRegistry = {
 }
 
 /**
- * The controls Backlit edits each field kind with, keyed by kind. Text and
- * enum are the first two — the kinds the basic form slice needs — and
- * `fallbackInput` covers the rest until each gets a control of its own.
+ * The controls Backlit edits each field kind with, keyed by kind. Text, enum
+ * and ref have controls — a ref edits through a picker over its lookup
+ * ([[0099]]) — and `fallbackInput` covers the rest until each gets a control
+ * of its own.
  */
 export const builtinInputPrimitives: FieldPrimitiveRegistry = {
   textInput: TextInput,
   enumInput: EnumInput,
+  refInput: RefInput,
   fallbackInput: FallbackInput,
 }

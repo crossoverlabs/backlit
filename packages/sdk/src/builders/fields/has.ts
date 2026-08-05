@@ -9,7 +9,7 @@
 
 import type { Cardinality, HasField } from '@backlit/contract'
 
-import { type LinkTarget } from '../link.ts'
+import { type LinkTarget } from '../link_target.ts'
 import { FIELD_NAME, TO_NODE } from '../../symbols.ts'
 import type { FieldBuilder, Nodeable } from '../../types.ts'
 

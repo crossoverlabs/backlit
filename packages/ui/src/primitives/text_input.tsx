@@ -7,11 +7,23 @@
  * file that was distributed with this source code.
  */
 
+import { useState } from 'react'
 import type React from 'react'
-import { useFormContext } from 'react-hook-form'
-import { Input, Textarea } from '@backlit/design-system'
-import type { TextField, TextFormats } from '@backlit/contract'
+import { Controller, useFormContext } from 'react-hook-form'
+import type { LookupTarget, TextField, TextFormats } from '@backlit/contract'
+import {
+  Autocomplete,
+  AutocompleteEmpty,
+  AutocompleteInput,
+  AutocompleteItem,
+  AutocompleteList,
+  AutocompletePopup,
+  AutocompleteStatus,
+  Input,
+  Textarea,
+} from '@backlit/design-system'
 
+import { useLookup } from '../hooks.ts'
 import type { FieldInputProps } from '../types.ts'
 
 /**
@@ -26,19 +38,154 @@ const INPUT_TYPES: Partial<Record<TextFormats, string>> = {
 }
 
 /**
- * Edits a `text` field. The `inputHint` decides the control — a single line by
- * default, a textarea when the field said so — and the format picks the input
+ * Edits a `text` field. The `inputHint` decides the control — a single line
+ * by default, a textarea when the field said so, and a lookup-assisted input
+ * when the hint is a lookup target ([[0099]]). The format picks the input
  * type, so an email field gets the email keyboard on a phone.
  *
- * The control is uncontrolled: it registers its path with the form, the form's
- * initial values seed it, and the DOM owns it from then on.
+ * The plain controls are uncontrolled: they register their path with the
+ * form, the form's initial values seed them, and the DOM owns them from then
+ * on. The lookup-assisted one goes through the form's controller instead —
+ * its text has to double as the lookup's query, so the value is handed over
+ * explicitly, the same trade the enum's select makes.
  */
 export function TextInput({ field, name }: FieldInputProps<TextField>): React.ReactElement {
   const { register } = useFormContext()
+
+  if (typeof field.inputHint === 'object') {
+    return <TextLookupInput field={field} name={name} hint={field.inputHint} />
+  }
 
   if (field.inputHint === 'textarea') {
     return <Textarea {...register(name)} />
   }
 
   return <Input type={(field.format && INPUT_TYPES[field.format]) || 'text'} {...register(name)} />
+}
+
+/**
+ * The lookup-assisted text input: the text stays the value — a person may
+ * type past the suggestions and submit what they typed — and taking a record
+ * writes what the pick composes into this input and the fills onto their
+ * sibling inputs, the way typing there would. The postcode filling city and
+ * state is the shape this exists for.
+ */
+function TextLookupInput({
+  field,
+  name,
+  hint,
+}: {
+  field: TextField
+  name: string
+  hint: LookupTarget
+}): React.ReactElement {
+  const { control, setValue } = useFormContext()
+  const [open, setOpen] = useState(false)
+
+  return (
+    <Controller
+      control={control}
+      name={name}
+      render={({ field: wiring }) => {
+        const text = typeof wiring.value === 'string' ? wiring.value : ''
+        return (
+          <TextLookupFlow
+            field={field}
+            hint={hint}
+            open={open}
+            onOpenChange={setOpen}
+            text={text}
+            onTextChange={(value) => wiring.onChange(value)}
+            onBlur={wiring.onBlur}
+            onTake={(record) => {
+              wiring.onChange(String(record.picked))
+              for (const [recordKey, inputName] of Object.entries(hint.fill ?? {})) {
+                setValue(inputName, record.raw[recordKey], { shouldDirty: true })
+              }
+            }}
+          />
+        )
+      }}
+    />
+  )
+}
+
+/**
+ * The fetching half, split out so the lookup only runs under an open popup.
+ * `picked` travels precomputed beside each raw record because the take
+ * handler needs both: the pick becomes this input's text, the raw record
+ * supplies the fills.
+ */
+function TextLookupFlow({
+  field,
+  hint,
+  open,
+  onOpenChange,
+  text,
+  onTextChange,
+  onBlur,
+  onTake,
+}: {
+  field: TextField
+  hint: LookupTarget
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  text: string
+  onTextChange: (value: string) => void
+  onBlur: () => void
+  onTake: (taken: { picked: unknown; raw: Record<string, unknown> }) => void
+}): React.ReactElement {
+  const lookup = useLookup(hint, text, { enabled: open })
+  const records = lookup.data?.data ?? []
+
+  const displayFields = hint.display
+    .map((wanted) => lookup.data?.fields.find((candidate) => candidate.name === wanted))
+    .filter((found): found is NonNullable<typeof found> => found !== undefined)
+
+  const pickOf = (record: Record<string, unknown>) => record[hint.pick]
+
+  return (
+    <Autocomplete
+      items={records}
+      filter={null}
+      open={open}
+      onOpenChange={onOpenChange}
+      value={text}
+      onValueChange={onTextChange}
+      itemToStringValue={(record) => String(pickOf(record as Record<string, unknown>) ?? '')}
+    >
+      <AutocompleteInput
+        type={(field.format && INPUT_TYPES[field.format]) || 'text'}
+        onBlur={onBlur}
+      />
+      <AutocompletePopup>
+        <AutocompleteStatus>{lookup.isFetching ? 'Searching…' : null}</AutocompleteStatus>
+        <AutocompleteEmpty>No matches.</AutocompleteEmpty>
+        <AutocompleteList>
+          {(record: Record<string, unknown>) => (
+            <AutocompleteItem
+              key={String(pickOf(record) ?? '')}
+              value={record}
+              onClick={() => onTake({ picked: pickOf(record), raw: record })}
+            >
+              <span className="flex w-full items-baseline gap-2">
+                {displayFields.map((displayField, index) => (
+                  <span
+                    key={displayField.name}
+                    className={
+                      index === 0
+                        ? 'truncate font-medium'
+                        : 'truncate text-muted-foreground text-xs'
+                    }
+                  >
+                    {String(record[displayField.name] ?? '')}
+                  </span>
+                ))}
+              </span>
+            </AutocompleteItem>
+          )}
+        </AutocompleteList>
+      </AutocompletePopup>
+    </Autocomplete>
+  )
 }

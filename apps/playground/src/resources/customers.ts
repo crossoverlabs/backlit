@@ -26,6 +26,29 @@ const customers = defineResource("customers", [
 ]);
 
 /**
+ * How customer records are offered to another form's picker ([[0099]]). The
+ * declared fields are the whole of what it serves — a consumer's display and
+ * pick narrow from them by name. The query matches name or email, and an
+ * empty query answers too: that is a picker opened before typing.
+ *
+ * It is exported because consumers reference the definition itself, the same
+ * way links target `customerDetail` rather than a string.
+ */
+export const customersLookup = customers.lookup("picker", (ctx, lookup) => {
+  const query = ctx.query.trim().toLowerCase();
+  const rows = (from("customers").all() as { name: string; email: string }[]).filter(
+    (customer) =>
+      query === "" ||
+      customer.name.toLowerCase().includes(query) ||
+      customer.email.toLowerCase().includes(query),
+  );
+
+  return lookup
+    .setFields(customers.pick("id", "name", "email"))
+    .withData(rows.slice(0, 8));
+});
+
+/**
  * What a new customer must arrive as. The schema lives with the action, not
  * the fields ([[0083]]): the same action stays callable by an MCP tool or an
  * agent, and every caller gets the same validation. The `notes` key exists

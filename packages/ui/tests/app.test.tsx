@@ -37,6 +37,7 @@ describe('BacklitViewPage routing', () => {
       getView: vi.fn().mockResolvedValue(node),
       getZone: vi.fn(),
       runAction: vi.fn(),
+      getLookup: vi.fn(),
     }
 
     renderApp({ root: () => <Outlet />, path: '/users/list', client })
@@ -51,6 +52,7 @@ describe('BacklitViewPage routing', () => {
       getView: vi.fn().mockResolvedValue(null),
       getZone: vi.fn(),
       runAction: vi.fn(),
+      getLookup: vi.fn(),
     }
 
     renderApp({ root: () => <Outlet />, path: '/users/missing', client })

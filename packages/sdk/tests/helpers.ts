@@ -12,7 +12,7 @@ import type { Block, Field, ZoneNode } from '@backlit/contract'
 import type { Defect, ReportDefect } from '../src/types.ts'
 import { defineResource } from '../src/resource.ts'
 import { fields } from '../src/builders/fields/main.ts'
-import { linkTo } from '../src/builders/link.ts'
+import { linkTo } from '../src/builders/link_target.ts'
 
 /**
  * Narrows a node taken from a content slot to one kind, throwing when it is

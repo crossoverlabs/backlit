@@ -9,16 +9,23 @@
 
 import type { NumberField, NumberFormats } from '@backlit/contract'
 import type { FieldBuilder, Nodeable } from '../../types.ts'
-import { FIELD_NAME, TO_NODE } from '../../symbols.ts'
+import { FIELD_NAME, FIELD_VALUE, TO_NODE } from '../../symbols.ts'
 
 /**
  * Builds a number field: a value shown as a number.
  */
 export class NumberFieldBuilder<Name extends string = string>
-  implements Nodeable<NumberField>, FieldBuilder<Name>
+  implements Nodeable<NumberField>, FieldBuilder<Name, number>
 {
   /** The field's name, which is the key its value travels under. */
   #name: Name
+
+  /*
+   * Puts the kind's wire value on the instance type, so whatever reads this
+   * field's value — a lookup pick, a form binding, a renderer — reads a
+   * number. Never assigned, never read.
+   */
+  declare readonly [FIELD_VALUE]?: number
 
   /** The label this field is titled with. */
   #label: string | undefined

@@ -8,8 +8,8 @@
  */
 
 import { useCallback } from 'react'
-import { useToastManager } from '@backlit/design-system'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useDebounced, useToastManager } from '@backlit/design-system'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ActionResponse, ZoneNode } from '@backlit/contract'
 
 import { useBacklit } from './context.ts'
@@ -153,6 +153,32 @@ export function useZoneRefresh() {
     },
     [queryClient]
   )
+}
+
+/**
+ * Fetches one lookup's answer for what the person has typed ([[0099]]). The
+ * target is the address off the input's hint; the query is debounced here, so
+ * callers pass the input's live text and nothing else.
+ *
+ * The previous answer stays up while the next loads, so the list never
+ * flashes empty between keystrokes. An empty query is a valid ask — a picker
+ * opened before typing — but a closed picker asks nothing: pass `enabled`
+ * false until it opens.
+ */
+export function useLookup(
+  target: { resource: string; name: string },
+  query: string,
+  options?: { enabled?: boolean }
+) {
+  const { client } = useBacklit()
+  const settled = useDebounced(query, 250)
+
+  return useQuery({
+    queryKey: ['backlit', 'lookup', target.resource, target.name, settled],
+    queryFn: () => client.getLookup(target.resource, target.name, settled),
+    placeholderData: keepPreviousData,
+    enabled: options?.enabled ?? true,
+  })
 }
 
 /**

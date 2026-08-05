@@ -1,0 +1,66 @@
+/*
+ * @backlit/sdk
+ *
+ * (c) Backlit
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+import type { LookupNode } from '@backlit/contract'
+
+import { TO_NODE } from './symbols.ts'
+import { LookupBuilder } from './builders/lookup.ts'
+import type { FieldBuilder, LookupResolver } from './types.ts'
+
+/**
+ * A lookup registered on a resource ([[0099]]): how the resource's records
+ * are offered as answers for someone else's input. It only knows how they
+ * are searched — which fields a consumer shows, what taking a record writes,
+ * and where, are each consumer's own narrowing, carried on its hint.
+ *
+ * The resource name, the lookup name and the declared fields are type
+ * parameters, so a consumer's narrowing is checked against what the resolver
+ * declares. Break a reference cycle by writing the type out:
+ * `LookupDefinition<'customers', 'picker', Fields>`.
+ */
+export class LookupDefinition<
+  Resource extends string,
+  Name extends string,
+  Fields extends readonly FieldBuilder<string>[],
+> {
+  /** The resource this lookup belongs to. */
+  readonly resource: Resource
+
+  /** The lookup's name, unique within its resource. */
+  readonly name: Name
+
+  /** Runs on each request to build the lookup's answer. */
+  #resolver: LookupResolver<Fields>
+
+  /**
+   * Takes the resource this lookup belongs to, the lookup's name, and its
+   * resolver.
+   */
+  constructor(resource: Resource, name: Name, resolver: LookupResolver<Fields>) {
+    this.resource = resource
+    this.name = name
+    this.#resolver = resolver
+  }
+
+  /**
+   * Resolves the answer for one query: mints the builder, hands it to the
+   * resolver with the context, and emits what came back filled. The builder
+   * the resolver returns is the one it was handed — the return is what makes
+   * the declared fields readable from the definition's type.
+   */
+  async resolve(query: string): Promise<LookupNode> {
+    const builder = new LookupBuilder()
+    const filled = await this.#resolver(
+      { resource: this.resource, lookup: this.name, query },
+      builder
+    )
+
+    return filled[TO_NODE]()
+  }
+}

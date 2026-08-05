@@ -1,9 +1,12 @@
+import { z } from "zod";
 import {
   callout,
+  createForm,
   datalist,
   defineResource,
   fields,
   linkTo,
+  lookupVia,
   panel,
   section,
   table,
@@ -12,7 +15,7 @@ import {
 } from "@backlit/sdk";
 
 import { from } from "../data/query.ts";
-import customers, { customerDetail } from "./customers.ts";
+import customers, { customerDetail, customersLookup } from "./customers.ts";
 import products, { productDetail } from "./products.ts";
 
 const money = new Intl.NumberFormat("en-US", {
@@ -38,6 +41,9 @@ const orders = defineResource("orders", [
       displayKey: "name",
       displayHint: linkTo(() => customerDetail),
     })
+    .useInputHint(
+      lookupVia(customersLookup, { display: ["name", "email"], pick: "id" }),
+    )
     .useLabel("Customer"),
   fields.number("items").useLabel("Items").useFormat("integer"),
   fields.number("total").useLabel("Total").useFormat("currency"),
@@ -96,6 +102,104 @@ const lineItemFields = [
   fields.number("unitPrice").useLabel("Unit price").useFormat("currency"),
   fields.number("lineTotal").useLabel("Total").useFormat("currency"),
 ];
+
+/**
+ * What placing an order must arrive as. `customer` is a number because that
+ * is what the picker writes: the lookup's `id` field is a number field, the
+ * hint picks it, and the form's binding holds that claim against this schema
+ * — spell it `z.string()` and the create view below stops compiling.
+ */
+const placeOrder = orders.action(
+  "create",
+  z.object({
+    customer: z.number(),
+    note: z.string().optional(),
+  }),
+  // Nowhere to write yet — the data set is a JSON file — so a payload that
+  // validates lands back on the list, and the notification carries the proof
+  // the picked id arrived.
+  async (payload, ctx) =>
+    ctx
+      .redirect("orders", "list")
+      .notify({ text: `Order placed for customer #${payload.customer}.`, tone: "success" }),
+);
+
+orders.view("create", (_, view) => {
+  view
+    .useTitle("New order")
+    .useDescription("Pick the customer, add a note for the courier.");
+
+  const form = createForm.for(placeOrder);
+
+  return form
+    .useContent([
+      panel([form.fields(...orders.pick("customer", "note"))]).useTitle(
+        "Order",
+        { icon: "orders" },
+      ),
+    ])
+    .useSubmit("Place order");
+});
+
+/**
+ * What an edit submits. The action declares the param it is addressed with
+ * ([[0094]]): the handler is told which order it is changing, and the schema
+ * never mentions one. `customer` is a number for the reason create's is —
+ * the picker writes what its pick names, and the pick names the id.
+ */
+const updateOrder = orders.action(
+  "update",
+  { params: ["id"] },
+  z.object({
+    customer: z.number(),
+    status: z.enum(orders.get("status").getOptionValues()),
+    note: z.string().nullish(),
+  }),
+  // Nowhere to write yet — the notification carries the address and the
+  // picked id, which together are the proof the whole chain ran.
+  async (payload, ctx) =>
+    ctx.redirect("orders", "list").notify({
+      text: `Order #${ctx.paramValues.id} saved for customer #${payload.customer}.`,
+      tone: "success",
+    }),
+);
+
+/**
+ * One order, opened for editing ([[0099]]'s proof in one screen). The
+ * initial values hand the remapper the customer as the related record it
+ * arrived as — the emit splits it into the selected option the picker opens
+ * from, and the payload's number is what the schema validates on the way
+ * back.
+ */
+orders.view("edit", { params: ["id"] }, (ctx, view) => {
+  const order = from("orders").where("id", Number(ctx.paramValues.id)).first();
+
+  if (!order) {
+    view.useTitle("Order not found");
+    return callout(`No order with id ${ctx.paramValues.id}.`).useTone("warning");
+  }
+
+  view
+    .useTitle(`Edit ${order.reference}`)
+    .useDescription("Change who this order belongs to, or where it stands.");
+
+  const form = createForm.for(updateOrder);
+
+  return form
+    .useContent([
+      panel([
+        form
+          .fields(...orders.pick("customer", "status", "note"))
+          .peers(["customer", "status"]),
+      ]).useTitle("Order", { icon: "orders" }),
+    ])
+    .useInitial({
+      customer: order.customer,
+      status: order.status,
+      note: order.note,
+    })
+    .useSubmit("Save order");
+});
 
 orders.view("list", (_, view) => {
   view

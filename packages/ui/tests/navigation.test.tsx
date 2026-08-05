@@ -47,6 +47,7 @@ describe('BacklitNavigation', () => {
       getView: vi.fn(),
       getZone: vi.fn(),
       runAction: vi.fn(),
+      getLookup: vi.fn(),
     }
 
     renderNav(client)
@@ -62,6 +63,7 @@ describe('BacklitNavigation', () => {
       getView: vi.fn(),
       getZone: vi.fn(),
       runAction: vi.fn(),
+      getLookup: vi.fn(),
     }
 
     const { container } = renderNav(client)

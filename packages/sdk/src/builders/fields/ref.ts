@@ -9,9 +9,10 @@
 
 import type { Cardinality, RefField } from '@backlit/contract'
 
-import { type LinkTarget } from '../link.ts'
-import { FIELD_NAME, TO_NODE } from '../../symbols.ts'
-import type { FieldBuilder, Nodeable } from '../../types.ts'
+import { type LinkTarget } from '../link_target.ts'
+import { type LookupTarget } from '../lookup_target.ts'
+import { FIELD_NAME, FIELD_VALUE, TO_NODE } from '../../symbols.ts'
+import type { CardinalityValue, FieldBuilder, Nodeable } from '../../types.ts'
 
 /**
  * Builds a ref field: this record points at one on another resource — an
@@ -19,12 +20,28 @@ import type { FieldBuilder, Nodeable } from '../../types.ts'
  * and the display ([[0095]]): where it points, and which key on the related
  * record holds the text to show. What a context does with the relationship
  * rides the hints.
+ *
+ * `Value` is what this field puts on the wire, absorbed from its lookup
+ * target when one is set — a ref's value is whatever its pick writes, so the
+ * kind cannot fix it the way text or number do. `Card` wraps it: a ref at
+ * many submits an array of what its pick builds. A ref with no lookup
+ * declares nothing — `never` — and is checked by name alone.
  */
-export class RefFieldBuilder<Name extends string = string>
-  implements Nodeable<RefField>, FieldBuilder<Name>
+export class RefFieldBuilder<
+  Name extends string = string,
+  Value = never,
+  Card extends Cardinality = 'one',
+> implements Nodeable<RefField>, FieldBuilder<Name, CardinalityValue<Value, Card>>
 {
   /** The field's name, which is the key its value travels under. */
   #name: Name
+
+  /*
+   * Puts the claim on the instance type, cardinality applied, so whatever
+   * reads this field's value reads what its pick writes. Never assigned,
+   * never read.
+   */
+  declare readonly [FIELD_VALUE]?: CardinalityValue<Value, Card>
 
   /** The resource this points at — read for its types, held for what needs it later. */
   #to: () => unknown
@@ -34,6 +51,9 @@ export class RefFieldBuilder<Name extends string = string>
 
   /** Shown as a link when set; as text otherwise. */
   #displayHint: LinkTarget | undefined
+
+  /** Edited through a picker over this lookup, when set. */
+  #inputHint: LookupTarget | undefined
 
   /** The label this field is titled with. */
   #label: string | undefined
@@ -92,25 +112,42 @@ export class RefFieldBuilder<Name extends string = string>
   }
 
   /**
-   * Sets whether this points at one record, or several.
+   * Sets how the value is edited: through a picker over the given lookup. The
+   * target's claim — what its pick writes — becomes this field's claimed
+   * value, which is what the form's binding holds against the action's input.
    */
-  useCardinality(cardinality: Cardinality) {
+  useInputHint<TargetValue>(
+    target: LookupTarget<TargetValue>
+  ): RefFieldBuilder<Name, TargetValue, Card> {
+    this.#inputHint = target
+    return this as unknown as RefFieldBuilder<Name, TargetValue, Card>
+  }
+
+  /**
+   * Sets whether this points at one record, or several. Several wraps the
+   * claimed value in an array — a ref at many submits a list of what its
+   * pick writes.
+   */
+  useCardinality<Chosen extends Cardinality>(
+    cardinality: Chosen
+  ): RefFieldBuilder<Name, Value, Chosen> {
     this.#cardinality = cardinality
-    return this
+    return this as unknown as RefFieldBuilder<Name, Value, Chosen>
   }
 
   /**
    * Returns a copy carrying the same settings, so one declared field can be
    * reused and adjusted without the two affecting each other.
    */
-  clone(): RefFieldBuilder<Name> {
+  clone(): RefFieldBuilder<Name, Value, Card> {
     const cloned = new RefFieldBuilder(this.#name, {
       to: this.#to,
       displayKey: this.#displayKey,
       ...(this.#displayHint !== undefined ? { displayHint: this.#displayHint } : {}),
-    })
+    }) as RefFieldBuilder<Name, Value, Card>
     cloned.#label = this.#label
     cloned.#description = this.#description
+    cloned.#inputHint = this.#inputHint
     cloned.#cardinality = this.#cardinality
     return cloned
   }
@@ -127,6 +164,7 @@ export class RefFieldBuilder<Name extends string = string>
       ...(this.#description !== undefined ? { description: this.#description } : {}),
       displayKey: this.#displayKey,
       ...(this.#displayHint !== undefined ? { displayHint: this.#displayHint[TO_NODE]() } : {}),
+      ...(this.#inputHint !== undefined ? { inputHint: this.#inputHint[TO_NODE]() } : {}),
       ...(this.#cardinality !== undefined ? { cardinality: this.#cardinality } : {}),
     } satisfies RefField
   }

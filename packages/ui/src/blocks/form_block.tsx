@@ -12,10 +12,38 @@ import { Button } from '@backlit/design-system'
 import { FormProvider, useForm } from 'react-hook-form'
 import type { ActionError, FormNode } from '@backlit/contract'
 
-import { useBacklit } from '../context.ts'
 import { BacklitNode } from '../node.tsx'
+import { isSelectedOption } from '../utils.ts'
 import { useActionResponse } from '../hooks.ts'
 import { FormAlert } from '../elements/form_alert.tsx'
+import { FormInitialContext, useBacklit } from '../context.ts'
+
+/**
+ * The form state the controls open with: the node's initial values with
+ * every selected option collapsed to its value half — one, or each member
+ * of an array of them. The label half is display material and never enters
+ * form state; the control that owns it reads it back through
+ * `FormInitialContext`. It is the split a native select has always made:
+ * value into the form, text onto the control — done here, before the form
+ * exists, because that is the one moment react-hook-form takes values
+ * without a fight.
+ */
+function toDefaultValues(initial: Record<string, unknown>): Record<string, unknown> {
+  const values: Record<string, unknown> = { ...initial }
+
+  for (const [name, value] of Object.entries(values)) {
+    if (isSelectedOption(value)) {
+      values[name] = value.value
+      continue
+    }
+
+    if (Array.isArray(value) && value.length > 0 && value.every(isSelectedOption)) {
+      values[name] = value.map((member) => member.value)
+    }
+  }
+
+  return values
+}
 
 /**
  * Renders a form node: the block a payload is scoped to ([[0080]]).
@@ -49,7 +77,7 @@ export function FormBlock({ node }: { node: FormNode }): React.ReactElement {
   const applyResponse = useActionResponse()
   const form = useForm({
     shouldUnregister: true,
-    ...(node.initial !== undefined && { defaultValues: node.initial }),
+    ...(node.initial !== undefined && { defaultValues: toDefaultValues(node.initial) }),
   })
 
   const { errors, isSubmitting } = form.formState
@@ -84,6 +112,7 @@ export function FormBlock({ node }: { node: FormNode }): React.ReactElement {
 
   return (
     <FormProvider {...form}>
+      <FormInitialContext value={node.initial}>
       <form
         className="flex flex-col gap-4"
         noValidate
@@ -126,6 +155,7 @@ export function FormBlock({ node }: { node: FormNode }): React.ReactElement {
           </Button>
         </div>
       </form>
+      </FormInitialContext>
     </FormProvider>
   )
 }

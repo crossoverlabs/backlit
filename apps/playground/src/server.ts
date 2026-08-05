@@ -75,6 +75,33 @@ api.post('/:resource/actions/:action/:tail{.*}?', async (c) => {
   return c.json(response, response.ok ? 200 : 422)
 })
 
+// One lookup, asked with a query ([[0099]]). It sits under a segment of its
+// own for the reason an action does: its name can never be read as a view's.
+// This route must register before the view route — both are GETs, and to the
+// view pattern `/customers/lookups/picker` reads as a view named "lookups".
+//
+// The query is the whole of the request's state, so it rides the URL; an
+// absent one is the empty ask — a picker opened before typing — and the
+// resolver answers it too.
+api.get('/:resource/lookups/:lookup', async (c) => {
+  const { resource, lookup } = c.req.param()
+
+  const loaded = await backlit
+    .loadResource(resource as Parameters<typeof backlit.loadResource>[0])
+    .catch(() => null)
+
+  if (!loaded) {
+    return c.json({ error: `Unknown resource "${resource}"` }, 404)
+  }
+
+  const definition = loaded.getLookup(lookup)
+  if (!definition) {
+    return c.json({ error: `Unknown lookup "${resource}/${lookup}"` }, 404)
+  }
+
+  return c.json(await definition.resolve(c.req.query('query') ?? ''))
+})
+
 // One view, addressed by resource, view name and the args tail ([[0094]]).
 // This is the loadResource → getView → resolve chain, straight in the route.
 // Loading the resource is where its module is first imported.

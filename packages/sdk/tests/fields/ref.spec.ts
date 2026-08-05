@@ -11,7 +11,7 @@ import { test } from '@japa/runner'
 import type { RefField } from '@backlit/contract'
 
 import { TO_NODE } from '../../src/symbols.ts'
-import { linkTo } from '../../src/builders/link.ts'
+import { linkTo } from '../../src/builders/link_target.ts'
 import { ORG_LINK, ORG_LINK_NODE, ORG_REF, ORG_DETAIL } from '../helpers.ts'
 import { fields, type RefFieldBuilder } from '../../src/builders/fields/main.ts'
 

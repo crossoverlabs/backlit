@@ -34,6 +34,7 @@ function clientFor(manifest: Manifest): BacklitClientContract {
     getView: vi.fn(),
     getZone: vi.fn(),
     runAction: vi.fn(),
+    getLookup: vi.fn(),
   }
 }
 

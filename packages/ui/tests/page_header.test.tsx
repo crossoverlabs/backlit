@@ -41,6 +41,7 @@ function clientFor(view: ViewNode | null): BacklitClientContract {
     getView: vi.fn().mockResolvedValue(view),
     getZone: vi.fn(),
     runAction: vi.fn(),
+    getLookup: vi.fn(),
   }
 }
 

@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { ActionResponse, Manifest, ViewNode, ZoneNode } from '@backlit/contract'
+import type { ActionResponse, LookupNode, Manifest, ViewNode, ZoneNode } from '@backlit/contract'
 
 import { E_REQUEST_FAILED } from './errors.ts'
 import type { BacklitClientContract, BacklitClientConfig } from './types.ts'
@@ -100,6 +100,28 @@ export function createClient(config: BacklitClientConfig): BacklitClientContract
       }
 
       throw new E_REQUEST_FAILED(['POST', url, response.status])
+    },
+
+    async getLookup(resource, lookup, query) {
+      // The lookup sits under a segment of its own for the reason an action
+      // does: its name is never read as a view's on the same resource's URL.
+      // The query is the whole of the request's state, so it rides the URL —
+      // sent even when empty, since an empty ask is a picker opened before
+      // typing and the resolver answers it too.
+      const url = `${base}/${resource}/lookups/${lookup}?query=${encodeURIComponent(query)}`
+      const response = await fetch(url)
+
+      // No lookup on the resource carries that name — an ordinary not-found,
+      // distinct from a thrown fetch error.
+      if (response.status === 404) {
+        return null
+      }
+
+      if (!response.ok) {
+        throw new E_REQUEST_FAILED(['GET', url, response.status])
+      }
+
+      return (await response.json()) as LookupNode
     },
   }
 }

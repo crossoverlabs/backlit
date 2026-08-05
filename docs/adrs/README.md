@@ -107,3 +107,4 @@ record's vocabulary may be retired while its decision stands.
 | [0096](0096-the-wire-speaks-the-glossary.md) | The wire speaks the glossary (renames 0090–0092's wire vocabulary; names on nodes) |
 | [0097](0097-a-relation-declares-direction-and-display.md) | A relation declares direction and display, and its uses ride the hints (supersedes 0005's inline target) |
 | [0098](0098-params-are-names-args-are-values.md) | Params are names, args are values (renames the value side of 0094's vocabulary) |
+| [0099](0099-a-lookup-serves-records-and-picks-are-declared.md) | A lookup serves records, and every use of one is a declared pick (settles 0097's fourth request shape) |

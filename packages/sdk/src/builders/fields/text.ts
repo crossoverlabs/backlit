@@ -8,17 +8,26 @@
  */
 
 import type { TextField, TextFormats } from '@backlit/contract'
+
+import { type LookupTarget } from '../lookup_target.ts'
 import type { FieldBuilder, Nodeable } from '../../types.ts'
-import { FIELD_NAME, TO_NODE } from '../../symbols.ts'
+import { FIELD_NAME, FIELD_VALUE, TO_NODE } from '../../symbols.ts'
 
 /**
  * Builds a text field: a value shown as text.
  */
 export class TextFieldBuilder<Name extends string = string>
-  implements Nodeable<TextField>, FieldBuilder<Name>
+  implements Nodeable<TextField>, FieldBuilder<Name, string>
 {
   /** The field's name, which is the key its value travels under. */
   #name: Name
+
+  /*
+   * Puts the kind's wire value on the instance type, so whatever reads this
+   * field's value — a lookup pick, a form binding, a renderer — reads a
+   * string. Never assigned, never read.
+   */
+  declare readonly [FIELD_VALUE]?: string
 
   /** The label this field is titled with. */
   #label: string | undefined
@@ -30,7 +39,7 @@ export class TextFieldBuilder<Name extends string = string>
   #format: TextFormats | undefined
 
   /** Which control to edit this field with. */
-  #inputHint: NonNullable<TextField['inputHint']> | undefined
+  #inputHint: 'input' | 'textarea' | LookupTarget<string> | undefined
 
   /**
    * Takes the field's name.
@@ -72,9 +81,12 @@ export class TextFieldBuilder<Name extends string = string>
   }
 
   /**
-   * Sets which control edits this field.
+   * Sets which control edits this field. A lookup target means the input
+   * offers records as the user types — and since a text field's value is a
+   * string, only a target whose pick writes one is accepted; the claim is
+   * held here rather than re-typing the builder.
    */
-  useInputHint(hint: NonNullable<TextField['inputHint']>) {
+  useInputHint(hint: 'input' | 'textarea' | LookupTarget<string>) {
     this.#inputHint = hint
     return this
   }
@@ -104,7 +116,9 @@ export class TextFieldBuilder<Name extends string = string>
       label: this.#label ?? '',
       ...(this.#description !== undefined ? { description: this.#description } : {}),
       ...(this.#format !== undefined ? { format: this.#format } : {}),
-      ...(this.#inputHint !== undefined ? { inputHint: this.#inputHint } : {}),
+      ...(this.#inputHint !== undefined
+        ? { inputHint: typeof this.#inputHint === 'string' ? this.#inputHint : this.#inputHint[TO_NODE]() }
+        : {}),
     } satisfies TextField
   }
 }

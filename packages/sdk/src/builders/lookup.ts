@@ -7,25 +7,113 @@
  * file that was distributed with this source code.
  */
 
-import { E_LOOKUP_NOT_DESIGNED } from '../errors.ts'
+import type { Field, LookupNode } from '@backlit/contract'
+
+import { warnOnDefect } from '../utils.ts'
+import { TO_NODE } from '../symbols.ts'
+import { defaultRemapper, remapData } from '../fields_remapper.ts'
+import type { DefectReporter, FieldBuilder, Nodeable, Remapper } from '../types.ts'
 
 /**
- * Where a lookup fetches its candidates, as authored. Reserved vocabulary:
- * the class exists so a kind's hints can declare they will accept one, and
- * nothing mints it yet — the lookup request shape is not designed.
+ * Builds the lookup node: records read through a set of fields, answering one
+ * query. The definition mints one and hands it to the resolver, the same way
+ * a view resolver is handed its view builder — there is no factory to import.
+ *
+ * The declared fields are the whole of what a lookup serves: every value is
+ * remapped to what the protocol expects for its field's kind before it is
+ * sent, anything on a record beyond the declared fields never travels, and
+ * the field names come back out in the builder's type — which is what every
+ * consumer's narrowing compiles against.
  */
-export class LookupTarget {
-  /** Never minted yet; the shape arrives with the lookup design. */
-  private constructor() {}
-}
+export class LookupBuilder<
+  Fields extends readonly FieldBuilder<string>[] = readonly FieldBuilder<string>[],
+> implements Nodeable<LookupNode> {
+  /** The records the query matched, each keyed by field name. */
+  #data: Record<string, unknown>[] = []
 
-/**
- * Reserved: the lookup request shape is not designed yet — it is a fourth
- * request shape beside the view, the partial and the action, and it is not
- * only for relations ([[0094]] settled addresses; candidates for any input
- * could be looked up). It throws rather than authoring a seam that silently
- * does nothing — the vocabulary lands with the design.
- */
-export function lookupVia(_source?: unknown): LookupTarget {
-  throw new E_LOOKUP_NOT_DESIGNED([])
+  /** The fields the records are read through, in the order they render. */
+  #fields: Nodeable<Field>[] = []
+
+  /** Remaps each value to what the protocol expects for its field's kind. */
+  #remapper: Remapper = defaultRemapper
+
+  /** Where a value that could not be remapped gets reported. */
+  #onDefect: DefectReporter = warnOnDefect
+
+  /*
+   * Puts the type parameter on the instance so two builders differ by the
+   * fields they declare — without it every LookupBuilder has the same shape
+   * and a consumer's narrowing would compile against any lookup. Never read,
+   * never assigned.
+   */
+  declare private readonly __fields?: Fields
+
+  /**
+   * Sets the fields the records are read through, in the order they render.
+   * This replaces them, so calling it twice keeps only the second list.
+   *
+   * The names come back out in the builder's type, which is what a consumer's
+   * display, pick and fill are checked against.
+   */
+  setFields<const F extends readonly FieldBuilder<string>[]>(fields: F): LookupBuilder<F> {
+    this.#fields = [...fields]
+    return this as unknown as LookupBuilder<F>
+  }
+
+  /**
+   * Sets the records the query matched. This replaces them, so calling it
+   * twice keeps only the second list.
+   */
+  withData(data: Record<string, unknown>[]) {
+    this.#data = data
+    return this
+  }
+
+  /**
+   * Changes how values are remapped, for the field kinds named and no others.
+   * The overrides are layered over the defaults, so every kind left out keeps
+   * its standard remapping.
+   */
+  useRemapper(overrides: Partial<Remapper>) {
+    this.#remapper = { ...defaultRemapper, ...overrides }
+    return this
+  }
+
+  /**
+   * Sets what happens to a value that could not be remapped. The default warns
+   * on the console; a reporter may throw instead to fail loudly in development.
+   */
+  onDefect(reporter: DefectReporter) {
+    this.#onDefect = reporter
+    return this
+  }
+
+  /**
+   * Builds the lookup node, remapping every value to what its field expects.
+   *
+   * Only the declared fields are read, so anything else on a record is
+   * ignored. Two things count as a defect, and both leave the key off that
+   * record rather than failing the answer: a field missing from the record,
+   * and a value that cannot be remapped.
+   */
+  [TO_NODE]() {
+    const fields = this.#fields.map((field) => field[TO_NODE]())
+
+    const data = this.#data.map((record, index) =>
+      remapData(
+        fields,
+        record,
+        (field, value, reason) => {
+          this.#onDefect({ index, field: field.name, kind: field.kind, value, reason })
+        },
+        this.#remapper
+      )
+    )
+
+    return {
+      kind: 'lookup',
+      fields,
+      data,
+    } satisfies LookupNode
+  }
 }

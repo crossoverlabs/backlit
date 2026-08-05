@@ -9,16 +9,24 @@
 
 import type { StandardSchemaV1 } from '@standard-schema/spec'
 import type { AsyncOrSync, LazyImport, OneOrMore } from '@poppinss/types'
-import type { AppPreferences, Block, Field, ManifestExtension, ZoneNode } from '@backlit/contract'
+import type {
+  AppPreferences,
+  Block,
+  Cardinality,
+  Field,
+  ManifestExtension,
+  ZoneNode,
+} from '@backlit/contract'
 
 import type { Resource } from './resource.ts'
-import type { LinkTarget } from './builders/link.ts'
+import type { LinkTarget } from './builders/link_target.ts'
 import type { ViewContext } from './view_context.ts'
 import type { ViewBuilder } from './builders/view.ts'
 import type { ZoneBuilder } from './builders/zone.ts'
 import type { ActionContext } from './action_context.ts'
 import type { ViewDefinition } from './view_definition.ts'
-import type { FIELD_NAME, RESOLVE, RESOLVE_FOR, TO_NODE } from './symbols.ts'
+import type { LookupBuilder } from './builders/lookup.ts'
+import type { FIELD_NAME, FIELD_VALUE, RESOLVE, RESOLVE_FOR, TO_NODE } from './symbols.ts'
 
 /**
  * A union of names extracted from the resources registered across every area.
@@ -190,10 +198,17 @@ export type TableFooterRow<FieldNames extends string> = {
  * node directly, and it carries its own name at the type level. The name is on a
  * symbol so it cannot clash with anything on the field node.
  *
+ * `Value` is the value the field puts on the wire once the remapper has run —
+ * declared by each kind where the kind is written, never assigned, and read by
+ * everything downstream: a lookup's pick claims it, a form's binding checks it,
+ * a renderer's primitive types against it. A kind that leaves it off says
+ * `unknown`, which claims nothing and is checked nowhere.
+ *
  * `FieldBuilder<string>` is any field builder, whatever it is called.
  */
-export interface FieldBuilder<Name extends string> extends Nodeable<Field> {
+export interface FieldBuilder<Name extends string, Value = unknown> extends Nodeable<Field> {
   readonly [FIELD_NAME]: Name
+  readonly [FIELD_VALUE]?: Value
 }
 
 /**
@@ -250,6 +265,69 @@ export type ViewResolver<Params extends ParamNames = readonly []> = (
 export type ZoneResolver<Node extends Block> = (
   ctx: ViewContext
 ) => AsyncOrSync<OneOrMore<Nodeable<Node> | Resolvable<Node>>>
+
+/**
+ * The context a lookup resolver runs with: where the lookup was addressed,
+ * and the query it is answering. The query is the whole of a request's input
+ * — an empty string is a picker opened before typing, and a resolver answers
+ * that too.
+ */
+export type LookupContext = {
+  resource: string
+  lookup: string
+  query: string
+}
+
+/**
+ * Builds a lookup's answer. It runs on every request, handed the builder the
+ * definition minted — the same grammar as a view resolver, one argument
+ * narrower. It declares the fields the records are read through, sets the
+ * records the query matched, and returns the filled builder, whose declared
+ * fields are what every consumer's narrowing compiles against.
+ */
+export type LookupResolver<Fields extends readonly FieldBuilder<string>[]> = (
+  ctx: LookupContext,
+  lookup: LookupBuilder
+) => AsyncOrSync<LookupBuilder<Fields>>
+
+/**
+ * The value a field builder puts on the wire, read off the `Value` the kind
+ * declares. `FieldValue<FieldByName<Fields, 'id'>>` is what picking `id`
+ * writes.
+ */
+export type FieldValue<F> = F extends FieldBuilder<string, infer Value> ? Value : never
+
+/**
+ * One named field builder out of a declared list — `PickFieldBuilders` for a
+ * single name, without the tuple around it.
+ */
+export type FieldByName<
+  Fields extends readonly FieldBuilder<string>[],
+  Name extends string,
+> = Extract<Fields[number], FieldBuilder<Name>>
+
+/**
+ * The value a field puts on the wire once its cardinality is applied: many
+ * wraps it in an array, one passes it through. A field with no declared value
+ * — `never` — stays that way: an array of nothing-declared would itself be a
+ * declaration the field never made.
+ */
+export type CardinalityValue<Value, Card extends Cardinality> = [Value] extends [never]
+  ? never
+  : Card extends 'many'
+    ? Value[]
+    : Value
+
+/**
+ * A field builder the action's input accepts ([[0083]], [[0099]]): named by
+ * one of the input's keys and, where the kind declares an output value,
+ * declaring the one the input holds at that key. A field that declares no
+ * value — spelled `never` — fits any key, since it promises nothing to
+ * disagree with.
+ */
+export type InputFieldBuilder<Input> = {
+  [Name in Extract<keyof Input, string>]: FieldBuilder<Name, Input[Name]>
+}[Extract<keyof Input, string>]
 
 /**
  * Reports that a remapper could not remap a value. It always returns

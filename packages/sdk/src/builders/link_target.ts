@@ -25,13 +25,13 @@ import type { Linkable, Nodeable, ParamNames } from '../types.ts'
  */
 export class LinkTarget<View extends Linkable = Linkable> implements Nodeable<LinkTargetNode> {
   /** The view this link leads to, read at emit. */
-  #view: () => View
+  #source: () => View
 
   /** Overrides for which record key supplies which param, when names diverge. */
   #params: Partial<Record<string, string>> | undefined
 
-  constructor(view: () => View, params?: Partial<Record<View['params'][number], string>>) {
-    this.#view = view
+  constructor(source: () => View, params?: Partial<Record<View['params'][number], string>>) {
+    this.#source = source
     this.#params = params
   }
 
@@ -46,7 +46,7 @@ export class LinkTarget<View extends Linkable = Linkable> implements Nodeable<Li
    * a key of its own name, which is the ordinary case.
    */
   [TO_NODE](): LinkTargetNode {
-    const view = this.#view()
+    const view = this.#source()
     const params: ParamNames = view.params
 
     return {

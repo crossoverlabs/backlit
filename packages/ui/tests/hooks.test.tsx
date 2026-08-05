@@ -37,6 +37,7 @@ describe('useManifest', () => {
       getView: vi.fn(),
       getZone: vi.fn(),
       runAction: vi.fn(),
+      getLookup: vi.fn(),
     }
 
     const { result } = renderHook(() => useManifest(), { wrapper: withProviders(client) })
@@ -54,6 +55,7 @@ describe('useView', () => {
       getView: vi.fn().mockResolvedValue(node),
       getZone: vi.fn(),
       runAction: vi.fn(),
+      getLookup: vi.fn(),
     }
 
     const { result } = renderHook(() => useView('users', 'list'), {
@@ -71,6 +73,7 @@ describe('useView', () => {
       getView: vi.fn().mockResolvedValue(null),
       getZone: vi.fn(),
       runAction: vi.fn(),
+      getLookup: vi.fn(),
     }
 
     const { result } = renderHook(() => useView('users', 'missing'), {

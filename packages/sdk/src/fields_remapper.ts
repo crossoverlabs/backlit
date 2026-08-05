@@ -9,23 +9,41 @@
 
 import type { Field, HasField, RefField } from '@backlit/contract'
 
+import { remapLookedUpRef } from './utils.ts'
 import { E_MISSING_FIELD_REMAPPER } from './errors.ts'
 import type { Remapper, ReportDefect } from './types.ts'
 
 /**
- * The keys a relation's value must supply: the display text, and whatever the
- * field's targets read to build an address. One list so the trimming and the
- * defect agree about what is needed.
+ * The keys a relation's value must supply, the union over everything the
+ * field declared — both hints usually exist together, and each contributes
+ * what it reads: the display text for every context, a link target's
+ * `argsKeys` to build its address, and a lookup target's pick keys so a
+ * record seeding a picker carries what taking it writes ([[0099]]). A
+ * lookup's fill keys are not here on purpose: fills happen on selection,
+ * never on a form opening over values its siblings already hold.
  */
 function neededKeys(field: RefField | HasField): string[] {
   const keys = new Set([field.displayKey])
 
-  for (const target of [field.displayHint, 'inputHint' in field ? field.inputHint : undefined]) {
-    if (target !== undefined) {
-      for (const key of target.argsKeys) {
-        keys.add(key)
-      }
+  // The display hint is a link on both relation kinds.
+  if (field.displayHint !== undefined) {
+    for (const key of field.displayHint.argsKeys) {
+      keys.add(key)
     }
+  }
+
+  const inputHint = 'inputHint' in field ? field.inputHint : undefined
+
+  // A has in a form shows as links, so its input hint reads like a display one.
+  if (inputHint?.kind === 'link') {
+    for (const key of inputHint.argsKeys) {
+      keys.add(key)
+    }
+  }
+
+  // A ref edited through a picker: the pick's material rides beside the display.
+  if (inputHint?.kind === 'lookup') {
+    keys.add(inputHint.pick)
   }
 
   return [...keys]
@@ -44,7 +62,8 @@ function neededKeys(field: RefField | HasField): string[] {
 function remapRelated(value: unknown, field: RefField | HasField, report: ReportDefect): unknown {
   const keys = neededKeys(field)
   const linked =
-    field.displayHint !== undefined || ('inputHint' in field && field.inputHint !== undefined)
+    field.displayHint !== undefined ||
+    ('inputHint' in field && field.inputHint !== undefined && field.inputHint.kind === 'link')
 
   if (typeof value === 'string') {
     return linked ? report('a link needs the related record, got display text') : value
@@ -295,6 +314,23 @@ export const defaultRemapper: Remapper = {
 }
 
 /**
+ * The kinds that remap differently when the value is a form input's
+ * ([[0084]], [[0099]]). A form's value is what submits, so a ref edited
+ * through a picker opens from a selected option — the record split into
+ * `{ value, label }`, or the store's own scalar as it is — where a display
+ * context reads the trimmed record. A kind with no entry here remaps the
+ * same in both flavours, and `registerRemapper` takes an `input` entry to
+ * add one.
+ */
+export const formRemappers: Partial<Remapper> = {
+  ref(value, field, report) {
+    return field.inputHint?.kind === 'lookup'
+      ? remapLookedUpRef(value, field, field.inputHint, report)
+      : remapRelation(value, field, report)
+  },
+}
+
+/**
  * Changes how a field kind is remapped everywhere.
  *
  * Use it for quirks of the data source rather than of one block — an adapter
@@ -311,12 +347,29 @@ export const defaultRemapper: Remapper = {
  *
  * A kind that was added to `Fields` but never registered here throws when a
  * value of that kind is remapped, which is what catches the gap.
+ *
+ * A plain function remaps the kind the same everywhere. A kind whose form
+ * value differs from its displayed one — the way a looked-up ref's does —
+ * registers the split instead: `display` is the everywhere entry, `input`
+ * the one a form's initial values run through ([[0099]]).
  */
 export function registerRemapper<Kind extends Field['kind']>(
   kind: Kind,
-  remap: Remapper[Kind]
+  remap: Remapper[Kind] | { display?: Remapper[Kind]; input?: Remapper[Kind] }
 ): void {
-  ;(defaultRemapper as Record<string, unknown>)[kind] = remap
+  if (typeof remap === 'function') {
+    ;(defaultRemapper as Record<string, unknown>)[kind] = remap
+    delete (formRemappers as Record<string, unknown>)[kind]
+    return
+  }
+
+  if (remap.display !== undefined) {
+    ;(defaultRemapper as Record<string, unknown>)[kind] = remap.display
+  }
+
+  if (remap.input !== undefined) {
+    ;(formRemappers as Record<string, unknown>)[kind] = remap.input
+  }
 }
 
 /**

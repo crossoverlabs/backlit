@@ -86,6 +86,17 @@ export const E_DUPLICATE_ACTION = createError<[name: string, resource: string]>(
 )
 
 /**
+ * Thrown when two lookups are registered under the same name on one resource.
+ * A lookup name must be unique within its resource, since it is part of the
+ * lookup's address, and two claiming one name would leave the address
+ * ambiguous. Args fill the message: the lookup name, then the resource name.
+ */
+export const E_DUPLICATE_LOOKUP = createError<[name: string, resource: string]>(
+  'Duplicate lookup "%s" defined on resource "%s".',
+  'E_DUPLICATE_LOOKUP'
+)
+
+/**
  * Thrown when a payload does not pass an action's schema. The schema's errors
  * ride on `cause`, so whoever catches this — a host turning it into a response,
  * a form mapping errors back onto fields — has the full report rather than a
@@ -169,15 +180,4 @@ export const E_UNKNOWN_FOOTER_FIELD = createError<[label: string, field: string]
 export const E_FOOTER_LABEL_HAS_NO_ROOM = createError<[label: string, field: string]>(
   'Table footer "%s" puts a value under "%s", the first field, leaving its label nowhere to sit.',
   'E_FOOTER_LABEL_HAS_NO_ROOM'
-)
-
-/**
- * Thrown when `lookupVia` is called. The lookup request shape is not designed
- * yet ([[0094]] settled addresses; a lookup is a fourth request shape beside
- * the view, the partial and the action). The factory exists so the vocabulary
- * is reserved, and it throws so authoring a lookup cannot silently do nothing.
- */
-export const E_LOOKUP_NOT_DESIGNED = createError<[]>(
-  'lookupVia() is reserved vocabulary: the lookup request shape is not designed yet.',
-  'E_LOOKUP_NOT_DESIGNED'
 )

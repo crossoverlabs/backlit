@@ -70,6 +70,7 @@ describe('ZoneBlock', () => {
       getView: vi.fn(),
       getZone: vi.fn(),
       runAction: vi.fn(),
+      getLookup: vi.fn(),
     }
 
     renderZone(client, zoneNode('$1.2M'))
@@ -85,6 +86,7 @@ describe('ZoneBlock', () => {
       getView: vi.fn(),
       getZone: vi.fn().mockResolvedValue(zoneNode('$9.9M')),
       runAction: vi.fn(),
+      getLookup: vi.fn(),
     }
 
     renderZone(client, zoneNode('$1.2M'))
@@ -105,6 +107,7 @@ describe('ZoneBlock', () => {
       getView: vi.fn(),
       getZone: vi.fn().mockResolvedValue(null),
       runAction: vi.fn(),
+      getLookup: vi.fn(),
     }
 
     renderZone(client, zoneNode('$1.2M'))

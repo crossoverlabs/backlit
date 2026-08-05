@@ -8,7 +8,15 @@
  */
 
 import type React from 'react'
-import type { ActionResponse, Block, Field, Manifest, ViewNode, ZoneNode } from '@backlit/contract'
+import type {
+  ActionResponse,
+  Block,
+  Field,
+  LookupNode,
+  Manifest,
+  ViewNode,
+  ZoneNode,
+} from '@backlit/contract'
 
 /**
  * Which of the two ways a field can be shown. `display` is read-only, as in a
@@ -40,6 +48,17 @@ export type FieldPrimitiveProps<F extends Field = Field> = {
 export type FieldPrimitiveComponent<F extends Field = Field> = React.ComponentType<
   FieldPrimitiveProps<F>
 >
+
+/**
+ * A selected option: the `{ value, label }` pair a looked-up input opens
+ * from and trades in ([[0099]]) — the value is what submits, the label is
+ * what the closed control shows. The same split a native select's option has
+ * always carried.
+ */
+export type SelectedOption = {
+  value: unknown
+  label: string
+}
 
 /**
  * What every field control receives: the field, and the payload path it
@@ -289,4 +308,11 @@ export interface BacklitClientContract {
     payload: unknown,
     args?: string[]
   ): Promise<ActionResponse>
+  /**
+   * Fetches one lookup's answer for a query ([[0099]]). The query is the whole
+   * of the request's state, so it rides the URL and an empty string is a valid
+   * ask — a picker opened before typing. `null` when the resource declares no
+   * lookup with that name.
+   */
+  getLookup(resource: string, lookup: string, query: string): Promise<LookupNode | null>
 }

@@ -11,7 +11,7 @@ import { test } from '@japa/runner'
 import type { HasField } from '@backlit/contract'
 
 import { TO_NODE } from '../../src/symbols.ts'
-import { linkTo } from '../../src/builders/link.ts'
+import { linkTo } from '../../src/builders/link_target.ts'
 import { defineResource } from '../../src/resource.ts'
 import { fields, type HasFieldBuilder } from '../../src/builders/fields/main.ts'
 

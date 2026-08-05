@@ -1,0 +1,29 @@
+/*
+ * @backlit/contract
+ *
+ * (c) Backlit
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+import type { Field } from './fields.ts'
+
+/**
+ * What a lookup request answers with ([[0099]]): the fields the lookup
+ * declares and the records matching the query, in the order the resolver
+ * returned them. Fields beside data, like any block — the data passes the
+ * remapper at emit against these fields, so rows arrive ready to render.
+ *
+ * The answer is the same shape for every consumer. Which fields a row shows,
+ * what taking one writes, and where — all of that is the consumer's
+ * narrowing, carried by the `LookupTarget` hint on the input that asked.
+ *
+ * An empty query is a valid request: a picker opened before typing shows the
+ * resolver's answer to it.
+ */
+export type LookupNode = {
+  kind: 'lookup'
+  fields: Field[]
+  data: Record<string, unknown>[]
+}

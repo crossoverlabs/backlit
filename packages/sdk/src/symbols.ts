@@ -13,6 +13,14 @@ export const TO_NODE = Symbol.for('toNode')
 /** Carries a field's own name, so a resource can look the field up by it. */
 export const FIELD_NAME = Symbol.for('fieldName')
 
+/**
+ * Carries the value a field's kind puts on the wire, at the type level only.
+ * Nothing is ever assigned under it — it exists so the kind declares its
+ * remapped shape once and everything downstream reads it: a lookup's pick, a
+ * form's binding, a renderer's primitive.
+ */
+export const FIELD_VALUE = Symbol.for('fieldValue')
+
 /** Builds the node of a builder that has slots, filling them on the way. */
 export const RESOLVE = Symbol.for('resolve')
 

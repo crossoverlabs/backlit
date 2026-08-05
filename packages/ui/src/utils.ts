@@ -9,7 +9,25 @@
 
 import type { ManifestExtension } from '@backlit/contract'
 
-import type { BacklitClientExtension } from './types.ts'
+import type { BacklitClientExtension, SelectedOption } from './types.ts'
+
+/**
+ * Whether a value is a selected option — the `{ value, label }` pair the wire
+ * reserves for a looked-up input's initial ([[0099]]). Exactly the two keys,
+ * so an author's own object value is never mistaken for one. The form block
+ * uses it to collapse pairs into form state; the picker uses it to read the
+ * pair back — one guard so the two can never disagree.
+ */
+export function isSelectedOption(value: unknown): value is SelectedOption {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.keys(value).length === 2 &&
+    'value' in value &&
+    'label' in value
+  )
+}
 
 /** The disagreements already reported, so each one is printed once. */
 const reported = new Set<string>()

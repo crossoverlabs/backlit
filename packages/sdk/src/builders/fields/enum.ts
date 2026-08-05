@@ -9,7 +9,7 @@
 
 import type { Cardinality, EnumField, EnumOption } from '@backlit/contract'
 import type { FieldBuilder, Nodeable } from '../../types.ts'
-import { FIELD_NAME, TO_NODE } from '../../symbols.ts'
+import { FIELD_NAME, FIELD_VALUE, TO_NODE } from '../../symbols.ts'
 
 /**
  * Builds an enum field: a value drawn from a fixed set of options.
@@ -23,10 +23,17 @@ export class EnumFieldBuilder<
   Name extends string = string,
   Options extends readonly EnumOption[] = readonly EnumOption[],
 >
-  implements Nodeable<EnumField>, FieldBuilder<Name>
+  implements Nodeable<EnumField>, FieldBuilder<Name, Options[number]['value']>
 {
   /** The field's name, which is the key its value travels under. */
   #name: Name
+
+  /*
+   * Puts the kind's wire value on the instance type, so whatever reads this
+   * field's value — a lookup pick, a form binding, a renderer — reads the
+   * union of the declared option values. Never assigned, never read.
+   */
+  declare readonly [FIELD_VALUE]?: Options[number]['value']
 
   /** The options the value may take, each with its own label and meaning. */
   #options: Options

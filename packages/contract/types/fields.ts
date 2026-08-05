@@ -26,7 +26,8 @@ export type TextFormats = 'email' | 'url' | 'phone'
 export type TextField = FieldBase & {
   kind: 'text'
   format?: TextFormats
-  inputHint?: 'input' | 'textarea'
+  /** A lookup target means the input offers candidates as the user types. */
+  inputHint?: 'input' | 'textarea' | LookupTarget
 }
 
 export type NumberFormats = 'integer' | 'decimal' | 'currency' | 'percent'
@@ -61,8 +62,8 @@ export type EnumField = FieldBase & {
 
 /**
  * Where a relation's value leads when a context asked for a link. It carries
- * a kind like every discriminated shape, so richer hints — a lookup, one
- * day — sit beside it without a renderer guessing what it holds.
+ * a kind like every discriminated shape, so richer hints — the lookup below —
+ * sit beside it without a renderer guessing what it holds.
  *
  * It is named at authoring time by passing the view itself, so a view whose
  * params a link cannot fill cannot be named here. `argsKeys` is the keys to
@@ -79,6 +80,34 @@ export type LinkTarget = {
 }
 
 /**
+ * Where an input looks records up, and how this form uses what comes back
+ * ([[0099]]). The resource and name address the lookup declared there; a
+ * request carries the query, and the answer is the lookup's own node —
+ * fields beside data, like any block. Everything here narrows that answer,
+ * by name, for this one input:
+ *
+ * - `display` names the fields a row shows, in order.
+ * - `pick` names the one field whose value taking a row writes into this
+ *   input. One key, always: what submits is a scalar, because that is what
+ *   a store holds for a relation. An input needing several values from the
+ *   taken row is what `fill` is for.
+ * - `fill` lands the same choice on sibling inputs — record key to input
+ *   name, each set the way typing there would.
+ *
+ * Every name is checked at authoring time against the fields the lookup
+ * declares, and pick's claim against what the action accepts; the wire
+ * carries the names, never the types.
+ */
+export type LookupTarget = {
+  kind: 'lookup'
+  resource: string
+  name: string
+  display: string[]
+  pick: string
+  fill?: Record<string, string>
+}
+
+/**
  * A value that denotes one related record. The direction and the display are
  * the field's whole declaration: the value arrives as the related record (or
  * as ready display text when nothing more is asked of it), and `displayKey`
@@ -86,7 +115,8 @@ export type LinkTarget = {
  * an object displayable without reshaping the query.
  *
  * Everything else a context does with the relationship rides the hints: a
- * link when a view chained one, a lookup when that request shape is designed.
+ * link when a view chained one, a lookup when a form edits it through a
+ * picker.
  */
 export type RefField = FieldBase & {
   kind: 'ref'
@@ -94,6 +124,8 @@ export type RefField = FieldBase & {
   displayKey: string
   /** Shown as a link into this view, when present; as text otherwise. */
   displayHint?: LinkTarget
+  /** Edited through a picker over this lookup's candidates, when present. */
+  inputHint?: LookupTarget
   cardinality?: Cardinality
 }
 

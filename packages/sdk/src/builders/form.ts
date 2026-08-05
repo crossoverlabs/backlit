@@ -15,7 +15,7 @@ import { FormFieldsBuilder } from './form_fields.ts'
 import type { ViewContext } from '../view_context.ts'
 import type { ActionDefinition } from '../action_definition.ts'
 import { toNodes, toZoneNode, warnOnDefect } from '../utils.ts'
-import { defaultRemapper, remapFormInput } from '../fields_remapper.ts'
+import { defaultRemapper, formRemappers, remapFormInput } from '../fields_remapper.ts'
 import type {
   DefectReporter,
   ParamNames,
@@ -24,6 +24,7 @@ import type {
   Producer,
   Remapper,
   Resolvable,
+  InputFieldBuilder,
 } from '../types.ts'
 
 /**
@@ -71,8 +72,8 @@ export class FormBuilder<Input extends Record<string, unknown>> implements Resol
   /** What the clear control says, when the form offers one. */
   #clear: FormNode['clear']
 
-  /** Converts each initial value to what its field's kind expects. */
-  #remapper: Remapper = defaultRemapper
+  /** Converts each initial value to what its field's kind expects of a form input. */
+  #remapper: Remapper = { ...defaultRemapper, ...formRemappers }
 
   /** Where an initial value that could not be converted gets reported. */
   #onDefect: DefectReporter = warnOnDefect
@@ -118,10 +119,13 @@ export class FormBuilder<Input extends Record<string, unknown>> implements Resol
    *
    * Only field names the action's input has will compile ([[0083]]). The
    * check is `fields ⊆ input`, so an input key with no field — a default,
-   * something the server injects — is fine.
+   * something the server injects — is fine. A field that declares its output
+   * value — every plain kind does, and a ref does through its lookup's pick
+   * ([[0099]]) — must declare the one the input holds at its name; a field
+   * that declares none is checked by name alone.
    */
   fields<Names extends Extract<keyof Input, string>>(
-    ...picked: FieldBuilder<Names>[]
+    ...picked: (FieldBuilder<Names> & InputFieldBuilder<Input>)[]
   ): FormFieldsBuilder<Names> {
     return new FormFieldsBuilder(picked, this.#remapInput)
   }
@@ -171,11 +175,11 @@ export class FormBuilder<Input extends Record<string, unknown>> implements Resol
 
   /**
    * Changes how initial values are converted, for the field kinds named and
-   * no others. The overrides are layered over the defaults, so every kind
-   * left out keeps its standard conversion.
+   * no others. The overrides are layered over the defaults and the form's
+   * own entries, so every kind left out keeps its standard conversion.
    */
   useRemapper(overrides: Partial<Remapper>) {
-    this.#remapper = { ...defaultRemapper, ...overrides }
+    this.#remapper = { ...defaultRemapper, ...formRemappers, ...overrides }
     return this
   }
 

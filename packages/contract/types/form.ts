@@ -64,6 +64,14 @@ export type FormNode = {
    * node uses, so a raw adapter value is remapped to its field's wire shape. A
    * key with no field on screen passes through untouched — it is payload, not
    * display, so there is nothing to remap it toward.
+   *
+   * One shape is reserved vocabulary: a `{ value, label }` pair is a selected
+   * option, the same split a native select's `<option>` has always carried
+   * ([[0099]]). A looked-up ref's record initial emits as one — `value` is
+   * what its pick wrote and seeds the control, `label` is the text the closed
+   * picker shows — and an array of pairs is the same at cardinality many. A
+   * scalar at a looked-up ref's key is valid too: it is the store's own value,
+   * with no display line to offer.
    */
   initial?: Record<string, unknown>
   /**
