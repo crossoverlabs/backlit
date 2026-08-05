@@ -41,9 +41,9 @@ export class LinkTarget<View extends Linkable = Linkable> implements Nodeable<Li
    * an import cycle, and by the time a node is built both modules have
    * finished evaluating.
    *
-   * The wire carries the keys to read off the related record, in the view's
-   * declared param order. A param with no override reads a key of its own
-   * name, which is the ordinary case.
+   * The wire carries `argsKeys` — the keys to read off the related record, in
+   * the view's declared param order ([[0098]]). A param with no override reads
+   * a key of its own name, which is the ordinary case.
    */
   [TO_NODE](): LinkTargetNode {
     const view = this.#view()
@@ -53,7 +53,7 @@ export class LinkTarget<View extends Linkable = Linkable> implements Nodeable<Li
       kind: 'link',
       resource: view.resource,
       view: view.name,
-      params: params.map((name) => this.#params?.[name] ?? name),
+      argsKeys: params.map((name) => this.#params?.[name] ?? name),
     }
   }
 }

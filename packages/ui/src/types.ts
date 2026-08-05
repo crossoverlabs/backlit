@@ -143,11 +143,11 @@ export type LinkComponent = React.ComponentType<{
   resource: string
   view: string
   /**
-   * The values the view is addressed with, in declared order — the address
-   * tail ([[0094]]). A relation renders through here, each link's values read
-   * off its related record.
+   * The args the view is addressed with, in declared order — the address
+   * tail ([[0094]], [[0098]]). A relation renders through here, each link's
+   * args read off its related record.
    */
-  params?: string[]
+  args?: string[]
   children?: React.ReactNode
   className?: string
 }>
@@ -168,7 +168,7 @@ export type LinkComponent = React.ComponentType<{
 export type NavigateFunction = (target: {
   resource: string
   view: string
-  params?: string[]
+  args?: string[]
 }) => void
 
 /**
@@ -254,11 +254,11 @@ export interface BacklitClientContract {
   /** Fetches the manifest the client boots from. */
   getManifest(): Promise<Manifest>
   /**
-   * Fetches one whole view, addressed by its params in declared order
-   * ([[0094]]). `null` when no such address exists — which includes a view
-   * reached with the wrong arity.
+   * Fetches one whole view, addressed by its args in declared order
+   * ([[0094]], [[0098]]). `null` when no such address exists — which includes
+   * a view reached with the wrong arity.
    */
-  getView(resource: string, view: string, params?: string[]): Promise<ViewNode | null>
+  getView(resource: string, view: string, args?: string[]): Promise<ViewNode | null>
   /**
    * Fetches one zone of a view. `null` when the view holds no zone with that
    * name.
@@ -271,10 +271,10 @@ export interface BacklitClientContract {
     resource: string,
     view: string,
     zone: string,
-    params?: string[]
+    args?: string[]
   ): Promise<ZoneNode | null>
   /**
-   * Submits a payload to one action, addressed by its params in declared
+   * Submits a payload to one action, addressed by its args in declared
    * order. The form node carries the target and this builds the URL from it
    * ([[0004]]), the same as every other method here.
    *
@@ -287,6 +287,6 @@ export interface BacklitClientContract {
     resource: string,
     action: string,
     payload: unknown,
-    params?: string[]
+    args?: string[]
   ): Promise<ActionResponse>
 }

@@ -88,14 +88,14 @@ export function FormBlock({ node }: { node: FormNode }): React.ReactElement {
         className="flex flex-col gap-4"
         noValidate
         onSubmit={form.handleSubmit(async (payload) => {
-          // The payload is what the controls hold; the values the action is
+          // The payload is what the controls hold; the args the action is
           // addressed with are not among them, so they travel in the address
           // rather than the body ([[0094]]).
           const response = await client.runAction(
             node.target.resource,
             node.target.action,
             payload,
-            node.target.params
+            node.target.args
           )
 
           if (!response.ok) {

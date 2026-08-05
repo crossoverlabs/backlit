@@ -17,14 +17,14 @@ import { reportExtensionParity } from './utils.ts'
 
 /**
  * Builds the cache key one zone's data is stored under: the resource, the view
- * within it, the zone within that, and the params the view was addressed with.
+ * within it, the zone within that, and the args the view was addressed with.
  *
  * It takes the strings rather than a zone node because callers that refresh a
  * zone often do not have the node — a button in the sidebar knows only which
  * zone it targets.
  */
-function zoneKey(resource: string, view: string, zone: string, params?: string[]) {
-  return ['backlit', 'zone', resource, view, zone, ...(params ?? [])]
+function zoneKey(resource: string, view: string, zone: string, args?: string[]) {
+  return ['backlit', 'zone', resource, view, zone, ...(args ?? [])]
 }
 
 /**
@@ -91,14 +91,14 @@ export function useArea(resource?: string): string | undefined {
  * address is a different view, so the page drops to its loading state rather
  * than showing the last view's content under the new one's name.
  */
-export function useView(resource: string, view: string, params?: string[]) {
+export function useView(resource: string, view: string, args?: string[]) {
   const { client } = useBacklit()
 
   return useQuery({
-    // The params are part of the key, so two records of one view are two
+    // The args are part of the key, so two records of one view are two
     // entries rather than one that keeps being replaced ([[0094]]).
-    queryKey: ['backlit', 'view', resource, view, ...(params ?? [])],
-    queryFn: () => client.getView(resource, view, params),
+    queryKey: ['backlit', 'view', resource, view, ...(args ?? [])],
+    queryFn: () => client.getView(resource, view, args),
   })
 }
 
@@ -121,8 +121,8 @@ export function useZone(node: ZoneNode) {
   const { client } = useBacklit()
 
   const query = useQuery({
-    queryKey: zoneKey(node.resource, node.view, node.name, node.params),
-    queryFn: () => client.getZone(node.resource, node.view, node.name, node.params),
+    queryKey: zoneKey(node.resource, node.view, node.name, node.args),
+    queryFn: () => client.getZone(node.resource, node.view, node.name, node.args),
     initialData: node,
     // The seeded node arrived with the view moments ago, so it counts as fresh.
     // Without this, every zone would treat its seed as stale and immediately
@@ -146,9 +146,9 @@ export function useZoneRefresh() {
   const queryClient = useQueryClient()
 
   return useCallback(
-    (resource?: string, view?: string, zone?: string, params?: string[]) => {
+    (resource?: string, view?: string, zone?: string, args?: string[]) => {
       const key =
-        resource && view && zone ? zoneKey(resource, view, zone, params) : ['backlit', 'zone']
+        resource && view && zone ? zoneKey(resource, view, zone, args) : ['backlit', 'zone']
       return queryClient.invalidateQueries({ queryKey: key })
     },
     [queryClient]
@@ -198,7 +198,7 @@ export function useActionResponse() {
         navigate({
           resource: response.target.resource,
           view: response.target.view,
-          ...(response.target.params !== undefined && { params: response.target.params }),
+          ...(response.target.args !== undefined && { args: response.target.args }),
         })
         return
       }

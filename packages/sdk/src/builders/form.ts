@@ -205,14 +205,14 @@ export class FormBuilder<Input extends Record<string, unknown>> implements Resol
 
     return {
       kind: 'form',
-      // The values a form's action is addressed with are the values its page
+      // The args a form's action is addressed with are the args its page
       // was addressed with, so they are taken from the request rather than
       // set by the author ([[0094]]). A form in a view without params carries
       // none, and its action is invoked without any.
       target: {
         resource: this.#resource,
         action: this.#action,
-        ...(ctx.params.length > 0 && { params: ctx.params }),
+        ...(ctx.args.length > 0 && { args: ctx.args }),
       },
       ...(initial !== undefined && { initial }),
       ...(this.#submit !== undefined && { submit: this.#submit }),

@@ -23,7 +23,7 @@ const CUSTOMER_LINK = {
   kind: 'link' as const,
   resource: 'customers',
   view: 'detail',
-  params: ['id'],
+  argsKeys: ['id'],
 }
 
 /** Draws one field over one record, which is the smallest thing that renders a value. */
@@ -38,7 +38,7 @@ function renderField(field: Field, data: Record<string, unknown>): ReturnType<ty
 }
 
 describe('RefDisplay', () => {
-  test('links to the record it points at, addressed by the params the target reads', () => {
+  test('links to the record it points at, addressed by the args the target derives', () => {
     renderField(
       {
         kind: 'ref',

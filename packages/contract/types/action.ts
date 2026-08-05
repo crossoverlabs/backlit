@@ -67,10 +67,10 @@ export type ActionResponse =
     }
   /**
    * A redirect response. Its target names identity and never a URL
-   * ([[0004]]): the resource and view to go to, and the values the view is
-   * addressed with — the address tail, in declared order ([[0094]]), carried
-   * as strings because an address is strings wherever it lands. `params` is
-   * left off for a view without them.
+   * ([[0004]]): the resource and view to go to, and the args the view is
+   * addressed with — the address tail, in declared order ([[0094]], [[0098]]),
+   * carried as strings because an address is strings wherever it lands. `args`
+   * is left off for a view without params.
    */
   | {
       ok: true
@@ -78,7 +78,7 @@ export type ActionResponse =
       target: {
         resource: string
         view: string
-        params?: string[]
+        args?: string[]
       }
       notify?: ActionNotification[]
     }

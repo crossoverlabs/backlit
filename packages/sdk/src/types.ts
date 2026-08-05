@@ -7,16 +7,16 @@
  * file that was distributed with this source code.
  */
 
-import type { AsyncOrSync, LazyImport, OneOrMore } from '@poppinss/types'
 import type { StandardSchemaV1 } from '@standard-schema/spec'
+import type { AsyncOrSync, LazyImport, OneOrMore } from '@poppinss/types'
 import type { AppPreferences, Block, Field, ManifestExtension, ZoneNode } from '@backlit/contract'
 
+import type { Resource } from './resource.ts'
+import type { LinkTarget } from './builders/link.ts'
 import type { ViewContext } from './view_context.ts'
-import type { ActionContext } from './action_context.ts'
 import type { ViewBuilder } from './builders/view.ts'
 import type { ZoneBuilder } from './builders/zone.ts'
-import type { LinkTarget } from './builders/link.ts'
-import type { Resource } from './resource.ts'
+import type { ActionContext } from './action_context.ts'
 import type { ViewDefinition } from './view_definition.ts'
 import type { FIELD_NAME, RESOLVE, RESOLVE_FOR, TO_NODE } from './symbols.ts'
 
@@ -110,24 +110,24 @@ export type HasOptions<Target extends Resource<string, readonly FieldBuilder<str
 
 /**
  * A view's complete address ([[0094]]): the triple, and its key — the string
- * form `resource/view/…params`, derived on demand and never carried on the
+ * form `resource/view/…args`, derived on demand and never carried on the
  * wire.
  */
 export type ViewAddress = {
   resource: string
   view: string
-  params: string[]
+  args: string[]
   key: string
 }
 
 /**
  * An action's complete address ([[0094]]) — the same shape a view's has, with
- * the action's name in the middle of the key: `resource/action/…params`.
+ * the action's name in the middle of the key: `resource/action/…args`.
  */
 export type ActionAddress = {
   resource: string
   action: string
-  params: string[]
+  args: string[]
   key: string
 }
 
@@ -200,7 +200,7 @@ export interface FieldBuilder<Name extends string> extends Nodeable<Field> {
  * Runs an action with its validated payload and the invocation's context. The
  * payload is the schema's output, so whatever the schema transforms or
  * defaults on the way through is already applied by the time the handler sees
- * it. The context carries the params the action was addressed with, typed
+ * it. The context carries the args the action was addressed with, typed
  * from the declaration.
  */
 export type ActionHandler<
@@ -228,7 +228,7 @@ export type FormInitial<Input> = { [Key in keyof Input]?: unknown }
  *
  * The view builder is handed over as well, so the title and description are set
  * here alongside everything else the view needs a query to know. The context
- * carries the params the view was addressed with, typed from the declaration.
+ * carries the args the view was addressed with, typed from the declaration.
  */
 export type ViewResolver<Params extends ParamNames = readonly []> = (
   ctx: ViewContext<Params>,
@@ -240,7 +240,7 @@ export type ViewResolver<Params extends ParamNames = readonly []> = (
  * runs when the full view is requested, and on a partial for this zone. It is
  * skipped entirely on a partial for a different zone.
  *
- * The context's params are untyped here — a zone declared inline closes over
+ * The context's paramValues are untyped here — a zone declared inline closes over
  * its view resolver's typed context when it needs them, and threading the
  * declaration's tuple through every builder would infect each one's signature
  * for little in return.

@@ -276,7 +276,7 @@ describe('FormBlock | submission', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Submit' }))
 
     await waitFor(() =>
-      // A create form carries no params, so the invocation names none.
+      // A create form carries no args, so the invocation names none.
       expect(runAction).toHaveBeenCalledWith(
         'orders',
         'place',
@@ -286,10 +286,10 @@ describe('FormBlock | submission', () => {
     )
   })
 
-  test('names the params it is addressed with in the invocation, never in the payload', async () => {
+  test('names the args it is addressed with in the invocation, never in the payload', async () => {
     const { runAction } = renderWithResponse(
       { ok: true, kind: 'bare' },
-      formNode({ target: { resource: 'orders', action: 'place', params: ['42'] } })
+      formNode({ target: { resource: 'orders', action: 'place', args: ['42'] } })
     )
 
     fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'Ada' } })
@@ -373,7 +373,7 @@ describe('FormBlock | submission', () => {
     const { navigate } = renderWithResponse({
       ok: true,
       kind: 'redirect',
-      target: { resource: 'customers', view: 'detail', params: ['42'] },
+      target: { resource: 'customers', view: 'detail', args: ['42'] },
       notify: [{ text: 'Customer created.' }],
     })
 
@@ -383,7 +383,7 @@ describe('FormBlock | submission', () => {
       expect(navigate).toHaveBeenCalledWith({
         resource: 'customers',
         view: 'detail',
-        params: ['42'],
+        args: ['42'],
       })
     )
     // The notification outlives the screen that raised it, which is the whole

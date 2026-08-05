@@ -63,10 +63,10 @@ export class ZoneBuilder<Produces extends Block> implements Resolvable<ZoneNode>
       resource: ctx.resource,
       view: ctx.view,
       // The rest of the address it was produced under. A partial is a bare
-      // zone, so a zone in a view with params that did not carry them could
-      // not be refetched — the second request would resolve against another
-      // record, or none ([[0094]]).
-      ...(ctx.params.length > 0 && { params: ctx.params }),
+      // zone, so a zone in a view with params that did not carry its args
+      // could not be refetched — the second request would resolve against
+      // another record, or none ([[0094]]).
+      ...(ctx.args.length > 0 && { args: ctx.args }),
       slots: {
         content: await toNodes(nodes, ctx),
       },
@@ -86,8 +86,8 @@ export class ZoneBuilder<Produces extends Block> implements Resolvable<ZoneNode>
    * zone can sit under this one, and running the callback to check would cost
    * the very query a partial exists to avoid.
    */
-  async [RESOLVE_FOR](ctx: ViewContext, zone: string): Promise<ZoneNode | undefined> {
-    if (this.name !== zone) {
+  async [RESOLVE_FOR](ctx: ViewContext, zoneName: string): Promise<ZoneNode | undefined> {
+    if (this.name !== zoneName) {
       ctx.register(this.name)
       return undefined
     }

@@ -42,9 +42,9 @@ export type FormNode = {
     resource: string
     action: string
     /**
-     * The values the action is addressed with, in declared order — the
-     * address tail ([[0094]]). An edit form carries the values its view was
-     * addressed with; a create form carries none.
+     * The args the action is addressed with, in declared order — the
+     * address tail ([[0094]], [[0098]]). An edit form carries the args its
+     * view was addressed with; a create form carries none.
      *
      * They are here rather than in the payload because they are not something
      * the person filled in. A payload is what the form's controls hold, and
@@ -53,7 +53,7 @@ export type FormNode = {
      * typed, and which record it applies to is not something a payload can
      * rewrite.
      */
-    params?: string[]
+    args?: string[]
   }
   /**
    * The initial values the form opens with, keyed the way the payload is

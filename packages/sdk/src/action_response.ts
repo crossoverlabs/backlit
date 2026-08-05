@@ -72,7 +72,7 @@ export class BareResponse {
  * create that should land on what it created, or on the list it joined.
  *
  * Its target names identity and never a URL ([[0004]]): the resource, the
- * view, and the values the view is addressed with. The client builds the URL
+ * view, and the args the view is addressed with. The client builds the URL
  * from those, the same as every other address in Backlit.
  */
 export class RedirectResponse extends BareResponse {
@@ -82,21 +82,21 @@ export class RedirectResponse extends BareResponse {
   /** The view on that resource. */
   #view: string
 
-  /** The values that view is addressed with, in declared order. */
-  #params: string[] | undefined
+  /** The args that view is addressed with, in declared order. */
+  #args: string[] | undefined
 
   /**
-   * Takes where to go: a resource, a view on it, and the values the view is
+   * Takes where to go: a resource, a view on it, and the args the view is
    * addressed with when it declares params ([[0094]]), in declared order. A
    * number is taken as readily as a string, since a store's keys are its own
    * business, and becomes a string on the way out — an address is strings
    * wherever it lands.
    */
-  constructor(resource: string, view: string, params?: (string | number)[]) {
+  constructor(resource: string, view: string, args?: (string | number)[]) {
     super()
     this.#resource = resource
     this.#view = view
-    this.#params = params === undefined ? undefined : params.map(String)
+    this.#args = args === undefined ? undefined : args.map(String)
   }
 
   override [TO_RESPONSE](): ActionResponse {
@@ -106,7 +106,7 @@ export class RedirectResponse extends BareResponse {
       target: {
         resource: this.#resource,
         view: this.#view,
-        ...(this.#params !== undefined && this.#params.length > 0 && { params: this.#params }),
+        ...(this.#args !== undefined && this.#args.length > 0 && { args: this.#args }),
       },
       ...this.notifications,
     }

@@ -65,17 +65,17 @@ export type EnumField = FieldBase & {
  * day — sit beside it without a renderer guessing what it holds.
  *
  * It is named at authoring time by passing the view itself, so a view whose
- * params a link cannot fill cannot be named here. `params` is the keys to
+ * params a link cannot fill cannot be named here. `argsKeys` is the keys to
  * read off the related record to fill the view's params, in the view's
- * declared order ([[0094]]) — the renderer reads them per record to build
- * each link's address tail. Param names never cross the wire. The link's
+ * declared order ([[0094]], [[0098]]) — the renderer reads them per record to
+ * build each link's args. Param names never cross the wire. The link's
  * text is the field's own `displayKey`.
  */
 export type LinkTarget = {
   kind: 'link'
   resource: string
   view: string
-  params: string[]
+  argsKeys: string[]
 }
 
 /**

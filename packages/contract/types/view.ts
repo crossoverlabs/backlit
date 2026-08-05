@@ -14,13 +14,13 @@ export type ViewNode = {
   kind: 'view'
   /**
    * The view's own address, carried whole: every addressable node describes
-   * itself on the wire, symmetric with the zone. `params` is the values the
-   * view was addressed with, in declared order ([[0094]]); a view without
-   * params carries none.
+   * itself on the wire, symmetric with the zone. `args` is the values the
+   * view was addressed with, in declared order ([[0094]], [[0098]]); a view
+   * without params carries none.
    */
   resource: string
   name: string
-  params?: string[]
+  args?: string[]
   /**
    * The view's title and the description under it ([[0051]]) — both optional,
    * authored on the view, independent of the navigation label ([[0037]]); a

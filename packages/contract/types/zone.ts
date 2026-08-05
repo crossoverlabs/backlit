@@ -21,7 +21,7 @@ import type { Block } from './blocks.ts'
  * inside it.
  *
  * The identity is the whole address, not just `name`. A zone name is unique
- * only within its view, so `resource`, `view` and `params` are what make it
+ * only within its view, so `resource`, `view` and `args` are what make it
  * addressable — and a partial is a bare zone node with no view wrapper around
  * it, so it must describe itself or it cannot be refetched at all. This is
  * [[0004]] as written: the node carries identity and the host builds the
@@ -50,16 +50,17 @@ export type ZoneNode = {
   /** The name of the view this zone sits in, not the zone's own. */
   view: string
   /**
-   * The values the view was addressed with, in declared order — the address
-   * tail ([[0094]]). Param names never cross the wire; they live in the
-   * declaration, and the client forwards the values without interpreting them.
+   * The args the view was addressed with, in declared order — the address
+   * tail ([[0094]], [[0098]]). Param names never cross the wire; they live in
+   * the declaration, and the client forwards the args without interpreting
+   * them.
    *
    * They travel for the same reason `resource` and `view` do: a partial is a
-   * bare zone node, and a zone that cannot say which values it was resolved
+   * bare zone node, and a zone that cannot say which args it was resolved
    * under cannot be refetched — the second request would resolve against a
    * different record, or none. A zone in a view without params carries none.
    */
-  params?: string[]
+  args?: string[]
   slots: {
     content: Block[]
   }

@@ -70,7 +70,7 @@ export class ViewBuilder implements Resolvable<ViewNode> {
       kind: 'view',
       resource: ctx.resource,
       name: this.#name,
-      ...(ctx.params.length > 0 && { params: ctx.params }),
+      ...(ctx.args.length > 0 && { args: ctx.args }),
       ...(this.#title !== undefined && { title: this.#title }),
       ...(this.#description !== undefined && { description: this.#description }),
       slots: {

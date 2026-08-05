@@ -11,8 +11,8 @@ import type { ViewNode, ZoneNode } from '@backlit/contract'
 
 import { view } from './builders/view.ts'
 import { E_MISSING_PARAMS } from './errors.ts'
-import { RESOLVE, RESOLVE_FOR } from './symbols.ts'
 import { ViewContext } from './view_context.ts'
+import { RESOLVE, RESOLVE_FOR } from './symbols.ts'
 import type { ParamNames, ParamValues, ViewAddress, ViewResolver } from './types.ts'
 
 /**
@@ -74,56 +74,55 @@ export class ViewDefinition<
   }
 
   /**
-   * Builds the context for one request from the ordered values the address
-   * carried. Values beyond the declaration are simply not read.
-   */
-  protected context(values: string[]): ViewContext<Params> {
-    return new ViewContext({
-      resource: this.resource,
-      view: this.name,
-      params: values.slice(0, this.params.length),
-      paramValues: this.#fill(values),
-    })
-  }
-
-  /**
    * Runs the resolver and hands back the view builder, filled but not yet
    * resolved.
    */
   async #compose(ctx: ViewContext<Params>) {
     const viewBuilder = view(this.name)
     const content = await this.#resolver(ctx, viewBuilder)
-
     return viewBuilder.useContent(Array.isArray(content) ? content : [content])
   }
 
   /**
-   * The view's complete address ([[0094]]), from the ordered values of its
+   * Builds the context for one request from the args the address carried.
+   * Args beyond the declaration are simply not read.
+   */
+  protected createContext(values: string[]): ViewContext<Params> {
+    return new ViewContext({
+      resource: this.resource,
+      view: this.name,
+      args: values.slice(0, this.params.length),
+      paramValues: this.#fill(values),
+    })
+  }
+
+  /**
+   * The view's complete address ([[0094]]), from the ordered args for its
    * declared params. The key is the address's string form —
-   * `resource/view/…params` — derived here and never carried on the wire. A
+   * `resource/view/…args` — derived here and never carried on the wire. A
    * number is taken as readily as a string and becomes one on the way out.
    */
   address(values: (string | number)[] = []): ViewAddress {
-    const params = values.map(String)
+    const args = values.map(String)
 
-    if (params.length < this.params.length) {
+    if (args.length < this.params.length) {
       throw new E_MISSING_PARAMS([this.resource, this.name])
     }
 
     return {
       resource: this.resource,
       view: this.name,
-      params,
-      key: [this.resource, this.name, ...params].join('/'),
+      args,
+      key: [this.resource, this.name, ...args].join('/'),
     }
   }
 
   /**
-   * Resolves to a tree of nodes, for the ordered param values the request's
-   * address carried.
+   * Resolves to a tree of nodes, for the ordered args the request's address
+   * carried.
    */
   async resolve(values: string[] = []): Promise<ViewNode> {
-    const ctx = this.context(values)
+    const ctx = this.createContext(values)
     const viewBuilder = await this.#compose(ctx)
 
     return viewBuilder[RESOLVE](ctx)
@@ -134,7 +133,7 @@ export class ViewDefinition<
    * view matches it.
    */
   async resolveZone(zone: string, values: string[] = []): Promise<ZoneNode | undefined> {
-    const ctx = this.context(values)
+    const ctx = this.createContext(values)
     const viewBuilder = await this.#compose(ctx)
 
     return viewBuilder[RESOLVE_FOR](ctx, zone)

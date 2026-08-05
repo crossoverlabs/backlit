@@ -32,19 +32,19 @@ import { BacklitNode } from '../node.tsx'
  *
  * The address is passed in rather than read from the URL: the host's route
  * that matched already holds it, and how an address serializes into a URL is
- * the host's business ([[0094]]) — this page never sees a path. `params` is
+ * the host's business ([[0094]]) — this page never sees a path. `args` is
  * the ordered tail the route captured, forwarded blind.
  */
 export function BacklitViewPage({
   resource,
   view,
-  params,
+  args,
 }: {
   resource: string
   view: string
-  params?: string[]
+  args?: string[]
 }) {
-  const query = useView(resource, view, params)
+  const query = useView(resource, view, args)
 
   if (!resource || !view) {
     return null

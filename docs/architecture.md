@@ -49,7 +49,7 @@ under a name and declares the params that scope it; a view or action with no par
 complete on its own (ADR 0094). A view is a resolver evaluated on every request — data
 is never baked in (ADR 0033).
 
-The address is the triple `{ resource, view, params }` — abstract, serialized into
+The address is the triple `{ resource, view, args }` — abstract, serialized into
 URLs only by the host. Its string form is its key, derived and never stored. Identity
 travels in the address, the payload in the body, state in the query (ADR 0093, 0094,
 0023). An address is judged before anything runs: wrong arity is a not-found.
@@ -148,7 +148,7 @@ ship their own CSS (ADR 0079).
 
 A host mounts Backlit's route-shaped methods under its own URL scheme (ADR 0039, 0023).
 Two request shapes serve everything: a whole view, or one zone by header. The reference
-serialization of an address is `resource/view/…params` — a fixed prefix and a
+serialization of an address is `resource/view/…args` — a fixed prefix and a
 positional tail the client forwards without understanding (ADR 0094). The playground is
 the reference host: Hono on the server, TanStack Router on the client, a JSON stand-in
 for a database.

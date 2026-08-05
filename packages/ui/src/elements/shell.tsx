@@ -38,13 +38,13 @@ import { BacklitPageHeader } from './page_header.tsx'
 export function BacklitShell({
   resource,
   view,
-  params,
+  args,
   children,
 }: {
   resource?: string
   view?: string
   /** The row on screen, when the address named one ([[0093]]). */
-  params?: string[]
+  args?: string[]
   children: React.ReactNode
 }): React.ReactElement {
   const area = useArea(resource)
@@ -58,7 +58,7 @@ export function BacklitShell({
         {active ? (
           <BacklitPageHeader
             resource={active.resource}
-            {...(params !== undefined && { params })}
+            {...(args !== undefined && { args })}
             view={active.view}
           />
         ) : null}

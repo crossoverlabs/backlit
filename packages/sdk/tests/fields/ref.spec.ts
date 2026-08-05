@@ -56,7 +56,7 @@ test.group('Field | ref | node', () => {
       })
       [TO_NODE]()
 
-    assert.deepEqual(node.displayHint, { ...ORG_LINK_NODE, params: ['org_id'] })
+    assert.deepEqual(node.displayHint, { ...ORG_LINK_NODE, argsKeys: ['org_id'] })
   })
 })
 

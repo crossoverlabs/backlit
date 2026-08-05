@@ -62,7 +62,7 @@ export const ORG_LINK_NODE = {
   kind: 'link' as const,
   resource: 'orgs',
   view: 'detail',
-  params: ['id'],
+  argsKeys: ['id'],
 }
 
 /**

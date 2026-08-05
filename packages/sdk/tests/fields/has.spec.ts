@@ -28,7 +28,7 @@ const POST_LINK_NODE = {
   kind: 'link' as const,
   resource: 'posts',
   view: 'detail',
-  params: ['id'],
+  argsKeys: ['id'],
 }
 
 test.group('Field | has | node', () => {

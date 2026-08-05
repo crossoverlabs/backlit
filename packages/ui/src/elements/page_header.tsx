@@ -36,22 +36,22 @@ import { useManifest, useView } from '../hooks.ts'
 export function BacklitPageHeader({
   resource,
   view,
-  params,
+  args,
 }: {
   resource: string
   view: string
   /**
-   * The values the page was addressed with, for a view with params
-   * ([[0094]]). They have to be here for the sentence above to stay true: the
-   * header reads the view through the same request the page does, and an
-   * address without its values is a different request — one that does not
-   * exist.
+   * The args the page was addressed with, for a view with params
+   * ([[0094]], [[0098]]). They have to be here for the sentence above to stay
+   * true: the header reads the view through the same request the page does,
+   * and an address without its args is a different request — one that does
+   * not exist.
    */
-  params?: string[]
+  args?: string[]
 }): React.ReactElement | null {
   const { icons } = useBacklit()
   const { data: manifest } = useManifest()
-  const { data: node } = useView(resource, view, params)
+  const { data: node } = useView(resource, view, args)
 
   const entry = manifest
     ? Object.values(manifest.areas)

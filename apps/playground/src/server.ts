@@ -34,7 +34,7 @@ api.get('/manifest', (c) => c.json(backlit.toManifest()))
 // One action, invoked. The address is the resource's, with the action named
 // under a segment of its own so it can never be read as a view name, and the
 // method is what separates a submission from a read ([[0023]] — the web host
-// owns the URL scheme). The params tail rides last, in declared order
+// owns the URL scheme). The args tail rides last, in declared order
 // ([[0094]]).
 //
 // A failure answers 422: the payload arrived, was judged and was answered, and
@@ -44,7 +44,7 @@ api.get('/manifest', (c) => c.json(backlit.toManifest()))
 // unexpected and falls through to a 500, which is a different thing again.
 api.post('/:resource/actions/:action/:tail{.*}?', async (c) => {
   const { resource, action } = c.req.param()
-  const params = tailOf(c.req.param('tail'))
+  const args = tailOf(c.req.param('tail'))
 
   const loaded = await backlit
     .loadResource(resource as Parameters<typeof backlit.loadResource>[0])
@@ -62,7 +62,7 @@ api.post('/:resource/actions/:action/:tail{.*}?', async (c) => {
   // The address is judged first: the tail's arity must match the declaration,
   // and a mismatch is an address that does not exist — never a payload that
   // failed ([[0094]]).
-  if (definition.params.length !== params.length) {
+  if (definition.params.length !== args.length) {
     return c.json({ error: `No address for "${resource}/${action}"` }, 404)
   }
 
@@ -71,11 +71,11 @@ api.post('/:resource/actions/:action/:tail{.*}?', async (c) => {
     return c.json({ error: 'Expected a JSON body.' }, 400)
   }
 
-  const response = await definition.attempt(payload, params)
+  const response = await definition.attempt(payload, args)
   return c.json(response, response.ok ? 200 : 422)
 })
 
-// One view, addressed by resource, view name and the params tail ([[0094]]).
+// One view, addressed by resource, view name and the args tail ([[0094]]).
 // This is the loadResource → getView → resolve chain, straight in the route.
 // Loading the resource is where its module is first imported.
 //
@@ -86,7 +86,7 @@ api.post('/:resource/actions/:action/:tail{.*}?', async (c) => {
 // the wrong number of values is an address that does not exist.
 api.get('/:resource/:view/:tail{.*}?', async (c) => {
   const { resource, view } = c.req.param()
-  const params = tailOf(c.req.param('tail'))
+  const args = tailOf(c.req.param('tail'))
 
   const loaded = await backlit
     .loadResource(resource as Parameters<typeof backlit.loadResource>[0])
@@ -101,14 +101,14 @@ api.get('/:resource/:view/:tail{.*}?', async (c) => {
     return c.json({ error: `Unknown view "${resource}/${view}"` }, 404)
   }
 
-  if (definition.params.length !== params.length) {
-    const rest = params.length > 0 ? `/${params.join('/')}` : ''
+  if (definition.params.length !== args.length) {
+    const rest = args.length > 0 ? `/${args.join('/')}` : ''
     return c.json({ error: `No address "${resource}/${view}${rest}"` }, 404)
   }
 
   const zone = c.req.header('X-Backlit-Zone')
   if (zone) {
-    const node = await definition.resolveZone(zone, params)
+    const node = await definition.resolveZone(zone, args)
 
     // No zone in this view carries that name. A not-found rather than an
     // error: composition ran and simply had nothing to answer with.
@@ -119,7 +119,7 @@ api.get('/:resource/:view/:tail{.*}?', async (c) => {
     return c.json(node)
   }
 
-  return c.json(await definition.resolve(params))
+  return c.json(await definition.resolve(args))
 })
 
 const server = new Hono()

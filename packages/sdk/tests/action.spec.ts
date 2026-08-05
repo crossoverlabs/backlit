@@ -26,7 +26,7 @@ test.group('Actions | registration', () => {
     assert.deepEqual(place.address(), {
       resource: 'orders',
       action: 'place',
-      params: [],
+      args: [],
       key: 'orders/place',
     })
     assert.strictEqual(place.schema, schema)
@@ -124,7 +124,7 @@ test.group('Actions | execution', () => {
     assert.deepEqual(await create.attempt({ name: 'Ada' }), {
       ok: true,
       kind: 'redirect',
-      target: { resource: 'customers', view: 'detail', params: ['42'] },
+      target: { resource: 'customers', view: 'detail', args: ['42'] },
       notify: [{ text: 'Customer created.' }],
     })
   })
@@ -239,7 +239,7 @@ test.group('Actions | execution', () => {
     await assert.rejects(() => place.attempt({ taxId: 'ABCDE1234F' }), 'the database is on fire')
   })
 
-  test('hand an action the params it was addressed with, and never the payload', async ({
+  test('hand an action the args it was addressed with, and never the payload', async ({
     assert,
   }) => {
     const customers = defineResource('customers', [])
@@ -250,7 +250,7 @@ test.group('Actions | execution', () => {
       { params: ['id'] },
       stubSchema<{ name: string }>(),
       (payload, ctx) => {
-        seen.push(payload, ctx.paramValues.id, ctx.params)
+        seen.push(payload, ctx.paramValues.id, ctx.args)
         return ctx.notify('Saved.')
       }
     )
@@ -304,7 +304,7 @@ test.group('Actions | execution', () => {
     assert.deepEqual(update.address([42]), {
       resource: 'customers',
       action: 'update',
-      params: ['42'],
+      args: ['42'],
       key: 'customers/update/42',
     })
     assert.throws(
@@ -318,7 +318,7 @@ test.group('Actions | execution', () => {
     const seen: unknown[] = []
 
     const create = customers.action('create', stubSchema<{ name: string }>(), (_, ctx) => {
-      seen.push(ctx.params)
+      seen.push(ctx.args)
       return undefined
     })
 

@@ -106,3 +106,4 @@ record's vocabulary may be retired while its decision stands.
 | [0095](0095-block-metadata-is-flat-and-fields-are-fields.md) | A block's metadata is flat, and every block declares fields (reshapes 0008-era node shapes) |
 | [0096](0096-the-wire-speaks-the-glossary.md) | The wire speaks the glossary (renames 0090–0092's wire vocabulary; names on nodes) |
 | [0097](0097-a-relation-declares-direction-and-display.md) | A relation declares direction and display, and its uses ride the hints (supersedes 0005's inline target) |
+| [0098](0098-params-are-names-args-are-values.md) | Params are names, args are values (renames the value side of 0094's vocabulary) |

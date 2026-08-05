@@ -13,8 +13,8 @@ import type { ActionError, ActionResponse } from '@backlit/contract'
 import { TO_RESPONSE } from './symbols.ts'
 import { ActionContext } from './action_context.ts'
 import { BareResponse } from './action_response.ts'
-import { E_ACTION_FAILED, E_ACTION_VALIDATION_FAILED, E_MISSING_PARAMS } from './errors.ts'
 import type { ActionAddress, ActionHandler, ParamNames, ParamValues } from './types.ts'
+import { E_ACTION_FAILED, E_ACTION_VALIDATION_FAILED, E_MISSING_PARAMS } from './errors.ts'
 
 /**
  * An action registered on a resource: a validation schema and a function, and
@@ -114,36 +114,36 @@ export class ActionDefinition<
   }
 
   /**
-   * Builds the context for one invocation from the ordered values the address
-   * carried. Values beyond the declaration are simply not read.
+   * Builds the context for one invocation from the args the address carried.
+   * Args beyond the declaration are simply not read.
    */
-  protected context(values: string[]): ActionContext<Params> {
+  protected createContext(values: string[]): ActionContext<Params> {
     return new ActionContext({
       resource: this.resource,
       action: this.name,
-      params: values.slice(0, this.params.length),
+      args: values.slice(0, this.params.length),
       paramValues: this.#fill(values),
     })
   }
 
   /**
-   * The action's complete address ([[0094]]), from the ordered values of its
+   * The action's complete address ([[0094]]), from the ordered args for its
    * declared params. The key is the address's string form —
-   * `resource/action/…params` — derived here and never carried on the wire. A
+   * `resource/action/…args` — derived here and never carried on the wire. A
    * number is taken as readily as a string and becomes one on the way out.
    */
   address(values: (string | number)[] = []): ActionAddress {
-    const params = values.map(String)
+    const args = values.map(String)
 
-    if (params.length < this.params.length) {
+    if (args.length < this.params.length) {
       throw new E_MISSING_PARAMS([this.resource, this.name])
     }
 
     return {
       resource: this.resource,
       action: this.name,
-      params,
-      key: [this.resource, this.name, ...params].join('/'),
+      args,
+      key: [this.resource, this.name, ...args].join('/'),
     }
   }
 
@@ -173,7 +173,7 @@ export class ActionDefinition<
     // params was never addressed at all, which is a different failure from a
     // payload that does not pass — and validating first would report the
     // second when the first is what went wrong.
-    const ctx = this.context(values)
+    const ctx = this.createContext(values)
 
     const result = await this.validate(input)
     if (result.issues) {

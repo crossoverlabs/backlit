@@ -3,7 +3,7 @@
 The ubiquitous language of Backlit. A term defined here is settled: code, ADRs, and
 prose use this word and no synonym. When a term changes, it changes here first.
 
-A node has a kind, an authored thing has a name, and data identity travels as params.
+A node has a kind, an authored thing has a name, and data identity travels as args.
 Some terms are scoped: a term defined under a parent heading means what it means there —
 the same word may mean something else under another parent.
 
@@ -31,7 +31,7 @@ something else nests under target — a relation targets a view (with what to re
 the related record), a form targets an action, a redirect targets a view.
 
 A relation's display text comes from the field's own displayKey; its target carries
-only where the link leads and the keys that fill its params.
+only where the link leads and the argsKeys that fill its params.
 
 ## Resource
 
@@ -76,22 +76,33 @@ level, each optionally carrying notifications. A handler answers with exactly on
 
 ## Params
 
-The named, ordered values a view or action declares it needs in order to be scoped — an
-id, an id and a slug, a parent id and an id. Every param arrives as an opaque string
-that the resolver or handler interprets; Backlit never parses one. In a resolver or a
-handler the values read back by name as `paramValues`; `params` is the same values in
-declared order, exactly as a node carries them.
+The named, ordered params a view or action declares it needs in order to be scoped —
+`params: ['parentId', 'id']`. A declaration names its params and never holds their
+values. A view that declares none is complete on its own.
+
+## Args
+
+One invocation's values for the declared params, in declared order — exactly as a node
+carries them and an address ends with them. Every arg arrives as an opaque string that
+the resolver or handler interprets; Backlit never parses one. In a resolver or a
+handler the args read back keyed by param name as `paramValues`.
+
+### Args keys
+
+The record keys a relation's link target carries to derive each link's args — one key
+per declared param, in declared order, read off each record's data. A recipe for args,
+never args themselves.
 
 ## Address
 
-The triple `{ resource, view, params }` — everything needed to invoke a view (and
-`{ resource, action, params }` for an action). The address is abstract: the protocol is
+The triple `{ resource, view, args }` — everything needed to invoke a view (and
+`{ resource, action, args }` for an action). The address is abstract: the protocol is
 routing-free (ADR 0004) and how an address serializes into a URL is the host's business
 (ADR 0023). An address is complete only when every declared param is filled.
 
 ### Key
 
-The string form of an address — `resource/view/…params` — derived on demand, never
+The string form of an address — `resource/view/…args` — derived on demand, never
 carried on the wire.
 
 ## State
@@ -366,5 +377,6 @@ dependency; one instance, one theme, shared with the host.
 | icon token                              | icon name                      |
 | themability defect                      | bug (a hardcoded colour)       |
 | meta (on a node)                        | flat — author keys live in data |
+| params (as an invocation's values)      | args                           |
 
 "Row" now means one thing only: a row of data in a table.

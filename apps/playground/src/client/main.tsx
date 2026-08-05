@@ -36,26 +36,26 @@ import './app.css'
  */
 
 /**
- * Serializes an address tail into this app's URL shape: the values in declared
+ * Serializes an address tail into this app's URL shape: the args in declared
  * order, one segment each ([[0094]]). The splat route below parses it back the
- * same way, and neither side ever interprets a value.
+ * same way, and neither side ever interprets an arg.
  */
-const toTail = (params: string[] | undefined) =>
-  params === undefined || params.length === 0
+const toTail = (args: string[] | undefined) =>
+  args === undefined || args.length === 0
     ? ''
-    : `/${params.map(encodeURIComponent).join('/')}`
+    : `/${args.map(encodeURIComponent).join('/')}`
 
-/** The inverse: the splat's remainder back into ordered values. */
+/** The inverse: the splat's remainder back into ordered args. */
 const fromTail = (splat: string | undefined) =>
   splat === undefined || splat === '' ? undefined : splat.split('/').map(decodeURIComponent)
 
 /*
  * The link Backlit renders through ([[0065]]). It is handed an address and turns
  * it into this app's URL, which is the whole of what Backlit knows about routing:
- * the `resource/view/…params` shape lives here and nowhere in the renderer.
+ * the `resource/view/…args` shape lives here and nowhere in the renderer.
  */
-const link: LinkComponent = ({ resource, view, params, children, className }) => (
-  <Link className={className} to={`/${resource}/${view}${toTail(params)}`}>
+const link: LinkComponent = ({ resource, view, args, children, className }) => (
+  <Link className={className} to={`/${resource}/${view}${toTail(args)}`}>
     {children}
   </Link>
 )
@@ -64,8 +64,8 @@ const link: LinkComponent = ({ resource, view, params, children, className }) =>
  * The same job as the link, for when nothing was clicked: an action's redirect
  * says where to go and this host turns that into a navigation ([[0092]]).
  */
-const navigate: NavigateFunction = ({ resource, view, params }) => {
-  void router.navigate({ to: `/${resource}/${view}${toTail(params)}` })
+const navigate: NavigateFunction = ({ resource, view, args }) => {
+  void router.navigate({ to: `/${resource}/${view}${toTail(args)}` })
 }
 
 // The shell is the root route, so it reads the address the router matched and
@@ -73,13 +73,13 @@ const navigate: NavigateFunction = ({ resource, view, params }) => {
 const rootRoute = createRootRoute({
   component: function Root() {
     const { resource, view, _splat } = useParams({ strict: false })
-    const params = fromTail(_splat)
+    const args = fromTail(_splat)
 
     return (
       <BacklitShell
         {...(resource && { resource })}
         {...(view && { view })}
-        {...(params && { params })}
+        {...(args && { args })}
       >
         <Outlet />
       </BacklitShell>
@@ -105,7 +105,7 @@ const indexRoute = createRoute({
 })
 
 // The page. One splat route serves every address ([[0094]]): the fixed prefix
-// names the resource and the view, and whatever follows is the params tail,
+// names the resource and the view, and whatever follows is the args tail,
 // forwarded blind — the route holds the address, the page hands it to the
 // client, and the server zips the tail against the declaration it holds.
 // Backlit never sees a path.
@@ -114,8 +114,8 @@ const viewRoute = createRoute({
   path: '/$resource/$view/$',
   component: function SplatViewRoute() {
     const { resource, view, _splat } = viewRoute.useParams()
-    const params = fromTail(_splat)
-    return <BacklitViewPage resource={resource} view={view} {...(params && { params })} />
+    const args = fromTail(_splat)
+    return <BacklitViewPage resource={resource} view={view} {...(args && { args })} />
   },
 })
 

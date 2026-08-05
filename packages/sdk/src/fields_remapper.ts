@@ -22,7 +22,7 @@ function neededKeys(field: RefField | HasField): string[] {
 
   for (const target of [field.displayHint, 'inputHint' in field ? field.inputHint : undefined]) {
     if (target !== undefined) {
-      for (const key of target.params) {
+      for (const key of target.argsKeys) {
         keys.add(key)
       }
     }

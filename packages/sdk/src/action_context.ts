@@ -10,17 +10,16 @@
 import type { ActionError, Tone } from '@backlit/contract'
 
 import { E_ACTION_FAILED } from './errors.ts'
-import { BareResponse, RedirectResponse, RefreshResponse } from './action_response.ts'
-
 import type { ParamNames, ParamValues } from './types.ts'
+import { BareResponse, RedirectResponse, RefreshResponse } from './action_response.ts'
 
 /**
  * Everything one invocation knows, in one object — the action-side counterpart
  * of `ViewContext`. It is created once per invocation and handed to the
  * handler beside the validated payload.
  *
- * The generic is the action's declared param names, so `ctx.params` reads back
- * exactly what was declared ([[0094]]). It carries the action's identity and
+ * The generic is the action's declared param names, so `ctx.paramValues` reads
+ * back exactly what was declared ([[0094]]). It carries the action's identity and
  * the way to refuse a payload, and grows from here: whatever an invocation
  * needs to know or say back belongs on this object, so the handler's signature
  * never changes to accommodate it.
@@ -33,34 +32,34 @@ export class ActionContext<Params extends ParamNames = ParamNames> {
   readonly action: string
 
   /**
-   * The values the action was addressed with, in declared order — the address
-   * tail ([[0094]]). They arrive in the address rather than the payload, which
-   * is what keeps them out of the schema's hands: what was typed is validated,
-   * and which record the invocation applies to is not something a payload can
-   * rewrite.
+   * The args the action was addressed with, in declared order — the address
+   * tail ([[0094]], [[0098]]). They arrive in the address rather than the
+   * payload, which is what keeps them out of the schema's hands: what was
+   * typed is validated, and which record the invocation applies to is not
+   * something a payload can rewrite.
    */
-  readonly params: string[]
+  readonly args: string[]
 
   /**
-   * The same values keyed by the declared names, typed from the declaration —
-   * what a handler reads. An action that declares no params gets an empty
-   * record.
+   * The same args keyed by the declared param names, typed from the
+   * declaration — what a handler reads. An action that declares no params
+   * gets an empty record.
    */
   readonly paramValues: ParamValues<Params>
 
   /**
-   * Takes the action this invocation is for, and the params it was addressed
+   * Takes the action this invocation is for, and the args it was addressed
    * with — ordered as the address carried them, named for the handler.
    */
   constructor(invocation: {
     resource: string
     action: string
-    params?: string[]
+    args?: string[]
     paramValues?: ParamValues<Params>
   }) {
     this.resource = invocation.resource
     this.action = invocation.action
-    this.params = invocation.params ?? []
+    this.args = invocation.args ?? []
     this.paramValues = invocation.paramValues ?? ({} as ParamValues<Params>)
   }
 
@@ -122,17 +121,17 @@ export class ActionContext<Params extends ParamNames = ParamNames> {
   }
 
   /**
-   * Sends the person to another view once the action has run, with the values
+   * Sends the person to another view once the action has run, with the args
    * the view is addressed by — which is how a create lands on what it created.
-   * The values are given in the view's declared order ([[0094]]); a number is
+   * The args are given in the view's declared order ([[0094]]); a number is
    * carried as the string an address is made of.
    *
    * ```ts
    * return ctx.redirect('customers', 'detail', [customer.id]).notify('Customer created.')
    * ```
    */
-  redirect(resource: string, view: string, params?: (string | number)[]): RedirectResponse {
-    return new RedirectResponse(resource, view, params)
+  redirect(resource: string, view: string, args?: (string | number)[]): RedirectResponse {
+    return new RedirectResponse(resource, view, args)
   }
 
   /**

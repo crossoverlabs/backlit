@@ -26,9 +26,9 @@ import type { FieldPrimitiveProps } from '../types.ts'
 function toRelated(
   value: unknown,
   field: RefField | HasField
-): { label: string; params: string[] | undefined } {
+): { label: string; args: string[] | undefined } {
   if (value === null || typeof value !== 'object') {
-    return { label: String(value ?? ''), params: undefined }
+    return { label: String(value ?? ''), args: undefined }
   }
 
   const record = value as Record<string, unknown>
@@ -36,8 +36,8 @@ function toRelated(
 
   return {
     label: String(record[field.displayKey] ?? ''),
-    params:
-      target === undefined ? undefined : target.params.map((key) => String(record[key] ?? '')),
+    args:
+      target === undefined ? undefined : target.argsKeys.map((key) => String(record[key] ?? '')),
   }
 }
 
@@ -45,17 +45,16 @@ function toRelated(
  * Renders a relation's value: the display text, as a link when the field's
  * display hint targets a view ([[0094]]) and as plain text otherwise.
  *
- * The link target carries the view and the keys to read off each related
- * record for its params; the host's link turns the address into a URL
- * ([[0065]]), so nothing here knows what that URL is.
+ * The link target carries the view and the argsKeys to read off each related
+ * record; the host's link turns the address into a URL ([[0065]]), so nothing
+ * here knows what that URL is.
  *
  * A relation pointing at several — a has, or a ref whose `cardinality` is
  * `many` — arrives as an array and draws as one link after another, which is
  * why this maps rather than reading one value.
  *
- * A record whose param values came through empty draws as plain text: that is
- * data missing rather than a mistake, and a link to nowhere is worse than
- * none.
+ * A record whose args came through empty draws as plain text: that is data
+ * missing rather than a mistake, and a link to nowhere is worse than none.
  */
 export function RefDisplay({
   field,
@@ -71,8 +70,8 @@ export function RefDisplay({
   const records = Array.isArray(value) ? value : [value]
 
   return records.map((record, index) => {
-    const { label, params } = toRelated(record, field)
-    const complete = params !== undefined && params.every((segment) => segment !== '')
+    const { label, args } = toRelated(record, field)
+    const complete = args !== undefined && args.every((segment) => segment !== '')
 
     return (
       // Related records are fixed per response and two may share a label, so
@@ -85,7 +84,7 @@ export function RefDisplay({
         ) : (
           <Link
             resource={target.resource}
-            params={params}
+            args={args}
             view={target.view}
             className="text-blue-700 underline"
           >

@@ -13,14 +13,15 @@ import { E_REQUEST_FAILED } from './errors.ts'
 import type { BacklitClientContract, BacklitClientConfig } from './types.ts'
 
 /**
- * Serializes an address tail: the param values in declared order, each its own
- * encoded segment ([[0094]]). The client never interprets the values — it
- * forwards them, and the host zips them against the declaration it holds.
+ * Serializes an address tail: the args in declared order, each its own
+ * encoded segment ([[0094]], [[0098]]). The client never interprets the args
+ * — it forwards them, and the host zips them against the declaration it
+ * holds.
  */
-function tail(params: string[] | undefined): string {
-  return params === undefined || params.length === 0
+function tail(args: string[] | undefined): string {
+  return args === undefined || args.length === 0
     ? ''
-    : `/${params.map(encodeURIComponent).join('/')}`
+    : `/${args.map(encodeURIComponent).join('/')}`
 }
 
 /**
@@ -41,10 +42,10 @@ export function createClient(config: BacklitClientConfig): BacklitClientContract
       return (await response.json()) as Manifest
     },
 
-    async getView(resource, view, params) {
+    async getView(resource, view, args) {
       // The address is a fixed prefix and a positional tail ([[0094]]); a view
       // without params ends at its name.
-      const url = `${base}/${resource}/${view}${tail(params)}`
+      const url = `${base}/${resource}/${view}${tail(args)}`
       const response = await fetch(url)
 
       // A missing view is an ordinary not-found, not a failure — the caller
@@ -60,8 +61,8 @@ export function createClient(config: BacklitClientConfig): BacklitClientContract
       return (await response.json()) as ViewNode
     },
 
-    async getZone(resource, view, zone, params) {
-      const url = `${base}/${resource}/${view}${tail(params)}`
+    async getZone(resource, view, zone, args) {
+      const url = `${base}/${resource}/${view}${tail(args)}`
       const response = await fetch(url, { headers: { 'X-Backlit-Zone': zone } })
 
       // No zone in the view carries that name — an ordinary not-found, the
@@ -77,12 +78,12 @@ export function createClient(config: BacklitClientConfig): BacklitClientContract
       return (await response.json()) as ZoneNode
     },
 
-    async runAction(resource, action, payload, params) {
+    async runAction(resource, action, payload, args) {
       // The action sits under a segment of its own so it is never read as a
       // view name on the same resource's URL, and the method is what separates
-      // a POST carrying a payload from a read. The params tail rides last, the
+      // a POST carrying a payload from a read. The args tail rides last, the
       // same way a view's does ([[0094]]).
-      const url = `${base}/${resource}/actions/${action}${tail(params)}`
+      const url = `${base}/${resource}/actions/${action}${tail(args)}`
 
       const response = await fetch(url, {
         method: 'POST',
