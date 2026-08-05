@@ -1,0 +1,29 @@
+{
+  "name": "@backlit/form-prototype",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "THROWAWAY. Probes the forms design against TanStack Form before any of it is recorded or built for real.",
+  "scripts": {
+    "dev": "node --watch src/server.ts",
+    "dev:web": "vite",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p src/client/tsconfig.json"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.13.0",
+    "@tanstack/react-form": "catalog:",
+    "hono": "^4.6.0",
+    "react": "catalog:",
+    "react-hook-form": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@backlit/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  }
+}

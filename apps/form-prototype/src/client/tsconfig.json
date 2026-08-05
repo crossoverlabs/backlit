@@ -1,0 +1,10 @@
+{
+  "extends": "@backlit/tsconfig/client",
+  "compilerOptions": {
+    "types": ["node", "vite/client"],
+    "allowImportingTsExtensions": true
+  },
+  "include": ["."],
+  /* Superseded attempts, kept on the branch to read side by side. */
+  "exclude": ["renderer.tsx", "dom"]
+}

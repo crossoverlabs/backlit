@@ -1,0 +1,217 @@
+:root {
+  color-scheme: light dark;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  --line: color-mix(in oklch, currentColor 18%, transparent);
+  --soft: color-mix(in oklch, currentColor 6%, transparent);
+}
+
+body {
+  margin: 0;
+  padding: 2rem;
+}
+
+.wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22rem;
+  gap: 2rem;
+  align-items: start;
+  max-width: 68rem;
+  margin: 0 auto;
+}
+
+.wrap > header {
+  grid-column: 1 / -1;
+}
+
+h1 {
+  font-size: 1.5rem;
+  margin: 0 0 0.25rem;
+}
+h2 {
+  font-size: 1rem;
+  margin: 0 0 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.6;
+}
+h3 {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.6;
+  margin: 1.25rem 0 0.4rem;
+}
+
+.muted {
+  opacity: 0.6;
+  margin: 0 0 1rem;
+}
+
+.panel {
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  padding: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-bottom: 0.9rem;
+  flex: 1;
+}
+
+.field label {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.field .inline {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.field input[type='checkbox'] {
+  width: auto;
+}
+
+input,
+select {
+  font: inherit;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+  background: transparent;
+  color: inherit;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+small {
+  opacity: 0.6;
+  font-size: 0.75rem;
+}
+
+.row {
+  display: flex;
+  gap: 0.75rem;
+}
+
+fieldset {
+  border: 1px solid var(--line);
+  border-radius: 0.45rem;
+  padding: 0.9rem;
+  margin: 0 0 0.9rem;
+}
+
+legend {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0 0.35rem;
+}
+
+.zone {
+  border: 1px dashed var(--line);
+  border-radius: 0.45rem;
+  padding: 0.75rem;
+  margin-bottom: 0.9rem;
+  transition: opacity 0.15s;
+}
+
+.zone.loading {
+  opacity: 0.45;
+}
+
+.zone-tag {
+  font-size: 0.7rem;
+  opacity: 0.55;
+  margin-bottom: 0.6rem;
+}
+
+.empty {
+  margin: 0;
+  font-size: 0.8rem;
+  opacity: 0.55;
+}
+
+.submit {
+  font: inherit;
+  font-weight: 600;
+  padding: 0.55rem 1.1rem;
+  border-radius: 0.4rem;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  color: inherit;
+  cursor: pointer;
+}
+
+aside {
+  position: sticky;
+  top: 2rem;
+}
+
+pre {
+  background: var(--soft);
+  border-radius: 0.4rem;
+  padding: 0.7rem;
+  font-size: 0.72rem;
+  overflow-x: auto;
+  margin: 0;
+}
+
+code {
+  background: var(--soft);
+  padding: 0 0.2rem;
+  border-radius: 0.2rem;
+}
+
+.repeater-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--line);
+}
+.repeater-row .row-index {
+  font-size: 0.7rem;
+  opacity: 0.5;
+  padding-top: 1.6rem;
+  min-width: 1rem;
+}
+.repeater-row .row-body {
+  display: flex;
+  gap: 0.6rem;
+  flex: 1;
+  align-items: flex-start;
+}
+.repeater-row .row-body > div {
+  flex: 1;
+}
+button.ghost {
+  font: inherit;
+  font-size: 0.78rem;
+  padding: 0.3rem 0.6rem;
+  margin-top: 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: 0.3rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+fieldset > button.ghost { margin-top: 0.8rem; }
+
+.datalist { margin: 0; }
+.datalist > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.datalist > div:last-child { border-bottom: 0; }
+.datalist dt { font-size: 0.8rem; opacity: 0.65; margin: 0; }
+.datalist dd { margin: 0; font-weight: 600; font-size: 0.85rem; }
