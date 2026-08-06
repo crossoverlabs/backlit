@@ -108,3 +108,10 @@ record's vocabulary may be retired while its decision stands.
 | [0097](0097-a-relation-declares-direction-and-display.md) | A relation declares direction and display, and its uses ride the hints (supersedes 0005's inline target) |
 | [0098](0098-params-are-names-args-are-values.md) | Params are names, args are values (renames the value side of 0094's vocabulary) |
 | [0099](0099-a-lookup-serves-records-and-picks-are-declared.md) | A lookup serves records, and every use of one is a declared pick (settles 0097's fourth request shape) |
+| [0100](0100-one-answer-vocabulary-and-each-primitive-declares-its-subset.md) | One answer vocabulary, and each primitive declares its subset (extends 0090/0092 beyond the action) |
+| [0101](0101-the-host-adapter-is-a-codec-and-httprequest-is-its-contract.md) | The host adapter is a codec, and `HttpRequest` is its whole contract (extends 0039 to the request side) |
+| [0102](0102-one-context-distinguished-by-what-it-may-answer.md) | One context, distinguished by what it may answer (merges 0092/0094's two carriers) |
+| [0103](0103-a-middleware-is-a-resolver-that-usually-declines.md) | A middleware is a resolver that usually declines to answer (the intercept half of the lifecycle seam) |
+| [0104](0104-retain-and-discard-ride-answers-and-the-host-chooses-the-store.md) | Retain and discard ride answers, and the host chooses the store (adds riders to 0100; an accessor to 0101) |
+| [0105](0105-emission-is-conditional-and-builders-are-macroable.md) | Emission is conditional: every builder can skip, and builders are macroable (extends 0010 and 0018 to builders) |
+| [0106](0106-authorization-is-three-tiers-and-the-schema-is-never-conditional.md) | Authorization is three tiers, and the schema is never conditional (settles the anticipated gate record on 0100/0103/0105) |
