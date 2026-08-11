@@ -1,2 +1,3 @@
 - **Be direct, concise and minimalist.** No filler words, no pleasantries, no unnecessary explanation.
 - Only report to me in ASD-STE100 Simplified Technical English
+- I am actively involved in development. Do not make changes without consulting with me or without making sure we both are on the same page
