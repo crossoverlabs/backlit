@@ -25,10 +25,7 @@ notifications.
 
 ```ts
 type Response<Data = unknown> =
-  | SuccessResponse<Data>
-  | RedirectResponse
-  | RefreshResponse
-  | ErrorResponse
+  SuccessResponse<Data> | RedirectResponse | RefreshResponse | ErrorResponse
 
 type ResponseBase = {
   notifications?: Notification[]
@@ -40,7 +37,7 @@ type Notification = {
   text: string
 }
 
-type ResponseError = {
+type ValidationError = {
   path?: string
   message: string
 }
@@ -54,10 +51,11 @@ type SuccessResponse<Data = unknown> = ResponseBase & {
 type RedirectResponse = ResponseBase & {
   kind: 'redirect'
   status: HttpRedirectStatusCode
-  target:
-    | { kind: 'view'; resource: string; view: string; args?: string[] }
-    | { kind: 'url'; url: string }
+  target: RedirectTarget
 }
+
+type RedirectTarget =
+  { kind: 'view'; resource: string; view: string; args?: string[] } | { kind: 'url'; url: string }
 
 type RefreshResponse = ResponseBase & {
   kind: 'refresh'
@@ -69,7 +67,7 @@ type ErrorResponse = ResponseBase & {
   kind: 'error'
   status: HttpErrorStatusCode
   code: string
-  errors?: ResponseError[]
+  errors?: ValidationError[]
 }
 ```
 
@@ -96,8 +94,8 @@ An error response uses `code` for the application-specific meaning. Its optional
 Not found, forbidden, and unauthenticated are status values. They are not separate
 response types.
 
-`notifications` replaces the action-specific `notify` property. `Notification`
-replaces `ActionNotification` because notifications are valid on all response kinds.
+`notifications` is the shared protocol property. `Notification` is valid on all
+response kinds.
 
 Expected responses are values, not exceptions. Unexpected faults continue to throw.
 An application can return an explicit `5xx` error response when the error is expected.

@@ -28,20 +28,15 @@ function tailOf(rest: string | undefined): string[] {
   return rest.split('/').map(decodeURIComponent)
 }
 
-// The manifest. Answered from the app alone: no resource is loaded.
+// The app returns the manifest without loading a resource.
 api.get('/manifest', (c) => c.json(backlit.toManifest()))
 
-// One action, invoked. The address is the resource's, with the action named
-// under a segment of its own so it can never be read as a view name, and the
-// method is what separates a submission from a read ([[0023]] — the web host
-// owns the URL scheme). The args tail rides last, in declared order
-// ([[0094]]).
+// The action has its own URL segment. This prevents an action name from being
+// read as a view name. The final URL segments contain the ordered args.
 //
-// A failure answers 422: the payload arrived, was judged and was answered, and
-// the body carries the code and the errors. That leaves 400 meaning what it
-// already means here — the request could not be taken at all — so the client
-// reads a status rather than sniffing a body. Anything the handler throws is
-// unexpected and falls through to a 500, which is a different thing again.
+// A validation error returns status 422 with its code and errors. Status 400
+// means that the host could not accept the request. An unexpected handler error
+// returns status 500.
 api.post('/:resource/actions/:action/:tail{.*}?', async (c) => {
   const { resource, action } = c.req.param()
   const args = tailOf(c.req.param('tail'))
@@ -72,7 +67,7 @@ api.post('/:resource/actions/:action/:tail{.*}?', async (c) => {
   }
 
   const response = await definition.attempt(payload, args)
-  return c.json(response, response.ok ? 200 : 422)
+  return c.json(response, response.status)
 })
 
 // One lookup, asked with a query ([[0099]]). It sits under a segment of its
@@ -82,7 +77,7 @@ api.post('/:resource/actions/:action/:tail{.*}?', async (c) => {
 //
 // The query is the whole of the request's state, so it rides the URL; an
 // absent one is the empty ask — a picker opened before typing — and the
-// resolver answers it too.
+// resolver returns a response for it too.
 api.get('/:resource/lookups/:lookup', async (c) => {
   const { resource, lookup } = c.req.param()
 
@@ -138,7 +133,7 @@ api.get('/:resource/:view/:tail{.*}?', async (c) => {
     const node = await definition.resolveZone(zone, args)
 
     // No zone in this view carries that name. A not-found rather than an
-    // error: composition ran and simply had nothing to answer with.
+    // error: composition ran and returned no zone.
     if (!node) {
       return c.json({ error: `Unknown zone "${zone}" in "${resource}/${view}"` }, 404)
     }

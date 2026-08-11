@@ -8,12 +8,18 @@
  */
 
 import type { StandardSchemaV1 } from '@standard-schema/spec'
-import type { ActionError, ActionResponse } from '@backlit/contract'
+import type { ValidationError } from '@backlit/contract'
 
 import { TO_RESPONSE } from './symbols.ts'
 import { ActionContext } from './action_context.ts'
-import { BareResponse } from './action_response.ts'
-import type { ActionAddress, ActionHandler, ParamNames, ParamValues } from './types.ts'
+import { SuccessResponseBuilder } from './action_response.ts'
+import type {
+  ActionAddress,
+  ActionHandler,
+  ParamNames,
+  ParamValues,
+  ValidActionResponse,
+} from './types.ts'
 import { E_ACTION_FAILED, E_ACTION_VALIDATION_FAILED, E_MISSING_PARAMS } from './errors.ts'
 
 /**
@@ -73,7 +79,7 @@ export class ActionDefinition<
 
   /**
    * Turns a standard schema's issues into the contract's errors, which is the
-   * whole of what a caller outside the code is told about a failure.
+   * complete set of validation data that a caller receives.
    *
    * The path is where the two disagree. A schema addresses a value with an
    * array of segments, each either a key or an object wrapping one; the wire
@@ -83,7 +89,7 @@ export class ActionDefinition<
    * wrong. A path of no segments is left off entirely: the error is about the
    * payload, not a key.
    */
-  #toErrors(issues: readonly StandardSchemaV1.Issue[]): ActionError[] {
+  #toErrors(issues: readonly StandardSchemaV1.Issue[]): ValidationError[] {
     return issues.map((issue) => {
       const segments = (issue.path ?? []).map((segment) =>
         typeof segment === 'object' ? String(segment.key) : String(segment)
@@ -99,9 +105,8 @@ export class ActionDefinition<
   /**
    * Fills the declared params from the ordered values of an invocation,
    * refusing one that does not carry every declared value. It throws rather
-   * than reporting a failure because this is not the payload being wrong: the
-   * address never named what to act on, which a host answers as a not-found
-   * before the schema is ever consulted.
+   * than returning an error response because the payload is not the problem.
+   * The host returns status `404` before it calls the resolver.
    */
   #fill(values: string[]): ParamValues<Params> {
     if (values.length < this.params.length) {
@@ -164,13 +169,13 @@ export class ActionDefinition<
    * `ViewContext`.
    *
    * A payload the schema refuses throws `E_ACTION_VALIDATION_FAILED` with the
-   * schema's issues on `cause`, so a host decides what a failure becomes — a
+   * schema's issues on `cause`, so a host decides what an error becomes — a
    * response status, errors mapped back onto a form — without this class
    * knowing any caller exists.
    */
   async execute(input: unknown, values: string[] = []): Promise<unknown> {
     // The address is judged first. An action reached without its declared
-    // params was never addressed at all, which is a different failure from a
+    // params was never addressed at all, which is different from a
     // payload that does not pass — and validating first would report the
     // second when the first is what went wrong.
     const ctx = this.createContext(values)
@@ -186,38 +191,26 @@ export class ActionDefinition<
   }
 
   /**
-   * Runs the action and answers with the response that crosses the wire — the
-   * same invocation as `execute`, reported rather than thrown.
+   * Runs the action and returns its protocol response.
    *
-   * A failure is an ordinary answer here: the payload arrived, was judged and
-   * was answered, which is not the same event as the request falling over. So
-   * both — the schema's refusal and the handler's `ctx.fail()` — come back as
-   * `{ ok: false }` with their errors, in one shape, and a caller never asks
-   * which of the two said no. Anything else thrown is unexpected and still
-   * travels as an exception, because a host owes that a different response
-   * than a rejected email address.
-   *
-   * What each failure *was* rides on its code — the error's own, which is the
-   * validation code when the schema refused and whatever the handler named
-   * when it did. The two share a shape and stay distinguishable, and neither
-   * had to know what a status is.
-   *
-   * `execute` remains for callers that want the exception: an MCP tool or an
-   * agent reads a throw more naturally than a discriminated union, and neither
-   * has a field to hang a message on.
+   * Schema and handler rejections return an error response with status `422`.
+   * Unexpected errors continue to throw. `execute` remains for callers that
+   * need the exception behavior.
    */
-  async attempt(input: unknown, values: string[] = []): Promise<ActionResponse> {
+  async attempt(input: unknown, values: string[] = []): Promise<ValidActionResponse> {
     try {
       const returned = await this.execute(input, values)
 
       // A handler that built a response said something about what happens
-      // next; one that returned anything else — a record, nothing at all —
-      // said only that it worked, which is a complete answer on its own.
-      return returned instanceof BareResponse ? returned[TO_RESPONSE]() : { ok: true, kind: 'bare' }
+      // next. Any other return value means that the action completed.
+      return returned instanceof SuccessResponseBuilder
+        ? returned[TO_RESPONSE]()
+        : { kind: 'success', status: 200 }
     } catch (error) {
       if (error instanceof E_ACTION_VALIDATION_FAILED) {
         return {
-          ok: false,
+          kind: 'error',
+          status: 422,
           code: error.code ?? 'E_ACTION_VALIDATION_FAILED',
           errors: this.#toErrors(error.cause as StandardSchemaV1.Issue[]),
         }
@@ -225,9 +218,10 @@ export class ActionDefinition<
 
       if (error instanceof E_ACTION_FAILED) {
         return {
-          ok: false,
+          kind: 'error',
+          status: 422,
           code: error.code ?? 'E_ACTION_FAILED',
-          errors: error.cause as ActionError[],
+          errors: error.cause as ValidationError[],
         }
       }
 

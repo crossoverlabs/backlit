@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { ActionResponse, FormFieldsNode, FormNode } from '@backlit/contract'
+import type { FormFieldsNode, FormNode, Response } from '@backlit/contract'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { Mock } from 'vitest'
 import { describe, expect, test, vi } from 'vitest'
@@ -255,9 +255,9 @@ describe('FormBlock', () => {
 })
 
 describe('FormBlock | submission', () => {
-  /** Renders against a client that answers the submission with `response`. */
+  /** Renders against a client that returns `response` for the submission. */
   function renderWithResponse(
-    response: ActionResponse,
+    response: Response,
     node = formNode()
   ): { runAction: Mock; navigate: Mock } {
     const runAction = vi.fn().mockResolvedValue(response)
@@ -268,7 +268,7 @@ describe('FormBlock | submission', () => {
   }
 
   test('sends the payload to the action the node targets, beside its address', async () => {
-    const { runAction } = renderWithResponse({ ok: true, kind: 'bare' })
+    const { runAction } = renderWithResponse({ kind: 'success', status: 200 })
 
     fireEvent.change(screen.getByLabelText('Full name'), {
       target: { value: 'Harminder Virk' },
@@ -288,7 +288,7 @@ describe('FormBlock | submission', () => {
 
   test('names the args it is addressed with in the invocation, never in the payload', async () => {
     const { runAction } = renderWithResponse(
-      { ok: true, kind: 'bare' },
+      { kind: 'success', status: 200 },
       formNode({ target: { resource: 'orders', action: 'place', args: ['42'] } })
     )
 
@@ -305,7 +305,8 @@ describe('FormBlock | submission', () => {
   test('puts an error next to the field its path names, in place of the description', async () => {
     renderWithResponse(
       {
-        ok: false,
+        kind: 'error',
+        status: 422,
         code: 'E_ACTION_VALIDATION_FAILED',
         errors: [{ path: 'name', message: 'Too short.' }],
       },
@@ -331,7 +332,8 @@ describe('FormBlock | submission', () => {
 
   test('puts an error that names no field at the head of the form, all of them', async () => {
     renderWithResponse({
-      ok: false,
+      kind: 'error',
+      status: 422,
       code: 'E_PAYMENT_DECLINED',
       errors: [{ message: 'Payment was declined.' }, { message: 'The basket has since changed.' }],
     })
@@ -344,7 +346,7 @@ describe('FormBlock | submission', () => {
   })
 
   test('says nothing at the head of a form that was not refused', async () => {
-    const { runAction } = renderWithResponse({ ok: true, kind: 'bare' })
+    const { runAction } = renderWithResponse({ kind: 'success', status: 200 })
 
     fireEvent.click(screen.getByRole('button', { name: 'Submit' }))
 
@@ -354,9 +356,9 @@ describe('FormBlock | submission', () => {
 
   test('shows what the action said, each notification in the order it was given', async () => {
     renderWithResponse({
-      ok: true,
-      kind: 'bare',
-      notify: [
+      kind: 'success',
+      status: 200,
+      notifications: [
         { text: 'Customer created.' },
         { title: 'Heads up', text: 'Two lines were trimmed.', tone: 'warning' },
       ],
@@ -371,10 +373,10 @@ describe('FormBlock | submission', () => {
 
   test('goes where a redirect said, carrying the record it named', async () => {
     const { navigate } = renderWithResponse({
-      ok: true,
       kind: 'redirect',
-      target: { resource: 'customers', view: 'detail', args: ['42'] },
-      notify: [{ text: 'Customer created.' }],
+      status: 302,
+      target: { kind: 'view', resource: 'customers', view: 'detail', args: ['42'] },
+      notifications: [{ text: 'Customer created.' }],
     })
 
     fireEvent.click(screen.getByRole('button', { name: 'Submit' }))
@@ -393,8 +395,8 @@ describe('FormBlock | submission', () => {
 
   test('stays where it is when the response is a refresh', async () => {
     const { navigate } = renderWithResponse({
-      ok: true,
       kind: 'refresh',
+      status: 200,
       zones: ['basket'],
     })
 

@@ -14,12 +14,14 @@ need the same response data.
 Use one validation-error type for schema and handler rejections:
 
 ```ts
-type ActionError = { path?: string; message: string };
+type ValidationError = { path?: string; message: string }
 ```
 
 A path uses the submitted control name, such as `email`, `shipTo.postcode`, or `lines.0.qty`. An error without a path applies to the complete submission.
 
-A handler rejects with `ctx.fail()`. It accepts a submission message or a map from paths to messages. It also accepts a free action error code, with `E_ACTION_FAILED` as the default. Schema rejection uses `E_ACTION_VALIDATION_FAILED`.
+A handler rejects with `ctx.fail()`. It accepts a submission message or a map from
+paths to messages. It also accepts an application error code, with `E_ACTION_FAILED`
+as the default. Schema rejection uses `E_ACTION_VALIDATION_FAILED`.
 
 `attempt()` returns a response with success or error data. `execute()` throws for
 callers that use exceptions. Unexpected exceptions remain faults and continue to

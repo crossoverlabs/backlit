@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { ActionResponse, LookupNode, Manifest, ViewNode, ZoneNode } from '@backlit/contract'
+import type { LookupNode, Manifest, Response, ViewNode, ZoneNode } from '@backlit/contract'
 
 import { E_REQUEST_FAILED } from './errors.ts'
 import type { BacklitClientContract, BacklitClientConfig } from './types.ts'
@@ -89,12 +89,12 @@ export function createClient(config: BacklitClientConfig): BacklitClientContract
         body: JSON.stringify(payload),
       })
 
-      // A failure is an answer and comes back as one. Every other failing
+      // A validation error comes back as a response. Every other failing
       // status means the payload never got as far as being judged — an unknown
       // action, a body the host would not take, an unexpected throw while
       // running — and none of those has anything to say next to a field.
       if (response.ok || response.status === 422) {
-        return (await response.json()) as ActionResponse
+        return (await response.json()) as Response
       }
 
       throw new E_REQUEST_FAILED(['POST', url, response.status])
@@ -105,7 +105,7 @@ export function createClient(config: BacklitClientConfig): BacklitClientContract
       // does: its name is never read as a view's on the same resource's URL.
       // The query is the whole of the request's state, so it rides the URL —
       // sent even when empty, since an empty ask is a picker opened before
-      // typing and the resolver answers it too.
+      // typing and the resolver returns a response for it too.
       const url = `${base}/${resource}/lookups/${lookup}?query=${encodeURIComponent(query)}`
       const response = await fetch(url)
 

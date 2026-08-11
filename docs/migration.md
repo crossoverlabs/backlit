@@ -13,8 +13,8 @@ Items marked **Decision required** need a decision before implementation.
 - [x] Rename `ZoneNode.rowId` and `FormNode.rowId` to `params?`.
 - [x] Change redirect data from `{ resource, view, rowId? }` to
       `{ resource, view, params? }`.
-- [x] Rename `ActionIssue` to `ActionError` and `issues` to `errors`.
-- [x] Replace `ActionResult` and `ActionOutcome` with the flat `ActionResponse` union.
+- [x] Use `ValidationError` and `errors` for validation messages.
+- [x] Remove the old action-only response types.
 - [x] Replace panel `header` and `footer` objects with flat metadata properties.
 - [x] Replace `StatWidget.description { text, icon }` with `description` and
       `descriptionIcon`.
@@ -73,17 +73,17 @@ Items marked **Decision required** need a decision before implementation.
 
 ## Request foundation: ADRs 0100–0106
 
-These decisions are accepted but are not implemented.
+These decisions are accepted. A checked item is implemented.
 
 ### Contract
 
-- [ ] Add the common `Response` envelope and `ResponseBase`.
-- [ ] Add `SuccessResponse`, `RedirectResponse`, `RefreshResponse`, and `ErrorResponse`.
-- [ ] Add the HTTP success, redirect, and error status types.
-- [ ] Rename `ActionNotification` to `Notification`.
-- [ ] Replace the action-specific error structure with `ErrorResponse`.
-- [ ] Replace `notify` with `notifications`.
-- [ ] Use one redirect response for view and URL targets.
+- [x] Add the common `Response` envelope and `ResponseBase`.
+- [x] Add `SuccessResponse`, `RedirectResponse`, `RefreshResponse`, and `ErrorResponse`.
+- [x] Add the HTTP success, redirect, and error status types.
+- [x] Use `Notification` for response notifications.
+- [x] Replace the action-specific error structure with `ErrorResponse`.
+- [x] Replace `notify` with `notifications`.
+- [x] Use one redirect response for view and URL targets.
 
 ### SDK
 

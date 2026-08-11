@@ -10,6 +10,7 @@
 import type { Field } from './fields.ts'
 import type { Block } from './blocks.ts'
 import type { ZoneNode } from './zone.ts'
+import type { ActionTarget } from './targets.ts'
 
 /**
  * The block a payload is scoped to ([[0080]]). It is a container block with no
@@ -37,24 +38,7 @@ export type FormNode = {
    * what the host builds a URL from ([[0004]]), and a string a renderer has
    * to split is a string a renderer can split wrongly.
    */
-  target: {
-    /** The resource the action is registered on — not necessarily the resource of the view the form sits in. */
-    resource: string
-    action: string
-    /**
-     * The args the action is addressed with, in declared order — the
-     * address tail ([[0094]], [[0098]]). An edit form carries the args its
-     * view was addressed with; a create form carries none.
-     *
-     * They are here rather than in the payload because they are not something
-     * the person filled in. A payload is what the form's controls hold, and
-     * identity has no control — so the split is identity in the address, data
-     * in the body. That is also the safer half: the schema validates what was
-     * typed, and which record it applies to is not something a payload can
-     * rewrite.
-     */
-    args?: string[]
-  }
+  target: ActionTarget
   /**
    * The initial values the form opens with, keyed the way the payload is
    * shaped. An edit form seeds them from the record it edits; a create form

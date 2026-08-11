@@ -8,6 +8,7 @@
  */
 
 import type { Tone } from './tone.ts'
+import type { LinkTarget, LookupTarget } from './targets.ts'
 
 export type Cardinality = 'one' | 'many'
 export type FieldBase = {
@@ -51,60 +52,12 @@ export type DateField = FieldBase & {
 }
 
 export type EnumOption = { value: string; label: string; tone?: Tone }
-
 export type EnumField = FieldBase & {
   kind: 'enum'
   options: EnumOption[]
   displayHint?: 'badge' | 'text'
   inputHint?: 'select' | 'radio' | 'checkboxes'
   cardinality?: Cardinality
-}
-
-/**
- * Where a relation's value leads when a context asked for a link. It carries
- * a kind like every discriminated shape, so richer hints — the lookup below —
- * sit beside it without a renderer guessing what it holds.
- *
- * It is named at authoring time by passing the view itself, so a view whose
- * params a link cannot fill cannot be named here. `argsKeys` is the keys to
- * read off the related record to fill the view's params, in the view's
- * declared order ([[0094]], [[0098]]) — the renderer reads them per record to
- * build each link's args. Param names never cross the wire. The link's
- * text is the field's own `displayKey`.
- */
-export type LinkTarget = {
-  kind: 'link'
-  resource: string
-  view: string
-  argsKeys: string[]
-}
-
-/**
- * Where an input looks records up, and how this form uses what comes back
- * ([[0099]]). The resource and name address the lookup declared there; a
- * request carries the query, and the answer is the lookup's own node —
- * fields beside data, like any block. Everything here narrows that answer,
- * by name, for this one input:
- *
- * - `display` names the fields a row shows, in order.
- * - `pick` names the one field whose value taking a row writes into this
- *   input. One key, always: what submits is a scalar, because that is what
- *   a store holds for a relation. An input needing several values from the
- *   taken row is what `fill` is for.
- * - `fill` lands the same choice on sibling inputs — record key to input
- *   name, each set the way typing there would.
- *
- * Every name is checked at authoring time against the fields the lookup
- * declares, and pick's claim against what the action accepts; the wire
- * carries the names, never the types.
- */
-export type LookupTarget = {
-  kind: 'lookup'
-  resource: string
-  name: string
-  display: string[]
-  pick: string
-  fill?: Record<string, string>
 }
 
 /**

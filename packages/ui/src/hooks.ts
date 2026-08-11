@@ -10,7 +10,7 @@
 import { useCallback } from 'react'
 import { useDebounced, useToastManager } from '@backlit/design-system'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { ActionResponse, ZoneNode } from '@backlit/contract'
+import type { Response, ZoneNode } from '@backlit/contract'
 
 import { useBacklit } from './context.ts'
 import { reportExtensionParity } from './utils.ts'
@@ -54,7 +54,7 @@ export function useManifest() {
 
 /**
  * Finds which area a resource belongs to. Every resource is registered into
- * exactly one area, so this answers for any resource, including one that
+ * exactly one area, so this finds the area for any resource, including one that
  * appears in no navigation.
  *
  * The resource is a parameter rather than something read from the URL, because
@@ -65,7 +65,7 @@ export function useManifest() {
  * returns the first area the app declared. `Manifest.areas` keeps the order
  * they were declared in, so the first key is the app's main area.
  *
- * Returns `undefined` only when there is no answer to give: the manifest has
+ * Returns `undefined` only when there is no result: the manifest has
  * not arrived, or the app declared no areas at all.
  */
 export function useArea(resource?: string): string | undefined {
@@ -156,11 +156,11 @@ export function useZoneRefresh() {
 }
 
 /**
- * Fetches one lookup's answer for what the person has typed ([[0099]]). The
+ * Fetches one lookup response for what the person has typed ([[0099]]). The
  * target is the address off the input's hint; the query is debounced here, so
  * callers pass the input's live text and nothing else.
  *
- * The previous answer stays up while the next loads, so the list never
+ * The previous response stays up while the next one loads, so the list never
  * flashes empty between keystrokes. An empty query is a valid ask — a picker
  * opened before typing — but a closed picker asks nothing: pass `enabled`
  * false until it opens.
@@ -182,8 +182,8 @@ export function useLookup(
 }
 
 /**
- * Returns a function that carries out what an action answered with ([[0092]]):
- * it shows whatever the action said, then does the one thing its response
+ * Returns a function that applies an action response ([[0092]]). It shows each
+ * notification, then does the one thing its response
  * kind asks of the screen.
  *
  * The notifications come first in every case, because a redirect takes the
@@ -207,12 +207,12 @@ export function useActionResponse() {
   const queryClient = useQueryClient()
 
   return useCallback(
-    (response: ActionResponse) => {
-      if (!response.ok) {
+    (response: Response) => {
+      if (response.kind === 'error') {
         return
       }
 
-      for (const notification of response.notify ?? []) {
+      for (const notification of response.notifications ?? []) {
         toast.add({
           ...(notification.title !== undefined && { title: notification.title }),
           description: notification.text,
@@ -221,6 +221,11 @@ export function useActionResponse() {
       }
 
       if (response.kind === 'redirect') {
+        if (response.target.kind === 'url') {
+          window.location.assign(response.target.url)
+          return
+        }
+
         navigate({
           resource: response.target.resource,
           view: response.target.view,

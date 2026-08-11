@@ -10,7 +10,7 @@
 import type React from 'react'
 import { Button } from '@backlit/design-system'
 import { FormProvider, useForm } from 'react-hook-form'
-import type { ActionError, FormNode } from '@backlit/contract'
+import type { FormNode, ValidationError } from '@backlit/contract'
 
 import { BacklitNode } from '../node.tsx'
 import { isSelectedOption } from '../utils.ts'
@@ -55,18 +55,15 @@ function toDefaultValues(initial: Record<string, unknown>): Record<string, unkno
  * `shouldUnregister` is on so a control that leaves the document takes its
  * value with it, which is what zone invalidation will lean on ([[0082]]).
  *
- * Submitting sends the payload to the action the node targets and draws
- * whatever comes back. A failure is an ordinary answer — the payload was
- * judged, not lost — and its errors are placed by their paths: a path is the
- * name the control registered under, so the message reaches its field without
- * anything being mapped. An error that names no path is about the payload
- * itself and goes to the form's head, which is the only place a cross-field
- * refinement or a declined card can be read.
+ * Submitting sends the payload to the target action and processes its response.
+ * A validation error path is the control name. This lets the renderer place the
+ * message without a map. An error without a path applies to the full payload
+ * and appears at the start of the form.
  *
  * A success response is drawn the same way: whatever the action said is
  * shown, and the one thing its kind asks of the screen — go somewhere, fetch
- * again — is done ([[0092]]). A form whose action answers with a bare
- * response simply stays where it is.
+ * again — is done ([[0092]]). A success response with no instruction keeps the
+ * current view.
  *
  * The submit and clear controls are the renderer's to draw ([[0059]]): the
  * node only carries their wording. Clearing puts the controls back to the
@@ -83,13 +80,13 @@ export function FormBlock({ node }: { node: FormNode }): React.ReactElement {
   const { errors, isSubmitting } = form.formState
 
   /**
-   * Places one failure's errors. A path names a control and the message is
+   * Places validation errors. A path names a control and the message is
    * set against it; the rest are the form's own, kept under the root RHF
    * reserves for exactly this and numbered so several survive rather than
    * overwrite one another. Nothing is cleared here — RHF drops both on the
    * next submit.
    */
-  function place(errors_: ActionError[]): void {
+  function place(errors_: ValidationError[]): void {
     let unplaced = 0
 
     for (const error of errors_) {
@@ -127,8 +124,8 @@ export function FormBlock({ node }: { node: FormNode }): React.ReactElement {
               node.target.args
             )
 
-            if (!response.ok) {
-              place(response.errors)
+            if (response.kind === 'error') {
+              place(response.errors ?? [])
               return
             }
 

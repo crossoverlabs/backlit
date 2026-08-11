@@ -252,7 +252,7 @@ export function mockClient(options: MockOptions = {}): BacklitClientContract {
     // No story drives a partial refresh yet; the whole-view payload is what
     // seeds a zone, so this is only here to satisfy the client's shape.
     getZone: () => Promise.resolve(null),
-    runAction: () => Promise.resolve({ ok: true, kind: 'bare' }),
+    runAction: () => Promise.resolve({ kind: 'success', status: 200 }),
     // No story drives a picker yet either; same reason as getZone above.
     getLookup: () => Promise.resolve(null),
   }

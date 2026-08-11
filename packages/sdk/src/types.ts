@@ -10,12 +10,17 @@
 import type { StandardSchemaV1 } from '@standard-schema/spec'
 import type { AsyncOrSync, LazyImport, OneOrMore } from '@poppinss/types'
 import type {
-  AppPreferences,
   Block,
-  Cardinality,
   Field,
-  ManifestExtension,
   ZoneNode,
+  AppPreferences,
+  Cardinality,
+  ErrorResponse,
+  ManifestExtension,
+  RedirectResponse,
+  RefreshResponse,
+  SuccessResponse,
+  ValidationError,
 } from '@backlit/contract'
 
 import type { Resource } from './resource.ts'
@@ -226,6 +231,16 @@ export type ActionHandler<
   ctx: ActionContext<Params>
 ) => AsyncOrSync<unknown>
 
+/** Protocol responses that an action can return. */
+export type ValidActionResponse =
+  | (Omit<SuccessResponse<never>, 'status'> & { status: 200 })
+  | (Omit<RedirectResponse, 'status'> & { status: 302 })
+  | (Omit<RefreshResponse, 'status'> & { status: 200 })
+  | (Omit<ErrorResponse, 'status' | 'errors'> & {
+      status: 422
+      errors: ValidationError[]
+    })
+
 /**
  * The initial values a form opens with. The keys are checked against the
  * action's input, so a typo'd key is a compile error; the values are
@@ -267,10 +282,8 @@ export type ZoneResolver<Node extends Block> = (
 ) => AsyncOrSync<OneOrMore<Nodeable<Node> | Resolvable<Node>>>
 
 /**
- * The context a lookup resolver runs with: where the lookup was addressed,
- * and the query it is answering. The query is the whole of a request's input
- * — an empty string is a picker opened before typing, and a resolver answers
- * that too.
+ * The context for a lookup resolver. It contains the lookup address and query.
+ * An empty query is valid when a picker opens before the user enters text.
  */
 export type LookupContext = {
   resource: string
@@ -278,13 +291,7 @@ export type LookupContext = {
   query: string
 }
 
-/**
- * Builds a lookup's answer. It runs on every request, handed the builder the
- * definition minted — the same grammar as a view resolver, one argument
- * narrower. It declares the fields the records are read through, sets the
- * records the query matched, and returns the filled builder, whose declared
- * fields are what every consumer's narrowing compiles against.
- */
+/** Builds a lookup response for each request. */
 export type LookupResolver<Fields extends readonly FieldBuilder<string>[]> = (
   ctx: LookupContext,
   lookup: LookupBuilder

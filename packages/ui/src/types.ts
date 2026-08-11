@@ -9,11 +9,11 @@
 
 import type React from 'react'
 import type {
-  ActionResponse,
   Block,
   Field,
   LookupNode,
   Manifest,
+  Response,
   ViewNode,
   ZoneNode,
 } from '@backlit/contract'
@@ -288,19 +288,14 @@ export interface BacklitClientContract {
    * order. The form node carries the target and this builds the URL from it
    * ([[0004]]), the same as every other method here.
    *
-   * A failure comes back as a response rather than a throw: it is an answer,
-   * and a form has something to draw from it. A request that never reached
+   * A validation error comes back as a response rather than a throw, and a
+   * form can show it. A request that never reached
    * the action — an unknown resource, an unexpected throw in the handler —
    * throws, because there is nothing to put next to a field.
    */
-  runAction(
-    resource: string,
-    action: string,
-    payload: unknown,
-    args?: string[]
-  ): Promise<ActionResponse>
+  runAction(resource: string, action: string, payload: unknown, args?: string[]): Promise<Response>
   /**
-   * Fetches one lookup's answer for a query ([[0099]]). The query is the whole
+   * Fetches one lookup response for a query ([[0099]]). The query is the whole
    * of the request's state, so it rides the URL and an empty string is a valid
    * ask — a picker opened before typing. `null` when the resource declares no
    * lookup with that name.

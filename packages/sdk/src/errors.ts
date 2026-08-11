@@ -112,7 +112,7 @@ export const E_ACTION_VALIDATION_FAILED = createError<[action: string]>(
  * taken, a card declined, a slot booked while the form was open. The schema
  * could not have known any of it, and the handler is the only place that can,
  * so it says so in the same terms the schema does: the errors ride on `cause`
- * and reach a form as `ActionError[]`, indistinguishable in shape from a
+ * and reach a form as `ValidationError[]`, equal in shape to a
  * validation failure. Args fill the message: the action's address key.
  */
 export const E_ACTION_FAILED = createError<[action: string]>(
@@ -136,7 +136,7 @@ export const E_UNKNOWN_RESOURCE = createError<[name: string]>(
  * ([[0094]]). A declaration is a statement of what the resolver or handler
  * needs to run at all, so this fails before either runs rather than handing
  * them an incomplete address to discover. A host judges the address's arity
- * first and answers a not-found instead of reaching this at all. Args fill the
+ * first and returns a not-found response before it reaches this code. Args fill the
  * message: the resource name, then the view or action name.
  */
 export const E_MISSING_PARAMS = createError<[resource: string, name: string]>(

@@ -112,7 +112,10 @@ test.group('Actions | execution', () => {
     const orders = defineResource('orders', [])
     const place = orders.action('place', stubSchema<{ taxId: string }>(), () => 'placed')
 
-    assert.deepEqual(await place.attempt({ taxId: 'ABCDE1234F' }), { ok: true, kind: 'bare' })
+    assert.deepEqual(await place.attempt({ taxId: 'ABCDE1234F' }), {
+      kind: 'success',
+      status: 200,
+    })
   })
 
   test('carry what a handler said and where it sent the person, together', async ({ assert }) => {
@@ -122,10 +125,10 @@ test.group('Actions | execution', () => {
     )
 
     assert.deepEqual(await create.attempt({ name: 'Ada' }), {
-      ok: true,
       kind: 'redirect',
-      target: { resource: 'customers', view: 'detail', args: ['42'] },
-      notify: [{ text: 'Customer created.' }],
+      status: 302,
+      target: { kind: 'view', resource: 'customers', view: 'detail', args: ['42'] },
+      notifications: [{ text: 'Customer created.' }],
     })
   })
 
@@ -139,15 +142,15 @@ test.group('Actions | execution', () => {
     )
 
     assert.deepEqual(await recalculate.attempt({ id: '1' }), {
-      ok: true,
       kind: 'refresh',
+      status: 200,
       zones: ['basket', 'totals'],
-      notify: [{ text: 'Recalculated.', tone: 'success' }],
+      notifications: [{ text: 'Recalculated.', tone: 'success' }],
     })
 
     assert.deepEqual(await archive.attempt({ id: '1' }), {
-      ok: true,
       kind: 'refresh',
+      status: 200,
     })
   })
 
@@ -160,9 +163,12 @@ test.group('Actions | execution', () => {
     )
 
     assert.deepEqual(await save.attempt({ body: 'x' }), {
-      ok: true,
-      kind: 'bare',
-      notify: [{ text: 'Draft saved.' }, { text: 'Two lines were trimmed.', tone: 'warning' }],
+      kind: 'success',
+      status: 200,
+      notifications: [
+        { text: 'Draft saved.' },
+        { text: 'Two lines were trimmed.', tone: 'warning' },
+      ],
     })
   })
 
@@ -187,7 +193,8 @@ test.group('Actions | execution', () => {
     )
 
     assert.deepEqual(await place.attempt({}), {
-      ok: false,
+      kind: 'error',
+      status: 422,
       code: 'E_ACTION_VALIDATION_FAILED',
       errors: [
         { path: 'taxId', message: 'taxId is required' },
@@ -207,7 +214,8 @@ test.group('Actions | execution', () => {
     )
 
     assert.deepEqual(await create.attempt({ email: 'ada@example.com' }), {
-      ok: false,
+      kind: 'error',
+      status: 422,
       code: 'E_ACTION_FAILED',
       errors: [{ path: 'email', message: 'A customer with this email already exists.' }],
     })
@@ -222,7 +230,8 @@ test.group('Actions | execution', () => {
     )
 
     assert.deepEqual(await place.attempt({ card: '4242' }), {
-      ok: false,
+      kind: 'error',
+      status: 422,
       code: 'E_PAYMENT_DECLINED',
       errors: [{ message: 'Payment was declined by the issuer.' }],
     })
@@ -257,9 +266,9 @@ test.group('Actions | execution', () => {
 
     assert.deepEqual(update.params, ['id'])
     assert.deepEqual(await update.attempt({ name: 'Ada' }, ['42']), {
-      ok: true,
-      kind: 'bare',
-      notify: [{ text: 'Saved.' }],
+      kind: 'success',
+      status: 200,
+      notifications: [{ text: 'Saved.' }],
     })
     assert.deepEqual(seen[0], { name: 'Ada' })
     assert.equal(seen[1], '42')
@@ -323,7 +332,10 @@ test.group('Actions | execution', () => {
     })
 
     assert.deepEqual(create.params, [])
-    assert.deepEqual(await create.attempt({ name: 'Ada' }, ['42']), { ok: true, kind: 'bare' })
+    assert.deepEqual(await create.attempt({ name: 'Ada' }, ['42']), {
+      kind: 'success',
+      status: 200,
+    })
     assert.deepEqual(seen, [[]])
   })
 

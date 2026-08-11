@@ -7,11 +7,15 @@
  * file that was distributed with this source code.
  */
 
-import type { ActionError, Tone } from '@backlit/contract'
+import type { Tone, ValidationError } from '@backlit/contract'
 
 import { E_ACTION_FAILED } from './errors.ts'
 import type { ParamNames, ParamValues } from './types.ts'
-import { BareResponse, RedirectResponse, RefreshResponse } from './action_response.ts'
+import {
+  RedirectResponseBuilder,
+  RefreshResponseBuilder,
+  SuccessResponseBuilder,
+} from './action_response.ts'
 
 /**
  * Everything one invocation knows, in one object — the action-side counterpart
@@ -74,12 +78,8 @@ export class ActionContext<Params extends ParamNames = ParamNames> {
    * same path the control holding that value registered under, so nothing has
    * to be mapped on the way to a form.
    *
-   * A code names the kind of failure, and travels with it. It is the only
-   * vocabulary a failure has for what it *was*, since the transport's is not
-   * available to an action that an MCP tool and an agent also call — so this is
-   * where an author says `E_EMAIL_TAKEN` instead of reaching for a number, and
-   * a host that wants a finer status maps from it. Left off, the failure is
-   * `E_ACTION_FAILED`, which says only that the handler said no.
+   * A code identifies the application error. If it is absent, the code is
+   * `E_ACTION_FAILED`. The action returns status `422` for this rejection.
    *
    * ```ts
    * ctx.fail('Payment was declined by the issuer.', { code: 'E_PAYMENT_DECLINED' })
@@ -90,16 +90,16 @@ export class ActionContext<Params extends ParamNames = ParamNames> {
    * schema's own refusal takes, so nothing downstream asks which of the two
    * said no.
    */
-  fail(failure: string | Record<string, string>, options?: { code?: string }): never {
-    const errors: ActionError[] =
-      typeof failure === 'string'
-        ? [{ message: failure }]
-        : Object.entries(failure).map(([path, message]) => ({ path, message }))
+  fail(rejection: string | Record<string, string>, options?: { code?: string }): never {
+    const errors: ValidationError[] =
+      typeof rejection === 'string'
+        ? [{ message: rejection }]
+        : Object.entries(rejection).map(([path, message]) => ({ path, message }))
 
     const error = new E_ACTION_FAILED([`${this.resource}/${this.action}`], { cause: errors })
 
     // The class fixes the code for every instance it mints; an author naming
-    // this failure overrides it here, which is the one place that knows the
+    // this rejection overrides it here, which is the one place that knows the
     // name. The constructor takes a code too, but its options are typed as
     // `ErrorOptions` alone, so it cannot be given one there.
     if (options?.code !== undefined) {
@@ -113,11 +113,13 @@ export class ActionContext<Params extends ParamNames = ParamNames> {
    * Says something to the person and leaves the screen alone — "Draft saved",
    * and nothing else happens.
    *
-   * It is the bare response and the base the others extend, so anything it can
-   * say they can say too.
+   * It creates a success response. Redirect and refresh builders extend it, so
+   * they can also include notifications.
    */
-  notify(notification: string | { text: string; title?: string; tone?: Tone }): BareResponse {
-    return new BareResponse().notify(notification)
+  notify(
+    notification: string | { text: string; title?: string; tone?: Tone }
+  ): SuccessResponseBuilder {
+    return new SuccessResponseBuilder().notify(notification)
   }
 
   /**
@@ -130,8 +132,8 @@ export class ActionContext<Params extends ParamNames = ParamNames> {
    * return ctx.redirect('customers', 'detail', [customer.id]).notify('Customer created.')
    * ```
    */
-  redirect(resource: string, view: string, args?: (string | number)[]): RedirectResponse {
-    return new RedirectResponse(resource, view, args)
+  redirect(resource: string, view: string, args?: (string | number)[]): RedirectResponseBuilder {
+    return new RedirectResponseBuilder(resource, view, args)
   }
 
   /**
@@ -142,7 +144,7 @@ export class ActionContext<Params extends ParamNames = ParamNames> {
    * return ctx.refresh('basket').notify({ text: 'Recalculated.', tone: 'success' })
    * ```
    */
-  refresh(...zones: string[]): RefreshResponse {
-    return new RefreshResponse(zones)
+  refresh(...zones: string[]): RefreshResponseBuilder {
+    return new RefreshResponseBuilder(zones)
   }
 }
