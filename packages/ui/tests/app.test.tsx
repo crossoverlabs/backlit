@@ -49,9 +49,7 @@ describe('BacklitViewPage routing', () => {
   test('renders a not-found for a missing view', async () => {
     const client: BacklitClientContract = {
       getManifest: vi.fn(),
-      getView: vi
-        .fn()
-        .mockResolvedValue({ kind: 'error', status: 404, code: 'E_VIEW_NOT_FOUND' }),
+      getView: vi.fn().mockResolvedValue({ kind: 'error', status: 404, code: 'E_VIEW_NOT_FOUND' }),
       getZone: vi.fn(),
       runAction: vi.fn(),
       getLookup: vi.fn(),

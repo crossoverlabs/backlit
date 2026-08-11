@@ -105,9 +105,7 @@ describe('ZoneBlock', () => {
     const client: BacklitClientContract = {
       getManifest: vi.fn(),
       getView: vi.fn(),
-      getZone: vi
-        .fn()
-        .mockResolvedValue({ kind: 'error', status: 404, code: 'E_ZONE_NOT_FOUND' }),
+      getZone: vi.fn().mockResolvedValue({ kind: 'error', status: 404, code: 'E_ZONE_NOT_FOUND' }),
       runAction: vi.fn(),
       getLookup: vi.fn(),
     }
