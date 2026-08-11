@@ -26,7 +26,7 @@ import { RESOLVE, RESOLVE_FOR, TO_NODE } from '../src/symbols.ts'
 import { widgets } from '../src/builders/widgets/factory.ts'
 import { zone, type ZoneBuilder } from '../src/builders/zone.ts'
 import { toNodes, toZoneNode } from '../src/utils.ts'
-import { ViewContext } from '../src/view_context.ts'
+import { RequestContext } from '../src/request_context.ts'
 import type { Nodeable, Producer, Resolvable } from '../src/types.ts'
 
 /*
@@ -35,7 +35,7 @@ import type { Nodeable, Producer, Resolvable } from '../src/types.ts'
  * typecheck if the line they precede ever starts compiling — they are the half
  * that catches a constraint being loosened by accident.
  */
-const ctx = new ViewContext({ resource: 'orders', view: 'overview' })
+const ctx = new RequestContext({ kind: 'view' as const, resource: 'orders', name: 'overview' })
 
 test.group('Types | the block family', () => {
   test('reach Block through the Widgets interface it extends', ({ expectTypeOf }) => {

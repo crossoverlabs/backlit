@@ -16,7 +16,7 @@ import type { DefectReporter, FieldBuilder, Nodeable, Remapper } from '../types.
 
 /**
  * Builds the lookup node: records read through a set of fields, answering one
- * query. The definition mints one and hands it to the resolver, the same way
+ * search query. The definition creates one and passes it to the resolver, the same way
  * a view resolver is handed its view builder — there is no factory to import.
  *
  * The declared fields are the whole of what a lookup serves: every value is
@@ -28,7 +28,7 @@ import type { DefectReporter, FieldBuilder, Nodeable, Remapper } from '../types.
 export class LookupBuilder<
   Fields extends readonly FieldBuilder<string>[] = readonly FieldBuilder<string>[],
 > implements Nodeable<LookupNode> {
-  /** The records the query matched, each keyed by field name. */
+  /** The records the search query matched, each keyed by field name. */
   #data: Record<string, unknown>[] = []
 
   /** The fields the records are read through, in the order they render. */
@@ -61,7 +61,7 @@ export class LookupBuilder<
   }
 
   /**
-   * Sets the records the query matched. This replaces them, so calling it
+   * Sets the records the search query matched. This replaces them, so calling it
    * twice keeps only the second list.
    */
   withData(data: Record<string, unknown>[]) {

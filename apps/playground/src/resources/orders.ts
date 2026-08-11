@@ -118,10 +118,10 @@ const placeOrder = orders.action(
   // Nowhere to write yet — the data set is a JSON file — so a payload that
   // validates lands back on the list, and the notification carries the proof
   // the picked id arrived.
-  async (payload, ctx) =>
+  async (ctx) =>
     ctx
       .redirect("orders", "list")
-      .notify({ text: `Order placed for customer #${payload.customer}.`, tone: "success" }),
+      .notify({ text: `Order placed for customer #${ctx.data.customer}.`, tone: "success" }),
 );
 
 orders.view("create", (_, view) => {
@@ -157,9 +157,9 @@ const updateOrder = orders.action(
   }),
   // Nowhere to write yet — the notification carries the address and the
   // picked id, which together are the proof the whole chain ran.
-  async (payload, ctx) =>
+  async (ctx) =>
     ctx.redirect("orders", "list").notify({
-      text: `Order #${ctx.paramValues.id} saved for customer #${payload.customer}.`,
+      text: `Order #${ctx.paramValues.id} saved for customer #${ctx.data.customer}.`,
       tone: "success",
     }),
 );

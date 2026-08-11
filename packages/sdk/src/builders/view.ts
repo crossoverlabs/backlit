@@ -11,7 +11,7 @@ import type { ViewNode, ZoneNode } from '@backlit/contract'
 
 import { toNodes, toZoneNode } from '../utils.ts'
 import { RESOLVE, RESOLVE_FOR } from '../symbols.ts'
-import type { ViewContext } from '../view_context.ts'
+import type { RequestContext } from '../request_context.ts'
 import type { Producer, Resolvable } from '../types.ts'
 
 /**
@@ -65,7 +65,7 @@ export class ViewBuilder implements Resolvable<ViewNode> {
    * Builds the view node. The title and description are left off the node
    * entirely when they were never set.
    */
-  async [RESOLVE](ctx: ViewContext): Promise<ViewNode> {
+  async [RESOLVE](ctx: RequestContext<'view' | 'zone'>): Promise<ViewNode> {
     return {
       kind: 'view',
       resource: ctx.resource,
@@ -83,7 +83,10 @@ export class ViewBuilder implements Resolvable<ViewNode> {
    * Finds one zone somewhere in the page's content and returns it. The view node
    * itself is never built on this path.
    */
-  async [RESOLVE_FOR](ctx: ViewContext, zone: string): Promise<ZoneNode | undefined> {
+  async [RESOLVE_FOR](
+    ctx: RequestContext<'view' | 'zone'>,
+    zone: string
+  ): Promise<ZoneNode | undefined> {
     return toZoneNode(this.#content, ctx, zone)
   }
 }

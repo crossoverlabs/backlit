@@ -11,7 +11,7 @@ import type { Widget, WidgetGroupNode, ZoneNode } from '@backlit/contract'
 
 import { RESOLVE, RESOLVE_FOR } from '../../symbols.ts'
 import { toNodes, toZoneNode } from '../../utils.ts'
-import type { ViewContext } from '../../view_context.ts'
+import type { RequestContext } from '../../request_context.ts'
 import type { Producer, Resolvable } from '../../types.ts'
 
 /**
@@ -35,7 +35,7 @@ export class WidgetGroupBuilder implements Resolvable<WidgetGroupNode> {
   /**
    * Builds the widget group node.
    */
-  async [RESOLVE](ctx: ViewContext): Promise<WidgetGroupNode> {
+  async [RESOLVE](ctx: RequestContext<'view' | 'zone'>): Promise<WidgetGroupNode> {
     return {
       kind: 'widget-group',
       slots: {
@@ -48,7 +48,10 @@ export class WidgetGroupBuilder implements Resolvable<WidgetGroupNode> {
    * Finds one zone among the group's widgets and returns it. The group node
    * itself is never built on this path.
    */
-  async [RESOLVE_FOR](ctx: ViewContext, zoneId: string): Promise<ZoneNode | undefined> {
+  async [RESOLVE_FOR](
+    ctx: RequestContext<'view' | 'zone'>,
+    zoneId: string
+  ): Promise<ZoneNode | undefined> {
     return toZoneNode(this.#content, ctx, zoneId)
   }
 }

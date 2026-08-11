@@ -11,7 +11,7 @@ import type { Field } from './fields.ts'
 
 /**
  * What a lookup request answers with ([[0099]]): the fields the lookup
- * declares and the records matching the query, in the order the resolver
+ * declares and the records matching the search query, in the order the resolver
  * returned them. Fields beside data, like any block — the data passes the
  * remapper at emit against these fields, so rows arrive ready to render.
  *
@@ -19,7 +19,7 @@ import type { Field } from './fields.ts'
  * what taking one writes, and where — all of that is the consumer's
  * narrowing, carried by the `LookupTarget` hint on the input that asked.
  *
- * An empty query is a valid request: a picker opened before typing shows the
+ * An empty search query is valid: a picker opened before typing shows the
  * resolver's answer to it.
  */
 export type LookupNode = {

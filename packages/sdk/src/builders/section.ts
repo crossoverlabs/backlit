@@ -11,7 +11,7 @@ import type { SectionNode, ZoneNode } from '@backlit/contract'
 
 import { toNodes, toZoneNode } from '../utils.ts'
 import { RESOLVE, RESOLVE_FOR } from '../symbols.ts'
-import type { ViewContext } from '../view_context.ts'
+import type { RequestContext } from '../request_context.ts'
 import type { Producer, Resolvable } from '../types.ts'
 
 /**
@@ -79,7 +79,7 @@ export class SectionBuilder implements Resolvable<SectionNode> {
    * Builds the section node. The heading and the line under it are left off the
    * node entirely when they were never set.
    */
-  async [RESOLVE](ctx: ViewContext): Promise<SectionNode> {
+  async [RESOLVE](ctx: RequestContext<'view' | 'zone'>): Promise<SectionNode> {
     return {
       kind: 'section',
       ...(this.#title !== undefined && { title: this.#title }),
@@ -95,7 +95,10 @@ export class SectionBuilder implements Resolvable<SectionNode> {
    * Finds one zone among the section's content and returns it. The section node
    * itself is never built on this path, so there is nothing here to branch on.
    */
-  async [RESOLVE_FOR](ctx: ViewContext, zoneId: string): Promise<ZoneNode | undefined> {
+  async [RESOLVE_FOR](
+    ctx: RequestContext<'view' | 'zone'>,
+    zoneId: string
+  ): Promise<ZoneNode | undefined> {
     return (await toZoneNode(this.#content, ctx, zoneId)) ?? toZoneNode(this.#aside, ctx, zoneId)
   }
 }

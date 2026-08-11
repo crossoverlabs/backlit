@@ -16,20 +16,20 @@ import { panel } from '../src/builders/panel.ts'
 import { zone } from '../src/builders/zone.ts'
 import { section } from '../src/builders/section.ts'
 import { RESOLVE, RESOLVE_FOR } from '../src/symbols.ts'
-import { ViewContext } from '../src/view_context.ts'
+import { RequestContext } from '../src/request_context.ts'
 
 /** The view these builders are resolved under; no zone reads it here. */
-const request = { resource: 'orders', view: 'detail' }
+const request = { kind: 'view' as const, resource: 'orders', name: 'detail' }
 
 test.group('Panel', () => {
   test('emit a panel node with no heading and an empty content slot', async ({ assert }) => {
-    const node = await panel([])[RESOLVE](new ViewContext(request))
+    const node = await panel([])[RESOLVE](new RequestContext(request))
 
     assert.deepEqual(node, { kind: 'panel', slots: { content: [] } })
   })
 
   test('emit the metadata only when authored', async ({ assert }) => {
-    const bare = await panel([])[RESOLVE](new ViewContext(request))
+    const bare = await panel([])[RESOLVE](new RequestContext(request))
 
     assert.notProperty(bare, 'title')
     assert.notProperty(bare, 'badge')
@@ -41,7 +41,7 @@ test.group('Panel', () => {
       .useTitle('Payout', { icon: 'payments' })
       .useDescription('Paid every Friday')
       .useBadge('Draft', { tone: 'warning' })
-      [RESOLVE](new ViewContext(request))
+      [RESOLVE](new RequestContext(request))
 
     assert.deepEqual(node, {
       kind: 'panel',
@@ -55,7 +55,7 @@ test.group('Panel', () => {
   })
 
   test('emit nothing but a title when that is all there is', async ({ assert }) => {
-    const node = await panel([]).useTitle('Payout')[RESOLVE](new ViewContext(request))
+    const node = await panel([]).useTitle('Payout')[RESOLVE](new RequestContext(request))
 
     assert.deepEqual(node, { kind: 'panel', title: 'Payout', slots: { content: [] } })
   })
@@ -63,10 +63,10 @@ test.group('Panel', () => {
   test('emit the footnote, with an icon only when one was named', async ({ assert }) => {
     const plain = await panel([])
       .useFootnote('Rates are estimated')
-      [RESOLVE](new ViewContext(request))
+      [RESOLVE](new RequestContext(request))
     const iconed = await panel([])
       .useFootnote('Rates are estimated', { icon: 'info' })
-      [RESOLVE](new ViewContext(request))
+      [RESOLVE](new RequestContext(request))
 
     assert.equal(plain.footnote, 'Rates are estimated')
     assert.notProperty(plain, 'footnoteIcon')
@@ -76,7 +76,7 @@ test.group('Panel', () => {
 
   test('resolve each thing it holds through its own builder', async ({ assert }) => {
     const node = await panel([table().setFields([]).withData([])])[RESOLVE](
-      new ViewContext(request)
+      new RequestContext(request)
     )
 
     assert.lengthOf(node.slots.content, 1)
@@ -85,7 +85,7 @@ test.group('Panel', () => {
 
   test('find nothing for a zone that is not below it', async ({ assert }) => {
     const found = await panel([table().setFields([]).withData([])])[RESOLVE_FOR](
-      new ViewContext(request),
+      new RequestContext(request),
       'orders'
     )
 
@@ -93,13 +93,13 @@ test.group('Panel', () => {
   })
 
   test('emit a node assignable to the contract type', async ({ expectTypeOf }) => {
-    expectTypeOf(await panel([])[RESOLVE](new ViewContext(request))).toExtend<PanelNode>()
+    expectTypeOf(await panel([])[RESOLVE](new RequestContext(request))).toExtend<PanelNode>()
   })
 })
 
 test.group('Section | heading', () => {
   test('emit no heading for a band that reads as one without a name', async ({ assert }) => {
-    const node = await section()[RESOLVE](new ViewContext(request))
+    const node = await section()[RESOLVE](new RequestContext(request))
 
     assert.deepEqual(node, { kind: 'section', slots: { content: [] } })
   })
@@ -107,7 +107,7 @@ test.group('Section | heading', () => {
   test('hold a panel, which is how a band gets a surface', async ({ assert }) => {
     const node = await section()
       .useContent([panel([])])
-      [RESOLVE](new ViewContext(request))
+      [RESOLVE](new RequestContext(request))
 
     assert.equal(node.slots.content[0]!.kind, 'panel')
   })
@@ -119,7 +119,7 @@ test.group('Section | aside', () => {
   }) => {
     const node = await section()
       .useContent([panel([])])
-      [RESOLVE](new ViewContext(request))
+      [RESOLVE](new RequestContext(request))
 
     assert.notProperty(node.slots, 'aside')
   })
@@ -128,7 +128,7 @@ test.group('Section | aside', () => {
     const node = await section()
       .useContent([table().setFields([]).withData([])])
       .useAside([panel([])])
-      [RESOLVE](new ViewContext(request))
+      [RESOLVE](new RequestContext(request))
 
     assert.deepEqual(
       node.slots.content.map((block) => block.kind),
@@ -144,7 +144,7 @@ test.group('Section | aside', () => {
     const node = await section()
       .useAside([panel([])])
       .useAside([table().setFields([]).withData([])])
-      [RESOLVE](new ViewContext(request))
+      [RESOLVE](new RequestContext(request))
 
     assert.deepEqual(
       (node.slots.aside ?? []).map((block) => block.kind),
@@ -156,14 +156,14 @@ test.group('Section | aside', () => {
     const found = await section()
       .useContent([table().setFields([]).withData([])])
       .useAside([zone('customer', () => table().setFields([]).withData([]))])
-      [RESOLVE_FOR](new ViewContext(request), 'customer')
+      [RESOLVE_FOR](new RequestContext(request), 'customer')
 
     assert.equal(found?.kind, 'zone')
     assert.equal(found?.name, 'customer')
   })
 
   test('register a zone beside the band when another one is asked for', async ({ assert }) => {
-    const ctx = new ViewContext(request)
+    const ctx = new RequestContext(request)
 
     await section()
       .useAside([zone('customer', () => table().setFields([]).withData([]))])

@@ -70,12 +70,12 @@ api.post('/:resource/actions/:action/:tail{.*}?', async (c) => {
   return c.json(response, response.status)
 })
 
-// One lookup, asked with a query ([[0099]]). It sits under a segment of its
+// One lookup, requested with a search query ([[0099]]). It sits under a segment of its
 // own for the reason an action does: its name can never be read as a view's.
 // This route must register before the view route — both are GETs, and to the
 // view pattern `/customers/lookups/picker` reads as a view named "lookups".
 //
-// The query is the whole of the request's state, so it rides the URL; an
+// The search query is the complete request state, so it is in the URL. An
 // absent one is the empty ask — a picker opened before typing — and the
 // resolver returns a response for it too.
 api.get('/:resource/lookups/:lookup', async (c) => {
@@ -94,7 +94,7 @@ api.get('/:resource/lookups/:lookup', async (c) => {
     return c.json({ error: `Unknown lookup "${resource}/${lookup}"` }, 404)
   }
 
-  return c.json(await definition.resolve(c.req.query('query') ?? ''))
+  return c.json(await definition.resolve(c.req.query('searchQuery') ?? ''))
 })
 
 // One view, addressed by resource, view name and the args tail ([[0094]]).

@@ -100,13 +100,13 @@ export function createClient(config: BacklitClientConfig): BacklitClientContract
       throw new E_REQUEST_FAILED(['POST', url, response.status])
     },
 
-    async getLookup(resource, lookup, query) {
+    async getLookup(resource, lookup, searchQuery) {
       // The lookup sits under a segment of its own for the reason an action
       // does: its name is never read as a view's on the same resource's URL.
-      // The query is the whole of the request's state, so it rides the URL —
+      // The search query is the complete request state, so it is in the URL.
       // sent even when empty, since an empty ask is a picker opened before
       // typing and the resolver returns a response for it too.
-      const url = `${base}/${resource}/lookups/${lookup}?query=${encodeURIComponent(query)}`
+      const url = `${base}/${resource}/lookups/${lookup}?searchQuery=${encodeURIComponent(searchQuery)}`
       const response = await fetch(url)
 
       // No lookup on the resource carries that name — an ordinary not-found,

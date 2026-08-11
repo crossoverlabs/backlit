@@ -9,10 +9,10 @@
 
 import { test } from '@japa/runner'
 
-import { ViewContext } from '../src/view_context.ts'
+import { RequestContext } from '../src/request_context.ts'
 
 /** The view these builders are resolved under; no zone reads it here. */
-const request = { resource: 'orders', view: 'list' }
+const request = { kind: 'view' as const, resource: 'orders', name: 'list' }
 import type { ViewNode } from '@backlit/contract'
 
 import { RESOLVE } from '../src/symbols.ts'
@@ -23,7 +23,7 @@ import { fields } from '../src/builders/fields/main.ts'
 
 test.group('View', () => {
   test('emit a view node carrying its address and a content slot', async ({ assert }) => {
-    const node = await view('users.list').useContent([])[RESOLVE](new ViewContext(request))
+    const node = await view('users.list').useContent([])[RESOLVE](new RequestContext(request))
 
     assert.deepEqual(node, {
       kind: 'view',
@@ -41,7 +41,7 @@ test.group('View', () => {
           .withData([{ id: '7' }])
           .onDefect(() => {}),
       ])
-      [RESOLVE](new ViewContext(request))
+      [RESOLVE](new RequestContext(request))
 
     assert.lengthOf(node.slots.content, 1)
     assert.equal(node.slots.content[0]!.kind, 'table')
@@ -53,7 +53,7 @@ test.group('View', () => {
         section('Revenue').useContent([table().setFields([]).withData([])]),
         table().setFields([]).withData([]),
       ])
-      [RESOLVE](new ViewContext(request))
+      [RESOLVE](new RequestContext(request))
 
     assert.deepEqual(
       node.slots.content.map((block) => block.kind),
@@ -63,7 +63,7 @@ test.group('View', () => {
 
   test('emit a node assignable to the contract type', async ({ expectTypeOf }) => {
     expectTypeOf(
-      await view('x').useContent([])[RESOLVE](new ViewContext(request))
+      await view('x').useContent([])[RESOLVE](new RequestContext(request))
     ).toExtend<ViewNode>()
   })
 })

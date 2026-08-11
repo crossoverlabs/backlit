@@ -12,7 +12,7 @@ import type { Field, FormNode, ZoneNode } from '@backlit/contract'
 
 import { RESOLVE, RESOLVE_FOR } from '../symbols.ts'
 import { FormFieldsBuilder } from './form_fields.ts'
-import type { ViewContext } from '../view_context.ts'
+import type { RequestContext } from '../request_context.ts'
 import type { ActionDefinition } from '../action_definition.ts'
 import { toNodes, toZoneNode, warnOnDefect } from '../utils.ts'
 import { defaultRemapper, formRemappers, remapFormInput } from '../fields_remapper.ts'
@@ -199,7 +199,7 @@ export class FormBuilder<Input extends Record<string, unknown>> implements Resol
    * the initial values those fields cover converts right there. Anything
    * never set is left off the node entirely.
    */
-  async [RESOLVE](ctx: ViewContext): Promise<FormNode> {
+  async [RESOLVE](ctx: RequestContext<'view' | 'zone'>): Promise<FormNode> {
     this.#coercing = this.#initial === undefined ? undefined : { ...this.#initial }
 
     const content = await toNodes(this.#content, ctx)
@@ -231,7 +231,10 @@ export class FormBuilder<Input extends Record<string, unknown>> implements Resol
    * Finds one zone among the form's content and returns it. The form node
    * itself is never built on this path.
    */
-  async [RESOLVE_FOR](ctx: ViewContext, zone: string): Promise<ZoneNode | undefined> {
+  async [RESOLVE_FOR](
+    ctx: RequestContext<'view' | 'zone'>,
+    zone: string
+  ): Promise<ZoneNode | undefined> {
     return toZoneNode(this.#content, ctx, zone)
   }
 }

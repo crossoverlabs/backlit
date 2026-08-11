@@ -20,10 +20,10 @@ import { widgets } from '../src/builders/widgets/factory.ts'
 import { defineResource } from '../src/resource.ts'
 import { RESOLVE, RESOLVE_FOR } from '../src/symbols.ts'
 import { E_DUPLICATE_ZONE } from '../src/errors.ts'
-import { ViewContext } from '../src/view_context.ts'
+import { RequestContext } from '../src/request_context.ts'
 
 /** The view these zones are resolved under; each stamps itself with it. */
-const request = { resource: 'orders', view: 'overview' }
+const request = { kind: 'view' as const, resource: 'orders', name: 'overview' }
 
 /** A stat builder with a spy on whether its zone's callback ever ran. */
 function countingZone(id: string, label = id) {
@@ -38,7 +38,7 @@ function countingZone(id: string, label = id) {
 test.group('Zone', () => {
   test('emit a zone node carrying its name and what the callback produced', async ({ assert }) => {
     const node = await zone('revenue', () => widgets.stat('Revenue', '$1.2M'))[RESOLVE](
-      new ViewContext(request)
+      new RequestContext(request)
     )
 
     assert.deepEqual(node, {
@@ -54,7 +54,7 @@ test.group('Zone', () => {
     // A zone id is unique only within its view, so the triple is what makes the
     // node addressable on its own ([[0061]]). The author never writes these.
     const node = await zone('revenue', () => widgets.stat('Revenue', '$1'))[RESOLVE](
-      new ViewContext({ resource: 'customers', view: 'dashboard' })
+      new RequestContext({ kind: 'view' as const, resource: 'customers', name: 'dashboard' })
     )
 
     assert.equal(node.resource, 'customers')
@@ -63,10 +63,12 @@ test.group('Zone', () => {
   })
 
   test('accept one node or several from the callback', async ({ assert }) => {
-    const single = await zone('a', () => widgets.stat('A', '1'))[RESOLVE](new ViewContext(request))
+    const single = await zone('a', () => widgets.stat('A', '1'))[RESOLVE](
+      new RequestContext(request)
+    )
     const several = await zone('b', () => [widgets.stat('A', '1'), widgets.stat('B', '2')])[
       RESOLVE
-    ](new ViewContext(request))
+    ](new RequestContext(request))
 
     assert.lengthOf(single.slots.content, 1)
     assert.lengthOf(several.slots.content, 2)
@@ -76,7 +78,7 @@ test.group('Zone', () => {
     const node = await zone('revenue', async () => {
       await Promise.resolve()
       return widgets.stat('Revenue', '$1.2M')
-    })[RESOLVE](new ViewContext(request))
+    })[RESOLVE](new RequestContext(request))
 
     assert.equal(node.slots.content[0]!.kind, 'stat')
   })
@@ -84,7 +86,7 @@ test.group('Zone', () => {
   test('sit in an authored slot and resolve in place', async ({ assert }) => {
     const node = await section('Overview')
       .useContent([zone('revenue', () => widgets.stat('Revenue', '$1.2M'))])
-      [RESOLVE](new ViewContext(request))
+      [RESOLVE](new RequestContext(request))
 
     const boundary = nodeOfKind(node.slots.content[0], 'zone')
     assert.equal(boundary.name, 'revenue')
@@ -93,7 +95,7 @@ test.group('Zone', () => {
   test('sit in a family-typed slot beside a bare member', async ({ assert }) => {
     const node = await widgets
       .group([widgets.stat('Orders', '12'), zone('revenue', () => widgets.stat('Revenue', '$1'))])
-      [RESOLVE](new ViewContext(request))
+      [RESOLVE](new RequestContext(request))
 
     assert.deepEqual(
       node.slots.content.map((child) => child.kind),
@@ -106,7 +108,7 @@ test.group('Zone | a partial request', () => {
   test('return the bare zone, with no chrome around it', async ({ assert }) => {
     const found = await section('Overview')
       .useContent([zone('revenue', () => widgets.stat('Revenue', '$1.2M'))])
-      [RESOLVE_FOR](new ViewContext(request), 'revenue')
+      [RESOLVE_FOR](new RequestContext(request), 'revenue')
 
     // The section is already on screen, so it emits nothing of its own ([[0056]]).
     assert.equal(found?.kind, 'zone')
@@ -124,7 +126,7 @@ test.group('Zone | a partial request', () => {
       ]),
     ])
 
-    const found = await deep[RESOLVE_FOR](new ViewContext(request), 'revenue')
+    const found = await deep[RESOLVE_FOR](new RequestContext(request), 'revenue')
 
     assert.equal(found?.name, 'revenue')
   })
@@ -137,7 +139,7 @@ test.group('Zone | a partial request', () => {
 
     await section('Overview')
       .useContent([target.builder, other.builder])
-      [RESOLVE_FOR](new ViewContext(request), 'revenue')
+      [RESOLVE_FOR](new RequestContext(request), 'revenue')
 
     assert.equal(target.calls.count, 1)
     assert.equal(other.calls.count, 0)
@@ -149,7 +151,7 @@ test.group('Zone | a partial request', () => {
 
     await section('Overview')
       .useContent([target.builder, other.builder])
-      [RESOLVE](new ViewContext(request))
+      [RESOLVE](new RequestContext(request))
 
     assert.equal(target.calls.count, 1)
     assert.equal(other.calls.count, 1)
@@ -158,7 +160,7 @@ test.group('Zone | a partial request', () => {
   test('find nothing for an id no zone carries', async ({ assert }) => {
     const found = await section('Overview')
       .useContent([zone('revenue', () => widgets.stat('Revenue', '$1'))])
-      [RESOLVE_FOR](new ViewContext(request), 'missing')
+      [RESOLVE_FOR](new RequestContext(request), 'missing')
 
     assert.isUndefined(found)
   })
@@ -180,7 +182,7 @@ test.group('Zone | a partial request', () => {
           .setFields([fields.number('id')])
           .withData(rows),
       ])
-      [RESOLVE_FOR](new ViewContext(request), 'revenue')
+      [RESOLVE_FOR](new RequestContext(request), 'revenue')
 
     assert.isFalse(coerced)
   })
@@ -194,7 +196,7 @@ test.group('Zone | a duplicate id', () => {
     ])
 
     await assert.rejects(
-      () => view[RESOLVE](new ViewContext(request)),
+      () => view[RESOLVE](new RequestContext(request)),
       E_DUPLICATE_ZONE,
       'Duplicate zone "revenue" in one view. A zone name must be unique within its view.'
     )
@@ -209,7 +211,7 @@ test.group('Zone | a duplicate id', () => {
     ])
 
     await assert.rejects(
-      () => view[RESOLVE_FOR](new ViewContext(request), 'something-else'),
+      () => view[RESOLVE_FOR](new RequestContext(request), 'something-else'),
       E_DUPLICATE_ZONE
     )
   })
@@ -219,8 +221,8 @@ test.group('Zone | a duplicate id', () => {
     const two = section('Two').useContent([zone('revenue', () => widgets.stat('B', '2'))])
 
     // A separate walk each time, which is what a per-request registry means.
-    const first = await one[RESOLVE](new ViewContext(request))
-    const second = await two[RESOLVE](new ViewContext(request))
+    const first = await one[RESOLVE](new RequestContext(request))
+    const second = await two[RESOLVE](new RequestContext(request))
 
     assert.lengthOf(first.slots.content, 1)
     assert.lengthOf(second.slots.content, 1)
@@ -274,7 +276,7 @@ test.group('Zone | through a view', () => {
     assert.deepEqual(calls, { composition: 1, revenue: 1, queue: 0 })
   })
 
-  test('answer undefined for a zone the view does not carry', async ({ assert }) => {
+  test('return undefined for a zone the view does not contain', async ({ assert }) => {
     const { view, calls } = overview()
 
     assert.isUndefined(await view.resolveZone('missing'))

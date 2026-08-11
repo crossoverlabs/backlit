@@ -295,10 +295,10 @@ export interface BacklitClientContract {
    */
   runAction(resource: string, action: string, payload: unknown, args?: string[]): Promise<Response>
   /**
-   * Fetches one lookup response for a query ([[0099]]). The query is the whole
-   * of the request's state, so it rides the URL and an empty string is a valid
-   * ask — a picker opened before typing. `null` when the resource declares no
+   * Fetches one lookup response for a search query ([[0099]]). The search query
+   * is in the URL. An empty string is valid when a picker opens before the user
+   * enters text. Returns `null` when the resource declares no
    * lookup with that name.
    */
-  getLookup(resource: string, lookup: string, query: string): Promise<LookupNode | null>
+  getLookup(resource: string, lookup: string, searchQuery: string): Promise<LookupNode | null>
 }

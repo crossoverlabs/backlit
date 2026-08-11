@@ -28,19 +28,19 @@ const customers = defineResource("customers", [
 /**
  * How customer records are offered to another form's picker ([[0099]]). The
  * declared fields are the whole of what it serves — a consumer's display and
- * pick narrow from them by name. The query matches name or email, and an
- * empty query answers too: that is a picker opened before typing.
+ * pick narrow from them by name. The query matches name or email. An empty
+ * query also returns data before the user enters text.
  *
  * It is exported because consumers reference the definition itself, the same
  * way links target `customerDetail` rather than a string.
  */
 export const customersLookup = customers.lookup("picker", (ctx, lookup) => {
-  const query = ctx.query.trim().toLowerCase();
+  const searchQuery = ctx.searchQuery.trim().toLowerCase();
   const rows = (from("customers").all() as { name: string; email: string }[]).filter(
     (customer) =>
-      query === "" ||
-      customer.name.toLowerCase().includes(query) ||
-      customer.email.toLowerCase().includes(query),
+      searchQuery === "" ||
+      customer.name.toLowerCase().includes(searchQuery) ||
+      customer.email.toLowerCase().includes(searchQuery),
   );
 
   return lookup
@@ -64,17 +64,17 @@ const createCustomer = customers.action(
     notes: z.string().optional(),
   }),
   // The email check is the half of validation a schema cannot do: it is a
-  // question about what is already stored, and the answer changes between one
+  // question about what is already stored, and the result changes between one
   // submission and the next. `ctx.fail` is how the handler says so in the same
   // terms the schema refuses in, keyed by the field the person has to fix.
   //
   // Nowhere to write yet — the data set is a JSON file — so a payload that
   // survives the check lands on the list rather than being persisted. The
   // notice travels with the redirect and is read on the page it arrives at.
-  async (payload, ctx) => {
+  async (ctx) => {
     const taken = from("customers").all() as { email: string }[];
 
-    if (taken.some((customer) => customer.email === payload.email)) {
+    if (taken.some((customer) => customer.email === ctx.data.email)) {
       ctx.fail(
         { email: "A customer with this email already exists." },
         { code: "E_EMAIL_TAKEN" },
@@ -83,7 +83,7 @@ const createCustomer = customers.action(
 
     return ctx
       .redirect("customers", "list")
-      .notify({ text: `${payload.name} was added.`, tone: "success" });
+      .notify({ text: `${ctx.data.name} was added.`, tone: "success" });
   },
 );
 
@@ -103,10 +103,10 @@ const updateCustomer = customers.action(
   }),
   // Nowhere to write yet, the same as create. The notification proves the
   // address reached the handler, which is the whole point of it carrying one.
-  async (payload, ctx) =>
+  async (ctx) =>
     ctx
       .refresh()
-      .notify({ text: `Saved ${payload.name} (#${ctx.paramValues.id}).`, tone: "success" }),
+      .notify({ text: `Saved ${ctx.data.name} (#${ctx.paramValues.id}).`, tone: "success" }),
 );
 
 customers.view("create", (_, view) => {

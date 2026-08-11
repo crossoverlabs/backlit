@@ -12,7 +12,7 @@ Inputs need server-provided record choices, such as customers or addresses. This
 Declare a lookup on the resource that owns the offered records:
 
 ```ts
-customers.lookup("picker", resolver);
+customers.lookup('picker', resolver)
 ```
 
 The resolver declares the fields that the lookup can provide and sets matching records. Production remaps those records through the declared fields.
@@ -21,15 +21,15 @@ A consumer narrows the lookup with a hint:
 
 ```ts
 lookupVia(picker, {
-  display: ["avatar", "name"],
-  pick: "id",
-  fill: { city: "shipCity" },
-});
+  display: ['avatar', 'name'],
+  pick: 'id',
+  fill: { city: 'shipCity' },
+})
 ```
 
 `display` defines visible record fields in order. `pick` defines the scalar value written to the input. `fill` maps other record fields to sibling input names.
 
-Protocol hint data includes lookup identity and these field names. A lookup request sends only its search query. The response node includes declared fields and remapped records.
+Protocol hint data includes lookup identity and these field names. A lookup request sends only `searchQuery`. The response node includes declared fields and remapped records.
 
 Field builders declare their protocol value type. Form field binding checks that a lookup pick value is valid for the action input. A field kind without a declared value type continues to use name-only checks.
 

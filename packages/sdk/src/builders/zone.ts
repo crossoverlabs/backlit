@@ -11,7 +11,7 @@ import type { Block, ZoneNode } from '@backlit/contract'
 
 import { toNodes } from '../utils.ts'
 import { RESOLVE, RESOLVE_FOR } from '../symbols.ts'
-import type { ViewContext } from '../view_context.ts'
+import type { RequestContext } from '../request_context.ts'
 import type { Resolvable, ZoneResolver } from '../types.ts'
 
 /**
@@ -51,7 +51,7 @@ export class ZoneBuilder<Produces extends Block> implements Resolvable<ZoneNode>
    * registered first, so a duplicate is caught whether or not the callback
    * succeeds.
    */
-  async [RESOLVE](ctx: ViewContext): Promise<ZoneNode> {
+  async [RESOLVE](ctx: RequestContext<'view' | 'zone'>): Promise<ZoneNode> {
     ctx.register(this.name)
 
     const produced = await this.#resolve(ctx)
@@ -61,7 +61,7 @@ export class ZoneBuilder<Produces extends Block> implements Resolvable<ZoneNode>
       kind: 'zone',
       name: this.name,
       resource: ctx.resource,
-      view: ctx.view,
+      view: ctx.name,
       // The rest of the address it was produced under. A partial is a bare
       // zone, so a zone in a view with params that did not carry its args
       // could not be refetched — the second request would resolve against
@@ -74,7 +74,7 @@ export class ZoneBuilder<Produces extends Block> implements Resolvable<ZoneNode>
   }
 
   /**
-   * Answers a partial. When this is not the zone being asked for, its name is
+   * Resolves a partial request. When this is not the requested zone, its name is
    * registered anyway, so two zones sharing a name throw on every request
    * rather than only the ones that reach both.
    *
@@ -86,7 +86,10 @@ export class ZoneBuilder<Produces extends Block> implements Resolvable<ZoneNode>
    * zone can sit under this one, and running the callback to check would cost
    * the very query a partial exists to avoid.
    */
-  async [RESOLVE_FOR](ctx: ViewContext, zoneName: string): Promise<ZoneNode | undefined> {
+  async [RESOLVE_FOR](
+    ctx: RequestContext<'view' | 'zone'>,
+    zoneName: string
+  ): Promise<ZoneNode | undefined> {
     if (this.name !== zoneName) {
       ctx.register(this.name)
       return undefined

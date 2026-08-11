@@ -87,10 +87,10 @@ These decisions are accepted. A checked item is implemented.
 
 ### SDK
 
-- [ ] Replace `ViewContext` and `ActionContext` with one context class.
-- [ ] Add a `kind` discriminator to the context.
-- [ ] Include the validated payload only for an action context.
-- [ ] Move response helpers to the common context.
+- [x] Replace `ViewContext` and `ActionContext` with `RequestContext`.
+- [x] Add a `kind` discriminator to the context.
+- [x] Include the validated payload only for an action context.
+- [x] Move response helpers to the common context.
 - [ ] Restrict each resolver return type to its supported responses.
 - [ ] Support context declaration merging for extensions.
 - [ ] Add `renderView`, `renderZone`, `handleAction`, and `handleLookup` to the app.

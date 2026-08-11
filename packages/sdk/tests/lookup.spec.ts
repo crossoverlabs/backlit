@@ -11,7 +11,7 @@ import { test } from '@japa/runner'
 
 import { stubSchema } from './helpers.ts'
 import { defineResource } from '../src/resource.ts'
-import { ViewContext } from '../src/view_context.ts'
+import { RequestContext } from '../src/request_context.ts'
 import { createForm } from '../src/builders/form.ts'
 import { E_DUPLICATE_LOOKUP } from '../src/errors.ts'
 import { RESOLVE, TO_NODE } from '../src/symbols.ts'
@@ -71,11 +71,11 @@ test.group('Resource | lookup', () => {
 })
 
 test.group('LookupDefinition | resolve', () => {
-  test('answer with the whole node: declared fields, remapped records', async ({ assert }) => {
+  test('return the complete node with declared fields and remapped records', async ({ assert }) => {
     const customers = customersResource()
     const picker = customers.lookup('picker', (ctx, lookup) => {
       return lookup.setFields(customers.pick('id', 'name')).withData([
-        { id: '1', name: `Acaia ${ctx.query}`, email: 'kept@off.the.wire' },
+        { id: '1', name: `Acaia ${ctx.searchQuery}`, email: 'kept@off.the.wire' },
         { id: '2', name: 'Bonavita', rating: 4 },
       ])
     })
@@ -93,12 +93,12 @@ test.group('LookupDefinition | resolve', () => {
     })
   })
 
-  test('answer an empty query — a picker opened before typing', async ({ assert }) => {
+  test('return data for an empty query', async ({ assert }) => {
     const customers = customersResource()
     const picker = customers.lookup('picker', (ctx, lookup) => {
       return lookup
         .setFields(customers.pick('id'))
-        .withData(ctx.query === '' ? [{ id: 'first' }] : [])
+        .withData(ctx.searchQuery === '' ? [{ id: 'first' }] : [])
     })
 
     assert.deepEqual(await picker.resolve(''), {
@@ -233,7 +233,7 @@ test.group('Form | the value binding', () => {
     ])
 
     const schema = stubSchema<{ customer: string; total: number }>()
-    const place = orders.action('place', schema, (payload) => payload)
+    const place = orders.action('place', schema, (ctx) => ctx.data)
     const form = createForm.for(place)
 
     expectTypeOf(form.fields(...orders.pick('customer', 'total'))).toEqualTypeOf<
@@ -250,7 +250,7 @@ test.group('Form | the value binding', () => {
     ])
 
     const schema = stubSchema<{ customer: { id: string; label: string } }>()
-    const place = orders.action('place', schema, (payload) => payload)
+    const place = orders.action('place', schema, (ctx) => ctx.data)
     const form = createForm.for(place)
 
     // @ts-expect-error the pick writes a string, the action wants an object
@@ -264,7 +264,7 @@ test.group('Form | the value binding', () => {
     ])
 
     const schema = stubSchema<{ customer: { anything: string[] } }>()
-    const place = orders.action('place', schema, (payload) => payload)
+    const place = orders.action('place', schema, (ctx) => ctx.data)
 
     createForm.for(place).fields(...orders.pick('customer'))
   })
@@ -273,7 +273,7 @@ test.group('Form | the value binding', () => {
     const orders = defineResource('orders', [fields.text('note')])
 
     const schema = stubSchema<{ note: number }>()
-    const place = orders.action('place', schema, (payload) => payload)
+    const place = orders.action('place', schema, (ctx) => ctx.data)
 
     // @ts-expect-error a text field puts a string on the wire, the action wants a number
     createForm.for(place).fields(...orders.pick('note'))
@@ -294,7 +294,7 @@ test.group('Form | initial values of a looked-up ref', () => {
     const orders = defineResource('orders', [
       cardinality === 'many' ? customer.useCardinality('many') : customer,
     ])
-    const place = orders.action('place', stubSchema(), (payload) => payload)
+    const place = orders.action('place', stubSchema(), (ctx) => ctx.data)
     const form = createForm.for(place)
 
     return form
@@ -302,7 +302,8 @@ test.group('Form | initial values of a looked-up ref', () => {
       .useInitial({ customer: initial['customer'] })
   }
 
-  const ctx = () => new ViewContext({ resource: 'orders', view: 'create' })
+  const ctx = () =>
+    new RequestContext({ kind: 'view' as const, resource: 'orders', name: 'create' })
 
   test('a record initial emits as a selected option', async ({ assert }) => {
     const form = orderForm({

@@ -11,7 +11,7 @@ import { test } from '@japa/runner'
 
 import { stubSchema } from './helpers.ts'
 import { defineResource } from '../src/resource.ts'
-import { ActionContext } from '../src/action_context.ts'
+import { RequestContext } from '../src/request_context.ts'
 import { fields } from '../src/builders/fields/main.ts'
 
 test.group('Actions | registration', () => {
@@ -19,7 +19,7 @@ test.group('Actions | registration', () => {
     const orders = defineResource('orders', [fields.text('taxId')])
     const schema = stubSchema<{ taxId: string }>()
 
-    const place = orders.action('place', schema, (payload) => payload)
+    const place = orders.action('place', schema, (ctx) => ctx.data)
 
     assert.equal(place.resource, 'orders')
     assert.equal(place.name, 'place')
@@ -52,24 +52,25 @@ test.group('Actions | registration', () => {
 })
 
 test.group('Actions | execution', () => {
-  test('run the handler with the validated value and the invocation context', async ({
-    assert,
-  }) => {
+  test('run the handler with validated data in the action context', async ({ assert }) => {
     const orders = defineResource('orders', [])
     const seen: unknown[] = []
 
-    const place = orders.action('place', stubSchema<{ taxId: string }>(), (payload, ctx) => {
-      seen.push(payload, ctx)
+    const place = orders.action('place', stubSchema<{ taxId: string }>(), (ctx) => {
+      seen.push(ctx)
       return 'placed'
     })
 
     const result = await place.execute({ taxId: 'ABCDE1234F' })
 
     assert.equal(result, 'placed')
-    assert.deepEqual(seen[0], { taxId: 'ABCDE1234F' })
-    assert.instanceOf(seen[1], ActionContext)
-    assert.equal((seen[1] as ActionContext).resource, 'orders')
-    assert.equal((seen[1] as ActionContext).action, 'place')
+    assert.instanceOf(seen[0], RequestContext)
+
+    const ctx = seen[0] as RequestContext<'action', readonly [], { taxId: string }>
+    assert.equal(ctx.kind, 'action')
+    assert.equal(ctx.resource, 'orders')
+    assert.equal(ctx.name, 'place')
+    assert.deepEqual(ctx.data, { taxId: 'ABCDE1234F' })
   })
 
   test('hand the handler what the schema made of the payload, not the raw input', async ({
@@ -81,7 +82,7 @@ test.group('Actions | execution', () => {
       stubSchema<{ taxId: string }>((value) => ({
         value: { taxId: String((value as { taxId: unknown }).taxId).toUpperCase() },
       })),
-      (payload) => payload
+      (ctx) => ctx.data
     )
 
     assert.deepEqual(await place.execute({ taxId: 'abcde1234f' }), { taxId: 'ABCDE1234F' })
@@ -120,7 +121,7 @@ test.group('Actions | execution', () => {
 
   test('carry what a handler said and where it sent the person, together', async ({ assert }) => {
     const customers = defineResource('customers', [])
-    const create = customers.action('create', stubSchema<{ name: string }>(), (_, ctx) =>
+    const create = customers.action('create', stubSchema<{ name: string }>(), (ctx) =>
       ctx.redirect('customers', 'detail', [42]).notify('Customer created.')
     )
 
@@ -134,12 +135,10 @@ test.group('Actions | execution', () => {
 
   test('name the zones a refresh asked for, and none for the whole page', async ({ assert }) => {
     const orders = defineResource('orders', [])
-    const recalculate = orders.action('recalculate', stubSchema<{ id: string }>(), (_, ctx) =>
+    const recalculate = orders.action('recalculate', stubSchema<{ id: string }>(), (ctx) =>
       ctx.refresh('basket', 'totals').notify({ text: 'Recalculated.', tone: 'success' })
     )
-    const archive = orders.action('archive', stubSchema<{ id: string }>(), (_, ctx) =>
-      ctx.refresh()
-    )
+    const archive = orders.action('archive', stubSchema<{ id: string }>(), (ctx) => ctx.refresh())
 
     assert.deepEqual(await recalculate.attempt({ id: '1' }), {
       kind: 'refresh',
@@ -158,7 +157,7 @@ test.group('Actions | execution', () => {
     assert,
   }) => {
     const drafts = defineResource('drafts', [])
-    const save = drafts.action('save', stubSchema<{ body: string }>(), (_, ctx) =>
+    const save = drafts.action('save', stubSchema<{ body: string }>(), (ctx) =>
       ctx.notify('Draft saved.').notify({ text: 'Two lines were trimmed.', tone: 'warning' })
     )
 
@@ -209,7 +208,7 @@ test.group('Actions | execution', () => {
     assert,
   }) => {
     const customers = defineResource('customers', [])
-    const create = customers.action('create', stubSchema<{ email: string }>(), (_, ctx) =>
+    const create = customers.action('create', stubSchema<{ email: string }>(), (ctx) =>
       ctx.fail({ email: 'A customer with this email already exists.' })
     )
 
@@ -225,7 +224,7 @@ test.group('Actions | execution', () => {
     assert,
   }) => {
     const orders = defineResource('orders', [])
-    const place = orders.action('place', stubSchema<{ card: string }>(), (_, ctx) =>
+    const place = orders.action('place', stubSchema<{ card: string }>(), (ctx) =>
       ctx.fail('Payment was declined by the issuer.', { code: 'E_PAYMENT_DECLINED' })
     )
 
@@ -258,8 +257,8 @@ test.group('Actions | execution', () => {
       'update',
       { params: ['id'] },
       stubSchema<{ name: string }>(),
-      (payload, ctx) => {
-        seen.push(payload, ctx.paramValues.id, ctx.args)
+      (ctx) => {
+        seen.push(ctx.data, ctx.paramValues.id, ctx.args)
         return ctx.notify('Saved.')
       }
     )
@@ -326,7 +325,7 @@ test.group('Actions | execution', () => {
     const customers = defineResource('customers', [])
     const seen: unknown[] = []
 
-    const create = customers.action('create', stubSchema<{ name: string }>(), (_, ctx) => {
+    const create = customers.action('create', stubSchema<{ name: string }>(), (ctx) => {
       seen.push(ctx.args)
       return undefined
     })

@@ -157,21 +157,21 @@ export function useZoneRefresh() {
 
 /**
  * Fetches one lookup response for what the person has typed ([[0099]]). The
- * target is the address off the input's hint; the query is debounced here, so
+ * target is the address off the input's hint. The search query is debounced here, so
  * callers pass the input's live text and nothing else.
  *
  * The previous response stays up while the next one loads, so the list never
- * flashes empty between keystrokes. An empty query is a valid ask — a picker
+ * flashes empty between keystrokes. An empty search query is valid — a picker
  * opened before typing — but a closed picker asks nothing: pass `enabled`
  * false until it opens.
  */
 export function useLookup(
   target: { resource: string; name: string },
-  query: string,
+  searchQuery: string,
   options?: { enabled?: boolean }
 ) {
   const { client } = useBacklit()
-  const settled = useDebounced(query, 250)
+  const settled = useDebounced(searchQuery, 250)
 
   return useQuery({
     queryKey: ['backlit', 'lookup', target.resource, target.name, settled],

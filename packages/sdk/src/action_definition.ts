@@ -11,7 +11,7 @@ import type { StandardSchemaV1 } from '@standard-schema/spec'
 import type { ValidationError } from '@backlit/contract'
 
 import { TO_RESPONSE } from './symbols.ts'
-import { ActionContext } from './action_context.ts'
+import { RequestContext } from './request_context.ts'
 import { SuccessResponseBuilder } from './action_response.ts'
 import type {
   ActionAddress,
@@ -56,7 +56,7 @@ export class ActionDefinition<
   /** Validates every payload, whoever the caller is. */
   readonly schema: Schema
 
-  /** Runs with the validated payload. */
+  /** Runs with the action request context. */
   #handler: ActionHandler<Schema, Params>
 
   /**
@@ -122,12 +122,18 @@ export class ActionDefinition<
    * Builds the context for one invocation from the args the address carried.
    * Args beyond the declaration are simply not read.
    */
-  protected createContext(values: string[]): ActionContext<Params> {
-    return new ActionContext({
+  protected createContext<Data>(
+    values: string[],
+    paramValues: ParamValues<Params>,
+    data: Data
+  ): RequestContext<'action', Params, Data> {
+    return new RequestContext<'action', Params, Data>({
+      kind: 'action',
       resource: this.resource,
-      action: this.name,
+      name: this.name,
       args: values.slice(0, this.params.length),
-      paramValues: this.#fill(values),
+      paramValues,
+      data,
     })
   }
 
@@ -164,9 +170,8 @@ export class ActionDefinition<
   }
 
   /**
-   * Validates the payload and runs the handler with the validated payload and
-   * a context for this invocation, created here the way a request creates its
-   * `ViewContext`.
+   * Validates the payload and runs the handler with one action context. The
+   * validated data is available through `ctx.data`.
    *
    * A payload the schema refuses throws `E_ACTION_VALIDATION_FAILED` with the
    * schema's issues on `cause`, so a host decides what an error becomes — a
@@ -178,7 +183,7 @@ export class ActionDefinition<
     // params was never addressed at all, which is different from a
     // payload that does not pass — and validating first would report the
     // second when the first is what went wrong.
-    const ctx = this.createContext(values)
+    const paramValues = this.#fill(values)
 
     const result = await this.validate(input)
     if (result.issues) {
@@ -187,7 +192,8 @@ export class ActionDefinition<
       })
     }
 
-    return await this.#handler(result.value, ctx)
+    const ctx = this.createContext(values, paramValues, result.value)
+    return await this.#handler(ctx)
   }
 
   /**

@@ -12,14 +12,17 @@ An action schema validates all callers, including forms, tools, and agents. A fo
 Create a form from its action:
 
 ```ts
-const placeOrder = orders.action('place', schema, async (payload, ctx) => { … })
+const placeOrder = orders.action('place', schema, async (ctx) => {
+  const payload = ctx.data
+  // ...
+})
 const form = createForm.for(placeOrder)
 ```
 
 The form retains the inferred action input type. Each form field name must be a key in that input:
 
 ```ts
-form.fields(...orders.pick("taxId", "channel"));
+form.fields(...orders.pick('taxId', 'channel'))
 ```
 
 Do not generate the form from the schema. The schema defines what can be submitted. The form defines visible fields, order, and labels.

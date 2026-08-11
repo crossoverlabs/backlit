@@ -46,7 +46,7 @@ const INPUT_TYPES: Partial<Record<TextFormats, string>> = {
  * The plain controls are uncontrolled: they register their path with the
  * form, the form's initial values seed them, and the DOM owns them from then
  * on. The lookup-assisted one goes through the form's controller instead —
- * its text has to double as the lookup's query, so the value is handed over
+ * its text is also the lookup search query, so the value is handed over
  * explicitly, the same trade the enum's select makes.
  */
 export function TextInput({ field, name }: FieldInputProps<TextField>): React.ReactElement {

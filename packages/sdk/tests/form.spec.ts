@@ -12,7 +12,7 @@ import type { FormFieldsNode, FormNode } from '@backlit/contract'
 
 import { panel } from '../src/builders/panel.ts'
 import { defineResource } from '../src/resource.ts'
-import { ViewContext } from '../src/view_context.ts'
+import { RequestContext } from '../src/request_context.ts'
 import { createForm } from '../src/builders/form.ts'
 import { RESOLVE, TO_NODE } from '../src/symbols.ts'
 import { fields } from '../src/builders/fields/main.ts'
@@ -43,11 +43,11 @@ function makeOrder() {
     channel: string
   }>()
 
-  const place = orders.action('place', schema, (payload) => payload)
+  const place = orders.action('place', schema, (ctx) => ctx.data)
   return { orders, place }
 }
 
-const ctx = () => new ViewContext({ resource: 'orders', view: 'create' })
+const ctx = () => new RequestContext({ kind: 'view' as const, resource: 'orders', name: 'create' })
 
 test.group('Form | structure', () => {
   test('emit a form node naming its action, with field blocks where they were placed', async ({

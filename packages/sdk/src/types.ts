@@ -25,10 +25,9 @@ import type {
 
 import type { Resource } from './resource.ts'
 import type { LinkTarget } from './builders/link_target.ts'
-import type { ViewContext } from './view_context.ts'
+import type { RequestContext } from './request_context.ts'
 import type { ViewBuilder } from './builders/view.ts'
 import type { ZoneBuilder } from './builders/zone.ts'
-import type { ActionContext } from './action_context.ts'
 import type { ViewDefinition } from './view_definition.ts'
 import type { LookupBuilder } from './builders/lookup.ts'
 import type { FIELD_NAME, FIELD_VALUE, RESOLVE, RESOLVE_FOR, TO_NODE } from './symbols.ts'
@@ -78,6 +77,27 @@ export type ParamNames = readonly string[]
  * opaque string the resolver or handler interprets; Backlit never parses one.
  */
 export type ParamValues<Names extends ParamNames> = { readonly [K in Names[number]]: string }
+
+/** The producer kind for one request. */
+export type RequestKind = 'view' | 'zone' | 'action' | 'lookup'
+
+/** Values used to create one request context. */
+export type RequestContextOptions<
+  Kind extends RequestKind,
+  Params extends ParamNames = ParamNames,
+  Data = Kind extends 'action' ? unknown : never,
+  SearchQuery = Kind extends 'lookup' ? string : never,
+> = {
+  kind: Kind
+  resource: string
+  name: string
+  args?: string[]
+  paramValues?: ParamValues<Params>
+} & (Kind extends 'action'
+  ? { data: Data }
+  : Kind extends 'lookup'
+    ? { searchQuery: SearchQuery }
+    : object)
 
 /**
  * A view a link may lead to: one that declares at least one param ([[0094]]).
@@ -165,8 +185,8 @@ export interface Nodeable<T> {
  *   screen. `undefined` is returned when the zone is not a child of this node.
  */
 export interface Resolvable<Node> {
-  [RESOLVE](ctx: ViewContext): Promise<Node>
-  [RESOLVE_FOR](ctx: ViewContext, zone: string): Promise<ZoneNode | undefined>
+  [RESOLVE](ctx: RequestContext<'view' | 'zone'>): Promise<Node>
+  [RESOLVE_FOR](ctx: RequestContext<'view' | 'zone'>, zone: string): Promise<ZoneNode | undefined>
 }
 
 /**
@@ -216,19 +236,12 @@ export interface FieldBuilder<Name extends string, Value = unknown> extends Node
   readonly [FIELD_VALUE]?: Value
 }
 
-/**
- * Runs an action with its validated payload and the invocation's context. The
- * payload is the schema's output, so whatever the schema transforms or
- * defaults on the way through is already applied by the time the handler sees
- * it. The context carries the args the action was addressed with, typed
- * from the declaration.
- */
+/** Runs an action with validated data and request state in one context. */
 export type ActionHandler<
   Schema extends StandardSchemaV1,
   Params extends ParamNames = readonly [],
 > = (
-  payload: StandardSchemaV1.InferOutput<Schema>,
-  ctx: ActionContext<Params>
+  ctx: RequestContext<'action', Params, StandardSchemaV1.InferOutput<Schema>>
 ) => AsyncOrSync<unknown>
 
 /** Protocol responses that an action can return. */
@@ -261,7 +274,7 @@ export type FormInitial<Input> = { [Key in keyof Input]?: unknown }
  * carries the args the view was addressed with, typed from the declaration.
  */
 export type ViewResolver<Params extends ParamNames = readonly []> = (
-  ctx: ViewContext<Params>,
+  ctx: RequestContext<'view' | 'zone', Params>,
   view: ViewBuilder
 ) => AsyncOrSync<OneOrMore<Producer>>
 
@@ -278,22 +291,12 @@ export type ViewResolver<Params extends ParamNames = readonly []> = (
  * Zones cannot be nested, hence a zone resolver cannot resolve a nested zone.
  */
 export type ZoneResolver<Node extends Block> = (
-  ctx: ViewContext
+  ctx: RequestContext<'view' | 'zone'>
 ) => AsyncOrSync<OneOrMore<Nodeable<Node> | Resolvable<Node>>>
-
-/**
- * The context for a lookup resolver. It contains the lookup address and query.
- * An empty query is valid when a picker opens before the user enters text.
- */
-export type LookupContext = {
-  resource: string
-  lookup: string
-  query: string
-}
 
 /** Builds a lookup response for each request. */
 export type LookupResolver<Fields extends readonly FieldBuilder<string>[]> = (
-  ctx: LookupContext,
+  ctx: RequestContext<'lookup'>,
   lookup: LookupBuilder
 ) => AsyncOrSync<LookupBuilder<Fields>>
 

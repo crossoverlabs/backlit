@@ -178,14 +178,12 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilder<
    * type for the form to check its field names against ([[0083]]).
    *
    * An action that declares params ([[0094]]) is scoped by them the same way a
-   * view is: the handler reads the values back as `ctx.paramValues`, and the schema
-   * still describes only what was typed. The params are not in it and should
-   * not be — a payload that could name its own record is a payload that can be
-   * pointed at someone else's.
+   * view is. The handler reads the address values from `ctx.paramValues` and
+   * validated data from `ctx.data`.
    *
    * ```ts
-   * customers.action('create', schema, async (payload, ctx) => { ... })
-   * customers.action('update', { params: ['id'] }, schema, async (payload, ctx) => { ... })
+   * customers.action('create', schema, async (ctx) => { ... })
+   * customers.action('update', { params: ['id'] }, schema, async (ctx) => { ... })
    * ```
    */
   action<ActionName extends string, Schema extends StandardSchemaV1>(
@@ -250,7 +248,7 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilder<
    * const customersLookup = customers.lookup('picker', async (ctx, lookup) => {
    *   return lookup
    *     .setFields(customers.pick('id', 'avatar', 'name'))
-   *     .withData(await search(ctx.query))
+   *     .withData(await search(ctx.searchQuery))
    * })
    * ```
    */

@@ -9,7 +9,7 @@
 
 import type { Block, LookupTarget, RefField, ZoneNode } from '@backlit/contract'
 
-import type { ViewContext } from './view_context.ts'
+import type { RequestContext } from './request_context.ts'
 import { RESOLVE, RESOLVE_FOR, TO_NODE } from './symbols.ts'
 import type { DefectReporter, Nodeable, Producer, ReportDefect, Resolvable } from './types.ts'
 
@@ -123,15 +123,15 @@ export function remapLookedUpRef(
  */
 export function toNodes<Node extends Block>(
   producers: (Nodeable<Node> | Resolvable<Node>)[],
-  ctx: ViewContext
+  ctx: RequestContext<'view' | 'zone'>
 ): Promise<Node[]>
 export function toNodes<Node extends Block>(
   producers: Producer<Node>[],
-  ctx: ViewContext
+  ctx: RequestContext<'view' | 'zone'>
 ): Promise<(Node | ZoneNode)[]>
 export async function toNodes(
   producers: Producer<Block>[],
-  ctx: ViewContext
+  ctx: RequestContext<'view' | 'zone'>
 ): Promise<(Block | ZoneNode)[]> {
   return Promise.all(
     producers.map((producer) => {
@@ -153,7 +153,7 @@ export async function toNodes(
  */
 export async function toZoneNode(
   nodes: Producer[],
-  ctx: ViewContext,
+  ctx: RequestContext<'view' | 'zone'>,
   zoneId: string
 ): Promise<ZoneNode | undefined> {
   const matchingZones = await Promise.all(

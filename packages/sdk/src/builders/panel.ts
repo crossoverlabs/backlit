@@ -11,7 +11,7 @@ import type { PanelNode, Tone, ZoneNode } from '@backlit/contract'
 
 import { toNodes, toZoneNode } from '../utils.ts'
 import { RESOLVE, RESOLVE_FOR } from '../symbols.ts'
-import type { ViewContext } from '../view_context.ts'
+import type { RequestContext } from '../request_context.ts'
 import type { Producer, Resolvable } from '../types.ts'
 
 /**
@@ -104,7 +104,7 @@ export class PanelBuilder implements Resolvable<PanelNode> {
   /**
    * Builds the panel node. Anything never set is left off entirely.
    */
-  async [RESOLVE](ctx: ViewContext): Promise<PanelNode> {
+  async [RESOLVE](ctx: RequestContext<'view' | 'zone'>): Promise<PanelNode> {
     return {
       kind: 'panel',
       ...(this.#title !== undefined && { title: this.#title }),
@@ -126,7 +126,10 @@ export class PanelBuilder implements Resolvable<PanelNode> {
    * Finds one zone among the panel's content and returns it. The panel node
    * itself is never built on this path, so there is nothing here to branch on.
    */
-  async [RESOLVE_FOR](ctx: ViewContext, zone: string): Promise<ZoneNode | undefined> {
+  async [RESOLVE_FOR](
+    ctx: RequestContext<'view' | 'zone'>,
+    zone: string
+  ): Promise<ZoneNode | undefined> {
     return toZoneNode(this.#content, ctx, zone)
   }
 }
