@@ -7,9 +7,8 @@
  * file that was distributed with this source code.
  */
 
-import { useEffect } from 'react'
 import { FileQuestionIcon, LockIcon } from 'lucide-react'
-import type { ErrorResponse, RedirectResponse } from '@backlit/contract'
+import type { ErrorResponse } from '@backlit/contract'
 
 import {
   Alert,
@@ -24,8 +23,8 @@ import {
 } from '@backlit/design-system'
 
 import { useView } from '../hooks.ts'
-import { useBacklit } from '../context.ts'
 import { BacklitNode } from '../node.tsx'
+import { BacklitRedirect } from '../elements/redirect.tsx'
 
 /**
  * The fallback the page renders from an error response ([[0107]]): the state
@@ -66,34 +65,6 @@ function ViewFallback({ response }: { response: ErrorResponse }) {
       <AlertTitle>This view could not be loaded</AlertTitle>
       <AlertDescription>The request failed.</AlertDescription>
     </Alert>
-  )
-}
-
-/**
- * Follows a redirect response ([[0107]]): a view target navigates in the app,
- * a URL target leaves it. Navigation is a side effect, so it runs from an
- * effect while a spinner holds the content area.
- */
-function ViewRedirect({ response }: { response: RedirectResponse }) {
-  const { navigate } = useBacklit()
-
-  useEffect(() => {
-    if (response.target.kind === 'url') {
-      window.location.assign(response.target.url)
-      return
-    }
-
-    navigate({
-      resource: response.target.resource,
-      view: response.target.view,
-      ...(response.target.args !== undefined && { args: response.target.args }),
-    })
-  }, [navigate, response])
-
-  return (
-    <Empty>
-      <Spinner className="size-6 text-muted-foreground" />
-    </Empty>
   )
 }
 
@@ -145,7 +116,7 @@ export function BacklitViewPage({
     return <ViewFallback response={response} />
   }
   if (response.kind === 'redirect') {
-    return <ViewRedirect response={response} />
+    return <BacklitRedirect response={response} />
   }
 
   // A success response without its node is a protocol violation ([[0100]]),

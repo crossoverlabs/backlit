@@ -250,29 +250,32 @@ export interface FieldBuilder<Name extends string, Value = unknown> extends Node
   readonly [FIELD_VALUE]?: Value
 }
 
-/** Runs an action with validated data and request state in one context. */
+/**
+ * Runs an action with validated data and request state in one context. It
+ * returns nothing for a plain success, or a response through the context
+ * helpers. It never returns a raw response object.
+ */
 export type ActionHandler<
   Schema extends StandardSchemaV1,
   Params extends ParamNames = readonly [],
 > = (
   ctx: RequestContext<'action', Params, StandardSchemaV1.InferOutput<Schema>>
-) => AsyncOrSync<void | ValidActionResponse | Respondable<ValidActionResponse>>
+) => AsyncOrSync<void | Respondable<ValidActionResponse>>
 
 /** Protocol responses that an action can return. An action success carries no node. */
 export type ValidActionResponse =
-  | (SuccessResponse & { node?: undefined })
-  | RedirectResponse
-  | RefreshResponse
-  | ErrorResponse
+  (SuccessResponse & { node?: undefined }) | RedirectResponse | RefreshResponse | ErrorResponse
 
 /** Protocol responses that a view can return. */
 export type ValidViewResponse =
-  | (SuccessResponse & { node: ViewNode })
-  | RedirectResponse
-  | ErrorResponse
+  (SuccessResponse & { node: ViewNode }) | RedirectResponse | ErrorResponse
 
-/** Protocol responses that a zone can return. */
-export type ValidZoneResponse = (SuccessResponse & { node: ZoneNode }) | ErrorResponse
+/**
+ * Protocol responses that a zone can return. A zone partial runs the view
+ * resolver, so it can contain the view's redirect.
+ */
+export type ValidZoneResponse =
+  (SuccessResponse & { node: ZoneNode }) | RedirectResponse | ErrorResponse
 
 /** Protocol responses that a lookup can return. */
 export type ValidLookupResponse = (SuccessResponse & { node: LookupNode }) | ErrorResponse
@@ -295,11 +298,15 @@ export type FormInitial<Input> = { [Key in keyof Input]?: unknown }
  * The view builder is handed over as well, so the title and description are set
  * here alongside everything else the view needs a query to know. The context
  * carries the args the view was addressed with, typed from the declaration.
+ *
+ * Instead of content, the resolver can return a redirect or error response
+ * through the context helpers ([[0100]]). The SDK wraps content in the success
+ * response, so the resolver never builds one itself.
  */
 export type ViewResolver<Params extends ParamNames = readonly []> = (
   ctx: RequestContext<'view' | 'zone', Params>,
   view: ViewBuilder
-) => AsyncOrSync<OneOrMore<Producer>>
+) => AsyncOrSync<OneOrMore<Producer> | Respondable<RedirectResponse | ErrorResponse>>
 
 /**
  * Builds a zone's content — the same job as `ViewResolver`, one level down. It
@@ -317,11 +324,15 @@ export type ZoneResolver<Node extends Block> = (
   ctx: RequestContext<'view' | 'zone'>
 ) => AsyncOrSync<OneOrMore<Nodeable<Node> | Resolvable<Node>>>
 
-/** Builds a lookup response for each request. */
+/**
+ * Builds a lookup response for each request. Instead of the filled builder,
+ * the resolver can return an error response through the context helpers
+ * ([[0100]]).
+ */
 export type LookupResolver<Fields extends readonly FieldBuilder<string>[]> = (
   ctx: RequestContext<'lookup'>,
   lookup: LookupBuilder
-) => AsyncOrSync<LookupBuilder<Fields>>
+) => AsyncOrSync<LookupBuilder<Fields> | Respondable<ErrorResponse>>
 
 /**
  * The value a field builder puts on the wire, read off the `Value` the kind

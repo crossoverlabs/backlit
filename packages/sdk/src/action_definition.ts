@@ -198,7 +198,7 @@ export class ActionDefinition<
       return { kind: 'success', status: 200 }
     }
 
-    return TO_RESPONSE in returned ? returned[TO_RESPONSE]() : returned
+    return returned[TO_RESPONSE]()
   }
 
   /**

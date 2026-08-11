@@ -91,7 +91,7 @@ These decisions are accepted. A checked item is implemented.
 - [x] Add a `kind` discriminator to the context.
 - [x] Include the validated payload only for an action context.
 - [x] Move response helpers to the common context.
-- [ ] Restrict each resolver return type to its supported responses.
+- [x] Restrict each resolver return type to its supported responses.
 - [ ] Support context declaration merging for extensions.
 - [ ] Add `renderView`, `renderZone`, `handleAction`, and `handleLookup` to the app.
 - [ ] Add the five lazy `HttpRequest` accessors.
@@ -105,8 +105,8 @@ These decisions are accepted. A checked item is implemented.
 
 ### Web renderer
 
-- [ ] Read error responses by their HTTP status and application code.
-- [ ] Remove the `null` convention for missing views.
+- [x] Read error responses by their HTTP status and application code.
+- [x] Remove the `null` convention for missing views.
 
 ### Hosts
 

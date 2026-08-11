@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import { TO_NODE } from './symbols.ts'
+import { TO_NODE, TO_RESPONSE } from './symbols.ts'
 import { RequestContext } from './request_context.ts'
 import { LookupBuilder } from './builders/lookup.ts'
 import type { FieldBuilder, LookupResolver, ValidLookupResponse } from './types.ts'
@@ -52,7 +52,8 @@ export class LookupDefinition<
    * resolver with the context, and emits what came back filled. The builder
    * the resolver returns is the one it was handed — the return is what makes
    * the declared fields readable from the definition's type. The response is
-   * a success response that contains the lookup node ([[0100]]).
+   * a success response that contains the lookup node ([[0100]]). An error
+   * response the resolver returned passes through unchanged.
    */
   async resolve(searchQuery: string): Promise<ValidLookupResponse> {
     const builder = new LookupBuilder()
@@ -62,8 +63,12 @@ export class LookupDefinition<
       name: this.name,
       searchQuery,
     })
-    const filled = await this.#resolver(ctx, builder)
+    const returned = await this.#resolver(ctx, builder)
 
-    return { kind: 'success', status: 200, node: filled[TO_NODE]() }
+    if (TO_RESPONSE in returned) {
+      return returned[TO_RESPONSE]()
+    }
+
+    return { kind: 'success', status: 200, node: returned[TO_NODE]() }
   }
 }

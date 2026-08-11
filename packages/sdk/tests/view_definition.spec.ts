@@ -121,6 +121,39 @@ test.group('Resource views', () => {
     assert.deepEqual(nodeOfKind(node.slots.content[0], 'table').data, [{ id: 1 }])
   })
 
+  test('return the redirect response the resolver returned', async ({ assert }) => {
+    const users = defineResource('users', [fields.number('id')])
+    const detail = users.view('detail', (ctx) => ctx.redirect('customers', 'detail', [42]))
+
+    assert.deepEqual(await detail.resolve(), {
+      kind: 'redirect',
+      status: 302,
+      target: { kind: 'view', resource: 'customers', view: 'detail', args: ['42'] },
+    })
+  })
+
+  test('return the error response the resolver returned', async ({ assert }) => {
+    const users = defineResource('users', [fields.number('id')])
+    const detail = users.view('detail', (ctx) => ctx.error(403, 'E_FORBIDDEN'))
+
+    assert.deepEqual(await detail.resolve(), {
+      kind: 'error',
+      status: 403,
+      code: 'E_FORBIDDEN',
+    })
+  })
+
+  test('return the view resolver redirect for a zone partial', async ({ assert }) => {
+    const users = defineResource('users', [fields.number('id')])
+    const list = users.view('list', (ctx) => ctx.redirect('users', 'list'))
+
+    assert.deepEqual(await list.resolveZone('stats'), {
+      kind: 'redirect',
+      status: 302,
+      target: { kind: 'view', resource: 'users', view: 'list' },
+    })
+  })
+
   test('throw on a duplicate view id', ({ assert }) => {
     const users = defineResource('users', [fields.number('id')])
     users.view('list', () => table().setFields([]).withData([]))

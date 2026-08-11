@@ -115,6 +115,17 @@ test.group('LookupDefinition | resolve', () => {
       },
     })
   })
+
+  test('return the error response the resolver returned', async ({ assert }) => {
+    const customers = customersResource()
+    const picker = customers.lookup('picker', (ctx) => ctx.error(503, 'E_SEARCH_UNAVAILABLE'))
+
+    assert.deepEqual(await picker.resolve('coffee'), {
+      kind: 'error',
+      status: 503,
+      code: 'E_SEARCH_UNAVAILABLE',
+    })
+  })
 })
 
 test.group('lookupVia', () => {

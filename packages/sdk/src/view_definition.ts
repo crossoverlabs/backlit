@@ -7,10 +7,10 @@
  * file that was distributed with this source code.
  */
 
-import { view } from './builders/view.ts'
 import { E_MISSING_PARAMS } from './errors.ts'
 import { RequestContext } from './request_context.ts'
-import { RESOLVE, RESOLVE_FOR } from './symbols.ts'
+import { view, ViewBuilder } from './builders/view.ts'
+import { RESOLVE, RESOLVE_FOR, TO_RESPONSE } from './symbols.ts'
 import type {
   ParamNames,
   ParamValues,
@@ -79,12 +79,18 @@ export class ViewDefinition<
 
   /**
    * Runs the resolver and hands back the view builder, filled but not yet
-   * resolved.
+   * resolved. When the resolver returned a response instead of content, that
+   * response comes back in the builder's place.
    */
   async #compose(ctx: RequestContext<'view' | 'zone', Params>) {
     const viewBuilder = view(this.name)
-    const content = await this.#resolver(ctx, viewBuilder)
-    return viewBuilder.useContent(Array.isArray(content) ? content : [content])
+    const returned = await this.#resolver(ctx, viewBuilder)
+
+    if (!Array.isArray(returned) && TO_RESPONSE in returned) {
+      return returned[TO_RESPONSE]()
+    }
+
+    return viewBuilder.useContent(Array.isArray(returned) ? returned : [returned])
   }
 
   /**
@@ -127,24 +133,36 @@ export class ViewDefinition<
 
   /**
    * Resolves one view request for the ordered args in its address. The
-   * response is a success response that contains the view node ([[0100]]).
+   * response is a success response that contains the view node ([[0100]]). A
+   * redirect or error response the resolver returned passes through unchanged.
    */
   async resolve(values: string[] = []): Promise<ValidViewResponse> {
     const ctx = this.createContext('view', values)
-    const viewBuilder = await this.#compose(ctx)
-    const node = await viewBuilder[RESOLVE](ctx)
+    const composed = await this.#compose(ctx)
 
+    if (!(composed instanceof ViewBuilder)) {
+      return composed
+    }
+
+    const node = await composed[RESOLVE](ctx)
     return { kind: 'success', status: 200, node }
   }
 
   /**
    * Resolves one zone request by its name. The response is a success response
-   * that contains the zone node ([[0100]]).
+   * that contains the zone node ([[0100]]). A redirect or error response the
+   * resolver returned passes through unchanged: the partial runs the same view
+   * resolver, so the zone answers what the view would.
    */
   async resolveZone(zone: string, values: string[] = []): Promise<ValidZoneResponse> {
     const ctx = this.createContext('zone', values)
-    const viewBuilder = await this.#compose(ctx)
-    const node = await viewBuilder[RESOLVE_FOR](ctx, zone)
+    const composed = await this.#compose(ctx)
+
+    if (!(composed instanceof ViewBuilder)) {
+      return composed
+    }
+
+    const node = await composed[RESOLVE_FOR](ctx, zone)
 
     if (node === undefined) {
       return {

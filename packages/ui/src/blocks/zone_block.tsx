@@ -13,6 +13,7 @@ import { Alert, AlertDescription, AlertTitle } from '@backlit/design-system'
 
 import { useZone } from '../hooks.ts'
 import { BacklitNode } from '../node.tsx'
+import { BacklitRedirect } from '../elements/redirect.tsx'
 import type { ZoneNode } from '@backlit/contract'
 
 /**
@@ -52,13 +53,19 @@ function ZoneFallback({ status }: { status: number }) {
  * cache, already filled in by the response that delivered the whole view, so no
  * request is made until it is refreshed. Everything below it renders purely
  * from the response it returns — an error response renders as the zone's
- * fallback state, in its own region ([[0107]]).
+ * fallback state, in its own region ([[0107]]), and a redirect response
+ * navigates while the spinner holds that region: the partial ran the view
+ * resolver, so the zone answers what the view would.
  */
 export function ZoneBlock({ node }: { node: ZoneNode }): React.ReactElement {
   const zone = useZone(node)
 
   if (zone.kind === 'error') {
     return <ZoneFallback status={zone.status} />
+  }
+
+  if (zone.kind === 'redirect') {
+    return <BacklitRedirect response={zone} />
   }
 
   // A success response without its node is a protocol violation ([[0100]]),

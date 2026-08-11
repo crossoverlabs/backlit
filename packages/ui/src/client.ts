@@ -97,7 +97,7 @@ export function createClient(config: BacklitClientConfig): BacklitClientContract
       const url = `${base}/${resource}/${view}${tail(args)}`
       const response = await request(url, { headers: { 'X-Backlit-Zone': zone } })
 
-      return response as (SuccessResponse & { node: ZoneNode }) | ErrorResponse
+      return response as (SuccessResponse & { node: ZoneNode }) | RedirectResponse | ErrorResponse
     },
 
     async runAction(resource, action, payload, args) {

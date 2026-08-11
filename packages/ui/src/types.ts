@@ -316,7 +316,9 @@ export interface BacklitClientContract {
   ): Promise<(SuccessResponse & { node: ViewNode }) | RedirectResponse | ErrorResponse>
   /**
    * Fetches one zone of a view. The response is a success response that
-   * contains the zone node ([[0100]]), or an error response ([[0107]]).
+   * contains the zone node ([[0100]]), a redirect response — the partial runs
+   * the view resolver, so the zone answers what the view would — or an error
+   * response ([[0107]]).
    *
    * It requests the view's own address and marks the request as being for a
    * single zone with a header, so the URL always stays the address of the
@@ -327,7 +329,7 @@ export interface BacklitClientContract {
     view: string,
     zone: string,
     args?: string[]
-  ): Promise<(SuccessResponse & { node: ZoneNode }) | ErrorResponse>
+  ): Promise<(SuccessResponse & { node: ZoneNode }) | RedirectResponse | ErrorResponse>
   /**
    * Submits a payload to one action, addressed by its args in declared
    * order. The form node carries the target and this builds the URL from it
