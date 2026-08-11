@@ -101,11 +101,13 @@ describe('ZoneBlock', () => {
     expect(client.getView).not.toHaveBeenCalled()
   })
 
-  test('keeps what is on screen when a refetch finds no such zone', async () => {
+  test('replaces its content with the fallback when a refetch answers an error', async () => {
     const client: BacklitClientContract = {
       getManifest: vi.fn(),
       getView: vi.fn(),
-      getZone: vi.fn().mockResolvedValue(null),
+      getZone: vi
+        .fn()
+        .mockResolvedValue({ kind: 'error', status: 404, code: 'E_ZONE_NOT_FOUND' }),
       runAction: vi.fn(),
       getLookup: vi.fn(),
     }
@@ -115,7 +117,9 @@ describe('ZoneBlock', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'refresh' }))
 
-    await waitFor(() => expect(client.getZone).toHaveBeenCalled())
-    expect(screen.getByText('$1.2M')).toBeTruthy()
+    // The fallback stands in the zone's own region ([[0107]]): the stale
+    // content is gone and the rest of the page is untouched.
+    await screen.findByText('This content could not be loaded')
+    expect(screen.queryByText('$1.2M')).not.toBeInTheDocument()
   })
 })

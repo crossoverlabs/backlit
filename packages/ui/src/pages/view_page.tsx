@@ -7,7 +7,9 @@
  * file that was distributed with this source code.
  */
 
-import { FileQuestionIcon } from 'lucide-react'
+import { useEffect } from 'react'
+import { FileQuestionIcon, LockIcon } from 'lucide-react'
+import type { ErrorResponse, RedirectResponse } from '@backlit/contract'
 
 import {
   Alert,
@@ -22,13 +24,85 @@ import {
 } from '@backlit/design-system'
 
 import { useView } from '../hooks.ts'
+import { useBacklit } from '../context.ts'
 import { BacklitNode } from '../node.tsx'
 
 /**
- * The page: fetches one view by its address and renders it — a spinner while
- * it loads, a message if it fails, a not-found if no such address exists. The
- * spinner is a plain one because nothing is known about the view's layout
- * until it arrives.
+ * The fallback the page renders from an error response ([[0107]]): the state
+ * words itself from the status. The wording is placeholder until the
+ * UI-states rules are decided.
+ */
+function ViewFallback({ response }: { response: ErrorResponse }) {
+  if (response.status === 404) {
+    return (
+      <Empty>
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <FileQuestionIcon />
+          </EmptyMedia>
+          <EmptyTitle>View not found</EmptyTitle>
+          <EmptyDescription>This view does not exist.</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    )
+  }
+
+  if (response.status === 401 || response.status === 403) {
+    return (
+      <Empty>
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <LockIcon />
+          </EmptyMedia>
+          <EmptyTitle>No access</EmptyTitle>
+          <EmptyDescription>You do not have access to this view.</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    )
+  }
+
+  return (
+    <Alert variant="error">
+      <AlertTitle>This view could not be loaded</AlertTitle>
+      <AlertDescription>The request failed.</AlertDescription>
+    </Alert>
+  )
+}
+
+/**
+ * Follows a redirect response ([[0107]]): a view target navigates in the app,
+ * a URL target leaves it. Navigation is a side effect, so it runs from an
+ * effect while a spinner holds the content area.
+ */
+function ViewRedirect({ response }: { response: RedirectResponse }) {
+  const { navigate } = useBacklit()
+
+  useEffect(() => {
+    if (response.target.kind === 'url') {
+      window.location.assign(response.target.url)
+      return
+    }
+
+    navigate({
+      resource: response.target.resource,
+      view: response.target.view,
+      ...(response.target.args !== undefined && { args: response.target.args }),
+    })
+  }, [navigate, response])
+
+  return (
+    <Empty>
+      <Spinner className="size-6 text-muted-foreground" />
+    </Empty>
+  )
+}
+
+/**
+ * The page: fetches one view by its address and renders the response — a
+ * spinner while it loads, the view's content on success, its fallback state
+ * on an error response ([[0107]]), and a navigation on a redirect. A fetch
+ * that produced no protocol response throws into the query's error state,
+ * which renders as a failure here; the banner reports it globally.
  *
  * The address is passed in rather than read from the URL: the host's route
  * that matched already holds it, and how an address serializes into a URL is
@@ -64,17 +138,25 @@ export function BacklitViewPage({
       </Alert>
     )
   }
-  if (query.data === null) {
+
+  const response = query.data
+
+  if (response.kind === 'error') {
+    return <ViewFallback response={response} />
+  }
+  if (response.kind === 'redirect') {
+    return <ViewRedirect response={response} />
+  }
+
+  // A success response without its node is a protocol violation ([[0100]]),
+  // rendered as the failure it is.
+  const node = response.node
+  if (node === undefined) {
     return (
-      <Empty>
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <FileQuestionIcon />
-          </EmptyMedia>
-          <EmptyTitle>View not found</EmptyTitle>
-          <EmptyDescription>This view does not exist.</EmptyDescription>
-        </EmptyHeader>
-      </Empty>
+      <Alert variant="error">
+        <AlertTitle>This view could not be loaded</AlertTitle>
+        <AlertDescription>The response carried no view.</AlertDescription>
+      </Alert>
     )
   }
 
@@ -86,7 +168,7 @@ export function BacklitViewPage({
   // they hold still while this scrolls.
   return (
     <div className="flex flex-col gap-8">
-      {query.data.slots.content.map((block, index) => {
+      {node.slots.content.map((block, index) => {
         // Content order is fixed per view and blocks carry no id, so the index
         // is a stable key here.
         // eslint-disable-next-line @eslint-react/no-array-index-key

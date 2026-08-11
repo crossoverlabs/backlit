@@ -51,7 +51,12 @@ export function BacklitPageHeader({
 }): React.ReactElement | null {
   const { icons } = useBacklit()
   const { data: manifest } = useManifest()
-  const { data: node } = useView(resource, view, args)
+  const { data: response } = useView(resource, view, args)
+
+  // The header names the page from the view's own title ([[0051]]). A response
+  // that carries no view — an error, a redirect — names nothing, and the
+  // header stays away; the page renders the state itself.
+  const node = response?.kind === 'success' ? response.node : undefined
 
   const entry = manifest
     ? Object.values(manifest.areas)

@@ -48,11 +48,15 @@ describe('useManifest', () => {
 })
 
 describe('useView', () => {
-  test('resolves a view node by address', async () => {
-    const node = { kind: 'view', id: 'list', slots: { content: [] } }
+  test('resolves a view response by address', async () => {
+    const response = {
+      kind: 'success',
+      status: 200,
+      node: { kind: 'view', id: 'list', slots: { content: [] } },
+    }
     const client: BacklitClientContract = {
       getManifest: vi.fn(),
-      getView: vi.fn().mockResolvedValue({ kind: 'success', status: 200, node }),
+      getView: vi.fn().mockResolvedValue(response),
       getZone: vi.fn(),
       runAction: vi.fn(),
       getLookup: vi.fn(),
@@ -63,14 +67,15 @@ describe('useView', () => {
     })
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
-    expect(result.current.data).toEqual(node)
+    expect(result.current.data).toEqual(response)
     expect(client.getView).toHaveBeenCalledWith('users', 'list', undefined)
   })
 
-  test('exposes null data for a missing view', async () => {
+  test('exposes the error response for a missing view', async () => {
+    const response = { kind: 'error', status: 404, code: 'E_VIEW_NOT_FOUND' }
     const client: BacklitClientContract = {
       getManifest: vi.fn(),
-      getView: vi.fn().mockResolvedValue(null),
+      getView: vi.fn().mockResolvedValue(response),
       getZone: vi.fn(),
       runAction: vi.fn(),
       getLookup: vi.fn(),
@@ -81,7 +86,7 @@ describe('useView', () => {
     })
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
-    expect(result.current.data).toBeNull()
+    expect(result.current.data).toEqual(response)
   })
 })
 

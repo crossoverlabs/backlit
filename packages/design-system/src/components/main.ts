@@ -11,6 +11,7 @@
 
 export * from './ui/alert.tsx'
 export * from './ui/autocomplete.tsx'
+export * from './ui/banner.tsx'
 export * from './ui/avatar.tsx'
 export * from './ui/badge.tsx'
 export * from './ui/button.tsx'

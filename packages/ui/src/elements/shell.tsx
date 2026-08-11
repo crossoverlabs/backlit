@@ -11,6 +11,7 @@ import type React from 'react'
 
 import { SidebarInset, SidebarProvider } from '@backlit/design-system'
 import { useArea } from '../hooks.ts'
+import { BacklitBanner } from './banner.tsx'
 import { BacklitSidebar } from './sidebar/main.ts'
 import { BacklitPageHeader } from './page_header.tsx'
 
@@ -55,6 +56,9 @@ export function BacklitShell({
       <BacklitSidebar {...(area && { area })} {...(active && { active })} />
 
       <SidebarInset>
+        {/* Ambient conditions sit above everything the page draws ([[0108]]),
+            so a lost connection is stated wherever in the app you are. */}
+        <BacklitBanner />
         {active ? (
           <BacklitPageHeader
             resource={active.resource}

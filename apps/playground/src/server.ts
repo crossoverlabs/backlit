@@ -1,12 +1,13 @@
 import { Hono } from 'hono'
 import { serve } from '@hono/node-server'
+import type { ErrorResponse } from '@backlit/contract'
 
 import { app as backlit } from './app.ts'
 
 /*
  * A thin Hono host over the Backlit app. Backlit ships no server: it exposes the
- * methods, and this host wires them to routes. Both handlers return the wire
- * payloads bare — the manifest and the view node — with no envelope yet.
+ * methods, and this host wires them to routes. Every route answers with a
+ * protocol response and its status; the manifest is the one bare payload.
  *
  * The wire routes are mounted under `/api` so they never collide with the SPA's
  * own URLs: `/users/list` is a client route in the browser and, unprefixed,
@@ -28,6 +29,14 @@ function tailOf(rest: string | undefined): string[] {
   return rest.split('/').map(decodeURIComponent)
 }
 
+/**
+ * The error response for an address the host judged missing ([[0107]]): one
+ * code per segment that can miss, always status `404`.
+ */
+function notFound(code: string): ErrorResponse {
+  return { kind: 'error', status: 404, code }
+}
+
 // The app returns the manifest without loading a resource.
 api.get('/manifest', (c) => c.json(backlit.toManifest()))
 
@@ -35,8 +44,8 @@ api.get('/manifest', (c) => c.json(backlit.toManifest()))
 // read as a view name. The final URL segments contain the ordered args.
 //
 // A validation error returns status 422 with its code and errors. Status 400
-// means that the host could not accept the request. An unexpected handler error
-// returns status 500.
+// with `E_INVALID_BODY` means that the host could not read the request body
+// ([[0107]]). An unexpected handler error returns status 500.
 api.post('/:resource/actions/:action/:tail{.*}?', async (c) => {
   const { resource, action } = c.req.param()
   const args = tailOf(c.req.param('tail'))
@@ -46,24 +55,29 @@ api.post('/:resource/actions/:action/:tail{.*}?', async (c) => {
     .catch(() => null)
 
   if (!loaded) {
-    return c.json({ error: `Unknown resource "${resource}"` }, 404)
+    const response = notFound('E_RESOURCE_NOT_FOUND')
+    return c.json(response, response.status)
   }
 
   const definition = loaded.getAction(action)
   if (!definition) {
-    return c.json({ error: `Unknown action "${resource}/${action}"` }, 404)
+    const response = notFound('E_ACTION_NOT_FOUND')
+    return c.json(response, response.status)
   }
 
   // The address is judged first: the tail's arity must match the declaration,
   // and a mismatch is an address that does not exist — never a payload that
-  // failed ([[0094]]).
+  // failed ([[0094]]). It shares the unknown-action code because both are the
+  // same answer: no such address ([[0107]]).
   if (definition.params.length !== args.length) {
-    return c.json({ error: `No address for "${resource}/${action}"` }, 404)
+    const response = notFound('E_ACTION_NOT_FOUND')
+    return c.json(response, response.status)
   }
 
   const payload = await c.req.json<unknown>().catch(() => undefined)
   if (payload === undefined) {
-    return c.json({ error: 'Expected a JSON body.' }, 400)
+    const response: ErrorResponse = { kind: 'error', status: 400, code: 'E_INVALID_BODY' }
+    return c.json(response, response.status)
   }
 
   const response = await definition.attempt(payload, args)
@@ -86,12 +100,14 @@ api.get('/:resource/lookups/:lookup', async (c) => {
     .catch(() => null)
 
   if (!loaded) {
-    return c.json({ error: `Unknown resource "${resource}"` }, 404)
+    const response = notFound('E_RESOURCE_NOT_FOUND')
+    return c.json(response, response.status)
   }
 
   const definition = loaded.getLookup(lookup)
   if (!definition) {
-    return c.json({ error: `Unknown lookup "${resource}/${lookup}"` }, 404)
+    const response = notFound('E_LOOKUP_NOT_FOUND')
+    return c.json(response, response.status)
   }
 
   const response = await definition.resolve(c.req.query('searchQuery') ?? '')
@@ -116,17 +132,21 @@ api.get('/:resource/:view/:tail{.*}?', async (c) => {
     .catch(() => null)
 
   if (!loaded) {
-    return c.json({ error: `Unknown resource "${resource}"` }, 404)
+    const response = notFound('E_RESOURCE_NOT_FOUND')
+    return c.json(response, response.status)
   }
 
   const definition = loaded.getView(view)
   if (!definition) {
-    return c.json({ error: `Unknown view "${resource}/${view}"` }, 404)
+    const response = notFound('E_VIEW_NOT_FOUND')
+    return c.json(response, response.status)
   }
 
+  // An address with the wrong arity does not exist, so it shares the
+  // unknown-view code ([[0094]], [[0107]]).
   if (definition.params.length !== args.length) {
-    const rest = args.length > 0 ? `/${args.join('/')}` : ''
-    return c.json({ error: `No address "${resource}/${view}${rest}"` }, 404)
+    const response = notFound('E_VIEW_NOT_FOUND')
+    return c.json(response, response.status)
   }
 
   const zone = c.req.header('X-Backlit-Zone')

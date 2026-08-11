@@ -246,20 +246,23 @@ export function mockClient(options: MockOptions = {}): BacklitClientContract {
         : Promise.resolve(options.manifest ?? manifest),
     getView: () => {
       if (options.view === 'pending') {
-        return pending<(SuccessResponse & { node: ViewNode }) | null>()
+        return pending<SuccessResponse & { node: ViewNode }>()
       }
       if (options.view === 'error') return Promise.reject(new Error('Failed to load view'))
       const node = options.view === undefined ? usersListView : options.view
       return Promise.resolve(
-        node === null ? null : { kind: 'success' as const, status: 200 as const, node }
+        node === null
+          ? { kind: 'error' as const, status: 404 as const, code: 'E_VIEW_NOT_FOUND' }
+          : { kind: 'success' as const, status: 200 as const, node }
       )
     },
     // No story drives a partial refresh yet; the whole-view payload is what
     // seeds a zone, so this is only here to satisfy the client's shape.
-    getZone: () => Promise.resolve(null),
+    getZone: () => Promise.resolve({ kind: 'error' as const, status: 404 as const, code: 'E_ZONE_NOT_FOUND' }),
     runAction: () => Promise.resolve({ kind: 'success', status: 200 }),
     // No story drives a picker yet either; same reason as getZone above.
-    getLookup: () => Promise.resolve(null),
+    getLookup: () =>
+      Promise.resolve({ kind: 'error' as const, status: 404 as const, code: 'E_LOOKUP_NOT_FOUND' }),
   }
 }
 

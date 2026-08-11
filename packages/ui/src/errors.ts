@@ -10,12 +10,14 @@
 import { createError } from '@poppinss/exception'
 
 /**
- * Thrown when a request to the backend comes back with a status the client does
- * not handle. A view that does not exist is not this: that comes back as `null`.
- * The arguments fill the message in order — the method, the URL, the status.
+ * Thrown when a request does not produce a protocol response ([[0107]]): the
+ * network failed, or the body is not JSON with a valid response kind — a
+ * proxy's HTML page, a host crash without a body. A missing address is not
+ * this: it comes back as an error response. The arguments fill the message in
+ * order — the method, the URL, what went wrong.
  */
-export const E_REQUEST_FAILED = createError<[method: string, url: string, status: number]>(
-  'Backlit request failed: %s %s responded with %s.',
+export const E_REQUEST_FAILED = createError<[method: string, url: string, reason: string]>(
+  'Backlit request failed: %s %s (%s).',
   'E_REQUEST_FAILED'
 )
 

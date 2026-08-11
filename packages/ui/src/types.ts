@@ -10,11 +10,14 @@
 import type React from 'react'
 import type {
   Block,
+  ErrorResponse,
   Field,
   LookupNode,
   Manifest,
+  RedirectResponse,
   Response,
   SuccessResponse,
+  Tone,
   ViewNode,
   ZoneNode,
 } from '@backlit/contract'
@@ -220,9 +223,37 @@ export type BacklitClientExtension = {
  * host's overrides on top of the built-in defaults, so a component
  * reading this never has to handle a missing entry.
  */
+/**
+ * One condition on the banner ([[0108]]): keyed state, not a queue. A repeated
+ * report under one key replaces the entry, and the source that reported it
+ * clears it when the condition ends.
+ */
+export type BannerEntry = {
+  key: string
+  tone: Extract<Tone, 'danger' | 'warning'>
+  text: string
+}
+
+/**
+ * The banner store ([[0108]]): the ambient conditions the shell's banner
+ * renders. `report` adds or replaces one entry by its key, `clear` removes
+ * one. The API is open — host and extension code report and clear entries
+ * with their own keys, next to the built-in sources.
+ */
+export interface BannerStoreContract {
+  report(entry: BannerEntry): void
+  clear(key: string): void
+  /** The current entries, a stable reference until the next change. */
+  entries(): BannerEntry[]
+  /** Notifies on every change. Returns the unsubscribe. */
+  subscribe(listener: () => void): () => void
+}
+
 export type BacklitContextValue = {
   /** Fetches the manifest, views and zones. */
   client: BacklitClientContract
+  /** The ambient conditions the shell's banner renders ([[0108]]). */
+  banner: BannerStoreContract
   /** Renders a link to a view. Supplied by the host. */
   link: LinkComponent
   /** Goes to a view when an action's redirect says to. Supplied by the host. */
@@ -258,9 +289,11 @@ export type BacklitClientConfig = {
  * manifest, views, zones, and actions. It does nothing else — caching,
  * refreshing and rendering all happen above it.
  *
- * A view or zone that does not exist comes back as `null` — a not-found, not
- * a failure; a fetch that fails throws. Those are different outcomes and
- * callers treat them differently.
+ * A JSON body with a valid `kind` is a protocol response, and it is returned
+ * as a value whatever the HTTP status ([[0107]]) — a missing address is an
+ * error response, not a special return. Every other result throws
+ * `E_REQUEST_FAILED`: a network failure, a proxy's HTML page, a host crash
+ * without a body.
  *
  * This is an interface rather than a class so a host can supply its own: a
  * different authentication scheme, a stub in tests, or a client that is not
@@ -272,18 +305,18 @@ export interface BacklitClientContract {
   /**
    * Fetches one whole view, addressed by its args in declared order
    * ([[0094]], [[0098]]). The response is a success response that contains
-   * the view node ([[0100]]). `null` when no such address exists — which
-   * includes a view reached with the wrong arity.
+   * the view node ([[0100]]), a redirect response, or an error response —
+   * a missing address is `E_VIEW_NOT_FOUND` or `E_RESOURCE_NOT_FOUND` with
+   * status `404` ([[0107]]).
    */
   getView(
     resource: string,
     view: string,
     args?: string[]
-  ): Promise<(SuccessResponse & { node: ViewNode }) | null>
+  ): Promise<(SuccessResponse & { node: ViewNode }) | RedirectResponse | ErrorResponse>
   /**
    * Fetches one zone of a view. The response is a success response that
-   * contains the zone node ([[0100]]). `null` when the view holds no zone
-   * with that name.
+   * contains the zone node ([[0100]]), or an error response ([[0107]]).
    *
    * It requests the view's own address and marks the request as being for a
    * single zone with a header, so the URL always stays the address of the
@@ -294,7 +327,7 @@ export interface BacklitClientContract {
     view: string,
     zone: string,
     args?: string[]
-  ): Promise<(SuccessResponse & { node: ZoneNode }) | null>
+  ): Promise<(SuccessResponse & { node: ZoneNode }) | ErrorResponse>
   /**
    * Submits a payload to one action, addressed by its args in declared
    * order. The form node carries the target and this builds the URL from it
@@ -308,14 +341,14 @@ export interface BacklitClientContract {
   runAction(resource: string, action: string, payload: unknown, args?: string[]): Promise<Response>
   /**
    * Fetches one lookup response for a search query ([[0099]]). The response
-   * is a success response that contains the lookup node ([[0100]]). The
-   * search query is in the URL. An empty string is valid when a picker opens
-   * before the user enters text. Returns `null` when the resource declares no
-   * lookup with that name.
+   * is a success response that contains the lookup node ([[0100]]), or an
+   * error response — a missing lookup is `E_LOOKUP_NOT_FOUND` with status
+   * `404` ([[0107]]). The search query is in the URL. An empty string is
+   * valid when a picker opens before the user enters text.
    */
   getLookup(
     resource: string,
     lookup: string,
     searchQuery: string
-  ): Promise<(SuccessResponse & { node: LookupNode }) | null>
+  ): Promise<(SuccessResponse & { node: LookupNode }) | ErrorResponse>
 }

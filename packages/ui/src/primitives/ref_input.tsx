@@ -155,9 +155,14 @@ function RefPicker({
   const many = field.cardinality === 'many'
   const lookup = useLookup(hint, text, { enabled: open })
 
-  const records = lookup.data?.data ?? []
+  // The response as it came ([[0107]]): records render from a success
+  // response's node, and an error response renders inline, where the
+  // options would be.
+  const node = lookup.data?.kind === 'success' ? lookup.data.node : undefined
+  const failed = lookup.data?.kind === 'error'
+  const records = node?.data ?? []
   const displayFields = hint.display
-    .map((wanted) => lookup.data?.fields.find((candidate) => candidate.name === wanted))
+    .map((wanted) => node?.fields.find((candidate) => candidate.name === wanted))
     .filter((found): found is Field => found !== undefined)
 
   /** The option a taken record becomes: the pick's value, the display line. */
@@ -193,8 +198,10 @@ function RefPicker({
 
   const popup = (
     <ComboboxPopup>
-      <ComboboxStatus>{lookup.isFetching ? 'Searching…' : null}</ComboboxStatus>
-      <ComboboxEmpty>No matches.</ComboboxEmpty>
+      <ComboboxStatus>
+        {failed ? 'Options could not be loaded.' : lookup.isFetching ? 'Searching…' : null}
+      </ComboboxStatus>
+      <ComboboxEmpty>{failed ? null : 'No matches.'}</ComboboxEmpty>
       <ComboboxList>
         {(record: LookupRecord) => (
           <ComboboxItem key={String(record[hint.pick])} value={record}>

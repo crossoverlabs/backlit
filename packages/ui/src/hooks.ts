@@ -7,12 +7,13 @@
  * file that was distributed with this source code.
  */
 
-import { useCallback } from 'react'
+import { useCallback, useSyncExternalStore } from 'react'
 import { useDebounced, useToastManager } from '@backlit/design-system'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { Response, ZoneNode } from '@backlit/contract'
+import type { Response, SuccessResponse, ZoneNode } from '@backlit/contract'
 
 import { useBacklit } from './context.ts'
+import type { BannerEntry } from './types.ts'
 import { reportExtensionParity } from './utils.ts'
 
 /**
@@ -84,8 +85,10 @@ export function useArea(resource?: string): string | undefined {
 }
 
 /**
- * Fetches one view by its address. Data of `null` means the address does not
- * exist, which is a different outcome from the fetch failing.
+ * Fetches one view by its address. Data is the protocol response as it came
+ * ([[0107]]): a success response that contains the view node, a redirect, or
+ * an error response the page renders its fallback from. A fetch that produces
+ * no protocol response throws.
  *
  * Previous data is deliberately not kept across a change of address: every
  * address is a different view, so the page drops to its loading state rather
@@ -98,41 +101,31 @@ export function useView(resource: string, view: string, args?: string[]) {
     // The args are part of the key, so two records of one view are two
     // entries rather than one that keeps being replaced ([[0094]]).
     queryKey: ['backlit', 'view', resource, view, ...(args ?? [])],
-    // The cache holds the node, not the response around it ([[0100]]): the
-    // seed of a zone's cache is a bare node out of the view's content, so
-    // nodes are the one shape every cached entry can share.
-    queryFn: async () => {
-      const response = await client.getView(resource, view, args)
-      return response === null ? null : response.node
-    },
+    queryFn: () => client.getView(resource, view, args),
   })
 }
 
 /**
  * Holds the current content of one zone, and refetches just that zone when it
  * is refreshed. Everything rendered below a zone is a plain function of the
- * node this returns.
+ * response this returns: a success response that contains the zone node, or
+ * an error response the zone renders its fallback from, in its own region
+ * ([[0107]]).
  *
  * The node passed in already came down with the view, so it seeds the cache
- * and the first render costs no request. A request is only made when the zone
- * is refreshed. A zone node carries its own address, so nothing else has to be
- * passed alongside it.
- *
- * A refetch that comes back empty keeps whatever is already on screen. The
- * zone was in the view a moment ago, and blanking part of the page because a
- * later response dropped it is worse than showing content that is slightly
- * old.
+ * and the first render costs no request. The seed is wrapped back into the
+ * success response it arrived under, so the cache holds protocol responses
+ * and nothing else. A request is only made when the zone is refreshed. A zone
+ * node carries its own address, so nothing else has to be passed alongside
+ * it.
  */
 export function useZone(node: ZoneNode) {
   const { client } = useBacklit()
 
   const query = useQuery({
     queryKey: zoneKey(node.resource, node.view, node.name, node.args),
-    queryFn: async () => {
-      const response = await client.getZone(node.resource, node.view, node.name, node.args)
-      return response === null ? null : response.node
-    },
-    initialData: node,
+    queryFn: () => client.getZone(node.resource, node.view, node.name, node.args),
+    initialData: { kind: 'success', status: 200, node } as SuccessResponse & { node: ZoneNode },
     // The seeded node arrived with the view moments ago, so it counts as fresh.
     // Without this, every zone would treat its seed as stale and immediately
     // refetch on first paint — paying for the view response, then discarding it.
@@ -140,7 +133,7 @@ export function useZone(node: ZoneNode) {
     staleTime: Infinity,
   })
 
-  return query.data ?? node
+  return query.data
 }
 
 /**
@@ -184,10 +177,7 @@ export function useLookup(
 
   return useQuery({
     queryKey: ['backlit', 'lookup', target.resource, target.name, settled],
-    queryFn: async () => {
-      const response = await client.getLookup(target.resource, target.name, settled)
-      return response === null ? null : response.node
-    },
+    queryFn: () => client.getLookup(target.resource, target.name, settled),
     placeholderData: keepPreviousData,
     enabled: options?.enabled ?? true,
   })
@@ -220,18 +210,30 @@ export function useActionResponse() {
 
   return useCallback(
     (response: Response) => {
-      if (response.kind === 'error') {
-        return
+      // Every response's notifications toast, whatever its kind: an error
+      // response shows what it carries and nothing more ([[0107]]). The one
+      // exception is `E_ACTION_NOT_FOUND` — the host builds that response in
+      // its address judgement, so nothing could have attached a notification,
+      // and an action has no region of its own to render a fallback in. For
+      // that code the client creates the notification itself.
+      const notifications =
+        response.notifications ??
+        (response.kind === 'error' && response.code === 'E_ACTION_NOT_FOUND'
+          ? [{ text: 'The action does not exist.', tone: 'danger' as const }]
+          : [])
+
+      for (const notification of notifications) {
+        toast.add({
+          ...(notification.title !== undefined && { title: notification.title }),
+          description: notification.text,
+          ...(notification.tone !== undefined && { type: notification.tone }),
+        })
       }
 
-      if ('notifications' in response) {
-        for (const notification of response.notifications ?? []) {
-          toast.add({
-            ...(notification.title !== undefined && { title: notification.title }),
-            description: notification.text,
-            ...(notification.tone !== undefined && { type: notification.tone }),
-          })
-        }
+      if (response.kind === 'error') {
+        // The form places `errors` next to its fields; nothing else is owed
+        // to the screen.
+        return
       }
 
       if (response.kind === 'redirect') {
@@ -266,5 +268,20 @@ export function useActionResponse() {
       })
     },
     [navigate, toast, queryClient]
+  )
+}
+
+/**
+ * Reads the banner's current entries ([[0108]]): the ambient conditions the
+ * shell's banner renders. The store lives on the context, so any source —
+ * built-in, host, or extension — reports through `useBacklit().banner` and
+ * every reader here re-renders.
+ */
+export function useBanner(): BannerEntry[] {
+  const { banner } = useBacklit()
+
+  return useSyncExternalStore(
+    useCallback((listener) => banner.subscribe(listener), [banner]),
+    () => banner.entries()
   )
 }

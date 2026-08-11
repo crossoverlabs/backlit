@@ -8,16 +8,20 @@
  */
 
 import type React from 'react'
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Toaster, ToastProvider } from '@backlit/design-system'
 
 import type {
   LinkComponent,
   NavigateFunction,
   BacklitContextValue,
+  BannerStoreContract,
   BacklitClientContract,
   BacklitClientExtension,
 } from './types.ts'
+import { BannerStore } from './banner.ts'
+import { E_REQUEST_FAILED } from './errors.ts'
 import { BacklitContext } from './context.ts'
 import { builtinIcons } from './icons/registry.ts'
 import { builtinBlocks } from './blocks/registry.ts'
@@ -42,6 +46,61 @@ function layer<Registry extends object>(
 }
 
 /**
+ * The two built-in banner sources ([[0108]]). Each one owns a key: it reports
+ * when its condition starts and clears when the condition ends, so the banner
+ * always shows current state. The wording is placeholder until the UI-states
+ * rules are decided.
+ *
+ * Requests: a query that fails with `E_REQUEST_FAILED` produced no protocol
+ * response — the server is down, or something that is not a Backlit host
+ * answered — and any query that later succeeds proves the server reachable
+ * again. Protocol responses never land here; they render at their producer
+ * ([[0107]]).
+ *
+ * Connectivity: the browser's own `offline` and `online` events.
+ */
+function useBannerSources(banner: BannerStoreContract): void {
+  const queryClient = useQueryClient()
+
+  useEffect(() => {
+    return queryClient.getQueryCache().subscribe((event) => {
+      if (event.type !== 'updated') {
+        return
+      }
+
+      const { state } = event.query
+      if (state.status === 'error' && state.error instanceof E_REQUEST_FAILED) {
+        banner.report({
+          key: 'backlit/request-failed',
+          tone: 'danger',
+          text: 'The server cannot be reached.',
+        })
+      } else if (state.status === 'success') {
+        banner.clear('backlit/request-failed')
+      }
+    })
+  }, [queryClient, banner])
+
+  useEffect(() => {
+    const report = () =>
+      banner.report({ key: 'backlit/offline', tone: 'warning', text: 'No internet connection.' })
+    const clear = () => banner.clear('backlit/offline')
+
+    // The page can load already offline, where no event will ever say so.
+    if (!navigator.onLine) {
+      report()
+    }
+
+    window.addEventListener('offline', report)
+    window.addEventListener('online', clear)
+    return () => {
+      window.removeEventListener('offline', report)
+      window.removeEventListener('online', clear)
+    }
+  }, [banner])
+}
+
+/**
  * Makes everything the renderer needs available to the components below it: the
  * client, the link, and the components used to render fields, nodes and icons.
  *
@@ -58,6 +117,7 @@ export function BacklitProvider({
   client,
   link,
   navigate,
+  banner,
   extensions,
   primitives,
   blocks,
@@ -69,6 +129,12 @@ export function BacklitProvider({
   navigate: NavigateFunction
   children: React.ReactNode
 }): React.ReactElement {
+  // The banner store is created here and lives for the provider's lifetime
+  // ([[0108]]); a host that wants its own — a fake in tests — passes one in.
+  const [bannerStore] = useState(() => new BannerStore())
+
+  useBannerSources(banner ?? bannerStore)
+
   const value = useMemo<BacklitContextValue>(() => {
     const installed: BacklitClientExtension[] = extensions ?? []
 
@@ -76,6 +142,7 @@ export function BacklitProvider({
       client,
       link,
       navigate,
+      banner: banner ?? bannerStore,
       extensions: installed,
       primitives: layer({ ...builtinDisplayPrimitives, ...builtinInputPrimitives }, [
         ...installed.map((e) => e.primitives),
@@ -84,7 +151,7 @@ export function BacklitProvider({
       blocks: layer(builtinBlocks, [...installed.map((e) => e.blocks), blocks]),
       icons: layer(builtinIcons, [...installed.map((e) => e.icons), icons]),
     }
-  }, [client, link, navigate, extensions, primitives, blocks, icons])
+  }, [client, link, navigate, banner, bannerStore, extensions, primitives, blocks, icons])
 
   // The notification queue sits outside the tree that raises them, so one survives
   // whatever raised it going away — a form that redirects still leaves its

@@ -73,14 +73,16 @@ describe('extension registries', () => {
     } as unknown as BacklitClientExtension
 
     render(
-      <BacklitProvider
-        client={clientFor(manifestWith([]))}
-        link={testLink}
-        navigate={testNavigate}
-        extensions={[extension]}
-      >
-        <BacklitNode node={{ kind: 'calendar' } as never} />
-      </BacklitProvider>
+      <QueryClientProvider client={new QueryClient()}>
+        <BacklitProvider
+          client={clientFor(manifestWith([]))}
+          link={testLink}
+          navigate={testNavigate}
+          extensions={[extension]}
+        >
+          <BacklitNode node={{ kind: 'calendar' } as never} />
+        </BacklitProvider>
+      </QueryClientProvider>
     )
 
     expect(screen.getByText('from the extension')).toBeInTheDocument()
@@ -92,29 +94,34 @@ describe('extension registries', () => {
       blocks: { callout: () => <p>extension callout</p> },
     }
 
+    const queryClient = new QueryClient()
     const { rerender } = render(
-      <BacklitProvider
-        client={clientFor(manifestWith([]))}
-        link={testLink}
-        navigate={testNavigate}
-        extensions={[extension]}
-      >
-        <BacklitNode node={{ kind: 'callout', text: 'built in' }} />
-      </BacklitProvider>
+      <QueryClientProvider client={queryClient}>
+        <BacklitProvider
+          client={clientFor(manifestWith([]))}
+          link={testLink}
+          navigate={testNavigate}
+          extensions={[extension]}
+        >
+          <BacklitNode node={{ kind: 'callout', text: 'built in' }} />
+        </BacklitProvider>
+      </QueryClientProvider>
     )
 
     expect(screen.getByText('extension callout')).toBeInTheDocument()
 
     rerender(
-      <BacklitProvider
-        client={clientFor(manifestWith([]))}
-        link={testLink}
-        navigate={testNavigate}
-        extensions={[extension]}
-        blocks={{ callout: () => <p>application callout</p> }}
-      >
-        <BacklitNode node={{ kind: 'callout', text: 'built in' }} />
-      </BacklitProvider>
+      <QueryClientProvider client={queryClient}>
+        <BacklitProvider
+          client={clientFor(manifestWith([]))}
+          link={testLink}
+          navigate={testNavigate}
+          extensions={[extension]}
+          blocks={{ callout: () => <p>application callout</p> }}
+        >
+          <BacklitNode node={{ kind: 'callout', text: 'built in' }} />
+        </BacklitProvider>
+      </QueryClientProvider>
     )
 
     expect(screen.getByText('application callout')).toBeInTheDocument()
@@ -131,14 +138,16 @@ describe('extension registries', () => {
     }
 
     render(
-      <BacklitProvider
-        client={clientFor(manifestWith([]))}
-        link={testLink}
-        navigate={testNavigate}
-        extensions={[first, second]}
-      >
-        <BacklitNode node={{ kind: 'callout', text: 'built in' }} />
-      </BacklitProvider>
+      <QueryClientProvider client={new QueryClient()}>
+        <BacklitProvider
+          client={clientFor(manifestWith([]))}
+          link={testLink}
+          navigate={testNavigate}
+          extensions={[first, second]}
+        >
+          <BacklitNode node={{ kind: 'callout', text: 'built in' }} />
+        </BacklitProvider>
+      </QueryClientProvider>
     )
 
     expect(screen.getByText('second')).toBeInTheDocument()

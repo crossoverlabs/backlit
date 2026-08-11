@@ -8,6 +8,7 @@
  */
 
 import type { CalloutNode, PanelNode, SectionNode } from '@backlit/contract'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
 
@@ -24,9 +25,11 @@ const icons = { truck: () => <svg data-testid="truck-icon" /> }
 
 function renderNode(node: CalloutNode | PanelNode | SectionNode): ReturnType<typeof render> {
   return render(
-    <BacklitProvider client={client} icons={icons} link={testLink} navigate={testNavigate}>
-      <BacklitNode node={node} />
-    </BacklitProvider>
+    <QueryClientProvider client={new QueryClient()}>
+      <BacklitProvider client={client} icons={icons} link={testLink} navigate={testNavigate}>
+        <BacklitNode node={node} />
+      </BacklitProvider>
+    </QueryClientProvider>
   )
 }
 

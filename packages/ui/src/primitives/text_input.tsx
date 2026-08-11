@@ -136,10 +136,16 @@ function TextLookupFlow({
   onTake: (taken: { picked: unknown; raw: Record<string, unknown> }) => void
 }): React.ReactElement {
   const lookup = useLookup(hint, text, { enabled: open })
-  const records = lookup.data?.data ?? []
+
+  // The response as it came ([[0107]]): records render from a success
+  // response's node, and an error response renders inline, where the
+  // options would be.
+  const node = lookup.data?.kind === 'success' ? lookup.data.node : undefined
+  const failed = lookup.data?.kind === 'error'
+  const records = node?.data ?? []
 
   const displayFields = hint.display
-    .map((wanted) => lookup.data?.fields.find((candidate) => candidate.name === wanted))
+    .map((wanted) => node?.fields.find((candidate) => candidate.name === wanted))
     .filter((found): found is NonNullable<typeof found> => found !== undefined)
 
   const pickOf = (record: Record<string, unknown>) => record[hint.pick]
@@ -159,8 +165,10 @@ function TextLookupFlow({
         onBlur={onBlur}
       />
       <AutocompletePopup>
-        <AutocompleteStatus>{lookup.isFetching ? 'Searching…' : null}</AutocompleteStatus>
-        <AutocompleteEmpty>No matches.</AutocompleteEmpty>
+        <AutocompleteStatus>
+          {failed ? 'Options could not be loaded.' : lookup.isFetching ? 'Searching…' : null}
+        </AutocompleteStatus>
+        <AutocompleteEmpty>{failed ? null : 'No matches.'}</AutocompleteEmpty>
         <AutocompleteList>
           {(record: Record<string, unknown>) => (
             <AutocompleteItem

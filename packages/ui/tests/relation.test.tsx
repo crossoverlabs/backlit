@@ -8,6 +8,7 @@
  */
 
 import type { DatalistNode, Field } from '@backlit/contract'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
 
@@ -31,9 +32,11 @@ function renderField(field: Field, data: Record<string, unknown>): ReturnType<ty
   const node: DatalistNode = { kind: 'datalist', fields: [field], data }
 
   return render(
-    <BacklitProvider client={client} link={testLink} navigate={testNavigate}>
-      <BacklitNode node={node} />
-    </BacklitProvider>
+    <QueryClientProvider client={new QueryClient()}>
+      <BacklitProvider client={client} link={testLink} navigate={testNavigate}>
+        <BacklitNode node={node} />
+      </BacklitProvider>
+    </QueryClientProvider>
   )
 }
 

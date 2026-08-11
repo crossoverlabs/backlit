@@ -8,8 +8,10 @@
  */
 
 import type {
+  ErrorResponse,
   LookupNode,
   Manifest,
+  RedirectResponse,
   Response,
   SuccessResponse,
   ViewNode,
@@ -29,6 +31,36 @@ function tail(args: string[] | undefined): string {
   return args === undefined || args.length === 0 ? '' : `/${args.map(encodeURIComponent).join('/')}`
 }
 
+const RESPONSE_KINDS = new Set(['success', 'redirect', 'refresh', 'error'])
+
+/**
+ * Requests one protocol response ([[0107]]). A JSON body with a valid `kind`
+ * is the response, whatever the HTTP status — a missing address arrives as an
+ * error response, and a redirect arrives with a `3xx` status and no
+ * `Location` header. Anything else throws `E_REQUEST_FAILED`: the network
+ * failed, or the body is not a protocol response.
+ */
+async function request(url: string, init?: RequestInit): Promise<Response> {
+  const method = init?.method ?? 'GET'
+  const response = await fetch(url, init).catch(() => undefined)
+
+  if (response === undefined) {
+    throw new E_REQUEST_FAILED([method, url, 'network failure'])
+  }
+
+  const body: unknown = await response.json().catch(() => undefined)
+  if (
+    typeof body === 'object' &&
+    body !== null &&
+    'kind' in body &&
+    RESPONSE_KINDS.has((body as { kind: string }).kind)
+  ) {
+    return body as Response
+  }
+
+  throw new E_REQUEST_FAILED([method, url, `status ${response.status} without a protocol body`])
+}
+
 /**
  * Builds the default client: it fetches the manifest, views and zones from a
  * base URL and runs actions, nothing else. Caching, refreshing and rendering
@@ -38,11 +70,16 @@ export function createClient(config: BacklitClientConfig): BacklitClientContract
   const base = config.baseUrl.replace(/\/+$/, '')
 
   return {
+    // The manifest is not a protocol response, so the body rule does not
+    // apply: any status outside `2xx` throws.
     async getManifest() {
       const url = `${base}/manifest`
-      const response = await fetch(url)
+      const response = await fetch(url).catch(() => undefined)
+      if (response === undefined) {
+        throw new E_REQUEST_FAILED(['GET', url, 'network failure'])
+      }
       if (!response.ok) {
-        throw new E_REQUEST_FAILED(['GET', url, response.status])
+        throw new E_REQUEST_FAILED(['GET', url, `status ${response.status}`])
       }
       return (await response.json()) as Manifest
     },
@@ -51,36 +88,16 @@ export function createClient(config: BacklitClientConfig): BacklitClientContract
       // The address is a fixed prefix and a positional tail ([[0094]]); a view
       // without params ends at its name.
       const url = `${base}/${resource}/${view}${tail(args)}`
-      const response = await fetch(url)
+      const response = await request(url)
 
-      // A missing view is an ordinary not-found, not a failure — the caller
-      // renders it as such, distinct from a thrown fetch error.
-      if (response.status === 404) {
-        return null
-      }
-
-      if (!response.ok) {
-        throw new E_REQUEST_FAILED(['GET', url, response.status])
-      }
-
-      return (await response.json()) as SuccessResponse & { node: ViewNode }
+      return response as (SuccessResponse & { node: ViewNode }) | RedirectResponse | ErrorResponse
     },
 
     async getZone(resource, view, zone, args) {
       const url = `${base}/${resource}/${view}${tail(args)}`
-      const response = await fetch(url, { headers: { 'X-Backlit-Zone': zone } })
+      const response = await request(url, { headers: { 'X-Backlit-Zone': zone } })
 
-      // No zone in the view carries that name — an ordinary not-found, the
-      // same as a missing view, and distinct from a thrown fetch error.
-      if (response.status === 404) {
-        return null
-      }
-
-      if (!response.ok) {
-        throw new E_REQUEST_FAILED(['GET', url, response.status])
-      }
-
-      return (await response.json()) as SuccessResponse & { node: ZoneNode }
+      return response as (SuccessResponse & { node: ZoneNode }) | ErrorResponse
     },
 
     async runAction(resource, action, payload, args) {
@@ -90,43 +107,23 @@ export function createClient(config: BacklitClientConfig): BacklitClientContract
       // same way a view's does ([[0094]]).
       const url = `${base}/${resource}/actions/${action}${tail(args)}`
 
-      const response = await fetch(url, {
+      return await request(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       })
-
-      // A validation error comes back as a response. Every other failing
-      // status means the payload never got as far as being judged — an unknown
-      // action, a body the host would not take, an unexpected throw while
-      // running — and none of those has anything to say next to a field.
-      if (response.ok || response.status === 422) {
-        return (await response.json()) as Response
-      }
-
-      throw new E_REQUEST_FAILED(['POST', url, response.status])
     },
 
     async getLookup(resource, lookup, searchQuery) {
       // The lookup sits under a segment of its own for the reason an action
       // does: its name is never read as a view's on the same resource's URL.
-      // The search query is the complete request state, so it is in the URL.
+      // The search query is the complete request state, so it is in the URL,
       // sent even when empty, since an empty ask is a picker opened before
       // typing and the resolver returns a response for it too.
       const url = `${base}/${resource}/lookups/${lookup}?searchQuery=${encodeURIComponent(searchQuery)}`
-      const response = await fetch(url)
+      const response = await request(url)
 
-      // No lookup on the resource carries that name — an ordinary not-found,
-      // distinct from a thrown fetch error.
-      if (response.status === 404) {
-        return null
-      }
-
-      if (!response.ok) {
-        throw new E_REQUEST_FAILED(['GET', url, response.status])
-      }
-
-      return (await response.json()) as SuccessResponse & { node: LookupNode }
+      return response as (SuccessResponse & { node: LookupNode }) | ErrorResponse
     },
   }
 }
