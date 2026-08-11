@@ -9,7 +9,7 @@
 
 import type { HttpErrorStatusCode, Tone, ValidationError } from '@backlit/contract'
 
-import { E_ACTION_FAILED, E_DUPLICATE_ZONE } from './errors.ts'
+import { E_ACTION_FAILED, E_DUPLICATE_ZONE, E_MISSING_PARAMS } from './errors.ts'
 import type { ParamNames, ParamValues, RequestContextOptions, RequestKind } from './types.ts'
 import {
   ErrorResponseBuilder,
@@ -30,8 +30,9 @@ export class RequestContext<
   readonly name: string
   readonly args: string[]
   readonly paramValues: ParamValues<Params>
-  declare readonly data: Data
   declare readonly searchQuery: SearchQuery
+
+  #data?: Data
 
   readonly #zones = new Set<string>()
 
@@ -43,11 +44,46 @@ export class RequestContext<
     this.paramValues = request.paramValues ?? ({} as ParamValues<Params>)
 
     if ('data' in request) {
-      this.data = request.data
+      this.#data = request.data
     }
     if ('searchQuery' in request) {
       this.searchQuery = request.searchQuery
     }
+  }
+
+  /**
+   * For an action, the payload. The kernel sets the parsed body at creation,
+   * so middleware can read it. The definition replaces it with the schema's
+   * validated output before the handler runs ([[0109]]), so a handler always
+   * reads validated data.
+   */
+  get data(): Data {
+    return this.#data as Data
+  }
+
+  /**
+   * Fills the declared param values from the args ([[0109]]). The definition
+   * calls this when its resolver runs — the kernel created the context before
+   * any definition was known. Throws when the args do not cover every name.
+   */
+  fillParams(names: ParamNames): void {
+    if (this.args.length < names.length) {
+      throw new E_MISSING_PARAMS([this.resource, this.name])
+    }
+
+    Object.assign(
+      this.paramValues,
+      Object.fromEntries(names.map((name, index) => [name, this.args[index]]))
+    )
+  }
+
+  /**
+   * Replaces the payload with the schema's validated output ([[0109]]). The
+   * action definition calls this after its schema passed, before the handler
+   * runs.
+   */
+  fillData(data: Data): void {
+    this.#data = data
   }
 
   /** Records a zone name and rejects a duplicate name. */

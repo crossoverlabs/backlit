@@ -3,7 +3,7 @@
 This document defines the work for the first public release. ADRs record decisions.
 The migration checklist records decisions that are not implemented.
 
-Last update: 2026-08-06, after ADRs 0100–0106.
+Last update: 2026-08-11, after ADR 0109.
 
 ## Schedule
 
@@ -27,6 +27,9 @@ replaceable.
 
 ADRs 0100–0106 define the response types, HTTP request interface, request context,
 middleware, storage boundary, conditional node production, and authorization levels.
+ADRs 0107–0109 define the missing-address responses, the transport-failure banner,
+and the kernel: the app methods, the middleware pipeline, and `HttpRequest` are
+implemented and tested.
 
 | Feature        | Extension point                            | Possible first-party package |
 | -------------- | ------------------------------------------ | ---------------------------- |
@@ -82,17 +85,17 @@ Each scope uses a value from 0 to 100:
 
 ## Weeks 1–4: request foundation
 
-| Scope                             | Start | Aug 6 | Week 4 target |
-| --------------------------------- | ----- | ----- | ------------- |
-| Current user on context           | 15    | 45    | 90            |
-| Host state on context             | 15    | 20    | 80            |
-| Lifecycle events                  | 15    | 15    | 70            |
-| Authorization rejection           | 5     | 45    | 90            |
-| Conditional authorization content | 5     | 40    | 75            |
-| Package publishing structure      | 10    | 15    | 85            |
-| Input primitives                  | 75    | 75    | 100           |
-| Missing-view error response       | 60    | 80    | 100           |
-| `@backlit/adonisjs`               | 20    | 45    | 80            |
+| Scope                             | Start | Aug 6 | Aug 11 | Week 4 target |
+| --------------------------------- | ----- | ----- | ------ | ------------- |
+| Current user on context           | 15    | 45    | 70     | 90            |
+| Host state on context             | 15    | 20    | 40     | 80            |
+| Lifecycle events                  | 15    | 15    | 15     | 70            |
+| Authorization rejection           | 5     | 45    | 80     | 90            |
+| Conditional authorization content | 5     | 40    | 40     | 75            |
+| Package publishing structure      | 10    | 15    | 15     | 85            |
+| Input primitives                  | 75    | 75    | 75     | 100           |
+| Missing-view error response       | 60    | 80    | 95     | 100           |
+| `@backlit/adonisjs`               | 20    | 45    | 55     | 80            |
 
 ### Current user
 
@@ -207,7 +210,7 @@ Open protocol work:
 The host owns cookie policy, sessions, CORS, compression, TLS, rate limiting, and
 conditional HTTP requests.
 
-## Decisions required after ADR 0106
+## Decisions required after ADR 0109
 
 - Storage API semantics
 - Host state scope and zone refresh behavior

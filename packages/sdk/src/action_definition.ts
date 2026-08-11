@@ -11,14 +11,8 @@ import type { StandardSchemaV1 } from '@standard-schema/spec'
 import type { ValidationError } from '@backlit/contract'
 
 import { TO_RESPONSE } from './symbols.ts'
-import { RequestContext } from './request_context.ts'
-import type {
-  ActionAddress,
-  ActionHandler,
-  ParamNames,
-  ParamValues,
-  ValidActionResponse,
-} from './types.ts'
+import type { RequestContext } from './request_context.ts'
+import type { ActionAddress, ActionHandler, ParamNames, ValidActionResponse } from './types.ts'
 import { E_ACTION_FAILED, E_ACTION_VALIDATION_FAILED, E_MISSING_PARAMS } from './errors.ts'
 
 /**
@@ -102,41 +96,6 @@ export class ActionDefinition<
   }
 
   /**
-   * Fills the declared params from the ordered values of an invocation,
-   * refusing one that does not carry every declared value. It throws rather
-   * than returning an error response because the payload is not the problem.
-   * The host returns status `404` before it calls the resolver.
-   */
-  #fill(values: string[]): ParamValues<Params> {
-    if (values.length < this.params.length) {
-      throw new E_MISSING_PARAMS([this.resource, this.name])
-    }
-
-    return Object.fromEntries(
-      this.params.map((name, index) => [name, values[index]])
-    ) as ParamValues<Params>
-  }
-
-  /**
-   * Builds the context for one invocation from the args the address carried.
-   * Args beyond the declaration are simply not read.
-   */
-  protected createContext<Data>(
-    values: string[],
-    paramValues: ParamValues<Params>,
-    data: Data
-  ): RequestContext<'action', Params, Data> {
-    return new RequestContext<'action', Params, Data>({
-      kind: 'action',
-      resource: this.resource,
-      name: this.name,
-      args: values.slice(0, this.params.length),
-      paramValues,
-      data,
-    })
-  }
-
-  /**
    * The action's complete address ([[0094]]), from the ordered args for its
    * declared params. The key is the address's string form —
    * `resource/action/…args` — derived here and never carried on the wire. A
@@ -169,29 +128,33 @@ export class ActionDefinition<
   }
 
   /**
-   * Validates the payload and runs the handler with one action context. The
-   * validated data is available through `ctx.data`.
+   * Validates the payload and runs the handler with the context the kernel
+   * created ([[0109]]). The context holds the parsed body; this replaces it
+   * with the schema's validated output, so the handler reads validated data
+   * from `ctx.data`.
    *
    * A payload the schema refuses throws `E_ACTION_VALIDATION_FAILED` with the
    * schema's issues on `cause`, so a host decides what an error becomes — a
    * response status, errors mapped back onto a form — without this class
    * knowing any caller exists.
    */
-  async execute(input: unknown, values: string[] = []): Promise<ValidActionResponse> {
-    // The address is judged first. An action reached without its declared
+  async execute(
+    ctx: RequestContext<'action', Params, StandardSchemaV1.InferOutput<Schema>>
+  ): Promise<ValidActionResponse> {
+    // The params are filled first. An action reached without its declared
     // params was never addressed at all, which is different from a
     // payload that does not pass — and validating first would report the
     // second when the first is what went wrong.
-    const paramValues = this.#fill(values)
+    ctx.fillParams(this.params)
 
-    const result = await this.validate(input)
+    const result = await this.validate(ctx.data)
     if (result.issues) {
       throw new E_ACTION_VALIDATION_FAILED([`${this.resource}/${this.name}`], {
         cause: result.issues,
       })
     }
 
-    const ctx = this.createContext(values, paramValues, result.value)
+    ctx.fillData(result.value)
     const returned = await this.#handler(ctx)
 
     if (returned === undefined) {
@@ -208,9 +171,11 @@ export class ActionDefinition<
    * Unexpected errors continue to throw. `execute` remains for callers that
    * need the exception behavior.
    */
-  async attempt(input: unknown, values: string[] = []): Promise<ValidActionResponse> {
+  async attempt(
+    ctx: RequestContext<'action', Params, StandardSchemaV1.InferOutput<Schema>>
+  ): Promise<ValidActionResponse> {
     try {
-      return await this.execute(input, values)
+      return await this.execute(ctx)
     } catch (error) {
       if (error instanceof E_ACTION_VALIDATION_FAILED) {
         return {

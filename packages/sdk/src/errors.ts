@@ -181,3 +181,14 @@ export const E_FOOTER_LABEL_HAS_NO_ROOM = createError<[label: string, field: str
   'Table footer "%s" puts a value under "%s", the first field, leaving its label nowhere to sit.',
   'E_FOOTER_LABEL_HAS_NO_ROOM'
 )
+
+/**
+ * Thrown when a middleware stops the pipeline without a response: it did not
+ * call `next` and returned nothing ([[0109]]). The request would hang without
+ * an answer, and that is an authoring fault rather than an application state.
+ * Args fill the message: the request's `resource/name` pair.
+ */
+export const E_NO_RESPONSE = createError<[address: string]>(
+  'Middleware ended the request "%s" without a response.',
+  'E_NO_RESPONSE'
+)

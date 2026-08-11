@@ -37,6 +37,7 @@
     "@backlit/contract": "workspace:*",
     "@poppinss/exception": "catalog:",
     "@poppinss/macroable": "catalog:",
+    "@poppinss/middleware": "catalog:",
     "@poppinss/types": "catalog:",
     "@standard-schema/spec": "catalog:",
     "drizzle-orm": "^0.45.2"

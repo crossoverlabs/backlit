@@ -71,7 +71,7 @@ Items marked **Decision required** need a decision before implementation.
 - [x] Update comments and documents for the first terminology update.
 - [x] Record that the old `rowActions` and `bulkActions` names must not be reused.
 
-## Request foundation: ADRs 0100–0106
+## Request foundation: ADRs 0100–0109
 
 These decisions are accepted. A checked item is implemented.
 
@@ -92,10 +92,10 @@ These decisions are accepted. A checked item is implemented.
 - [x] Include the validated payload only for an action context.
 - [x] Move response helpers to the common context.
 - [x] Restrict each resolver return type to its supported responses.
-- [ ] Support context declaration merging for extensions.
-- [ ] Add `renderView`, `renderZone`, `handleAction`, and `handleLookup` to the app.
-- [ ] Add the five lazy `HttpRequest` accessors.
-- [ ] Add per-client middleware pipelines in registration order.
+- [x] Support context declaration merging for extensions.
+- [x] Add `renderView`, `renderZone`, `handleAction`, and `handleLookup` to the app.
+- [x] Add the five lazy `HttpRequest` accessors.
+- [x] Add per-client middleware pipelines in registration order.
 - [ ] Define the storage API semantics in a separate ADR. **Decision required**
 - [ ] Expose host-provided storage through the common context after that decision.
 - [ ] Add synchronous pre-production hooks to builders.

@@ -8,7 +8,7 @@
  */
 
 import { TO_NODE, TO_RESPONSE } from './symbols.ts'
-import { RequestContext } from './request_context.ts'
+import type { RequestContext } from './request_context.ts'
 import { LookupBuilder } from './builders/lookup.ts'
 import type { FieldBuilder, LookupResolver, ValidLookupResponse } from './types.ts'
 
@@ -48,21 +48,16 @@ export class LookupDefinition<
   }
 
   /**
-   * Resolves one query: creates the builder, passes it to the
-   * resolver with the context, and emits what came back filled. The builder
-   * the resolver returns is the one it was handed — the return is what makes
-   * the declared fields readable from the definition's type. The response is
-   * a success response that contains the lookup node ([[0100]]). An error
+   * Resolves one query with the context the kernel created ([[0109]]), which
+   * holds the search query. It creates the builder, passes it to the resolver
+   * with the context, and emits what came back filled. The builder the
+   * resolver returns is the one it was handed — the return is what makes the
+   * declared fields readable from the definition's type. The response is a
+   * success response that contains the lookup node ([[0100]]). An error
    * response the resolver returned passes through unchanged.
    */
-  async resolve(searchQuery: string): Promise<ValidLookupResponse> {
+  async resolve(ctx: RequestContext<'lookup'>): Promise<ValidLookupResponse> {
     const builder = new LookupBuilder()
-    const ctx = new RequestContext<'lookup'>({
-      kind: 'lookup',
-      resource: this.resource,
-      name: this.name,
-      searchQuery,
-    })
     const returned = await this.#resolver(ctx, builder)
 
     if (TO_RESPONSE in returned) {

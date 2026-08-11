@@ -17,12 +17,15 @@ import {
 } from './errors.ts'
 import type {
   AppConfig,
+  Transport,
   ResourceLoader,
   NavigationEntry,
+  MiddlewareLoader,
   BacklitExtension,
   ExtractResourceNames,
   ExtractResourceLoader,
 } from './types.ts'
+import { Kernel } from './kernel.ts'
 import { ExtensionManager } from './extension_manager.ts'
 
 /**
@@ -55,6 +58,9 @@ export class App<AreaResources extends Record<string, Record<string, ResourceLoa
   /** The extensions this app installed, and how each of them identifies itself. */
   #extensions = new ExtensionManager()
 
+  /** Runs each request: context, middleware, address, resolver ([[0109]]). */
+  #kernel: Kernel
+
   /**
    * The config is taken at its erased shape, because registering areas is the
    * same work whichever resources they hold. The class keeps the generic for
@@ -63,6 +69,7 @@ export class App<AreaResources extends Record<string, Record<string, ResourceLoa
   constructor(config: {
     preferences?: AppPreferences
     extensions?: BacklitExtension[]
+    middleware?: MiddlewareLoader[]
     areas: Record<
       string,
       { resources: Record<string, ResourceLoader>; navigation: NavigationEntry<string>[] }
@@ -112,6 +119,34 @@ export class App<AreaResources extends Record<string, Record<string, ResourceLoa
         }),
       }
     }
+
+    this.#kernel = new Kernel(this.#resources, config.middleware ?? [])
+  }
+
+  /** Serves one view request through the kernel ([[0109]]). */
+  renderView(resource: string, view: string, args?: string[], transport?: Transport) {
+    return this.#kernel.renderView(resource, view, args, transport)
+  }
+
+  /** Serves one zone partial through the kernel ([[0109]]). */
+  renderZone(resource: string, view: string, zone: string, args?: string[], transport?: Transport) {
+    return this.#kernel.renderZone(resource, view, zone, args, transport)
+  }
+
+  /** Runs one action through the kernel ([[0109]]). */
+  handleAction(
+    resource: string,
+    action: string,
+    payload: unknown,
+    args?: string[],
+    transport?: Transport
+  ) {
+    return this.#kernel.handleAction(resource, action, payload, args, transport)
+  }
+
+  /** Serves one lookup request through the kernel ([[0109]]). */
+  handleLookup(resource: string, lookup: string, searchQuery: string, transport?: Transport) {
+    return this.#kernel.handleLookup(resource, lookup, searchQuery, transport)
   }
 
   /**

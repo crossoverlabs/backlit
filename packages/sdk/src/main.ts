@@ -9,6 +9,8 @@
 
 export * from './errors.ts'
 export * from './app.ts'
+export * from './kernel.ts'
+export * from './http_request.ts'
 export * from './resource.ts'
 export * from './request_context.ts'
 export * from './response.ts'

@@ -9,11 +9,11 @@
 
 import { test } from '@japa/runner'
 
-import { nodeOfKind } from './helpers.ts'
 import { table } from '../src/builders/table.ts'
 import { defineResource } from '../src/resource.ts'
 import { fields } from '../src/builders/fields/main.ts'
 import { ViewDefinition } from '../src/view_definition.ts'
+import { nodeOfKind, viewContext, zoneContext } from './helpers.ts'
 
 test.group('Resource views', () => {
   test('register a view on the resource and return it', ({ assert }) => {
@@ -45,7 +45,7 @@ test.group('Resource views', () => {
         .onDefect(() => {})
     )
 
-    const response = await list.resolve()
+    const response = await list.resolve(viewContext(list))
 
     if (response.kind !== 'success') {
       throw new Error(`Expected a success response, got "${response.kind}"`)
@@ -68,7 +68,7 @@ test.group('Resource views', () => {
         .withData([])
     })
 
-    const response = await list.resolve()
+    const response = await list.resolve(viewContext(list))
 
     if (response.kind !== 'success') {
       throw new Error(`Expected a success response, got "${response.kind}"`)
@@ -88,7 +88,7 @@ test.group('Resource views', () => {
         .withData([])
     )
 
-    const response = await list.resolve()
+    const response = await list.resolve(viewContext(list))
 
     if (response.kind !== 'success') {
       throw new Error(`Expected a success response, got "${response.kind}"`)
@@ -110,7 +110,7 @@ test.group('Resource views', () => {
         .onDefect(() => {})
     })
 
-    const response = await list.resolve()
+    const response = await list.resolve(viewContext(list))
 
     if (response.kind !== 'success') {
       throw new Error(`Expected a success response, got "${response.kind}"`)
@@ -125,7 +125,7 @@ test.group('Resource views', () => {
     const users = defineResource('users', [fields.number('id')])
     const detail = users.view('detail', (ctx) => ctx.redirect('customers', 'detail', [42]))
 
-    assert.deepEqual(await detail.resolve(), {
+    assert.deepEqual(await detail.resolve(viewContext(detail)), {
       kind: 'redirect',
       status: 302,
       target: { kind: 'view', resource: 'customers', view: 'detail', args: ['42'] },
@@ -136,7 +136,7 @@ test.group('Resource views', () => {
     const users = defineResource('users', [fields.number('id')])
     const detail = users.view('detail', (ctx) => ctx.error(403, 'E_FORBIDDEN'))
 
-    assert.deepEqual(await detail.resolve(), {
+    assert.deepEqual(await detail.resolve(viewContext(detail)), {
       kind: 'error',
       status: 403,
       code: 'E_FORBIDDEN',
@@ -147,7 +147,7 @@ test.group('Resource views', () => {
     const users = defineResource('users', [fields.number('id')])
     const list = users.view('list', (ctx) => ctx.redirect('users', 'list'))
 
-    assert.deepEqual(await list.resolveZone('stats'), {
+    assert.deepEqual(await list.resolveZone(zoneContext(list), 'stats'), {
       kind: 'redirect',
       status: 302,
       target: { kind: 'view', resource: 'users', view: 'list' },

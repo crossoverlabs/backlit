@@ -9,7 +9,7 @@
 
 import { test } from '@japa/runner'
 
-import { stubSchema } from './helpers.ts'
+import { lookupContext, stubSchema } from './helpers.ts'
 import { defineResource } from '../src/resource.ts'
 import { RequestContext } from '../src/request_context.ts'
 import { createForm } from '../src/builders/form.ts'
@@ -80,7 +80,7 @@ test.group('LookupDefinition | resolve', () => {
       ])
     })
 
-    assert.deepEqual(await picker.resolve('coffee'), {
+    assert.deepEqual(await picker.resolve(lookupContext(picker, 'coffee')), {
       kind: 'success',
       status: 200,
       node: {
@@ -105,7 +105,7 @@ test.group('LookupDefinition | resolve', () => {
         .withData(ctx.searchQuery === '' ? [{ id: 'first' }] : [])
     })
 
-    assert.deepEqual(await picker.resolve(''), {
+    assert.deepEqual(await picker.resolve(lookupContext(picker, '')), {
       kind: 'success',
       status: 200,
       node: {
@@ -120,7 +120,7 @@ test.group('LookupDefinition | resolve', () => {
     const customers = customersResource()
     const picker = customers.lookup('picker', (ctx) => ctx.error(503, 'E_SEARCH_UNAVAILABLE'))
 
-    assert.deepEqual(await picker.resolve('coffee'), {
+    assert.deepEqual(await picker.resolve(lookupContext(picker, 'coffee')), {
       kind: 'error',
       status: 503,
       code: 'E_SEARCH_UNAVAILABLE',

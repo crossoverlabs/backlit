@@ -9,10 +9,71 @@
 
 import type { StandardSchemaV1 } from '@standard-schema/spec'
 import type { Block, Field, ZoneNode } from '@backlit/contract'
-import type { Defect, ReportDefect } from '../src/types.ts'
+import type { Defect, ParamNames, ReportDefect } from '../src/types.ts'
 import { defineResource } from '../src/resource.ts'
 import { fields } from '../src/builders/fields/main.ts'
 import { linkTo } from '../src/builders/link_target.ts'
+import { RequestContext } from '../src/request_context.ts'
+
+/** What a context builder needs from a definition: its address parts. */
+type Addressed<Params extends ParamNames> = { resource: string; name: string; params: Params }
+
+/** Builds the context the kernel creates for one view request ([[0109]]). */
+export function viewContext<Params extends ParamNames>(
+  definition: Addressed<Params>,
+  args: string[] = []
+): RequestContext<'view' | 'zone', Params> {
+  return new RequestContext({
+    kind: 'view',
+    resource: definition.resource,
+    name: definition.name,
+    args,
+  })
+}
+
+/** Builds the context the kernel creates for one zone partial ([[0109]]). */
+export function zoneContext<Params extends ParamNames>(
+  definition: Addressed<Params>,
+  args: string[] = []
+): RequestContext<'view' | 'zone', Params> {
+  return new RequestContext({
+    kind: 'zone',
+    resource: definition.resource,
+    name: definition.name,
+    args,
+  })
+}
+
+/**
+ * Builds the context the kernel creates for one action request ([[0109]]):
+ * the parsed payload sits on it from creation.
+ */
+export function actionContext<Params extends ParamNames>(
+  definition: Addressed<Params>,
+  payload: unknown,
+  args: string[] = []
+): RequestContext<'action', Params, any> {
+  return new RequestContext<'action', Params, any>({
+    kind: 'action',
+    resource: definition.resource,
+    name: definition.name,
+    args,
+    data: payload,
+  })
+}
+
+/** Builds the context the kernel creates for one lookup request ([[0109]]). */
+export function lookupContext(
+  definition: { resource: string; name: string },
+  searchQuery: string = ''
+): RequestContext<'lookup'> {
+  return new RequestContext<'lookup'>({
+    kind: 'lookup',
+    resource: definition.resource,
+    name: definition.name,
+    searchQuery,
+  })
+}
 
 /**
  * Narrows a node taken from a content slot to one kind, throwing when it is

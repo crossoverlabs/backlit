@@ -7,6 +7,7 @@
  * file that was distributed with this source code.
  */
 
+import type { NextFn } from '@poppinss/middleware/types'
 import type { StandardSchemaV1 } from '@standard-schema/spec'
 import type { AsyncOrSync, LazyImport, OneOrMore } from '@poppinss/types'
 import type {
@@ -26,6 +27,7 @@ import type {
 } from '@backlit/contract'
 
 import type { Resource } from './resource.ts'
+import type { HttpRequest } from './http_request.ts'
 import type { LinkTarget } from './builders/link_target.ts'
 import type { RequestContext } from './request_context.ts'
 import type { ViewBuilder } from './builders/view.ts'
@@ -277,8 +279,13 @@ export type ValidViewResponse =
 export type ValidZoneResponse =
   (SuccessResponse & { node: ZoneNode }) | RedirectResponse | ErrorResponse
 
-/** Protocol responses that a lookup can return. */
-export type ValidLookupResponse = (SuccessResponse & { node: LookupNode }) | ErrorResponse
+/**
+ * Protocol responses that a lookup can return. A middleware redirect can
+ * reach every producer ([[0109]]) — a session can end while a picker is open
+ * — so the redirect is part of the set.
+ */
+export type ValidLookupResponse =
+  (SuccessResponse & { node: LookupNode }) | RedirectResponse | ErrorResponse
 
 /**
  * The initial values a form opens with. The keys are checked against the
@@ -462,6 +469,32 @@ export type BacklitExtension = () => ManifestExtension
  */
 export type ResourceLoader = LazyImport<unknown>
 
+/** The lazy accessors a host adapter supplies to `HttpRequest` ([[0101]]). */
+export type HttpRequestOptions = {
+  query(): Record<string, string | string[]>
+  headers(): Record<string, string>
+  cookies(): Record<string, string>
+  json(): Promise<unknown>
+  formdata(): Promise<FormData>
+}
+
+/** The transport values an app method receives. A non-HTTP caller passes none ([[0101]]). */
+export type Transport = { request: HttpRequest }
+
+/**
+ * One middleware ([[0103]], [[0109]]). It runs before the address is resolved:
+ * it can add typed context values, return a rejection or redirect through the
+ * context helpers, or pass control on with `next`.
+ */
+export type Middleware = (
+  ctx: RequestContext,
+  request: HttpRequest | undefined,
+  next: NextFn
+) => AsyncOrSync<void | Respondable<RedirectResponse | ErrorResponse>>
+
+/** A lazy import of one middleware, resolved on the first request ([[0109]]). */
+export type MiddlewareLoader = LazyImport<Middleware>
+
 /**
  * One entry in an area's navigation. `resource` is limited to the resources the
  * app has registered, so navigation cannot point at one that does not exist.
@@ -498,6 +531,12 @@ export type AppConfig<Areas extends { [area: string]: { [resource: string]: Reso
    * resource use a builder an extension added.
    */
   extensions?: BacklitExtension[]
+  /**
+   * The middleware this app runs before every resolver, in the order given
+   * ([[0103]]). Each entry is a lazy import, the same as a resource, so no
+   * middleware module runs at registration ([[0109]]).
+   */
+  middleware?: MiddlewareLoader[]
   areas: {
     [Area in keyof Areas]: {
       resources: Areas[Area]

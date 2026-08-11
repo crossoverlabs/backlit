@@ -27,6 +27,9 @@ catalogs:
     '@poppinss/macroable':
       specifier: ^1.1.2
       version: 1.1.2
+    '@poppinss/middleware':
+      specifier: ^3.2.7
+      version: 3.2.7
     '@poppinss/types':
       specifier: ^1.2.1
       version: 1.2.1
@@ -465,6 +468,9 @@ importers:
       '@poppinss/macroable':
         specifier: 'catalog:'
         version: 1.1.2
+      '@poppinss/middleware':
+        specifier: 'catalog:'
+        version: 3.2.7
       '@poppinss/types':
         specifier: 'catalog:'
         version: 1.2.1
@@ -1400,6 +1406,9 @@ packages:
 
   '@poppinss/macroable@1.1.2':
     resolution: {integrity: sha512-FAVBRzzWhYP5mA3lCwLH1A0fKBqq5anyjGet90Z81aRK5c/+LTGUE1zJhZrErjaenBSOOI9BVUs3WVmotneFQA==}
+
+  '@poppinss/middleware@3.2.7':
+    resolution: {integrity: sha512-MZC0Z97ozSz+PpfyxUPUy/ImuthpqvBbY7qku7f4Q2maHz+2uXfchfO8OggXLS6zEJ078l+jpAHZ2rDIRdjeVg==}
 
   '@poppinss/object-builder@1.1.0':
     resolution: {integrity: sha512-FOrOq52l7u8goR5yncX14+k+Ewi5djnrt1JwXeS/FvnwAPOiveFhiczCDuvXdssAwamtrV2hp5Rw9v+n2T7hQg==}
@@ -4412,6 +4421,8 @@ snapshots:
   '@poppinss/hooks@7.3.0': {}
 
   '@poppinss/macroable@1.1.2': {}
+
+  '@poppinss/middleware@3.2.7': {}
 
   '@poppinss/object-builder@1.1.0': {}
 

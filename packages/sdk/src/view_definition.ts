@@ -8,12 +8,11 @@
  */
 
 import { E_MISSING_PARAMS } from './errors.ts'
-import { RequestContext } from './request_context.ts'
 import { view, ViewBuilder } from './builders/view.ts'
+import type { RequestContext } from './request_context.ts'
 import { RESOLVE, RESOLVE_FOR, TO_RESPONSE } from './symbols.ts'
 import type {
   ParamNames,
-  ParamValues,
   ValidViewResponse,
   ValidZoneResponse,
   ViewAddress,
@@ -61,23 +60,6 @@ export class ViewDefinition<
   }
 
   /**
-   * Fills the declared params from the ordered values of an invocation,
-   * refusing one that does not carry every declared value. It throws rather
-   * than returning nothing because every path into the view goes through
-   * here. A resolver cannot run without them. A host checks the address first
-   * and returns a not-found response before it reaches this code.
-   */
-  #fill(values: string[]): ParamValues<Params> {
-    if (values.length < this.params.length) {
-      throw new E_MISSING_PARAMS([this.resource, this.name])
-    }
-
-    return Object.fromEntries(
-      this.params.map((name, index) => [name, values[index]])
-    ) as ParamValues<Params>
-  }
-
-  /**
    * Runs the resolver and hands back the view builder, filled but not yet
    * resolved. When the resolver returned a response instead of content, that
    * response comes back in the builder's place.
@@ -91,23 +73,6 @@ export class ViewDefinition<
     }
 
     return viewBuilder.useContent(Array.isArray(returned) ? returned : [returned])
-  }
-
-  /**
-   * Builds the context for one request from the args the address carried.
-   * Args beyond the declaration are simply not read.
-   */
-  protected createContext(
-    kind: 'view' | 'zone',
-    values: string[]
-  ): RequestContext<'view' | 'zone', Params> {
-    return new RequestContext<'view' | 'zone', Params>({
-      kind,
-      resource: this.resource,
-      name: this.name,
-      args: values.slice(0, this.params.length),
-      paramValues: this.#fill(values),
-    })
   }
 
   /**
@@ -132,12 +97,15 @@ export class ViewDefinition<
   }
 
   /**
-   * Resolves one view request for the ordered args in its address. The
-   * response is a success response that contains the view node ([[0100]]). A
-   * redirect or error response the resolver returned passes through unchanged.
+   * Resolves one view request with the context the kernel created ([[0109]]).
+   * The declared params are filled here, from the definition that knows them.
+   * The response is a success response that contains the view node ([[0100]]).
+   * A redirect or error response the resolver returned passes through
+   * unchanged.
    */
-  async resolve(values: string[] = []): Promise<ValidViewResponse> {
-    const ctx = this.createContext('view', values)
+  async resolve(ctx: RequestContext<'view' | 'zone', Params>): Promise<ValidViewResponse> {
+    ctx.fillParams(this.params)
+
     const composed = await this.#compose(ctx)
 
     if (!(composed instanceof ViewBuilder)) {
@@ -149,13 +117,18 @@ export class ViewDefinition<
   }
 
   /**
-   * Resolves one zone request by its name. The response is a success response
-   * that contains the zone node ([[0100]]). A redirect or error response the
-   * resolver returned passes through unchanged: the partial runs the same view
-   * resolver, so the zone answers what the view would.
+   * Resolves one zone request by its name, with the context the kernel
+   * created ([[0109]]). The response is a success response that contains the
+   * zone node ([[0100]]). A redirect or error response the resolver returned
+   * passes through unchanged: the partial runs the same view resolver, so the
+   * zone answers what the view would.
    */
-  async resolveZone(zone: string, values: string[] = []): Promise<ValidZoneResponse> {
-    const ctx = this.createContext('zone', values)
+  async resolveZone(
+    ctx: RequestContext<'view' | 'zone', Params>,
+    zone: string
+  ): Promise<ValidZoneResponse> {
+    ctx.fillParams(this.params)
+
     const composed = await this.#compose(ctx)
 
     if (!(composed instanceof ViewBuilder)) {

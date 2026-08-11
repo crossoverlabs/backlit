@@ -9,7 +9,7 @@
 
 import { test } from '@japa/runner'
 
-import { nodeOfKind } from './helpers.ts'
+import { nodeOfKind, viewContext, zoneContext } from './helpers.ts'
 
 import { zone } from '../src/builders/zone.ts'
 import { fields } from '../src/builders/fields/main.ts'
@@ -255,7 +255,7 @@ test.group('Zone | through a view', () => {
 
   test('resolve the whole view with every zone in place', async ({ assert }) => {
     const { view, calls } = overview()
-    const response = await view.resolve()
+    const response = await view.resolve(viewContext(view))
 
     if (response.kind !== 'success') {
       throw new Error(`Expected a success response, got "${response.kind}"`)
@@ -273,7 +273,7 @@ test.group('Zone | through a view', () => {
 
   test('resolve one zone and skip the rest', async ({ assert }) => {
     const { view, calls } = overview()
-    const response = await view.resolveZone('revenue')
+    const response = await view.resolveZone(zoneContext(view), 'revenue')
 
     if (response.kind !== 'success') {
       throw new Error(`Expected a success response, got "${response.kind}"`)
@@ -290,7 +290,7 @@ test.group('Zone | through a view', () => {
   test('return an error for a zone the view does not contain', async ({ assert }) => {
     const { view, calls } = overview()
 
-    assert.deepEqual(await view.resolveZone('missing'), {
+    assert.deepEqual(await view.resolveZone(zoneContext(view), 'missing'), {
       kind: 'error',
       status: 404,
       code: 'E_ZONE_NOT_FOUND',
@@ -301,6 +301,8 @@ test.group('Zone | through a view', () => {
   test('emit a node assignable to the contract type', async ({ expectTypeOf }) => {
     const { view } = overview()
 
-    expectTypeOf(await view.resolveZone('revenue')).toEqualTypeOf<ValidZoneResponse>()
+    expectTypeOf(
+      await view.resolveZone(zoneContext(view), 'revenue')
+    ).toEqualTypeOf<ValidZoneResponse>()
   })
 })

@@ -9,7 +9,7 @@
 
 import { test } from '@japa/runner'
 
-import { stubSchema } from './helpers.ts'
+import { actionContext, stubSchema } from './helpers.ts'
 import { defineResource } from '../src/resource.ts'
 import { RequestContext } from '../src/request_context.ts'
 import { fields } from '../src/builders/fields/main.ts'
@@ -61,7 +61,7 @@ test.group('Actions | execution', () => {
       return ctx.notify('Placed.')
     })
 
-    const result = await place.execute({ taxId: 'ABCDE1234F' })
+    const result = await place.execute(actionContext(place, { taxId: 'ABCDE1234F' }))
 
     assert.deepEqual(result, {
       kind: 'success',
@@ -92,7 +92,7 @@ test.group('Actions | execution', () => {
       }
     )
 
-    await place.execute({ taxId: 'abcde1234f' })
+    await place.execute(actionContext(place, { taxId: 'abcde1234f' }))
     assert.deepEqual(seen, { taxId: 'ABCDE1234F' })
   })
 
@@ -111,7 +111,7 @@ test.group('Actions | execution', () => {
     )
 
     try {
-      await place.execute({})
+      await place.execute(actionContext(place, {}))
       assert.fail('expected execute to throw')
     } catch (error) {
       assert.equal((error as Error).message, 'Validation failed for action "orders/place".')
@@ -123,7 +123,7 @@ test.group('Actions | execution', () => {
     const orders = defineResource('orders', [])
     const place = orders.action('place', stubSchema<{ taxId: string }>(), () => {})
 
-    assert.deepEqual(await place.attempt({ taxId: 'ABCDE1234F' }), {
+    assert.deepEqual(await place.attempt(actionContext(place, { taxId: 'ABCDE1234F' })), {
       kind: 'success',
       status: 200,
     })
@@ -135,7 +135,7 @@ test.group('Actions | execution', () => {
       ctx.redirect('customers', 'detail', [42]).notify('Customer created.')
     )
 
-    assert.deepEqual(await create.attempt({ name: 'Ada' }), {
+    assert.deepEqual(await create.attempt(actionContext(create, { name: 'Ada' })), {
       kind: 'redirect',
       status: 302,
       target: { kind: 'view', resource: 'customers', view: 'detail', args: ['42'] },
@@ -150,14 +150,14 @@ test.group('Actions | execution', () => {
     )
     const archive = orders.action('archive', stubSchema<{ id: string }>(), (ctx) => ctx.refresh())
 
-    assert.deepEqual(await recalculate.attempt({ id: '1' }), {
+    assert.deepEqual(await recalculate.attempt(actionContext(recalculate, { id: '1' })), {
       kind: 'refresh',
       status: 200,
       zones: ['basket', 'totals'],
       notifications: [{ text: 'Recalculated.', tone: 'success' }],
     })
 
-    assert.deepEqual(await archive.attempt({ id: '1' }), {
+    assert.deepEqual(await archive.attempt(actionContext(archive, { id: '1' })), {
       kind: 'refresh',
       status: 200,
     })
@@ -171,7 +171,7 @@ test.group('Actions | execution', () => {
       ctx.notify('Draft saved.').notify({ text: 'Two lines were trimmed.', tone: 'warning' })
     )
 
-    assert.deepEqual(await save.attempt({ body: 'x' }), {
+    assert.deepEqual(await save.attempt(actionContext(save, { body: 'x' })), {
       kind: 'success',
       status: 200,
       notifications: [
@@ -203,7 +203,7 @@ test.group('Actions | execution', () => {
       }
     )
 
-    assert.deepEqual(await place.attempt({}), {
+    assert.deepEqual(await place.attempt(actionContext(place, {})), {
       kind: 'error',
       status: 422,
       code: 'E_ACTION_VALIDATION_FAILED',
@@ -224,7 +224,7 @@ test.group('Actions | execution', () => {
       ctx.fail({ email: 'A customer with this email already exists.' })
     )
 
-    assert.deepEqual(await create.attempt({ email: 'ada@example.com' }), {
+    assert.deepEqual(await create.attempt(actionContext(create, { email: 'ada@example.com' })), {
       kind: 'error',
       status: 422,
       code: 'E_ACTION_FAILED',
@@ -240,7 +240,7 @@ test.group('Actions | execution', () => {
       ctx.fail('Payment was declined by the issuer.', { code: 'E_PAYMENT_DECLINED' })
     )
 
-    assert.deepEqual(await place.attempt({ card: '4242' }), {
+    assert.deepEqual(await place.attempt(actionContext(place, { card: '4242' })), {
       kind: 'error',
       status: 422,
       code: 'E_PAYMENT_DECLINED',
@@ -256,7 +256,10 @@ test.group('Actions | execution', () => {
       throw new Error('the database is on fire')
     })
 
-    await assert.rejects(() => place.attempt({ taxId: 'ABCDE1234F' }), 'the database is on fire')
+    await assert.rejects(
+      () => place.attempt(actionContext(place, { taxId: 'ABCDE1234F' })),
+      'the database is on fire'
+    )
   })
 
   test('hand an action the args it was addressed with, and never the payload', async ({
@@ -276,7 +279,7 @@ test.group('Actions | execution', () => {
     )
 
     assert.deepEqual(update.params, ['id'])
-    assert.deepEqual(await update.attempt({ name: 'Ada' }, ['42']), {
+    assert.deepEqual(await update.attempt(actionContext(update, { name: 'Ada' }, ['42'])), {
       kind: 'success',
       status: 200,
       notifications: [{ text: 'Saved.' }],
@@ -305,7 +308,7 @@ test.group('Actions | execution', () => {
     )
 
     await assert.rejects(
-      () => update.attempt({ name: 'Ada' }),
+      () => update.attempt(actionContext(update, { name: 'Ada' })),
       '"customers/update" declares params and was invoked without them.'
     )
 
@@ -333,23 +336,6 @@ test.group('Actions | execution', () => {
       () => update.address(),
       '"customers/update" declares params and was invoked without them.'
     )
-  })
-
-  test('leave an action without params complete, whatever it is handed', async ({ assert }) => {
-    const customers = defineResource('customers', [])
-    const seen: unknown[] = []
-
-    const create = customers.action('create', stubSchema<{ name: string }>(), (ctx) => {
-      seen.push(ctx.args)
-      return undefined
-    })
-
-    assert.deepEqual(create.params, [])
-    assert.deepEqual(await create.attempt({ name: 'Ada' }, ['42']), {
-      kind: 'success',
-      status: 200,
-    })
-    assert.deepEqual(seen, [[]])
   })
 
   test('return issues from validate without throwing', async ({ assert }) => {
