@@ -23,7 +23,7 @@ import {
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Decorator } from '@storybook/react-vite'
-import type { Manifest, TableNode, ViewNode } from '@backlit/contract'
+import type { Manifest, SuccessResponse, TableNode, ViewNode } from '@backlit/contract'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import { BacklitProvider } from '../src/provider.tsx'
@@ -245,9 +245,14 @@ export function mockClient(options: MockOptions = {}): BacklitClientContract {
         ? pending<Manifest>()
         : Promise.resolve(options.manifest ?? manifest),
     getView: () => {
-      if (options.view === 'pending') return pending<ViewNode | null>()
+      if (options.view === 'pending') {
+        return pending<(SuccessResponse & { node: ViewNode }) | null>()
+      }
       if (options.view === 'error') return Promise.reject(new Error('Failed to load view'))
-      return Promise.resolve(options.view === undefined ? usersListView : options.view)
+      const node = options.view === undefined ? usersListView : options.view
+      return Promise.resolve(
+        node === null ? null : { kind: 'success' as const, status: 200 as const, node }
+      )
     },
     // No story drives a partial refresh yet; the whole-view payload is what
     // seeds a zone, so this is only here to satisfy the client's shape.

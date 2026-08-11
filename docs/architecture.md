@@ -31,7 +31,8 @@ that a renderer cannot infer. A Backlit address does not contain a route or URL.
 external redirect response contains its destination URL.
 
 The protocol defines success, redirect, refresh, and error responses. Every response
-has a kind and HTTP status. It can also have notifications.
+has a kind and HTTP status. It can also have notifications. A view, zone, or lookup
+node is in a success response.
 
 One error response type contains a valid HTTP `4xx` or `5xx` status and an
 application-specific code. The contract defines the response kinds. The SDK defines

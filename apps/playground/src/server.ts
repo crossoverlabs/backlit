@@ -94,7 +94,8 @@ api.get('/:resource/lookups/:lookup', async (c) => {
     return c.json({ error: `Unknown lookup "${resource}/${lookup}"` }, 404)
   }
 
-  return c.json(await definition.resolve(c.req.query('searchQuery') ?? ''))
+  const response = await definition.resolve(c.req.query('searchQuery') ?? '')
+  return c.json(response, response.status)
 })
 
 // One view, addressed by resource, view name and the args tail ([[0094]]).
@@ -102,10 +103,10 @@ api.get('/:resource/lookups/:lookup', async (c) => {
 // Loading the resource is where its module is first imported.
 //
 // The same address serves a partial. `X-Backlit-Zone` names one zone and the
-// response is that zone's node instead of the whole view — a header rather than
-// a distinct URL, so the address stays equal to the page's canonical state
-// ([[0023]]). The arity check is the address judgement: a view reached with
-// the wrong number of values is an address that does not exist.
+// response contains that zone's node instead of the whole view — a header
+// rather than a distinct URL, so the address stays equal to the page's
+// canonical state ([[0023]]). The arity check is the address judgement: a view
+// reached with the wrong number of values is an address that does not exist.
 api.get('/:resource/:view/:tail{.*}?', async (c) => {
   const { resource, view } = c.req.param()
   const args = tailOf(c.req.param('tail'))
@@ -131,15 +132,11 @@ api.get('/:resource/:view/:tail{.*}?', async (c) => {
   const zone = c.req.header('X-Backlit-Zone')
   if (zone) {
     const response = await definition.resolveZone(zone, args)
-
-    if (response.kind === 'error') {
-      return c.json(response, response.status)
-    }
-
-    return c.json(response)
+    return c.json(response, response.status)
   }
 
-  return c.json(await definition.resolve(args))
+  const response = await definition.resolve(args)
+  return c.json(response, response.status)
 })
 
 const server = new Hono()

@@ -126,17 +126,20 @@ export class ViewDefinition<
   }
 
   /**
-   * Resolves one view request for the ordered args in its address.
+   * Resolves one view request for the ordered args in its address. The
+   * response is a success response that contains the view node ([[0100]]).
    */
   async resolve(values: string[] = []): Promise<ValidViewResponse> {
     const ctx = this.createContext('view', values)
     const viewBuilder = await this.#compose(ctx)
+    const node = await viewBuilder[RESOLVE](ctx)
 
-    return viewBuilder[RESOLVE](ctx)
+    return { kind: 'success', status: 200, node }
   }
 
   /**
-   * Resolves one zone request by its name.
+   * Resolves one zone request by its name. The response is a success response
+   * that contains the zone node ([[0100]]).
    */
   async resolveZone(zone: string, values: string[] = []): Promise<ValidZoneResponse> {
     const ctx = this.createContext('zone', values)
@@ -151,6 +154,6 @@ export class ViewDefinition<
       }
     }
 
-    return node
+    return { kind: 'success', status: 200, node }
   }
 }

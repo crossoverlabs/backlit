@@ -98,7 +98,13 @@ export function useView(resource: string, view: string, args?: string[]) {
     // The args are part of the key, so two records of one view are two
     // entries rather than one that keeps being replaced ([[0094]]).
     queryKey: ['backlit', 'view', resource, view, ...(args ?? [])],
-    queryFn: () => client.getView(resource, view, args),
+    // The cache holds the node, not the response around it ([[0100]]): the
+    // seed of a zone's cache is a bare node out of the view's content, so
+    // nodes are the one shape every cached entry can share.
+    queryFn: async () => {
+      const response = await client.getView(resource, view, args)
+      return response === null ? null : response.node
+    },
   })
 }
 
@@ -122,7 +128,10 @@ export function useZone(node: ZoneNode) {
 
   const query = useQuery({
     queryKey: zoneKey(node.resource, node.view, node.name, node.args),
-    queryFn: () => client.getZone(node.resource, node.view, node.name, node.args),
+    queryFn: async () => {
+      const response = await client.getZone(node.resource, node.view, node.name, node.args)
+      return response === null ? null : response.node
+    },
     initialData: node,
     // The seeded node arrived with the view moments ago, so it counts as fresh.
     // Without this, every zone would treat its seed as stale and immediately
@@ -175,7 +184,10 @@ export function useLookup(
 
   return useQuery({
     queryKey: ['backlit', 'lookup', target.resource, target.name, settled],
-    queryFn: () => client.getLookup(target.resource, target.name, settled),
+    queryFn: async () => {
+      const response = await client.getLookup(target.resource, target.name, settled)
+      return response === null ? null : response.node
+    },
     placeholderData: keepPreviousData,
     enabled: options?.enabled ?? true,
   })

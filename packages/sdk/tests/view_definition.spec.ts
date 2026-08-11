@@ -45,11 +45,13 @@ test.group('Resource views', () => {
         .onDefect(() => {})
     )
 
-    const node = await list.resolve()
+    const response = await list.resolve()
 
-    if (node.kind !== 'view') {
-      throw new Error(`Expected a view response, got "${node.kind}"`)
+    if (response.kind !== 'success') {
+      throw new Error(`Expected a success response, got "${response.kind}"`)
     }
+
+    const node = response.node
 
     assert.equal(node.name, 'list')
     assert.lengthOf(node.slots.content, 1)
@@ -66,11 +68,13 @@ test.group('Resource views', () => {
         .withData([])
     })
 
-    const node = await list.resolve()
+    const response = await list.resolve()
 
-    if (node.kind !== 'view') {
-      throw new Error(`Expected a view response, got "${node.kind}"`)
+    if (response.kind !== 'success') {
+      throw new Error(`Expected a success response, got "${response.kind}"`)
     }
+
+    const node = response.node
 
     assert.equal(node.title, 'Users')
     assert.equal(node.description, 'Everyone with an account.')
@@ -84,11 +88,13 @@ test.group('Resource views', () => {
         .withData([])
     )
 
-    const node = await list.resolve()
+    const response = await list.resolve()
 
-    if (node.kind !== 'view') {
-      throw new Error(`Expected a view response, got "${node.kind}"`)
+    if (response.kind !== 'success') {
+      throw new Error(`Expected a success response, got "${response.kind}"`)
     }
+
+    const node = response.node
 
     assert.notProperty(node, 'title')
     assert.notProperty(node, 'description')
@@ -104,11 +110,13 @@ test.group('Resource views', () => {
         .onDefect(() => {})
     })
 
-    const node = await list.resolve()
+    const response = await list.resolve()
 
-    if (node.kind !== 'view') {
-      throw new Error(`Expected a view response, got "${node.kind}"`)
+    if (response.kind !== 'success') {
+      throw new Error(`Expected a success response, got "${response.kind}"`)
     }
+
+    const node = response.node
 
     assert.deepEqual(nodeOfKind(node.slots.content[0], 'table').data, [{ id: 1 }])
   })

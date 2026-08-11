@@ -14,6 +14,7 @@ import type {
   LookupNode,
   Manifest,
   Response,
+  SuccessResponse,
   ViewNode,
   ZoneNode,
 } from '@backlit/contract'
@@ -270,19 +271,30 @@ export interface BacklitClientContract {
   getManifest(): Promise<Manifest>
   /**
    * Fetches one whole view, addressed by its args in declared order
-   * ([[0094]], [[0098]]). `null` when no such address exists — which includes
-   * a view reached with the wrong arity.
+   * ([[0094]], [[0098]]). The response is a success response that contains
+   * the view node ([[0100]]). `null` when no such address exists — which
+   * includes a view reached with the wrong arity.
    */
-  getView(resource: string, view: string, args?: string[]): Promise<ViewNode | null>
+  getView(
+    resource: string,
+    view: string,
+    args?: string[]
+  ): Promise<(SuccessResponse & { node: ViewNode }) | null>
   /**
-   * Fetches one zone of a view. `null` when the view holds no zone with that
-   * name.
+   * Fetches one zone of a view. The response is a success response that
+   * contains the zone node ([[0100]]). `null` when the view holds no zone
+   * with that name.
    *
    * It requests the view's own address and marks the request as being for a
    * single zone with a header, so the URL always stays the address of the
    * whole page.
    */
-  getZone(resource: string, view: string, zone: string, args?: string[]): Promise<ZoneNode | null>
+  getZone(
+    resource: string,
+    view: string,
+    zone: string,
+    args?: string[]
+  ): Promise<(SuccessResponse & { node: ZoneNode }) | null>
   /**
    * Submits a payload to one action, addressed by its args in declared
    * order. The form node carries the target and this builds the URL from it
@@ -295,10 +307,15 @@ export interface BacklitClientContract {
    */
   runAction(resource: string, action: string, payload: unknown, args?: string[]): Promise<Response>
   /**
-   * Fetches one lookup response for a search query ([[0099]]). The search query
-   * is in the URL. An empty string is valid when a picker opens before the user
-   * enters text. Returns `null` when the resource declares no
+   * Fetches one lookup response for a search query ([[0099]]). The response
+   * is a success response that contains the lookup node ([[0100]]). The
+   * search query is in the URL. An empty string is valid when a picker opens
+   * before the user enters text. Returns `null` when the resource declares no
    * lookup with that name.
    */
-  getLookup(resource: string, lookup: string, searchQuery: string): Promise<LookupNode | null>
+  getLookup(
+    resource: string,
+    lookup: string,
+    searchQuery: string
+  ): Promise<(SuccessResponse & { node: LookupNode }) | null>
 }

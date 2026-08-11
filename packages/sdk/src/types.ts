@@ -258,18 +258,24 @@ export type ActionHandler<
   ctx: RequestContext<'action', Params, StandardSchemaV1.InferOutput<Schema>>
 ) => AsyncOrSync<void | ValidActionResponse | Respondable<ValidActionResponse>>
 
-/** Protocol responses that an action can return. */
+/** Protocol responses that an action can return. An action success carries no node. */
 export type ValidActionResponse =
-  SuccessResponse | RedirectResponse | RefreshResponse | ErrorResponse
+  | (SuccessResponse & { node?: undefined })
+  | RedirectResponse
+  | RefreshResponse
+  | ErrorResponse
 
 /** Protocol responses that a view can return. */
-export type ValidViewResponse = ViewNode | RedirectResponse | ErrorResponse
+export type ValidViewResponse =
+  | (SuccessResponse & { node: ViewNode })
+  | RedirectResponse
+  | ErrorResponse
 
 /** Protocol responses that a zone can return. */
-export type ValidZoneResponse = ZoneNode | ErrorResponse
+export type ValidZoneResponse = (SuccessResponse & { node: ZoneNode }) | ErrorResponse
 
 /** Protocol responses that a lookup can return. */
-export type ValidLookupResponse = LookupNode | ErrorResponse
+export type ValidLookupResponse = (SuccessResponse & { node: LookupNode }) | ErrorResponse
 
 /**
  * The initial values a form opens with. The keys are checked against the

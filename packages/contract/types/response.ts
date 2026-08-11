@@ -80,10 +80,16 @@ export type ResponseBase = {
   notifications?: Notification[]
 }
 
-/** A successful response. */
+/**
+ * A successful response. `kind` says what happened; content is not an outcome.
+ * A view, a zone, or a lookup is the node in a success response, and
+ * `node.kind` says which content came back ([[0100]]). A success response
+ * without a node reports that an operation completed.
+ */
 export type SuccessResponse = ResponseBase & {
   kind: 'success'
   status: HttpSuccessStatusCode
+  node?: ViewNode | ZoneNode | LookupNode
 }
 
 /** A redirect to a Backlit view or an external URL. */
@@ -109,11 +115,4 @@ export type ErrorResponse = ResponseBase & {
 }
 
 /** All protocol response kinds. */
-export type Response =
-  | ViewNode
-  | ZoneNode
-  | LookupNode
-  | SuccessResponse
-  | RedirectResponse
-  | RefreshResponse
-  | ErrorResponse
+export type Response = SuccessResponse | RedirectResponse | RefreshResponse | ErrorResponse

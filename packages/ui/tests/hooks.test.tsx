@@ -52,7 +52,7 @@ describe('useView', () => {
     const node = { kind: 'view', id: 'list', slots: { content: [] } }
     const client: BacklitClientContract = {
       getManifest: vi.fn(),
-      getView: vi.fn().mockResolvedValue(node),
+      getView: vi.fn().mockResolvedValue({ kind: 'success', status: 200, node }),
       getZone: vi.fn(),
       runAction: vi.fn(),
       getLookup: vi.fn(),

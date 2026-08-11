@@ -81,15 +81,19 @@ test.group('LookupDefinition | resolve', () => {
     })
 
     assert.deepEqual(await picker.resolve('coffee'), {
-      kind: 'lookup',
-      fields: [
-        { kind: 'text', name: 'id', label: '' },
-        { kind: 'text', name: 'name', label: '' },
-      ],
-      data: [
-        { id: '1', name: 'Acaia coffee' },
-        { id: '2', name: 'Bonavita' },
-      ],
+      kind: 'success',
+      status: 200,
+      node: {
+        kind: 'lookup',
+        fields: [
+          { kind: 'text', name: 'id', label: '' },
+          { kind: 'text', name: 'name', label: '' },
+        ],
+        data: [
+          { id: '1', name: 'Acaia coffee' },
+          { id: '2', name: 'Bonavita' },
+        ],
+      },
     })
   })
 
@@ -102,9 +106,13 @@ test.group('LookupDefinition | resolve', () => {
     })
 
     assert.deepEqual(await picker.resolve(''), {
-      kind: 'lookup',
-      fields: [{ kind: 'text', name: 'id', label: '' }],
-      data: [{ id: 'first' }],
+      kind: 'success',
+      status: 200,
+      node: {
+        kind: 'lookup',
+        fields: [{ kind: 'text', name: 'id', label: '' }],
+        data: [{ id: 'first' }],
+      },
     })
   })
 })

@@ -1,6 +1,7 @@
 # 0100. Use one response vocabulary
 
-- Status: Accepted; response structure defined on 2026-08-11
+- Status: Accepted; response structure defined on 2026-08-11; content nodes moved
+  under success responses on 2026-08-11
 - Date: 2026-08-06
 
 ## Context
@@ -10,27 +11,27 @@ application states. Exceptions must remain for faults.
 
 ## Decision
 
-The protocol defines seven response kinds:
+The protocol defines four response kinds:
 
-- view;
-- zone;
-- lookup;
 - success;
 - redirect;
 - refresh;
 - error.
 
-The protocol does not define which producer can return each response kind. The SDK
-defines and checks those limits in producer return types.
+The response `kind` says what happened. Content is not an outcome: a view, a zone,
+or a lookup travels as a node under a success response, and `node.kind` says which
+content came back. A success response without a node reports that an operation
+completed. A refresh response is an instruction for the renderer.
 
-Every response contains `kind`. Success, redirect, refresh, and error responses also
-contain `status` and can contain notifications.
+The protocol does not define which producer can return each response kind. The SDK
+defines and checks those limits in producer return types. A view request answers
+with a success response that carries a `ViewNode`, a zone request a `ZoneNode`, a
+lookup request a `LookupNode`.
+
+Every response contains `kind` and `status`, and can contain notifications.
 
 ```ts
 type Response =
-  | ViewNode
-  | ZoneNode
-  | LookupNode
   | SuccessResponse
   | RedirectResponse
   | RefreshResponse
@@ -54,6 +55,7 @@ type ValidationError = {
 type SuccessResponse = ResponseBase & {
   kind: 'success'
   status: HttpSuccessStatusCode
+  node?: ViewNode | ZoneNode | LookupNode
 }
 
 type RedirectResponse = ResponseBase & {
@@ -84,8 +86,6 @@ body. It excludes `204` and `205`.
 `HttpRedirectStatusCode` includes `301`, `302`, `303`, `307`, and `308`.
 `HttpErrorStatusCode` includes all valid HTTP `4xx` and `5xx` status codes.
 
-A success response reports that an operation completed.
-
 A redirect has one target. A view target contains a Backlit address. A URL target
 contains an external URL. These target structures are part of one redirect response
 type.
@@ -109,13 +109,21 @@ If a zone request names a zone that composition does not find, the SDK returns a
 `ErrorResponse` with status `404` and code `E_ZONE_NOT_FOUND`. It does not return
 `undefined` and does not throw an exception.
 
-An HTTP host uses a response status when the response contains one. A non-HTTP host
-reads the same status as a standard response category.
+An HTTP host uses the response status. A non-HTTP host reads the same status as a
+standard response category.
 
 ## Consequences
 
 - The contract defines response kinds and their protocol data.
 - The SDK defines valid response sets for views, zones, actions, and lookups.
+- A host maps every response the same way: serialize the body, use its `status`. It
+  does not branch on `kind`.
+- Every response admits notifications, so middleware can attach one to a content
+  response as well.
+- A node stays a pure content tree. Response concerns do not leak into the embedded
+  position of a zone.
+- A renderer must treat a success response without the expected node as a protocol
+  error.
 - A new error status does not require a new response type.
 - In-app and external redirects use one response type.
 - Responses do not contain storage operations or storage values.

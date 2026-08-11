@@ -84,7 +84,7 @@ describe('ZoneBlock', () => {
     const client: BacklitClientContract = {
       getManifest: vi.fn(),
       getView: vi.fn(),
-      getZone: vi.fn().mockResolvedValue(zoneNode('$9.9M')),
+      getZone: vi.fn().mockResolvedValue({ kind: 'success', status: 200, node: zoneNode('$9.9M') }),
       runAction: vi.fn(),
       getLookup: vi.fn(),
     }

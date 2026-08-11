@@ -45,15 +45,17 @@ receives it.
 ### Response
 
 The value that a view, zone, action, or lookup returns. The contract defines the
-view, zone, lookup, success, redirect, refresh, and error response kinds. The SDK
-defines which response kinds each producer can return.
+success, redirect, refresh, and error response kinds. The SDK defines which response
+kinds each producer can return.
 
-Every response has a `kind`. Success, redirect, refresh, and error responses also have
-an HTTP status and can have notifications.
+Every response has a `kind` and an HTTP status, and can have notifications. The `kind`
+says what happened. Content is not an outcome: a view, zone, or lookup node is in a
+success response, and `node.kind` says which content came back.
 
 ### Success response
 
-A response with `kind: 'success'`. It reports that an operation completed.
+A response with `kind: 'success'`. It can contain a view, zone, or lookup node. A
+success response without a node reports that an operation completed.
 
 ### Redirect response
 

@@ -255,11 +255,13 @@ test.group('Zone | through a view', () => {
 
   test('resolve the whole view with every zone in place', async ({ assert }) => {
     const { view, calls } = overview()
-    const node = await view.resolve()
+    const response = await view.resolve()
 
-    if (node.kind !== 'view') {
-      throw new Error(`Expected a view response, got "${node.kind}"`)
+    if (response.kind !== 'success') {
+      throw new Error(`Expected a success response, got "${response.kind}"`)
     }
+
+    const node = response.node
 
     const band = nodeOfKind(node.slots.content[0], 'section')
     assert.deepEqual(
@@ -271,12 +273,13 @@ test.group('Zone | through a view', () => {
 
   test('resolve one zone and skip the rest', async ({ assert }) => {
     const { view, calls } = overview()
-    const found = await view.resolveZone('revenue')
+    const response = await view.resolveZone('revenue')
 
-    if (found.kind !== 'zone') {
-      throw new Error(`Expected a zone response, got "${found.kind}"`)
+    if (response.kind !== 'success') {
+      throw new Error(`Expected a success response, got "${response.kind}"`)
     }
 
+    const found = response.node
     assert.equal(found.name, 'revenue')
     assert.equal(found.slots.content[0]!.kind, 'stat')
 

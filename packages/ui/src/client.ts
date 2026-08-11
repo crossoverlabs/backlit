@@ -7,7 +7,14 @@
  * file that was distributed with this source code.
  */
 
-import type { LookupNode, Manifest, Response, ViewNode, ZoneNode } from '@backlit/contract'
+import type {
+  LookupNode,
+  Manifest,
+  Response,
+  SuccessResponse,
+  ViewNode,
+  ZoneNode,
+} from '@backlit/contract'
 
 import { E_REQUEST_FAILED } from './errors.ts'
 import type { BacklitClientContract, BacklitClientConfig } from './types.ts'
@@ -56,7 +63,7 @@ export function createClient(config: BacklitClientConfig): BacklitClientContract
         throw new E_REQUEST_FAILED(['GET', url, response.status])
       }
 
-      return (await response.json()) as ViewNode
+      return (await response.json()) as SuccessResponse & { node: ViewNode }
     },
 
     async getZone(resource, view, zone, args) {
@@ -73,7 +80,7 @@ export function createClient(config: BacklitClientConfig): BacklitClientContract
         throw new E_REQUEST_FAILED(['GET', url, response.status])
       }
 
-      return (await response.json()) as ZoneNode
+      return (await response.json()) as SuccessResponse & { node: ZoneNode }
     },
 
     async runAction(resource, action, payload, args) {
@@ -119,7 +126,7 @@ export function createClient(config: BacklitClientConfig): BacklitClientContract
         throw new E_REQUEST_FAILED(['GET', url, response.status])
       }
 
-      return (await response.json()) as LookupNode
+      return (await response.json()) as SuccessResponse & { node: LookupNode }
     },
   }
 }

@@ -51,7 +51,8 @@ export class LookupDefinition<
    * Resolves one query: creates the builder, passes it to the
    * resolver with the context, and emits what came back filled. The builder
    * the resolver returns is the one it was handed — the return is what makes
-   * the declared fields readable from the definition's type.
+   * the declared fields readable from the definition's type. The response is
+   * a success response that contains the lookup node ([[0100]]).
    */
   async resolve(searchQuery: string): Promise<ValidLookupResponse> {
     const builder = new LookupBuilder()
@@ -63,6 +64,6 @@ export class LookupDefinition<
     })
     const filled = await this.#resolver(ctx, builder)
 
-    return filled[TO_NODE]()
+    return { kind: 'success', status: 200, node: filled[TO_NODE]() }
   }
 }

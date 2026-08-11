@@ -38,7 +38,9 @@ function viewNode(node: Partial<ViewNode> = {}): ViewNode {
 function clientFor(view: ViewNode | null): BacklitClientContract {
   return {
     getManifest: vi.fn().mockResolvedValue(manifest),
-    getView: vi.fn().mockResolvedValue(view),
+    getView: vi
+      .fn()
+      .mockResolvedValue(view === null ? null : { kind: 'success', status: 200, node: view }),
     getZone: vi.fn(),
     runAction: vi.fn(),
     getLookup: vi.fn(),
