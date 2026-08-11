@@ -1,6 +1,6 @@
 # 0096. Use glossary terms in protocol data
 
-- Status: Accepted; renames protocol terms defined in `docs/glossary.md`
+- Status: Accepted; renames protocol terms defined in `docs/glossary.md`; response structure amended by [[0100]] on 2026-08-11
 - Date: 2026-08-04
 
 ## Context
@@ -9,9 +9,13 @@ Protocol keys used terms that the glossary had retired. This forced each consume
 
 ## Decision
 
-Use response terms in the action protocol. `ActionResponse` is a union with ordinary, redirect, and refresh responses. Each response can include notifications. An error response uses `{ ok: false, code, errors }`. Each validation error has a message and optional path.
+Use the common protocol response terms for actions. The SDK defines the response kinds
+that an action can return. Each response can include notifications. An error response
+uses `{ kind: 'error', status, code, errors? }`. Each user or field error has a message
+and an optional path.
 
-Rename `ActionIssue` to `ActionError`. Remove redundant result terms from the flat response union.
+Remove redundant result terms from the response union. [[0100]] replaces the
+action-specific error structure with the common error response.
 
 Use `name` for authored view and zone identity. Use address arguments for record identity. `ViewNode` and `ZoneNode` include resource, name, and address values so each response identifies itself.
 

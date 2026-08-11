@@ -64,8 +64,7 @@ Items marked **Decision required** need a decision before implementation.
 - [x] Use one catch-all route for each request category.
 - [x] Use client routes with an args tail.
 - [x] Update playground resources to use declared params and args.
-- [ ] Decide if `preferences.colors` must be implemented or removed.
-      **Decision required**
+- [x] Remove `preferences.colors`. The host controls colors through CSS variables.
 
 ### Documentation
 
@@ -78,9 +77,13 @@ These decisions are accepted but are not implemented.
 
 ### Contract
 
-- [ ] Add not-found, forbidden, and unauthenticated response types.
-- [ ] Add a separate external redirect that contains a URL.
-- [ ] Define the protocol data for all response types.
+- [ ] Add the common `Response` envelope and `ResponseBase`.
+- [ ] Add `SuccessResponse`, `RedirectResponse`, `RefreshResponse`, and `ErrorResponse`.
+- [ ] Add the HTTP success, redirect, and error status types.
+- [ ] Rename `ActionNotification` to `Notification`.
+- [ ] Replace the action-specific error structure with `ErrorResponse`.
+- [ ] Replace `notify` with `notifications`.
+- [ ] Use one redirect response for view and URL targets.
 
 ### SDK
 
@@ -91,11 +94,10 @@ These decisions are accepted but are not implemented.
 - [ ] Restrict each resolver return type to its supported responses.
 - [ ] Support context declaration merging for extensions.
 - [ ] Add `renderView`, `renderZone`, `handleAction`, and `handleLookup` to the app.
-- [ ] Add the six lazy `HttpRequest` accessors, including `session()`.
+- [ ] Add the five lazy `HttpRequest` accessors.
 - [ ] Add per-client middleware pipelines in registration order.
-- [ ] Add retain and discard data to responses.
-- [ ] Use `session().write()` to apply retain and discard instructions.
-- [ ] Remove expired retained values.
+- [ ] Define the storage API semantics in a separate ADR. **Decision required**
+- [ ] Expose host-provided storage through the common context after that decision.
 - [ ] Add synchronous pre-production hooks to builders.
 - [ ] Add `skip()` to every builder.
 - [ ] Make builders macroable.
@@ -103,7 +105,7 @@ These decisions are accepted but are not implemented.
 
 ### Web renderer
 
-- [ ] Read not-found, forbidden, and unauthenticated as response types.
+- [ ] Read error responses by their HTTP status and application code.
 - [ ] Remove the `null` convention for missing views.
 
 ### Hosts

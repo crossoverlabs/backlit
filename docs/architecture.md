@@ -27,7 +27,18 @@ The main packages are:
 ## Protocol
 
 Protocol data contains nodes. Each node has a kind. The protocol contains only data
-that a renderer cannot infer. It does not contain routes or URLs.
+that a renderer cannot infer. A Backlit address does not contain a route or URL. An
+external redirect response contains its destination URL.
+
+The protocol defines success, redirect, refresh, and error responses. Every response
+has a kind and HTTP status. It can also have notifications.
+
+One error response type contains a valid HTTP `4xx` or `5xx` status and an
+application-specific code. The contract defines the response kinds. The SDK defines
+which response kinds each producer can return.
+
+The SDK exposes host-provided storage through the request context. Storage is not part
+of protocol data. Its API semantics need a separate decision.
 
 Protocol properties and author-defined values are separate. Author-defined keys are
 inside `data`, initial values, or another value property. They are not direct node
@@ -67,8 +78,9 @@ The host converts an address to a URL. Args identify the requested data. The req
 body contains the action payload. The query string contains view state.
 
 An action validates its payload before it calls the handler. The handler receives the
-validated payload. It returns a success response or an error response. A success
-response can include notifications and one redirect or refresh instruction.
+validated payload and returns a response. An error response can include user or field
+errors. A successful action response can include notifications and one redirect or
+refresh instruction.
 
 ## Node production
 

@@ -44,23 +44,45 @@ receives it.
 
 ### Response
 
-The value that a view, zone, action, or lookup returns. A response can contain protocol
-data or an instruction such as redirect, refresh, not-found, or forbidden.
+The value that a view, zone, action, or lookup returns. The contract defines the
+success, redirect, refresh, and error response kinds. The SDK defines which response
+kinds each producer can return.
+
+Every response has an HTTP status. It can also have notifications.
+
+### Success response
+
+A response with `kind: 'success'`. It can contain protocol data or a node. It can also
+report a completed operation without data.
+
+### Redirect response
+
+A response with `kind: 'redirect'`. Its target is a Backlit view address or an external
+URL.
+
+### Refresh response
+
+A response with `kind: 'refresh'`. It names zones to refresh. If it does not name a
+zone, it refreshes the complete view.
 
 ### Error response
 
-A response that reports a validation error or a rejected operation. It contains an
-error code and one or more errors.
+A response with `kind: 'error'`. It has a valid HTTP `4xx` or `5xx` status and an
+application-specific code. It can also contain user or field errors.
 
 ### Error
 
 One problem in a payload. An error has a message and can have a path. The path identifies
 the related form control.
 
-### Success response
+### Notification
 
-A successful action response. It can be bare, redirect, or refresh. It can also include
-notifications.
+Text that a renderer shows after a response. It can include a title and tone.
+
+### Storage
+
+An SDK capability on the request context. The host provides its implementation.
+Storage is not part of the protocol. Its API semantics are not yet defined.
 
 ## Params
 
@@ -254,7 +276,8 @@ extensions.
 
 ### Preferences
 
-App-wide display settings such as title, logo, and colors.
+App-wide display settings such as title and logo. The host controls colors through CSS
+variables.
 
 ## Extension
 

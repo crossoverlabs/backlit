@@ -15,7 +15,6 @@ export const app = defineApp({
   preferences: {
     title: 'Backlit Commerce',
     logo: '/logo.svg',
-    colors: { primary: 'oklch(0.55 0.18 265)', accent: 'oklch(0.76 0.14 85)' },
   },
   areas: {
     main: {

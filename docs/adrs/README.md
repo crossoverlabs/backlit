@@ -104,10 +104,10 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0097](0097-declare-relation-direction-and-display-data.md)                      | Declare relation direction and display data                      |
 | [0098](0098-use-params-for-names-and-args-for-values.md)                         | Use params for names and args for values                         |
 | [0099](0099-serve-lookup-records-through-declared-picks.md)                      | Serve lookup records through declared picks                      |
-| [0100](0100-use-one-response-vocabulary-with-producer-specific-subsets.md)       | Use one response vocabulary with producer-specific subsets       |
+| [0100](0100-use-one-response-vocabulary.md)                                      | Use one response vocabulary                                      |
 | [0101](0101-keep-host-adapters-as-transport-codecs.md)                           | Keep host adapters as transport codecs                           |
 | [0102](0102-use-one-request-context.md)                                          | Use one request context                                          |
 | [0103](0103-run-middleware-before-resolvers.md)                                  | Run middleware before resolvers                                  |
-| [0104](0104-add-retain-and-discard-instructions-to-responses.md)                 | Add retain and discard instructions to responses                 |
+| [0104](0104-expose-storage-through-the-request-context.md)                       | Expose storage through the request context                       |
 | [0105](0105-support-conditional-production-and-builder-macros.md)                | Support conditional production and builder macros                |
 | [0106](0106-apply-authorization-at-three-levels.md)                              | Apply authorization at three levels                              |

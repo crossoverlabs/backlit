@@ -11,7 +11,7 @@ The renderer needs app-shell data before it requests a view. A list of all resou
 
 The manifest contains only app-shell data:
 
-- app preferences, such as colors and a logo;
+- app preferences, such as a title and logo;
 - the current user;
 - navigation ([[0037]]).
 

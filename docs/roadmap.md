@@ -26,14 +26,14 @@ also provide optional first-party packages. Each default implementation must be
 replaceable.
 
 ADRs 0100–0106 define the response types, HTTP request interface, request context,
-middleware, retention, conditional node production, and authorization levels.
+middleware, storage boundary, conditional node production, and authorization levels.
 
 | Feature        | Extension point                            | Possible first-party package |
 | -------------- | ------------------------------------------ | ---------------------------- |
 | RBAC           | guard middleware, `skip()`, gate interface | `@backlit/rbac`              |
 | Audit          | lifecycle events                           | AdonisJS event recipe        |
 | Observability  | lifecycle events and logger interface      | host logger adapter          |
-| Authentication | context user and retention                 | `@backlit/auth`              |
+| Authentication | context user and storage                   | `@backlit/auth`              |
 
 The release must support a current user on the context. A guard middleware reads the
 request and sets the user. Week 5 decides if `@backlit/auth` and `@backlit/rbac` are in
@@ -45,11 +45,11 @@ The release must include:
 
 - request response types and HTTP codec
 - one request context
-- middleware and retention
+- middleware and storage
 - conditional node production
 - current user on the context
 - all input primitives
-- not-found view responses
+- missing-view error responses
 - authorization rejection and conditional content
 - filters, sorting, and pagination
 - actions on views and table rows
@@ -91,14 +91,14 @@ Each scope uses a value from 0 to 100:
 | Conditional authorization content | 5     | 40    | 75            |
 | Package publishing structure      | 10    | 15    | 85            |
 | Input primitives                  | 75    | 75    | 100           |
-| Not-found view response           | 60    | 80    | 100           |
+| Missing-view error response       | 60    | 80    | 100           |
 | `@backlit/adonisjs`               | 20    | 45    | 80            |
 
 ### Current user
 
-The design is complete. One context stores the user. Middleware reads the request. The
-session interface provides the credential. The implementation must prove this in an
-AdonisJS request.
+One context stores the user. Middleware reads the request. The host-provided storage
+API provides persistent values. Its semantics need a separate decision. The
+implementation must prove the accepted design in an AdonisJS request.
 
 ### Host state and lifecycle events
 
@@ -122,16 +122,16 @@ The web renderer has text, enum, and ref inputs. Other field kinds use
 `FallbackInput`, which logs a warning and displays no control. All supported field kinds
 need input controls.
 
-### Not-found view response
+### Missing-view error response
 
-The current client uses `null` for a missing view. The new response types must include a
-not-found response. The host maps it to HTTP 404.
+The current client uses `null` for a missing view. The new protocol must use an error
+response with status `404`. An HTTP host sends the same status.
 
 ### AdonisJS host
 
 The adapter must implement six request accessors, response mapping, four route mounts,
 and the conformance tests. One complete AdonisJS request must test the request context,
-middleware, retention, authorization, and response mapping.
+middleware, storage, authorization, and response mapping.
 
 ## Week 5: review and release-scope decision
 
@@ -151,7 +151,7 @@ is added, remove work of equal size from the release scope.
 | Scope                                          | Start | Aug 6 | Week 9 target |
 | ---------------------------------------------- | ----- | ----- | ------------- |
 | Filters, sorting, and pagination               | 25    | 25    | 90            |
-| View and row actions                           | 30    | 30    | 90            |
+| Actions with params                            | 30    | 30    | 90            |
 | UI states and defect reporting                 | 25    | 35    | 90            |
 | Documentation, starter, and integration guides | 15    | 15    | 85            |
 
@@ -160,7 +160,7 @@ is added, remove work of equal size from the release scope.
 These features share request state and refresh behavior. Open decisions include the
 protocol structure, controls, and offset or cursor pagination.
 
-### View and row actions
+### Actions with params
 
 The design must define where actions are declared and how row data supplies action
 args. Destructive actions also need confirmation behavior.
@@ -189,24 +189,19 @@ complete.
 
 ## HTTP response mapping
 
-The host maps each response type once.
+An HTTP host converts each protocol response to an HTTP response.
 
-| Capability               | Response                        |
-| ------------------------ | ------------------------------- |
-| HTTP 200, 201, 204       | successful response             |
-| HTTP 302 inside the app  | redirect with a Backlit address |
-| HTTP 302 outside the app | external redirect with a URL    |
-| HTTP 401                 | unauthenticated response        |
-| HTTP 403                 | forbidden response              |
-| HTTP 404                 | not-found response              |
-| HTTP 422                 | error response                  |
-| HTTP 500                 | unexpected exception            |
-| `Set-Cookie`             | retain and discard instructions |
+| Protocol response                     | HTTP result                     |
+| ------------------------------------- | ------------------------------- |
+| Success response                      | Its `2xx` status                |
+| Redirect response                     | Its redirect status             |
+| Refresh response                      | Its `2xx` status                |
+| Error response                        | Its `4xx` or `5xx` status       |
+| Unexpected exception                  | Host-defined `500` response     |
 
 Open protocol work:
 
 - download response
-- HTTP 409 conflict behavior
 - file upload request structure
 
 The host owns cookie policy, sessions, CORS, compression, TLS, rate limiting, and
@@ -214,6 +209,7 @@ conditional HTTP requests.
 
 ## Decisions required after ADR 0106
 
+- Storage API semantics
 - Host state scope and zone refresh behavior
 - Lifecycle event names, data, and listener API
 - Loading, empty, and degraded state rules

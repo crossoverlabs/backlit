@@ -1,6 +1,6 @@
 # 0106. Apply authorization at three levels
 
-- Status: Accepted; uses [[0100]], [[0103]], and [[0105]]
+- Status: Accepted; uses [[0100]], [[0103]], and [[0105]]; error response terms updated on 2026-08-11
 - Date: 2026-08-06
 
 ## Context
@@ -13,7 +13,10 @@ Apply authorization at three levels.
 
 ### 1. Request rejection
 
-Middleware rejects complete views, zones, actions, and lookups with forbidden or unauthenticated responses. A zone uses the same gate as its view. A handler can also reject an operation after it loads current record state.
+Middleware rejects complete views, zones, actions, and lookups with an error response.
+It uses status `401` when authentication is required and status `403` when access is
+forbidden. A zone uses the same gate as its view. A handler can also reject an
+operation after it loads current record state.
 
 ### 2. Produced content
 

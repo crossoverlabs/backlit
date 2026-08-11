@@ -25,10 +25,6 @@ preferences.view('list', (_, view) => {
   const rows = [
     ...(authored.title ? [{ setting: 'Title', value: authored.title }] : []),
     ...(authored.logo ? [{ setting: 'Logo', value: authored.logo }] : []),
-    ...Object.entries(authored.colors ?? {}).map(([name, value]) => ({
-      setting: `Colour — ${name}`,
-      value,
-    })),
   ]
 
   return panel([

@@ -23,7 +23,9 @@ An address identifies resource, view or action, and ordered values. [[0098]] nam
 
 Serialize an address key as a fixed resource and definition prefix followed by encoded argument segments in declared order. Do not support interleaved static path templates.
 
-Before a resolver runs, compare argument count with declared parameter count. A mismatch returns not found. Each value remains an opaque string.
+Before a resolver runs, compare argument count with declared parameter count. A
+mismatch returns an error response with status `404`. Each value remains an opaque
+string.
 
 Identity uses address arguments. Submitted data uses the request body. Filter, sort, and calendar state use the host query string.
 

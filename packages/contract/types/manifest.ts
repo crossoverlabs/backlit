@@ -14,7 +14,6 @@
 export type AppPreferences = {
   title?: string
   logo?: string
-  colors?: Record<string, string>
 }
 
 /**

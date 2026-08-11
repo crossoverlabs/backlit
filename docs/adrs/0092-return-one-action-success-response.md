@@ -1,6 +1,6 @@
 # 0092. Return one action success response
 
-- Status: Accepted; closes the open success-response point in [[0090]]
+- Status: Accepted; closes the open success-response point in [[0090]]; SDK type location clarified by [[0100]] on 2026-08-11
 - Date: 2026-08-03
 
 ## Context
@@ -9,7 +9,10 @@ A successful action can navigate, refresh content, or only show a notification. 
 
 ## Decision
 
-An action handler returns one response object. `ctx.redirect()` returns `RedirectResponse`. `ctx.refresh()` returns `RefreshResponse`. `ctx.notify()` returns the base `ActionResponse` and can be added to either specific response.
+An action handler returns one response object. The SDK `ValidActionResponse` type
+defines the permitted protocol response kinds. `ctx.redirect()` creates a redirect
+response. `ctx.refresh()` creates a refresh response. `ctx.notify()` creates a
+successful response and can be added to either instruction response.
 
 ```ts
 return ctx
