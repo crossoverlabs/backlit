@@ -113,48 +113,48 @@ export function FormBlock({ node }: { node: FormNode }): React.ReactElement {
   return (
     <FormProvider {...form}>
       <FormInitialContext value={node.initial}>
-      <form
-        className="flex flex-col gap-4"
-        noValidate
-        onSubmit={form.handleSubmit(async (payload) => {
-          // The payload is what the controls hold; the args the action is
-          // addressed with are not among them, so they travel in the address
-          // rather than the body ([[0094]]).
-          const response = await client.runAction(
-            node.target.resource,
-            node.target.action,
-            payload,
-            node.target.args
-          )
+        <form
+          className="flex flex-col gap-4"
+          noValidate
+          onSubmit={form.handleSubmit(async (payload) => {
+            // The payload is what the controls hold; the args the action is
+            // addressed with are not among them, so they travel in the address
+            // rather than the body ([[0094]]).
+            const response = await client.runAction(
+              node.target.resource,
+              node.target.action,
+              payload,
+              node.target.args
+            )
 
-          if (!response.ok) {
-            place(response.errors)
-            return
-          }
+            if (!response.ok) {
+              place(response.errors)
+              return
+            }
 
-          applyResponse(response)
-        })}
-      >
-        <FormAlert errors={errors.root} />
+            applyResponse(response)
+          })}
+        >
+          <FormAlert errors={errors.root} />
 
-        {node.slots.content.map((child, index) => {
-          // A form's content is fixed per response and blocks carry no id, so
-          // the index is a stable key here.
-          // eslint-disable-next-line @eslint-react/no-array-index-key
-          return <BacklitNode key={index} node={child} />
-        })}
+          {node.slots.content.map((child, index) => {
+            // A form's content is fixed per response and blocks carry no id, so
+            // the index is a stable key here.
+            // eslint-disable-next-line @eslint-react/no-array-index-key
+            return <BacklitNode key={index} node={child} />
+          })}
 
-        <div className="flex items-center justify-end gap-2">
-          {node.clear !== undefined && (
-            <Button type="button" variant="outline" onClick={() => form.reset()}>
-              {node.clear.label}
+          <div className="flex items-center justify-end gap-2">
+            {node.clear !== undefined && (
+              <Button type="button" variant="outline" onClick={() => form.reset()}>
+                {node.clear.label}
+              </Button>
+            )}
+            <Button disabled={isSubmitting} type="submit">
+              {node.submit?.label ?? 'Submit'}
             </Button>
-          )}
-          <Button disabled={isSubmitting} type="submit">
-            {node.submit?.label ?? 'Submit'}
-          </Button>
-        </div>
-      </form>
+          </div>
+        </form>
       </FormInitialContext>
     </FormProvider>
   )

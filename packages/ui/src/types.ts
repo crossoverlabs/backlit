@@ -184,11 +184,7 @@ export type LinkComponent = React.ComponentType<{
  * and no real application goes without: a create that cannot land on what it
  * created, or on the list it joined, is not a finished screen.
  */
-export type NavigateFunction = (target: {
-  resource: string
-  view: string
-  args?: string[]
-}) => void
+export type NavigateFunction = (target: { resource: string; view: string; args?: string[] }) => void
 
 /**
  * The client half of an extension: what it draws, and what it calls itself.
@@ -286,12 +282,7 @@ export interface BacklitClientContract {
    * single zone with a header, so the URL always stays the address of the
    * whole page.
    */
-  getZone(
-    resource: string,
-    view: string,
-    zone: string,
-    args?: string[]
-  ): Promise<ZoneNode | null>
+  getZone(resource: string, view: string, zone: string, args?: string[]): Promise<ZoneNode | null>
   /**
    * Submits a payload to one action, addressed by its args in declared
    * order. The form node carries the target and this builds the URL from it

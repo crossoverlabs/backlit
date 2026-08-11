@@ -155,9 +155,7 @@ describe('PanelBlock | header and footer', () => {
   })
 
   test('shows a badge tone without the payload naming a colour', () => {
-    const toned = renderNode(
-      panelNode({ title: 'Payout', badge: 'Draft', badgeTone: 'danger' })
-    )
+    const toned = renderNode(panelNode({ title: 'Payout', badge: 'Draft', badgeTone: 'danger' }))
     expect(screen.getByText('Draft').className).toContain('destructive')
     toned.unmount()
 

@@ -1,382 +1,369 @@
 # Glossary
 
-The ubiquitous language of Backlit. A term defined here is settled: code, ADRs, and
-prose use this word and no synonym. When a term changes, it changes here first.
+This file defines the standard terms for Backlit. Use these terms in code, ADRs, and
+other documents. Do not use a different term for the same concept.
 
-A node has a kind, an authored thing has a name, and data identity travels as args.
-Some terms are scoped: a term defined under a parent heading means what it means there —
-the same word may mean something else under another parent.
-
-## Global
+## Global terms
 
 ### Kind
 
-The discriminator that says what a node is — `view`, `zone`, `table` (ADR 0032). A node
-has a kind, never a "type".
+The value that identifies a node category, such as `view`, `zone`, or `table`.
 
 ### Tone
 
-The semantic meaning a colour conveys, never a literal colour: neutral, info, success,
-warning, danger.
+The meaning of a color. The values are neutral, info, success, warning, and danger.
 
 ### Description
 
-One line of supporting text — under a field's label or a node's title — declared once,
-shown wherever its owner is.
+Short text that gives more information about a field or node.
 
 ### Target
 
-Where a reference leads. A node's own identity sits flat on it; a reference to
-something else nests under target — a relation targets a view (with what to read off
-the related record), a form targets an action, a redirect targets a view.
-
-A relation's display text comes from the field's own displayKey; its target carries
-only where the link leads and the argsKeys that fill its params.
+The view or action that a reference points to. A relation targets a view. A form targets
+an action. A redirect targets a view.
 
 ## Resource
 
-A named collection of fields, and the authoring surface that views and actions attach
-to. A resource is authoring-only — it is never a node and never crosses the wire; only
-its name survives in the manifest (ADR 0012).
+A named set of fields. Views, actions, and lookups are registered on a resource. A
+resource is part of the SDK authoring API. It is not a protocol node.
 
 ## View
 
-A function of request context that produces a node tree, registered on a resource under
-a name, and evaluated on each request (ADR 0033). Every view is the same kind of thing —
-there are no subcategories of view. A view that declares params is scoped by them; a
-view that declares none is complete on its own.
+A resolver that returns a node tree. A view is registered on a resource and runs for
+each request. A view can declare params.
 
 ## Action
 
-A schema and a handler registered on a resource under a name. An action validates its
-payload against its schema and answers with a failure or a success response (ADR 0092).
-Like views, actions are one kind of thing; params scope an action the same way they
-scope a view.
+A schema and a handler that are registered on a resource. An action validates a payload
+and returns a response.
 
 ### Payload
 
-What a form sends and an action receives; once it survives the schema it is the
-validated payload, and that is what reaches the handler.
+The data that an action receives. The schema validates the payload before the handler
+receives it.
 
-### Failure
+### Response
 
-An action's failing answer — an ordinary value, never an exception: a code naming what
-failed, and errors saying what is wrong.
+The value that a view, zone, action, or lookup returns. A response can contain protocol
+data or an instruction such as redirect, refresh, not-found, or forbidden.
+
+### Error response
+
+A response that reports a validation error or a rejected operation. It contains an
+error code and one or more errors.
 
 ### Error
 
-One thing wrong with a payload: a message, and a path naming the control it lands on.
-An error with no path is about the payload as a whole — an unexpected throw in the
-handler surfaces as one.
+One problem in a payload. An error has a message and can have a path. The path identifies
+the related form control.
 
 ### Success response
 
-An action's succeeding answer — a bare, redirect, or refresh response, all at one
-level, each optionally carrying notifications. A handler answers with exactly one.
+A successful action response. It can be bare, redirect, or refresh. It can also include
+notifications.
 
 ## Params
 
-The named, ordered params a view or action declares it needs in order to be scoped —
-`params: ['parentId', 'id']`. A declaration names its params and never holds their
-values. A view that declares none is complete on its own.
+The ordered names that a view or action declares. For example:
+
+```ts
+{
+  params: ["parentId", "id"];
+}
+```
+
+Params contain names, not request values.
 
 ## Args
 
-One invocation's values for the declared params, in declared order — exactly as a node
-carries them and an address ends with them. Every arg arrives as an opaque string that
-the resolver or handler interprets; Backlit never parses one. In a resolver or a
-handler the args read back keyed by param name as `paramValues`.
+The request values for declared params. Args use the same order as the params. Each arg
+is an opaque string. Backlit does not parse it.
 
 ### Args keys
 
-The record keys a relation's link target carries to derive each link's args — one key
-per declared param, in declared order, read off each record's data. A recipe for args,
-never args themselves.
+Record keys that a relation uses to create args for a target view.
 
 ## Address
 
-The triple `{ resource, view, args }` — everything needed to invoke a view (and
-`{ resource, action, args }` for an action). The address is abstract: the protocol is
-routing-free (ADR 0004) and how an address serializes into a URL is the host's business
-(ADR 0023). An address is complete only when every declared param is filled.
+The values that identify a view or action:
+
+```ts
+type ViewAddress = { resource: string; view: string; args: string[] };
+type ActionAddress = { resource: string; action: string; args: string[] };
+```
+
+The host converts an address to a URL.
 
 ### Key
 
-The string form of an address — `resource/view/…args` — derived on demand, never
-carried on the wire.
+The string form of an address, such as `resource/view/...args`. The SDK creates it when
+it is needed. It is not part of protocol data.
 
 ## State
 
-Everything about a rendering that is not identity: filters, sort order, a calendar's
-visible month. State travels in the query string, owned by the host, and never scopes
-an address.
+Values that affect a view but do not identify it. Examples are filters, sort order, and
+a visible calendar month. State uses the query string.
 
 ## Field
 
-A declaration of one value on a resource. A field's kind says what the value is; its
-name is the key the value travels under.
+A declaration for one resource value. The field name is the data key. The field kind
+defines the value category.
 
 ### Label
 
-The display text a field is titled with, wherever it appears.
+The visible name of a field.
 
 ### Format
 
-How a value reads — currency, email, a relative date. A format is a variant of the kind
-(ADR 0001), semantics rather than presentation, declared per kind as a closed set.
+The semantic format of a value, such as currency, email, or relative date.
 
 ### Hint
 
-A presentation knob on a field, and only that: displayHint says how a value is shown
-when read-only; inputHint says which control edits it. Each kind declares what its
-hints accept — a boolean's are words like badge, a relation's are targets. A format is
-not a hint.
+An optional display or input preference. `displayHint` controls read-only display.
+`inputHint` controls the input control.
 
 ### Option
 
-One choice an enum field declares: a value, its label, and optionally a tone. A field's
-options are the whole declared set.
+One allowed enum value. An option has a value, a label, and an optional tone.
 
 ### Cardinality
 
-How many values a field holds — one or many. Chosen options and linked records alike
-are the field's values.
+The number of values that a field accepts. The value is `one` or `many`.
 
 ### Primitive
 
-A field, everywhere: fields are the primitives of the system, backend and frontend
-alike. Primitives and blocks both have their components in a registry — a primitive's
-component draws one field, as a display that shows it or an input that edits it.
+A field component. A display primitive shows a field value. An input primitive edits a
+field value.
 
 ## Node
 
-One element of a rendered tree: anything that crosses the wire with a kind.
+One element in protocol data. Each node has a kind.
 
 ### Data
 
-The property author-keyed values live under: what was fetched, keyed by field name.
-Author-chosen keys never sit directly on a node — they live inside designated value
-properties (data, initial values, a footer row's values); every other key on a node is
-protocol-owned and flat.
+Values that use field names as keys. Author-defined keys must be inside a data property,
+initial values, or another property that is defined for values.
 
 ## Block
 
-An affordance the author places in a content slot — a table, a form, a panel. Whether a
-block has slots of its own is a separate fact: a table has none, a panel does.
+A node that an author can add to a content slot. Examples are table, form, and panel.
 
 ### Container block
 
-A block that declares a slot of its own — panel, section, form, widget group.
+A block that has a slot. Panel, section, form, and widget group are container blocks.
 
 ### Widget
 
-A family of blocks that present one small figure and sit together in a widget group.
-Stat is the first.
+A small data block. A stat is a widget. Widgets can be in a widget group.
 
 ### Slot
 
-A named, closed region a container block declares. There is one kind of slot; the only
-slot names in use are content and aside.
+A named region in a container block. The current slot names are `content` and `aside`.
 
 ### Block metadata
 
-The flat values a block carries about itself — title, description, badge, footnote —
-each with an optional companion icon named like `titleIcon`. Where they sit is the
-renderer's decision.
+Optional block information such as title, description, badge, and footnote.
 
 ### Title
 
-The heading text of a node, whatever the node's size.
+The main text for a node.
 
 ### Badge
 
-A short qualifier a block wears: text, with an optional tone and icon.
+Short status text with an optional tone and icon.
 
 ### Footnote
 
-A closing line under a block's content.
+Text after the main block content.
 
 ### Peers
 
-Fields declared to sit side by side on a datalist or a form. Each set of peers is one
-horizontal grouping; a field named in none stands alone.
+Fields that the renderer puts on the same horizontal line.
 
 ## Form
 
-A block that collects values and submits them to one action as its payload.
+A block that collects values and submits them to one action.
 
 ### Initial values
 
-The values a form opens with.
+The values that a form contains when it opens.
 
 ## Zone
 
-A block boundary whose content comes from its own callback, refreshable on its own,
-addressed by its name within a view. A zone may sit in any slot of the composition it
-is declared in — but never inside what another zone's callback returns, because that
-content does not exist until the fetch runs.
+A named refresh boundary in a view. A zone has its own resolver. A zone can be in any
+slot, but it cannot be inside another zone response.
 
 ### Partial
 
-A request for one zone of a view: the view's own address, marked with the zone header,
-answered with the bare zone node.
+A request and response for one zone. The request uses the view address and the zone
+header. The response contains the zone node.
 
 ## Producer
 
-Anything a slot accepts: a builder that can produce a node. A builder with no slots
-produces its node at once; one with slots first produces what sits inside them.
+A builder or zone that can produce a node for a slot.
 
 ## Builder
 
-The authoring object a factory returns, which becomes a node.
+An authoring object that produces a node.
 
-## Emit
+## Produce
 
-The moment a builder produces its node — where structural invalidity throws and
-remapping runs.
+To create a protocol node from a builder. The SDK checks the node structure and remaps
+values during this operation.
 
 ## Remapper
 
-The kind-keyed map of functions that remap a fetched value into a wire-safe one; one
-entry is a kind's remapper. Remap is the only verb for the operation.
+A function that converts a fetched value to a protocol-safe value. Each field kind has
+a remapper.
 
 ## Defect
 
-A value that could not be sent: reported, never fatal — rendering continues without it.
+A value that the SDK cannot add to protocol data. The SDK reports the defect and
+continues without that value.
 
 ### Reporter
 
-What a reported defect reaches: the author-facing callback that decides what happens —
-warn, collect, or throw.
+A callback that receives defects. It can warn, collect the defects, or throw an error.
 
-## Structural invalidity
+## Invalid structure
 
-A broken tree — a duplicate zone name, an unknown footer field, a missing remapper —
-and it throws at emit. Bad data is never this; bad data is a defect.
+An invalid node tree, such as duplicate zone names or an unknown footer field. The SDK
+throws an error when it produces the tree.
 
 ## Resolver
 
-The authored callback a view or zone runs on each request to produce its content.
+A callback that loads data and returns content for a view, zone, or lookup.
 
 ## App
 
-Everything registered under one admin: resources grouped into areas, plus navigation.
-The app owns the resource namespace — names are unique across areas.
+The resources, areas, navigation, preferences, and extensions registered for one Backlit
+admin interface.
 
 ### Area
 
-A named region of the app with its own resources and its own navigation — the unit the
-shell swaps between. Areas exist for authoring and navigation, never for addressing.
+A named set of resources and navigation entries.
 
 ### Navigation
 
-The authored list of entries an area shows. Each entry is a label pointing at an
-address — a resource and a view without params.
+The entries that an area shows. Each entry points to a complete view address.
 
 ### Manifest
 
-What the client boots from: preferences, areas, and the extensions installed — answered
-without loading a single resource.
+The startup data for the client. It contains preferences, areas, and installed
+extensions.
 
 ### Preferences
 
-App-wide presentation the shell reads: title, logo, colors.
+App-wide display settings such as title, logo, and colors.
 
 ## Extension
 
-One thing per side, installed under one name: a server half the app runs once, and a
-client half declaring what it draws. The halves are matched by name.
+A server module and a client module that use the same extension name.
 
 ### Parity
 
-The check that an extension's two halves agree — a warning when one side has what the
-other lacks, or their versions differ.
+A check that the server and client use the same extensions and versions.
 
 ## Host
 
-The application Backlit is mounted into — one party seen from two sides: it mounts the
-routes and owns the URL scheme on the server, and composes the shell and supplies the
-router in the browser.
+The application that mounts Backlit. The host owns the server routes, URL structure,
+and router. It mounts the Backlit shell.
 
 ## Renderer
 
-Anything that consumes the Backlit protocol and creates a UI from it.
+Software that reads Backlit protocol data and creates a user interface.
 
 ## Web renderer
 
-The renderer Backlit ships for the web.
+The Backlit renderer for web applications.
 
 ### Client
 
-The fetch client the web renderer speaks to the host's API through — the manifest,
-views, zones, and actions. A missing view is a not-found, answered with null; a fetch
-error throws.
+The fetch client used by the web renderer. It requests the manifest, views, zones,
+actions, and lookups from the host API.
 
 ### Shell
 
-The wrapper every Backlit screen sits in: a sidebar, and the page content beside it.
+The Backlit page wrapper. It contains the sidebar and page content.
 
 ### Page
 
-The component that renders one view at an address.
+The component that renders one view address.
 
 ### Registry
 
-A kind-keyed map of components, carrying its own fallback.
+A map of node kinds to components. Each registry has a fallback component.
 
 ## Coss
 
-The design system Backlit's UI is composed of — vendored in by copy, never a
-dependency; one instance, one theme, shared with the host.
+The design system used by the Backlit UI. Its components are copied into the design
+system package.
 
-## Retired terms
+## Terms not to use
 
-| Retired                                 | Say instead                    |
-| --------------------------------------- | ------------------------------ |
-| row view, record view, detail view      | view with params               |
-| row action                              | action with params             |
-| collection view, collection action      | view, action (without params)  |
-| row id, `rowId`                         | the `id` param                 |
-| `needsRow`                              | declares params                |
-| view id, action id, zone id, field key  | name                           |
-| node type                               | kind                           |
-| qualified name (`customers.create`)     | address                        |
-| heading (of a field)                    | label                          |
-| help text, supporting line              | description                    |
-| option set                              | options                        |
-| standing, severity                      | tone                           |
-| host (as the view + zone tier)          | views and zones                |
-| columns (a block's declared fields)     | fields                         |
-| rows (as layout), runs                  | peers                          |
-| authored slot, produced slot            | slot                           |
-| heading (of a node)                     | title                          |
-| strip                                   | widget group                   |
-| walk, terminal (of the tree)            | recursion over nodes with slots |
-| header (the structured bundle)          | block metadata, flat           |
-| footer (of a panel)                     | footnote                       |
-| band, surface                           | renderer's concern             |
-| partial request/response, single-zone request | partial                  |
-| invalidate, refetch (in prose)          | refresh                        |
-| the producer (as the server side)       | the SDK, or "at emit"          |
-| convert, coerce, normalise              | remap                          |
-| draft                                   | initial values                 |
-| submission, input                       | payload                        |
-| notice, toast (in prose)                | notification                   |
-| refusal                                 | failure                        |
-| issue                                   | error                          |
-| outcome                                 | success response               |
-| fault                                   | error (no specific message)    |
-| menu                                    | navigation                     |
-| item (of navigation)                    | entry                          |
-| boot payload                            | manifest                       |
-| application, consumer, embedding app    | host                           |
-| transport                               | client                         |
-| frame (in prose)                        | shell                          |
-| cold skeleton, held content             | skeleton, loading state        |
-| token (of the theme), token contract    | CSS variable                   |
-| icon token                              | icon name                      |
-| themability defect                      | bug (a hardcoded colour)       |
-| meta (on a node)                        | flat — author keys live in data |
-| params (as an invocation's values)      | args                           |
+| Do not use                                     | Use                               |
+| ---------------------------------------------- | --------------------------------- |
+| answer                                         | response                          |
+| answers with                                   | returns or responds with          |
+| answer vocabulary                              | response types                    |
+| failure                                        | error response                    |
+| refusal                                        | rejection                         |
+| issue                                          | validation error or error         |
+| outcome                                        | response                          |
+| notice or toast in general text                | notification                      |
+| wire                                           | protocol data                     |
+| emit                                           | produce                           |
+| seam                                           | extension point or interface      |
+| ride                                           | include or contain                |
+| shape                                          | structure                         |
+| carry                                          | include or contain                |
+| land                                           | add or implement                  |
+| speak or say for protocol behavior             | use, define, or return            |
+| mint                                           | create                            |
+| affordance                                     | feature or control                |
+| grammar                                        | API rules                         |
+| thesis                                         | design principle                  |
+| surface                                        | API or UI                         |
+| channel                                        | mechanism                         |
+| tier                                           | level                             |
+| plumbing                                       | internal implementation           |
+| sharp edge                                     | known risk                        |
+| trap                                           | rejected approach                 |
+| honest                                         | accurate                          |
+| bought, paid, or cost as a design metaphor     | enabled, required, or trade-off   |
+| climb, hill, uphill, downhill, or crest        | design or implementation progress |
+| battery                                        | default implementation            |
+| box                                            | release scope                     |
+| appetite                                       | time limit                        |
+| held or parked                                 | deferred                          |
+| row view, record view, or detail view          | view with params                  |
+| row action                                     | action with params                |
+| collection view or collection action           | view or action without params     |
+| row id or `rowId`                              | the `id` param                    |
+| `needsRow`                                     | declares params                   |
+| view id, action id, zone id, or field key      | name                              |
+| node type                                      | kind                              |
+| qualified name such as `customers.create`      | address                           |
+| heading for a field                            | label                             |
+| help text                                      | description                       |
+| option set                                     | options                           |
+| standing or severity                           | tone                              |
+| columns for a block declaration                | fields                            |
+| rows for layout                                | peers                             |
+| heading for a node                             | title                             |
+| strip                                          | widget group                      |
+| partial request or partial response            | partial                           |
+| invalidate or refetch in general text          | refresh                           |
+| convert, coerce, or normalise for field values | remap                             |
+| draft                                          | initial values                    |
+| submission or input for action data            | payload                           |
+| menu                                           | navigation                        |
+| navigation item                                | navigation entry                  |
+| boot payload                                   | manifest                          |
+| frame                                          | shell                             |
+| token for a theme value                        | CSS variable                      |
+| icon token                                     | icon name                         |
+| themability defect                             | hardcoded-color bug               |
+| params used as request values                  | args                              |
 
-"Row" now means one thing only: a row of data in a table.
+In this project, a row is one record in table data.

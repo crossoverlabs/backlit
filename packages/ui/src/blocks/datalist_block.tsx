@@ -24,7 +24,7 @@ import { FieldValue } from '../primitives/field_value.tsx'
  */
 function toPeerSets(node: DatalistNode): Field[][] {
   const sets = node.peers ?? []
-  const sets_: Field[][] = []
+  const peerSets: Field[][] = []
   const drawn = new Set<string>()
 
   for (const field of node.fields) {
@@ -35,7 +35,7 @@ function toPeerSets(node: DatalistNode): Field[][] {
     const peers = sets.find((set) => set.includes(field.name))
 
     if (!peers) {
-      sets_.push([field])
+      peerSets.push([field])
       drawn.add(field.name)
       continue
     }
@@ -47,10 +47,10 @@ function toPeerSets(node: DatalistNode): Field[][] {
     for (const member of run) {
       drawn.add(member.name)
     }
-    sets_.push(run)
+    peerSets.push(run)
   }
 
-  return sets_
+  return peerSets
 }
 
 /**

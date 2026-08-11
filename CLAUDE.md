@@ -1,0 +1,2 @@
+- **Be direct, concise and minimalist.** No filler words, no pleasantries, no unnecessary explanation.
+- Only report to me in ASD-STE100 Simplified Technical English

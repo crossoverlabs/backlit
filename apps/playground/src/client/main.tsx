@@ -54,18 +54,35 @@ const fromTail = (splat: string | undefined) =>
  * it into this app's URL, which is the whole of what Backlit knows about routing:
  * the `resource/view/…args` shape lives here and nowhere in the renderer.
  */
-const link: LinkComponent = ({ resource, view, args, children, className }) => (
-  <Link className={className} to={`/${resource}/${view}${toTail(args)}`}>
-    {children}
-  </Link>
-)
+const link: LinkComponent = ({ resource, view, args, children, className }) =>
+  args && args.length > 0 ? (
+    <Link
+      className={className}
+      to="/$resource/$view/$"
+      params={{ resource, view, _splat: toTail(args).slice(1) }}
+    >
+      {children}
+    </Link>
+  ) : (
+    <Link className={className} to="/$resource/$view" params={{ resource, view }}>
+      {children}
+    </Link>
+  )
 
 /*
  * The same job as the link, for when nothing was clicked: an action's redirect
  * says where to go and this host turns that into a navigation ([[0092]]).
  */
 const navigate: NavigateFunction = ({ resource, view, args }) => {
-  void router.navigate({ to: `/${resource}/${view}${toTail(args)}` })
+  if (args && args.length > 0) {
+    void router.navigate({
+      to: '/$resource/$view/$',
+      params: { resource, view, _splat: toTail(args).slice(1) },
+    })
+    return
+  }
+
+  void router.navigate({ to: '/$resource/$view', params: { resource, view } })
 }
 
 // The shell is the root route, so it reads the address the router matched and

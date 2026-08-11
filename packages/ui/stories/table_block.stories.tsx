@@ -16,18 +16,18 @@ import { TableBlock } from '../src/blocks/table_block.tsx'
 const users: TableNode = {
   kind: 'table',
   fields: [
-      { name: 'name', label: 'Full name', kind: 'text' },
-      { name: 'email', label: 'Email', kind: 'text', format: 'email' },
-      {
-        name: 'role',
-        label: 'Role',
-        kind: 'enum',
-        displayHint: 'badge',
-        options: [
-          { value: 'admin', label: 'Admin' },
-          { value: 'member', label: 'Member' },
-        ],
-      },
+    { name: 'name', label: 'Full name', kind: 'text' },
+    { name: 'email', label: 'Email', kind: 'text', format: 'email' },
+    {
+      name: 'role',
+      label: 'Role',
+      kind: 'enum',
+      displayHint: 'badge',
+      options: [
+        { value: 'admin', label: 'Admin' },
+        { value: 'member', label: 'Member' },
+      ],
+    },
     { name: 'createdAt', label: 'Created', kind: 'date', format: 'date' },
   ],
   data: [

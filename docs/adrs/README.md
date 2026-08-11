@@ -1,117 +1,113 @@
 # Architecture decision records
 
-Settled decisions about the Backlit protocol and its SDK. An ADR records a decision that
-has been made and why, so it does not get relitigated or quietly reversed. Design
-exploration lives in `shaping.md`; only this directory records what was settled.
+Each ADR records one accepted or superseded architecture decision. Use [architecture.md](../architecture.md) for the current design. Use [glossary.md](../glossary.md) for current terms.
 
-The present system is described in `../architecture.md`; read that to learn what Backlit
-is, and come here for why. Terms in every record are read through `../glossary.md` — a
-record's vocabulary may be retired while its decision stands.
+ADRs keep their decision number. ADR 0067 does not exist.
 
-| # | Decision |
-| --- | --- |
-| [0001](0001-small-field-kind-list.md) | Keep the field kind list small and express variants as formats |
-| [0002](0002-declare-only-what-a-renderer-cannot-infer.md) | The protocol declares only what a renderer cannot infer |
-| [0003](0003-model-only-shapes-that-exist.md) | Declare cardinality only where "many" is a real shape |
-| [0004](0004-protocol-is-routing-free.md) | The protocol is routing-free |
-| [0005](0005-relationships-describe-their-target-inline.md) | Relationships describe their target inline |
-| [0006](0006-ref-and-has-differ-structurally.md) | `ref` and `has` differ structurally, not by a flag |
-| [0007](0007-nodes-are-a-discriminated-union.md) | Nodes are discriminated by `kind`, like fields |
-| [0008](0008-meta-configures-data-is-rows.md) | `meta` configures a node; `data` is what was fetched |
-| [0009](0009-view-slots-are-named-semantic-and-closed.md) | View slots are named, semantic and closed |
-| [0010](0010-builders-emit-nodes-through-a-symbol.md) | Builders emit nodes through a `toNode` symbol |
-| [0011](0011-a-field-builder-carries-its-name-in-its-type.md) | A field builder carries its name in its type |
-| [0012](0012-resource-is-authoring-only.md) | The resource is an authoring-only class, not a node |
-| [0013](0013-protocol-type-names-are-unprefixed.md) | Protocol type names are unprefixed |
-| [0014](0014-row-data-is-io.md) | Row data is I/O: strict authoring, lenient rendering |
-| [0015](0015-coercion-runs-in-the-producer-at-emit.md) | Coercion runs in the producer at emit |
-| [0016](0016-the-remapper-is-exhaustive-and-overridable.md) | The remapper is an exhaustive, kind-keyed, overridable object |
-| [0017](0017-defects-are-reported-through-a-side-channel.md) | Defects are reported through an `onDefect` side-channel |
-| [0018](0018-field-kinds-are-an-augmentable-registry.md) | Field kinds are an augmentable registry |
-| [0019](0019-coercion-is-a-global-producer-primitive.md) | Coercion is a global producer primitive |
-| [0020](0020-the-renderer-resolves-primitives-and-blocks-from-a-registry.md) | The renderer resolves primitives and blocks from a registry |
-| [0021](0021-zones-are-the-unit-of-refresh-and-scope.md) | Zones are the unit of independent refresh and scope |
-| [0022](0022-filters-are-declared-on-a-zone-and-owned-apart-from-placement.md) | A filter is declared on its zone and owned apart from its placement |
-| [0023](0023-the-web-host-owns-the-url-scheme-and-partial-refresh.md) | The web host owns the URL scheme and partial refresh |
-| [0024](0024-the-web-client-owns-navigation-and-caching-on-tanstack.md) | The web client owns navigation and caching on TanStack, not Inertia |
-| [0025](0025-the-node-vocabulary-is-semantic-not-positional.md) | The node vocabulary is semantic, not positional |
-| [0026](0026-primitives-blocks-and-hosts.md) | Primitives, blocks and hosts; no zone within a zone |
-| [0027](0027-a-detail-view-is-a-form-in-read-mode.md) | A detail view is a form in read mode |
-| [0028](0028-a-filter-bar-is-placed-in-one-bar-slot.md) | A filter bar's state is host-owned; its rendering is one bar slot |
-| [0029](0029-structural-invalidity-throws.md) | Structural invalidity throws; the defect channel is for I/O only |
-| [0030](0030-a-block-is-authored-as-overridable-parts.md) | A block is authored as overridable parts its component assembles |
-| [0031](0031-each-registry-carries-its-own-fallback.md) | Each registry carries its own fallback |
-| [0032](0032-the-view-carries-a-kind.md) | The view carries a `kind` like every other node |
-| [0033](0033-a-view-is-a-producer-run-per-request.md) | A view is a producer evaluated on each request |
-| [0034](0034-the-app-assembles-resources.md) | The app is the authoring host that assembles resources |
-| [0035](0035-resources-load-lazily-per-resource.md) | Resources load lazily, one resource at a time |
-| [0036](0036-the-manifest-is-the-boot-payload.md) | The manifest is the app-shell boot payload |
-| [0037](0037-navigation-is-authored-not-derived.md) | Navigation is authored, not derived, and typed at the resource |
-| [0038](0038-cross-references-are-direct-bindings.md) | Cross-references are direct bindings, and a cycle is broken by annotation |
-| [0039](0039-backlit-ships-methods-not-a-server.md) | Backlit ships route-shaped methods, not an HTTP server |
-| [0040](0040-the-ui-is-all-coss-components.md) | The UI is composed entirely of coss components (sourcing amended by 0047) |
-| [0041](0041-backlit-app-hides-plumbing-composes-shell.md) | BacklitApp owns the router and Query client; the consumer composes the shell (router clause amended by 0044) |
-| [0042](0042-the-app-uses-one-coss-instance.md) | The app builds on a single coss instance (mechanism amended by 0047) |
-| [0043](0043-the-frontend-loads-progressively.md) | The frontend loads progressively against a generic cold skeleton |
-| [0044](0044-the-host-owns-the-router.md) | The host owns the router; Backlit ships pages, not routing |
-| [0045](0045-a-block-renders-the-zone-fetches.md) | A block renders; the zone owns the fetch |
-| [0046](0046-one-context-provider-renders-app-fetches.md) | One Backlit context; the provider renders, the app adds the cache |
-| [0047](0047-the-design-system-is-its-own-package.md) | The design system is its own package |
-| [0048](0048-the-design-system-boundary-is-one-way.md) | The design-system boundary is one-way by definition |
-| [0049](0049-theming-is-a-token-contract-the-host-overrides.md) | Theming is a design-system token contract the host overrides |
-| [0050](0050-authored-elements-are-a-tier-apart-from-blocks.md) | Authored elements are a tier apart from blocks and primitives |
-| [0051](0051-a-view-carries-its-own-header.md) | A view carries its own header |
-| [0052](0052-navigation-icons-are-tokens-resolved-by-a-registry.md) | Navigation icons are tokens resolved by a client registry |
-| [0053](0053-enum-options-carry-a-semantic-tone.md) | Enum options carry a semantic tone |
-| [0054](0054-grouping-is-structure-arrangement-is-the-renderers.md) | Grouping is structure; arrangement is the renderer's (refines 0025; container settled by 0057) |
-| [0055](0055-slots-define-the-node-vocabulary.md) | Slots define the node vocabulary: blocks, containers and hosts (amends 0026) |
-| [0056](0056-a-zone-lives-in-an-authored-slot.md) | A zone lives in an authored slot; a partial walks the composition tree (amends 0026) |
-| [0057](0057-a-container-is-named-for-the-family-it-holds.md) | A container is named for the family it holds; chrome is a separate node (settles 0054) |
-| [0058](0058-widgets-are-a-block-family.md) | Widgets are a block family; a stat's chart is data, not a slot |
-| [0059](0059-interaction-chrome-is-the-renderers.md) | Interaction chrome is the renderer's; a zone is earned by fetch-affecting state |
-| [0060](0060-a-zone-is-typed-by-what-it-produces.md) | A zone is typed by what it produces (tier settled by 0061) |
-| [0061](0061-a-zone-crosses-the-wire-as-a-plain-node.md) | A zone crosses the wire as a plain node carrying its id (settles 0060; amends 0021) |
-| [0062](0062-a-type-alias-must-earn-its-name.md) | A type alias must earn its name; a union over aliases is inlined |
-| [0063](0063-code-comments-are-plain-english-and-cover-every-member.md) | Code comments are plain English, cite no ADRs, and cover every property and method |
-| [0064](0064-a-props-type-is-written-at-the-component.md) | A props type is written at the component; a protocol type is not narrowed (applies 0062) |
-| [0065](0065-the-renderer-takes-a-link-not-a-router.md) | The renderer takes a Link, not a router (retracts 0044's TanStack coupling) |
-| [0066](0066-the-shell-is-backlits-driven-by-the-manifest.md) | The shell is Backlit's, driven by the manifest (amends 0041 and 0044) |
-| [0068](0068-a-group-of-fields-is-a-field-kind.md) | A group of fields is a field kind, not a block's item wrapper |
-| [0069](0069-a-properties-block-is-a-projection-over-one-record.md) | A properties block is a keyed projection over one record (supersedes 0027; renamed by 0072) |
-| [0070](0070-chrome-belongs-to-the-panel.md) | Chrome belongs to the panel; a section is a band of the page (inverts 0057) |
-| [0071](0071-a-pages-regions-are-slots-not-a-container.md) | A page's regions are slots on the section, not a container (refines 0025) |
-| [0072](0072-a-datalist-reads-left-to-right.md) | A datalist reads left to right, and peers share a row (renames 0069's block) |
-| [0073](0073-a-table-footer-is-a-label-and-values-under-columns.md) | A table footer is a label and values under named columns |
-| [0074](0074-an-extension-is-one-unit-per-side.md) | An extension is one unit installed on each side (realises 0018's thesis) |
-| [0075](0075-kinds-are-open-blocks-are-closed.md) | Kinds are open, blocks are closed (separates the two questions 0018 conflated) |
-| [0076](0076-extension-parity-is-identity-not-capability.md) | Extension parity is checked on identity, not on capability |
-| [0077](0077-a-block-names-its-fields-for-their-roles.md) | A block names its fields for the roles they fill (parks row views and the view query string) |
-| [0078](0078-the-contract-is-never-bundled.md) | The contract is never bundled into a package that ships it |
-| [0079](0079-extension-css-is-compiled-by-the-application.md) | Extension CSS is compiled by the application, not shipped (parks the standalone client) |
-| [0080](0080-a-form-is-a-block-with-an-authored-slot.md) | A form is a block with an authored slot (completes 0069) |
-| [0081](0081-a-zone-declares-what-it-needs.md) | A zone declares what it needs, and the declaration is the projection (amends 0023) |
-| [0082](0082-reveal-hides-only-a-zone-invalidates.md) | Reveal hides; only a zone invalidates |
-| [0083](0083-a-form-binds-to-its-actions-schema.md) | A form binds to its action's schema; names are checked, never restated |
-| [0084](0084-a-remapper-normalises-a-renderer-formats.md) | A remapper normalises, a renderer formats (extends 0015/0019 to forms) |
-| [0085](0085-submit-and-clear-are-wording-on-the-node.md) | Submit and clear are wording on the node, not blocks and not a slot (settles 0083's parked question) |
-| [0086](0086-a-group-submits-the-way-it-displays.md) | A group submits the way it displays: one object at its key (resolves 0068/0080) |
-| [0087](0087-the-form-owns-its-opening-draft.md) | The form owns its opening draft; fields carry no defaults |
-| [0088](0088-form-state-is-the-doms-rhf-is-the-bookkeeping.md) | Form state is the DOM's; react-hook-form is the bookkeeping |
-| [0089](0089-an-option-set-is-declared-once-and-derived.md) | An option set is declared on the field and derived everywhere (extends 0083) |
-| [0090](0090-a-refusal-is-an-answer-and-issues-are-its-vocabulary.md) | A refusal is an answer, and issues are its whole vocabulary (settles 0083's failure path; parks the response API) |
-| [0091](0091-an-issue-lands-where-its-path-points.md) | An issue lands where its path points, and the form's head takes the rest |
-| [0092](0092-an-action-answers-with-one-outcome.md) | An action answers with one outcome, and notices ride along (settles 0090's parked response API; extends 0065) |
-| [0093](0093-a-row-view-is-addressed-by-an-id.md) | A row view is addressed by an id, and a relation leads to one (settles 0077's parked row views; row vocabulary superseded by 0094) |
-| [0094](0094-a-view-declares-its-params.md) | A view declares its params, and an address is a triple (supersedes 0093's row vocabulary) |
-| [0095](0095-block-metadata-is-flat-and-fields-are-fields.md) | A block's metadata is flat, and every block declares fields (reshapes 0008-era node shapes) |
-| [0096](0096-the-wire-speaks-the-glossary.md) | The wire speaks the glossary (renames 0090–0092's wire vocabulary; names on nodes) |
-| [0097](0097-a-relation-declares-direction-and-display.md) | A relation declares direction and display, and its uses ride the hints (supersedes 0005's inline target) |
-| [0098](0098-params-are-names-args-are-values.md) | Params are names, args are values (renames the value side of 0094's vocabulary) |
-| [0099](0099-a-lookup-serves-records-and-picks-are-declared.md) | A lookup serves records, and every use of one is a declared pick (settles 0097's fourth request shape) |
-| [0100](0100-one-answer-vocabulary-and-each-primitive-declares-its-subset.md) | One answer vocabulary, and each primitive declares its subset (extends 0090/0092 beyond the action) |
-| [0101](0101-the-host-adapter-is-a-codec-and-httprequest-is-its-contract.md) | The host adapter is a codec, and `HttpRequest` is its whole contract (extends 0039 to the request side) |
-| [0102](0102-one-context-distinguished-by-what-it-may-answer.md) | One context, distinguished by what it may answer (merges 0092/0094's two carriers) |
-| [0103](0103-a-middleware-is-a-resolver-that-usually-declines.md) | A middleware is a resolver that usually declines to answer (the intercept half of the lifecycle seam) |
-| [0104](0104-retain-and-discard-ride-answers-and-the-host-chooses-the-store.md) | Retain and discard ride answers, and the host chooses the store (adds riders to 0100; an accessor to 0101) |
-| [0105](0105-emission-is-conditional-and-builders-are-macroable.md) | Emission is conditional: every builder can skip, and builders are macroable (extends 0010 and 0018 to builders) |
-| [0106](0106-authorization-is-three-tiers-and-the-schema-is-never-conditional.md) | Authorization is three tiers, and the schema is never conditional (settles the anticipated gate record on 0100/0103/0105) |
+| ADR                                                                              | Decision                                                         |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| [0001](0001-keep-the-built-in-field-kind-list-small.md)                          | Keep the built-in field kind list small                          |
+| [0002](0002-declare-only-data-that-a-renderer-cannot-infer.md)                   | Declare only data that a renderer cannot infer                   |
+| [0003](0003-add-cardinality-only-where-many-values-have-defined-behavior.md)     | Add cardinality only where many values have defined behavior     |
+| [0004](0004-keep-routing-out-of-the-protocol.md)                                 | Keep routing out of the protocol                                 |
+| [0005](0005-define-relation-targets-in-the-field.md)                             | Define relation targets in the field                             |
+| [0006](0006-use-different-structures-for-ref-and-has-fields.md)                  | Use different structures for ref and has fields                  |
+| [0007](0007-identify-every-node-with-kind.md)                                    | Identify every node with `kind`                                  |
+| [0008](0008-separate-protocol-properties-from-row-data.md)                       | Separate protocol properties from row data                       |
+| [0009](0009-use-named-and-closed-view-slots.md)                                  | Use named and closed view slots                                  |
+| [0010](0010-builders-produce-nodes-through-a-symbol.md)                          | Builders produce nodes through a symbol                          |
+| [0011](0011-include-the-field-name-in-the-builder-type.md)                       | Include the field name in the builder type                       |
+| [0012](0012-keep-resources-in-the-sdk-authoring-api.md)                          | Keep resources in the SDK authoring API                          |
+| [0013](0013-do-not-prefix-protocol-type-names.md)                                | Do not prefix protocol type names                                |
+| [0014](0014-check-authoring-strictly-and-process-row-data-safely.md)             | Check authoring strictly and process row data safely             |
+| [0015](0015-remap-values-when-a-producer-creates-protocol-data.md)               | Remap values when a producer creates protocol data               |
+| [0016](0016-make-the-remapper-complete-and-overridable.md)                       | Make the remapper complete and overridable                       |
+| [0017](0017-report-invalid-values-through-ondefect.md)                           | Report invalid values through `onDefect`                         |
+| [0018](0018-use-an-augmentable-registry-for-field-kinds.md)                      | Use an augmentable registry for field kinds                      |
+| [0019](0019-use-one-remapping-service-for-all-producers.md)                      | Use one remapping service for all producers                      |
+| [0020](0020-resolve-primitives-and-blocks-from-registries.md)                    | Resolve primitives and blocks from registries                    |
+| [0021](0021-use-zones-as-refresh-and-state-scopes.md)                            | Use zones as refresh and state scopes                            |
+| [0022](0022-declare-filters-on-zones-and-place-controls-separately.md)           | Declare filters on zones and place controls separately           |
+| [0023](0023-let-the-web-host-own-urls-and-partial-refresh.md)                    | Let the web host own URLs and partial refresh                    |
+| [0024](0024-use-tanstack-for-web-navigation-and-caching.md)                      | Use TanStack for web navigation and caching                      |
+| [0025](0025-use-semantic-nodes-and-slots.md)                                     | Use semantic nodes and slots                                     |
+| [0026](0026-define-primitives-blocks-views-and-zones.md)                         | Define primitives, blocks, views, and zones                      |
+| [0027](0027-treat-detail-views-as-read-only-forms.md)                            | Treat detail views as read-only forms                            |
+| [0028](0028-place-one-filter-bar-for-each-zone.md)                               | Place one filter bar for each zone                               |
+| [0029](0029-throw-for-invalid-protocol-structure.md)                             | Throw for invalid protocol structure                             |
+| [0030](0030-build-blocks-from-overridable-parts.md)                              | Build blocks from overridable parts                              |
+| [0031](0031-give-each-registry-a-fallback.md)                                    | Give each registry a fallback                                    |
+| [0032](0032-give-the-view-a-kind.md)                                             | Give the view a kind                                             |
+| [0033](0033-run-a-view-producer-for-each-request.md)                             | Run a view producer for each request                             |
+| [0034](0034-let-the-app-assemble-resources.md)                                   | Let the app assemble resources                                   |
+| [0035](0035-load-one-resource-at-a-time.md)                                      | Load one resource at a time                                      |
+| [0036](0036-use-the-manifest-as-app-shell-startup-data.md)                       | Use the manifest as app-shell startup data                       |
+| [0037](0037-author-navigation-explicitly.md)                                     | Author navigation explicitly                                     |
+| [0038](0038-use-direct-bindings-for-cross-references.md)                         | Use direct bindings for cross-references                         |
+| [0039](0039-provide-app-methods-not-an-http-server.md)                           | Provide app methods, not an HTTP server                          |
+| [0040](0040-build-the-ui-with-coss-components.md)                                | Build the UI with coss components                                |
+| [0041](0041-let-backlitapp-manage-runtime-services.md)                           | Let BacklitApp manage runtime services                           |
+| [0042](0042-use-one-coss-instance.md)                                            | Use one coss instance                                            |
+| [0043](0043-load-frontend-regions-independently.md)                              | Load frontend regions independently                              |
+| [0044](0044-let-the-host-own-routing.md)                                         | Let the host own routing                                         |
+| [0045](0045-let-zones-fetch-and-blocks-render.md)                                | Let zones fetch and blocks render                                |
+| [0046](0046-use-one-backlit-context.md)                                          | Use one Backlit context                                          |
+| [0047](0047-put-the-design-system-in-its-own-package.md)                         | Put the design system in its own package                         |
+| [0048](0048-keep-the-design-system-dependency-one-way.md)                        | Keep the design-system dependency one-way                        |
+| [0049](0049-theme-the-ui-with-design-tokens.md)                                  | Theme the UI with design tokens                                  |
+| [0050](0050-keep-authored-elements-separate-from-protocol-blocks.md)             | Keep authored elements separate from protocol blocks             |
+| [0051](0051-give-each-view-its-own-header.md)                                    | Give each view its own header                                    |
+| [0052](0052-resolve-navigation-icon-tokens-from-a-registry.md)                   | Resolve navigation icon tokens from a registry                   |
+| [0053](0053-add-a-semantic-tone-to-enum-options.md)                              | Add a semantic tone to enum options                              |
+| [0054](0054-put-grouping-in-the-protocol-and-arrangement-in-the-renderer.md)     | Put grouping in the protocol and arrangement in the renderer     |
+| [0055](0055-define-node-categories-by-slot-source.md)                            | Define node categories by slot source                            |
+| [0056](0056-put-zones-only-in-authored-slots.md)                                 | Put zones only in authored slots                                 |
+| [0057](0057-use-groups-for-families-and-sections-for-named-regions.md)           | Use groups for families and sections for named regions           |
+| [0058](0058-define-widgets-as-a-block-family.md)                                 | Define widgets as a block family                                 |
+| [0059](0059-keep-local-interaction-state-in-the-renderer.md)                     | Keep local interaction state in the renderer                     |
+| [0060](0060-type-a-zone-by-its-produced-content.md)                              | Type a zone by its produced content                              |
+| [0061](0061-serialize-a-zone-as-a-plain-node.md)                                 | Serialize a zone as a plain node                                 |
+| [0062](0062-name-only-useful-type-concepts.md)                                   | Name only useful type concepts                                   |
+| [0063](0063-write-plain-code-comments-for-every-member.md)                       | Write plain code comments for every member                       |
+| [0064](0064-write-component-properties-at-the-component.md)                      | Write component properties at the component                      |
+| [0065](0065-give-the-renderer-a-link-component-not-a-router.md)                  | Give the renderer a Link component, not a router                 |
+| [0066](0066-build-the-backlit-shell-from-the-manifest.md)                        | Build the Backlit shell from the manifest                        |
+| [0068](0068-define-a-field-group-as-a-field-kind.md)                             | Define a field group as a field kind                             |
+| [0069](0069-project-one-record-through-declared-fields.md)                       | Project one record through declared fields                       |
+| [0070](0070-use-panels-for-bounded-content-and-sections-for-page-regions.md)     | Use panels for bounded content and sections for page regions     |
+| [0071](0071-define-page-regions-as-section-slots.md)                             | Define page regions as section slots                             |
+| [0072](0072-rename-properties-to-datalist-and-declare-peer-rows.md)              | Rename properties to datalist and declare peer rows              |
+| [0073](0073-key-table-footer-values-by-column.md)                                | Key table footer values by column                                |
+| [0074](0074-install-one-extension-unit-on-each-side.md)                          | Install one extension unit on each side                          |
+| [0075](0075-keep-kind-registries-open-and-node-definitions-closed.md)            | Keep kind registries open and node definitions closed            |
+| [0076](0076-compare-extension-identity-at-startup.md)                            | Compare extension identity at startup                            |
+| [0077](0077-name-block-fields-by-semantic-role.md)                               | Name block fields by semantic role                               |
+| [0078](0078-do-not-bundle-contract-declarations.md)                              | Do not bundle contract declarations                              |
+| [0079](0079-compile-extension-css-in-the-application.md)                         | Compile extension CSS in the application                         |
+| [0080](0080-give-forms-an-authored-content-slot.md)                              | Give forms an authored content slot                              |
+| [0081](0081-let-a-zone-declare-its-input-paths.md)                               | Let a zone declare its input paths                               |
+| [0082](0082-hide-with-reveal-conditions-and-invalidate-with-zones.md)            | Hide with reveal conditions and invalidate with zones            |
+| [0083](0083-bind-each-form-to-an-action-schema.md)                               | Bind each form to an action schema                               |
+| [0084](0084-let-remappers-normalize-and-renderers-format.md)                     | Let remappers normalize and renderers format                     |
+| [0085](0085-put-submit-and-clear-labels-on-the-form-node.md)                     | Put submit and clear labels on the form node                     |
+| [0086](0086-submit-a-field-group-as-one-object.md)                               | Submit a field group as one object                               |
+| [0087](0087-put-the-opening-draft-on-the-form.md)                                | Put the opening draft on the form                                |
+| [0088](0088-keep-form-values-in-the-dom-and-use-react-hook-form-for-tracking.md) | Keep form values in the DOM and use react-hook-form for tracking |
+| [0089](0089-declare-enum-options-once.md)                                        | Declare enum options once                                        |
+| [0090](0090-return-action-rejections-as-validation-errors.md)                    | Return action rejections as validation errors                    |
+| [0091](0091-place-each-validation-error-at-its-path.md)                          | Place each validation error at its path                          |
+| [0092](0092-return-one-action-success-response.md)                               | Return one action success response                               |
+| [0093](0093-address-a-record-view-with-an-identifier.md)                         | Address a record view with an identifier                         |
+| [0094](0094-let-views-and-actions-declare-parameters.md)                         | Let views and actions declare parameters                         |
+| [0095](0095-keep-block-metadata-flat-and-call-fields-fields.md)                  | Keep block metadata flat and call fields fields                  |
+| [0096](0096-use-glossary-terms-in-protocol-data.md)                              | Use glossary terms in protocol data                              |
+| [0097](0097-declare-relation-direction-and-display-data.md)                      | Declare relation direction and display data                      |
+| [0098](0098-use-params-for-names-and-args-for-values.md)                         | Use params for names and args for values                         |
+| [0099](0099-serve-lookup-records-through-declared-picks.md)                      | Serve lookup records through declared picks                      |
+| [0100](0100-use-one-response-vocabulary-with-producer-specific-subsets.md)       | Use one response vocabulary with producer-specific subsets       |
+| [0101](0101-keep-host-adapters-as-transport-codecs.md)                           | Keep host adapters as transport codecs                           |
+| [0102](0102-use-one-request-context.md)                                          | Use one request context                                          |
+| [0103](0103-run-middleware-before-resolvers.md)                                  | Run middleware before resolvers                                  |
+| [0104](0104-add-retain-and-discard-instructions-to-responses.md)                 | Add retain and discard instructions to responses                 |
+| [0105](0105-support-conditional-production-and-builder-macros.md)                | Support conditional production and builder macros                |
+| [0106](0106-apply-authorization-at-three-levels.md)                              | Apply authorization at three levels                              |

@@ -16,9 +16,9 @@ import { createForm } from '../src/builders/form.ts'
 import { E_DUPLICATE_LOOKUP } from '../src/errors.ts'
 import { RESOLVE, TO_NODE } from '../src/symbols.ts'
 import { fields } from '../src/builders/fields/main.ts'
-import { FormFieldsBuilder } from '../src/builders/form_fields.ts'
-import { RefFieldBuilder } from '../src/builders/fields/ref.ts'
-import { LookupTarget, lookupVia } from '../src/builders/lookup_target.ts'
+import { type FormFieldsBuilder } from '../src/builders/form_fields.ts'
+import { type RefFieldBuilder } from '../src/builders/fields/ref.ts'
+import { type LookupTarget, lookupVia } from '../src/builders/lookup_target.ts'
 
 /**
  * The resource most specs below share: the one whose records are offered.

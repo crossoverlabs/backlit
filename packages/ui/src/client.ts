@@ -19,9 +19,7 @@ import type { BacklitClientContract, BacklitClientConfig } from './types.ts'
  * holds.
  */
 function tail(args: string[] | undefined): string {
-  return args === undefined || args.length === 0
-    ? ''
-    : `/${args.map(encodeURIComponent).join('/')}`
+  return args === undefined || args.length === 0 ? '' : `/${args.map(encodeURIComponent).join('/')}`
 }
 
 /**

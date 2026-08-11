@@ -31,7 +31,8 @@ export class RefFieldBuilder<
   Name extends string = string,
   Value = never,
   Card extends Cardinality = 'one',
-> implements Nodeable<RefField>, FieldBuilder<Name, CardinalityValue<Value, Card>>
+>
+  implements Nodeable<RefField>, FieldBuilder<Name, CardinalityValue<Value, Card>>
 {
   /** The field's name, which is the key its value travels under. */
   #name: Name

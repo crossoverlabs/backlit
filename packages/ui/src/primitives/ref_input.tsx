@@ -78,7 +78,9 @@ function RecordRow({
       {fields.map((field, index) => (
         <span
           key={field.name}
-          className={index === 0 ? 'truncate font-medium' : 'truncate text-muted-foreground text-xs'}
+          className={
+            index === 0 ? 'truncate font-medium' : 'truncate text-muted-foreground text-xs'
+          }
         >
           <FieldValue field={field} value={record[field.name]} parent="span" />
         </span>

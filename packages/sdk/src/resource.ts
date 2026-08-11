@@ -272,7 +272,9 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilder<
    * is none. A request naming a lookup that does not exist is a not-found, so
    * this returns rather than throws.
    */
-  getLookup(name: string): LookupDefinition<Name, string, readonly FieldBuilder<string>[]> | undefined {
+  getLookup(
+    name: string
+  ): LookupDefinition<Name, string, readonly FieldBuilder<string>[]> | undefined {
     return this.#lookups.get(name)
   }
 }

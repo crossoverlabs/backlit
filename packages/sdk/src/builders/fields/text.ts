@@ -117,7 +117,10 @@ export class TextFieldBuilder<Name extends string = string>
       ...(this.#description !== undefined ? { description: this.#description } : {}),
       ...(this.#format !== undefined ? { format: this.#format } : {}),
       ...(this.#inputHint !== undefined
-        ? { inputHint: typeof this.#inputHint === 'string' ? this.#inputHint : this.#inputHint[TO_NODE]() }
+        ? {
+            inputHint:
+              typeof this.#inputHint === 'string' ? this.#inputHint : this.#inputHint[TO_NODE](),
+          }
         : {}),
     } satisfies TextField
   }

@@ -21,7 +21,7 @@ const stats: StatWidget[] = [
     titleIcon: 'revenue',
     tone: 'success',
     description: '12% up on last month',
-            descriptionIcon: 'trending-up',
+    descriptionIcon: 'trending-up',
     points: { values: [12, 18, 15, 22, 19, 26, 24, 31, 28, 35], label: 'Last 30 days' },
   },
   {
@@ -31,7 +31,7 @@ const stats: StatWidget[] = [
     titleIcon: 'orders',
     tone: 'success',
     description: '4% up on last month',
-            descriptionIcon: 'trending-up',
+    descriptionIcon: 'trending-up',
   },
   {
     kind: 'stat',
@@ -40,7 +40,7 @@ const stats: StatWidget[] = [
     titleIcon: 'conversion',
     tone: 'danger',
     description: '0.4pt down on last month',
-            descriptionIcon: 'trending-down',
+    descriptionIcon: 'trending-down',
   },
   {
     kind: 'stat',

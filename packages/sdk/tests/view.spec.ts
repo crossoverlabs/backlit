@@ -25,7 +25,12 @@ test.group('View', () => {
   test('emit a view node carrying its address and a content slot', async ({ assert }) => {
     const node = await view('users.list').useContent([])[RESOLVE](new ViewContext(request))
 
-    assert.deepEqual(node, { kind: 'view', resource: 'orders', name: 'users.list', slots: { content: [] } })
+    assert.deepEqual(node, {
+      kind: 'view',
+      resource: 'orders',
+      name: 'users.list',
+      slots: { content: [] },
+    })
   })
 
   test('convert each content node through its builder', async ({ assert }) => {
