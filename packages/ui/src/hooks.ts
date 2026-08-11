@@ -212,12 +212,14 @@ export function useActionResponse() {
         return
       }
 
-      for (const notification of response.notifications ?? []) {
-        toast.add({
-          ...(notification.title !== undefined && { title: notification.title }),
-          description: notification.text,
-          ...(notification.tone !== undefined && { type: notification.tone }),
-        })
+      if ('notifications' in response) {
+        for (const notification of response.notifications ?? []) {
+          toast.add({
+            ...(notification.title !== undefined && { title: notification.title }),
+            description: notification.text,
+            ...(notification.tone !== undefined && { type: notification.tone }),
+          })
+        }
       }
 
       if (response.kind === 'redirect') {

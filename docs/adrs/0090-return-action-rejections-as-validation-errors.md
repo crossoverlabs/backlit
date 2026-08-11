@@ -23,9 +23,9 @@ A handler rejects with `ctx.fail()`. It accepts a submission message or a map fr
 paths to messages. It also accepts an application error code, with `E_ACTION_FAILED`
 as the default. Schema rejection uses `E_ACTION_VALIDATION_FAILED`.
 
-`attempt()` returns a response with success or error data. `execute()` throws for
-callers that use exceptions. Unexpected exceptions remain faults and continue to
-throw.
+Both methods return `ValidActionResponse` after a successful run. `attempt()` converts
+expected action errors to `ErrorResponse`. `execute()` throws those errors for callers
+that use exceptions. Unexpected exceptions remain faults and continue to throw.
 
 Schema rejection uses error status `422`. A handler rejection uses `422` by default and
 can use another valid HTTP error status. The application-specific error code remains

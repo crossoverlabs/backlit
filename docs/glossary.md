@@ -45,15 +45,15 @@ receives it.
 ### Response
 
 The value that a view, zone, action, or lookup returns. The contract defines the
-success, redirect, refresh, and error response kinds. The SDK defines which response
-kinds each producer can return.
+view, zone, lookup, success, redirect, refresh, and error response kinds. The SDK
+defines which response kinds each producer can return.
 
-Every response has an HTTP status. It can also have notifications.
+Every response has a `kind`. Success, redirect, refresh, and error responses also have
+an HTTP status and can have notifications.
 
 ### Success response
 
-A response with `kind: 'success'`. It can contain protocol data or a node. It can also
-report a completed operation without data.
+A response with `kind: 'success'`. It reports that an operation completed.
 
 ### Redirect response
 
@@ -69,6 +69,8 @@ zone, it refreshes the complete view.
 
 A response with `kind: 'error'`. It has a valid HTTP `4xx` or `5xx` status and an
 application-specific code. It can also contain user or field errors.
+
+An unknown zone returns status `404` with code `E_ZONE_NOT_FOUND`.
 
 ### Error
 
@@ -226,7 +228,11 @@ A builder or zone that can produce a node for a slot.
 
 ## Builder
 
-An authoring object that produces a node.
+An authoring object that produces a node or response.
+
+## Respondable
+
+An SDK type for a builder that creates a protocol response.
 
 ## Produce
 

@@ -10,10 +10,10 @@
 import type { Notification, ResponseBase, Tone } from '@backlit/contract'
 
 import { TO_RESPONSE } from './symbols.ts'
-import type { ValidActionResponse } from './types.ts'
+import type { Respondable, ValidActionResponse } from './types.ts'
 
 /** Builds a successful response and collects notifications. */
-export class SuccessResponseBuilder {
+export class ResponseBuilder implements Respondable<ValidActionResponse> {
   #notifications: Notification[] = []
 
   /** Shared response properties, if they have values. */
@@ -37,7 +37,7 @@ export class SuccessResponseBuilder {
 }
 
 /** Builds a redirect to a Backlit view. */
-export class RedirectResponseBuilder extends SuccessResponseBuilder {
+export class RedirectResponseBuilder extends ResponseBuilder {
   #resource: string
   #view: string
   #args: string[] | undefined
@@ -65,7 +65,7 @@ export class RedirectResponseBuilder extends SuccessResponseBuilder {
 }
 
 /** Builds a response that refreshes a view or its zones. */
-export class RefreshResponseBuilder extends SuccessResponseBuilder {
+export class RefreshResponseBuilder extends ResponseBuilder {
   #zones: string[]
 
   constructor(zones: string[]) {

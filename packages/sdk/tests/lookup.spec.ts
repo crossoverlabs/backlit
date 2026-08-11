@@ -233,7 +233,7 @@ test.group('Form | the value binding', () => {
     ])
 
     const schema = stubSchema<{ customer: string; total: number }>()
-    const place = orders.action('place', schema, (ctx) => ctx.data)
+    const place = orders.action('place', schema, () => {})
     const form = createForm.for(place)
 
     expectTypeOf(form.fields(...orders.pick('customer', 'total'))).toEqualTypeOf<
@@ -250,7 +250,7 @@ test.group('Form | the value binding', () => {
     ])
 
     const schema = stubSchema<{ customer: { id: string; label: string } }>()
-    const place = orders.action('place', schema, (ctx) => ctx.data)
+    const place = orders.action('place', schema, () => {})
     const form = createForm.for(place)
 
     // @ts-expect-error the pick writes a string, the action wants an object
@@ -264,7 +264,7 @@ test.group('Form | the value binding', () => {
     ])
 
     const schema = stubSchema<{ customer: { anything: string[] } }>()
-    const place = orders.action('place', schema, (ctx) => ctx.data)
+    const place = orders.action('place', schema, () => {})
 
     createForm.for(place).fields(...orders.pick('customer'))
   })
@@ -273,7 +273,7 @@ test.group('Form | the value binding', () => {
     const orders = defineResource('orders', [fields.text('note')])
 
     const schema = stubSchema<{ note: number }>()
-    const place = orders.action('place', schema, (ctx) => ctx.data)
+    const place = orders.action('place', schema, () => {})
 
     // @ts-expect-error a text field puts a string on the wire, the action wants a number
     createForm.for(place).fields(...orders.pick('note'))
@@ -294,7 +294,7 @@ test.group('Form | initial values of a looked-up ref', () => {
     const orders = defineResource('orders', [
       cardinality === 'many' ? customer.useCardinality('many') : customer,
     ])
-    const place = orders.action('place', stubSchema(), (ctx) => ctx.data)
+    const place = orders.action('place', stubSchema(), () => {})
     const form = createForm.for(place)
 
     return form

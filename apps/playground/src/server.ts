@@ -130,15 +130,13 @@ api.get('/:resource/:view/:tail{.*}?', async (c) => {
 
   const zone = c.req.header('X-Backlit-Zone')
   if (zone) {
-    const node = await definition.resolveZone(zone, args)
+    const response = await definition.resolveZone(zone, args)
 
-    // No zone in this view carries that name. A not-found rather than an
-    // error: composition ran and returned no zone.
-    if (!node) {
-      return c.json({ error: `Unknown zone "${zone}" in "${resource}/${view}"` }, 404)
+    if (response.kind === 'error') {
+      return c.json(response, response.status)
     }
 
-    return c.json(node)
+    return c.json(response)
   }
 
   return c.json(await definition.resolve(args))

@@ -9,9 +9,12 @@
 
 import type { Tone } from './tone.ts'
 import type { RedirectTarget } from './targets.ts'
+import type { ViewNode } from './view.ts'
+import type { ZoneNode } from './zone.ts'
+import type { LookupNode } from './lookup.ts'
 
 /** An HTTP success status. */
-export type HttpSuccessStatusCode = 200 | 201 | 202 | 203 | 204 | 205 | 206 | 207 | 208 | 226
+export type HttpSuccessStatusCode = 200 | 201 | 202 | 203 | 206 | 207 | 208 | 226
 
 /** An HTTP status that redirects to one target. */
 export type HttpRedirectStatusCode = 301 | 302 | 303 | 307 | 308
@@ -77,11 +80,10 @@ export type ResponseBase = {
   notifications?: Notification[]
 }
 
-/** A successful response with optional protocol data. */
-export type SuccessResponse<Data = unknown> = ResponseBase & {
+/** A successful response. */
+export type SuccessResponse = ResponseBase & {
   kind: 'success'
   status: HttpSuccessStatusCode
-  data?: Data
 }
 
 /** A redirect to a Backlit view or an external URL. */
@@ -107,5 +109,11 @@ export type ErrorResponse = ResponseBase & {
 }
 
 /** All protocol response kinds. */
-export type Response<Data = unknown> =
-  SuccessResponse<Data> | RedirectResponse | RefreshResponse | ErrorResponse
+export type Response =
+  | ViewNode
+  | ZoneNode
+  | LookupNode
+  | SuccessResponse
+  | RedirectResponse
+  | RefreshResponse
+  | ErrorResponse

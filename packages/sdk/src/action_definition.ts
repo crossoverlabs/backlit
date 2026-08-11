@@ -12,7 +12,6 @@ import type { ValidationError } from '@backlit/contract'
 
 import { TO_RESPONSE } from './symbols.ts'
 import { RequestContext } from './request_context.ts'
-import { SuccessResponseBuilder } from './action_response.ts'
 import type {
   ActionAddress,
   ActionHandler,
@@ -178,7 +177,7 @@ export class ActionDefinition<
    * response status, errors mapped back onto a form — without this class
    * knowing any caller exists.
    */
-  async execute(input: unknown, values: string[] = []): Promise<unknown> {
+  async execute(input: unknown, values: string[] = []): Promise<ValidActionResponse> {
     // The address is judged first. An action reached without its declared
     // params was never addressed at all, which is different from a
     // payload that does not pass — and validating first would report the
@@ -193,7 +192,13 @@ export class ActionDefinition<
     }
 
     const ctx = this.createContext(values, paramValues, result.value)
-    return await this.#handler(ctx)
+    const returned = await this.#handler(ctx)
+
+    if (returned === undefined) {
+      return { kind: 'success', status: 200 }
+    }
+
+    return TO_RESPONSE in returned ? returned[TO_RESPONSE]() : returned
   }
 
   /**
@@ -205,13 +210,7 @@ export class ActionDefinition<
    */
   async attempt(input: unknown, values: string[] = []): Promise<ValidActionResponse> {
     try {
-      const returned = await this.execute(input, values)
-
-      // A handler that built a response said something about what happens
-      // next. Any other return value means that the action completed.
-      return returned instanceof SuccessResponseBuilder
-        ? returned[TO_RESPONSE]()
-        : { kind: 'success', status: 200 }
+      return await this.execute(input, values)
     } catch (error) {
       if (error instanceof E_ACTION_VALIDATION_FAILED) {
         return {

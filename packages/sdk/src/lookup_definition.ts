@@ -7,12 +7,10 @@
  * file that was distributed with this source code.
  */
 
-import type { LookupNode } from '@backlit/contract'
-
 import { TO_NODE } from './symbols.ts'
 import { RequestContext } from './request_context.ts'
 import { LookupBuilder } from './builders/lookup.ts'
-import type { FieldBuilder, LookupResolver } from './types.ts'
+import type { FieldBuilder, LookupResolver, ValidLookupResponse } from './types.ts'
 
 /**
  * A lookup registered on a resource ([[0099]]): how the resource's records
@@ -55,7 +53,7 @@ export class LookupDefinition<
    * the resolver returns is the one it was handed — the return is what makes
    * the declared fields readable from the definition's type.
    */
-  async resolve(searchQuery: string): Promise<LookupNode> {
+  async resolve(searchQuery: string): Promise<ValidLookupResponse> {
     const builder = new LookupBuilder()
     const ctx = new RequestContext<'lookup'>({
       kind: 'lookup',

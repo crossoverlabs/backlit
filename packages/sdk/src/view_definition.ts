@@ -7,13 +7,18 @@
  * file that was distributed with this source code.
  */
 
-import type { ViewNode, ZoneNode } from '@backlit/contract'
-
 import { view } from './builders/view.ts'
 import { E_MISSING_PARAMS } from './errors.ts'
 import { RequestContext } from './request_context.ts'
 import { RESOLVE, RESOLVE_FOR } from './symbols.ts'
-import type { ParamNames, ParamValues, ViewAddress, ViewResolver } from './types.ts'
+import type {
+  ParamNames,
+  ParamValues,
+  ValidViewResponse,
+  ValidZoneResponse,
+  ViewAddress,
+  ViewResolver,
+} from './types.ts'
 
 /**
  * A view registered on a resource.
@@ -121,10 +126,9 @@ export class ViewDefinition<
   }
 
   /**
-   * Resolves to a tree of nodes, for the ordered args the request's address
-   * carried.
+   * Resolves one view request for the ordered args in its address.
    */
-  async resolve(values: string[] = []): Promise<ViewNode> {
+  async resolve(values: string[] = []): Promise<ValidViewResponse> {
     const ctx = this.createContext('view', values)
     const viewBuilder = await this.#compose(ctx)
 
@@ -132,13 +136,21 @@ export class ViewDefinition<
   }
 
   /**
-   * Resolves a single zone by its name, or undefined when no zone in this
-   * view matches it.
+   * Resolves one zone request by its name.
    */
-  async resolveZone(zone: string, values: string[] = []): Promise<ZoneNode | undefined> {
+  async resolveZone(zone: string, values: string[] = []): Promise<ValidZoneResponse> {
     const ctx = this.createContext('zone', values)
     const viewBuilder = await this.#compose(ctx)
+    const node = await viewBuilder[RESOLVE_FOR](ctx, zone)
 
-    return viewBuilder[RESOLVE_FOR](ctx, zone)
+    if (node === undefined) {
+      return {
+        kind: 'error',
+        status: 404,
+        code: 'E_ZONE_NOT_FOUND',
+      }
+    }
+
+    return node
   }
 }

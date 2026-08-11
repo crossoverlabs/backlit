@@ -10,8 +10,11 @@ application states. Exceptions must remain for faults.
 
 ## Decision
 
-The protocol defines four response kinds:
+The protocol defines seven response kinds:
 
+- view;
+- zone;
+- lookup;
 - success;
 - redirect;
 - refresh;
@@ -20,12 +23,18 @@ The protocol defines four response kinds:
 The protocol does not define which producer can return each response kind. The SDK
 defines and checks those limits in producer return types.
 
-Every response contains `kind` and `status`. Every response can also contain
-notifications.
+Every response contains `kind`. Success, redirect, refresh, and error responses also
+contain `status` and can contain notifications.
 
 ```ts
-type Response<Data = unknown> =
-  SuccessResponse<Data> | RedirectResponse | RefreshResponse | ErrorResponse
+type Response =
+  | ViewNode
+  | ZoneNode
+  | LookupNode
+  | SuccessResponse
+  | RedirectResponse
+  | RefreshResponse
+  | ErrorResponse
 
 type ResponseBase = {
   notifications?: Notification[]
@@ -42,10 +51,9 @@ type ValidationError = {
   message: string
 }
 
-type SuccessResponse<Data = unknown> = ResponseBase & {
+type SuccessResponse = ResponseBase & {
   kind: 'success'
   status: HttpSuccessStatusCode
-  data?: Data
 }
 
 type RedirectResponse = ResponseBase & {
@@ -71,15 +79,12 @@ type ErrorResponse = ResponseBase & {
 }
 ```
 
-`HttpSuccessStatusCode` includes all valid HTTP `2xx` status codes.
+`HttpSuccessStatusCode` includes valid HTTP `2xx` status codes that permit a response
+body. It excludes `204` and `205`.
 `HttpRedirectStatusCode` includes `301`, `302`, `303`, `307`, and `308`.
 `HttpErrorStatusCode` includes all valid HTTP `4xx` and `5xx` status codes.
 
-The status gives the standard response meaning. A response with a status that does not
-permit content must not include `data` in the HTTP body.
-
-A success response can contain protocol data or a node. A success response without
-data reports that an operation completed.
+A success response reports that an operation completed.
 
 A redirect has one target. A view target contains a Backlit address. A URL target
 contains an external URL. These target structures are part of one redirect response
@@ -100,8 +105,12 @@ response kinds.
 Expected responses are values, not exceptions. Unexpected faults continue to throw.
 An application can return an explicit `5xx` error response when the error is expected.
 
-An HTTP host uses the protocol status in its HTTP response. A non-HTTP host reads the
-same status as a standard response category.
+If a zone request names a zone that composition does not find, the SDK returns an
+`ErrorResponse` with status `404` and code `E_ZONE_NOT_FOUND`. It does not return
+`undefined` and does not throw an exception.
+
+An HTTP host uses a response status when the response contains one. A non-HTTP host
+reads the same status as a standard response category.
 
 ## Consequences
 
@@ -109,7 +118,6 @@ same status as a standard response category.
 - The SDK defines valid response sets for views, zones, actions, and lookups.
 - A new error status does not require a new response type.
 - In-app and external redirects use one response type.
-- All response kinds use one envelope.
 - Responses do not contain storage operations or storage values.
 - The `ok` property is not required because `kind` and `status` give the response state.
 - Non-HTTP hosts must understand HTTP status meanings.

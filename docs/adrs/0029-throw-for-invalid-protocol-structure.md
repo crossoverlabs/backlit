@@ -1,6 +1,6 @@
 # 0029. Throw for invalid protocol structure
 
-- Status: Accepted
+- Status: Accepted; request errors clarified on 2026-08-11
 - Date: 2026-07-22
 
 ## Context
@@ -19,4 +19,5 @@ The error category selects the mechanism. Error severity does not select it.
 
 - Authors receive structural errors immediately.
 - `onDefect` reports only runtime data errors.
-- A missing registration is an authoring error and throws.
+- A missing required registration during authoring throws.
+- A request for an unknown zone returns an error response. It does not throw.

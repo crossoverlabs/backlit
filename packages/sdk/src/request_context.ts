@@ -14,7 +14,7 @@ import type { ParamNames, ParamValues, RequestContextOptions, RequestKind } from
 import {
   RedirectResponseBuilder,
   RefreshResponseBuilder,
-  SuccessResponseBuilder,
+  ResponseBuilder,
 } from './action_response.ts'
 
 /** Shared state and response helpers for one request. */
@@ -74,10 +74,8 @@ export class RequestContext<
   }
 
   /** Creates a success response with one notification. */
-  notify(
-    notification: string | { text: string; title?: string; tone?: Tone }
-  ): SuccessResponseBuilder {
-    return new SuccessResponseBuilder().notify(notification)
+  notify(notification: string | { text: string; title?: string; tone?: Tone }): ResponseBuilder {
+    return new ResponseBuilder().notify(notification)
   }
 
   /** Creates a redirect response. */

@@ -19,7 +19,7 @@ test.group('Actions | registration', () => {
     const orders = defineResource('orders', [fields.text('taxId')])
     const schema = stubSchema<{ taxId: string }>()
 
-    const place = orders.action('place', schema, (ctx) => ctx.data)
+    const place = orders.action('place', schema, () => {})
 
     assert.equal(place.resource, 'orders')
     assert.equal(place.name, 'place')
@@ -58,12 +58,16 @@ test.group('Actions | execution', () => {
 
     const place = orders.action('place', stubSchema<{ taxId: string }>(), (ctx) => {
       seen.push(ctx)
-      return 'placed'
+      return ctx.notify('Placed.')
     })
 
     const result = await place.execute({ taxId: 'ABCDE1234F' })
 
-    assert.equal(result, 'placed')
+    assert.deepEqual(result, {
+      kind: 'success',
+      status: 200,
+      notifications: [{ text: 'Placed.' }],
+    })
     assert.instanceOf(seen[0], RequestContext)
 
     const ctx = seen[0] as RequestContext<'action', readonly [], { taxId: string }>
@@ -77,15 +81,19 @@ test.group('Actions | execution', () => {
     assert,
   }) => {
     const orders = defineResource('orders', [])
+    let seen: unknown
     const place = orders.action(
       'place',
       stubSchema<{ taxId: string }>((value) => ({
         value: { taxId: String((value as { taxId: unknown }).taxId).toUpperCase() },
       })),
-      (ctx) => ctx.data
+      (ctx) => {
+        seen = ctx.data
+      }
     )
 
-    assert.deepEqual(await place.execute({ taxId: 'abcde1234f' }), { taxId: 'ABCDE1234F' })
+    await place.execute({ taxId: 'abcde1234f' })
+    assert.deepEqual(seen, { taxId: 'ABCDE1234F' })
   })
 
   test('throw on a payload the schema refuses, carrying the issues on cause', async ({
@@ -97,7 +105,9 @@ test.group('Actions | execution', () => {
       stubSchema<{ taxId: string }>(() => ({
         issues: [{ message: 'taxId is required', path: ['taxId'] }],
       })),
-      () => 'never reached'
+      () => {
+        throw new Error('never reached')
+      }
     )
 
     try {
@@ -111,7 +121,7 @@ test.group('Actions | execution', () => {
 
   test('report a run that succeeded, carrying nothing back with it', async ({ assert }) => {
     const orders = defineResource('orders', [])
-    const place = orders.action('place', stubSchema<{ taxId: string }>(), () => 'placed')
+    const place = orders.action('place', stubSchema<{ taxId: string }>(), () => {})
 
     assert.deepEqual(await place.attempt({ taxId: 'ABCDE1234F' }), {
       kind: 'success',
@@ -188,7 +198,9 @@ test.group('Actions | execution', () => {
           { message: 'Delivery must follow the order date' },
         ],
       })),
-      () => 'never reached'
+      () => {
+        throw new Error('never reached')
+      }
     )
 
     assert.deepEqual(await place.attempt({}), {
@@ -287,7 +299,9 @@ test.group('Actions | execution', () => {
         validated.push(value)
         return { value: value as { name: string } }
       }),
-      () => 'never reached'
+      () => {
+        throw new Error('never reached')
+      }
     )
 
     await assert.rejects(

@@ -47,7 +47,10 @@ test.group('Resource views', () => {
 
     const node = await list.resolve()
 
-    assert.equal(node.kind, 'view')
+    if (node.kind !== 'view') {
+      throw new Error(`Expected a view response, got "${node.kind}"`)
+    }
+
     assert.equal(node.name, 'list')
     assert.lengthOf(node.slots.content, 1)
     assert.deepEqual(nodeOfKind(node.slots.content[0], 'table').data, [{ id: 7 }])
@@ -65,6 +68,10 @@ test.group('Resource views', () => {
 
     const node = await list.resolve()
 
+    if (node.kind !== 'view') {
+      throw new Error(`Expected a view response, got "${node.kind}"`)
+    }
+
     assert.equal(node.title, 'Users')
     assert.equal(node.description, 'Everyone with an account.')
   })
@@ -78,6 +85,10 @@ test.group('Resource views', () => {
     )
 
     const node = await list.resolve()
+
+    if (node.kind !== 'view') {
+      throw new Error(`Expected a view response, got "${node.kind}"`)
+    }
 
     assert.notProperty(node, 'title')
     assert.notProperty(node, 'description')
@@ -94,6 +105,10 @@ test.group('Resource views', () => {
     })
 
     const node = await list.resolve()
+
+    if (node.kind !== 'view') {
+      throw new Error(`Expected a view response, got "${node.kind}"`)
+    }
 
     assert.deepEqual(nodeOfKind(node.slots.content[0], 'table').data, [{ id: 1 }])
   })

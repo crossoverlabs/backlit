@@ -10,7 +10,6 @@
 import { test } from '@japa/runner'
 
 import { nodeOfKind } from './helpers.ts'
-import type { ZoneNode } from '@backlit/contract'
 
 import { zone } from '../src/builders/zone.ts'
 import { fields } from '../src/builders/fields/main.ts'
@@ -21,6 +20,7 @@ import { defineResource } from '../src/resource.ts'
 import { RESOLVE, RESOLVE_FOR } from '../src/symbols.ts'
 import { E_DUPLICATE_ZONE } from '../src/errors.ts'
 import { RequestContext } from '../src/request_context.ts'
+import type { ValidZoneResponse } from '../src/types.ts'
 
 /** The view these zones are resolved under; each stamps itself with it. */
 const request = { kind: 'view' as const, resource: 'orders', name: 'overview' }
@@ -257,6 +257,10 @@ test.group('Zone | through a view', () => {
     const { view, calls } = overview()
     const node = await view.resolve()
 
+    if (node.kind !== 'view') {
+      throw new Error(`Expected a view response, got "${node.kind}"`)
+    }
+
     const band = nodeOfKind(node.slots.content[0], 'section')
     assert.deepEqual(
       band.slots.content.map((child) => child.kind),
@@ -269,23 +273,31 @@ test.group('Zone | through a view', () => {
     const { view, calls } = overview()
     const found = await view.resolveZone('revenue')
 
-    assert.equal(found?.name, 'revenue')
-    assert.equal(found?.slots.content[0]!.kind, 'stat')
+    if (found.kind !== 'zone') {
+      throw new Error(`Expected a zone response, got "${found.kind}"`)
+    }
+
+    assert.equal(found.name, 'revenue')
+    assert.equal(found.slots.content[0]!.kind, 'stat')
 
     // Composition ran, one callback ran, the other did not ([[0056]]).
     assert.deepEqual(calls, { composition: 1, revenue: 1, queue: 0 })
   })
 
-  test('return undefined for a zone the view does not contain', async ({ assert }) => {
+  test('return an error for a zone the view does not contain', async ({ assert }) => {
     const { view, calls } = overview()
 
-    assert.isUndefined(await view.resolveZone('missing'))
+    assert.deepEqual(await view.resolveZone('missing'), {
+      kind: 'error',
+      status: 404,
+      code: 'E_ZONE_NOT_FOUND',
+    })
     assert.deepEqual(calls, { composition: 1, revenue: 0, queue: 0 })
   })
 
   test('emit a node assignable to the contract type', async ({ expectTypeOf }) => {
     const { view } = overview()
 
-    expectTypeOf(await view.resolveZone('revenue')).toEqualTypeOf<ZoneNode | undefined>()
+    expectTypeOf(await view.resolveZone('revenue')).toEqualTypeOf<ValidZoneResponse>()
   })
 })

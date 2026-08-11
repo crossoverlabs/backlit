@@ -43,7 +43,7 @@ function makeOrder() {
     channel: string
   }>()
 
-  const place = orders.action('place', schema, (ctx) => ctx.data)
+  const place = orders.action('place', schema, () => {})
   return { orders, place }
 }
 

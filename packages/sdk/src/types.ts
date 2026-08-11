@@ -16,11 +16,13 @@ import type {
   AppPreferences,
   Cardinality,
   ErrorResponse,
+  LookupNode,
   ManifestExtension,
   RedirectResponse,
   RefreshResponse,
+  Response as ProtocolResponse,
   SuccessResponse,
-  ValidationError,
+  ViewNode,
 } from '@backlit/contract'
 
 import type { Resource } from './resource.ts'
@@ -30,7 +32,14 @@ import type { ViewBuilder } from './builders/view.ts'
 import type { ZoneBuilder } from './builders/zone.ts'
 import type { ViewDefinition } from './view_definition.ts'
 import type { LookupBuilder } from './builders/lookup.ts'
-import type { FIELD_NAME, FIELD_VALUE, RESOLVE, RESOLVE_FOR, TO_NODE } from './symbols.ts'
+import type {
+  FIELD_NAME,
+  FIELD_VALUE,
+  RESOLVE,
+  RESOLVE_FOR,
+  TO_NODE,
+  TO_RESPONSE,
+} from './symbols.ts'
 
 /**
  * A union of names extracted from the resources registered across every area.
@@ -189,6 +198,11 @@ export interface Resolvable<Node> {
   [RESOLVE_FOR](ctx: RequestContext<'view' | 'zone'>, zone: string): Promise<ZoneNode | undefined>
 }
 
+/** A builder that creates one protocol response. */
+export interface Respondable<ResponseType extends ProtocolResponse = ProtocolResponse> {
+  [TO_RESPONSE](): ResponseType
+}
+
 /**
  * What a slot asks for: something that produces this kind of node when the slot
  * is resolved. It may be a builder without slots, a builder with slots, or a
@@ -242,17 +256,20 @@ export type ActionHandler<
   Params extends ParamNames = readonly [],
 > = (
   ctx: RequestContext<'action', Params, StandardSchemaV1.InferOutput<Schema>>
-) => AsyncOrSync<unknown>
+) => AsyncOrSync<void | ValidActionResponse | Respondable<ValidActionResponse>>
 
 /** Protocol responses that an action can return. */
 export type ValidActionResponse =
-  | (Omit<SuccessResponse<never>, 'status'> & { status: 200 })
-  | (Omit<RedirectResponse, 'status'> & { status: 302 })
-  | (Omit<RefreshResponse, 'status'> & { status: 200 })
-  | (Omit<ErrorResponse, 'status' | 'errors'> & {
-      status: 422
-      errors: ValidationError[]
-    })
+  SuccessResponse | RedirectResponse | RefreshResponse | ErrorResponse
+
+/** Protocol responses that a view can return. */
+export type ValidViewResponse = ViewNode | RedirectResponse | ErrorResponse
+
+/** Protocol responses that a zone can return. */
+export type ValidZoneResponse = ZoneNode | ErrorResponse
+
+/** Protocol responses that a lookup can return. */
+export type ValidLookupResponse = LookupNode | ErrorResponse
 
 /**
  * The initial values a form opens with. The keys are checked against the
