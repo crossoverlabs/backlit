@@ -111,3 +111,5 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0104](0104-expose-storage-through-the-request-context.md)                       | Expose storage through the request context                       |
 | [0105](0105-support-conditional-production-and-builder-macros.md)                | Support conditional production and builder macros                |
 | [0106](0106-apply-authorization-at-three-levels.md)                              | Apply authorization at three levels                              |
+| [0107](0107-answer-a-missing-address-with-an-error-response.md)                  | Answer a missing address with an error response                  |
+| [0108](0108-show-transport-failures-in-the-interface.md)                         | Show transport failures in the interface                         |

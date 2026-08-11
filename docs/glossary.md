@@ -72,7 +72,24 @@ zone, it refreshes the complete view.
 A response with `kind: 'error'`. It has a valid HTTP `4xx` or `5xx` status and an
 application-specific code. It can also contain user or field errors.
 
-An unknown zone returns status `404` with code `E_ZONE_NOT_FOUND`.
+A missing address answers with status `404` and one code per segment that can miss:
+`E_RESOURCE_NOT_FOUND`, `E_VIEW_NOT_FOUND`, `E_ACTION_NOT_FOUND`, `E_LOOKUP_NOT_FOUND`,
+and `E_ZONE_NOT_FOUND`. A request body the host cannot read answers with status `400`
+and code `E_INVALID_BODY`.
+
+### Fallback state
+
+What a renderer shows in place of content when a request answers with an error
+response. A view renders it in the page's content area, a zone inside its own
+region, a lookup inline in its picker. The state words itself from the response
+status.
+
+### Banner
+
+The shell's surface for ambient conditions: the server unreachable, the connection
+gone. The banner store holds keyed entries; a source reports an entry when its
+condition starts and clears it when the condition ends. A failure with its own
+surface never uses the banner.
 
 ### Error
 
