@@ -7,15 +7,16 @@
  * file that was distributed with this source code.
  */
 
-import type { Tone, ValidationError } from '@backlit/contract'
+import type { HttpErrorStatusCode, Tone, ValidationError } from '@backlit/contract'
 
 import { E_ACTION_FAILED, E_DUPLICATE_ZONE } from './errors.ts'
 import type { ParamNames, ParamValues, RequestContextOptions, RequestKind } from './types.ts'
 import {
+  ErrorResponseBuilder,
   RedirectResponseBuilder,
   RefreshResponseBuilder,
-  ResponseBuilder,
-} from './action_response.ts'
+  SuccessResponseBuilder,
+} from './response.ts'
 
 /** Shared state and response helpers for one request. */
 export class RequestContext<
@@ -74,8 +75,10 @@ export class RequestContext<
   }
 
   /** Creates a success response with one notification. */
-  notify(notification: string | { text: string; title?: string; tone?: Tone }): ResponseBuilder {
-    return new ResponseBuilder().notify(notification)
+  notify(
+    notification: string | { text: string; title?: string; tone?: Tone }
+  ): SuccessResponseBuilder {
+    return new SuccessResponseBuilder().notify(notification)
   }
 
   /** Creates a redirect response. */
@@ -86,5 +89,10 @@ export class RequestContext<
   /** Creates a refresh response. */
   refresh(...zones: string[]): RefreshResponseBuilder {
     return new RefreshResponseBuilder(zones)
+  }
+
+  /** Creates an expected error response ([[0100]]). */
+  error(status: HttpErrorStatusCode, code: string): ErrorResponseBuilder {
+    return new ErrorResponseBuilder(status, code)
   }
 }

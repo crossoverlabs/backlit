@@ -7,13 +7,22 @@
  * file that was distributed with this source code.
  */
 
-import type { Notification, ResponseBase, Tone } from '@backlit/contract'
+import type {
+  Tone,
+  ResponseBase,
+  Notification,
+  ErrorResponse,
+  RefreshResponse,
+  ValidationError,
+  RedirectResponse,
+  HttpErrorStatusCode,
+} from '@backlit/contract'
 
 import { TO_RESPONSE } from './symbols.ts'
 import type { Respondable, ValidActionResponse } from './types.ts'
 
-/** Builds a successful response and collects notifications. */
-export class ResponseBuilder implements Respondable<ValidActionResponse> {
+/** Collects the notifications every response kind can carry. */
+abstract class BaseResponseBuilder {
   #notifications: Notification[] = []
 
   /** Shared response properties, if they have values. */
@@ -29,15 +38,23 @@ export class ResponseBuilder implements Respondable<ValidActionResponse> {
 
     return this
   }
+}
 
-  /** Creates the protocol response. */
+/** Builds a successful response. */
+export class SuccessResponseBuilder
+  extends BaseResponseBuilder
+  implements Respondable<ValidActionResponse>
+{
   [TO_RESPONSE](): ValidActionResponse {
     return { kind: 'success', status: 200, ...this.responseBase }
   }
 }
 
 /** Builds a redirect to a Backlit view. */
-export class RedirectResponseBuilder extends ResponseBuilder {
+export class RedirectResponseBuilder
+  extends BaseResponseBuilder
+  implements Respondable<RedirectResponse>
+{
   #resource: string
   #view: string
   #args: string[] | undefined
@@ -49,7 +66,7 @@ export class RedirectResponseBuilder extends ResponseBuilder {
     this.#args = args === undefined ? undefined : args.map(String)
   }
 
-  override [TO_RESPONSE](): ValidActionResponse {
+  [TO_RESPONSE](): RedirectResponse {
     return {
       kind: 'redirect',
       status: 302,
@@ -65,7 +82,10 @@ export class RedirectResponseBuilder extends ResponseBuilder {
 }
 
 /** Builds a response that refreshes a view or its zones. */
-export class RefreshResponseBuilder extends ResponseBuilder {
+export class RefreshResponseBuilder
+  extends BaseResponseBuilder
+  implements Respondable<RefreshResponse>
+{
   #zones: string[]
 
   constructor(zones: string[]) {
@@ -73,11 +93,43 @@ export class RefreshResponseBuilder extends ResponseBuilder {
     this.#zones = zones
   }
 
-  override [TO_RESPONSE](): ValidActionResponse {
+  [TO_RESPONSE](): RefreshResponse {
     return {
       kind: 'refresh',
       status: 200,
       ...(this.#zones.length > 0 && { zones: this.#zones }),
+      ...this.responseBase,
+    }
+  }
+}
+
+/** Builds an expected error response ([[0100]]). */
+export class ErrorResponseBuilder
+  extends BaseResponseBuilder
+  implements Respondable<ErrorResponse>
+{
+  #status: HttpErrorStatusCode
+  #code: string
+  #errors: ValidationError[] | undefined
+
+  constructor(status: HttpErrorStatusCode, code: string) {
+    super()
+    this.#status = status
+    this.#code = code
+  }
+
+  /** Sets the user or field errors. */
+  useErrors(errors: ValidationError[]): this {
+    this.#errors = errors
+    return this
+  }
+
+  [TO_RESPONSE](): ErrorResponse {
+    return {
+      kind: 'error',
+      status: this.#status,
+      code: this.#code,
+      ...(this.#errors !== undefined && this.#errors.length > 0 && { errors: this.#errors }),
       ...this.responseBase,
     }
   }
