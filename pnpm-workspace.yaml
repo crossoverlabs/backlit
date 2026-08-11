@@ -19,6 +19,7 @@ catalog:
   "@standard-schema/spec": ^1.1.0
   "@poppinss/macroable": ^1.1.2
   "@poppinss/middleware": ^3.2.7
+  "hono": ^4.6.0
   "@poppinss/types": ^1.2.1
   "@storybook/react-vite": ^10.5.2
   "@tailwindcss/vite": ^4.3.3

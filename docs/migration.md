@@ -110,11 +110,13 @@ These decisions are accepted. A checked item is implemented.
 
 ### Hosts
 
+- [x] Add `@backlit/hono` with its route mounts, request accessors, and
+      conformance tests.
+- [x] Move the playground to the adapter.
 - [ ] Add `@backlit/adonisjs`.
 - [ ] Implement AdonisJS request accessors and response mapping.
 - [ ] Add four AdonisJS route mounts.
-- [ ] Add the host conformance test suite.
-- [ ] Move the playground to the adapter.
+- [ ] Make the conformance tests a shared suite that every adapter runs.
 
 ## Deferred work
 
