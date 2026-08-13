@@ -13,7 +13,7 @@ import type { FormFieldsNode, FormNode } from '@backlit/contract'
 import { panel } from '../src/builders/panel.ts'
 import { defineResource } from '../src/resource.ts'
 import { RequestContext } from '../src/request_context.ts'
-import { createForm } from '../src/builders/form.ts'
+import { form } from '../src/builders/form.ts'
 import { RESOLVE, TO_NODE } from '../src/symbols.ts'
 import { fields } from '../src/builders/fields/main.ts'
 import { captureDefects, ROLE_OPTIONS, stubSchema } from './helpers.ts'
@@ -26,11 +26,11 @@ import { captureDefects, ROLE_OPTIONS, stubSchema } from './helpers.ts'
 function makeOrder() {
   const orders = defineResource('orders', [
     fields.text('taxId'),
-    fields.text('notes').useInputHint('textarea'),
-    fields.enum('role', ROLE_OPTIONS).useInputHint('select'),
+    fields.text('notes').setInputHint('textarea'),
+    fields.enum('role', ROLE_OPTIONS).setInputHint('select'),
     fields.number('quantity'),
     fields.date('placedAt'),
-    fields.group('address', [fields.text('line1'), fields.text('city')]).useLabel('Address'),
+    fields.group('address', [fields.text('line1'), fields.text('city')]).setLabel('Address'),
   ])
 
   const schema = stubSchema<{
@@ -54,14 +54,14 @@ test.group('Form | structure', () => {
     assert,
   }) => {
     const { orders, place } = makeOrder()
-    const form = createForm.for(place)
+    const formBuilder = form(place)
 
-    form.useContent([
-      panel([form.fields(...orders.pick('taxId', 'notes'))]).useTitle('Customer'),
-      form.fields(...orders.pick('role')),
+    formBuilder.setContent([
+      panel([formBuilder.fields(...orders.pick('taxId', 'notes'))]).setTitle('Customer'),
+      formBuilder.fields(...orders.pick('role')),
     ])
 
-    assert.deepEqual(await form[RESOLVE](ctx()), {
+    assert.deepEqual(await formBuilder[RESOLVE](ctx()), {
       kind: 'form',
       target: { resource: 'orders', action: 'place' },
       slots: {
@@ -96,14 +96,14 @@ test.group('Form | structure', () => {
     assert,
   }) => {
     const { orders, place } = makeOrder()
-    const form = createForm.for(place)
+    const formBuilder = form(place)
 
-    form.useContent([
-      form.fields(...orders.pick('taxId', 'notes')).peers(['taxId', 'notes']),
-      form.fields(...orders.pick('quantity')),
+    formBuilder.setContent([
+      formBuilder.fields(...orders.pick('taxId', 'notes')).peers(['taxId', 'notes']),
+      formBuilder.fields(...orders.pick('quantity')),
     ])
 
-    assert.deepEqual(await form[RESOLVE](ctx()), {
+    assert.deepEqual(await formBuilder[RESOLVE](ctx()), {
       kind: 'form',
       target: { resource: 'orders', action: 'place' },
       slots: {
@@ -128,14 +128,17 @@ test.group('Form | structure', () => {
   test('carry the control wording only when it was set', async ({ assert }) => {
     const { place } = makeOrder()
 
-    assert.deepEqual(await createForm.for(place)[RESOLVE](ctx()), {
+    assert.deepEqual(await form(place)[RESOLVE](ctx()), {
       kind: 'form',
       target: { resource: 'orders', action: 'place' },
       slots: { content: [] },
     })
 
     assert.deepEqual(
-      await createForm.for(place).useSubmit('Place order').useClear('Start over')[RESOLVE](ctx()),
+      await form(place)
+        .setSubmitAction({ label: 'Place order' })
+        .setClearAction({ label: 'Start over' })
+        [RESOLVE](ctx()),
       {
         kind: 'form',
         target: { resource: 'orders', action: 'place' },
@@ -148,10 +151,10 @@ test.group('Form | structure', () => {
 
   test('emit nodes assignable to the contract types', async ({ expectTypeOf }) => {
     const { orders, place } = makeOrder()
-    const form = createForm.for(place)
+    const formBuilder = form(place)
 
-    expectTypeOf(await form[RESOLVE](ctx())).toExtend<FormNode>()
-    expectTypeOf(form.fields(...orders.pick('taxId'))[TO_NODE]()).toExtend<FormFieldsNode>()
+    expectTypeOf(await formBuilder[RESOLVE](ctx())).toExtend<FormNode>()
+    expectTypeOf(formBuilder.fields(...orders.pick('taxId'))[TO_NODE]()).toExtend<FormFieldsNode>()
   })
 })
 
@@ -160,16 +163,16 @@ test.group('Form | initial values', () => {
     assert,
   }) => {
     const { orders, place } = makeOrder()
-    const form = createForm.for(place)
+    const formBuilder = form(place)
 
-    form
-      .useContent([
-        panel([form.fields(...orders.pick('placedAt'))]),
-        form.fields(...orders.pick('quantity')),
+    formBuilder
+      .setContent([
+        panel([formBuilder.fields(...orders.pick('placedAt'))]),
+        formBuilder.fields(...orders.pick('quantity')),
       ])
-      .useInitial({ placedAt: new Date(0), quantity: '2' })
+      .withInitialData({ placedAt: new Date(0), quantity: '2' })
 
-    assert.deepEqual(await form[RESOLVE](ctx()), {
+    assert.deepEqual(await formBuilder[RESOLVE](ctx()), {
       kind: 'form',
       target: { resource: 'orders', action: 'place' },
       initial: { placedAt: '1970-01-01T00:00:00.000Z', quantity: 2 },
@@ -197,13 +200,13 @@ test.group('Form | initial values', () => {
 
   test('coerce a group nested at its own key, the shape it submits in', async ({ assert }) => {
     const { orders, place } = makeOrder()
-    const form = createForm.for(place)
+    const formBuilder = form(place)
 
-    form
-      .useContent([form.fields(...orders.pick('address'))])
-      .useInitial({ address: { line1: 12, city: 'London' } })
+    formBuilder
+      .setContent([formBuilder.fields(...orders.pick('address'))])
+      .withInitialData({ address: { line1: 12, city: 'London' } })
 
-    assert.deepEqual(await form[RESOLVE](ctx()), {
+    assert.deepEqual(await formBuilder[RESOLVE](ctx()), {
       kind: 'form',
       target: { resource: 'orders', action: 'place' },
       initial: { address: { line1: '12', city: 'London' } },
@@ -230,25 +233,27 @@ test.group('Form | initial values', () => {
 
   test('pass a key with no field on screen through untouched', async ({ assert }) => {
     const { orders, place } = makeOrder()
-    const form = createForm.for(place)
+    const formBuilder = form(place)
 
-    form
-      .useContent([form.fields(...orders.pick('taxId'))])
-      .useInitial({ taxId: 'ABCDE1234F', channel: 'web' })
+    formBuilder
+      .setContent([formBuilder.fields(...orders.pick('taxId'))])
+      .withInitialData({ taxId: 'ABCDE1234F', channel: 'web' })
 
-    const node = await form[RESOLVE](ctx())
+    const node = await formBuilder[RESOLVE](ctx())
 
     assert.deepEqual(node.initial, { taxId: 'ABCDE1234F', channel: 'web' })
   })
 
   test('leave a block that was never placed out of coercion entirely', async ({ assert }) => {
     const { orders, place } = makeOrder()
-    const form = createForm.for(place)
+    const formBuilder = form(place)
 
-    form.fields(...orders.pick('quantity'))
-    form.useContent([form.fields(...orders.pick('taxId'))]).useInitial({ quantity: '2' })
+    formBuilder.fields(...orders.pick('quantity'))
+    formBuilder
+      .setContent([formBuilder.fields(...orders.pick('taxId'))])
+      .withInitialData({ quantity: '2' })
 
-    const node = await form[RESOLVE](ctx())
+    const node = await formBuilder[RESOLVE](ctx())
 
     assert.deepEqual(node.initial, { quantity: '2' })
   })
@@ -256,14 +261,14 @@ test.group('Form | initial values', () => {
   test('report a value that cannot coerce and leave its key off', async ({ assert }) => {
     const { orders, place } = makeOrder()
     const { defects, reporter } = captureDefects()
-    const form = createForm.for(place)
+    const formBuilder = form(place)
 
-    form
-      .useContent([form.fields(...orders.pick('quantity', 'taxId'))])
-      .useInitial({ quantity: 'a lot', taxId: 'ABCDE1234F' })
+    formBuilder
+      .setContent([formBuilder.fields(...orders.pick('quantity', 'taxId'))])
+      .withInitialData({ quantity: 'a lot', taxId: 'ABCDE1234F' })
       .onDefect(reporter)
 
-    const node = await form[RESOLVE](ctx())
+    const node = await formBuilder[RESOLVE](ctx())
 
     assert.deepEqual(node.initial, { taxId: 'ABCDE1234F' })
     assert.deepEqual(defects, [
@@ -278,20 +283,22 @@ test.group('Form | initial values', () => {
 
   test('emit no initial at all when none was set', async ({ assert }) => {
     const { orders, place } = makeOrder()
-    const form = createForm.for(place)
-    form.useContent([form.fields(...orders.pick('taxId'))])
+    const formBuilder = form(place)
+    formBuilder.setContent([formBuilder.fields(...orders.pick('taxId'))])
 
-    assert.notProperty(await form[RESOLVE](ctx()), 'initial')
+    assert.notProperty(await formBuilder[RESOLVE](ctx()), 'initial')
   })
 
   test('coerce from the raw values again on a second resolve', async ({ assert }) => {
     const { orders, place } = makeOrder()
-    const form = createForm.for(place)
+    const formBuilder = form(place)
 
-    form.useContent([form.fields(...orders.pick('quantity'))]).useInitial({ quantity: '2' })
+    formBuilder
+      .setContent([formBuilder.fields(...orders.pick('quantity'))])
+      .withInitialData({ quantity: '2' })
 
-    const first = await form[RESOLVE](ctx())
-    const second = await form[RESOLVE](ctx())
+    const first = await formBuilder[RESOLVE](ctx())
+    const second = await formBuilder[RESOLVE](ctx())
 
     assert.deepEqual(first.initial, { quantity: 2 })
     assert.deepEqual(second.initial, { quantity: 2 })
@@ -308,12 +315,12 @@ test.group('Form | the schema binding', () => {
   test('accept a field only when the action input has its name', ({ assert }) => {
     const orders = defineResource('orders', [fields.text('taxId'), fields.text('shipCity')])
     const place = orders.action('place', stubSchema<{ taxId: string; channel: string }>(), () => {})
-    const form = createForm.for(place)
+    const formBuilder = form(place)
 
-    form.fields(...orders.pick('taxId'))
+    formBuilder.fields(...orders.pick('taxId'))
 
     // @ts-expect-error 'shipCity' is a resource field but not in the action's input
-    form.fields(...orders.pick('shipCity'))
+    formBuilder.fields(...orders.pick('shipCity'))
 
     assert.isTrue(true)
   })
@@ -325,36 +332,36 @@ test.group('Form | the schema binding', () => {
       stubSchema<{ password: string; confirmPassword: string }>(),
       () => {}
     )
-    const form = createForm.for(register)
+    const formBuilder = form(register)
 
-    form.fields(...users.pick('password'), fields.text('confirmPassword'))
+    formBuilder.fields(...users.pick('password'), fields.text('confirmPassword'))
 
     // @ts-expect-error 'rememberMe' is in neither the schema nor the resource
-    form.fields(fields.text('rememberMe'))
+    formBuilder.fields(fields.text('rememberMe'))
 
     assert.isTrue(true)
   })
 
   test('check initial keys against the action input', ({ assert }) => {
     const { place } = makeOrder()
-    const form = createForm.for(place)
+    const formBuilder = form(place)
 
-    form.useInitial({ taxId: 'ABCDE1234F', channel: 'web' })
+    formBuilder.withInitialData({ taxId: 'ABCDE1234F', channel: 'web' })
 
     // @ts-expect-error 'shipCity' is not in the action's input
-    form.useInitial({ shipCity: 'Mumbai' })
+    formBuilder.withInitialData({ shipCity: 'Mumbai' })
 
     assert.isTrue(true)
   })
 
   test('check row names against the fields the block holds', ({ assert }) => {
     const { orders, place } = makeOrder()
-    const form = createForm.for(place)
+    const formBuilder = form(place)
 
-    form.fields(...orders.pick('taxId', 'notes')).peers(['taxId', 'notes'])
+    formBuilder.fields(...orders.pick('taxId', 'notes')).peers(['taxId', 'notes'])
 
     // @ts-expect-error 'role' is in the action's input but not in this block
-    form.fields(...orders.pick('taxId', 'notes')).peers(['taxId', 'role'])
+    formBuilder.fields(...orders.pick('taxId', 'notes')).peers(['taxId', 'role'])
 
     assert.isTrue(true)
   })

@@ -7,9 +7,9 @@ import {
 const orders = defineResource('orders', [
   fields
     .text('note')
-    .useLabel('Courier note')
+    .setLabel('Courier note')
     // [!code highlight:3]
-    .useDescription(
+    .setDescription(
       'This text appears on the shipping label.'
     ),
 ])

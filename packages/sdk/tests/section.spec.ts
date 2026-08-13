@@ -29,7 +29,7 @@ test.group('Section', () => {
   test('emit the description only when one is authored', async ({ assert }) => {
     const bare = await section('Revenue')[RESOLVE](new RequestContext(request))
     const described = await section('Revenue')
-      .useDescription('Rolling 30 days')
+      .setDescription('Rolling 30 days')
       [RESOLVE](new RequestContext(request))
 
     assert.notProperty(bare, 'description')
@@ -38,7 +38,7 @@ test.group('Section', () => {
 
   test('resolve each child through its own builder', async ({ assert }) => {
     const node = await section('Revenue')
-      .useContent([table().setFields([]).withData([])])
+      .setContent([table().setFields([]).withData([])])
       [RESOLVE](new RequestContext(request))
 
     assert.lengthOf(node.slots.content, 1)
@@ -47,7 +47,7 @@ test.group('Section', () => {
 
   test('hold a section, which is how subsections are written', async ({ assert }) => {
     const node = await section('Revenue')
-      .useContent([section('By channel')])
+      .setContent([section('By channel')])
       [RESOLVE](new RequestContext(request))
 
     assert.equal(node.slots.content[0]!.kind, 'section')
@@ -55,7 +55,7 @@ test.group('Section', () => {
 
   test('find nothing for a zone that is not below it', async ({ assert }) => {
     const found = await section('Revenue')
-      .useContent([section('By channel'), table().setFields([]).withData([])])
+      .setContent([section('By channel'), table().setFields([]).withData([])])
       [RESOLVE_FOR](new RequestContext(request), 'orders')
 
     assert.isUndefined(found)

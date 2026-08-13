@@ -19,15 +19,15 @@ const numberNode = fields.number('n')[TO_NODE]()
 const booleanNode = fields.boolean('b')[TO_NODE]()
 const dateNode = fields.date('d')[TO_NODE]()
 const enumOne = fields.enum('e', ROLE_OPTIONS)[TO_NODE]()
-const enumMany = fields.enum('e', ROLE_OPTIONS).useCardinality('many')[TO_NODE]()
+const enumMany = fields.enum('e', ROLE_OPTIONS).setCardinality('many')[TO_NODE]()
 const enumNumeric = fields.enum('e', [{ value: '1', label: 'One' }])[TO_NODE]()
 const refOne = fields.ref('r', ORG_REF)[TO_NODE]()
 const refLinked = fields.ref('r', { ...ORG_REF, displayHint: ORG_LINK })[TO_NODE]()
-const refMany = fields.ref('r', ORG_REF).useCardinality('many')[TO_NODE]()
+const refMany = fields.ref('r', ORG_REF).setCardinality('many')[TO_NODE]()
 const hasOne = fields.has('h', { of: ORG_REF.to, displayKey: 'name' })[TO_NODE]()
 const hasMany = fields
   .has('h', { of: ORG_REF.to, displayKey: 'name' })
-  .useCardinality('many')
+  .setCardinality('many')
   [TO_NODE]()
 
 test.group('Remapper | text', () => {

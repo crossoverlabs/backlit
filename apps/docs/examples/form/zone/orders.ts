@@ -1,5 +1,5 @@
 import {
-  createForm,
+  form,
   defineResource,
   fields,
   zone,
@@ -7,7 +7,7 @@ import {
 import { z } from 'zod'
 
 const orders = defineResource('orders', [
-  fields.text('customerName').useLabel('Customer'),
+  fields.text('customerName').setLabel('Customer'),
 ])
 
 const updateOrder = orders.action(
@@ -19,9 +19,9 @@ const updateOrder = orders.action(
 orders.view('edit', () =>
   // [!code highlight:6]
   zone('order-form', () => {
-    const form = createForm.for(updateOrder)
-    return form.useContent([
-      form.fields(...orders.pick('customerName')),
+    const formBuilder = form(updateOrder)
+    return formBuilder.setContent([
+      formBuilder.fields(...orders.pick('customerName')),
     ])
   })
 )

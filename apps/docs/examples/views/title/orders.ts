@@ -4,7 +4,7 @@ const orders = defineResource('orders', [])
 
 orders.view('list', (_ctx, view) => {
   // [!code highlight]
-  view.useTitle('Orders')
+  view.setTitle('Orders')
 
   return callout('Order list content')
 })

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { callout, createForm, defineResource, fields, panel, table } from "@backlit/sdk";
+import { callout, form, defineResource, fields, panel, table } from "@backlit/sdk";
 
 import { from } from "../data/query.ts";
 
@@ -10,19 +10,19 @@ import { from } from "../data/query.ts";
  * `data/customers.json` through the query language, highest spend first.
  */
 const customers = defineResource("customers", [
-  fields.number("id").useLabel("ID"),
-  fields.text("name").useLabel("Name"),
-  fields.text("email").useLabel("Email").useFormat("email"),
-  fields.number("orders").useLabel("Orders").useFormat("integer"),
-  fields.number("spent").useLabel("Spent").useFormat("currency"),
+  fields.number("id").setLabel("ID"),
+  fields.text("name").setLabel("Name"),
+  fields.text("email").setLabel("Email").setFormat("email"),
+  fields.number("orders").setLabel("Orders").setFormat("integer"),
+  fields.number("spent").setLabel("Spent").setFormat("currency"),
   fields
     .enum("status", [
       { value: "active", label: "Active", tone: "success" },
       { value: "inactive", label: "Inactive", tone: "neutral" },
     ])
-    .useLabel("Status")
-    .useDisplayHint("badge"),
-  fields.date("joinedAt").useLabel("Joined").useFormat("date"),
+    .setLabel("Status")
+    .setDisplayHint("badge"),
+  fields.date("joinedAt").setLabel("Joined").setFormat("date"),
 ]);
 
 /**
@@ -111,29 +111,29 @@ const updateCustomer = customers.action(
 
 customers.view("create", (_, view) => {
   view
-    .useTitle("New customer")
-    .useDescription("Add someone to the customer list.");
+    .setTitle("New customer")
+    .setDescription("Add someone to the customer list.");
 
-  const form = createForm.for(createCustomer);
+  const formBuilder = form(createCustomer);
 
-  return form
-    .useContent([
+  return formBuilder
+    .setContent([
       panel([
-        form
+        formBuilder
           .fields(
             ...customers.pick("name", "email", "status"),
             fields
               .text("notes")
-              .useLabel("Notes")
-              .useDescription("Only the team sees this.")
-              .useInputHint("textarea"),
+              .setLabel("Notes")
+              .setDescription("Only the team sees this.")
+              .setInputHint("textarea"),
           )
           .peers(["name", "email"]),
-      ]).useTitle("Profile", { icon: "customers" }),
+      ]).setTitle("Profile", { icon: "customers" }),
     ])
-    .useInitial({ status: "active" })
-    .useSubmit("Create customer")
-    .useClear("Start over");
+    .withInitialData({ status: "active" })
+    .setSubmitAction({ label: "Create customer" })
+    .setClearAction({ label: "Start over" });
 });
 
 /**
@@ -149,32 +149,32 @@ export const customerDetail = customers.view("detail", { params: ["id"] }, (ctx,
   const customer = from("customers").where("id", Number(ctx.paramValues.id)).first();
 
   if (!customer) {
-    view.useTitle("Customer not found");
-    return callout(`No customer with id ${ctx.paramValues.id}.`).useTone("warning");
+    view.setTitle("Customer not found");
+    return callout(`No customer with id ${ctx.paramValues.id}.`).setTone("warning");
   }
 
-  view.useTitle(customer.name as string).useDescription(customer.email as string);
+  view.setTitle(customer.name as string).setDescription(customer.email as string);
 
-  const form = createForm.for(updateCustomer);
+  const formBuilder = form(updateCustomer);
 
-  return form
-    .useContent([
+  return formBuilder
+    .setContent([
       panel([
-        form
+        formBuilder
           .fields(...customers.pick("name", "email", "status"))
           .peers(["name", "email"]),
-      ]).useTitle("Profile", { icon: "customers" }),
+      ]).setTitle("Profile", { icon: "customers" }),
     ])
-    .useInitial({
+    .withInitialData({
       name: customer.name,
       email: customer.email,
       status: customer.status,
     })
-    .useSubmit("Save changes");
+    .setSubmitAction({ label: "Save changes" });
 });
 
 const customerList = customers.view("list", (_, view) => {
-  view.useTitle("Customers").useDescription("People who've bought from you.");
+  view.setTitle("Customers").setDescription("People who've bought from you.");
 
   const rows = from("customers").sort("spent", "desc").all();
   return panel([
@@ -191,8 +191,8 @@ const customerList = customers.view("list", (_, view) => {
       )
       .withData(rows),
   ])
-    .useTitle("All customers", { icon: "customers" })
-    .useDescription(`${rows.length} in total`);
+    .setTitle("All customers", { icon: "customers" })
+    .setDescription(`${rows.length} in total`);
 });
 
 export default customers;

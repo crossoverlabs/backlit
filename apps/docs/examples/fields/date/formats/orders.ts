@@ -7,24 +7,24 @@ import {
 const orders = defineResource('orders', [
   fields
     .date('placedDate')
-    .useLabel('Date')
+    .setLabel('Date')
     // [!code highlight]
-    .useFormat('date'),
+    .setFormat('date'),
   fields
     .date('placedAt')
-    .useLabel('Date and time')
+    .setLabel('Date and time')
     // [!code highlight]
-    .useFormat('datetime'),
+    .setFormat('datetime'),
   fields
     .date('dispatchTime')
-    .useLabel('Time')
+    .setLabel('Time')
     // [!code highlight]
-    .useFormat('time'),
+    .setFormat('time'),
   fields
     .date('updatedAt')
-    .useLabel('Relative')
+    .setLabel('Relative')
     // [!code highlight]
-    .useFormat('relative'),
+    .setFormat('relative'),
 ])
 
 orders.view('detail', () =>

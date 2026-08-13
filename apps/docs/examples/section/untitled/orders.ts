@@ -8,7 +8,7 @@ const orders = defineResource('orders', [])
 
 orders.view('detail', () =>
   // [!code highlight:3]
-  section().useContent([
+  section().setContent([
     callout('This order is ready to ship.'),
   ])
 )

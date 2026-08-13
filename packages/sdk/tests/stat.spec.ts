@@ -34,8 +34,8 @@ test.group('Stat widget', () => {
   test('carry an icon name beside the title, and a tone', ({ assert }) => {
     const node = widgets
       .stat('Total revenue', '$48,120')
-      .useIcon('revenue')
-      .useTone('success')
+      .setIcon('revenue')
+      .setTone('success')
       [TO_NODE]()
 
     assert.equal(node.titleIcon, 'revenue')
@@ -43,10 +43,10 @@ test.group('Stat widget', () => {
   })
 
   test('carry the description flat, its icon only when one was named', ({ assert }) => {
-    const bare = widgets.stat('Orders', '1,204').useDescription('12% up on last month')[TO_NODE]()
+    const bare = widgets.stat('Orders', '1,204').setDescription('12% up on last month')[TO_NODE]()
     const withIcon = widgets
       .stat('Orders', '1,204')
-      .useDescription('12% up on last month', { icon: 'trending-up' })
+      .setDescription('12% up on last month', { icon: 'trending-up' })
       [TO_NODE]()
 
     assert.equal(bare.description, '12% up on last month')
@@ -58,7 +58,7 @@ test.group('Stat widget', () => {
   test('carry data points as values rather than as a child node', ({ assert }) => {
     const node = widgets
       .stat('Total revenue', '$48,120')
-      .usePoints([12, 18, 15, 22, 30], { label: 'Last 30 days' })
+      .setPoints([12, 18, 15, 22, 30], { label: 'Last 30 days' })
       [TO_NODE]()
 
     assert.deepEqual(node.points, { values: [12, 18, 15, 22, 30], label: 'Last 30 days' })

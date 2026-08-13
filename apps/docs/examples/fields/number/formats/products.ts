@@ -7,24 +7,24 @@ import {
 const products = defineResource('products', [
   fields
     .number('stock')
-    .useLabel('Stock')
+    .setLabel('Stock')
     // [!code highlight]
-    .useFormat('integer'),
+    .setFormat('integer'),
   fields
     .number('weight')
-    .useLabel('Weight')
+    .setLabel('Weight')
     // [!code highlight]
-    .useFormat('decimal'),
+    .setFormat('decimal'),
   fields
     .number('price')
-    .useLabel('Price')
+    .setLabel('Price')
     // [!code highlight]
-    .useFormat('currency'),
+    .setFormat('currency'),
   fields
     .number('discount')
-    .useLabel('Discount')
+    .setLabel('Discount')
     // [!code highlight]
-    .useFormat('percent'),
+    .setFormat('percent'),
 ])
 
 products.view('detail', () =>

@@ -20,27 +20,27 @@ import categories, { categoryDetail } from './categories.ts'
  * Rows are read from `data/products.json` through the query language.
  */
 const products = defineResource('products', [
-  fields.number('id').useLabel('ID'),
-  fields.text('name').useLabel('Product'),
-  fields.text('sku').useLabel('SKU'),
+  fields.number('id').setLabel('ID'),
+  fields.text('name').setLabel('Product'),
+  fields.text('sku').setLabel('SKU'),
   fields
     .ref('category', {
       to: () => categories,
       displayKey: 'name',
       displayHint: linkTo(() => categoryDetail),
     })
-    .useLabel('Category'),
-  fields.number('price').useLabel('Price').useFormat('currency'),
-  fields.number('stock').useLabel('Stock').useFormat('integer'),
+    .setLabel('Category'),
+  fields.number('price').setLabel('Price').setFormat('currency'),
+  fields.number('stock').setLabel('Stock').setFormat('integer'),
   fields
     .enum('status', [
       { value: 'active', label: 'Active', tone: 'success' },
       { value: 'draft', label: 'Draft', tone: 'warning' },
       { value: 'archived', label: 'Archived', tone: 'neutral' },
     ])
-    .useLabel('Status')
-    .useDisplayHint('badge'),
-  fields.date('updatedAt').useLabel('Updated').useFormat('relative'),
+    .setLabel('Status')
+    .setDisplayHint('badge'),
+  fields.date('updatedAt').setLabel('Updated').setFormat('relative'),
 ])
 
 /**
@@ -51,25 +51,25 @@ export const productDetail = products.view('detail', { params: ['id'] }, (ctx, v
   const product = from('products').where('id', Number(ctx.paramValues.id)).first()
 
   if (!product) {
-    view.useTitle('Product not found')
-    return callout(`No product with id ${ctx.paramValues.id}.`).useTone('warning')
+    view.setTitle('Product not found')
+    return callout(`No product with id ${ctx.paramValues.id}.`).setTone('warning')
   }
 
-  view.useTitle(product.name as string).useDescription(product.sku as string)
+  view.setTitle(product.name as string).setDescription(product.sku as string)
 
   return panel([
     datalist()
       .setFields(products.pick('name', 'sku', 'category', 'price', 'stock'))
       .withData(product)
       .peers(['name', 'sku']),
-  ]).useTitle('Product', { icon: 'products' })
+  ]).setTitle('Product', { icon: 'products' })
 })
 
 /** One filter, so the bar draws the control inline rather than collapsing. */
-const catalogueFilters = defineFilters([filters.text('search').useLabel('Search products')])
+const catalogueFilters = defineFilters([filters.text('search').setLabel('Search products')])
 
 products.view('list', { filters: catalogueFilters }, (ctx, view) => {
-  view.useTitle('Products').useDescription('Your catalog — everything available for sale.')
+  view.setTitle('Products').setDescription('Your catalog — everything available for sale.')
 
   const { search } = ctx.parseFilters(view.filters)
 
@@ -88,9 +88,9 @@ products.view('list', { filters: catalogueFilters }, (ctx, view) => {
       .setFields(products.pick('name', 'sku', 'category', 'status', 'updatedAt', 'stock', 'price'))
       .withData(rows),
   ])
-    .useTitle('Catalogue', { icon: 'products' })
-    .useDescription(`${rows.length} products`)
-    .useFilters(view.filters)
+    .setTitle('Catalogue', { icon: 'products' })
+    .setDescription(`${rows.length} products`)
+    .setFilters(view.filters)
 })
 
 export default products

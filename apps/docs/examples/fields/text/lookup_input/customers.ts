@@ -11,9 +11,9 @@ const customers = defineResource('customers', [
   // [!code highlight:10]
   fields
     .text('email')
-    .useLabel('Email')
-    .useFormat('email')
-    .useInputHint(
+    .setLabel('Email')
+    .setFormat('email')
+    .setInputHint(
       lookupVia(contactsLookup, {
         display: ['name', 'email'],
         pick: 'email',

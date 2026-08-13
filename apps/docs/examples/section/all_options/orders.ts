@@ -9,7 +9,7 @@ import {
 
 const orders = defineResource('orders', [])
 const orderFilters = defineFilters([
-  filters.text('search').useLabel('Search activity'),
+  filters.text('search').setLabel('Search activity'),
 ])
 
 orders.view(
@@ -18,17 +18,17 @@ orders.view(
   (_ctx, view) =>
     // [!code highlight:15]
     section('Order activity')
-      .useDescription(
+      .setDescription(
         'Payment and shipment updates for this order.'
       )
-      .useFilters(view.filters)
-      .useContent([
+      .setFilters(view.filters)
+      .setContent([
         panel([
           callout('The order left the warehouse at 09:30.'),
-        ]).useTitle('Timeline'),
+        ]).setTitle('Timeline'),
       ])
-      .useAside([
-        panel([callout('A. Customer')]).useTitle(
+      .setAside([
+        panel([callout('A. Customer')]).setTitle(
           'Customer'
         ),
       ])

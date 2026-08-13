@@ -6,11 +6,11 @@ import {
 
 const updatedAt = fields
   .date('updatedAt')
-  .useLabel('Updated')
-  .useFormat('datetime')
+  .setLabel('Updated')
+  .setFormat('datetime')
 const orders = defineResource('orders', [
   // [!code highlight]
-  updatedAt.clone().useFormat('relative'),
+  updatedAt.clone().setFormat('relative'),
 ])
 
 orders.view('detail', () =>

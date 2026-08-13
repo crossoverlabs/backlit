@@ -18,9 +18,9 @@ const authors = defineResource('authors', [
       displayHint: postLink,
       inputHint: postLink,
     })
-    .useLabel('Posts')
-    .useDescription('Posts written by this author.')
-    .useCardinality('many'),
+    .setLabel('Posts')
+    .setDescription('Posts written by this author.')
+    .setCardinality('many'),
 ])
 
 authors.view('detail', () =>

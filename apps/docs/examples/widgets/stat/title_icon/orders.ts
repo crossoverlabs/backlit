@@ -4,7 +4,7 @@ const orders = defineResource('orders', [])
 
 orders.view('overview', () =>
   // [!code highlight]
-  widgets.stat('Open orders', '128').useIcon('package-open')
+  widgets.stat('Open orders', '128').setIcon('package-open')
 )
 
 export default orders

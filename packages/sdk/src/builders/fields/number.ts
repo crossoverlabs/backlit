@@ -57,7 +57,7 @@ export class NumberFieldBuilder<Name extends string = string>
   /**
    * Sets the label this field is titled with.
    */
-  useLabel(text: string) {
+  setLabel(text: string) {
     this.#label = text
     return this
   }
@@ -65,7 +65,7 @@ export class NumberFieldBuilder<Name extends string = string>
   /**
    * Sets the description shown with the label.
    */
-  useDescription(text: string) {
+  setDescription(text: string) {
     this.#description = text
     return this
   }
@@ -73,7 +73,7 @@ export class NumberFieldBuilder<Name extends string = string>
   /**
    * Sets how the number is presented.
    */
-  useFormat(format: NumberFormats) {
+  setFormat(format: NumberFormats) {
     this.#format = format
     return this
   }
@@ -81,7 +81,7 @@ export class NumberFieldBuilder<Name extends string = string>
   /**
    * Sets how much each tick of the editing control moves the value.
    */
-  useStep(step: number) {
+  setStep(step: number) {
     this.#step = step
     return this
   }

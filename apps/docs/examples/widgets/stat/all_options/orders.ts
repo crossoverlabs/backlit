@@ -6,12 +6,12 @@ orders.view('overview', () =>
   // [!code highlight:10]
   widgets
     .stat('Total revenue', '$48,120')
-    .useIcon('circle-dollar-sign')
-    .useTone('success')
-    .useDescription('12% more than last month', {
+    .setIcon('circle-dollar-sign')
+    .setTone('success')
+    .setDescription('12% more than last month', {
       icon: 'trending-up',
     })
-    .usePoints([12, 18, 15, 22, 30], {
+    .setPoints([12, 18, 15, 22, 30], {
       label: 'Last 30 days',
     })
 )

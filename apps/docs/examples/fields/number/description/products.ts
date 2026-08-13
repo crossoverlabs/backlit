@@ -7,9 +7,9 @@ import {
 const products = defineResource('products', [
   fields
     .number('reorderAt')
-    .useLabel('Reorder at')
+    .setLabel('Reorder at')
     // [!code highlight:3]
-    .useDescription(
+    .setDescription(
       'Create a purchase order when stock reaches this value.'
     ),
 ])

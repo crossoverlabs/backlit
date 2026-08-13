@@ -53,7 +53,7 @@ export class ViewBuilder<
 
   /**
    * The binding: the bar this view received, under the root namespace.
-   * `useFilters` places it and `ctx.parseFilters` reads it. Reading it with
+   * `setFilters` places it and `ctx.parseFilters` reads it. Reading it with
    * nothing bound throws — the code is asking for filters that do not exist.
    */
   get filters(): FiltersBinding<Filters> {
@@ -68,7 +68,7 @@ export class ViewBuilder<
   /**
    * Sets the title shown at the top of the page.
    */
-  useTitle(title: string) {
+  setTitle(title: string) {
     this.#title = title
     return this
   }
@@ -76,7 +76,7 @@ export class ViewBuilder<
   /**
    * Sets the line shown under the title.
    */
-  useDescription(description: string) {
+  setDescription(description: string) {
     this.#description = description
     return this
   }
@@ -85,7 +85,7 @@ export class ViewBuilder<
    * Sets what the page shows, in the order given. This replaces the content, so
    * calling it twice keeps only the second list.
    */
-  useContent(nodes: Producer[]) {
+  setContent(nodes: Producer[]) {
     this.#content = nodes
     return this
   }

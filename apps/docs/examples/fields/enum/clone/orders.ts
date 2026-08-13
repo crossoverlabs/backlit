@@ -9,12 +9,12 @@ const status = fields
     { value: 'pending', label: 'Pending', tone: 'warning' },
     { value: 'shipped', label: 'Shipped', tone: 'info' },
   ])
-  .useLabel('Status')
-  .useDisplayHint('text')
+  .setLabel('Status')
+  .setDisplayHint('text')
 
 const orders = defineResource('orders', [
   // [!code highlight]
-  status.clone().useDisplayHint('badge'),
+  status.clone().setDisplayHint('badge'),
 ])
 
 orders.view('detail', () =>

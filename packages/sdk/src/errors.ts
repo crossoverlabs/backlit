@@ -17,7 +17,7 @@ import { createError } from '@poppinss/exception'
  */
 export const E_MISSING_FIELD_REMAPPER = createError<[kind: string, name: string]>(
   'No remapper for field kind "%s" (field "%s"). Register one globally with ' +
-    'registerRemapper() or per-block via useRemapper().',
+    'registerRemapper() or per-block via setRemapper().',
   'E_MISSING_FIELD_REMAPPER'
 )
 

@@ -52,7 +52,7 @@ export class SectionBuilder implements Resolvable<SectionNode> {
   /**
    * Sets the line shown under the title.
    */
-  useDescription(description: string) {
+  setDescription(description: string) {
     this.#description = description
     return this
   }
@@ -61,7 +61,7 @@ export class SectionBuilder implements Resolvable<SectionNode> {
    * Sets what the section holds, in the order given. This replaces the content,
    * so calling it twice keeps only the second list.
    */
-  useContent(nodes: Producer[]) {
+  setContent(nodes: Producer[]) {
     this.#content = nodes
     return this
   }
@@ -73,18 +73,18 @@ export class SectionBuilder implements Resolvable<SectionNode> {
    *
    * This replaces it, so calling it twice keeps only the second list.
    */
-  useAside(nodes: Producer[]) {
+  setAside(nodes: Producer[]) {
     this.#aside = nodes
     return this
   }
 
   /**
    * Places a filter bar on this section, from the binding a view or zone
-   * minted — `section('Orders').useFilters(view.filters)`. The section stores
+   * minted — `section('Orders').setFilters(view.filters)`. The section stores
    * the binding and nothing else; the node is built at resolve, when the
    * context supplies the address.
    */
-  useFilters(binding: FiltersBinding<readonly FilterBuilder<string>[]>) {
+  setFilters(binding: FiltersBinding<readonly FilterBuilder<string>[]>) {
     this.#filters = binding
     return this
   }

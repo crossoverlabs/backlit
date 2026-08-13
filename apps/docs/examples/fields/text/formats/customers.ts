@@ -6,13 +6,13 @@ import {
 
 const customers = defineResource('customers', [
   // [!code highlight]
-  fields.text('email').useLabel('Email').useFormat('email'),
+  fields.text('email').setLabel('Email').setFormat('email'),
   fields
     .text('website')
-    .useLabel('Website')
+    .setLabel('Website')
     // [!code highlight:2]
-    .useFormat('url'),
-  fields.text('phone').useLabel('Phone').useFormat('phone'),
+    .setFormat('url'),
+  fields.text('phone').setLabel('Phone').setFormat('phone'),
 ])
 
 customers.view('detail', () =>

@@ -90,7 +90,7 @@ export class RefFieldBuilder<
   /**
    * Sets the label this field is titled with.
    */
-  useLabel(text: string) {
+  setLabel(text: string) {
     this.#label = text
     return this
   }
@@ -98,7 +98,7 @@ export class RefFieldBuilder<
   /**
    * Sets the description shown with the label.
    */
-  useDescription(text: string) {
+  setDescription(text: string) {
     this.#description = text
     return this
   }
@@ -107,7 +107,7 @@ export class RefFieldBuilder<
    * Sets how the value shows when read-only: as a link into the given view.
    * A view that wants a different link than the one declared adjusts a clone.
    */
-  useDisplayHint(target: LinkTarget) {
+  setDisplayHint(target: LinkTarget) {
     this.#displayHint = target
     return this
   }
@@ -117,7 +117,7 @@ export class RefFieldBuilder<
    * target's claim — what its pick writes — becomes this field's claimed
    * value, which is what the form's binding holds against the action's input.
    */
-  useInputHint<TargetValue>(
+  setInputHint<TargetValue>(
     target: LookupTarget<TargetValue>
   ): RefFieldBuilder<Name, TargetValue, Card> {
     this.#inputHint = target
@@ -129,7 +129,7 @@ export class RefFieldBuilder<
    * claimed value in an array — a ref at many submits a list of what its
    * pick writes.
    */
-  useCardinality<Chosen extends Cardinality>(
+  setCardinality<Chosen extends Cardinality>(
     cardinality: Chosen
   ): RefFieldBuilder<Name, Value, Chosen> {
     this.#cardinality = cardinality

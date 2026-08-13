@@ -7,10 +7,10 @@ import {
 const products = defineResource('products', [
   fields
     .number('quantity')
-    .useLabel('Quantity')
-    .useFormat('integer')
+    .setLabel('Quantity')
+    .setFormat('integer')
     // [!code highlight]
-    .useStep(5),
+    .setStep(5),
 ])
 
 products.view('detail', () =>

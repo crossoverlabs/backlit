@@ -59,7 +59,7 @@ export class TextFieldBuilder<Name extends string = string>
   /**
    * Sets the label this field is titled with.
    */
-  useLabel(text: string) {
+  setLabel(text: string) {
     this.#label = text
     return this
   }
@@ -67,7 +67,7 @@ export class TextFieldBuilder<Name extends string = string>
   /**
    * Sets the description shown with the label.
    */
-  useDescription(text: string) {
+  setDescription(text: string) {
     this.#description = text
     return this
   }
@@ -75,7 +75,7 @@ export class TextFieldBuilder<Name extends string = string>
   /**
    * Sets how the text is presented.
    */
-  useFormat(format: TextFormats) {
+  setFormat(format: TextFormats) {
     this.#format = format
     return this
   }
@@ -86,7 +86,7 @@ export class TextFieldBuilder<Name extends string = string>
    * string, only a target whose pick writes one is accepted; the claim is
    * held here rather than re-typing the builder.
    */
-  useInputHint(hint: 'input' | 'textarea' | LookupTarget<string>) {
+  setInputHint(hint: 'input' | 'textarea' | LookupTarget<string>) {
     this.#inputHint = hint
     return this
   }

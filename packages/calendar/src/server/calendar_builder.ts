@@ -67,7 +67,7 @@ export class CalendarBuilder implements Nodeable<CalendarNode> {
    * Sets the field holding when an event ends, which is what lets an event run
    * across more than one day. Without it, every event is a point in its day.
    */
-  useEnd(field: Nodeable<DateField>) {
+  setEnd(field: Nodeable<DateField>) {
     this.#end = field
     return this
   }
@@ -76,7 +76,7 @@ export class CalendarBuilder implements Nodeable<CalendarNode> {
    * Sets the field saying whether an event fills its days rather than sitting at
    * a time in them.
    */
-  useAllDay(field: Nodeable<BooleanField>) {
+  setAllDay(field: Nodeable<BooleanField>) {
     this.#allDay = field
     return this
   }
@@ -85,7 +85,7 @@ export class CalendarBuilder implements Nodeable<CalendarNode> {
    * Sets the field holding where an event stands. Its options carry their own
    * tones, and those are what colour the event.
    */
-  useStatus(field: Nodeable<EnumField>) {
+  setStatus(field: Nodeable<EnumField>) {
     this.#status = field
     return this
   }
@@ -108,7 +108,7 @@ export class CalendarBuilder implements Nodeable<CalendarNode> {
    * `Europe/Berlin`. Left unset, each reader's own zone is used, and an event
    * late at night lands on a different day for different readers.
    */
-  useTimeZone(name: string) {
+  setTimeZone(name: string) {
     this.#timeZone = name
     return this
   }
@@ -127,7 +127,7 @@ export class CalendarBuilder implements Nodeable<CalendarNode> {
    * The overrides are layered over the defaults, so every kind left out keeps
    * its standard conversion.
    */
-  useRemapper(overrides: Partial<Remapper>) {
+  setRemapper(overrides: Partial<Remapper>) {
     this.#remapper = { ...defaultRemapper, ...overrides }
     return this
   }

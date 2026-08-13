@@ -6,11 +6,11 @@ import {
 
 const price = fields
   .number('price')
-  .useLabel('Price')
-  .useFormat('decimal')
+  .setLabel('Price')
+  .setFormat('decimal')
 const products = defineResource('products', [
   // [!code highlight]
-  price.clone().useFormat('currency'),
+  price.clone().setFormat('currency'),
 ])
 
 products.view('detail', () =>

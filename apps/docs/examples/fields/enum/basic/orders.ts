@@ -12,7 +12,7 @@ const orders = defineResource('orders', [
       { value: 'shipped', label: 'Shipped' },
       { value: 'delivered', label: 'Delivered' },
     ])
-    .useLabel('Status'),
+    .setLabel('Status'),
 ])
 
 orders.view('detail', () =>

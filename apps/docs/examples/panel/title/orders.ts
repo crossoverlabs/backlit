@@ -8,7 +8,7 @@ const orders = defineResource('orders', [])
 
 orders.view('detail', () =>
   // [!code highlight:3]
-  panel([callout('This order is ready to ship.')]).useTitle(
+  panel([callout('This order is ready to ship.')]).setTitle(
     'Order 1042'
   )
 )

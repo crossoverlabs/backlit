@@ -13,7 +13,7 @@ const products = defineResource('products', [
       to: () => categories,
       displayKey: 'name',
     })
-    .useLabel('Category'),
+    .setLabel('Category'),
 ])
 
 products.view('detail', () =>

@@ -59,7 +59,7 @@ export class PeriodFilterBuilder<
   /**
    * Sets the label the control shows.
    */
-  useLabel(text: string) {
+  setLabel(text: string) {
     this.#label = text
     return this
   }

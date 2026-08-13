@@ -359,6 +359,6 @@ export function useBanner(): BannerEntry[] {
 
   return useSyncExternalStore(
     useCallback((listener) => banner.subscribe(listener), [banner]),
-    () => banner.entries()
+    () => banner.list()
   )
 }

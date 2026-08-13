@@ -71,7 +71,7 @@ export class ZoneBuilder<
 
   /**
    * The binding: the bar this zone received, under the zone's own namespace.
-   * `useFilters` places it and `ctx.parseFilters` reads it. Reading it with
+   * `setFilters` places it and `ctx.parseFilters` reads it. Reading it with
    * nothing bound throws — the code is asking for filters that do not exist.
    */
   get filters(): FiltersBinding<Filters> {

@@ -8,12 +8,12 @@ const customers = defineResource('customers', [
   // [!code highlight:8]
   fields
     .boolean('verified')
-    .useLabel('Verified')
-    .useDescription(
+    .setLabel('Verified')
+    .setDescription(
       'The customer has confirmed their email address.'
     )
-    .useDisplayHint('badge')
-    .useInputHint('toggle'),
+    .setDisplayHint('badge')
+    .setInputHint('toggle'),
 ])
 
 customers.view('detail', () =>

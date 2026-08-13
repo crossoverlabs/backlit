@@ -13,13 +13,13 @@ const orderFilters = defineFilters([
       { value: 'open', label: 'Open' },
       { value: 'shipped', label: 'Shipped' },
     ])
-    .useCardinality('many'),
+    .setCardinality('many'),
 ])
 
 orders.view(
   'list',
   { filters: orderFilters },
-  (_ctx, view) => section('Orders').useFilters(view.filters)
+  (_ctx, view) => section('Orders').setFilters(view.filters)
 )
 
 export default orders

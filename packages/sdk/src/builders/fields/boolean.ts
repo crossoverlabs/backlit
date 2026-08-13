@@ -57,7 +57,7 @@ export class BooleanFieldBuilder<Name extends string = string>
   /**
    * Sets the label this field is titled with.
    */
-  useLabel(text: string) {
+  setLabel(text: string) {
     this.#label = text
     return this
   }
@@ -65,7 +65,7 @@ export class BooleanFieldBuilder<Name extends string = string>
   /**
    * Sets the description shown with the label.
    */
-  useDescription(text: string) {
+  setDescription(text: string) {
     this.#description = text
     return this
   }
@@ -73,7 +73,7 @@ export class BooleanFieldBuilder<Name extends string = string>
   /**
    * Sets how the value is shown.
    */
-  useDisplayHint(hint: NonNullable<BooleanField['displayHint']>) {
+  setDisplayHint(hint: NonNullable<BooleanField['displayHint']>) {
     this.#displayHint = hint
     return this
   }
@@ -81,7 +81,7 @@ export class BooleanFieldBuilder<Name extends string = string>
   /**
    * Sets which control edits this field.
    */
-  useInputHint(hint: NonNullable<BooleanField['inputHint']>) {
+  setInputHint(hint: NonNullable<BooleanField['inputHint']>) {
     this.#inputHint = hint
     return this
   }

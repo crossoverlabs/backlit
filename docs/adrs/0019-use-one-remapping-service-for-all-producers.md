@@ -13,7 +13,7 @@ data needs the same remapping behavior.
 Use one shared service for remapper registration, dispatch, missing-remapper checks, and
 defect reporting.
 
-`registerRemapper` sets a global default for a field kind. `useRemapper` sets a local
+`registerRemapper` sets a global default for a field kind. `setRemapper` sets a local
 override for one producer operation.
 
 If no remapper exists for a kind, throw an error that identifies the kind, field, and

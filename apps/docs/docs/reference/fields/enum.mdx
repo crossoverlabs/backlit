@@ -18,11 +18,11 @@ fields.enum<Name extends string, const Options extends readonly EnumOption[]>(
 
 | Method            | Input                           | Result                                      |
 | ----------------- | ------------------------------- | ------------------------------------------- |
-| `useLabel`        | `string`                        | Sets the text shown for the field.          |
-| `useDescription`  | `string`                        | Adds supporting text for the label.         |
-| `useDisplayHint`  | `badge` or `text`               | Selects the read-only presentation.         |
-| `useInputHint`    | `select`, `radio`, `checkboxes` | Selects the control used in a form.         |
-| `useCardinality`  | `one` or `many`                 | Selects one value or an array of values.    |
+| `setLabel`        | `string`                        | Sets the text shown for the field.          |
+| `setDescription`  | `string`                        | Adds supporting text for the label.         |
+| `setDisplayHint`  | `badge` or `text`               | Selects the read-only presentation.         |
+| `setInputHint`    | `select`, `radio`, `checkboxes` | Selects the control used in a form.         |
+| `setCardinality`  | `one` or `many`                 | Selects one value or an array of values.    |
 | `getOptionValues` | None                            | Returns option values in declaration order. |
 | `getOptionLabels` | None                            | Returns option labels in declaration order. |
 | `clone`           | None                            | Returns an independent copy of the field.   |

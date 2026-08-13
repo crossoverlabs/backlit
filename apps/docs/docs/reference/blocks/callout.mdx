@@ -17,9 +17,9 @@ callout(text: string): CalloutBuilder
 
 | Method     | Input                                                       | Result                                         |
 | ---------- | ----------------------------------------------------------- | ---------------------------------------------- |
-| `useTitle` | `string`                                                    | Adds a title above the message.                |
-| `useTone`  | `"neutral" \| "info" \| "success" \| "warning" \| "danger"` | Sets the semantic tone.                        |
-| `useIcon`  | `string`                                                    | Sets an icon name for the renderer to resolve. |
+| `setTitle` | `string`                                                    | Adds a title above the message.                |
+| `setTone`  | `"neutral" \| "info" \| "success" \| "warning" \| "danger"` | Sets the semantic tone.                        |
+| `setIcon`  | `string`                                                    | Sets an icon name for the renderer to resolve. |
 
 The `text` value is required. All other properties are optional. If you do not set an
 optional property, the SDK does not include it in the protocol output.

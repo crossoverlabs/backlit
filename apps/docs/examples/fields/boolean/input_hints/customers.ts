@@ -7,14 +7,14 @@ import {
 const customers = defineResource('customers', [
   fields
     .boolean('verified')
-    .useLabel('Verified')
+    .setLabel('Verified')
     // [!code highlight]
-    .useInputHint('checkbox'),
+    .setInputHint('checkbox'),
   fields
     .boolean('subscribed')
-    .useLabel('Subscribed')
+    .setLabel('Subscribed')
     // [!code highlight]
-    .useInputHint('toggle'),
+    .setInputHint('toggle'),
 ])
 
 customers.view('detail', () =>

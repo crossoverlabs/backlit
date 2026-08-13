@@ -335,8 +335,8 @@ export const formRemappers: Partial<Remapper> = {
  *
  * Use it for quirks of the data source rather than of one block — an adapter
  * that returns epoch seconds, or `'Y'` and `'N'` for booleans — so every block
- * gets the fix without repeating `useRemapper`. It works for built-in kinds and
- * for kinds a host added, and `useRemapper` still overrides it on one block.
+ * gets the fix without repeating `setRemapper`. It works for built-in kinds and
+ * for kinds a host added, and `setRemapper` still overrides it on one block.
  *
  * A remapper remaps and never formats ([[0084]]). What it returns is the
  * kind's canonical wire value — `1234.5`, never `"$1,234"` — because the same

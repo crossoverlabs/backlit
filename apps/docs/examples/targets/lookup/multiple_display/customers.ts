@@ -3,8 +3,8 @@ import { defineResource, fields } from '@backlit/sdk'
 // [!code highlight:12]
 export const customers = defineResource('customers', [
   fields.number('id'),
-  fields.text('name').useLabel('Name'),
-  fields.text('email').useLabel('Email').useFormat('email'),
+  fields.text('name').setLabel('Name'),
+  fields.text('email').setLabel('Email').setFormat('email'),
 ])
 export const customerPicker = customers.lookup(
   'picker',

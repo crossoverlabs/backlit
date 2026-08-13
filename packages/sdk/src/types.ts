@@ -132,7 +132,7 @@ export type ParsedFilters<Filters extends readonly FilterBuilder<string>[]> = {
  * One binding of a filter bar to its owner: the bar the view or zone
  * received, and the namespace the values live under — a zone's name, or
  * `undefined` for the root zone. The owner's `filters` getter mints it once,
- * and it is what `useFilters` places and `ctx.parseFilters` reads. The bar
+ * and it is what `setFilters` places and `ctx.parseFilters` reads. The bar
  * itself carries no namespace, since one instance can be bound to a view and
  * a zone at the same time.
  */

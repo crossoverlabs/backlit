@@ -8,8 +8,8 @@ import {
 
 const orders = defineResource('orders', [])
 const orderFilters = defineFilters([
-  filters.text('search').useLabel('Search orders'),
-  filters.toggle('paid').useLabel('Paid'),
+  filters.text('search').setLabel('Search orders'),
+  filters.toggle('paid').setLabel('Paid'),
 ])
 
 orders.view(
@@ -20,8 +20,8 @@ orders.view(
     const { search, paid } = ctx.parseFilters(view.filters)
 
     return section('Orders')
-      .useFilters(view.filters)
-      .useContent([
+      .setFilters(view.filters)
+      .setContent([
         callout(
           `Search: ${search ?? 'all'}; paid: ${paid ?? 'all'}`
         ),

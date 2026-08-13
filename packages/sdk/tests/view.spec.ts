@@ -23,7 +23,7 @@ import { fields } from '../src/builders/fields/main.ts'
 
 test.group('View', () => {
   test('emit a view node carrying its address and a content slot', async ({ assert }) => {
-    const node = await view('users.list').useContent([])[RESOLVE](new RequestContext(request))
+    const node = await view('users.list').setContent([])[RESOLVE](new RequestContext(request))
 
     assert.deepEqual(node, {
       kind: 'view',
@@ -35,7 +35,7 @@ test.group('View', () => {
 
   test('convert each content node through its builder', async ({ assert }) => {
     const node = await view('users.list')
-      .useContent([
+      .setContent([
         table()
           .setFields([fields.number('id')])
           .withData([{ id: '7' }])
@@ -49,8 +49,8 @@ test.group('View', () => {
 
   test('descend into a container and keep the authored order', async ({ assert }) => {
     const node = await view('dashboard')
-      .useContent([
-        section('Revenue').useContent([table().setFields([]).withData([])]),
+      .setContent([
+        section('Revenue').setContent([table().setFields([]).withData([])]),
         table().setFields([]).withData([]),
       ])
       [RESOLVE](new RequestContext(request))
@@ -63,7 +63,7 @@ test.group('View', () => {
 
   test('emit a node assignable to the contract type', async ({ expectTypeOf }) => {
     expectTypeOf(
-      await view('x').useContent([])[RESOLVE](new RequestContext(request))
+      await view('x').setContent([])[RESOLVE](new RequestContext(request))
     ).toExtend<ViewNode>()
   })
 })

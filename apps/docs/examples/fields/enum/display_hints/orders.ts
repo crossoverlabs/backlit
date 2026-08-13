@@ -12,14 +12,14 @@ const options = [
 const orders = defineResource('orders', [
   fields
     .enum('textStatus', options)
-    .useLabel('Text')
+    .setLabel('Text')
     // [!code highlight]
-    .useDisplayHint('text'),
+    .setDisplayHint('text'),
   fields
     .enum('badgeStatus', options)
-    .useLabel('Badge')
+    .setLabel('Badge')
     // [!code highlight]
-    .useDisplayHint('badge'),
+    .setDisplayHint('badge'),
 ])
 
 orders.view('detail', () =>

@@ -7,9 +7,9 @@ import {
 const customers = defineResource('customers', [
   fields
     .boolean('verified')
-    .useLabel('Verified')
+    .setLabel('Verified')
     // [!code highlight:3]
-    .useDescription(
+    .setDescription(
       'The customer has confirmed their email address.'
     ),
 ])

@@ -7,14 +7,14 @@ import {
 const orders = defineResource('orders', [
   fields
     .date('deliverOn')
-    .useLabel('Deliver on')
+    .setLabel('Deliver on')
     // [!code highlight]
-    .useInputHint('picker'),
+    .setInputHint('picker'),
   fields
     .date('dispatchAt')
-    .useLabel('Dispatch at')
+    .setLabel('Dispatch at')
     // [!code highlight]
-    .useInputHint('input'),
+    .setInputHint('input'),
 ])
 
 orders.view('detail', () =>

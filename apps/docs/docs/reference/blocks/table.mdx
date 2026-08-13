@@ -21,7 +21,7 @@ table(): TableBuilder
 | `setFields`   | `Nodeable<Field>[]`         | Sets the columns and their order.                   |
 | `withData`    | `Record<string, unknown>[]` | Sets the raw rows.                                  |
 | `withFooter`  | `{ label, values }[]`       | Sets summary rows below the data.                   |
-| `useRemapper` | `Partial<Remapper>`         | Replaces remapping for the specified field kinds.   |
+| `setRemapper` | `Partial<Remapper>`         | Replaces remapping for the specified field kinds.   |
 | `onDefect`    | `(defect: Defect) => void`  | Handles values that the SDK cannot put on the wire. |
 
 Calling `setFields`, `withData`, or `withFooter` again replaces the previous
@@ -81,7 +81,7 @@ summaries. A footer row can contain values for more than one field.
 
 ## Custom remapper
 
-Use `useRemapper` when an adapter uses a different value format. The override
+Use `setRemapper` when an adapter uses a different value format. The override
 applies to all rows and only to the specified field kinds.
 
 <BacklitExample path="table/custom_remapper" view="list" />

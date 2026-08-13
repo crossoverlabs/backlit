@@ -6,7 +6,7 @@ orders.view('overview', () =>
   // [!code highlight:3]
   widgets
     .stat('Orders', '1,204')
-    .useDescription('12% more than last month')
+    .setDescription('12% more than last month')
 )
 
 export default orders

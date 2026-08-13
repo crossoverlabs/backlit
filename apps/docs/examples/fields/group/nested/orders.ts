@@ -22,7 +22,7 @@ orders.view('detail', () =>
             orders.pick('line1', 'city')
           ),
         ])
-        .useLabel('Shipping'),
+        .setLabel('Shipping'),
     ])
     .withData({
       recipient: 'A. Customer',

@@ -14,9 +14,9 @@ orders.view('detail', () =>
     .setFields([
       fields
         .group('address', orders.pick('line1', 'city'))
-        .useLabel('Address')
+        .setLabel('Address')
         // [!code highlight:3]
-        .useDescription(
+        .setDescription(
           'The address printed on the shipping label.'
         ),
     ])

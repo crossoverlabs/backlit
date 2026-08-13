@@ -315,7 +315,7 @@ export interface BannerStoreContract {
   report(entry: BannerEntry): void
   clear(key: string): void
   /** The current entries, a stable reference until the next change. */
-  entries(): BannerEntry[]
+  list(): BannerEntry[]
   /** Notifies on every change. Returns the unsubscribe. */
   subscribe(listener: () => void): () => void
 }

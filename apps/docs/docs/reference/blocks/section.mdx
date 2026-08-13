@@ -18,16 +18,16 @@ section(title?: string): SectionBuilder
 
 | Method           | Input                                              | Result                                     |
 | ---------------- | -------------------------------------------------- | ------------------------------------------ |
-| `useDescription` | `string`                                           | Adds supporting text under the title.      |
-| `useContent`     | `Producer[]`                                       | Sets the main content region.              |
-| `useAside`       | `Producer[]`                                       | Sets the secondary content region.         |
-| `useFilters`     | `FiltersBinding<readonly FilterBuilder<string>[]>` | Places a filter bar in the section header. |
+| `setDescription` | `string`                                           | Adds supporting text under the title.      |
+| `setContent`     | `Producer[]`                                       | Sets the main content region.              |
+| `setAside`       | `Producer[]`                                       | Sets the secondary content region.         |
+| `setFilters`     | `FiltersBinding<readonly FilterBuilder<string>[]>` | Places a filter bar in the section header. |
 
-Calling `useContent` or `useAside` again replaces the previous content for that region.
+Calling `setContent` or `setAside` again replaces the previous content for that region.
 
 ## Basic section
 
-Pass a title to `section` and add the main region with `useContent`.
+Pass a title to `section` and add the main region with `setContent`.
 
 <BacklitExample path="section/basic" view="detail" />
 
@@ -51,7 +51,7 @@ The content region accepts multiple blocks and preserves their order.
 
 ## Aside
 
-Use `useAside` for related content that is secondary to the main region. The protocol
+Use `setAside` for related content that is secondary to the main region. The protocol
 defines the relationship, not the screen layout.
 
 <BacklitExample path="section/aside" view="detail" />

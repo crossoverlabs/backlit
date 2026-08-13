@@ -14,7 +14,7 @@ const orderFilters = defineFilters([
 orders.view(
   'list',
   { filters: orderFilters },
-  (_ctx, view) => section('Orders').useFilters(view.filters)
+  (_ctx, view) => section('Orders').setFilters(view.filters)
 )
 
 export default orders

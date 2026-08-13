@@ -1,13 +1,9 @@
-import {
-  createForm,
-  defineResource,
-  fields,
-} from '@backlit/sdk'
+import { form, defineResource, fields } from '@backlit/sdk'
 import { z } from 'zod'
 
 const orders = defineResource('orders', [
-  fields.number('quantity').useLabel('Quantity'),
-  fields.date('placedAt').useLabel('Order date'),
+  fields.number('quantity').setLabel('Quantity'),
+  fields.date('placedAt').setLabel('Order date'),
 ])
 
 const updateOrder = orders.action(
@@ -20,15 +16,17 @@ const updateOrder = orders.action(
 )
 
 orders.view('edit', () => {
-  const form = createForm.for(updateOrder)
+  const formBuilder = form(updateOrder)
 
   return (
-    form
-      .useContent([
-        form.fields(...orders.pick('quantity', 'placedAt')),
+    formBuilder
+      .setContent([
+        formBuilder.fields(
+          ...orders.pick('quantity', 'placedAt')
+        ),
       ])
       // [!code highlight:4]
-      .useInitial({
+      .withInitialData({
         quantity: '2',
         placedAt: new Date('2026-08-13T00:00:00.000Z'),
       })

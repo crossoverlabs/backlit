@@ -9,7 +9,7 @@ import {
 
 const orders = defineResource('orders', [])
 const activityFilters = defineFilters([
-  filters.text('search').useLabel('Search activity'),
+  filters.text('search').setLabel('Search activity'),
 ])
 
 orders.view('detail', () =>
@@ -23,8 +23,8 @@ orders.view('detail', () =>
       )
 
       return section('Activity')
-        .useFilters(currentZone.filters)
-        .useContent([
+        .setFilters(currentZone.filters)
+        .setContent([
           callout(`Search: ${search ?? 'all activity'}`),
         ])
     }

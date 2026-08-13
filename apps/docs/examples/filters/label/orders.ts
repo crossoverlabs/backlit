@@ -8,13 +8,13 @@ import {
 const orders = defineResource('orders', [])
 const orderFilters = defineFilters([
   // [!code highlight]
-  filters.text('search').useLabel('Search orders'),
+  filters.text('search').setLabel('Search orders'),
 ])
 
 orders.view(
   'list',
   { filters: orderFilters },
-  (_ctx, view) => section('Orders').useFilters(view.filters)
+  (_ctx, view) => section('Orders').setFilters(view.filters)
 )
 
 export default orders

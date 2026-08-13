@@ -35,7 +35,7 @@ Source rows remain flat. During production, the group remapper reads each child 
 ```ts
 fields
   .group("shippingAddress", orders.pick("line1", "city"))
-  .useLabel("Address");
+  .setLabel("Address");
 ```
 
 The remapper adds a recursive `group` entry and remains complete for all field kinds.

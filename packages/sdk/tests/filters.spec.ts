@@ -111,21 +111,21 @@ test.group('Filters | select', () => {
   })
 
   test('keep the valid members of a many set and drop the rest', ({ assert }) => {
-    const bar = defineFilters([filters.select('status', STATUSES).useCardinality('many')])
+    const bar = defineFilters([filters.select('status', STATUSES).setCardinality('many')])
 
     assert.deepEqual(bar.parse({ status: ['active', 'bogus', 42] }), { status: ['active'] })
     assert.deepEqual(bar.parse({ status: 'archived' }), { status: ['archived'] })
   })
 
   test('parse a many set with nothing valid left to undefined', ({ assert }) => {
-    const bar = defineFilters([filters.select('status', STATUSES).useCardinality('many')])
+    const bar = defineFilters([filters.select('status', STATUSES).setCardinality('many')])
 
     assert.deepEqual(bar.parse({ status: ['bogus'] }), { status: undefined })
   })
 
   test('narrow the parsed value to the declared options', ({ expectTypeOf }) => {
     const one = defineFilters([filters.select('status', STATUSES)])
-    const many = defineFilters([filters.select('status', STATUSES).useCardinality('many')])
+    const many = defineFilters([filters.select('status', STATUSES).setCardinality('many')])
 
     expectTypeOf(one.parse({}).status).toEqualTypeOf<'active' | 'archived' | undefined>()
     expectTypeOf(many.parse({}).status).toEqualTypeOf<('active' | 'archived')[] | undefined>()
@@ -318,14 +318,14 @@ test.group('RequestContext | parseFilters', () => {
 test.group('Panel | filters slot', () => {
   test('emit the bar with the address and the declared filters', async ({ assert }) => {
     const bar = defineFilters([
-      filters.select('status', [...STATUSES]).useLabel('Status'),
-      filters.text('search').useLabel('Search'),
-      filters.toggle('paid').useLabel('Paid'),
-      filters.dateRange('created').useLabel('Created'),
-      filters.period('bucket', ['week', 'month']).useLabel('Bucket'),
+      filters.select('status', [...STATUSES]).setLabel('Status'),
+      filters.text('search').setLabel('Search'),
+      filters.toggle('paid').setLabel('Paid'),
+      filters.dateRange('created').setLabel('Created'),
+      filters.period('bucket', ['week', 'month']).setLabel('Bucket'),
     ])
     const node = await panel([])
-      .useFilters(view('list', bar).filters)
+      .setFilters(view('list', bar).filters)
       [RESOLVE](new RequestContext(request))
 
     assert.deepEqual(node, {
@@ -349,10 +349,10 @@ test.group('Panel | filters slot', () => {
   })
 
   test('emit the zone namespace when the binding is a zone binding', async ({ assert }) => {
-    const bar = defineFilters([filters.text('search').useLabel('Search')])
+    const bar = defineFilters([filters.text('search').setLabel('Search')])
     const owner = zone('activity', { filters: bar }, () => table().setFields([]).withData([]))
 
-    const node = await panel([]).useFilters(owner.filters)[RESOLVE](new RequestContext(request))
+    const node = await panel([]).setFilters(owner.filters)[RESOLVE](new RequestContext(request))
 
     assert.deepEqual(node.slots.filters, {
       kind: 'filters',
@@ -364,10 +364,10 @@ test.group('Panel | filters slot', () => {
   })
 
   test('emit the args the view was addressed with', async ({ assert }) => {
-    const bar = defineFilters([filters.text('search').useLabel('Search')])
+    const bar = defineFilters([filters.text('search').setLabel('Search')])
     const ctx = new RequestContext({ ...request, name: 'detail', args: ['42'] })
 
-    const node = await panel([]).useFilters(view('detail', bar).filters)[RESOLVE](ctx)
+    const node = await panel([]).setFilters(view('detail', bar).filters)[RESOLVE](ctx)
 
     assert.deepEqual(node.slots.filters, {
       kind: 'filters',
@@ -387,10 +387,10 @@ test.group('Panel | filters slot', () => {
 
 test.group('Section | filters slot', () => {
   test('emit the bar the same way a panel does', async ({ assert }) => {
-    const bar = defineFilters([filters.text('search').useLabel('Search')])
+    const bar = defineFilters([filters.text('search').setLabel('Search')])
 
     const node = await section('Orders')
-      .useFilters(view('list', bar).filters)
+      .setFilters(view('list', bar).filters)
       [RESOLVE](new RequestContext(request))
 
     assert.deepEqual(node, {

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import {
   callout,
-  createForm,
+  form,
   datalist,
   defineFilters,
   defineResource,
@@ -35,20 +35,20 @@ const clock = new Intl.DateTimeFormat("en-US", { timeStyle: "medium" });
  * are read from `data/orders.json` through the query language, newest first.
  */
 const orders = defineResource("orders", [
-  fields.number("id").useLabel("ID"),
-  fields.text("reference").useLabel("Order"),
+  fields.number("id").setLabel("ID"),
+  fields.text("reference").setLabel("Order"),
   fields
     .ref("customer", {
       to: () => customers,
       displayKey: "name",
       displayHint: linkTo(() => customerDetail),
     })
-    .useInputHint(
+    .setInputHint(
       lookupVia(customersLookup, { display: ["name", "email"], pick: "id" }),
     )
-    .useLabel("Customer"),
-  fields.number("items").useLabel("Items").useFormat("integer"),
-  fields.number("total").useLabel("Total").useFormat("currency"),
+    .setLabel("Customer"),
+  fields.number("items").setLabel("Items").setFormat("integer"),
+  fields.number("total").setLabel("Total").setFormat("currency"),
   fields
     .enum("status", [
       { value: "pending", label: "Pending", tone: "warning" },
@@ -57,27 +57,27 @@ const orders = defineResource("orders", [
       { value: "delivered", label: "Delivered", tone: "success" },
       { value: "cancelled", label: "Cancelled", tone: "danger" },
     ])
-    .useLabel("Status")
-    .useDisplayHint("badge"),
-  fields.date("placedAt").useLabel("Placed").useFormat("date"),
-  fields.text("email").useLabel("Email").useFormat("email"),
-  fields.text("phone").useLabel("Phone").useFormat("phone"),
-  fields.text("channel").useLabel("Sales channel"),
+    .setLabel("Status")
+    .setDisplayHint("badge"),
+  fields.date("placedAt").setLabel("Placed").setFormat("date"),
+  fields.text("email").setLabel("Email").setFormat("email"),
+  fields.text("phone").setLabel("Phone").setFormat("phone"),
+  fields.text("channel").setLabel("Sales channel"),
   fields
     .text("note")
-    .useLabel("Note")
-    .useDescription("Shown to the courier on the label"),
-  fields.text("shippingMethod").useLabel("Shipping method"),
-  fields.text("carrier").useLabel("Carrier"),
-  fields.text("trackingNumber").useLabel("Tracking number"),
-  fields.text("shipLine1").useLabel("Address line 1"),
-  fields.text("shipLine2").useLabel("Address line 2"),
-  fields.text("shipCity").useLabel("City"),
-  fields.text("shipPostcode").useLabel("Postcode"),
-  fields.text("shipCountry").useLabel("Country"),
-  fields.number("subtotal").useLabel("Subtotal").useFormat("currency"),
-  fields.number("shipping").useLabel("Shipping").useFormat("currency"),
-  fields.number("tax").useLabel("Tax").useFormat("currency"),
+    .setLabel("Note")
+    .setDescription("Shown to the courier on the label"),
+  fields.text("shippingMethod").setLabel("Shipping method"),
+  fields.text("carrier").setLabel("Carrier"),
+  fields.text("trackingNumber").setLabel("Tracking number"),
+  fields.text("shipLine1").setLabel("Address line 1"),
+  fields.text("shipLine2").setLabel("Address line 2"),
+  fields.text("shipCity").setLabel("City"),
+  fields.text("shipPostcode").setLabel("Postcode"),
+  fields.text("shipCountry").setLabel("Country"),
+  fields.number("subtotal").setLabel("Subtotal").setFormat("currency"),
+  fields.number("shipping").setLabel("Shipping").setFormat("currency"),
+  fields.number("tax").setLabel("Tax").setFormat("currency"),
 ]);
 
 /**
@@ -99,10 +99,10 @@ const lineItemFields = [
       }),
       fields.text("sku"),
     ])
-    .useLabel("Item"),
-  fields.number("quantity").useLabel("Qty").useFormat("integer"),
-  fields.number("unitPrice").useLabel("Unit price").useFormat("currency"),
-  fields.number("lineTotal").useLabel("Total").useFormat("currency"),
+    .setLabel("Item"),
+  fields.number("quantity").setLabel("Qty").setFormat("integer"),
+  fields.number("unitPrice").setLabel("Unit price").setFormat("currency"),
+  fields.number("lineTotal").setLabel("Total").setFormat("currency"),
 ];
 
 /**
@@ -128,19 +128,19 @@ const placeOrder = orders.action(
 
 orders.view("create", (_, view) => {
   view
-    .useTitle("New order")
-    .useDescription("Pick the customer, add a note for the courier.");
+    .setTitle("New order")
+    .setDescription("Pick the customer, add a note for the courier.");
 
-  const form = createForm.for(placeOrder);
+  const formBuilder = form(placeOrder);
 
-  return form
-    .useContent([
-      panel([form.fields(...orders.pick("customer", "note"))]).useTitle(
+  return formBuilder
+    .setContent([
+      panel([formBuilder.fields(...orders.pick("customer", "note"))]).setTitle(
         "Order",
         { icon: "orders" },
       ),
     ])
-    .useSubmit("Place order");
+    .setSubmitAction({ label: "Place order" });
 });
 
 /**
@@ -177,36 +177,36 @@ orders.view("edit", { params: ["id"] }, (ctx, view) => {
   const order = from("orders").where("id", Number(ctx.paramValues.id)).first();
 
   if (!order) {
-    view.useTitle("Order not found");
-    return callout(`No order with id ${ctx.paramValues.id}.`).useTone("warning");
+    view.setTitle("Order not found");
+    return callout(`No order with id ${ctx.paramValues.id}.`).setTone("warning");
   }
 
   view
-    .useTitle(`Edit ${order.reference}`)
-    .useDescription("Change who this order belongs to, or where it stands.");
+    .setTitle(`Edit ${order.reference}`)
+    .setDescription("Change who this order belongs to, or where it stands.");
 
-  const form = createForm.for(updateOrder);
+  const formBuilder = form(updateOrder);
 
-  return form
-    .useContent([
+  return formBuilder
+    .setContent([
       panel([
-        form
+        formBuilder
           .fields(...orders.pick("customer", "status", "note"))
           .peers(["customer", "status"]),
-      ]).useTitle("Order", { icon: "orders" }),
+      ]).setTitle("Order", { icon: "orders" }),
     ])
-    .useInitial({
+    .withInitialData({
       customer: order.customer,
       status: order.status,
       note: order.note,
     })
-    .useSubmit("Save order");
+    .setSubmitAction({ label: "Save order" });
 });
 
 const orderList = orders.view("list", (_, view) => {
   view
-    .useTitle("Orders")
-    .useDescription("Every order placed, and where it is in fulfilment.");
+    .setTitle("Orders")
+    .setDescription("Every order placed, and where it is in fulfilment.");
 
   const rows = from("orders").sort("placedAt", "desc").all();
 
@@ -224,8 +224,8 @@ const orderList = orders.view("list", (_, view) => {
       )
       .withData(rows),
   ])
-    .useTitle("All orders", { icon: "orders" })
-    .useDescription(`${rows.length} in total`);
+    .setTitle("All orders", { icon: "orders" })
+    .setDescription(`${rows.length} in total`);
 });
 
 /**
@@ -246,9 +246,9 @@ const orderList = orders.view("list", (_, view) => {
  * top-level query namespace, and a change reloads the complete view.
  */
 const overviewFilters = defineFilters([
-  filters.dateRange("placed").useLabel("Placed"),
-  filters.period("bucket", ["week", "month", "quarter"]).useLabel("Group by"),
-  filters.toggle("cancelled").useLabel("Include cancelled"),
+  filters.dateRange("placed").setLabel("Placed"),
+  filters.period("bucket", ["week", "month", "quarter"]).setLabel("Group by"),
+  filters.toggle("cancelled").setLabel("Include cancelled"),
 ]);
 
 /**
@@ -256,25 +256,25 @@ const overviewFilters = defineFilters([
  * `queue` namespace, and a change reloads only the queue.
  */
 const queueFilters = defineFilters([
-  filters.text("search").useLabel("Search reference"),
+  filters.text("search").setLabel("Search reference"),
   filters
     .select("status", [
       { value: "pending", label: "Pending" },
       { value: "paid", label: "Paid" },
     ])
-    .useCardinality("many")
-    .useLabel("Status"),
+    .setCardinality("many")
+    .setLabel("Status"),
 ]);
 
 orders.view("overview", { filters: overviewFilters }, (ctx, view) => {
   view
-    .useTitle("Overview")
-    .useDescription("How the store performed over the last 30 days.");
+    .setTitle("Overview")
+    .setDescription("How the store performed over the last 30 days.");
 
   return section("Last 30 days")
-    .useDescription("Every order placed this period, and what is still open.")
-    .useFilters(view.filters)
-    .useContent([
+    .setDescription("Every order placed this period, and what is still open.")
+    .setFilters(view.filters)
+    .setContent([
       zone("figures", () => {
         // The zone consumes the view's filters through the closure: the
         // request carries every namespace at all times, so the root values
@@ -313,33 +313,33 @@ orders.view("overview", { filters: overviewFilters }, (ctx, view) => {
         return widgets.group([
           widgets
             .stat("Revenue", money.format(revenue))
-            .useIcon("revenue")
-            .useTone("success")
+            .setIcon("revenue")
+            .setTone("success")
             // The clock is the visible proof a partial ran: refresh this zone
             // and only this line moves.
-            .useDescription(`As of ${clock.format(new Date())}`, {
+            .setDescription(`As of ${clock.format(new Date())}`, {
               icon: "trending-up",
             })
-            .usePoints(
+            .setPoints(
               rows.map((row) => row.total as number),
               { label: bucket === undefined ? "By order date" : `By ${bucket}` },
             ),
           widgets
             .stat("Orders", String(rows.length))
-            .useIcon("orders")
-            .useDescription(`${open.length} still to ship`),
+            .setIcon("orders")
+            .setDescription(`${open.length} still to ship`),
           widgets
             .stat(
               "Average order",
               money.format(rows.length === 0 ? 0 : revenue / rows.length),
             )
-            .useIcon("payments")
-            .useDescription("Per order this period"),
+            .setIcon("payments")
+            .setDescription("Per order this period"),
           widgets
             .stat("Cancelled", String(cancelledCount))
-            .useIcon("activity")
-            .useTone(cancelledCount > 0 ? "danger" : "neutral")
-            .useDescription(
+            .setIcon("activity")
+            .setTone(cancelledCount > 0 ? "danger" : "neutral")
+            .setDescription(
               cancelledCount > 0 ? "Needs a look" : "None this period",
             ),
         ]);
@@ -363,9 +363,9 @@ orders.view("overview", { filters: overviewFilters }, (ctx, view) => {
             .setFields(orders.pick("reference", "customer", "status", "total"))
             .withData(outstanding),
         ])
-          .useTitle("Fulfilment queue", { icon: "shipping" })
-          .useDescription(`${outstanding.length} orders still to ship`)
-          .useFilters(queue.filters);
+          .setTitle("Fulfilment queue", { icon: "shipping" })
+          .setDescription(`${outstanding.length} orders still to ship`)
+          .setFilters(queue.filters);
       }),
     ]);
 });
@@ -386,8 +386,8 @@ export const orderDetail = orders.view("detail", { params: ["id"] }, (ctx, view)
   const order = from("orders").where("id", Number(ctx.paramValues.id)).first();
 
   if (!order) {
-    view.useTitle("Order not found");
-    return callout(`No order with id ${ctx.paramValues.id}.`).useTone("warning");
+    view.setTitle("Order not found");
+    return callout(`No order with id ${ctx.paramValues.id}.`).setTone("warning");
   }
 
   const lines = order.lines as Record<string, unknown>[];
@@ -395,25 +395,25 @@ export const orderDetail = orders.view("detail", { params: ["id"] }, (ctx, view)
   const customer = from("customers").where("id", customerId).first()!;
 
   view
-    .useTitle(`Order ${order.reference}`)
-    .useDescription(
+    .setTitle(`Order ${order.reference}`)
+    .setDescription(
       `Placed ${new Date(order.placedAt as string).toDateString()}`,
     );
 
   return [
     // A band that reads as one without being named. The figures are one strip,
     // not four cards, because the set is the bounded thing here.
-    section().useContent([
+    section().setContent([
       widgets.group([
         widgets
           .stat("Order total", money.format(order.total as number))
-          .useIcon("payments"),
-        widgets.stat("Items", String(order.items)).useIcon("orders"),
+          .setIcon("payments"),
+        widgets.stat("Items", String(order.items)).setIcon("orders"),
         widgets
           .stat("Status", String(order.status))
-          .useIcon("activity")
-          .useTone(order.status === "cancelled" ? "danger" : "success"),
-        widgets.stat("Channel", String(order.channel)).useIcon("insights"),
+          .setIcon("activity")
+          .setTone(order.status === "cancelled" ? "danger" : "success"),
+        widgets.stat("Channel", String(order.channel)).setIcon("insights"),
       ]),
     ]),
 
@@ -421,14 +421,14 @@ export const orderDetail = orders.view("detail", { params: ["id"] }, (ctx, view)
     // going sit beside it. Whether that ends up as two columns is decided by
     // whatever draws it.
     section()
-      .useContent([
+      .setContent([
         panel([
           datalist()
             .setFields(
               orders.pick("reference", "placedAt", "status", "channel", "note"),
             )
             .withData(order),
-        ]).useTitle("Order details", { icon: "orders" }),
+        ]).setTitle("Order details", { icon: "orders" }),
 
         // The totals summarise the lines above them, so they are the table's
         // footer rather than a list of their own. Each names the field its
@@ -447,13 +447,13 @@ export const orderDetail = orders.view("detail", { params: ["id"] }, (ctx, view)
               },
             ]),
         ])
-          .useTitle("Items")
-          .useDescription(`${lines.length} lines on this order.`)
-          .useFootnote("Totals exclude any refunds issued after fulfilment.", {
+          .setTitle("Items")
+          .setDescription(`${lines.length} lines on this order.`)
+          .setFootnote("Totals exclude any refunds issued after fulfilment.", {
             icon: "activity",
           }),
       ])
-      .useAside([
+      .setAside([
         // The customer's own fields, bound to the customer record inside an
         // orders view. A field is not tied to the resource that declared it.
         // Peers share a row and stack their labels; everything else reads left
@@ -466,8 +466,8 @@ export const orderDetail = orders.view("detail", { params: ["id"] }, (ctx, view)
             .withData(customer)
             .peers(["name", "email"], ["orders", "spent"]),
         ])
-          .useTitle("Customer", { icon: "customers" })
-          .useBadge(String(order.status), {
+          .setTitle("Customer", { icon: "customers" })
+          .setBadge(String(order.status), {
             tone: order.status === "cancelled" ? "danger" : "success",
           }),
 
@@ -475,8 +475,8 @@ export const orderDetail = orders.view("detail", { params: ["id"] }, (ctx, view)
           callout(
             "This order has already shipped. Changing the address will not reroute it.",
           )
-            .useTone("warning")
-            .useIcon("shipping"),
+            .setTone("warning")
+            .setIcon("shipping"),
           datalist()
             .setFields([
               ...orders.pick("phone"),
@@ -491,16 +491,16 @@ export const orderDetail = orders.view("detail", { params: ["id"] }, (ctx, view)
                     "shipCountry",
                   ),
                 )
-                .useLabel("Shipping address"),
+                .setLabel("Shipping address"),
               ...orders.pick("shippingMethod"),
               fields
                 .group("tracking", orders.pick("carrier", "trackingNumber"))
-                .useLabel("Tracking"),
+                .setLabel("Tracking"),
             ])
             .withData(order),
         ])
-          .useTitle("Shipping", { icon: "shipping" })
-          .useDescription("Where this order is going"),
+          .setTitle("Shipping", { icon: "shipping" })
+          .setDescription("Where this order is going"),
       ]),
   ];
 });

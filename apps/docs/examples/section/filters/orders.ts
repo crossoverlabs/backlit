@@ -8,7 +8,7 @@ import {
 
 const orders = defineResource('orders', [])
 const orderFilters = defineFilters([
-  filters.text('search').useLabel('Search orders'),
+  filters.text('search').setLabel('Search orders'),
 ])
 
 orders.view(
@@ -17,8 +17,8 @@ orders.view(
   (_ctx, view) =>
     section('Orders')
       // [!code highlight]
-      .useFilters(view.filters)
-      .useContent([
+      .setFilters(view.filters)
+      .setContent([
         callout('Three orders match the current search.'),
       ])
 )

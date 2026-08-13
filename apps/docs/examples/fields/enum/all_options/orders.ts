@@ -20,13 +20,13 @@ const orders = defineResource('orders', [
         tone: 'success',
       },
     ])
-    .useLabel('Status')
-    .useDescription(
+    .setLabel('Status')
+    .setDescription(
       'Select all states that apply to this order.'
     )
-    .useDisplayHint('badge')
-    .useInputHint('checkboxes')
-    .useCardinality('many'),
+    .setDisplayHint('badge')
+    .setInputHint('checkboxes')
+    .setCardinality('many'),
 ])
 
 orders.view('detail', () =>

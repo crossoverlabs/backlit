@@ -7,7 +7,7 @@ import {
 
 const orders = defineResource('orders', [])
 const orderFilters = defineFilters([
-  filters.text('search').useLabel('Search orders'),
+  filters.text('search').setLabel('Search orders'),
 ])
 
 orders.view(
@@ -15,9 +15,9 @@ orders.view(
   { filters: orderFilters },
   (_ctx, view) =>
     panel([])
-      .useTitle('Orders')
+      .setTitle('Orders')
       // [!code highlight]
-      .useFilters(view.filters)
+      .setFilters(view.filters)
 )
 
 export default orders

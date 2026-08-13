@@ -12,11 +12,11 @@ const category = fields
     to: () => categories,
     displayKey: 'name',
   })
-  .useLabel('Category')
+  .setLabel('Category')
 
 const products = defineResource('products', [
   // [!code highlight]
-  category.clone().useDisplayHint(linkTo(categoryDetail)),
+  category.clone().setDisplayHint(linkTo(categoryDetail)),
 ])
 
 products.view('detail', () =>

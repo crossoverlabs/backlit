@@ -12,7 +12,7 @@ description. A field name is the data key. A label is the text that the
 renderer shows for that key.
 
 ```ts
-fields.text('email').useLabel('Email')
+fields.text('email').setLabel('Email')
 ```
 
 Declare reusable fields on a resource. Use `resource.pick` to select them in a
@@ -20,8 +20,8 @@ specific order for a datalist or table.
 
 ```ts
 const customers = defineResource('customers', [
-  fields.text('name').useLabel('Name'),
-  fields.text('email').useLabel('Email').useFormat('email'),
+  fields.text('name').setLabel('Name'),
+  fields.text('email').setLabel('Email').setFormat('email'),
 ])
 
 table().setFields(customers.pick('name', 'email')).withData(rows)

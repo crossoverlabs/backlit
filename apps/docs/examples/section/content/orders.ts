@@ -8,9 +8,9 @@ const orders = defineResource('orders', [])
 
 orders.view('detail', () =>
   // [!code highlight:4]
-  section('Order status').useContent([
-    callout('Payment is complete.').useTone('success'),
-    callout('The order is ready to ship.').useTone('info'),
+  section('Order status').setContent([
+    callout('Payment is complete.').setTone('success'),
+    callout('The order is ready to ship.').setTone('info'),
   ])
 )
 

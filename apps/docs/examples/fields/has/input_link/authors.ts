@@ -10,9 +10,9 @@ import { postDetail, posts } from './posts.ts'
 const authors = defineResource('authors', [
   fields
     .has('posts', { of: () => posts, displayKey: 'title' })
-    .useLabel('Posts')
+    .setLabel('Posts')
     // [!code highlight]
-    .useInputHint(linkTo(postDetail)),
+    .setInputHint(linkTo(postDetail)),
 ])
 
 authors.view('detail', () =>

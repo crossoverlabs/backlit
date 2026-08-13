@@ -1,11 +1,11 @@
 import { defineResource, fields, table } from '@backlit/sdk'
 
 const orders = defineResource('orders', [
-  fields.text('reference').useLabel('Order'),
+  fields.text('reference').setLabel('Order'),
   fields
     .date('placedAt')
-    .useLabel('Placed')
-    .useFormat('date'),
+    .setLabel('Placed')
+    .setFormat('date'),
 ])
 
 orders.view('list', () =>
@@ -16,7 +16,7 @@ orders.view('list', () =>
       { reference: 'ORD-1043', placedAt: 1_776_073_800 },
     ])
     // [!code highlight:6]
-    .useRemapper({
+    .setRemapper({
       date: (value) =>
         typeof value === 'number'
           ? new Date(value * 1000).toISOString()

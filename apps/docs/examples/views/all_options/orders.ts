@@ -9,7 +9,7 @@ import {
 
 const orders = defineResource('orders', [])
 const orderFilters = defineFilters([
-  filters.text('search').useLabel('Search orders'),
+  filters.text('search').setLabel('Search orders'),
 ])
 
 // [!code highlight:17]
@@ -18,12 +18,12 @@ orders.view(
   { params: ['id'], filters: orderFilters },
   (ctx, view) => {
     view
-      .useTitle(`Order ${ctx.paramValues.id}`)
-      .useDescription('Order status and totals.')
+      .setTitle(`Order ${ctx.paramValues.id}`)
+      .setDescription('Order status and totals.')
 
     return section('Summary')
-      .useFilters(view.filters)
-      .useContent([
+      .setFilters(view.filters)
+      .setContent([
         zone('total', () =>
           widgets.stat('Total', '$128.00')
         ),

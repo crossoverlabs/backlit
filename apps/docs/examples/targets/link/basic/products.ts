@@ -15,7 +15,7 @@ const products = defineResource('products', [
       // [!code highlight]
       displayHint: linkTo(categoryDetail),
     })
-    .useLabel('Category'),
+    .setLabel('Category'),
 ])
 
 products.view('detail', () =>

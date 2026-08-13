@@ -102,7 +102,7 @@ export class LookupTarget<Value = unknown> implements Nodeable<LookupTargetNode>
  *
  * ```ts
  * fields.ref('customer', { to: () => customers, displayKey: 'name' })
- *   .useInputHint(lookupVia(customersLookup, {
+ *   .setInputHint(lookupVia(customersLookup, {
  *     display: ['avatar', 'name'],
  *     pick: 'id',
  *   }))

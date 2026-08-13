@@ -101,7 +101,7 @@ export class ActionDefinition<
    * `resource/action/…args` — derived here and never carried on the wire. A
    * number is taken as readily as a string and becomes one on the way out.
    */
-  address(values: (string | number)[] = []): ActionAddress {
+  getAddress(values: (string | number)[] = []): ActionAddress {
     const args = values.map(String)
 
     if (args.length < this.params.length) {

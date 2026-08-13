@@ -1,5 +1,5 @@
 import {
-  createForm,
+  form,
   defineResource,
   fields,
   panel,
@@ -7,8 +7,8 @@ import {
 import { z } from 'zod'
 
 const orders = defineResource('orders', [
-  fields.text('customerName').useLabel('Customer'),
-  fields.number('quantity').useLabel('Quantity'),
+  fields.text('customerName').setLabel('Customer'),
+  fields.number('quantity').setLabel('Quantity'),
 ])
 
 const updateOrder = orders.action(
@@ -21,23 +21,26 @@ const updateOrder = orders.action(
 )
 
 orders.view('edit', () => {
-  const form = createForm.for(updateOrder)
+  const formBuilder = form(updateOrder)
 
   // [!code highlight:17]
-  return form
-    .useContent([
+  return formBuilder
+    .setContent([
       panel([
-        form
+        formBuilder
           .fields(
             ...orders.pick('customerName', 'quantity')
           )
           .peers(['customerName', 'quantity']),
-      ]).useTitle('Order'),
+      ]).setTitle('Order'),
     ])
-    .useInitial({ customerName: '  Acme  ', quantity: '2' })
-    .useSubmit('Save order')
-    .useClear('Reset form')
-    .useRemapper({
+    .withInitialData({
+      customerName: '  Acme  ',
+      quantity: '2',
+    })
+    .setSubmitAction({ label: 'Save order' })
+    .setClearAction({ label: 'Reset form' })
+    .setRemapper({
       text: (value) => String(value).trim(),
     })
     .onDefect(() => {})

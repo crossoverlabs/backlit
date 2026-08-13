@@ -3,15 +3,15 @@ import { defineResource, fields, table } from '@backlit/sdk'
 
 const defects = new Set<Defect>()
 const orders = defineResource('orders', [
-  fields.text('reference').useLabel('Order'),
+  fields.text('reference').setLabel('Order'),
   fields
     .date('placedAt')
-    .useLabel('Placed')
-    .useFormat('date'),
+    .setLabel('Placed')
+    .setFormat('date'),
   fields
     .number('total')
-    .useLabel('Total')
-    .useFormat('currency'),
+    .setLabel('Total')
+    .setFormat('currency'),
 ])
 
 orders.view('list', () =>
@@ -35,7 +35,7 @@ orders.view('list', () =>
     .withFooter([
       { label: 'Total', values: { total: '238.50' } },
     ])
-    .useRemapper({
+    .setRemapper({
       date: (value) =>
         typeof value === 'number'
           ? new Date(value * 1000).toISOString()

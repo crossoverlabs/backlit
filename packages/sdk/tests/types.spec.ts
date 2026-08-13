@@ -104,7 +104,7 @@ test.group('Types | composition', () => {
   test('accept a bare widget wherever a block goes', ({ expectTypeOf }) => {
     // Case two of the composition: a widget directly beside a table, with no
     // group around it.
-    expectTypeOf(section('Revenue').useContent).toBeCallableWith([
+    expectTypeOf(section('Revenue').setContent).toBeCallableWith([
       widgets.stat('Orders', '1,204'),
       table().setFields([]).withData([]),
     ])

@@ -36,7 +36,7 @@ export function makeApp() {
   const customers = defineResource('customers', [fields.text('id'), fields.text('name')])
 
   customers.view('list', (_, view) => {
-    view.useTitle('Customers')
+    view.setTitle('Customers')
     return table()
       .setFields([fields.text('id')])
       .withData([{ id: '1' }])
@@ -44,7 +44,7 @@ export function makeApp() {
   })
 
   const detail = customers.view('detail', { params: ['id'] }, (ctx, view) => {
-    view.useTitle(ctx.paramValues.id)
+    view.setTitle(ctx.paramValues.id)
     return table()
       .setFields([fields.text('id')])
       .withData([])

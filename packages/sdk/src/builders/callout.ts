@@ -41,7 +41,7 @@ export class CalloutBuilder implements Nodeable<CalloutNode> {
   /**
    * Sets the line above the text.
    */
-  useTitle(title: string) {
+  setTitle(title: string) {
     this.#title = title
     return this
   }
@@ -50,7 +50,7 @@ export class CalloutBuilder implements Nodeable<CalloutNode> {
    * Sets how seriously to take the notice. The theme picks the colour, so this
    * is a meaning and never a colour.
    */
-  useTone(tone: Tone) {
+  setTone(tone: Tone) {
     this.#tone = tone
     return this
   }
@@ -59,7 +59,7 @@ export class CalloutBuilder implements Nodeable<CalloutNode> {
    * Names the icon to draw. The client's registry decides what it looks like, so
    * this is a name and never an image.
    */
-  useIcon(token: string) {
+  setIcon(token: string) {
     this.#icon = token
     return this
   }

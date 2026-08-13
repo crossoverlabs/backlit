@@ -9,7 +9,7 @@ import {
 
 const orders = defineResource('orders', [])
 const activityFilters = defineFilters([
-  filters.text('search').useLabel('Search activity'),
+  filters.text('search').setLabel('Search activity'),
 ])
 
 orders.view('detail', () =>
@@ -19,8 +19,8 @@ orders.view('detail', () =>
     { filters: activityFilters },
     (_ctx, currentZone) =>
       section('Activity')
-        .useFilters(currentZone.filters)
-        .useContent([table().setFields([]).withData([])])
+        .setFilters(currentZone.filters)
+        .setContent([table().setFields([]).withData([])])
   )
 )
 

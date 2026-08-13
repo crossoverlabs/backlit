@@ -10,9 +10,9 @@ const orders = defineResource('orders', [
       { value: 'pending', label: 'Pending' },
       { value: 'shipped', label: 'Shipped' },
     ])
-    .useLabel('Status')
+    .setLabel('Status')
     // [!code highlight]
-    .useDescription('The current fulfilment state.'),
+    .setDescription('The current fulfilment state.'),
 ])
 
 orders.view('detail', () =>

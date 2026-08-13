@@ -8,10 +8,10 @@ const products = defineResource('products', [
   // [!code highlight:6]
   fields
     .number('price')
-    .useLabel('Price')
-    .useDescription('The current price before tax.')
-    .useFormat('currency')
-    .useStep(0.01),
+    .setLabel('Price')
+    .setDescription('The current price before tax.')
+    .setFormat('currency')
+    .setStep(0.01),
 ])
 
 products.view('detail', () =>

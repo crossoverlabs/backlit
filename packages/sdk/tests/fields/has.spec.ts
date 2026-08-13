@@ -35,8 +35,8 @@ test.group('Field | has | node', () => {
   test('produce a node with every option set', ({ assert }) => {
     const node = fields
       .has('posts', { ...POSTS_HAS, displayHint: POST_LINK, inputHint: POST_LINK })
-      .useLabel('Posts')
-      .useCardinality('many')
+      .setLabel('Posts')
+      .setCardinality('many')
       [TO_NODE]()
 
     assert.deepEqual(node, {
@@ -78,7 +78,7 @@ test.group('Field | has | types', () => {
 
   test('reject a cardinality outside the allowed union', () => {
     // @ts-expect-error 'several' is not a Cardinality
-    fields.has('posts', POSTS_HAS).useCardinality('several')
+    fields.has('posts', POSTS_HAS).setCardinality('several')
   })
 })
 
@@ -86,15 +86,15 @@ test.group('Field | has | clone', () => {
   test('copy the full configuration', ({ assert }) => {
     const source = fields
       .has('posts', { ...POSTS_HAS, displayHint: POST_LINK })
-      .useLabel('Posts')
-      .useCardinality('many')
+      .setLabel('Posts')
+      .setCardinality('many')
 
     assert.deepEqual(source.clone()[TO_NODE](), source[TO_NODE]())
   })
 
   test('let the clone carry its own hints', ({ assert }) => {
     const source = fields.has('posts', POSTS_HAS)
-    const clone = source.clone().useDisplayHint(POST_LINK).useInputHint(POST_LINK)
+    const clone = source.clone().setDisplayHint(POST_LINK).setInputHint(POST_LINK)
 
     // The clone gained links; the source it was copied from did not.
     assert.notProperty(source[TO_NODE](), 'displayHint')

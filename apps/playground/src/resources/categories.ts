@@ -8,10 +8,10 @@ import { from } from '../data/query.ts'
  * `data/categories.json` through the query language.
  */
 const categories = defineResource('categories', [
-  fields.number('id').useLabel('ID'),
-  fields.text('name').useLabel('Category'),
-  fields.text('slug').useLabel('Slug'),
-  fields.number('products').useLabel('Products').useFormat('integer'),
+  fields.number('id').setLabel('ID'),
+  fields.text('name').setLabel('Category'),
+  fields.text('slug').setLabel('Slug'),
+  fields.number('products').setLabel('Products').setFormat('integer'),
 ])
 
 /**
@@ -23,26 +23,26 @@ export const categoryDetail = categories.view('detail', { params: ['id'] }, (ctx
   const category = from('categories').where('id', Number(ctx.paramValues.id)).first()
 
   if (!category) {
-    view.useTitle('Category not found')
-    return callout(`No category with id ${ctx.paramValues.id}.`).useTone('warning')
+    view.setTitle('Category not found')
+    return callout(`No category with id ${ctx.paramValues.id}.`).setTone('warning')
   }
 
-  view.useTitle(category.name as string)
+  view.setTitle(category.name as string)
 
   return panel([
     datalist().setFields(categories.pick('name', 'slug', 'products')).withData(category),
-  ]).useTitle('Category', { icon: 'categories' })
+  ]).setTitle('Category', { icon: 'categories' })
 })
 
 categories.view('list', (_, view) => {
-  view.useTitle('Categories').useDescription('How your catalog is organised.')
+  view.setTitle('Categories').setDescription('How your catalog is organised.')
 
   const rows = from('categories').all()
   return panel([
     table().setFields(categories.pick('name', 'slug', 'products')).withData(rows),
   ])
-    .useTitle('All categories', { icon: 'categories' })
-    .useDescription(`${rows.length} in total`)
+    .setTitle('All categories', { icon: 'categories' })
+    .setDescription(`${rows.length} in total`)
 })
 
 export default categories

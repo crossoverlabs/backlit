@@ -24,7 +24,7 @@ describe('BannerStore', () => {
     store.report({ key: 'offline', tone: 'warning', text: 'No internet connection.' })
     store.report({ key: 'offline', tone: 'warning', text: 'Still no connection.' })
 
-    expect(store.entries()).toEqual([
+    expect(store.list()).toEqual([
       { key: 'offline', tone: 'warning', text: 'Still no connection.' },
     ])
   })
@@ -38,7 +38,7 @@ describe('BannerStore', () => {
     store.clear('offline')
     store.clear('offline')
 
-    expect(store.entries()).toEqual([])
+    expect(store.list()).toEqual([])
     // One notification for the report, one for the first clear. The second
     // clear held nothing, so a source can clear on every success for free.
     expect(listener).toHaveBeenCalledTimes(2)
@@ -48,7 +48,7 @@ describe('BannerStore', () => {
     const store = new BannerStore()
     store.report({ key: 'offline', tone: 'warning', text: 'No internet connection.' })
 
-    expect(store.entries()).toBe(store.entries())
+    expect(store.list()).toBe(store.list())
   })
 })
 

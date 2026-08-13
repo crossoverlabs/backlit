@@ -8,7 +8,7 @@ const orders = defineResource('orders', [])
 
 orders.view('detail', () =>
   // [!code highlight:6]
-  panel([callout('This order is ready to ship.')]).useBadge(
+  panel([callout('This order is ready to ship.')]).setBadge(
     'Paid',
     {
       tone: 'success',

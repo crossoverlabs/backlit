@@ -17,9 +17,9 @@ test.group('Field | boolean | node', () => {
   test('produce a node with every option set', ({ assert }) => {
     const node = fields
       .boolean('verified')
-      .useLabel('Verified')
-      .useDisplayHint('badge')
-      .useInputHint('toggle')
+      .setLabel('Verified')
+      .setDisplayHint('badge')
+      .setInputHint('toggle')
       [TO_NODE]()
 
     assert.deepEqual(node, {
@@ -40,7 +40,7 @@ test.group('Field | boolean | node', () => {
   })
 
   test('omit optionals that were never set', ({ assert }) => {
-    const node = fields.boolean('active').useLabel('Active')[TO_NODE]()
+    const node = fields.boolean('active').setLabel('Active')[TO_NODE]()
 
     assert.notProperty(node, 'displayHint')
     assert.notProperty(node, 'inputHint')
@@ -58,20 +58,20 @@ test.group('Field | boolean | types', () => {
 
   test('reject a display hint outside the allowed union', () => {
     // @ts-expect-error 'bogus' is not a boolean displayHint
-    fields.boolean('active').useDisplayHint('bogus')
+    fields.boolean('active').setDisplayHint('bogus')
   })
 })
 
 test.group('Field | boolean | clone', () => {
   test('copy the full configuration', ({ assert }) => {
-    const source = fields.boolean('verified').useLabel('Verified').useDisplayHint('check')
+    const source = fields.boolean('verified').setLabel('Verified').setDisplayHint('check')
 
     assert.deepEqual(source.clone()[TO_NODE](), source[TO_NODE]())
   })
 
   test('detach the clone from the source', ({ assert }) => {
-    const source = fields.boolean('verified').useDisplayHint('check')
-    const clone = source.clone().useDisplayHint('badge')
+    const source = fields.boolean('verified').setDisplayHint('check')
+    const clone = source.clone().setDisplayHint('badge')
 
     assert.equal(source[TO_NODE]().displayHint, 'check')
     assert.equal(clone[TO_NODE]().displayHint, 'badge')

@@ -25,7 +25,7 @@ export class BannerStore implements BannerStoreContract {
   #listeners = new Set<() => void>()
 
   /**
-   * Kept as its own array so `entries` returns a stable reference between
+   * Kept as its own array so `list` returns a stable reference between
    * changes — what `useSyncExternalStore` compares snapshots by.
    */
   #snapshot: BannerEntry[] = []
@@ -47,7 +47,7 @@ export class BannerStore implements BannerStoreContract {
   }
 
   /** The current entries, in the order they were first reported. */
-  entries(): BannerEntry[] {
+  list(): BannerEntry[] {
     return this.#snapshot
   }
 

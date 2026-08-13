@@ -86,7 +86,7 @@ export class ViewDefinition<
       return returned[TO_RESPONSE]()
     }
 
-    return viewBuilder.useContent(Array.isArray(returned) ? returned : [returned])
+    return viewBuilder.setContent(Array.isArray(returned) ? returned : [returned])
   }
 
   /**
@@ -95,7 +95,7 @@ export class ViewDefinition<
    * `resource/view/…args` — derived here and never carried on the wire. A
    * number is taken as readily as a string and becomes one on the way out.
    */
-  address(values: (string | number)[] = []): ViewAddress {
+  getAddress(values: (string | number)[] = []): ViewAddress {
     const args = values.map(String)
 
     if (args.length < this.params.length) {

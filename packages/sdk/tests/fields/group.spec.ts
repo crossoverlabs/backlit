@@ -19,8 +19,8 @@ test.group('Field | group | node', () => {
   test('produce a node with every option set', ({ assert }) => {
     const node = fields
       .group('address', [fields.text('line1'), fields.text('city')])
-      .useLabel('Address')
-      .useDescription('Where the order ships to')
+      .setLabel('Address')
+      .setDescription('Where the order ships to')
       [TO_NODE]()
 
     assert.deepEqual(node, {
@@ -50,8 +50,8 @@ test.group('Field | group | node', () => {
   })
 
   test('copy independently of the field list it was built from', ({ assert }) => {
-    const original = fields.group('address', [fields.text('line1')]).useLabel('Address')
-    const cloned = original.clone().useLabel('Billing address')
+    const original = fields.group('address', [fields.text('line1')]).setLabel('Address')
+    const cloned = original.clone().setLabel('Billing address')
 
     assert.equal(original[TO_NODE]().label, 'Address')
     assert.equal(cloned[TO_NODE]().label, 'Billing address')
@@ -65,7 +65,7 @@ test.group('Field | group | node', () => {
 test.group('Field | group | remapper', () => {
   const addressField = fields
     .group('address', [fields.text('line1'), fields.number('postcode')])
-    .useLabel('Address')
+    .setLabel('Address')
     [TO_NODE]() as GroupField
 
   test('assemble an object by reading each field off the record', ({ assert }) => {

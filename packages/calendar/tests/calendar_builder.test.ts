@@ -20,15 +20,15 @@ const STATUSES = [
 ]
 
 function bookings() {
-  return calendar(fields.text('summary').useLabel('Booking'), fields.date('startsAt'))
+  return calendar(fields.text('summary').setLabel('Booking'), fields.date('startsAt'))
 }
 
 describe('CalendarBuilder', () => {
   test('carries each role as the field that fills it', () => {
     const node = bookings()
-      .useEnd(fields.date('endsAt'))
-      .useAllDay(fields.boolean('allDay'))
-      .useStatus(fields.enum('status', STATUSES))
+      .setEnd(fields.date('endsAt'))
+      .setAllDay(fields.boolean('allDay'))
+      .setStatus(fields.enum('status', STATUSES))
       .setRange('2026-07-01T00:00:00.000Z', '2026-07-31T23:59:59.000Z')
       [TO_NODE]()
 
@@ -53,7 +53,7 @@ describe('CalendarBuilder', () => {
     // Dates arrive from an adapter however that adapter holds them; what leaves
     // is always an ISO string, because that is what the kind means on the wire.
     const node = bookings()
-      .useEnd(fields.date('endsAt'))
+      .setEnd(fields.date('endsAt'))
       .withData([{ summary: 'Kickoff', startsAt: new Date('2026-07-02T09:00:00Z'), endsAt: 0 }])
       [TO_NODE]()
 
@@ -94,7 +94,7 @@ describe('CalendarBuilder', () => {
 
   test('works the range out from the events when it was not given', () => {
     const node = bookings()
-      .useEnd(fields.date('endsAt'))
+      .setEnd(fields.date('endsAt'))
       .withData([
         { summary: 'Middle', startsAt: '2026-07-10T09:00:00Z', endsAt: '2026-07-10T10:00:00Z' },
         { summary: 'First', startsAt: '2026-07-02T09:00:00Z', endsAt: '2026-07-02T10:00:00Z' },
@@ -116,7 +116,7 @@ describe('CalendarBuilder', () => {
   })
 
   test('carries the zone the days are counted on', () => {
-    const node = bookings().useTimeZone('Europe/Berlin')[TO_NODE]()
+    const node = bookings().setTimeZone('Europe/Berlin')[TO_NODE]()
 
     expect(node.timeZone).toBe('Europe/Berlin')
   })

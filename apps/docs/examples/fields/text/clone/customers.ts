@@ -6,11 +6,11 @@ import {
 
 const email = fields
   .text('email')
-  .useLabel('Email')
-  .useFormat('email')
+  .setLabel('Email')
+  .setFormat('email')
 const customers = defineResource('customers', [
   // [!code highlight]
-  email.clone().useLabel('Work email'),
+  email.clone().setLabel('Work email'),
 ])
 
 customers.view('detail', () =>

@@ -12,7 +12,7 @@ import { test } from '@japa/runner'
 import { lookupContext, stubSchema } from './helpers.ts'
 import { defineResource } from '../src/resource.ts'
 import { RequestContext } from '../src/request_context.ts'
-import { createForm } from '../src/builders/form.ts'
+import { form } from '../src/builders/form.ts'
 import { E_DUPLICATE_LOOKUP } from '../src/errors.ts'
 import { RESOLVE, TO_NODE } from '../src/symbols.ts'
 import { fields } from '../src/builders/fields/main.ts'
@@ -134,7 +134,7 @@ test.group('lookupVia', () => {
 
     const customer = fields
       .ref('customer', { to: () => customers, displayKey: 'name' })
-      .useInputHint(lookupVia(picker, { display: ['name'], pick: 'id' }))
+      .setInputHint(lookupVia(picker, { display: ['name'], pick: 'id' }))
 
     assert.deepEqual(customer[TO_NODE](), {
       kind: 'ref',
@@ -156,7 +156,7 @@ test.group('lookupVia', () => {
 
     const postCode = fields
       .text('postCode')
-      .useInputHint(lookupVia(picker, { display: ['name'], pick: 'id', fill: { name: 'city' } }))
+      .setInputHint(lookupVia(picker, { display: ['name'], pick: 'id', fill: { name: 'city' } }))
 
     assert.deepEqual(postCode[TO_NODE](), {
       kind: 'text',
@@ -178,7 +178,7 @@ test.group('lookupVia', () => {
 
     const customer = fields
       .ref('customer', { to: () => customers, displayKey: 'name' })
-      .useInputHint(lookupVia(() => picker, { display: ['name'], pick: 'id' }))
+      .setInputHint(lookupVia(() => picker, { display: ['name'], pick: 'id' }))
 
     assert.deepEqual(customer[TO_NODE]().inputHint, {
       kind: 'lookup',
@@ -221,12 +221,12 @@ test.group('lookupVia', () => {
       return lookup.setFields(customers.pick('id', 'rating')).withData([])
     })
 
-    fields.text('postCode').useInputHint(lookupVia(picker, { display: ['id'], pick: 'id' }))
+    fields.text('postCode').setInputHint(lookupVia(picker, { display: ['id'], pick: 'id' }))
 
     fields
       .text('postCode')
       // @ts-expect-error picking 'rating' writes a number, and a text input holds a string
-      .useInputHint(lookupVia(picker, { display: ['id'], pick: 'rating' }))
+      .setInputHint(lookupVia(picker, { display: ['id'], pick: 'rating' }))
   })
 
   test('cardinality many wraps what the pick writes', ({ expectTypeOf }) => {
@@ -234,8 +234,8 @@ test.group('lookupVia', () => {
 
     const tags = fields
       .ref('customer', { to: () => customers, displayKey: 'name' })
-      .useInputHint(lookupVia(picker, { display: ['name'], pick: 'id' }))
-      .useCardinality('many')
+      .setInputHint(lookupVia(picker, { display: ['name'], pick: 'id' }))
+      .setCardinality('many')
 
     expectTypeOf(tags).toEqualTypeOf<RefFieldBuilder<'customer', string, 'many'>>()
   })
@@ -247,15 +247,15 @@ test.group('Form | the value binding', () => {
     const orders = defineResource('orders', [
       fields
         .ref('customer', { to: () => customers, displayKey: 'name' })
-        .useInputHint(lookupVia(picker, { display: ['name'], pick: 'id' })),
+        .setInputHint(lookupVia(picker, { display: ['name'], pick: 'id' })),
       fields.number('total'),
     ])
 
     const schema = stubSchema<{ customer: string; total: number }>()
     const place = orders.action('place', schema, () => {})
-    const form = createForm.for(place)
+    const formBuilder = form(place)
 
-    expectTypeOf(form.fields(...orders.pick('customer', 'total'))).toEqualTypeOf<
+    expectTypeOf(formBuilder.fields(...orders.pick('customer', 'total'))).toEqualTypeOf<
       FormFieldsBuilder<'customer' | 'total'>
     >()
   })
@@ -265,15 +265,15 @@ test.group('Form | the value binding', () => {
     const orders = defineResource('orders', [
       fields
         .ref('customer', { to: () => customers, displayKey: 'name' })
-        .useInputHint(lookupVia(picker, { display: ['name'], pick: 'id' })),
+        .setInputHint(lookupVia(picker, { display: ['name'], pick: 'id' })),
     ])
 
     const schema = stubSchema<{ customer: { id: string; label: string } }>()
     const place = orders.action('place', schema, () => {})
-    const form = createForm.for(place)
+    const formBuilder = form(place)
 
     // @ts-expect-error the pick writes a string, the action wants an object
-    form.fields(...orders.pick('customer'))
+    formBuilder.fields(...orders.pick('customer'))
   })
 
   test('a ref with no lookup declares nothing and passes by name', () => {
@@ -285,7 +285,7 @@ test.group('Form | the value binding', () => {
     const schema = stubSchema<{ customer: { anything: string[] } }>()
     const place = orders.action('place', schema, () => {})
 
-    createForm.for(place).fields(...orders.pick('customer'))
+    form(place).fields(...orders.pick('customer'))
   })
 
   test('every declared value is held to the input, lookups or not', () => {
@@ -295,7 +295,7 @@ test.group('Form | the value binding', () => {
     const place = orders.action('place', schema, () => {})
 
     // @ts-expect-error a text field puts a string on the wire, the action wants a number
-    createForm.for(place).fields(...orders.pick('note'))
+    form(place).fields(...orders.pick('note'))
   })
 })
 
@@ -308,28 +308,28 @@ test.group('Form | initial values of a looked-up ref', () => {
     const { customers, picker } = customersWithPicker()
     const customer = fields
       .ref('customer', { to: () => customers, displayKey: 'name' })
-      .useInputHint(lookupVia(picker, { display: ['name'], pick: 'id' }))
+      .setInputHint(lookupVia(picker, { display: ['name'], pick: 'id' }))
 
     const orders = defineResource('orders', [
-      cardinality === 'many' ? customer.useCardinality('many') : customer,
+      cardinality === 'many' ? customer.setCardinality('many') : customer,
     ])
     const place = orders.action('place', stubSchema(), () => {})
-    const form = createForm.for(place)
+    const formBuilder = form(place)
 
-    return form
-      .useContent([form.fields(...orders.pick('customer'))])
-      .useInitial({ customer: initial['customer'] })
+    return formBuilder
+      .setContent([formBuilder.fields(...orders.pick('customer'))])
+      .withInitialData({ customer: initial['customer'] })
   }
 
   const ctx = () =>
     new RequestContext({ kind: 'view' as const, resource: 'orders', name: 'create' })
 
   test('a record initial emits as a selected option', async ({ assert }) => {
-    const form = orderForm({
+    const formBuilder = orderForm({
       customer: { id: 'cus_1', name: 'Acaia', email: 'kept@off.the.wire' },
     })
 
-    const node = await form[RESOLVE](ctx())
+    const node = await formBuilder[RESOLVE](ctx())
     assert.deepEqual(node.initial, { customer: { value: 'cus_1', label: 'Acaia' } })
   })
 
@@ -340,7 +340,7 @@ test.group('Form | initial values of a looked-up ref', () => {
   })
 
   test('cardinality many emits one option per record', async ({ assert }) => {
-    const form = orderForm(
+    const formBuilder = orderForm(
       {
         customer: [
           { id: 'cus_1', name: 'Acaia' },
@@ -350,7 +350,7 @@ test.group('Form | initial values of a looked-up ref', () => {
       'many'
     )
 
-    const node = await form[RESOLVE](ctx())
+    const node = await formBuilder[RESOLVE](ctx())
     assert.deepEqual(node.initial, {
       customer: [
         { value: 'cus_1', label: 'Acaia' },

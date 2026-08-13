@@ -139,9 +139,9 @@ schema. The form can use a simple field list or nested layout blocks.
 Example structure:
 
 ```ts
-return createForm(createUser)
-  .useInitial({ name: "", email: "" })
-  .useContent(formFields(users.pick("name", "email", "role")));
+return form(createUser)
+  .withInitialData({ name: "", email: "" })
+  .setContent(formFields(users.pick("name", "email", "role")));
 ```
 
 The form protocol, initial values, field groups, options, and client state are defined

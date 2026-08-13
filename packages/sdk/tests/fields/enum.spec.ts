@@ -18,10 +18,10 @@ test.group('Field | enum | node', () => {
   test('produce a node with every option set', ({ assert }) => {
     const node = fields
       .enum('role', ROLE_OPTIONS)
-      .useLabel('Role')
-      .useDisplayHint('badge')
-      .useInputHint('checkboxes')
-      .useCardinality('many')
+      .setLabel('Role')
+      .setDisplayHint('badge')
+      .setInputHint('checkboxes')
+      .setCardinality('many')
       [TO_NODE]()
 
     assert.deepEqual(node, {
@@ -76,7 +76,7 @@ test.group('Field | enum | types', () => {
 
   test('reject an input hint outside the allowed union', () => {
     // @ts-expect-error 'bogus' is not an enum inputHint
-    fields.enum('role', ROLE_OPTIONS).useInputHint('bogus')
+    fields.enum('role', ROLE_OPTIONS).setInputHint('bogus')
   })
 })
 
@@ -91,7 +91,7 @@ test.group('Field | enum | options', () => {
 
 test.group('Field | enum | clone', () => {
   test('copy the full configuration', ({ assert }) => {
-    const source = fields.enum('role', ROLE_OPTIONS).useLabel('Role').useCardinality('one')
+    const source = fields.enum('role', ROLE_OPTIONS).setLabel('Role').setCardinality('one')
 
     assert.deepEqual(source.clone()[TO_NODE](), source[TO_NODE]())
   })

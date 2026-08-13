@@ -7,14 +7,14 @@ import {
 const customers = defineResource('customers', [
   fields
     .text('name')
-    .useLabel('Name')
+    .setLabel('Name')
     // [!code highlight]
-    .useInputHint('input'),
+    .setInputHint('input'),
   fields
     .text('notes')
-    .useLabel('Notes')
+    .setLabel('Notes')
     // [!code highlight]
-    .useInputHint('textarea'),
+    .setInputHint('textarea'),
 ])
 
 customers.view('detail', () =>

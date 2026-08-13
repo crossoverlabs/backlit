@@ -9,14 +9,14 @@ const orders = defineResource('orders', [])
 
 orders.view('detail', () =>
   section('Order')
-    .useContent([
+    .setContent([
       panel([
         callout('The order is ready to ship.'),
-      ]).useTitle('Activity'),
+      ]).setTitle('Activity'),
     ])
     // [!code highlight:3]
-    .useAside([
-      panel([callout('A. Customer')]).useTitle('Customer'),
+    .setAside([
+      panel([callout('A. Customer')]).setTitle('Customer'),
     ])
 )
 

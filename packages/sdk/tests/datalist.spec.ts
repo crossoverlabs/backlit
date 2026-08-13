@@ -56,7 +56,7 @@ test.group('Datalist | data coercion', () => {
     const node = datalist()
       .setFields([
         fields.text('recipient'),
-        fields.group('address', [fields.text('line1'), fields.text('city')]).useLabel('Address'),
+        fields.group('address', [fields.text('line1'), fields.text('city')]).setLabel('Address'),
       ])
       .withData({ recipient: 'Jane', line1: '12 Baker St', city: 'London' })
       .onDefect(() => {})
@@ -99,7 +99,7 @@ test.group('Datalist | data coercion', () => {
     const node = datalist()
       .setFields([fields.text('number'), fields.number('total')])
       .withData({ number: 'A-1', total: 12 })
-      .useRemapper({ number: () => 99 })
+      .setRemapper({ number: () => 99 })
       .onDefect(() => {})
       [TO_NODE]()
 

@@ -35,8 +35,8 @@ import type {
  * fields from `fields()`, panels around them, read-only blocks beside them.
  * The form itself only knows which action it submits to.
  *
- * `Input` is the action's input, carried from `createForm.for()` ([[0083]]).
- * It is what `fields()` checks names against and what `useInitial()` checks
+ * `Input` is the action's input, carried from `form()` ([[0083]]).
+ * It is what `fields()` checks names against and what `withInitialData()` checks
  * keys against, which is the whole of the binding: the schema owns the names,
  * the form references them, and a reference the schema cannot vouch for does
  * not compile.
@@ -103,7 +103,7 @@ export class FormBuilder<Input extends Record<string, unknown>> implements Resol
 
   /**
    * Takes the resource and id of the action this form submits to. Use
-   * `createForm.for()` rather than constructing directly — the factory is
+   * `form()` rather than constructing directly — the factory is
    * what carries the action's input into `Input`.
    */
   constructor(resource: string, action: string) {
@@ -134,7 +134,7 @@ export class FormBuilder<Input extends Record<string, unknown>> implements Resol
    * Sets what the form holds, in the order given. This replaces the content,
    * so calling it twice keeps only the second list.
    */
-  useContent(content: Producer[]) {
+  setContent(content: Producer[]) {
     this.#content = content
     return this
   }
@@ -148,7 +148,7 @@ export class FormBuilder<Input extends Record<string, unknown>> implements Resol
    * field's wire shape at emit, through the same remapping every
    * data-carrying block runs ([[0084]]).
    */
-  useInitial(values: FormInitial<Input>) {
+  withInitialData(values: FormInitial<Input>) {
     this.#initial = values
     return this
   }
@@ -158,8 +158,8 @@ export class FormBuilder<Input extends Record<string, unknown>> implements Resol
    * ([[0059]]) — this is only its wording, and a form that never calls this
    * gets the renderer's own.
    */
-  useSubmit(label: string) {
-    this.#submit = { label }
+  setSubmitAction(options: { label: string }) {
+    this.#submit = options
     return this
   }
 
@@ -168,8 +168,8 @@ export class FormBuilder<Input extends Record<string, unknown>> implements Resol
    * back to the form's initial values on the client; nothing travels. A form
    * that never calls this shows no clear control, which is most forms.
    */
-  useClear(label: string) {
-    this.#clear = { label }
+  setClearAction(options: { label: string }) {
+    this.#clear = options
     return this
   }
 
@@ -178,7 +178,7 @@ export class FormBuilder<Input extends Record<string, unknown>> implements Resol
    * no others. The overrides are layered over the defaults and the form's
    * own entries, so every kind left out keeps its standard conversion.
    */
-  useRemapper(overrides: Partial<Remapper>) {
+  setRemapper(overrides: Partial<Remapper>) {
     this.#remapper = { ...defaultRemapper, ...formRemappers, ...overrides }
     return this
   }
@@ -245,10 +245,8 @@ export class FormBuilder<Input extends Record<string, unknown>> implements Resol
  * form's field names and initial keys are checked against what the action
  * accepts — nothing is generated from the schema, and nothing is restated.
  */
-export const createForm = {
-  for<Schema extends StandardSchemaV1<Record<string, unknown>, unknown>>(
-    action: ActionDefinition<string, string, Schema, ParamNames>
-  ): FormBuilder<StandardSchemaV1.InferInput<Schema>> {
-    return new FormBuilder(action.resource, action.name)
-  },
+export function form<Schema extends StandardSchemaV1<Record<string, unknown>, unknown>>(
+  action: ActionDefinition<string, string, Schema, ParamNames>
+): FormBuilder<StandardSchemaV1.InferInput<Schema>> {
+  return new FormBuilder(action.resource, action.name)
 }

@@ -6,11 +6,11 @@ import {
 
 const active = fields
   .boolean('active')
-  .useLabel('Active')
-  .useDisplayHint('check')
+  .setLabel('Active')
+  .setDisplayHint('check')
 const customers = defineResource('customers', [
   // [!code highlight]
-  active.clone().useDisplayHint('badge'),
+  active.clone().setDisplayHint('badge'),
 ])
 
 customers.view('detail', () =>

@@ -9,11 +9,11 @@ import { postDetail, posts } from './posts.ts'
 
 const relatedPosts = fields
   .has('posts', { of: () => posts, displayKey: 'title' })
-  .useLabel('Posts')
+  .setLabel('Posts')
 
 const authors = defineResource('authors', [
   // [!code highlight]
-  relatedPosts.clone().useDisplayHint(linkTo(postDetail)),
+  relatedPosts.clone().setDisplayHint(linkTo(postDetail)),
 ])
 
 authors.view('detail', () =>

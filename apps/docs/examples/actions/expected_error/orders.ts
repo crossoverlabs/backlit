@@ -10,7 +10,7 @@ orders.action(
     // [!code highlight:7]
     ctx
       .error(403, 'E_ORDER_LOCKED')
-      .useErrors([
+      .setErrors([
         {
           message: 'This order can no longer be cancelled.',
         },

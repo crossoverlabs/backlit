@@ -1,12 +1,8 @@
-import {
-  createForm,
-  defineResource,
-  fields,
-} from '@backlit/sdk'
+import { form, defineResource, fields } from '@backlit/sdk'
 import { z } from 'zod'
 
 const orders = defineResource('orders', [
-  fields.number('quantity').useLabel('Quantity'),
+  fields.number('quantity').setLabel('Quantity'),
 ])
 
 const updateOrder = orders.action(
@@ -16,14 +12,16 @@ const updateOrder = orders.action(
 )
 
 orders.view('edit', () => {
-  const form = createForm.for(updateOrder)
+  const formBuilder = form(updateOrder)
 
   return (
-    form
-      .useContent([form.fields(...orders.pick('quantity'))])
-      .useInitial({ quantity: '1,204' })
+    formBuilder
+      .setContent([
+        formBuilder.fields(...orders.pick('quantity')),
+      ])
+      .withInitialData({ quantity: '1,204' })
       // [!code highlight:10]
-      .useRemapper({
+      .setRemapper({
         number(value, _field, report) {
           const parsed = Number(
             String(value).replaceAll(',', '')

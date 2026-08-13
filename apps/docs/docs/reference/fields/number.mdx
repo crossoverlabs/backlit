@@ -14,10 +14,10 @@ fields.number<Name extends string>(name: Name): NumberFieldBuilder<Name>
 
 | Method           | Input                                       | Result                                    |
 | ---------------- | ------------------------------------------- | ----------------------------------------- |
-| `useLabel`       | `string`                                    | Sets the text shown for the field.        |
-| `useDescription` | `string`                                    | Adds supporting text for the label.       |
-| `useFormat`      | `integer`, `decimal`, `currency`, `percent` | Selects the number presentation.          |
-| `useStep`        | `number`                                    | Sets the increment used by an editor.     |
+| `setLabel`       | `string`                                    | Sets the text shown for the field.        |
+| `setDescription` | `string`                                    | Adds supporting text for the label.       |
+| `setFormat`      | `integer`, `decimal`, `currency`, `percent` | Selects the number presentation.          |
+| `setStep`        | `number`                                    | Sets the increment used by an editor.     |
 | `clone`          | None                                        | Returns an independent copy of the field. |
 
 If you do not set a format, a renderer can use its default decimal format.

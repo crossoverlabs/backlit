@@ -10,7 +10,7 @@ const authors = defineResource('authors', [
   // [!code highlight:3]
   fields
     .has('posts', { of: () => posts, displayKey: 'title' })
-    .useLabel('Posts'),
+    .setLabel('Posts'),
 ])
 
 authors.view('detail', () =>

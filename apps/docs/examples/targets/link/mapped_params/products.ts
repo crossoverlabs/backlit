@@ -17,7 +17,7 @@ const products = defineResource('products', [
         params: { category: 'slug' },
       }),
     })
-    .useLabel('Category'),
+    .setLabel('Category'),
 ])
 
 products.view('detail', () =>

@@ -23,7 +23,7 @@ test.group('Actions | registration', () => {
 
     assert.equal(place.resource, 'orders')
     assert.equal(place.name, 'place')
-    assert.deepEqual(place.address(), {
+    assert.deepEqual(place.getAddress(), {
       resource: 'orders',
       action: 'place',
       args: [],
@@ -363,14 +363,14 @@ test.group('Actions | execution', () => {
       () => {}
     )
 
-    assert.deepEqual(update.address([42]), {
+    assert.deepEqual(update.getAddress([42]), {
       resource: 'customers',
       action: 'update',
       args: ['42'],
       key: 'customers/update/42',
     })
     assert.throws(
-      () => update.address(),
+      () => update.getAddress(),
       '"customers/update" declares params and was invoked without them.'
     )
   })

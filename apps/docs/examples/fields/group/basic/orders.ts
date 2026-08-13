@@ -19,7 +19,7 @@ orders.view('detail', () =>
           'address',
           orders.pick('line1', 'city', 'postcode')
         )
-        .useLabel('Address'),
+        .setLabel('Address'),
     ])
     .withData({
       line1: '12 Market Street',

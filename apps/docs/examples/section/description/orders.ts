@@ -9,8 +9,8 @@ const orders = defineResource('orders', [])
 orders.view('detail', () =>
   section('Order status')
     // [!code highlight]
-    .useDescription('Current payment and shipment state.')
-    .useContent([callout('This order is ready to ship.')])
+    .setDescription('Current payment and shipment state.')
+    .setContent([callout('This order is ready to ship.')])
 )
 
 export default orders

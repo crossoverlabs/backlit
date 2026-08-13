@@ -12,14 +12,14 @@ const authors = defineResource('authors', [
       of: () => posts,
       displayKey: 'title',
     })
-    .useLabel('Featured post')
+    .setLabel('Featured post')
     // [!code highlight]
-    .useCardinality('one'),
+    .setCardinality('one'),
   fields
     .has('posts', { of: () => posts, displayKey: 'title' })
-    .useLabel('Posts')
+    .setLabel('Posts')
     // [!code highlight]
-    .useCardinality('many'),
+    .setCardinality('many'),
 ])
 
 authors.view('detail', () =>

@@ -15,7 +15,7 @@ const authors = defineResource('authors', [
       // [!code highlight]
       displayHint: linkTo(postDetail),
     })
-    .useLabel('Posts'),
+    .setLabel('Posts'),
 ])
 
 authors.view('detail', () =>

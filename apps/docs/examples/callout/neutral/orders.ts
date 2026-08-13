@@ -6,7 +6,7 @@ orders.view('detail', () =>
   // [!code highlight:3]
   callout(
     'The carrier updates tracking once each hour.'
-  ).useTone('neutral')
+  ).setTone('neutral')
 )
 
 export default orders

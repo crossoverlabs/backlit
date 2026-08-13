@@ -6,9 +6,9 @@ import {
 } from '@backlit/sdk'
 
 const customers = defineResource('customers', [
-  fields.text('name').useLabel('Name'),
-  fields.text('email').useLabel('Email').useFormat('email'),
-  fields.text('phone').useLabel('Phone').useFormat('phone'),
+  fields.text('name').setLabel('Name'),
+  fields.text('email').setLabel('Email').setFormat('email'),
+  fields.text('phone').setLabel('Phone').setFormat('phone'),
 ])
 
 customers.view('detail', () =>
@@ -21,7 +21,7 @@ customers.view('detail', () =>
         email: 'customer@example.com',
         phone: '+1 202 555 0147',
       }),
-  ]).useTitle('Customer details', { icon: 'customers' })
+  ]).setTitle('Customer details', { icon: 'customers' })
 )
 
 export default customers

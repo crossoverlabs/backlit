@@ -12,9 +12,9 @@ const products = defineResource('products', [
       to: () => categories,
       displayKey: 'name',
     })
-    .useLabel('Category')
+    .setLabel('Category')
     // [!code highlight:3]
-    .useDescription(
+    .setDescription(
       'The catalogue group that owns this product.'
     ),
 ])

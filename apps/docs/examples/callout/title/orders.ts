@@ -4,7 +4,7 @@ const orders = defineResource('orders', [])
 
 orders.view('detail', () =>
   // [!code highlight:3]
-  callout('This order has already shipped.').useTitle(
+  callout('This order has already shipped.').setTitle(
     'Shipment status'
   )
 )

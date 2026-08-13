@@ -5,11 +5,11 @@ import {
 } from '@backlit/sdk'
 
 const orders = defineResource('orders', [
-  fields.text('reference').useLabel('Order'),
+  fields.text('reference').setLabel('Order'),
   fields
     .date('placedAt')
-    .useLabel('Placed')
-    .useFormat('date'),
+    .setLabel('Placed')
+    .setFormat('date'),
 ])
 
 orders.view('detail', () =>
@@ -20,7 +20,7 @@ orders.view('detail', () =>
       placedAt: 1_775_987_400,
     })
     // [!code highlight:6]
-    .useRemapper({
+    .setRemapper({
       date: (value) =>
         typeof value === 'number'
           ? new Date(value * 1000).toISOString()

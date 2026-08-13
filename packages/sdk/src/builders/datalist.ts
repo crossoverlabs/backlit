@@ -81,7 +81,7 @@ export class DatalistBuilder implements Nodeable<DatalistNode> {
    * The overrides are layered over the defaults, so every kind left out keeps
    * its standard remapping.
    */
-  useRemapper(overrides: Partial<Remapper>) {
+  setRemapper(overrides: Partial<Remapper>) {
     this.#remapper = { ...defaultRemapper, ...overrides }
     return this
   }

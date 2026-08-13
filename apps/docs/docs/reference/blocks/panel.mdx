@@ -18,11 +18,11 @@ panel(content: Producer[]): PanelBuilder
 
 | Method           | Input                                              | Result                                     |
 | ---------------- | -------------------------------------------------- | ------------------------------------------ |
-| `useTitle`       | `string`, `{ icon?: string }`                      | Adds a title and an optional icon.         |
-| `useDescription` | `string`, `{ icon?: string }`                      | Adds supporting text and an optional icon. |
-| `useBadge`       | `string`, `{ tone?: Tone, icon?: string }`         | Adds a short status label.                 |
-| `useFootnote`    | `string`, `{ icon?: string }`                      | Adds text after the panel content.         |
-| `useFilters`     | `FiltersBinding<readonly FilterBuilder<string>[]>` | Places a filter bar in the panel header.   |
+| `setTitle`       | `string`, `{ icon?: string }`                      | Adds a title and an optional icon.         |
+| `setDescription` | `string`, `{ icon?: string }`                      | Adds supporting text and an optional icon. |
+| `setBadge`       | `string`, `{ tone?: Tone, icon?: string }`         | Adds a short status label.                 |
+| `setFootnote`    | `string`, `{ icon?: string }`                      | Adds text after the panel content.         |
+| `setFilters`     | `FiltersBinding<readonly FilterBuilder<string>[]>` | Places a filter bar in the panel header.   |
 
 Properties that you do not set are not included in the protocol output.
 

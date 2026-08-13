@@ -11,14 +11,14 @@ import { from } from '../data/query.ts'
  * Rows are read from `data/bookings.json` through the query language.
  */
 const bookings = defineResource('bookings', [
-  fields.number('id').useLabel('ID'),
-  fields.text('summary').useLabel('Booking'),
-  fields.text('customer').useLabel('Customer'),
-  fields.text('owner').useLabel('Owner'),
-  fields.text('location').useLabel('Location'),
-  fields.date('startsAt').useLabel('Starts').useFormat('datetime'),
-  fields.date('endsAt').useLabel('Ends').useFormat('datetime'),
-  fields.boolean('allDay').useLabel('All day'),
+  fields.number('id').setLabel('ID'),
+  fields.text('summary').setLabel('Booking'),
+  fields.text('customer').setLabel('Customer'),
+  fields.text('owner').setLabel('Owner'),
+  fields.text('location').setLabel('Location'),
+  fields.date('startsAt').setLabel('Starts').setFormat('datetime'),
+  fields.date('endsAt').setLabel('Ends').setFormat('datetime'),
+  fields.boolean('allDay').setLabel('All day'),
   fields
     .enum('status', [
       { value: 'confirmed', label: 'Confirmed', tone: 'success' },
@@ -26,8 +26,8 @@ const bookings = defineResource('bookings', [
       { value: 'cancelled', label: 'Cancelled', tone: 'danger' },
       { value: 'completed', label: 'Completed', tone: 'neutral' },
     ])
-    .useLabel('Status')
-    .useDisplayHint('badge'),
+    .setLabel('Status')
+    .setDisplayHint('badge'),
 ])
 
 // The window the calendar covers is the producer's answer, not the client's:
@@ -36,7 +36,7 @@ const OPENS = new Date(Date.UTC(2026, 6, 1))
 const CLOSES = new Date(Date.UTC(2026, 6, 31, 23, 59, 59))
 
 bookings.view('calendar', (_, view) => {
-  view.useTitle('Bookings').useDescription('Every appointment for July 2026.')
+  view.setTitle('Bookings').setDescription('Every appointment for July 2026.')
 
   const rows = from('bookings')
     .where('startsAt', '>=', OPENS.toISOString())
@@ -53,31 +53,31 @@ bookings.view('calendar', (_, view) => {
 
   return [
     widgets.group([
-      widgets.stat('Booked', String(rows.length)).useIcon('bookings'),
+      widgets.stat('Booked', String(rows.length)).setIcon('bookings'),
       widgets
         .stat('Confirmed', String(rows.filter((row) => row.status === 'confirmed').length))
-        .useIcon('activity')
-        .useTone('success'),
+        .setIcon('activity')
+        .setTone('success'),
       widgets
         .stat('Cancelled', String(rows.filter((row) => row.status === 'cancelled').length))
-        .useIcon('activity')
-        .useTone('danger'),
+        .setIcon('activity')
+        .setTone('danger'),
     ]),
 
     panel([
       calendar(summary, startsAt)
-      .useEnd(endsAt)
-      .useAllDay(allDay)
-      .useStatus(status)
+      .setEnd(endsAt)
+      .setAllDay(allDay)
+      .setStatus(status)
       .setRange(OPENS, CLOSES)
-      .useTimeZone('Europe/Berlin')
+      .setTimeZone('Europe/Berlin')
       .withData(rows),
-    ]).useTitle('My bookings')
+    ]).setTitle('My bookings')
   ]
 })
 
 bookings.view('list', (_, view) => {
-  view.useTitle('Bookings').useDescription('The same appointments, as a list.')
+  view.setTitle('Bookings').setDescription('The same appointments, as a list.')
 
   const rows = from('bookings').sort('startsAt').all()
   return panel([
@@ -85,8 +85,8 @@ bookings.view('list', (_, view) => {
       .setFields(bookings.pick('summary', 'customer', 'owner', 'startsAt', 'status'))
       .withData(rows),
   ])
-    .useTitle('All bookings', { icon: 'bookings' })
-    .useDescription(`${rows.length} in total`)
+    .setTitle('All bookings', { icon: 'bookings' })
+    .setDescription(`${rows.length} in total`)
 })
 
 export default bookings

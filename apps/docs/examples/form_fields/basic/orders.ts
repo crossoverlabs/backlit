@@ -1,15 +1,11 @@
-import {
-  createForm,
-  defineResource,
-  fields,
-} from '@backlit/sdk'
+import { form, defineResource, fields } from '@backlit/sdk'
 import { z } from 'zod'
 
 const orders = defineResource('orders', [
-  fields.text('customerName').useLabel('Customer'),
-  fields.number('quantity').useLabel('Quantity'),
-  fields.date('placedAt').useLabel('Order date'),
-  fields.boolean('expedited').useLabel('Expedited'),
+  fields.text('customerName').setLabel('Customer'),
+  fields.number('quantity').setLabel('Quantity'),
+  fields.date('placedAt').setLabel('Order date'),
+  fields.boolean('expedited').setLabel('Expedited'),
 ])
 
 const createOrder = orders.action(
@@ -24,11 +20,11 @@ const createOrder = orders.action(
 )
 
 orders.view('create', () => {
-  const form = createForm.for(createOrder)
+  const formBuilder = form(createOrder)
 
-  return form.useContent([
+  return formBuilder.setContent([
     // [!code highlight:8]
-    form.fields(
+    formBuilder.fields(
       ...orders.pick(
         'customerName',
         'quantity',

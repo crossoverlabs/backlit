@@ -12,14 +12,14 @@ const options = [
 const customers = defineResource('customers', [
   fields
     .enum('primaryChannel', options)
-    .useLabel('Primary channel')
+    .setLabel('Primary channel')
     // [!code highlight]
-    .useCardinality('one'),
+    .setCardinality('one'),
   fields
     .enum('channels', options)
-    .useLabel('Channels')
+    .setLabel('Channels')
     // [!code highlight]
-    .useCardinality('many'),
+    .setCardinality('many'),
 ])
 
 customers.view('detail', () =>

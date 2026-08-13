@@ -7,16 +7,16 @@ import {
 
 const defects = new Set<Defect>()
 const orders = defineResource('orders', [
-  fields.text('reference').useLabel('Order'),
-  fields.text('status').useLabel('Status'),
+  fields.text('reference').setLabel('Order'),
+  fields.text('status').setLabel('Status'),
   fields
     .number('total')
-    .useLabel('Total')
-    .useFormat('currency'),
+    .setLabel('Total')
+    .setFormat('currency'),
   fields
     .date('placedAt')
-    .useLabel('Placed')
-    .useFormat('date'),
+    .setLabel('Placed')
+    .setFormat('date'),
 ])
 
 orders.view('detail', () =>
@@ -37,7 +37,7 @@ orders.view('detail', () =>
       placedAt: 1_775_987_400,
     })
     .peers(['reference', 'status'], ['total', 'placedAt'])
-    .useRemapper({
+    .setRemapper({
       date: (value) =>
         typeof value === 'number'
           ? new Date(value * 1000).toISOString()

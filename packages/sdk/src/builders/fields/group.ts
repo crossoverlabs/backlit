@@ -56,7 +56,7 @@ export class GroupFieldBuilder<Name extends string = string>
   /**
    * Sets the label this field is titled with.
    */
-  useLabel(text: string) {
+  setLabel(text: string) {
     this.#label = text
     return this
   }
@@ -64,7 +64,7 @@ export class GroupFieldBuilder<Name extends string = string>
   /**
    * Sets the description shown with the label.
    */
-  useDescription(text: string) {
+  setDescription(text: string) {
     this.#description = text
     return this
   }

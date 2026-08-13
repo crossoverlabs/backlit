@@ -7,7 +7,7 @@ import {
 const orders = defineResource('orders', [
   fields.text('line1'),
   fields.text('city'),
-  fields.number('postcode').useFormat('integer'),
+  fields.number('postcode').setFormat('integer'),
 ])
 
 orders.view('detail', () =>
@@ -19,7 +19,7 @@ orders.view('detail', () =>
           'address',
           orders.pick('line1', 'city', 'postcode')
         )
-        .useLabel('Address'),
+        .setLabel('Address'),
     ])
     .withData({
       line1: '12 Market Street',

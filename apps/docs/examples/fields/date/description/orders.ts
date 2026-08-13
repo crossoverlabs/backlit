@@ -7,9 +7,9 @@ import {
 const orders = defineResource('orders', [
   fields
     .date('deliverBy')
-    .useLabel('Deliver by')
+    .setLabel('Deliver by')
     // [!code highlight:3]
-    .useDescription(
+    .setDescription(
       'The carrier must deliver the order before this time.'
     ),
 ])

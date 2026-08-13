@@ -4,7 +4,7 @@ const orders = defineResource('orders', [])
 
 orders.view('detail', () =>
   // [!code highlight]
-  callout('Payment failed.').useTone('danger')
+  callout('Payment failed.').setTone('danger')
 )
 
 export default orders

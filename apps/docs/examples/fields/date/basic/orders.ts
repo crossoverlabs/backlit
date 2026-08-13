@@ -6,7 +6,7 @@ import {
 
 const orders = defineResource('orders', [
   // [!code highlight]
-  fields.date('placedAt').useLabel('Placed'),
+  fields.date('placedAt').setLabel('Placed'),
 ])
 
 orders.view('detail', () =>

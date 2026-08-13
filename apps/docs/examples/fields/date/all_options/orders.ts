@@ -8,12 +8,12 @@ const orders = defineResource('orders', [
   // [!code highlight:8]
   fields
     .date('deliverBy')
-    .useLabel('Deliver by')
-    .useDescription(
+    .setLabel('Deliver by')
+    .setDescription(
       'The carrier must deliver the order before this time.'
     )
-    .useFormat('datetime')
-    .useInputHint('picker'),
+    .setFormat('datetime')
+    .setInputHint('picker'),
 ])
 
 orders.view('detail', () =>

@@ -19,8 +19,8 @@ test.group('Field | ref | node', () => {
   test('produce a node with every option set', ({ assert }) => {
     const node = fields
       .ref('org', { ...ORG_REF, displayHint: ORG_LINK })
-      .useLabel('Organisation')
-      .useCardinality('one')
+      .setLabel('Organisation')
+      .setCardinality('one')
       [TO_NODE]()
 
     assert.deepEqual(node, {
@@ -71,7 +71,7 @@ test.group('Field | ref | types', () => {
 
   test('reject a cardinality outside the allowed union', () => {
     // @ts-expect-error 'several' is not a Cardinality
-    fields.ref('org', ORG_REF).useCardinality('several')
+    fields.ref('org', ORG_REF).setCardinality('several')
   })
 
   test('reject a link param the target view never declared', () => {
@@ -84,15 +84,15 @@ test.group('Field | ref | clone', () => {
   test('copy the full configuration', ({ assert }) => {
     const source = fields
       .ref('org', { ...ORG_REF, displayHint: ORG_LINK })
-      .useLabel('Organisation')
-      .useCardinality('many')
+      .setLabel('Organisation')
+      .setCardinality('many')
 
     assert.deepEqual(source.clone()[TO_NODE](), source[TO_NODE]())
   })
 
   test('let the clone carry its own display hint', ({ assert }) => {
     const source = fields.ref('org', ORG_REF)
-    const clone = source.clone().useDisplayHint(ORG_LINK)
+    const clone = source.clone().setDisplayHint(ORG_LINK)
 
     // The clone gained a link; the source it was copied from did not.
     assert.notProperty(source[TO_NODE](), 'displayHint')

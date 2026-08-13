@@ -34,8 +34,8 @@ const orders = defineResource('orders', [
         tone: 'danger',
       },
     ])
-    .useLabel('Status')
-    .useDisplayHint('badge'),
+    .setLabel('Status')
+    .setDisplayHint('badge'),
 ])
 
 orders.view('detail', () =>

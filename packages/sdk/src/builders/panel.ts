@@ -68,7 +68,7 @@ export class PanelBuilder implements Resolvable<PanelNode> {
   /**
    * Names the panel, with an optional icon beside the name.
    */
-  useTitle(text: string, options: { icon?: string } = {}) {
+  setTitle(text: string, options: { icon?: string } = {}) {
     this.#title = text
     this.#titleIcon = options.icon
     return this
@@ -77,7 +77,7 @@ export class PanelBuilder implements Resolvable<PanelNode> {
   /**
    * Sets the quieter line under the title, with an optional icon beside it.
    */
-  useDescription(text: string, options: { icon?: string } = {}) {
+  setDescription(text: string, options: { icon?: string } = {}) {
     this.#description = text
     this.#descriptionIcon = options.icon
     return this
@@ -87,7 +87,7 @@ export class PanelBuilder implements Resolvable<PanelNode> {
    * Sets a short qualifier to read the panel by — draft, beta, overdue. The
    * tone is a meaning and the theme picks the colour.
    */
-  useBadge(text: string, options: { tone?: Tone; icon?: string } = {}) {
+  setBadge(text: string, options: { tone?: Tone; icon?: string } = {}) {
     this.#badge = text
     this.#badgeTone = options.tone
     this.#badgeIcon = options.icon
@@ -98,7 +98,7 @@ export class PanelBuilder implements Resolvable<PanelNode> {
    * Sets the closing line under everything the panel holds — what a figure
    * excludes, where a setting takes effect, what to read next.
    */
-  useFootnote(text: string, options: { icon?: string } = {}) {
+  setFootnote(text: string, options: { icon?: string } = {}) {
     this.#footnote = text
     this.#footnoteIcon = options.icon
     return this
@@ -106,11 +106,11 @@ export class PanelBuilder implements Resolvable<PanelNode> {
 
   /**
    * Places a filter bar on this panel, from the binding a view or zone minted
-   * — `panel([...]).useFilters(zone.filters)`. The panel stores the binding
+   * — `panel([...]).setFilters(zone.filters)`. The panel stores the binding
    * and nothing else; the node is built at resolve, when the context supplies
    * the address.
    */
-  useFilters(binding: FiltersBinding<readonly FilterBuilder<string>[]>) {
+  setFilters(binding: FiltersBinding<readonly FilterBuilder<string>[]>) {
     this.#filters = binding
     return this
   }

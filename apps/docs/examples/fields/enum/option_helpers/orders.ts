@@ -9,7 +9,7 @@ const status = fields
     { value: 'pending', label: 'Pending' },
     { value: 'shipped', label: 'Shipped' },
   ])
-  .useLabel('Status')
+  .setLabel('Status')
 
 const orders = defineResource('orders', [status])
 
@@ -18,7 +18,7 @@ orders.view('detail', (_ctx, view) => {
   const values = status.getOptionValues()
   const labels = status.getOptionLabels()
 
-  view.useDescription(
+  view.setDescription(
     `${labels.join(' or ')} (${values.join(', ')})`
   )
   return datalist()

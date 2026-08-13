@@ -1,5 +1,5 @@
 import {
-  createForm,
+  form,
   defineResource,
   fields,
   panel,
@@ -8,8 +8,8 @@ import {
 import { z } from 'zod'
 
 const orders = defineResource('orders', [
-  fields.text('customerName').useLabel('Customer'),
-  fields.text('notes').useLabel('Notes'),
+  fields.text('customerName').setLabel('Customer'),
+  fields.text('notes').setLabel('Notes'),
 ])
 
 const createOrder = orders.action(
@@ -22,15 +22,15 @@ const createOrder = orders.action(
 )
 
 orders.view('create', () => {
-  const form = createForm.for(createOrder)
+  const formBuilder = form(createOrder)
 
   // [!code highlight:8]
-  return form.useContent([
+  return formBuilder.setContent([
     panel([
-      form.fields(...orders.pick('customerName')),
-    ]).useTitle('Customer'),
-    section('Additional information').useContent([
-      form.fields(...orders.pick('notes')),
+      formBuilder.fields(...orders.pick('customerName')),
+    ]).setTitle('Customer'),
+    section('Additional information').setContent([
+      formBuilder.fields(...orders.pick('notes')),
     ]),
   ])
 })

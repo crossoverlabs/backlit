@@ -5,10 +5,10 @@ import {
 } from '@backlit/sdk'
 
 const orders = defineResource('orders', [
-  fields.text('recipient').useLabel('Recipient'),
-  fields.text('line1').useLabel('Address line 1'),
-  fields.text('city').useLabel('City'),
-  fields.text('postcode').useLabel('Postcode'),
+  fields.text('recipient').setLabel('Recipient'),
+  fields.text('line1').setLabel('Address line 1'),
+  fields.text('city').setLabel('City'),
+  fields.text('postcode').setLabel('Postcode'),
 ])
 
 orders.view('detail', () =>
@@ -21,7 +21,7 @@ orders.view('detail', () =>
           'address',
           orders.pick('line1', 'city', 'postcode')
         )
-        .useLabel('Shipping address'),
+        .setLabel('Shipping address'),
     ])
     .withData({
       recipient: 'A. Customer',

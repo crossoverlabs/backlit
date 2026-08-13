@@ -72,7 +72,7 @@ export class EnumFieldBuilder<
   /**
    * Sets the label this field is titled with.
    */
-  useLabel(text: string) {
+  setLabel(text: string) {
     this.#label = text
     return this
   }
@@ -80,7 +80,7 @@ export class EnumFieldBuilder<
   /**
    * Sets the description shown with the label.
    */
-  useDescription(text: string) {
+  setDescription(text: string) {
     this.#description = text
     return this
   }
@@ -88,7 +88,7 @@ export class EnumFieldBuilder<
   /**
    * Sets how the value is shown.
    */
-  useDisplayHint(hint: NonNullable<EnumField['displayHint']>) {
+  setDisplayHint(hint: NonNullable<EnumField['displayHint']>) {
     this.#displayHint = hint
     return this
   }
@@ -96,7 +96,7 @@ export class EnumFieldBuilder<
   /**
    * Sets which control edits this field.
    */
-  useInputHint(hint: NonNullable<EnumField['inputHint']>) {
+  setInputHint(hint: NonNullable<EnumField['inputHint']>) {
     this.#inputHint = hint
     return this
   }
@@ -104,7 +104,7 @@ export class EnumFieldBuilder<
   /**
    * Sets whether one option may be chosen, or several.
    */
-  useCardinality(cardinality: Cardinality) {
+  setCardinality(cardinality: Cardinality) {
     this.#cardinality = cardinality
     return this
   }

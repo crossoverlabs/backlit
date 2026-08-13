@@ -9,7 +9,7 @@ const detail = orders.view(
 )
 
 // [!code highlight]
-const detailAddress = detail.address([42])
+const detailAddress = detail.getAddress([42])
 
 orders.view('address', () =>
   callout(`Address: ${detailAddress.key}`)

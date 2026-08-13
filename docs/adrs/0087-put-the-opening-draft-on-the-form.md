@@ -9,7 +9,7 @@ Create and edit forms need initial values. Resource fields are shared across tab
 
 ## Decision
 
-Use `useInitial()` as the only form API for opening draft values. `FormNode.initial` contains the result. Do not add field-level defaults.
+Use `withInitialData()` as the only form API for opening draft values. `FormNode.initial` contains the result. Do not add field-level defaults.
 
 `FormInitial<Input>` checks top-level keys against the action input but types values as `unknown`. Raw adapter values can then pass through remappers during production.
 

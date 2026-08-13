@@ -21,8 +21,8 @@ orders.view('detail', () =>
             'address',
             orders.pick('line1', 'city', 'postcode')
           )
-          .useLabel('Shipping address')
-          .useDescription(
+          .setLabel('Shipping address')
+          .setDescription(
             'The address printed on the shipping label.'
           ),
       ])
@@ -31,7 +31,7 @@ orders.view('detail', () =>
         city: 'London',
         postcode: 'SW1A 1AA',
       }),
-  ]).useTitle('Delivery')
+  ]).setTitle('Delivery')
 )
 
 export default orders

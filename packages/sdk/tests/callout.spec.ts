@@ -23,9 +23,9 @@ test.group('Callout', () => {
 
   test('emit a node with every option set', ({ assert }) => {
     const node = callout('This order has already shipped.')
-      .useTitle('Shipped')
-      .useTone('warning')
-      .useIcon('truck')
+      .setTitle('Shipped')
+      .setTone('warning')
+      .setIcon('truck')
       [TO_NODE]()
 
     assert.deepEqual(node, {
@@ -38,7 +38,7 @@ test.group('Callout', () => {
   })
 
   test('omit optionals that were never set', ({ assert }) => {
-    const node = callout('Heads up').useTone('info')[TO_NODE]()
+    const node = callout('Heads up').setTone('info')[TO_NODE]()
 
     assert.notProperty(node, 'title')
     assert.notProperty(node, 'icon')

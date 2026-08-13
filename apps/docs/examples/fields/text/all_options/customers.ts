@@ -8,10 +8,10 @@ const customers = defineResource('customers', [
   // [!code highlight:6]
   fields
     .text('email')
-    .useLabel('Email')
-    .useDescription('The address used for order updates.')
-    .useFormat('email')
-    .useInputHint('input'),
+    .setLabel('Email')
+    .setDescription('The address used for order updates.')
+    .setFormat('email')
+    .setInputHint('input'),
 ])
 
 customers.view('detail', () =>

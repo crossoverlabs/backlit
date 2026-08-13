@@ -21,7 +21,7 @@ datalist(): DatalistBuilder
 | `setFields`   | `Nodeable<Field>[]`        | Sets the fields and their order.                    |
 | `withData`    | `Record<string, unknown>`  | Sets the raw record.                                |
 | `peers`       | `...string[][]`            | Puts each field set on one shared row.              |
-| `useRemapper` | `Partial<Remapper>`        | Replaces remapping for the specified field kinds.   |
+| `setRemapper` | `Partial<Remapper>`        | Replaces remapping for the specified field kinds.   |
 | `onDefect`    | `(defect: Defect) => void` | Handles values that the SDK cannot put on the wire. |
 
 Calling `setFields`, `withData`, or `peers` again replaces the previous value.
@@ -78,7 +78,7 @@ date inputs to ISO strings.
 
 ## Custom remapper
 
-Use `useRemapper` when an adapter uses a different value format. The override
+Use `setRemapper` when an adapter uses a different value format. The override
 applies only to the specified field kinds. Other kinds keep the default
 remapper.
 

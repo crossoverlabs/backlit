@@ -79,7 +79,7 @@ export class HasFieldBuilder<Name extends string = string>
   /**
    * Sets the label this field is titled with.
    */
-  useLabel(text: string) {
+  setLabel(text: string) {
     this.#label = text
     return this
   }
@@ -87,7 +87,7 @@ export class HasFieldBuilder<Name extends string = string>
   /**
    * Sets the description shown with the label.
    */
-  useDescription(text: string) {
+  setDescription(text: string) {
     this.#description = text
     return this
   }
@@ -96,7 +96,7 @@ export class HasFieldBuilder<Name extends string = string>
    * Sets how each entry shows when read-only: as a link into the given view.
    * A view that wants a different link than the one declared adjusts a clone.
    */
-  useDisplayHint(target: LinkTarget) {
+  setDisplayHint(target: LinkTarget) {
     this.#displayHint = target
     return this
   }
@@ -104,7 +104,7 @@ export class HasFieldBuilder<Name extends string = string>
   /**
    * Sets how each entry shows inside a form: as a link into the given view.
    */
-  useInputHint(target: LinkTarget) {
+  setInputHint(target: LinkTarget) {
     this.#inputHint = target
     return this
   }
@@ -112,7 +112,7 @@ export class HasFieldBuilder<Name extends string = string>
   /**
    * Sets whether one record points back, or several.
    */
-  useCardinality(cardinality: Cardinality) {
+  setCardinality(cardinality: Cardinality) {
     this.#cardinality = cardinality
     return this
   }

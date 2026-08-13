@@ -12,14 +12,14 @@ const products = defineResource('products', [
       to: () => tags,
       displayKey: 'name',
     })
-    .useLabel('Primary tag')
+    .setLabel('Primary tag')
     // [!code highlight]
-    .useCardinality('one'),
+    .setCardinality('one'),
   fields
     .ref('tags', { to: () => tags, displayKey: 'name' })
-    .useLabel('Tags')
+    .setLabel('Tags')
     // [!code highlight]
-    .useCardinality('many'),
+    .setCardinality('many'),
 ])
 
 products.view('detail', () =>

@@ -33,7 +33,7 @@ export const FILTER_VALUE = Symbol.for('filterValue')
 
 /**
  * Parses a filter's raw URL value into its typed value. It is a symbol for
- * the reason `TO_NODE` is: an author sees `useLabel()` and the other
+ * the reason `TO_NODE` is: an author sees `setLabel()` and the other
  * declaration methods, and parsing stays reachable from the one place that
  * runs it.
  */

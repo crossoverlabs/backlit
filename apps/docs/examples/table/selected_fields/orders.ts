@@ -1,14 +1,14 @@
 import { defineResource, fields, table } from '@backlit/sdk'
 
 const orders = defineResource('orders', [
-  fields.number('id').useLabel('ID'),
-  fields.text('reference').useLabel('Order'),
-  fields.text('customer').useLabel('Customer'),
-  fields.text('status').useLabel('Status'),
+  fields.number('id').setLabel('ID'),
+  fields.text('reference').setLabel('Order'),
+  fields.text('customer').setLabel('Customer'),
+  fields.text('status').setLabel('Status'),
   fields
     .number('total')
-    .useLabel('Total')
-    .useFormat('currency'),
+    .setLabel('Total')
+    .setFormat('currency'),
 ])
 
 orders.view('list', () =>

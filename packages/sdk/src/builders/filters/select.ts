@@ -66,7 +66,7 @@ export class SelectFilterBuilder<
   /**
    * Sets the label the control shows.
    */
-  useLabel(text: string) {
+  setLabel(text: string) {
     this.#label = text
     return this
   }
@@ -77,7 +77,7 @@ export class SelectFilterBuilder<
    * array of them — so this hands the same builder back under the narrowed
    * type.
    */
-  useCardinality<C extends Cardinality>(cardinality: C): SelectFilterBuilder<Name, Options, C> {
+  setCardinality<C extends Cardinality>(cardinality: C): SelectFilterBuilder<Name, Options, C> {
     this.#cardinality = cardinality
     return this as unknown as SelectFilterBuilder<Name, Options, C>
   }

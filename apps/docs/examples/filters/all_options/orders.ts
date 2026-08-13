@@ -9,26 +9,26 @@ const orders = defineResource('orders', [])
 
 // [!code highlight:16]
 const orderFilters = defineFilters([
-  filters.text('search').useLabel('Search orders'),
-  filters.toggle('paid').useLabel('Paid'),
+  filters.text('search').setLabel('Search orders'),
+  filters.toggle('paid').setLabel('Paid'),
   filters
     .select('status', [
       { value: 'open', label: 'Open' },
       { value: 'shipped', label: 'Shipped' },
       { value: 'cancelled', label: 'Cancelled' },
     ])
-    .useLabel('Status')
-    .useCardinality('many'),
-  filters.dateRange('placed').useLabel('Order date'),
+    .setLabel('Status')
+    .setCardinality('many'),
+  filters.dateRange('placed').setLabel('Order date'),
   filters
     .period('period', ['week', 'month', 'quarter', 'year'])
-    .useLabel('Group by'),
+    .setLabel('Group by'),
 ])
 
 orders.view(
   'list',
   { filters: orderFilters },
-  (_ctx, view) => section('Orders').useFilters(view.filters)
+  (_ctx, view) => section('Orders').setFilters(view.filters)
 )
 
 export default orders

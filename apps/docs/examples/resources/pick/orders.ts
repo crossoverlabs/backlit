@@ -1,9 +1,9 @@
 import { defineResource, fields, table } from '@backlit/sdk'
 
 const orders = defineResource('orders', [
-  fields.number('id').useLabel('Order'),
-  fields.text('customer').useLabel('Customer'),
-  fields.text('status').useLabel('Status'),
+  fields.number('id').setLabel('Order'),
+  fields.text('customer').setLabel('Customer'),
+  fields.text('status').setLabel('Status'),
 ])
 
 orders.view('list', () =>

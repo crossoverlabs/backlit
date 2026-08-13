@@ -6,7 +6,7 @@ orders.view('detail', () =>
   // [!code highlight:3]
   callout(
     'This order will ship without insurance.'
-  ).useTone('warning')
+  ).setTone('warning')
 )
 
 export default orders

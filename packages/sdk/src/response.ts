@@ -119,7 +119,7 @@ export class ErrorResponseBuilder
   }
 
   /** Sets the user or field errors. */
-  useErrors(errors: ValidationError[]): this {
+  setErrors(errors: ValidationError[]): this {
     this.#errors = errors
     return this
   }

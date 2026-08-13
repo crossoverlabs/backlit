@@ -148,7 +148,7 @@ test.group('Table | remapper override', () => {
     const node = table()
       .setFields([fields.date('d'), fields.number('n')])
       .withData([{ d: 1_700_000_000, n: '5' }])
-      .useRemapper({
+      .setRemapper({
         date: (value) => (typeof value === 'number' ? new Date(value * 1000).toISOString() : null),
       })
       .onDefect(() => {})
@@ -165,7 +165,7 @@ test.group('Table | types', () => {
   })
 
   test('accept a partial remapper', () => {
-    table().useRemapper({
+    table().setRemapper({
       number: (value) => (typeof value === 'number' ? value : null),
     })
   })
@@ -174,9 +174,9 @@ test.group('Table | types', () => {
 test.group('Table | footer', () => {
   const columns = [
     fields.text('item'),
-    fields.number('quantity').useFormat('integer'),
-    fields.number('unitPrice').useFormat('currency'),
-    fields.number('lineTotal').useFormat('currency'),
+    fields.number('quantity').setFormat('integer'),
+    fields.number('unitPrice').setFormat('currency'),
+    fields.number('lineTotal').setFormat('currency'),
   ]
 
   test('leave the footer off entirely when the table summarises nothing', ({ assert }) => {

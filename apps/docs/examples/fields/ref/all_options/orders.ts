@@ -20,17 +20,17 @@ const orders = defineResource('orders', [
       displayKey: 'name',
       displayHint: linkTo(customerDetail),
     })
-    .useLabel('Customers')
-    .useDescription(
+    .setLabel('Customers')
+    .setDescription(
       'The customers connected to this order.'
     )
-    .useInputHint(
+    .setInputHint(
       lookupVia(customerPicker, {
         display: ['name'],
         pick: 'id',
       })
     )
-    .useCardinality('many'),
+    .setCardinality('many'),
 ])
 
 orders.view('detail', () =>

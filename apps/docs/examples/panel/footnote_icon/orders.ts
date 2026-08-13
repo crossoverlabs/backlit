@@ -10,7 +10,7 @@ orders.view('detail', () =>
   // [!code highlight:6]
   panel([
     callout('This order is ready to ship.'),
-  ]).useFootnote(
+  ]).setFootnote(
     'Carrier updates can take up to one hour.',
     { icon: 'activity' }
   )

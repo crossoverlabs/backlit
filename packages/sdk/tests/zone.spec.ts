@@ -85,7 +85,7 @@ test.group('Zone', () => {
 
   test('sit in an authored slot and resolve in place', async ({ assert }) => {
     const node = await section('Overview')
-      .useContent([zone('revenue', () => widgets.stat('Revenue', '$1.2M'))])
+      .setContent([zone('revenue', () => widgets.stat('Revenue', '$1.2M'))])
       [RESOLVE](new RequestContext(request))
 
     const boundary = nodeOfKind(node.slots.content[0], 'zone')
@@ -107,7 +107,7 @@ test.group('Zone', () => {
 test.group('Zone | a partial request', () => {
   test('return the bare zone, with no chrome around it', async ({ assert }) => {
     const found = await section('Overview')
-      .useContent([zone('revenue', () => widgets.stat('Revenue', '$1.2M'))])
+      .setContent([zone('revenue', () => widgets.stat('Revenue', '$1.2M'))])
       [RESOLVE_FOR](new RequestContext(request), 'revenue')
 
     // The section is already on screen, so it emits nothing of its own ([[0056]]).
@@ -118,10 +118,10 @@ test.group('Zone | a partial request', () => {
   test('find a zone however deep it sits', async ({ assert }) => {
     // Depth costs nothing: the same walk reaches a zone four containers down
     // ([[0056]]), so moving one never changes what addresses it.
-    const deep = section('One').useContent([
-      section('Two').useContent([
-        section('Three').useContent([
-          section('Four').useContent([zone('revenue', () => widgets.stat('Revenue', '$1'))]),
+    const deep = section('One').setContent([
+      section('Two').setContent([
+        section('Three').setContent([
+          section('Four').setContent([zone('revenue', () => widgets.stat('Revenue', '$1'))]),
         ]),
       ]),
     ])
@@ -138,7 +138,7 @@ test.group('Zone | a partial request', () => {
     const other = countingZone('orders')
 
     await section('Overview')
-      .useContent([target.builder, other.builder])
+      .setContent([target.builder, other.builder])
       [RESOLVE_FOR](new RequestContext(request), 'revenue')
 
     assert.equal(target.calls.count, 1)
@@ -150,7 +150,7 @@ test.group('Zone | a partial request', () => {
     const other = countingZone('orders')
 
     await section('Overview')
-      .useContent([target.builder, other.builder])
+      .setContent([target.builder, other.builder])
       [RESOLVE](new RequestContext(request))
 
     assert.equal(target.calls.count, 1)
@@ -159,7 +159,7 @@ test.group('Zone | a partial request', () => {
 
   test('find nothing for an id no zone carries', async ({ assert }) => {
     const found = await section('Overview')
-      .useContent([zone('revenue', () => widgets.stat('Revenue', '$1'))])
+      .setContent([zone('revenue', () => widgets.stat('Revenue', '$1'))])
       [RESOLVE_FOR](new RequestContext(request), 'missing')
 
     assert.isUndefined(found)
@@ -177,7 +177,7 @@ test.group('Zone | a partial request', () => {
     })
 
     await section('Overview')
-      .useContent([
+      .setContent([
         table()
           .setFields([fields.number('id')])
           .withData(rows),
@@ -190,7 +190,7 @@ test.group('Zone | a partial request', () => {
 
 test.group('Zone | a duplicate id', () => {
   test('throw on a whole-view request', async ({ assert }) => {
-    const view = section('Overview').useContent([
+    const view = section('Overview').setContent([
       zone('revenue', () => widgets.stat('A', '1')),
       zone('revenue', () => widgets.stat('B', '2')),
     ])
@@ -205,7 +205,7 @@ test.group('Zone | a duplicate id', () => {
   test('throw on a partial request that reaches neither', async ({ assert }) => {
     // [[0056]]: every zone registers its id, skipped ones included, so a
     // duplicate is an error that appears on all requests rather than some.
-    const view = section('Overview').useContent([
+    const view = section('Overview').setContent([
       zone('revenue', () => widgets.stat('A', '1')),
       zone('revenue', () => widgets.stat('B', '2')),
     ])
@@ -217,8 +217,8 @@ test.group('Zone | a duplicate id', () => {
   })
 
   test('allow the same id in two different views', async ({ assert }) => {
-    const one = section('One').useContent([zone('revenue', () => widgets.stat('A', '1'))])
-    const two = section('Two').useContent([zone('revenue', () => widgets.stat('B', '2'))])
+    const one = section('One').setContent([zone('revenue', () => widgets.stat('A', '1'))])
+    const two = section('Two').setContent([zone('revenue', () => widgets.stat('B', '2'))])
 
     // A separate walk each time, which is what a per-request registry means.
     const first = await one[RESOLVE](new RequestContext(request))
@@ -236,7 +236,7 @@ test.group('Zone | through a view', () => {
 
     const view = orders.view('overview', () => {
       calls.composition += 1
-      return section('Last 30 days').useContent([
+      return section('Last 30 days').setContent([
         zone('revenue', () => {
           calls.revenue += 1
           return widgets.stat('Revenue', '$1.2M')

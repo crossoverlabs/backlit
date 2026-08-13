@@ -9,7 +9,7 @@ const address = fields
     fields.text('line1'),
     fields.text('city'),
   ])
-  .useLabel('Address')
+  .setLabel('Address')
 
 const orders = defineResource('orders', [])
 
@@ -17,7 +17,7 @@ orders.view('detail', () =>
   datalist()
     .setFields([
       // [!code highlight]
-      address.clone().useLabel('Shipping address'),
+      address.clone().setLabel('Shipping address'),
     ])
     .withData({ line1: '12 Market Street', city: 'London' })
 )

@@ -13,12 +13,12 @@ import { app } from '../app.ts'
  * reaches a renderer is an ordinary table.
  */
 const preferences = defineResource('preferences', [
-  fields.text('setting').useLabel('Setting'),
-  fields.text('value').useLabel('Value'),
+  fields.text('setting').setLabel('Setting'),
+  fields.text('value').setLabel('Value'),
 ])
 
 preferences.view('list', (_, view) => {
-  view.useTitle('Preferences').useDescription('How this app presents itself.')
+  view.setTitle('Preferences').setDescription('How this app presents itself.')
 
   const authored = app.toManifest().preferences
 
@@ -30,8 +30,8 @@ preferences.view('list', (_, view) => {
   return panel([
     table().setFields(preferences.pick('setting', 'value')).withData(rows),
   ])
-    .useTitle('Settings', { icon: 'settings' })
-    .useDescription('What this store is configured with')
+    .setTitle('Settings', { icon: 'settings' })
+    .setDescription('What this store is configured with')
 })
 
 export default preferences

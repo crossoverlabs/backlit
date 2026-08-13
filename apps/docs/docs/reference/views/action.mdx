@@ -25,16 +25,16 @@ resource.action(
 
 The schema can use any Standard Schema validator. These examples use Zod.
 
-| Definition member | Result                                                                       |
-| ----------------- | ---------------------------------------------------------------------------- |
-| `resource`        | Returns the resource name.                                                   |
-| `name`            | Returns the action name.                                                     |
-| `params`          | Returns the ordered parameter names.                                         |
-| `schema`          | Returns the validation schema.                                               |
-| `address(args?)`  | Creates a complete action address.                                           |
-| `validate(input)` | Returns the schema result without running the handler.                       |
-| `execute(ctx)`    | Validates and runs the handler. Expected failures throw.                     |
-| `attempt(ctx)`    | Validates and runs the handler. Expected failures become protocol responses. |
+| Definition member   | Result                                                                       |
+| ------------------- | ---------------------------------------------------------------------------- |
+| `resource`          | Returns the resource name.                                                   |
+| `name`              | Returns the action name.                                                     |
+| `params`            | Returns the ordered parameter names.                                         |
+| `schema`            | Returns the validation schema.                                               |
+| `getAddress(args?)` | Creates a complete action address.                                           |
+| `validate(input)`   | Returns the schema result without running the handler.                       |
+| `execute(ctx)`      | Validates and runs the handler. Expected failures throw.                     |
+| `attempt(ctx)`      | Validates and runs the handler. Expected failures become protocol responses. |
 
 The Backlit app calls `attempt` through its request pipeline. Application code
 usually registers the action and uses the handler context.
@@ -73,7 +73,7 @@ The payload remains available separately through `ctx.data`.
   payload={{ customerName: 'Ada' }}
 />
 
-Call `action.address(args)` to create the complete resource, action, string
+Call `action.getAddress(args)` to create the complete resource, action, string
 arguments, and key. A missing argument causes an error.
 
 ## Notifications

@@ -61,7 +61,7 @@ test.group('Resource views', () => {
   test('carry the title and description the resolver set on the builder', async ({ assert }) => {
     const users = defineResource('users', [fields.number('id')])
     const list = users.view('list', (_, view) => {
-      view.useTitle('Users').useDescription('Everyone with an account.')
+      view.setTitle('Users').setDescription('Everyone with an account.')
 
       return table()
         .setFields([fields.number('id')])

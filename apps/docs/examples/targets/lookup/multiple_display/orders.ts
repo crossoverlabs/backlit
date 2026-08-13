@@ -13,8 +13,8 @@ const orders = defineResource('orders', [
       to: () => customers,
       displayKey: 'name',
     })
-    .useLabel('Customer')
-    .useInputHint(
+    .setLabel('Customer')
+    .setInputHint(
       // [!code highlight:4]
       lookupVia(customerPicker, {
         display: ['name', 'email'],

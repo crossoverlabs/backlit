@@ -17,9 +17,9 @@ test.group('Field | date | node', () => {
   test('produce a node with every option set', ({ assert }) => {
     const node = fields
       .date('createdAt')
-      .useLabel('Created')
-      .useFormat('relative')
-      .useInputHint('picker')
+      .setLabel('Created')
+      .setFormat('relative')
+      .setInputHint('picker')
       [TO_NODE]()
 
     assert.deepEqual(node, {
@@ -40,7 +40,7 @@ test.group('Field | date | node', () => {
   })
 
   test('omit optionals that were never set', ({ assert }) => {
-    const node = fields.date('createdAt').useLabel('Created')[TO_NODE]()
+    const node = fields.date('createdAt').setLabel('Created')[TO_NODE]()
 
     assert.notProperty(node, 'format')
     assert.notProperty(node, 'inputHint')
@@ -58,20 +58,20 @@ test.group('Field | date | types', () => {
 
   test('reject a format outside the allowed union', () => {
     // @ts-expect-error 'bogus' is not a DateFormats
-    fields.date('createdAt').useFormat('bogus')
+    fields.date('createdAt').setFormat('bogus')
   })
 })
 
 test.group('Field | date | clone', () => {
   test('copy the full configuration', ({ assert }) => {
-    const source = fields.date('createdAt').useLabel('Created').useFormat('datetime')
+    const source = fields.date('createdAt').setLabel('Created').setFormat('datetime')
 
     assert.deepEqual(source.clone()[TO_NODE](), source[TO_NODE]())
   })
 
   test('detach the clone from the source', ({ assert }) => {
-    const source = fields.date('createdAt').useFormat('date')
-    const clone = source.clone().useFormat('relative')
+    const source = fields.date('createdAt').setFormat('date')
+    const clone = source.clone().setFormat('relative')
 
     assert.equal(source[TO_NODE]().format, 'date')
     assert.equal(clone[TO_NODE]().format, 'relative')

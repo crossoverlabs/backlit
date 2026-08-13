@@ -8,7 +8,7 @@ import {
 
 const orders = defineResource('orders', [])
 const orderFilters = defineFilters([
-  filters.text('search').useLabel('Search activity'),
+  filters.text('search').setLabel('Search activity'),
 ])
 
 orders.view(
@@ -19,21 +19,21 @@ orders.view(
     panel([
       callout(
         'This order left the warehouse at 09:30.'
-      ).useTone('success'),
+      ).setTone('success'),
     ])
-      .useTitle('Order 1042', { icon: 'orders' })
-      .useDescription(
+      .setTitle('Order 1042', { icon: 'orders' })
+      .setDescription(
         'Placed by A. Customer on 12 August 2026.',
         {
           icon: 'activity',
         }
       )
-      .useBadge('Shipped', {
+      .setBadge('Shipped', {
         icon: 'shipping',
         tone: 'success',
       })
-      .useFilters(view.filters)
-      .useFootnote(
+      .setFilters(view.filters)
+      .setFootnote(
         'Carrier updates can take up to one hour.',
         {
           icon: 'activity',

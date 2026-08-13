@@ -57,7 +57,7 @@ export class StatWidgetBuilder implements Nodeable<StatWidget> {
    * Names the icon to draw beside the title. The client's registry decides
    * what it looks like, so this is a name and never an image.
    */
-  useIcon(name: string) {
+  setIcon(name: string) {
     this.#titleIcon = name
     return this
   }
@@ -66,7 +66,7 @@ export class StatWidgetBuilder implements Nodeable<StatWidget> {
    * Sets the meaning to read into the figure. The theme picks the colour, so a
    * tone is a meaning and never a colour.
    */
-  useTone(tone: Tone) {
+  setTone(tone: Tone) {
     this.#tone = tone
     return this
   }
@@ -75,7 +75,7 @@ export class StatWidgetBuilder implements Nodeable<StatWidget> {
    * Sets the line under the figure, usually what it is being compared
    * against, with an optional icon beside it.
    */
-  useDescription(text: string, options: { icon?: string } = {}) {
+  setDescription(text: string, options: { icon?: string } = {}) {
     this.#description = text
     if (options.icon !== undefined) {
       this.#descriptionIcon = options.icon
@@ -88,7 +88,7 @@ export class StatWidgetBuilder implements Nodeable<StatWidget> {
    * data rather than as child nodes, which is what keeps a stat from holding
    * anything inside it.
    */
-  usePoints(values: number[], options: { label?: string } = {}) {
+  setPoints(values: number[], options: { label?: string } = {}) {
     this.#points = { values, ...(options.label !== undefined && { label: options.label }) }
     return this
   }

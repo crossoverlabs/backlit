@@ -38,9 +38,9 @@ test.group('Panel', () => {
 
   test('emit the metadata flat, each value with its companion icon', async ({ assert }) => {
     const node = await panel([])
-      .useTitle('Payout', { icon: 'payments' })
-      .useDescription('Paid every Friday')
-      .useBadge('Draft', { tone: 'warning' })
+      .setTitle('Payout', { icon: 'payments' })
+      .setDescription('Paid every Friday')
+      .setBadge('Draft', { tone: 'warning' })
       [RESOLVE](new RequestContext(request))
 
     assert.deepEqual(node, {
@@ -55,17 +55,17 @@ test.group('Panel', () => {
   })
 
   test('emit nothing but a title when that is all there is', async ({ assert }) => {
-    const node = await panel([]).useTitle('Payout')[RESOLVE](new RequestContext(request))
+    const node = await panel([]).setTitle('Payout')[RESOLVE](new RequestContext(request))
 
     assert.deepEqual(node, { kind: 'panel', title: 'Payout', slots: { content: [] } })
   })
 
   test('emit the footnote, with an icon only when one was named', async ({ assert }) => {
     const plain = await panel([])
-      .useFootnote('Rates are estimated')
+      .setFootnote('Rates are estimated')
       [RESOLVE](new RequestContext(request))
     const iconed = await panel([])
-      .useFootnote('Rates are estimated', { icon: 'info' })
+      .setFootnote('Rates are estimated', { icon: 'info' })
       [RESOLVE](new RequestContext(request))
 
     assert.equal(plain.footnote, 'Rates are estimated')
@@ -106,7 +106,7 @@ test.group('Section | heading', () => {
 
   test('hold a panel, which is how a band gets a surface', async ({ assert }) => {
     const node = await section()
-      .useContent([panel([])])
+      .setContent([panel([])])
       [RESOLVE](new RequestContext(request))
 
     assert.equal(node.slots.content[0]!.kind, 'panel')
@@ -118,7 +118,7 @@ test.group('Section | aside', () => {
     assert,
   }) => {
     const node = await section()
-      .useContent([panel([])])
+      .setContent([panel([])])
       [RESOLVE](new RequestContext(request))
 
     assert.notProperty(node.slots, 'aside')
@@ -126,8 +126,8 @@ test.group('Section | aside', () => {
 
   test('resolve what sits beside the band through its own builder', async ({ assert }) => {
     const node = await section()
-      .useContent([table().setFields([]).withData([])])
-      .useAside([panel([])])
+      .setContent([table().setFields([]).withData([])])
+      .setAside([panel([])])
       [RESOLVE](new RequestContext(request))
 
     assert.deepEqual(
@@ -142,8 +142,8 @@ test.group('Section | aside', () => {
 
   test('replace what sits beside the band rather than adding to it', async ({ assert }) => {
     const node = await section()
-      .useAside([panel([])])
-      .useAside([table().setFields([]).withData([])])
+      .setAside([panel([])])
+      .setAside([table().setFields([]).withData([])])
       [RESOLVE](new RequestContext(request))
 
     assert.deepEqual(
@@ -154,8 +154,8 @@ test.group('Section | aside', () => {
 
   test('find a zone that sits beside the band', async ({ assert }) => {
     const found = await section()
-      .useContent([table().setFields([]).withData([])])
-      .useAside([zone('customer', () => table().setFields([]).withData([]))])
+      .setContent([table().setFields([]).withData([])])
+      .setAside([zone('customer', () => table().setFields([]).withData([]))])
       [RESOLVE_FOR](new RequestContext(request), 'customer')
 
     assert.equal(found?.kind, 'zone')
@@ -166,7 +166,7 @@ test.group('Section | aside', () => {
     const ctx = new RequestContext(request)
 
     await section()
-      .useAside([zone('customer', () => table().setFields([]).withData([]))])
+      .setAside([zone('customer', () => table().setFields([]).withData([]))])
       [RESOLVE_FOR](ctx, 'somewhere-else')
 
     // Registering it is what makes a duplicate id throw on every request rather

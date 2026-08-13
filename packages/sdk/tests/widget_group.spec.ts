@@ -34,7 +34,7 @@ test.group('Widget group', () => {
 
   test('sit in a section, which is where a group is named', async ({ assert }) => {
     const node = await section('Revenue')
-      .useContent([widgets.group([])])
+      .setContent([widgets.group([])])
       [RESOLVE](new RequestContext(request))
 
     assert.equal(node.slots.content[0]!.kind, 'widget-group')

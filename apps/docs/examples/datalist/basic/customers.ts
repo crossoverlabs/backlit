@@ -5,8 +5,8 @@ import {
 } from '@backlit/sdk'
 
 const customers = defineResource('customers', [
-  fields.text('name').useLabel('Name'),
-  fields.text('email').useLabel('Email').useFormat('email'),
+  fields.text('name').setLabel('Name'),
+  fields.text('email').setLabel('Email').setFormat('email'),
 ])
 
 customers.view('detail', () =>

@@ -4,7 +4,7 @@ const orders = defineResource('orders', [])
 
 orders.view('detail', () =>
   // [!code highlight:3]
-  callout('Tracking can take one hour to appear.').useTone(
+  callout('Tracking can take one hour to appear.').setTone(
     'info'
   )
 )

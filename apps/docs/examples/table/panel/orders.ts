@@ -6,12 +6,12 @@ import {
 } from '@backlit/sdk'
 
 const orders = defineResource('orders', [
-  fields.text('reference').useLabel('Order'),
-  fields.text('customer').useLabel('Customer'),
+  fields.text('reference').setLabel('Order'),
+  fields.text('customer').setLabel('Customer'),
   fields
     .number('total')
-    .useLabel('Total')
-    .useFormat('currency'),
+    .setLabel('Total')
+    .setFormat('currency'),
 ])
 
 orders.view('list', () =>
@@ -34,8 +34,8 @@ orders.view('list', () =>
         },
       ]),
   ])
-    .useTitle('Recent orders', { icon: 'orders' })
-    .useDescription(
+    .setTitle('Recent orders', { icon: 'orders' })
+    .setDescription(
       'The latest orders from all sales channels.'
     )
 )

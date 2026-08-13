@@ -12,20 +12,20 @@ const options = [
 const orders = defineResource('orders', [
   fields
     .enum('selectStatus', options)
-    .useLabel('Select')
+    .setLabel('Select')
     // [!code highlight]
-    .useInputHint('select'),
+    .setInputHint('select'),
   fields
     .enum('radioStatus', options)
-    .useLabel('Radio')
+    .setLabel('Radio')
     // [!code highlight]
-    .useInputHint('radio'),
+    .setInputHint('radio'),
   fields
     .enum('checkboxStatus', options)
-    .useLabel('Checkboxes')
+    .setLabel('Checkboxes')
     // [!code highlight]
-    .useInputHint('checkboxes')
-    .useCardinality('many'),
+    .setInputHint('checkboxes')
+    .setCardinality('many'),
 ])
 
 orders.view('detail', () =>

@@ -57,7 +57,7 @@ export class DateFieldBuilder<Name extends string = string>
   /**
    * Sets the label this field is titled with.
    */
-  useLabel(text: string) {
+  setLabel(text: string) {
     this.#label = text
     return this
   }
@@ -65,7 +65,7 @@ export class DateFieldBuilder<Name extends string = string>
   /**
    * Sets the description shown with the label.
    */
-  useDescription(text: string) {
+  setDescription(text: string) {
     this.#description = text
     return this
   }
@@ -73,7 +73,7 @@ export class DateFieldBuilder<Name extends string = string>
   /**
    * Sets how much of the date is shown.
    */
-  useFormat(format: DateFormats) {
+  setFormat(format: DateFormats) {
     this.#format = format
     return this
   }
@@ -81,7 +81,7 @@ export class DateFieldBuilder<Name extends string = string>
   /**
    * Sets which control edits this field.
    */
-  useInputHint(hint: NonNullable<DateField['inputHint']>) {
+  setInputHint(hint: NonNullable<DateField['inputHint']>) {
     this.#inputHint = hint
     return this
   }
