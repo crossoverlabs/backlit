@@ -117,3 +117,6 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0110](0110-hold-search-state-as-one-flat-object.md)                             | Hold search state as one flat object                             |
 | [0111](0111-format-search-state-with-brackets-and-repeated-keys.md)              | Format search state with brackets and repeated keys              |
 | [0112](0112-read-and-write-search-state-through-a-host-adapter.md)               | Read and write search state through a host adapter               |
+| [0113](0113-build-public-documentation-as-a-blume-workspace-app.md)              | Build public documentation as a Blume workspace app              |
+| [0114](0114-generate-reference-output-from-runnable-examples.md)                 | Generate reference output from runnable examples                 |
+| [0115](0115-show-reference-examples-in-independent-views.md)                     | Show reference examples in independent views                     |

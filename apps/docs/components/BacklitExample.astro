@@ -1,0 +1,38 @@
+---
+import data from 'blume:data'
+import { highlightCode } from 'blume/markdown'
+import Tab from 'blume/components/content/Tab.astro'
+import Tabs from 'blume/components/content/Tabs.astro'
+
+import { ExamplesCollection } from '../src/backlit_examples.ts'
+import BacklitRenderedExample from './BacklitRenderedExample.astro'
+
+interface Props {
+  path: string
+  view: string
+}
+
+const { path, view } = Astro.props
+const example = await new ExamplesCollection().render(path, view)
+const protocol = JSON.stringify(example.response, null, 2)
+const sourceHtml = await highlightCode(example.source.trimEnd(), 'ts', {
+  className: 'blume-source',
+  themes: data.config.codeThemes,
+})
+const protocolHtml = await highlightCode(protocol, 'json', {
+  className: 'blume-source',
+  themes: data.config.codeThemes,
+})
+---
+
+<Tabs hash={false} sync={false}>
+  <Tab class="p-0!" title="SDK usage">
+    <Fragment set:html={sourceHtml} />
+  </Tab>
+  <Tab class="p-0!" title="Protocol output">
+    <Fragment set:html={protocolHtml} />
+  </Tab>
+  <Tab title="Rendered UI">
+    <BacklitRenderedExample response={example.response} />
+  </Tab>
+</Tabs>

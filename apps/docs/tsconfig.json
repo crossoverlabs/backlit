@@ -1,0 +1,8 @@
+{
+  "extends": "@backlit/tsconfig/client",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "types": ["node"]
+  },
+  "include": ["env.d.ts", "blume.config.ts", "components.ts", "src", "examples"]
+}

@@ -10,7 +10,7 @@
 import { BacklitApp, BacklitNode } from '@backlit/ui'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
-import type { LinkComponent, NavigateFunction } from '@backlit/ui/types'
+import type { LinkComponent, NavigateFunction, SearchParamsAdapter } from '@backlit/ui/types'
 
 import calendarExtension from '../src/client/main.ts'
 import type { CalendarNode } from '../src/types.ts'
@@ -20,6 +20,12 @@ const link: LinkComponent = ({ children }) => <span>{children}</span>
 
 /** Nor does a calendar ever ask to be sent somewhere; the provider requires one all the same. */
 const navigate: NavigateFunction = () => {}
+
+/** The calendar does not read or write search parameters. */
+const searchParams: SearchParamsAdapter = {
+  useRead: () => ({}),
+  write: () => {},
+}
 
 /**
  * Renders a node through the registry rather than by calling the component, so
@@ -31,7 +37,13 @@ const navigate: NavigateFunction = () => {}
  */
 function renderNode(node: CalendarNode): ReturnType<typeof render> {
   return render(
-    <BacklitApp baseUrl="/api" link={link} navigate={navigate} extensions={[calendarExtension]}>
+    <BacklitApp
+      baseUrl="/api"
+      link={link}
+      navigate={navigate}
+      searchParams={searchParams}
+      extensions={[calendarExtension]}
+    >
       <BacklitNode node={node} />
     </BacklitApp>
   )
