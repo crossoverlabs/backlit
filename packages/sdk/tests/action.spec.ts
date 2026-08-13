@@ -131,8 +131,9 @@ test.group('Actions | execution', () => {
 
   test('carry what a handler said and where it sent the person, together', async ({ assert }) => {
     const customers = defineResource('customers', [])
+    const detail = customers.view('detail', { params: ['id'] }, () => [])
     const create = customers.action('create', stubSchema<{ name: string }>(), (ctx) =>
-      ctx.redirect('customers', 'detail', [42]).notify('Customer created.')
+      ctx.redirectTo(detail, [42]).notify('Customer created.')
     )
 
     assert.deepEqual(await create.attempt(actionContext(create, { name: 'Ada' })), {
@@ -143,12 +144,48 @@ test.group('Actions | execution', () => {
     })
   })
 
+  test('check a redirect against the target view params', ({ assert }) => {
+    const orders = defineResource('orders', [])
+    const list = orders.view('list', () => [])
+    const detail = orders.view('detail', { params: ['account', 'id'] }, () => [])
+    const ctx = actionContext({ resource: 'orders', name: 'create', params: [] }, {})
+
+    ctx.redirectTo(list)
+    ctx.redirectTo(detail, ['acme', 42])
+    ctx.redirectTo({ resource: 'orders', view: 'detail' }, ['acme', 42])
+
+    const invalidRedirects = () => {
+      // @ts-expect-error a parameterless view does not take arguments
+      ctx.redirectTo(list, [42])
+      // @ts-expect-error every declared parameter needs one argument
+      ctx.redirectTo(detail, [42])
+      // @ts-expect-error extra arguments do not match declared parameters
+      ctx.redirectTo(detail, ['acme', 42, 'extra'])
+      // @ts-expect-error redirect arguments must be strings or numbers
+      ctx.redirectTo(detail, ['acme', true])
+      // @ts-expect-error an unchecked target must be one object
+      ctx.redirectTo('orders', 'detail', ['acme', 42])
+    }
+
+    assert.isFunction(invalidRedirects)
+  })
+
   test('name the zones a refresh asked for, and none for the whole page', async ({ assert }) => {
     const orders = defineResource('orders', [])
     const recalculate = orders.action('recalculate', stubSchema<{ id: string }>(), (ctx) =>
-      ctx.refresh('basket', 'totals').notify({ text: 'Recalculated.', tone: 'success' })
+      ctx.refreshZones(['basket', 'totals']).notify({ text: 'Recalculated.', tone: 'success' })
     )
     const archive = orders.action('archive', stubSchema<{ id: string }>(), (ctx) => ctx.refresh())
+    const ctx = actionContext({ resource: 'orders', name: 'refresh', params: [] }, {})
+
+    const invalidRefreshes = () => {
+      // @ts-expect-error refresh does not accept zone names
+      ctx.refresh('basket')
+      // @ts-expect-error refreshZones accepts one array
+      ctx.refreshZones('basket', 'totals')
+    }
+
+    assert.isFunction(invalidRefreshes)
 
     assert.deepEqual(await recalculate.attempt(actionContext(recalculate, { id: '1' })), {
       kind: 'refresh',

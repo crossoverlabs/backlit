@@ -122,7 +122,7 @@ const placeOrder = orders.action(
   // the picked id arrived.
   async (ctx) =>
     ctx
-      .redirect("orders", "list")
+      .redirectTo(orderList)
       .notify({ text: `Order placed for customer #${ctx.data.customer}.`, tone: "success" }),
 );
 
@@ -160,7 +160,7 @@ const updateOrder = orders.action(
   // Nowhere to write yet — the notification carries the address and the
   // picked id, which together are the proof the whole chain ran.
   async (ctx) =>
-    ctx.redirect("orders", "list").notify({
+    ctx.redirectTo(orderList).notify({
       text: `Order #${ctx.paramValues.id} saved for customer #${ctx.data.customer}.`,
       tone: "success",
     }),
@@ -203,7 +203,7 @@ orders.view("edit", { params: ["id"] }, (ctx, view) => {
     .useSubmit("Save order");
 });
 
-orders.view("list", (_, view) => {
+const orderList = orders.view("list", (_, view) => {
   view
     .useTitle("Orders")
     .useDescription("Every order placed, and where it is in fulfilment.");

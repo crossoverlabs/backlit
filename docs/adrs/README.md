@@ -121,3 +121,5 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0114](0114-generate-reference-output-from-runnable-examples.md)                 | Generate reference output from runnable examples                 |
 | [0115](0115-show-reference-examples-in-independent-views.md)                     | Show reference examples in independent views                     |
 | [0116](0116-organize-reference-examples-by-resource-files.md)                    | Organize reference examples by resource files                    |
+| [0117](0117-target-redirects-with-view-definitions.md)                           | Target redirects with view definitions                           |
+| [0118](0118-separate-page-and-zone-refresh-helpers.md)                           | Separate page and zone refresh helpers                           |

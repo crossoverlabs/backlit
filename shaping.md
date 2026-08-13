@@ -82,9 +82,11 @@ row-action API. Bulk actions are deferred until after the first release.
 Example structure:
 
 ```ts
+const userList = users.view("list", resolver);
+
 const createUser = users.action("create", schema, async (payload, ctx) => {
   await db.insertInto("users").values(payload);
-  return ctx.redirect("users", "list").notify("User created.");
+  return ctx.redirectTo(userList).notify("User created.");
 });
 ```
 

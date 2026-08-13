@@ -123,7 +123,9 @@ test.group('Resource views', () => {
 
   test('return the redirect response the resolver returned', async ({ assert }) => {
     const users = defineResource('users', [fields.number('id')])
-    const detail = users.view('detail', (ctx) => ctx.redirect('customers', 'detail', [42]))
+    const customers = defineResource('customers', [])
+    const customerDetail = customers.view('detail', { params: ['id'] }, () => [])
+    const detail = users.view('detail', (ctx) => ctx.redirectTo(customerDetail, [42]))
 
     assert.deepEqual(await detail.resolve(viewContext(detail)), {
       kind: 'redirect',
@@ -145,9 +147,10 @@ test.group('Resource views', () => {
 
   test('return the view resolver redirect for a zone partial', async ({ assert }) => {
     const users = defineResource('users', [fields.number('id')])
-    const list = users.view('list', (ctx) => ctx.redirect('users', 'list'))
+    const list = users.view('list', () => [])
+    const legacy = users.view('legacy', (ctx) => ctx.redirectTo(list))
 
-    assert.deepEqual(await list.resolveZone(zoneContext(list), 'stats'), {
+    assert.deepEqual(await legacy.resolveZone(zoneContext(legacy), 'stats'), {
       kind: 'redirect',
       status: 302,
       target: { kind: 'view', resource: 'users', view: 'list' },

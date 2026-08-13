@@ -82,7 +82,7 @@ const createCustomer = customers.action(
     }
 
     return ctx
-      .redirect("customers", "list")
+      .redirectTo(customerList)
       .notify({ text: `${ctx.data.name} was added.`, tone: "success" });
   },
 );
@@ -173,7 +173,7 @@ export const customerDetail = customers.view("detail", { params: ["id"] }, (ctx,
     .useSubmit("Save changes");
 });
 
-customers.view("list", (_, view) => {
+const customerList = customers.view("list", (_, view) => {
   view.useTitle("Customers").useDescription("People who've bought from you.");
 
   const rows = from("customers").sort("spent", "desc").all();

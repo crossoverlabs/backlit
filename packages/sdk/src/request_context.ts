@@ -30,6 +30,7 @@ import type {
   RequestContextOptions,
   RequestKind,
 } from './types.ts'
+import type { ViewDefinition } from './view_definition.ts'
 
 /**
  * Reads one binding's values out of the search state: the root's plain
@@ -199,13 +200,38 @@ export class RequestContext<
     return new SuccessResponseBuilder().notify(notification)
   }
 
-  /** Creates a redirect response. */
-  redirect(resource: string, view: string, args?: (string | number)[]): RedirectResponseBuilder {
-    return new RedirectResponseBuilder(resource, view, args)
+  /** Creates a type-safe redirect response to a declared view ([[0117]]). */
+  redirectTo<View extends ViewDefinition<string, string, ParamNames>>(
+    view: View,
+    ...args: View['params'] extends infer TargetParams extends ParamNames
+      ? TargetParams extends readonly []
+        ? []
+        : [values: { readonly [Index in keyof TargetParams]: string | number }]
+      : never
+  ): RedirectResponseBuilder
+  /** Creates a redirect from middleware, before a resource is loaded. */
+  redirectTo(
+    target: { resource: string; view: string },
+    args?: readonly (string | number)[]
+  ): RedirectResponseBuilder
+  redirectTo(
+    target: ViewDefinition<string, string, ParamNames> | { resource: string; view: string },
+    args?: readonly (string | number)[]
+  ): RedirectResponseBuilder {
+    if ('view' in target) {
+      return new RedirectResponseBuilder(target.resource, target.view, args)
+    }
+
+    return new RedirectResponseBuilder(target.resource, target.name, args)
   }
 
-  /** Creates a refresh response. */
-  refresh(...zones: string[]): RefreshResponseBuilder {
+  /** Creates a response that refreshes the complete page ([[0118]]). */
+  refresh(): RefreshResponseBuilder {
+    return new RefreshResponseBuilder([])
+  }
+
+  /** Creates a response that refreshes the named zones ([[0118]]). */
+  refreshZones(zones: string[]): RefreshResponseBuilder {
     return new RefreshResponseBuilder(zones)
   }
 

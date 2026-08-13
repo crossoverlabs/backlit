@@ -9,7 +9,7 @@ orders.action(
   (ctx) =>
     // [!code highlight:3]
     ctx
-      .refresh('basket', 'totals')
+      .refreshZones(['basket', 'totals'])
       .notify('Order totals recalculated.')
 )
 

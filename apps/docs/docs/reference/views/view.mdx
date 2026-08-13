@@ -86,8 +86,9 @@ causes an error.
 
 ## Redirect
 
-Return `ctx.redirect` when another view must handle the request. Arguments are
-optional and are converted to strings.
+Return `ctx.redirectTo` when another view must handle the request. Pass the target
+view definition. A target with parameters also requires its arguments in
+declaration order. Numbers are converted to strings.
 
 <BacklitExample path="views/redirect" view="legacy" />
 

@@ -59,7 +59,7 @@ export class RedirectResponseBuilder
   #view: string
   #args: string[] | undefined
 
-  constructor(resource: string, view: string, args?: (string | number)[]) {
+  constructor(resource: string, view: string, args?: readonly (string | number)[]) {
     super()
     this.#resource = resource
     this.#view = view

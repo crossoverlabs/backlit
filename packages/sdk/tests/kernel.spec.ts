@@ -196,7 +196,7 @@ test.group('Kernel | middleware', () => {
   })
 
   test('a redirect reaches every producer, the lookup included', async ({ assert }) => {
-    const login: Middleware = (ctx) => ctx.redirect('customers', 'list')
+    const login: Middleware = (ctx) => ctx.redirectTo({ resource: 'customers', view: 'list' })
     const { app } = makeApp([load(login)])
 
     const redirect = {

@@ -2,6 +2,11 @@ import { defineResource } from '@backlit/sdk'
 import { z } from 'zod'
 
 const orders = defineResource('orders', [])
+const orderDetail = orders.view(
+  'detail',
+  { params: ['id'] },
+  () => []
+)
 
 orders.action(
   'create',
@@ -9,7 +14,7 @@ orders.action(
   (ctx) =>
     // [!code highlight:3]
     ctx
-      .redirect('orders', 'detail', [42])
+      .redirectTo(orderDetail, [42])
       .notify('Order created.')
 )
 

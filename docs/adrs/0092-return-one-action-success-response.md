@@ -1,6 +1,6 @@
 # 0092. Return one action success response
 
-- Status: Accepted; closes the open success-response point in [[0090]]; SDK return type restricted on 2026-08-11
+- Status: Accepted; closes the open success-response point in [[0090]]; SDK return type restricted on 2026-08-11; redirect target authoring amended by [[0117]]; refresh authoring amended by [[0118]]
 - Date: 2026-08-03
 
 ## Context
