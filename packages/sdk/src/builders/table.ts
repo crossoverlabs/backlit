@@ -16,7 +16,7 @@ import { E_FOOTER_LABEL_HAS_NO_ROOM, E_UNKNOWN_FOOTER_FIELD } from '../errors.ts
 import type {
   DefectReporter,
   ExtractFieldNames,
-  FieldBuilder,
+  FieldBuilderContract,
   Nodeable,
   Remapper,
   TableFooterRow,
@@ -56,7 +56,7 @@ export class TableBuilder<FieldNames extends string = string> implements Nodeabl
    * The names come back out in the builder's type, which is what lets a footer
    * be checked against them.
    */
-  setFields<const Fields extends readonly FieldBuilder<string>[]>(
+  setFields<const Fields extends readonly FieldBuilderContract<string>[]>(
     fields: Fields
   ): TableBuilder<ExtractFieldNames<Fields>> {
     this.#fields = [...fields]

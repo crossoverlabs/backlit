@@ -8,14 +8,14 @@
  */
 
 import type { DateField, DateFormats } from '@backlit/contract'
-import type { FieldBuilder, Nodeable } from '../../types.ts'
+import type { FieldBuilderContract, Nodeable } from '../../types.ts'
 import { FIELD_NAME, FIELD_VALUE, TO_NODE } from '../../symbols.ts'
 
 /**
  * Builds a date field: a point in time, sent as an ISO string.
  */
 export class DateFieldBuilder<Name extends string = string>
-  implements Nodeable<DateField>, FieldBuilder<Name, string>
+  implements Nodeable<DateField>, FieldBuilderContract<Name, string>
 {
   /** The field's name, which is the key its value travels under. */
   #name: Name

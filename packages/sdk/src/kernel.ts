@@ -16,7 +16,7 @@ import type { Resource } from './resource.ts'
 import type { HttpRequest } from './http_request.ts'
 import { RequestContext } from './request_context.ts'
 import type {
-  FieldBuilder,
+  FieldBuilderContract,
   Middleware,
   MiddlewareLoader,
   ResourceLoader,
@@ -28,7 +28,7 @@ import type {
 } from './types.ts'
 
 /** A loaded resource, read without the app's typed generics. */
-type LoadedResource = Resource<string, readonly FieldBuilder<string>[]>
+type LoadedResource = Resource<string, readonly FieldBuilderContract<string>[]>
 
 /** The error response for an address that does not exist ([[0107]]). */
 function notFound(code: string): ErrorResponse {

@@ -12,7 +12,7 @@ import type { Cardinality, RefField } from '@backlit/contract'
 import { type LinkTarget } from '../link_target.ts'
 import { type LookupTarget } from '../lookup_target.ts'
 import { FIELD_NAME, FIELD_VALUE, TO_NODE } from '../../symbols.ts'
-import type { CardinalityValue, FieldBuilder, Nodeable } from '../../types.ts'
+import type { CardinalityValue, FieldBuilderContract, Nodeable } from '../../types.ts'
 
 /**
  * Builds a ref field: this record points at one on another resource — an
@@ -32,7 +32,7 @@ export class RefFieldBuilder<
   Value = never,
   Card extends Cardinality = 'one',
 >
-  implements Nodeable<RefField>, FieldBuilder<Name, CardinalityValue<Value, Card>>
+  implements Nodeable<RefField>, FieldBuilderContract<Name, CardinalityValue<Value, Card>>
 {
   /** The field's name, which is the key its value travels under. */
   #name: Name

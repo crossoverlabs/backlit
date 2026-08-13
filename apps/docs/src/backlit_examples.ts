@@ -2,12 +2,12 @@ import { basename, resolve } from 'node:path'
 import { readFile } from 'node:fs/promises'
 import { defineApp, type Resource } from '@backlit/sdk'
 import type {
-  FieldBuilder,
+  FieldBuilderContract,
   ValidActionResponse,
   ValidViewResponse,
 } from '@backlit/sdk/types'
 
-type ExampleResource = Resource<string, readonly FieldBuilder<string>[]>
+type ExampleResource = Resource<string, readonly FieldBuilderContract<string>[]>
 export type ExampleFile = {
   name: string
   source: string

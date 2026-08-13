@@ -12,7 +12,7 @@ import type { PanelNode, Tone, ZoneNode } from '@backlit/contract'
 import { RESOLVE, RESOLVE_FOR } from '../symbols.ts'
 import type { RequestContext } from '../request_context.ts'
 import { toFiltersNode, toNodes, toZoneNode } from '../utils.ts'
-import type { FilterBuilder, FiltersBinding, Producer, Resolvable } from '../types.ts'
+import type { FilterBuilderContract, FiltersBinding, Producer, Resolvable } from '../types.ts'
 
 /**
  * Builds the panel node: one bounded thing on a page, holding anything a page
@@ -55,7 +55,7 @@ export class PanelBuilder implements Resolvable<PanelNode> {
   #content: Producer[] = []
 
   /** The binding whose bar this panel shows, when one was placed. */
-  #filters: FiltersBinding<readonly FilterBuilder<string>[]> | undefined
+  #filters: FiltersBinding<readonly FilterBuilderContract<string>[]> | undefined
 
   /**
    * Takes what the panel holds, since a panel with nothing in it draws an empty
@@ -110,7 +110,7 @@ export class PanelBuilder implements Resolvable<PanelNode> {
    * and nothing else; the node is built at resolve, when the context supplies
    * the address.
    */
-  setFilters(binding: FiltersBinding<readonly FilterBuilder<string>[]>) {
+  setFilters(binding: FiltersBinding<readonly FilterBuilderContract<string>[]>) {
     this.#filters = binding
     return this
   }

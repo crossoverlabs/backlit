@@ -22,11 +22,11 @@ import {
   E_ZONE_FILTER_COLLISION,
 } from './errors.ts'
 import type {
-  FilterBuilder,
+  FilterBuilderContract,
   FiltersBinding,
   ParamNames,
-  ParamValues,
-  ParsedFilters,
+  GetParamValuesFor,
+  ParseFilters,
   RequestContextOptions,
   RequestKind,
 } from './types.ts'
@@ -72,7 +72,7 @@ export class RequestContext<
   readonly resource: string
   readonly name: string
   readonly args: string[]
-  readonly paramValues: ParamValues<Params>
+  readonly paramValues: GetParamValuesFor<Params>
   declare readonly searchQuery: SearchQuery
 
   /** The page's search state; an absent one reads as empty. */
@@ -90,7 +90,7 @@ export class RequestContext<
     this.resource = request.resource
     this.name = request.name
     this.args = request.args ?? []
-    this.paramValues = request.paramValues ?? ({} as ParamValues<Params>)
+    this.paramValues = request.paramValues ?? ({} as GetParamValuesFor<Params>)
     this.#search = request.search ?? {}
 
     if ('data' in request) {
@@ -148,9 +148,9 @@ export class RequestContext<
    * const { search } = ctx.parseFilters(queue.filters)
    * ```
    */
-  parseFilters<Filters extends readonly FilterBuilder<string>[]>(
+  parseFilters<Filters extends readonly FilterBuilderContract<string>[]>(
     binding: FiltersBinding<Filters>
-  ): ParsedFilters<Filters> {
+  ): ParseFilters<Filters> {
     return binding.bar.parse(groupOf(this.#search, binding.zone))
   }
 

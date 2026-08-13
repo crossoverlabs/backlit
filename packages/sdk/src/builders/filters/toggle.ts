@@ -9,7 +9,7 @@
 
 import type { ToggleFilter } from '@backlit/contract'
 
-import type { FilterBuilder, Nodeable } from '../../types.ts'
+import type { FilterBuilderContract, Nodeable } from '../../types.ts'
 import { FILTER_NAME, FILTER_VALUE, PARSE, TO_NODE } from '../../symbols.ts'
 
 /**
@@ -18,7 +18,7 @@ import { FILTER_NAME, FILTER_VALUE, PARSE, TO_NODE } from '../../symbols.ts'
  * failure, since not filtering is what the third position means.
  */
 export class ToggleFilterBuilder<Name extends string = string>
-  implements Nodeable<ToggleFilter>, FilterBuilder<Name, boolean>
+  implements Nodeable<ToggleFilter>, FilterBuilderContract<Name, boolean>
 {
   /** The filter's name, which is its key in the owning zone's URL namespace. */
   #name: Name

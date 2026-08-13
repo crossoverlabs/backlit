@@ -22,7 +22,7 @@ panel(content: Producer[]): PanelBuilder
 | `setDescription` | `string`, `{ icon?: string }`                      | Adds supporting text and an optional icon. |
 | `setBadge`       | `string`, `{ tone?: Tone, icon?: string }`         | Adds a short status label.                 |
 | `setFootnote`    | `string`, `{ icon?: string }`                      | Adds text after the panel content.         |
-| `setFilters`     | `FiltersBinding<readonly FilterBuilder<string>[]>` | Places a filter bar in the panel header.   |
+| `setFilters`     | `FiltersBinding<readonly FilterBuilderContract<string>[]>` | Places a filter bar in the panel header.   |
 
 Properties that you do not set are not included in the protocol output.
 

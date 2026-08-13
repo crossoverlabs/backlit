@@ -8,14 +8,14 @@
  */
 
 import type { BooleanField } from '@backlit/contract'
-import type { FieldBuilder, Nodeable } from '../../types.ts'
+import type { FieldBuilderContract, Nodeable } from '../../types.ts'
 import { FIELD_NAME, FIELD_VALUE, TO_NODE } from '../../symbols.ts'
 
 /**
  * Builds a boolean field: a value that is either true or false.
  */
 export class BooleanFieldBuilder<Name extends string = string>
-  implements Nodeable<BooleanField>, FieldBuilder<Name, boolean>
+  implements Nodeable<BooleanField>, FieldBuilderContract<Name, boolean>
 {
   /** The field's name, which is the key its value travels under. */
   #name: Name

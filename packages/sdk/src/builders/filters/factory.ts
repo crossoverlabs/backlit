@@ -23,7 +23,7 @@ import { DateRangeFilterBuilder } from './date_range.ts'
  * It is macroable, so a host can add a builder for its own filter kind with
  * `FiltersFactory.macro('lookup', ...)` and declare the method's type through
  * `declare module '@backlit/sdk'`. Whatever it adds still has to satisfy
- * `FilterBuilder<Name>` — the builder carries its own parse, so a kind added
+ * `FilterBuilderContract<Name>` — the builder carries its own parse, so a kind added
  * here is complete without touching anything else on the server.
  */
 export class FiltersFactory extends Macroable {

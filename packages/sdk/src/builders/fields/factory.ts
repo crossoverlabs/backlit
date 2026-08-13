@@ -10,7 +10,7 @@
 import Macroable from '@poppinss/macroable'
 import type { EnumOption, Field } from '@backlit/contract'
 
-import type { FieldBuilder, HasOptions, Nodeable, RefOptions } from '../../types.ts'
+import type { FieldBuilderContract, HasOptions, Nodeable, RefOptions } from '../../types.ts'
 import type { Resource } from '../../resource.ts'
 
 import { HasFieldBuilder } from './has.ts'
@@ -29,7 +29,7 @@ import { BooleanFieldBuilder } from './boolean.ts'
  * It is macroable, so a host can add a builder for its own field kind with
  * `FieldsFactory.macro('image', ...)` and declare the method's type through
  * `declare module '@backlit/sdk'`. Whatever it adds still has to satisfy
- * `FieldBuilder<Name>`, or it will not go into a table's columns.
+ * `FieldBuilderContract<Name>`, or it will not go into a table's columns.
  */
 export class FieldsFactory extends Macroable {
   /**
@@ -79,7 +79,7 @@ export class FieldsFactory extends Macroable {
    * resource's own field names, and optionally how it shows. Everything else
    * a context does with the relationship rides the hints.
    */
-  ref<Name extends string, Target extends Resource<string, readonly FieldBuilder<string>[]>>(
+  ref<Name extends string, Target extends Resource<string, readonly FieldBuilderContract<string>[]>>(
     name: Name,
     options: RefOptions<Target>
   ) {
@@ -92,7 +92,7 @@ export class FieldsFactory extends Macroable {
    * the direction forces — a set of records is never one input, so its input
    * hint is a link or nothing.
    */
-  has<Name extends string, Target extends Resource<string, readonly FieldBuilder<string>[]>>(
+  has<Name extends string, Target extends Resource<string, readonly FieldBuilderContract<string>[]>>(
     name: Name,
     options: HasOptions<Target>
   ) {

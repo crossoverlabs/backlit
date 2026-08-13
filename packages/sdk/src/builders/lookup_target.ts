@@ -13,9 +13,9 @@ import { TO_NODE } from '../symbols.ts'
 import type { LookupDefinition } from '../lookup_definition.ts'
 import type {
   ExtractFieldNames,
-  FieldByName,
-  FieldBuilder,
-  FieldValue,
+  ExtractFieldByName,
+  FieldBuilderContract,
+  ExtractFieldValue,
   Nodeable,
 } from '../types.ts'
 
@@ -33,7 +33,7 @@ import type {
  */
 export class LookupTarget<Value = unknown> implements Nodeable<LookupTargetNode> {
   /** The lookup this input asks, read at emit. */
-  #source: () => LookupDefinition<string, string, readonly FieldBuilder<string>[]>
+  #source: () => LookupDefinition<string, string, readonly FieldBuilderContract<string>[]>
 
   /** The fields a record shows in the picker, in order. */
   #display: readonly string[]
@@ -52,7 +52,7 @@ export class LookupTarget<Value = unknown> implements Nodeable<LookupTargetNode>
   declare private readonly __value?: Value
 
   constructor(
-    source: () => LookupDefinition<string, string, readonly FieldBuilder<string>[]>,
+    source: () => LookupDefinition<string, string, readonly FieldBuilderContract<string>[]>,
     display: readonly string[],
     pick: string,
     fill?: Partial<Record<string, string>>
@@ -109,7 +109,7 @@ export class LookupTarget<Value = unknown> implements Nodeable<LookupTargetNode>
  * ```
  */
 export function lookupVia<
-  Fields extends readonly FieldBuilder<string>[],
+  Fields extends readonly FieldBuilderContract<string>[],
   Pick extends ExtractFieldNames<Fields>,
 >(
   source:
@@ -119,7 +119,7 @@ export function lookupVia<
     pick: Pick
     fill?: Partial<Record<ExtractFieldNames<Fields>, string>>
   }
-): LookupTarget<FieldValue<FieldByName<Fields, Pick>>> {
+): LookupTarget<ExtractFieldValue<ExtractFieldByName<Fields, Pick>>> {
   const read = typeof source === 'function' ? source : () => source
   return new LookupTarget(read, options.display, options.pick, options.fill)
 }

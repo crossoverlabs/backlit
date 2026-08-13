@@ -19,12 +19,12 @@ import { defaultRemapper, formRemappers, remapFormInput } from '../fields_remapp
 import type {
   DefectReporter,
   ParamNames,
-  FieldBuilder,
-  FormInitial,
+  ExtractFieldNames,
+  FormInitialData,
   Producer,
   Remapper,
   Resolvable,
-  InputFieldBuilder,
+  GetFieldBuildersFor,
 } from '../types.ts'
 
 /**
@@ -35,7 +35,7 @@ import type {
  * fields from `fields()`, panels around them, read-only blocks beside them.
  * The form itself only knows which action it submits to.
  *
- * `Input` is the action's input, carried from `form()` ([[0083]]).
+ * `SchemaInput` is the action's input, carried from `form()` ([[0083]]).
  * It is what `fields()` checks names against and what `withInitialData()` checks
  * keys against, which is the whole of the binding: the schema owns the names,
  * the form references them, and a reference the schema cannot vouch for does
@@ -44,7 +44,9 @@ import type {
  * Like every builder holding request data, an instance serves one resolve at
  * a time — it is created inside a view resolver, which runs per request.
  */
-export class FormBuilder<Input extends Record<string, unknown>> implements Resolvable<FormNode> {
+export class FormBuilder<
+  SchemaInput extends Record<string, unknown>,
+> implements Resolvable<FormNode> {
   /** The resource the action this form submits to belongs to. */
   #resource: string
 
@@ -104,7 +106,7 @@ export class FormBuilder<Input extends Record<string, unknown>> implements Resol
   /**
    * Takes the resource and id of the action this form submits to. Use
    * `form()` rather than constructing directly — the factory is
-   * what carries the action's input into `Input`.
+   * what carries the action's input into `SchemaInput`.
    */
   constructor(resource: string, action: string) {
     this.#resource = resource
@@ -124,10 +126,10 @@ export class FormBuilder<Input extends Record<string, unknown>> implements Resol
    * ([[0099]]) — must declare the one the input holds at its name; a field
    * that declares none is checked by name alone.
    */
-  fields<Names extends Extract<keyof Input, string>>(
-    ...picked: (FieldBuilder<Names> & InputFieldBuilder<Input>)[]
-  ): FormFieldsBuilder<Names> {
-    return new FormFieldsBuilder(picked, this.#remapInput)
+  fields<const Fields extends readonly GetFieldBuildersFor<SchemaInput>[]>(
+    ...picked: Fields
+  ): FormFieldsBuilder<ExtractFieldNames<Fields>> {
+    return new FormFieldsBuilder([...picked], this.#remapInput)
   }
 
   /**
@@ -148,7 +150,7 @@ export class FormBuilder<Input extends Record<string, unknown>> implements Resol
    * field's wire shape at emit, through the same remapping every
    * data-carrying block runs ([[0084]]).
    */
-  withInitialData(values: FormInitial<Input>) {
+  withInitialData(values: FormInitialData<SchemaInput>) {
     this.#initial = values
     return this
   }

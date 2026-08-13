@@ -31,21 +31,21 @@ import type {
 import type { Resource } from './resource.ts'
 import type { FilterBar } from './filter_bar.ts'
 import type { HttpRequest } from './http_request.ts'
-import type { LinkTarget } from './builders/link_target.ts'
-import type { RequestContext } from './request_context.ts'
 import type { ViewBuilder } from './builders/view.ts'
 import type { ZoneBuilder } from './builders/zone.ts'
-import type { ViewDefinition } from './view_definition.ts'
 import type { LookupBuilder } from './builders/lookup.ts'
+import type { ViewDefinition } from './view_definition.ts'
+import type { RequestContext } from './request_context.ts'
+import type { LinkTarget } from './builders/link_target.ts'
 import type {
+  PARSE,
+  RESOLVE,
+  TO_NODE,
   FIELD_NAME,
   FIELD_VALUE,
   FILTER_NAME,
   FILTER_VALUE,
-  PARSE,
-  RESOLVE,
   RESOLVE_FOR,
-  TO_NODE,
   TO_RESPONSE,
 } from './symbols.ts'
 
@@ -67,10 +67,37 @@ export type ExtractResourceLoader<
 }[keyof Areas]
 
 /**
+ * The field names of the resource a relation points at, read back out of the
+ * thunk's type — what lets `displayKey` compile only against names the far
+ * resource declares.
+ */
+export type ExtractResourceFieldNames<Target> =
+  Target extends Resource<string, infer Fields extends readonly FieldBuilderContract<string>[]>
+    ? ExtractFieldNames<Fields>
+    : never
+
+/**
  * A union of the names of the given field builders.
  */
-export type ExtractFieldNames<Fields extends readonly FieldBuilder<string>[]> =
+export type ExtractFieldNames<Fields extends readonly FieldBuilderContract<string>[]> =
   Fields[number][typeof FIELD_NAME]
+
+/**
+ * One named field builder out of a declared list — `PickFieldBuilders` for a
+ * single name, without the tuple around it.
+ */
+export type ExtractFieldByName<
+  Fields extends readonly FieldBuilderContract<string>[],
+  Name extends string,
+> = Extract<Fields[number], FieldBuilderContract<Name>>
+
+/**
+ * The value a field builder puts on the wire, read off the `Value` the kind
+ * declares. `ExtractFieldValue<ExtractFieldByName<Fields, 'id'>>` is what picking `id`
+ * writes.
+ */
+export type ExtractFieldValue<F> =
+  F extends FieldBuilderContract<string, infer Value> ? Value : never
 
 /**
  * Picks field builders out by name, in the order the names are given. It maps
@@ -78,16 +105,81 @@ export type ExtractFieldNames<Fields extends readonly FieldBuilder<string>[]> =
  * 'name')` returning those two builders in that order.
  */
 export type PickFieldBuilders<
-  Fields extends readonly FieldBuilder<string>[],
+  Fields extends readonly FieldBuilderContract<string>[],
   Keys extends readonly string[],
-> = { -readonly [Index in keyof Keys]: Extract<Fields[number], FieldBuilder<Keys[Index]>> }
+> = { -readonly [Index in keyof Keys]: Extract<Fields[number], FieldBuilderContract<Keys[Index]>> }
+
+/**
+ * The value a field puts on the wire once its cardinality is applied: many
+ * wraps it in an array, one passes it through. A field with no declared value
+ * — `never` — stays that way: an array of nothing-declared would itself be a
+ * declaration the field never made.
+ */
+export type CardinalityValue<Value, Card extends Cardinality> = [Value] extends [never]
+  ? never
+  : Card extends 'many'
+    ? Value[]
+    : Value
+
+/** A union of the names of the given filter builders. */
+export type ExtractFilterNames<Filters extends readonly FilterBuilderContract<string>[]> =
+  Filters[number][typeof FILTER_NAME]
+
+/**
+ * One named filter builder out of a declared list — the filter counterpart of
+ * `ExtractFieldByName`.
+ */
+export type ExtractFilterByName<
+  Filters extends readonly FilterBuilderContract<string>[],
+  Name extends string,
+> = Extract<Filters[number], FilterBuilderContract<Name>>
+
+/** The value a filter's kind parses to, read off the builder. */
+export type ExtractFilterValue<F> =
+  F extends FilterBuilderContract<string, infer Value> ? Value : never
+
+/**
+ * What parsing a declaration returns — `ctx.parseFilters`, `FilterBar.parse`
+ * — one key per declared filter, holding the kind's parsed value. Every value can be `undefined` — the URL carried
+ * nothing for it, or carried something invalid and it was dropped.
+ */
+export type ParseFilters<Filters extends readonly FilterBuilderContract<string>[]> = {
+  readonly [Name in ExtractFilterNames<Filters>]:
+    ExtractFilterValue<ExtractFilterByName<Filters, Name>> | undefined
+}
+
+/**
+ * The declared params, filled: one string value per name. Every value is an
+ * opaque string the resolver or handler interprets; Backlit never parses one.
+ */
+export type GetParamValuesFor<Names extends ParamNames> = { readonly [K in Names[number]]: string }
+
+/**
+ * A field builder the action's input accepts ([[0083]], [[0099]]): named by
+ * one of the input's keys and, where the kind declares an output value,
+ * declaring the one the input holds at that key. A field that declares no
+ * value — spelled `never` — fits any key, since it promises nothing to
+ * disagree with.
+ */
+export type GetFieldBuildersFor<Input> = {
+  [Name in Extract<keyof Input, string>]: FieldBuilderContract<Name, Input[Name]>
+}[Extract<keyof Input, string>]
+
+/**
+ * The initial values a form opens with. The keys are checked against the
+ * action's input, so a typo'd key is a compile error; the values are
+ * deliberately not — they arrive raw from whatever adapter fetched the record
+ * and are remapped to each field's wire shape at emit, the same seam every
+ * data-carrying block runs through.
+ */
+export type FormInitialData<Input> = { [Key in keyof Input]?: unknown }
 
 /**
  * A filter builder. Every filter is a builder without slots, so it converts
  * to its node directly, and it carries its own name and parsed value at the
  * type level, the way a field builder does.
  *
- * `PARSE` is the one member `FieldBuilder` has no counterpart for. A field's
+ * `PARSE` is the one member `FieldBuilderContract` has no counterpart for. A field's
  * raw value comes from an adapter, so remapping is a swappable registry; a
  * filter's raw value comes from the URL, whose encoding the SDK and the
  * client fix between themselves, so each kind parses its own value and
@@ -96,36 +188,13 @@ export type PickFieldBuilders<
  * invalid parses to `undefined`: a shared link with a stale value must still
  * render the page.
  */
-export interface FilterBuilder<Name extends string, Value = unknown> extends Nodeable<Filter> {
+export interface FilterBuilderContract<
+  Name extends string,
+  Value = unknown,
+> extends Nodeable<Filter> {
   readonly [FILTER_NAME]: Name
   readonly [FILTER_VALUE]?: Value
   [PARSE](raw: unknown): Value | undefined
-}
-
-/** A union of the names of the given filter builders. */
-export type ExtractFilterNames<Filters extends readonly FilterBuilder<string>[]> =
-  Filters[number][typeof FILTER_NAME]
-
-/**
- * One named filter builder out of a declared list — the filter counterpart of
- * `FieldByName`.
- */
-export type FilterByName<
-  Filters extends readonly FilterBuilder<string>[],
-  Name extends string,
-> = Extract<Filters[number], FilterBuilder<Name>>
-
-/** The value a filter's kind parses to, read off the builder. */
-export type FilterValue<F> = F extends FilterBuilder<string, infer Value> ? Value : never
-
-/**
- * What parsing a declaration returns — `ctx.parseFilters`, `FilterBar.parse`
- * — one key per declared filter, holding the kind's parsed value. Every value can be `undefined` — the URL carried
- * nothing for it, or carried something invalid and it was dropped.
- */
-export type ParsedFilters<Filters extends readonly FilterBuilder<string>[]> = {
-  readonly [Name in ExtractFilterNames<Filters>]:
-    FilterValue<FilterByName<Filters, Name>> | undefined
 }
 
 /**
@@ -136,7 +205,7 @@ export type ParsedFilters<Filters extends readonly FilterBuilder<string>[]> = {
  * itself carries no namespace, since one instance can be bound to a view and
  * a zone at the same time.
  */
-export type FiltersBinding<Filters extends readonly FilterBuilder<string>[]> = {
+export type FiltersBinding<Filters extends readonly FilterBuilderContract<string>[]> = {
   bar: FilterBar<Filters>
   zone: string | undefined
 }
@@ -147,12 +216,6 @@ export type FiltersBinding<Filters extends readonly FilterBuilder<string>[]> = {
  * resolver or handler reads them back by.
  */
 export type ParamNames = readonly string[]
-
-/**
- * The declared params, filled: one string value per name. Every value is an
- * opaque string the resolver or handler interprets; Backlit never parses one.
- */
-export type ParamValues<Names extends ParamNames> = { readonly [K in Names[number]]: string }
 
 /** The producer kind for one request. */
 export type RequestKind = 'view' | 'zone' | 'action' | 'lookup'
@@ -168,7 +231,7 @@ export type RequestContextOptions<
   resource: string
   name: string
   args?: string[]
-  paramValues?: ParamValues<Params>
+  paramValues?: GetParamValuesFor<Params>
   /**
    * The page's search state, parsed by the host from the request's query
    * string. Absent for a caller with no query — filters then parse to
@@ -189,25 +252,15 @@ export type RequestContextOptions<
 export type Linkable = ViewDefinition<string, string, readonly [string, ...string[]]>
 
 /**
- * The field names of the resource a relation points at, read back out of the
- * thunk's type — what lets `displayKey` compile only against names the far
- * resource declares.
- */
-export type FieldNamesOf<Target> =
-  Target extends Resource<string, infer Fields extends readonly FieldBuilder<string>[]>
-    ? ExtractFieldNames<Fields>
-    : never
-
-/**
  * How a ref is declared: the direction and the display, and nothing else
  * ([[0095]]). `to` is a thunk for the import-cycle case and the type anchor
  * `displayKey` compiles against. Everything a context does with the
  * relationship rides the hints — a link today, a lookup when that request
  * shape is designed.
  */
-export type RefOptions<Target extends Resource<string, readonly FieldBuilder<string>[]>> = {
+export type RefOptions<Target extends Resource<string, readonly FieldBuilderContract<string>[]>> = {
   to: () => Target
-  displayKey: FieldNamesOf<Target>
+  displayKey: ExtractResourceFieldNames<Target>
   displayHint?: LinkTarget
 }
 
@@ -216,9 +269,9 @@ export type RefOptions<Target extends Resource<string, readonly FieldBuilder<str
  * direction forces: a set of records is never one input, so in a form it only
  * ever shows, and its input hint is a link or nothing.
  */
-export type HasOptions<Target extends Resource<string, readonly FieldBuilder<string>[]>> = {
+export type HasOptions<Target extends Resource<string, readonly FieldBuilderContract<string>[]>> = {
   of: () => Target
-  displayKey: FieldNamesOf<Target>
+  displayKey: ExtractResourceFieldNames<Target>
   displayHint?: LinkTarget
   inputHint?: LinkTarget
 }
@@ -320,9 +373,12 @@ export type TableFooterRow<FieldNames extends string> = {
  * a renderer's primitive types against it. A kind that leaves it off says
  * `unknown`, which claims nothing and is checked nowhere.
  *
- * `FieldBuilder<string>` is any field builder, whatever it is called.
+ * `FieldBuilderContract<string>` is any field builder, whatever it is called.
  */
-export interface FieldBuilder<Name extends string, Value = unknown> extends Nodeable<Field> {
+export interface FieldBuilderContract<
+  Name extends string,
+  Value = unknown,
+> extends Nodeable<Field> {
   readonly [FIELD_NAME]: Name
   readonly [FIELD_VALUE]?: Value
 }
@@ -363,15 +419,6 @@ export type ValidLookupResponse =
   (SuccessResponse & { node: LookupNode }) | RedirectResponse | ErrorResponse
 
 /**
- * The initial values a form opens with. The keys are checked against the
- * action's input, so a typo'd key is a compile error; the values are
- * deliberately not — they arrive raw from whatever adapter fetched the record
- * and are remapped to each field's wire shape at emit, the same seam every
- * data-carrying block runs through.
- */
-export type FormInitial<Input> = { [Key in keyof Input]?: unknown }
-
-/**
  * Builds a view's content. It runs on every request: it fetches whatever the
  * view displays and returns the producers for it, so data is never baked into
  * the definition. Return one or several — a page made of two sections returns
@@ -387,7 +434,7 @@ export type FormInitial<Input> = { [Key in keyof Input]?: unknown }
  */
 export type ViewResolver<
   Params extends ParamNames = readonly [],
-  Filters extends readonly FilterBuilder<string>[] = readonly [],
+  Filters extends readonly FilterBuilderContract<string>[] = readonly [],
 > = (
   ctx: RequestContext<'view' | 'zone', Params>,
   view: ViewBuilder<Filters>
@@ -411,7 +458,7 @@ export type ViewResolver<
  */
 export type ZoneResolver<
   Node extends Block,
-  Filters extends readonly FilterBuilder<string>[] = readonly [],
+  Filters extends readonly FilterBuilderContract<string>[] = readonly [],
 > = (
   ctx: RequestContext<'view' | 'zone'>,
   zone: ZoneBuilder<Node, Filters>
@@ -422,49 +469,10 @@ export type ZoneResolver<
  * the resolver can return an error response through the context helpers
  * ([[0100]]).
  */
-export type LookupResolver<Fields extends readonly FieldBuilder<string>[]> = (
+export type LookupResolver<Fields extends readonly FieldBuilderContract<string>[]> = (
   ctx: RequestContext<'lookup'>,
   lookup: LookupBuilder
 ) => AsyncOrSync<LookupBuilder<Fields> | Respondable<ErrorResponse>>
-
-/**
- * The value a field builder puts on the wire, read off the `Value` the kind
- * declares. `FieldValue<FieldByName<Fields, 'id'>>` is what picking `id`
- * writes.
- */
-export type FieldValue<F> = F extends FieldBuilder<string, infer Value> ? Value : never
-
-/**
- * One named field builder out of a declared list — `PickFieldBuilders` for a
- * single name, without the tuple around it.
- */
-export type FieldByName<
-  Fields extends readonly FieldBuilder<string>[],
-  Name extends string,
-> = Extract<Fields[number], FieldBuilder<Name>>
-
-/**
- * The value a field puts on the wire once its cardinality is applied: many
- * wraps it in an array, one passes it through. A field with no declared value
- * — `never` — stays that way: an array of nothing-declared would itself be a
- * declaration the field never made.
- */
-export type CardinalityValue<Value, Card extends Cardinality> = [Value] extends [never]
-  ? never
-  : Card extends 'many'
-    ? Value[]
-    : Value
-
-/**
- * A field builder the action's input accepts ([[0083]], [[0099]]): named by
- * one of the input's keys and, where the kind declares an output value,
- * declaring the one the input holds at that key. A field that declares no
- * value — spelled `never` — fits any key, since it promises nothing to
- * disagree with.
- */
-export type InputFieldBuilder<Input> = {
-  [Name in Extract<keyof Input, string>]: FieldBuilder<Name, Input[Name]>
-}[Extract<keyof Input, string>]
 
 /**
  * Reports that a remapper could not remap a value. It always returns

@@ -13,7 +13,7 @@ import type { RequestContext } from './request_context.ts'
 import { RESOLVE, RESOLVE_FOR, TO_NODE } from './symbols.ts'
 import type {
   DefectReporter,
-  FilterBuilder,
+  FilterBuilderContract,
   FiltersBinding,
   Nodeable,
   Producer,
@@ -177,7 +177,7 @@ export async function toZoneNode(
  * way a zone writes its own: resource, view, and args at resolve time.
  */
 export function toFiltersNode(
-  binding: FiltersBinding<readonly FilterBuilder<string>[]>,
+  binding: FiltersBinding<readonly FilterBuilderContract<string>[]>,
   ctx: RequestContext<'view' | 'zone'>
 ): FiltersNode {
   return {

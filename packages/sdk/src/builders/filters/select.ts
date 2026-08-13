@@ -10,7 +10,7 @@
 import type { Cardinality, FilterOption, SelectFilter } from '@backlit/contract'
 
 import { FILTER_NAME, FILTER_VALUE, PARSE, TO_NODE } from '../../symbols.ts'
-import type { CardinalityValue, FilterBuilder, Nodeable } from '../../types.ts'
+import type { CardinalityValue, FilterBuilderContract, Nodeable } from '../../types.ts'
 
 /**
  * Builds a select filter: a choice from declared options, one or many.
@@ -26,7 +26,7 @@ export class SelectFilterBuilder<
 >
   implements
     Nodeable<SelectFilter>,
-    FilterBuilder<Name, CardinalityValue<Options[number]['value'], Card>>
+    FilterBuilderContract<Name, CardinalityValue<Options[number]['value'], Card>>
 {
   /** The filter's name, which is its key in the owning zone's URL namespace. */
   #name: Name

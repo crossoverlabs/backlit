@@ -14,7 +14,7 @@ import { toNodes, toZoneNode } from '../utils.ts'
 import type { FilterBar } from '../filter_bar.ts'
 import { RESOLVE, RESOLVE_FOR } from '../symbols.ts'
 import type { RequestContext } from '../request_context.ts'
-import type { FilterBuilder, FiltersBinding, Producer, Resolvable } from '../types.ts'
+import type { FilterBuilderContract, FiltersBinding, Producer, Resolvable } from '../types.ts'
 
 /**
  * Builds the view node: the root of the tree a request returns. It carries the
@@ -26,7 +26,7 @@ import type { FilterBuilder, FiltersBinding, Producer, Resolvable } from '../typ
  * requests the complete view.
  */
 export class ViewBuilder<
-  Filters extends readonly FilterBuilder<string>[] = readonly [],
+  Filters extends readonly FilterBuilderContract<string>[] = readonly [],
 > implements Resolvable<ViewNode> {
   /** The view's name, part of its address. */
   #name: string
@@ -124,7 +124,7 @@ export class ViewBuilder<
  * Defines a view from its name, with the filter bar bound to it when there
  * is one.
  */
-export function view<Filters extends readonly FilterBuilder<string>[] = readonly []>(
+export function view<Filters extends readonly FilterBuilderContract<string>[] = readonly []>(
   name: string,
   bar?: FilterBar<Filters>
 ) {

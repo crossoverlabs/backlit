@@ -8,7 +8,7 @@
  */
 
 import type { Cardinality, EnumField, EnumOption } from '@backlit/contract'
-import type { FieldBuilder, Nodeable } from '../../types.ts'
+import type { FieldBuilderContract, Nodeable } from '../../types.ts'
 import { FIELD_NAME, FIELD_VALUE, TO_NODE } from '../../symbols.ts'
 
 /**
@@ -23,7 +23,7 @@ export class EnumFieldBuilder<
   Name extends string = string,
   Options extends readonly EnumOption[] = readonly EnumOption[],
 >
-  implements Nodeable<EnumField>, FieldBuilder<Name, Options[number]['value']>
+  implements Nodeable<EnumField>, FieldBuilderContract<Name, Options[number]['value']>
 {
   /** The field's name, which is the key its value travels under. */
   #name: Name

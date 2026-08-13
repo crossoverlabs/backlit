@@ -12,7 +12,7 @@ import type { Field, LookupNode } from '@backlit/contract'
 import { warnOnDefect } from '../utils.ts'
 import { TO_NODE } from '../symbols.ts'
 import { defaultRemapper, remapData } from '../fields_remapper.ts'
-import type { DefectReporter, FieldBuilder, Nodeable, Remapper } from '../types.ts'
+import type { DefectReporter, FieldBuilderContract, Nodeable, Remapper } from '../types.ts'
 
 /**
  * Builds the lookup node: records read through a set of fields, answering one
@@ -26,7 +26,7 @@ import type { DefectReporter, FieldBuilder, Nodeable, Remapper } from '../types.
  * consumer's narrowing compiles against.
  */
 export class LookupBuilder<
-  Fields extends readonly FieldBuilder<string>[] = readonly FieldBuilder<string>[],
+  Fields extends readonly FieldBuilderContract<string>[] = readonly FieldBuilderContract<string>[],
 > implements Nodeable<LookupNode> {
   /** The records the search query matched, each keyed by field name. */
   #data: Record<string, unknown>[] = []
@@ -55,7 +55,7 @@ export class LookupBuilder<
    * The names come back out in the builder's type, which is what a consumer's
    * display, pick and fill are checked against.
    */
-  setFields<const F extends readonly FieldBuilder<string>[]>(fields: F): LookupBuilder<F> {
+  setFields<const F extends readonly FieldBuilderContract<string>[]>(fields: F): LookupBuilder<F> {
     this.#fields = [...fields]
     return this as unknown as LookupBuilder<F>
   }

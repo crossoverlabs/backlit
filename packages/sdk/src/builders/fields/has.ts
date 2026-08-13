@@ -11,7 +11,7 @@ import type { Cardinality, HasField } from '@backlit/contract'
 
 import { type LinkTarget } from '../link_target.ts'
 import { FIELD_NAME, TO_NODE } from '../../symbols.ts'
-import type { FieldBuilder, Nodeable } from '../../types.ts'
+import type { FieldBuilderContract, Nodeable } from '../../types.ts'
 
 /**
  * Builds a has field: records on another resource point back at this one — an
@@ -22,7 +22,7 @@ import type { FieldBuilder, Nodeable } from '../../types.ts'
  * its input hint is a link or nothing, and there is no lookup to reserve.
  */
 export class HasFieldBuilder<Name extends string = string>
-  implements Nodeable<HasField>, FieldBuilder<Name>
+  implements Nodeable<HasField>, FieldBuilderContract<Name>
 {
   /** The field's name, which is the key its value travels under. */
   #name: Name

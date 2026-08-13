@@ -12,7 +12,7 @@ import type { SectionNode, ZoneNode } from '@backlit/contract'
 import { RESOLVE, RESOLVE_FOR } from '../symbols.ts'
 import type { RequestContext } from '../request_context.ts'
 import { toFiltersNode, toNodes, toZoneNode } from '../utils.ts'
-import type { FilterBuilder, FiltersBinding, Producer, Resolvable } from '../types.ts'
+import type { FilterBuilderContract, FiltersBinding, Producer, Resolvable } from '../types.ts'
 
 /**
  * Builds the section node: a band of a page, holding anything a page can hold —
@@ -40,7 +40,7 @@ export class SectionBuilder implements Resolvable<SectionNode> {
   #aside: Producer[] = []
 
   /** The binding whose bar this section shows, when one was placed. */
-  #filters: FiltersBinding<readonly FilterBuilder<string>[]> | undefined
+  #filters: FiltersBinding<readonly FilterBuilderContract<string>[]> | undefined
 
   /**
    * Takes the section's heading, if it has one.
@@ -84,7 +84,7 @@ export class SectionBuilder implements Resolvable<SectionNode> {
    * the binding and nothing else; the node is built at resolve, when the
    * context supplies the address.
    */
-  setFilters(binding: FiltersBinding<readonly FilterBuilder<string>[]>) {
+  setFilters(binding: FiltersBinding<readonly FilterBuilderContract<string>[]>) {
     this.#filters = binding
     return this
   }

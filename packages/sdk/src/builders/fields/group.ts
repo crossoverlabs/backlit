@@ -8,7 +8,7 @@
  */
 
 import type { Field, GroupField } from '@backlit/contract'
-import type { FieldBuilder, Nodeable } from '../../types.ts'
+import type { FieldBuilderContract, Nodeable } from '../../types.ts'
 import { FIELD_NAME, TO_NODE } from '../../symbols.ts'
 
 /**
@@ -23,7 +23,7 @@ import { FIELD_NAME, TO_NODE } from '../../symbols.ts'
  * nothing.
  */
 export class GroupFieldBuilder<Name extends string = string>
-  implements Nodeable<GroupField>, FieldBuilder<Name>
+  implements Nodeable<GroupField>, FieldBuilderContract<Name>
 {
   /** The group's name, which is the key its assembled value travels under. */
   #name: Name

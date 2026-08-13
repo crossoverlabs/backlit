@@ -13,7 +13,7 @@ import { view, ViewBuilder } from './builders/view.ts'
 import type { RequestContext } from './request_context.ts'
 import { RESOLVE, RESOLVE_FOR, TO_RESPONSE } from './symbols.ts'
 import type {
-  FilterBuilder,
+  FilterBuilderContract,
   ParamNames,
   ValidViewResponse,
   ValidZoneResponse,
@@ -33,7 +33,7 @@ export class ViewDefinition<
   Resource extends string,
   Name extends string,
   Params extends ParamNames = readonly [],
-  Filters extends readonly FilterBuilder<string>[] = readonly [],
+  Filters extends readonly FilterBuilderContract<string>[] = readonly [],
 > {
   /** The resource this view belongs to. */
   readonly resource: Resource

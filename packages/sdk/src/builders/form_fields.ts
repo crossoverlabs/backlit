@@ -10,7 +10,7 @@
 import type { Field, FormFieldsNode } from '@backlit/contract'
 
 import { TO_NODE } from '../symbols.ts'
-import type { FieldBuilder, Nodeable } from '../types.ts'
+import type { FieldBuilderContract, Nodeable } from '../types.ts'
 
 /**
  * Builds the form-fields node: a run of fields that submit flat, each value at
@@ -27,7 +27,7 @@ import type { FieldBuilder, Nodeable } from '../types.ts'
  */
 export class FormFieldsBuilder<Names extends string = string> implements Nodeable<FormFieldsNode> {
   /** The fields, in the order they are drawn. */
-  #fields: FieldBuilder<Names>[]
+  #fields: FieldBuilderContract<Names>[]
 
   /** Sets of field names that sit side by side. */
   #peers: Names[][] = []
@@ -46,7 +46,7 @@ export class FormFieldsBuilder<Names extends string = string> implements Nodeabl
    * when they are emitted. There is nothing to add later — a block is its
    * fields, and a second run of fields is a second block.
    */
-  constructor(fields: FieldBuilder<Names>[], onEmit?: (fields: Field[]) => void) {
+  constructor(fields: FieldBuilderContract<Names>[], onEmit?: (fields: Field[]) => void) {
     this.#fields = fields
     this.#onEmit = onEmit
   }

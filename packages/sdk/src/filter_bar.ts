@@ -9,7 +9,7 @@
 
 import { FILTER_NAME, PARSE } from './symbols.ts'
 import { E_DUPLICATE_FILTER, E_INVALID_FILTER_NAME, E_UNKNOWN_FILTER } from './errors.ts'
-import type { ExtractFilterNames, FilterBuilder, FilterByName, ParsedFilters } from './types.ts'
+import type { ExtractFilterNames, FilterBuilderContract, ExtractFilterByName, ParseFilters } from './types.ts'
 
 /**
  * The declared filters as one object — what `defineFilters` returns, the way
@@ -19,10 +19,10 @@ import type { ExtractFilterNames, FilterBuilder, FilterByName, ParsedFilters } f
  * no namespace of its own.
  */
 export class FilterBar<
-  Filters extends readonly FilterBuilder<string>[] = readonly FilterBuilder<string>[],
+  Filters extends readonly FilterBuilderContract<string>[] = readonly FilterBuilderContract<string>[],
 > {
   /** The declared filter builders, keyed by filter name. */
-  #filters: Map<string, FilterBuilder<string>>
+  #filters: Map<string, FilterBuilderContract<string>>
 
   /** The declared filter builders, in control order. */
   #list: Filters
@@ -71,14 +71,14 @@ export class FilterBar<
   /**
    * Returns one named filter. Only names this declaration has will compile.
    */
-  get<Name extends ExtractFilterNames<Filters>>(name: Name): FilterByName<Filters, Name> {
+  get<Name extends ExtractFilterNames<Filters>>(name: Name): ExtractFilterByName<Filters, Name> {
     const filter = this.#filters.get(name)
 
     if (!filter) {
       throw new E_UNKNOWN_FILTER([name])
     }
 
-    return filter as FilterByName<Filters, Name>
+    return filter as ExtractFilterByName<Filters, Name>
   }
 
   /**
@@ -88,7 +88,7 @@ export class FilterBar<
    * values carry nothing for parses to `undefined`, and so does one whose
    * value the kind dropped as invalid — the page renders either way.
    */
-  parse(values: Record<string, unknown>): ParsedFilters<Filters> {
+  parse(values: Record<string, unknown>): ParseFilters<Filters> {
     const parsed: Record<string, unknown> = {}
 
     for (const filter of this.#list) {
@@ -96,7 +96,7 @@ export class FilterBar<
       parsed[filter[FILTER_NAME]] = raw === undefined ? undefined : filter[PARSE](raw)
     }
 
-    return parsed as ParsedFilters<Filters>
+    return parsed as ParseFilters<Filters>
   }
 }
 
@@ -104,7 +104,7 @@ export class FilterBar<
  * Defines a filter bar from the declared filters. The duplicate-name check
  * runs here, once, when the module declaring the filters loads.
  */
-export function defineFilters<const Filters extends readonly FilterBuilder<string>[]>(
+export function defineFilters<const Filters extends readonly FilterBuilderContract<string>[]>(
   filters: Filters
 ): FilterBar<Filters> {
   return new FilterBar<Filters>(filters)

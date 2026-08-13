@@ -14,7 +14,7 @@ import { E_INVALID_ZONE_NAME, E_NO_FILTERS } from '../errors.ts'
 import type { FilterBar } from '../filter_bar.ts'
 import { RESOLVE, RESOLVE_FOR } from '../symbols.ts'
 import type { RequestContext } from '../request_context.ts'
-import type { FilterBuilder, FiltersBinding, Resolvable, ZoneResolver } from '../types.ts'
+import type { FilterBuilderContract, FiltersBinding, Resolvable, ZoneResolver } from '../types.ts'
 
 /**
  * A part of a view that can be refreshed on its own. The name is how a request
@@ -31,7 +31,7 @@ import type { FilterBuilder, FiltersBinding, Resolvable, ZoneResolver } from '..
  */
 export class ZoneBuilder<
   Produces extends Block,
-  Filters extends readonly FilterBuilder<string>[] = readonly [],
+  Filters extends readonly FilterBuilderContract<string>[] = readonly [],
 > implements Resolvable<ZoneNode> {
   /** Identifies the zone within its view, and is how a refresh asks for it. */
   readonly name: string
@@ -149,7 +149,7 @@ export function zone<Node extends Block>(
   name: string,
   resolver: ZoneResolver<Node>
 ): ZoneBuilder<Node>
-export function zone<Node extends Block, Filters extends readonly FilterBuilder<string>[]>(
+export function zone<Node extends Block, Filters extends readonly FilterBuilderContract<string>[]>(
   name: string,
   options: { filters: FilterBar<Filters> },
   resolver: ZoneResolver<Node, Filters>

@@ -10,14 +10,14 @@
 import type { TextField, TextFormats } from '@backlit/contract'
 
 import { type LookupTarget } from '../lookup_target.ts'
-import type { FieldBuilder, Nodeable } from '../../types.ts'
+import type { FieldBuilderContract, Nodeable } from '../../types.ts'
 import { FIELD_NAME, FIELD_VALUE, TO_NODE } from '../../symbols.ts'
 
 /**
  * Builds a text field: a value shown as text.
  */
 export class TextFieldBuilder<Name extends string = string>
-  implements Nodeable<TextField>, FieldBuilder<Name, string>
+  implements Nodeable<TextField>, FieldBuilderContract<Name, string>
 {
   /** The field's name, which is the key its value travels under. */
   #name: Name

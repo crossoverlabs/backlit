@@ -18,7 +18,7 @@ import { ExtensionManager } from '../src/extension_manager.ts'
 import { E_MISSING_FIELD_REMAPPER } from '../src/errors.ts'
 import { fields, FieldsFactory } from '../src/builders/fields/main.ts'
 import { defaultRemapper, registerRemapper } from '../src/fields_remapper.ts'
-import type { BacklitExtension, FieldBuilder, Nodeable } from '../src/types.ts'
+import type { BacklitExtension, FieldBuilderContract, Nodeable } from '../src/types.ts'
 
 /**
  * A stand-in for a host-added field kind. In a real host this arrives through
@@ -34,7 +34,7 @@ type AvatarField = FieldBase & { kind: 'avatar'; url: string }
  * carries its name under the same symbol a real field builder does, since that
  * is what a host adding a kind has to satisfy.
  */
-function unknownColumn(kind: string, name: string): FieldBuilder<string> {
+function unknownColumn(kind: string, name: string): FieldBuilderContract<string> {
   return {
     [FIELD_NAME]: name,
     [TO_NODE]: () => ({ kind, name, label: name }) as unknown as Field,

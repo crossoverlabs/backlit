@@ -9,7 +9,7 @@
 
 import type { PeriodFilter } from '@backlit/contract'
 
-import type { FilterBuilder, Nodeable } from '../../types.ts'
+import type { FilterBuilderContract, Nodeable } from '../../types.ts'
 import { FILTER_NAME, FILTER_VALUE, PARSE, TO_NODE } from '../../symbols.ts'
 
 /**
@@ -22,7 +22,7 @@ export class PeriodFilterBuilder<
   Name extends string = string,
   Units extends readonly PeriodFilter['units'][number][] = readonly PeriodFilter['units'][number][],
 >
-  implements Nodeable<PeriodFilter>, FilterBuilder<Name, Units[number]>
+  implements Nodeable<PeriodFilter>, FilterBuilderContract<Name, Units[number]>
 {
   /** The filter's name, which is its key in the owning zone's URL namespace. */
   #name: Name

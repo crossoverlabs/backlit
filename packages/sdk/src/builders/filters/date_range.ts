@@ -9,7 +9,7 @@
 
 import type { DateRangeFilter } from '@backlit/contract'
 
-import type { FilterBuilder, Nodeable } from '../../types.ts'
+import type { FilterBuilderContract, Nodeable } from '../../types.ts'
 import { FILTER_NAME, FILTER_VALUE, PARSE, TO_NODE } from '../../symbols.ts'
 
 /**
@@ -38,7 +38,7 @@ function parseDay(text: string): string | undefined {
  * It parses to `{ from, to }` with at least one end set.
  */
 export class DateRangeFilterBuilder<Name extends string = string>
-  implements Nodeable<DateRangeFilter>, FilterBuilder<Name, { from?: string; to?: string }>
+  implements Nodeable<DateRangeFilter>, FilterBuilderContract<Name, { from?: string; to?: string }>
 {
   /** The filter's name, which is its key in the owning zone's URL namespace. */
   #name: Name

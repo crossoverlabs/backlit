@@ -23,9 +23,9 @@ import {
 } from './errors.ts'
 import type {
   ParamNames,
-  FieldByName,
-  FieldBuilder,
-  FilterBuilder,
+  ExtractFieldByName,
+  FieldBuilderContract,
+  FilterBuilderContract,
   ViewResolver,
   ActionHandler,
   LookupResolver,
@@ -40,12 +40,12 @@ import type {
  * It declares the fields the entity has, and holds the views registered on it.
  * It never touches data: fetching belongs to a view's resolver or a zone's.
  */
-export class Resource<Name extends string, Fields extends readonly FieldBuilder<string>[]> {
+export class Resource<Name extends string, Fields extends readonly FieldBuilderContract<string>[]> {
   /** The resource's name, which is how a request addresses it. */
   #name: Name
 
   /** The fields this resource has, keyed by field name. */
-  #fields: Map<string, FieldBuilder<string>>
+  #fields: Map<string, FieldBuilderContract<string>>
 
   /** The views registered on this resource, keyed by view name. */
   #views: Map<string, ViewDefinition<Name, string, ParamNames>>
@@ -54,7 +54,7 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilder<
   #actions: Map<string, ActionDefinition<Name, string, any, ParamNames>>
 
   /** The lookups registered on this resource, keyed by lookup name. */
-  #lookups: Map<string, LookupDefinition<Name, string, readonly FieldBuilder<string>[]>>
+  #lookups: Map<string, LookupDefinition<Name, string, readonly FieldBuilderContract<string>[]>>
 
   /**
    * Takes the resource's name and its fields, refusing two fields under one
@@ -109,13 +109,13 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilder<
    */
   get<FieldName extends ExtractFieldNames<Fields>>(
     name: FieldName
-  ): FieldByName<Fields, FieldName> {
+  ): ExtractFieldByName<Fields, FieldName> {
     const field = this.#fields.get(name)
     if (!field) {
       throw new E_UNKNOWN_FIELD([name, this.#name])
     }
 
-    return field as FieldByName<Fields, FieldName>
+    return field as ExtractFieldByName<Fields, FieldName>
   }
 
   /**
@@ -144,7 +144,7 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilder<
   view<
     ViewName extends string,
     const Params extends ParamNames = readonly [],
-    Filters extends readonly FilterBuilder<string>[] = readonly [],
+    Filters extends readonly FilterBuilderContract<string>[] = readonly [],
   >(
     name: ViewName,
     options: { params?: Params; filters?: FilterBar<Filters> },
@@ -266,7 +266,7 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilder<
    * })
    * ```
    */
-  lookup<LookupName extends string, const LookupFields extends readonly FieldBuilder<string>[]>(
+  lookup<LookupName extends string, const LookupFields extends readonly FieldBuilderContract<string>[]>(
     name: LookupName,
     resolver: LookupResolver<LookupFields>
   ): LookupDefinition<Name, LookupName, LookupFields> {
@@ -286,7 +286,7 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilder<
    */
   getLookup(
     name: string
-  ): LookupDefinition<Name, string, readonly FieldBuilder<string>[]> | undefined {
+  ): LookupDefinition<Name, string, readonly FieldBuilderContract<string>[]> | undefined {
     return this.#lookups.get(name)
   }
 }
@@ -296,7 +296,7 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilder<
  */
 export function defineResource<
   Name extends string,
-  const Fields extends readonly FieldBuilder<string>[],
+  const Fields extends readonly FieldBuilderContract<string>[],
 >(name: Name, fields: Fields) {
   return new Resource<Name, Fields>(name, fields)
 }

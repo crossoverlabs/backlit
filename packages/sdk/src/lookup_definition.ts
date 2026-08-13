@@ -10,7 +10,7 @@
 import { TO_NODE, TO_RESPONSE } from './symbols.ts'
 import type { RequestContext } from './request_context.ts'
 import { LookupBuilder } from './builders/lookup.ts'
-import type { FieldBuilder, LookupResolver, ValidLookupResponse } from './types.ts'
+import type { FieldBuilderContract, LookupResolver, ValidLookupResponse } from './types.ts'
 
 /**
  * A lookup registered on a resource ([[0099]]): how the resource's records
@@ -26,7 +26,7 @@ import type { FieldBuilder, LookupResolver, ValidLookupResponse } from './types.
 export class LookupDefinition<
   Resource extends string,
   Name extends string,
-  Fields extends readonly FieldBuilder<string>[],
+  Fields extends readonly FieldBuilderContract<string>[],
 > {
   /** The resource this lookup belongs to. */
   readonly resource: Resource

@@ -21,7 +21,7 @@ section(title?: string): SectionBuilder
 | `setDescription` | `string`                                           | Adds supporting text under the title.      |
 | `setContent`     | `Producer[]`                                       | Sets the main content region.              |
 | `setAside`       | `Producer[]`                                       | Sets the secondary content region.         |
-| `setFilters`     | `FiltersBinding<readonly FilterBuilder<string>[]>` | Places a filter bar in the section header. |
+| `setFilters`     | `FiltersBinding<readonly FilterBuilderContract<string>[]>` | Places a filter bar in the section header. |
 
 Calling `setContent` or `setAside` again replaces the previous content for that region.
 

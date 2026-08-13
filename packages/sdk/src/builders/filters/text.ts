@@ -9,14 +9,14 @@
 
 import type { TextFilter } from '@backlit/contract'
 
-import type { FilterBuilder, Nodeable } from '../../types.ts'
+import type { FilterBuilderContract, Nodeable } from '../../types.ts'
 import { FILTER_NAME, FILTER_VALUE, PARSE, TO_NODE } from '../../symbols.ts'
 
 /**
  * Builds a text filter: a free-text match. It parses to the text itself.
  */
 export class TextFilterBuilder<Name extends string = string>
-  implements Nodeable<TextFilter>, FilterBuilder<Name, string>
+  implements Nodeable<TextFilter>, FilterBuilderContract<Name, string>
 {
   /** The filter's name, which is its key in the owning zone's URL namespace. */
   #name: Name
