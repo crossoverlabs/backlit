@@ -55,6 +55,66 @@ describe('createClient', () => {
     expect(fetch).toHaveBeenCalledWith('http://host.test/users/list', undefined)
   })
 
+  test('getView serializes the search state in protocol spelling', async () => {
+    const response = {
+      kind: 'success',
+      status: 200,
+      node: { kind: 'view', id: 'list', slots: { content: [] } },
+    }
+    stubFetch(() => new Response(JSON.stringify(response), { status: 200 }))
+
+    const client = createClient({ baseUrl: 'http://host.test' })
+    await client.getView('orders', 'overview', undefined, {
+      cancelled: 'true',
+      queue: { status: ['paid', 'pending'] },
+    })
+
+    expect(fetch).toHaveBeenCalledWith(
+      'http://host.test/orders/overview?cancelled=true&queue[status]=paid&queue[status]=pending',
+      undefined
+    )
+  })
+
+  test('getView sends no question mark for an empty search state', async () => {
+    const response = {
+      kind: 'success',
+      status: 200,
+      node: { kind: 'view', id: 'list', slots: { content: [] } },
+    }
+    stubFetch(() => new Response(JSON.stringify(response), { status: 200 }))
+
+    const client = createClient({ baseUrl: 'http://host.test' })
+    await client.getView('orders', 'overview', undefined, {})
+
+    expect(fetch).toHaveBeenCalledWith('http://host.test/orders/overview', undefined)
+  })
+
+  test('getZone carries the full search state, its own namespace included', async () => {
+    const response = {
+      kind: 'success',
+      status: 200,
+      node: {
+        kind: 'zone',
+        name: 'queue',
+        resource: 'orders',
+        view: 'overview',
+        slots: { content: [] },
+      },
+    }
+    stubFetch(() => new Response(JSON.stringify(response), { status: 200 }))
+
+    const client = createClient({ baseUrl: 'http://host.test' })
+    await client.getZone('orders', 'overview', 'queue', undefined, {
+      cancelled: 'true',
+      queue: { search: 'boots' },
+    })
+
+    expect(fetch).toHaveBeenCalledWith(
+      'http://host.test/orders/overview?cancelled=true&queue[search]=boots',
+      { headers: { 'X-Backlit-Zone': 'queue' } }
+    )
+  })
+
   test('getView returns the error response for a missing view', async () => {
     const response = { kind: 'error', status: 404, code: 'E_VIEW_NOT_FOUND' }
     stubFetch(() => new Response(JSON.stringify(response), { status: 404 }))

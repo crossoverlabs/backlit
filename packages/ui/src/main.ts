@@ -15,5 +15,14 @@ export * from './elements/main.ts'
 export { BacklitApp } from './app.tsx'
 export { BacklitViewPage } from './pages/view_page.tsx'
 export { builtinIcons } from './icons/registry.ts'
-export { useArea, useBanner, useManifest, useView, useZone, useZoneRefresh } from './hooks.ts'
+export {
+  useArea,
+  useBanner,
+  useManifest,
+  useSearchParams,
+  useView,
+  useZone,
+  useZoneRefresh,
+} from './hooks.ts'
 export { BannerStore } from './banner.ts'
+export { parseSearchParams, stringifySearchParams } from './search_params.ts'

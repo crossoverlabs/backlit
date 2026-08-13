@@ -13,6 +13,7 @@ import {
   Badge,
   Card,
   CardFrame,
+  CardFrameAction,
   CardFrameDescription,
   CardFrameFooter,
   CardFrameHeader,
@@ -62,7 +63,7 @@ export function PanelBlock({ node }: { node: PanelNode }): React.ReactElement {
 
   return (
     <CardFrame>
-      {node.title !== undefined || node.badge !== undefined ? (
+      {node.title !== undefined || node.badge !== undefined || node.slots.filters !== undefined ? (
         <CardFrameHeader>
           <CardFrameTitle className="flex items-center gap-2">
             {TitleIcon ? <TitleIcon className="size-4 text-muted-foreground" /> : null}
@@ -75,6 +76,11 @@ export function PanelBlock({ node }: { node: PanelNode }): React.ReactElement {
           </CardFrameTitle>
           {node.description !== undefined ? (
             <CardFrameDescription>{node.description}</CardFrameDescription>
+          ) : null}
+          {node.slots.filters !== undefined ? (
+            <CardFrameAction>
+              <BacklitNode node={node.slots.filters} />
+            </CardFrameAction>
           ) : null}
         </CardFrameHeader>
       ) : null}

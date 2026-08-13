@@ -40,7 +40,8 @@
     "@poppinss/middleware": "catalog:",
     "@poppinss/types": "catalog:",
     "@standard-schema/spec": "catalog:",
-    "drizzle-orm": "^0.45.2"
+    "drizzle-orm": "^0.45.2",
+    "picoquery": "^2.5.0"
   },
   "prettier": "@adonisjs/prettier-config",
   "devDependencies": {

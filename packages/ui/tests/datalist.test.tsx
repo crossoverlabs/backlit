@@ -15,7 +15,7 @@ import { describe, expect, test } from 'vitest'
 import { BacklitNode } from '../src/node.tsx'
 import { BacklitProvider } from '../src/provider.tsx'
 import type { BacklitClientContract } from '../src/types.ts'
-import { testLink, testNavigate } from './harness.tsx'
+import { testLink, testNavigate, testSearchParams } from './harness.tsx'
 
 /** The block reads nothing from the client; the provider needs one all the same. */
 const client = {} as BacklitClientContract
@@ -23,7 +23,12 @@ const client = {} as BacklitClientContract
 function renderNode(node: DatalistNode | TableNode): ReturnType<typeof render> {
   return render(
     <QueryClientProvider client={new QueryClient()}>
-      <BacklitProvider client={client} link={testLink} navigate={testNavigate}>
+      <BacklitProvider
+        client={client}
+        link={testLink}
+        navigate={testNavigate}
+        searchParams={testSearchParams()}
+      >
         <BacklitNode node={node} />
       </BacklitProvider>
     </QueryClientProvider>

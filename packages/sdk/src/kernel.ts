@@ -8,7 +8,7 @@
  */
 
 import MiddlewareStore from '@poppinss/middleware'
-import type { ErrorResponse, RedirectResponse } from '@backlit/contract'
+import type { ErrorResponse, RedirectResponse, SearchParams } from '@backlit/contract'
 
 import { E_NO_RESPONSE } from './errors.ts'
 import { TO_RESPONSE } from './symbols.ts'
@@ -143,9 +143,16 @@ export class Kernel {
     resource: string,
     view: string,
     args: string[] = [],
-    transport?: Transport
+    transport?: Transport,
+    search?: SearchParams
   ): Promise<ValidViewResponse> {
-    const ctx = new RequestContext<'view'>({ kind: 'view', resource, name: view, args })
+    const ctx = new RequestContext<'view'>({
+      kind: 'view',
+      resource,
+      name: view,
+      args,
+      ...(search && { search }),
+    })
 
     return this.#run(ctx, transport?.request, async () => {
       const loaded = await this.#findResource(resource)
@@ -172,9 +179,16 @@ export class Kernel {
     view: string,
     zone: string,
     args: string[] = [],
-    transport?: Transport
+    transport?: Transport,
+    search?: SearchParams
   ): Promise<ValidZoneResponse> {
-    const ctx = new RequestContext<'zone'>({ kind: 'zone', resource, name: view, args })
+    const ctx = new RequestContext<'zone'>({
+      kind: 'zone',
+      resource,
+      name: view,
+      args,
+      ...(search && { search }),
+    })
 
     return this.#run(ctx, transport?.request, async () => {
       const loaded = await this.#findResource(resource)

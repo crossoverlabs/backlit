@@ -8,7 +8,7 @@
  */
 
 import type { UnWrapLazyImport } from '@poppinss/types'
-import type { AppPreferences, Manifest, ManifestArea } from '@backlit/contract'
+import type { AppPreferences, Manifest, ManifestArea, SearchParams } from '@backlit/contract'
 
 import {
   E_UNKNOWN_RESOURCE,
@@ -124,13 +124,26 @@ export class App<AreaResources extends Record<string, Record<string, ResourceLoa
   }
 
   /** Serves one view request through the kernel ([[0109]]). */
-  renderView(resource: string, view: string, args?: string[], transport?: Transport) {
-    return this.#kernel.renderView(resource, view, args, transport)
+  renderView(
+    resource: string,
+    view: string,
+    args?: string[],
+    transport?: Transport,
+    search?: SearchParams
+  ) {
+    return this.#kernel.renderView(resource, view, args, transport, search)
   }
 
   /** Serves one zone partial through the kernel ([[0109]]). */
-  renderZone(resource: string, view: string, zone: string, args?: string[], transport?: Transport) {
-    return this.#kernel.renderZone(resource, view, zone, args, transport)
+  renderZone(
+    resource: string,
+    view: string,
+    zone: string,
+    args?: string[],
+    transport?: Transport,
+    search?: SearchParams
+  ) {
+    return this.#kernel.renderZone(resource, view, zone, args, transport, search)
   }
 
   /** Runs one action through the kernel ([[0109]]). */

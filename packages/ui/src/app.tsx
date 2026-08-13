@@ -18,6 +18,7 @@ import type {
   NavigateFunction,
   BacklitClientConfig,
   BacklitContextValue,
+  SearchParamsAdapter,
 } from './types.ts'
 
 /**
@@ -32,6 +33,7 @@ export function BacklitApp({
   baseUrl,
   link,
   navigate,
+  searchParams,
   extensions,
   primitives,
   blocks,
@@ -41,6 +43,7 @@ export function BacklitApp({
   BacklitClientConfig & {
     link: LinkComponent
     navigate: NavigateFunction
+    searchParams: SearchParamsAdapter
     children: React.ReactNode
   }): React.ReactElement {
   const [queryClient] = useState(() => new QueryClient())
@@ -52,6 +55,7 @@ export function BacklitApp({
         client={client}
         link={link}
         navigate={navigate}
+        searchParams={searchParams}
         {...(extensions && { extensions })}
         {...(primitives && { primitives })}
         {...(blocks && { blocks })}

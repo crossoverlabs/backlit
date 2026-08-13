@@ -15,14 +15,19 @@ import { describe, expect, test, vi } from 'vitest'
 import { useManifest, useView } from '../src/hooks.ts'
 import { BacklitProvider } from '../src/provider.tsx'
 import type { BacklitClientContract } from '../src/types.ts'
-import { testLink, testNavigate } from './harness.tsx'
+import { testLink, testNavigate, testSearchParams } from './harness.tsx'
 
 function withProviders(client: BacklitClientContract) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
   return ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>
-      <BacklitProvider client={client} link={testLink} navigate={testNavigate}>
+      <BacklitProvider
+        client={client}
+        link={testLink}
+        navigate={testNavigate}
+        searchParams={testSearchParams()}
+      >
         {children}
       </BacklitProvider>
     </QueryClientProvider>
@@ -68,7 +73,7 @@ describe('useView', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(result.current.data).toEqual(response)
-    expect(client.getView).toHaveBeenCalledWith('users', 'list', undefined)
+    expect(client.getView).toHaveBeenCalledWith('users', 'list', undefined, {})
   })
 
   test('exposes the error response for a missing view', async () => {

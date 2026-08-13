@@ -14,7 +14,13 @@ import { describe, expect, test, vi } from 'vitest'
 
 import { BacklitApp } from '../src/app.tsx'
 import type { BacklitClientContract } from '../src/types.ts'
-import { createTestRouter, renderApp, testLink, testNavigate } from './harness.tsx'
+import {
+  createTestRouter,
+  renderApp,
+  testLink,
+  testNavigate,
+  testSearchParams,
+} from './harness.tsx'
 
 describe('BacklitViewPage routing', () => {
   test("renders the addressed view's content", async () => {
@@ -43,7 +49,7 @@ describe('BacklitViewPage routing', () => {
     renderApp({ root: () => <Outlet />, path: '/users/list', client })
 
     await waitFor(() => expect(screen.getByText('Ada')).toBeInTheDocument())
-    expect(client.getView).toHaveBeenCalledWith('users', 'list', undefined)
+    expect(client.getView).toHaveBeenCalledWith('users', 'list', undefined, {})
   })
 
   test('renders a not-found for a missing view', async () => {
@@ -74,7 +80,12 @@ describe('BacklitApp composition', () => {
     )
 
     render(
-      <BacklitApp baseUrl="/api" link={testLink} navigate={testNavigate}>
+      <BacklitApp
+        baseUrl="/api"
+        link={testLink}
+        navigate={testNavigate}
+        searchParams={testSearchParams()}
+      >
         <RouterProvider router={router} />
       </BacklitApp>
     )

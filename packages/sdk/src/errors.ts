@@ -183,6 +183,70 @@ export const E_FOOTER_LABEL_HAS_NO_ROOM = createError<[label: string, field: str
 )
 
 /**
+ * Thrown when two filters in one declaration share a name. A filter's name is
+ * its key in the owning namespace, so two filters claiming one name would
+ * overwrite each other. It throws where `defineFilters` runs — once, at
+ * module load. Args fill the message: the filter name.
+ */
+export const E_DUPLICATE_FILTER = createError<[name: string]>(
+  'Duplicate filter "%s" in one declaration. A filter name must be unique within its declaration.',
+  'E_DUPLICATE_FILTER'
+)
+
+/**
+ * Thrown when a filter is read by a name the declaration does not have. The
+ * types already refuse an unknown name, so reaching this means the name came
+ * from somewhere untyped. Args fill the message: the filter name.
+ */
+export const E_UNKNOWN_FILTER = createError<[name: string]>(
+  'Cannot get unknown filter "%s" from the declaration.',
+  'E_UNKNOWN_FILTER'
+)
+
+/**
+ * Thrown when a filter's name holds a character the URL format cannot carry.
+ * A filter's name is a key in the query string ([[0111]]), so brackets,
+ * separators, percent signs and every other special character would corrupt
+ * the format at the source. Args fill the message: the filter name.
+ */
+export const E_INVALID_FILTER_NAME = createError<[name: string]>(
+  'Invalid filter name "%s". Use letters, digits, "_" and "-" only.',
+  'E_INVALID_FILTER_NAME'
+)
+
+/**
+ * Thrown when a zone's name holds a character the URL format cannot carry.
+ * A zone's name is its namespace in the query string ([[0111]]), under the
+ * same alphabet a filter name has. Args fill the message: the zone name.
+ */
+export const E_INVALID_ZONE_NAME = createError<[name: string]>(
+  'Invalid zone name "%s". Use letters, digits, "_" and "-" only.',
+  'E_INVALID_ZONE_NAME'
+)
+
+/**
+ * Thrown when one view holds a zone and a root filter under one name. Root
+ * values and zone groups share the top level of the search state ([[0110]]),
+ * so one name cannot be both. Every zone registers on every request, so the
+ * collision throws deterministically. Args fill the message: the name.
+ */
+export const E_ZONE_FILTER_COLLISION = createError<[name: string]>(
+  'The name "%s" is a zone and a root filter in one view. A root filter must not use a zone name.',
+  'E_ZONE_FILTER_COLLISION'
+)
+
+/**
+ * Thrown when a view's or zone's filters are read — the bar placed, the
+ * values parsed — and it never bound any. That is an authoring mistake rather
+ * than an empty state: the code asks for filters that do not exist. Args fill
+ * the message: the view or zone name.
+ */
+export const E_NO_FILTERS = createError<[owner: string]>(
+  'No filters are bound to "%s".',
+  'E_NO_FILTERS'
+)
+
+/**
  * Thrown when a middleware stops the pipeline without a response: it did not
  * call `next` and returned nothing ([[0109]]). The request would hang without
  * an answer, and that is an authoring fault rather than an application state.

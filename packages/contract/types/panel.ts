@@ -10,6 +10,7 @@
 import type { Tone } from './tone.ts'
 import type { Block } from './blocks.ts'
 import type { ZoneNode } from './zone.ts'
+import type { FiltersNode } from './filters.ts'
 
 /**
  * One bounded thing on a page — an order's totals, a customer's contact
@@ -53,5 +54,11 @@ export type PanelNode = {
   slots: {
     /** Anything a page can hold, drawn in the order it was given. */
     content: (Block | ZoneNode)[]
+    /**
+     * The bar of filter controls the panel shows for its enclosing zone. This
+     * slot and its counterpart on the section are the only places a
+     * `FiltersNode` can sit.
+     */
+    filters?: FiltersNode
   }
 }

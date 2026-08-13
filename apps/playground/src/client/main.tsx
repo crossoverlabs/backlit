@@ -8,6 +8,7 @@ import {
   Outlet,
   RouterProvider,
   useParams,
+  useRouterState,
 } from '@tanstack/react-router'
 
 import { FolderOpenIcon } from 'lucide-react'
@@ -18,8 +19,13 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@backlit/design-system'
-import { BacklitApp, BacklitShell, BacklitViewPage } from '@backlit/ui'
-import type { LinkComponent, NavigateFunction } from '@backlit/ui/types'
+import { BacklitApp, BacklitShell, BacklitViewPage, parseSearchParams, stringifySearchParams } from '@backlit/ui'
+import type {
+  LinkComponent,
+  NavigateFunction,
+  SearchParams,
+  SearchParamsAdapter,
+} from '@backlit/ui/types'
 import calendar from '@backlit/calendar/client'
 
 import './app.css'
@@ -83,6 +89,34 @@ const navigate: NavigateFunction = ({ resource, view, args }) => {
   }
 
   void router.navigate({ to: '/$resource/$view', params: { resource, view } })
+}
+
+/*
+ * The router's search functions come from Backlit's own parse and stringify
+ * pair, so the browser URL reads the same as the API request: plain keys for
+ * the root, `zone[name]` keys for a zone, repeated keys for arrays.
+ * TanStack's default functions write JSON values, which is why they are
+ * replaced.
+ */
+const parseSearch = (searchStr: string): SearchParams => parseSearchParams(searchStr)
+
+const stringifySearch = (search: Record<string, unknown>): string => {
+  const text = stringifySearchParams(search as SearchParams)
+  return text === '' ? '' : `?${text}`
+}
+
+/*
+ * The third router seam, beside the link and the navigate function: Backlit
+ * reads and writes the page's search state through it, and never touches the
+ * URL. The read is the router's own hook, so every reader re-renders on
+ * every change. The write navigates, so the router sees the change and the
+ * back button undoes a filter.
+ */
+const searchParams: SearchParamsAdapter = {
+  useRead: () => useRouterState({ select: (state) => state.location.search as SearchParams }),
+  write: (next) => {
+    void router.navigate({ to: '.', search: next as never })
+  },
 }
 
 // The shell is the root route, so it reads the address the router matched and
@@ -149,7 +183,7 @@ const bareViewRoute = createRoute({
 })
 
 const routeTree = rootRoute.addChildren([indexRoute, viewRoute, bareViewRoute])
-const router = createRouter({ routeTree })
+const router = createRouter({ routeTree, parseSearch, stringifySearch })
 
 declare module '@tanstack/react-router' {
   interface Register {
@@ -164,7 +198,13 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <BacklitApp baseUrl="/api" link={link} navigate={navigate} extensions={[calendar]}>
+    <BacklitApp
+      baseUrl="/api"
+      link={link}
+      navigate={navigate}
+      searchParams={searchParams}
+      extensions={[calendar]}
+    >
       <RouterProvider router={router} />
     </BacklitApp>
   </StrictMode>

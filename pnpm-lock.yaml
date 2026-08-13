@@ -534,6 +534,9 @@ importers:
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.2
+      picoquery:
+        specifier: ^2.5.0
+        version: 2.5.0
     devDependencies:
       '@adonisjs/prettier-config':
         specifier: ^1.5.0
@@ -592,6 +595,9 @@ importers:
       lucide-react:
         specifier: 'catalog:'
         version: 1.24.0(react@19.2.7)
+      picoquery:
+        specifier: ^2.5.0
+        version: 2.5.0
       react-hook-form:
         specifier: 'catalog:'
         version: 7.84.0(react@19.2.7)
@@ -3162,6 +3168,9 @@ packages:
   picomatch@4.0.5:
     resolution: {integrity: sha512-RvwwcruNjI1ncT5xRakeyS9Lf8lcItv34KD+aif+VH9kduAyfYBipGh12274xtenIPZ119/R9BdTBa8gAwSh0A==}
     engines: {node: '>=12'}
+
+  picoquery@2.5.0:
+    resolution: {integrity: sha512-j1kgOFxtaCyoFCkpoYG2Oj3OdGakadO7HZ7o5CqyRazlmBekKhbDoUnNnXASE07xSY4nDImWZkrZv7toSxMi/g==}
 
   pkg-dir@8.0.0:
     resolution: {integrity: sha512-4peoBq4Wks0riS0z8741NVv+/8IiTvqnZAr8QGgtdifrtpdXbNw/FxRS1l6NFqm4EMzuS0EDqNNx4XGaz8cuyQ==}
@@ -5995,6 +6004,8 @@ snapshots:
   picocolors@1.1.1: {}
 
   picomatch@4.0.5: {}
+
+  picoquery@2.5.0: {}
 
   pkg-dir@8.0.0:
     dependencies:

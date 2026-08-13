@@ -40,16 +40,21 @@ export function SectionBlock({ node }: { node: SectionNode }): React.ReactElemen
 
   return (
     <section className="flex flex-col gap-4">
-      {node.title || node.description ? (
-        <header className="flex flex-col gap-1">
-          {node.title ? (
-            <h2 className="font-heading font-semibold text-foreground text-lg tracking-tight">
-              {node.title}
-            </h2>
+      {node.title || node.description || node.slots.filters !== undefined ? (
+        <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+          {node.title || node.description ? (
+            <div className="flex flex-col gap-1">
+              {node.title ? (
+                <h2 className="font-heading font-semibold text-foreground text-lg tracking-tight">
+                  {node.title}
+                </h2>
+              ) : null}
+              {node.description ? (
+                <p className="text-muted-foreground text-sm">{node.description}</p>
+              ) : null}
+            </div>
           ) : null}
-          {node.description ? (
-            <p className="text-muted-foreground text-sm">{node.description}</p>
-          ) : null}
+          {node.slots.filters !== undefined ? <BacklitNode node={node.slots.filters} /> : null}
         </header>
       ) : null}
 

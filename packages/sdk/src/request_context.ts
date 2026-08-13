@@ -7,10 +7,52 @@
  * file that was distributed with this source code.
  */
 
-import type { HttpErrorStatusCode, Tone, ValidationError } from '@backlit/contract'
+import type {
+  HttpErrorStatusCode,
+  SearchParams,
+  SearchValues,
+  Tone,
+  ValidationError,
+} from '@backlit/contract'
 
-import { E_ACTION_FAILED, E_DUPLICATE_ZONE, E_MISSING_PARAMS } from './errors.ts'
-import type { ParamNames, ParamValues, RequestContextOptions, RequestKind } from './types.ts'
+import {
+  E_ACTION_FAILED,
+  E_DUPLICATE_ZONE,
+  E_MISSING_PARAMS,
+  E_ZONE_FILTER_COLLISION,
+} from './errors.ts'
+import type {
+  FilterBuilder,
+  FiltersBinding,
+  ParamNames,
+  ParamValues,
+  ParsedFilters,
+  RequestContextOptions,
+  RequestKind,
+} from './types.ts'
+
+/**
+ * Reads one binding's values out of the search state: the root's plain
+ * values when the binding names no zone, one zone's group when it does. An
+ * absent group reads as an empty one, and every filter then parses to
+ * `undefined`.
+ */
+function groupOf(search: SearchParams, zone: string | undefined): SearchValues {
+  if (zone === undefined) {
+    const values: SearchValues = {}
+
+    for (const [key, value] of Object.entries(search)) {
+      if (typeof value === 'string' || Array.isArray(value)) {
+        values[key] = value
+      }
+    }
+
+    return values
+  }
+
+  const group = search[zone]
+  return typeof group === 'object' && !Array.isArray(group) ? group : {}
+}
 import {
   ErrorResponseBuilder,
   RedirectResponseBuilder,
@@ -32,9 +74,15 @@ export class RequestContext<
   readonly paramValues: ParamValues<Params>
   declare readonly searchQuery: SearchQuery
 
+  /** The page's search state; an absent one reads as empty. */
+  #search: SearchParams
+
   #data?: Data
 
   readonly #zones = new Set<string>()
+
+  /** The root filter names, reserved against zone names ([[0110]]). */
+  #rootFilterNames: ReadonlySet<string> = new Set()
 
   constructor(request: RequestContextOptions<Kind, Params, Data, SearchQuery>) {
     this.kind = request.kind
@@ -42,6 +90,7 @@ export class RequestContext<
     this.name = request.name
     this.args = request.args ?? []
     this.paramValues = request.paramValues ?? ({} as ParamValues<Params>)
+    this.#search = request.search ?? {}
 
     if ('data' in request) {
       this.#data = request.data
@@ -86,8 +135,41 @@ export class RequestContext<
     this.#data = data
   }
 
-  /** Records a zone name and rejects a duplicate name. */
+  /**
+   * Parses one binding's filter values out of the search state. The binding
+   * names the namespace — a zone's group, or the root — and its bar parses
+   * the raw values, each kind running its own checks. A filter the state
+   * carries nothing for parses to `undefined`, and the request carries every
+   * namespace at all times, so any binding parses at any point:
+   *
+   * ```ts
+   * const { status } = ctx.parseFilters(view.filters)
+   * const { search } = ctx.parseFilters(queue.filters)
+   * ```
+   */
+  parseFilters<Filters extends readonly FilterBuilder<string>[]>(
+    binding: FiltersBinding<Filters>
+  ): ParsedFilters<Filters> {
+    return binding.bar.parse(groupOf(this.#search, binding.zone))
+  }
+
+  /**
+   * Records the root filter names ([[0110]]). The view definition calls this
+   * before composition, from the bar the view received. Root values and
+   * zone groups share the top level of the search state, so `register`
+   * refuses a zone that uses one of these names — on every request, since
+   * every zone registers on every request.
+   */
+  reserveFilterNames(names: Iterable<string>): void {
+    this.#rootFilterNames = new Set(names)
+  }
+
+  /** Records a zone name and rejects a duplicate or reserved name. */
   register(zone: string): void {
+    if (this.#rootFilterNames.has(zone)) {
+      throw new E_ZONE_FILTER_COLLISION([zone])
+    }
+
     if (this.#zones.has(zone)) {
       throw new E_DUPLICATE_ZONE([zone])
     }

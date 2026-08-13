@@ -8,10 +8,12 @@
  */
 
 import { E_MISSING_PARAMS } from './errors.ts'
+import type { FilterBar } from './filter_bar.ts'
 import { view, ViewBuilder } from './builders/view.ts'
 import type { RequestContext } from './request_context.ts'
 import { RESOLVE, RESOLVE_FOR, TO_RESPONSE } from './symbols.ts'
 import type {
+  FilterBuilder,
   ParamNames,
   ValidViewResponse,
   ValidZoneResponse,
@@ -31,6 +33,7 @@ export class ViewDefinition<
   Resource extends string,
   Name extends string,
   Params extends ParamNames = readonly [],
+  Filters extends readonly FilterBuilder<string>[] = readonly [],
 > {
   /** The resource this view belongs to. */
   readonly resource: Resource
@@ -46,26 +49,37 @@ export class ViewDefinition<
   readonly params: Params
 
   /** Runs on each request to build the view's content. */
-  #resolver: ViewResolver<Params>
+  #resolver: ViewResolver<Params, Filters>
+
+  /** The filter bar this view received, when one was declared. */
+  #filters: FilterBar<Filters> | undefined
 
   /**
    * Takes the resource this view belongs to, the view's name, its declared
-   * params, and its resolver.
+   * params, its resolver, and the filter bar bound to it when there is one.
    */
-  constructor(resource: Resource, name: Name, params: Params, resolver: ViewResolver<Params>) {
+  constructor(
+    resource: Resource,
+    name: Name,
+    params: Params,
+    resolver: ViewResolver<Params, Filters>,
+    filters?: FilterBar<Filters>
+  ) {
     this.resource = resource
     this.name = name
     this.params = params
     this.#resolver = resolver
+    this.#filters = filters
   }
 
   /**
    * Runs the resolver and hands back the view builder, filled but not yet
    * resolved. When the resolver returned a response instead of content, that
-   * response comes back in the builder's place.
+   * response comes back in the builder's place. The declared filter bar rides
+   * in on the builder, so the resolver reads the binding off `view.filters`.
    */
   async #compose(ctx: RequestContext<'view' | 'zone', Params>) {
-    const viewBuilder = view(this.name)
+    const viewBuilder = view<Filters>(this.name, this.#filters)
     const returned = await this.#resolver(ctx, viewBuilder)
 
     if (!Array.isArray(returned) && TO_RESPONSE in returned) {
@@ -106,6 +120,10 @@ export class ViewDefinition<
   async resolve(ctx: RequestContext<'view' | 'zone', Params>): Promise<ValidViewResponse> {
     ctx.fillParams(this.params)
 
+    if (this.#filters !== undefined) {
+      ctx.reserveFilterNames(this.#filters.names())
+    }
+
     const composed = await this.#compose(ctx)
 
     if (!(composed instanceof ViewBuilder)) {
@@ -128,6 +146,10 @@ export class ViewDefinition<
     zone: string
   ): Promise<ValidZoneResponse> {
     ctx.fillParams(this.params)
+
+    if (this.#filters !== undefined) {
+      ctx.reserveFilterNames(this.#filters.names())
+    }
 
     const composed = await this.#compose(ctx)
 

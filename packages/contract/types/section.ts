@@ -9,6 +9,7 @@
 
 import type { Block } from './blocks.ts'
 import type { ZoneNode } from './zone.ts'
+import type { FiltersNode } from './filters.ts'
 
 /**
  * A horizontal region of a page. How it is drawn is the renderer's concern — it
@@ -44,5 +45,11 @@ export type SectionNode = {
      * full width, which is most of them.
      */
     aside?: (Block | ZoneNode)[]
+    /**
+     * The bar of filter controls the section shows for its enclosing zone.
+     * This slot and its counterpart on the panel are the only places a
+     * `FiltersNode` can sit.
+     */
+    filters?: FiltersNode
   }
 }

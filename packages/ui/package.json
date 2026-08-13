@@ -47,6 +47,7 @@
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-table": "catalog:",
     "lucide-react": "catalog:",
+    "picoquery": "^2.5.0",
     "react-hook-form": "catalog:"
   },
   "peerDependencies": {

@@ -19,7 +19,17 @@ import { EnumDisplay } from './enum_display.tsx'
 import { GroupDisplay } from './group_display.tsx'
 import { NumberDisplay } from './number_display.tsx'
 import { BooleanDisplay } from './boolean_display.tsx'
-import type { FieldInputProps, FieldPrimitiveProps, FieldPrimitiveRegistry } from '../types.ts'
+import { TextFilterControl } from './text_filter.tsx'
+import { SelectFilterControl } from './select_filter.tsx'
+import { ToggleFilterControl } from './toggle_filter.tsx'
+import { PeriodFilterControl } from './period_filter.tsx'
+import { DateRangeFilterControl } from './date_range_filter.tsx'
+import type {
+  FieldInputProps,
+  FieldPrimitiveProps,
+  FieldPrimitiveRegistry,
+  FilterControlProps,
+} from '../types.ts'
 
 const warnedKinds = new Set<string>()
 
@@ -93,4 +103,38 @@ export const builtinInputPrimitives: FieldPrimitiveRegistry = {
   enumInput: EnumInput,
   refInput: RefInput,
   fallbackInput: FallbackInput,
+}
+
+const warnedFilterKinds = new Set<string>()
+
+/**
+ * Stands in for any filter whose kind has no control registered. It draws
+ * nothing and warns once in development, for the reason the input fallback
+ * does: a control that looks editable and writes nothing lies twice.
+ *
+ * It is not exported: it is reached as the registry's `fallbackFilter`
+ * entry, which is also how an application replaces it.
+ */
+function FallbackFilter({ filter }: FilterControlProps): React.ReactNode {
+  if (!warnedFilterKinds.has(filter.kind)) {
+    warnedFilterKinds.add(filter.kind)
+    console.warn(
+      `[backlit] no control registered for filter kind "${filter.kind}"; rendering nothing.`
+    )
+  }
+  return null
+}
+
+/**
+ * The controls Backlit edits each filter kind with, keyed by kind. One
+ * component per kind, in the same registry as the field primitives, replaced
+ * and extended the same way.
+ */
+export const builtinFilterControls: FieldPrimitiveRegistry = {
+  'textFilter': TextFilterControl,
+  'selectFilter': SelectFilterControl,
+  'toggleFilter': ToggleFilterControl,
+  'date-rangeFilter': DateRangeFilterControl,
+  'periodFilter': PeriodFilterControl,
+  'fallbackFilter': FallbackFilter,
 }

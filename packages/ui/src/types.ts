@@ -12,10 +12,13 @@ import type {
   Block,
   ErrorResponse,
   Field,
+  Filter,
+  FiltersNode,
   LookupNode,
   Manifest,
   RedirectResponse,
   Response,
+  SearchParams,
   SuccessResponse,
   Tone,
   ViewNode,
@@ -89,10 +92,40 @@ export type FieldInputProps<F extends Field = Field> = {
 export type FieldInputComponent<F extends Field = Field> = React.ComponentType<FieldInputProps<F>>
 
 /**
+ * What every filter control receives: the filter, its current value in raw
+ * URL form, and the change report. The value is one string, or a set of
+ * strings for a control that edits many. An empty string and an empty set
+ * both mean the filter holds nothing.
+ *
+ * `onCommit` reaches only controls whose value is typed rather than clicked
+ * — the text filter's blur and Enter. A control that changes by one click
+ * reports a final value on every change.
+ */
+export type FilterControlProps<F extends Filter = Filter> = {
+  filter: F
+  value: string | string[]
+  onValueChange: (next: string | string[]) => void
+  onCommit?: () => void
+}
+
+/**
+ * A component that edits one filter kind. It is written for a specific kind
+ * (`FilterControlComponent<SelectFilter>`), registered under `<kind>Filter`,
+ * and picked at render time by looking at `filter.kind`.
+ */
+export type FilterControlComponent<F extends Filter = Filter> = React.ComponentType<
+  FilterControlProps<F>
+>
+
+/**
  * Every field renderer the app can use, keyed by field kind and target —
  * `textDisplay`, `textInput`, `enumDisplay` and so on. Each entry is typed for
  * the kind its key names, and for its target: a display entry receives a value
  * to show, an input entry receives a path to register.
+ *
+ * Filter controls sit in the same map under `<kind>Filter` — `textFilter`,
+ * `selectFilter` and so on — one component per filter kind, replaced and
+ * extended the same way as the field entries.
  *
  * Every key is optional so an application can supply only the ones it wants to
  * change; the built-in components fill in the rest.
@@ -110,7 +143,15 @@ export type FieldPrimitiveRegistry = Partial<
     >
   } & {
     [Kind in Field['kind'] as `${Kind}Input`]: FieldInputComponent<Extract<Field, { kind: Kind }>>
-  } & { fallback: FieldPrimitiveComponent; fallbackInput: FieldInputComponent }
+  } & {
+    [Kind in Filter['kind'] as `${Kind}Filter`]: FilterControlComponent<
+      Extract<Filter, { kind: Kind }>
+    >
+  } & {
+    fallback: FieldPrimitiveComponent
+    fallbackInput: FieldInputComponent
+    fallbackFilter: FilterControlComponent
+  }
 >
 
 /**
@@ -119,9 +160,12 @@ export type FieldPrimitiveRegistry = Partial<
  * kind there can register a component for it without changing this type.
  *
  * `ZoneNode` is added separately because it is not one of the `Blocks`, but it
- * does arrive in a view's content, so rendering has to handle it.
+ * does arrive in a view's content, so rendering has to handle it. `FiltersNode`
+ * is added for the same reason one level down: it arrives only in the `filters`
+ * slot of a panel or a section, never in content, and rendering has to handle
+ * it there.
  */
-export type BlockNode = Block | ZoneNode
+export type BlockNode = Block | ZoneNode | FiltersNode
 
 /** A component that renders one node. Written for a specific node kind. */
 export type BlockComponent<Node extends BlockNode = BlockNode> = React.ComponentType<{ node: Node }>
@@ -189,6 +233,33 @@ export type LinkComponent = React.ComponentType<{
  * created, or on the list it joined, is not a finished screen.
  */
 export type NavigateFunction = (target: { resource: string; view: string; args?: string[] }) => void
+
+/*
+ * The search state's shape lives in the contract — both sides hold it — and
+ * is re-exported here so a host imports one package for the adapter and its
+ * record type.
+ */
+export type { SearchParams, SearchValues } from '@backlit/contract'
+
+/**
+ * How Backlit reads and writes the page's search state. The URL is the single
+ * store for filter state, and the host owns the URL, so the host supplies
+ * both directions — the third router seam, beside the link and the navigate
+ * function.
+ *
+ * `useRead` is a React hook: it returns the current state and re-renders its
+ * caller on every change — a control writing, the back button, the host's
+ * own navigation. A router host hands over the reactivity it already has,
+ * `useRouterState` on TanStack, and wires no events. Because it is a hook,
+ * the host must keep the adapter object stable across renders.
+ *
+ * `write` replaces the state whole: the caller computes the next full
+ * record, so the adapter never merges. The write must not reload the page.
+ */
+export type SearchParamsAdapter = {
+  useRead(): SearchParams
+  write(next: SearchParams): void
+}
 
 /**
  * The client half of an extension: what it draws, and what it calls itself.
@@ -258,6 +329,8 @@ export type BacklitContextValue = {
   link: LinkComponent
   /** Goes to a view when an action's redirect says to. Supplied by the host. */
   navigate: NavigateFunction
+  /** Reads and writes the page's search state. Supplied by the host, or the browser default. */
+  searchParams: SearchParamsAdapter
   /**
    * The extensions installed on this client, in the order they were given.
    *
@@ -312,7 +385,8 @@ export interface BacklitClientContract {
   getView(
     resource: string,
     view: string,
-    args?: string[]
+    args?: string[],
+    search?: SearchParams
   ): Promise<(SuccessResponse & { node: ViewNode }) | RedirectResponse | ErrorResponse>
   /**
    * Fetches one zone of a view. The response is a success response that
@@ -328,7 +402,8 @@ export interface BacklitClientContract {
     resource: string,
     view: string,
     zone: string,
-    args?: string[]
+    args?: string[],
+    search?: SearchParams
   ): Promise<(SuccessResponse & { node: ZoneNode }) | RedirectResponse | ErrorResponse>
   /**
    * Submits a payload to one action, addressed by its args in declared

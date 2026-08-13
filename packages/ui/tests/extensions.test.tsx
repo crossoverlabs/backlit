@@ -13,7 +13,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, renderHook, screen, waitFor } from '@testing-library/react'
 
-import { testLink, testNavigate } from './harness.tsx'
+import { testLink, testNavigate, testSearchParams } from './harness.tsx'
 import { useManifest } from '../src/hooks.ts'
 import { BacklitNode } from '../src/node.tsx'
 import { BacklitProvider } from '../src/provider.tsx'
@@ -54,6 +54,7 @@ function withProviders(client: BacklitClientContract, extensions: BacklitClientE
         client={client}
         link={testLink}
         navigate={testNavigate}
+        searchParams={testSearchParams()}
         extensions={extensions}
       >
         {children}
@@ -78,6 +79,7 @@ describe('extension registries', () => {
           client={clientFor(manifestWith([]))}
           link={testLink}
           navigate={testNavigate}
+          searchParams={testSearchParams()}
           extensions={[extension]}
         >
           <BacklitNode node={{ kind: 'calendar' } as never} />
@@ -101,6 +103,7 @@ describe('extension registries', () => {
           client={clientFor(manifestWith([]))}
           link={testLink}
           navigate={testNavigate}
+          searchParams={testSearchParams()}
           extensions={[extension]}
         >
           <BacklitNode node={{ kind: 'callout', text: 'built in' }} />
@@ -116,6 +119,7 @@ describe('extension registries', () => {
           client={clientFor(manifestWith([]))}
           link={testLink}
           navigate={testNavigate}
+          searchParams={testSearchParams()}
           extensions={[extension]}
           blocks={{ callout: () => <p>application callout</p> }}
         >
@@ -143,6 +147,7 @@ describe('extension registries', () => {
           client={clientFor(manifestWith([]))}
           link={testLink}
           navigate={testNavigate}
+          searchParams={testSearchParams()}
           extensions={[first, second]}
         >
           <BacklitNode node={{ kind: 'callout', text: 'built in' }} />

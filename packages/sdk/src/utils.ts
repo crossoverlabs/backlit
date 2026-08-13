@@ -7,11 +7,19 @@
  * file that was distributed with this source code.
  */
 
-import type { Block, LookupTarget, RefField, ZoneNode } from '@backlit/contract'
+import type { Block, FiltersNode, LookupTarget, RefField, ZoneNode } from '@backlit/contract'
 
 import type { RequestContext } from './request_context.ts'
 import { RESOLVE, RESOLVE_FOR, TO_NODE } from './symbols.ts'
-import type { DefectReporter, Nodeable, Producer, ReportDefect, Resolvable } from './types.ts'
+import type {
+  DefectReporter,
+  FilterBuilder,
+  FiltersBinding,
+  Nodeable,
+  Producer,
+  ReportDefect,
+  Resolvable,
+} from './types.ts'
 
 /**
  * Reports defects to the console without interrupting the render. This is the
@@ -160,4 +168,24 @@ export async function toZoneNode(
     nodes.filter((node) => RESOLVE in node).map((node) => node[RESOLVE_FOR](ctx, zoneId))
   )
   return matchingZones.find((node) => node !== undefined)
+}
+
+/**
+ * Builds the filters node from a binding, and is what a panel or section runs
+ * for its `filters` slot. The binding supplies what only the owner knows —
+ * the bar and the namespace — and the context supplies the address, the same
+ * way a zone writes its own: resource, view, and args at resolve time.
+ */
+export function toFiltersNode(
+  binding: FiltersBinding<readonly FilterBuilder<string>[]>,
+  ctx: RequestContext<'view' | 'zone'>
+): FiltersNode {
+  return {
+    kind: 'filters',
+    resource: ctx.resource,
+    view: ctx.name,
+    ...(ctx.args.length > 0 && { args: ctx.args }),
+    ...(binding.zone !== undefined && { zone: binding.zone }),
+    filters: binding.bar.list().map((filter) => filter[TO_NODE]()),
+  } satisfies FiltersNode
 }

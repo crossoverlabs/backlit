@@ -10,6 +10,7 @@
  * components the way a real app drives them. Not a build entry.
  */
 
+import { useSyncExternalStore } from 'react'
 import type { ReactElement } from 'react'
 import {
   createMemoryHistory,
@@ -24,7 +25,13 @@ import { render } from '@testing-library/react'
 
 import { BacklitProvider } from '../src/provider.tsx'
 import { BacklitViewPage } from '../src/pages/view_page.tsx'
-import type { BacklitClientContract, LinkComponent, NavigateFunction } from '../src/types.ts'
+import type {
+  BacklitClientContract,
+  LinkComponent,
+  NavigateFunction,
+  SearchParams,
+  SearchParamsAdapter,
+} from '../src/types.ts'
 
 /**
  * The host's link. A plain anchor is enough here: the tests navigate by
@@ -47,6 +54,33 @@ export const testLink: LinkComponent = ({ resource, view, args, children, classN
  * own spy instead and asserts on what it was called with.
  */
 export const testNavigate: NavigateFunction = () => {}
+
+/** An adapter over one in-memory record, the search-state fake for tests. */
+export function testSearchParams(
+  initial: SearchParams = {}
+): SearchParamsAdapter & { read(): SearchParams } {
+  let current = initial
+  const listeners = new Set<() => void>()
+
+  return {
+    // Not part of the adapter: how a test asserts what was written.
+    read: () => current,
+    useRead: () =>
+      useSyncExternalStore(
+        (listener) => {
+          listeners.add(listener)
+          return () => listeners.delete(listener)
+        },
+        () => current
+      ),
+    write: (next) => {
+      current = next
+      for (const listener of listeners) {
+        listener()
+      }
+    },
+  }
+}
 
 /** The host-side plumbing 0065 asks for: the route holds the address and passes it down. */
 function ViewRoute() {
@@ -85,7 +119,12 @@ export function renderApp(options: {
 
   return render(
     <QueryClientProvider client={queryClient}>
-      <BacklitProvider client={options.client} link={testLink} navigate={testNavigate}>
+      <BacklitProvider
+        client={options.client}
+        link={testLink}
+        navigate={testNavigate}
+        searchParams={testSearchParams()}
+      >
         <RouterProvider router={router} />
       </BacklitProvider>
     </QueryClientProvider>

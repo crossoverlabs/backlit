@@ -9,10 +9,10 @@
 
 import type { PanelNode, Tone, ZoneNode } from '@backlit/contract'
 
-import { toNodes, toZoneNode } from '../utils.ts'
 import { RESOLVE, RESOLVE_FOR } from '../symbols.ts'
 import type { RequestContext } from '../request_context.ts'
-import type { Producer, Resolvable } from '../types.ts'
+import { toFiltersNode, toNodes, toZoneNode } from '../utils.ts'
+import type { FilterBuilder, FiltersBinding, Producer, Resolvable } from '../types.ts'
 
 /**
  * Builds the panel node: one bounded thing on a page, holding anything a page
@@ -53,6 +53,9 @@ export class PanelBuilder implements Resolvable<PanelNode> {
 
   /** What the panel holds, in the order it renders. */
   #content: Producer[] = []
+
+  /** The binding whose bar this panel shows, when one was placed. */
+  #filters: FiltersBinding<readonly FilterBuilder<string>[]> | undefined
 
   /**
    * Takes what the panel holds, since a panel with nothing in it draws an empty
@@ -102,6 +105,17 @@ export class PanelBuilder implements Resolvable<PanelNode> {
   }
 
   /**
+   * Places a filter bar on this panel, from the binding a view or zone minted
+   * — `panel([...]).useFilters(zone.filters)`. The panel stores the binding
+   * and nothing else; the node is built at resolve, when the context supplies
+   * the address.
+   */
+  useFilters(binding: FiltersBinding<readonly FilterBuilder<string>[]>) {
+    this.#filters = binding
+    return this
+  }
+
+  /**
    * Builds the panel node. Anything never set is left off entirely.
    */
   async [RESOLVE](ctx: RequestContext<'view' | 'zone'>): Promise<PanelNode> {
@@ -118,6 +132,7 @@ export class PanelBuilder implements Resolvable<PanelNode> {
       ...(this.#footnoteIcon !== undefined && { footnoteIcon: this.#footnoteIcon }),
       slots: {
         content: await toNodes(this.#content, ctx),
+        ...(this.#filters !== undefined && { filters: toFiltersNode(this.#filters, ctx) }),
       },
     } satisfies PanelNode
   }

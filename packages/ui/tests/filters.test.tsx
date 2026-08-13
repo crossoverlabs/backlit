@@ -1,0 +1,281 @@
+/*
+ * @backlit/ui
+ *
+ * (c) Backlit
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+import type { FiltersNode, PanelNode, SectionNode } from '@backlit/contract'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, test, vi } from 'vitest'
+
+import { BacklitNode } from '../src/node.tsx'
+import { BacklitProvider } from '../src/provider.tsx'
+import type { BacklitClientContract, BlockNode } from '../src/types.ts'
+import { testLink, testNavigate, testSearchParams } from './harness.tsx'
+
+/** A bar declaring every built-in kind, addressed to the root namespace. */
+const everyKind: FiltersNode = {
+  kind: 'filters',
+  resource: 'orders',
+  view: 'list',
+  filters: [
+    {
+      kind: 'select',
+      name: 'status',
+      label: 'Status',
+      options: [
+        { value: 'active', label: 'Active' },
+        { value: 'archived', label: 'Archived' },
+      ],
+    },
+    { kind: 'text', name: 'search', label: 'Search' },
+    { kind: 'toggle', name: 'paid', label: 'Paid' },
+    { kind: 'date-range', name: 'created', label: 'Created' },
+    { kind: 'period', name: 'bucket', label: 'Bucket', units: ['week', 'month'] },
+  ],
+}
+
+/** A bar declaring one filter, which draws inline rather than collapsing. */
+const oneFilter: FiltersNode = {
+  kind: 'filters',
+  resource: 'orders',
+  view: 'list',
+  filters: [{ kind: 'text', name: 'search', label: 'Search' }],
+}
+
+/** The inline bar again, owned by a zone rather than the root. */
+const oneZoneFilter: FiltersNode = { ...oneFilter, zone: 'queue' }
+
+/** A bar with one many-cardinality select, which draws inline as a combobox. */
+const manySelect: FiltersNode = {
+  kind: 'filters',
+  resource: 'orders',
+  view: 'list',
+  filters: [
+    {
+      kind: 'select',
+      name: 'status',
+      label: 'Status',
+      cardinality: 'many',
+      options: [
+        { value: 'active', label: 'Active' },
+        { value: 'archived', label: 'Archived' },
+      ],
+    },
+  ],
+}
+
+function renderNode(node: BlockNode, adapter = testSearchParams()) {
+  const client: BacklitClientContract = {
+    getManifest: vi.fn(),
+    getView: vi.fn(),
+    getZone: vi.fn(),
+    runAction: vi.fn(),
+    getLookup: vi.fn(),
+  }
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+
+  render(
+    <QueryClientProvider client={queryClient}>
+      <BacklitProvider
+        client={client}
+        link={testLink}
+        navigate={testNavigate}
+        searchParams={adapter}
+      >
+        <BacklitNode node={node} />
+      </BacklitProvider>
+    </QueryClientProvider>
+  )
+
+  return adapter
+}
+
+describe('FiltersBlock | one filter, inline', () => {
+  test('shows the URL value and writes the typed one on Enter', () => {
+    const adapter = renderNode(oneFilter, testSearchParams({ search: 'boots' }))
+    const input = screen.getByRole('textbox')
+
+    expect((input as HTMLInputElement).value).toBe('boots')
+
+    fireEvent.change(input, { target: { value: 'chairs' } })
+    expect(adapter.read()).toEqual({ search: 'boots' })
+
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(adapter.read()).toEqual({ search: 'chairs' })
+  })
+
+  test('removes the key when the text is cleared and committed', () => {
+    const adapter = renderNode(oneFilter, testSearchParams({ search: 'boots' }))
+    const input = screen.getByRole('textbox')
+
+    fireEvent.change(input, { target: { value: '' } })
+    fireEvent.blur(input)
+
+    expect(adapter.read()).toEqual({})
+  })
+
+  test('writes into the zone group when the bar is a zone bar', () => {
+    const adapter = renderNode(oneZoneFilter)
+    const input = screen.getByRole('textbox')
+
+    fireEvent.change(input, { target: { value: 'boots' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+
+    expect(adapter.read()).toEqual({ queue: { search: 'boots' } })
+  })
+
+  test('keeps what it does not own: other namespaces and unknown keys', () => {
+    const adapter = renderNode(
+      oneZoneFilter,
+      testSearchParams({ status: 'active', utm_source: 'mail', other: { page: '2' } })
+    )
+    const input = screen.getByRole('textbox')
+
+    fireEvent.change(input, { target: { value: 'boots' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+
+    expect(adapter.read()).toEqual({
+      status: 'active',
+      utm_source: 'mail',
+      other: { page: '2' },
+      queue: { search: 'boots' },
+    })
+  })
+})
+
+describe('FiltersBlock | many-cardinality select', () => {
+  test('shows the URL set as chips', () => {
+    renderNode(manySelect, testSearchParams({ status: ['active', 'archived'] }))
+
+    expect(screen.getByText('Active')).toBeTruthy()
+    expect(screen.getByText('Archived')).toBeTruthy()
+  })
+
+  test('writes the full set on a pick, and removes the key with the last chip', async () => {
+    const adapter = renderNode(manySelect, testSearchParams({ status: ['active'] }))
+
+    // The open key is what opens the popup; a bare click opens nothing in
+    // jsdom.
+    const input = screen.getByRole('combobox')
+    fireEvent.focus(input)
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    fireEvent.click(await screen.findByRole('option', { name: 'Archived' }))
+    expect(adapter.read()).toEqual({ status: ['active', 'archived'] })
+
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    fireEvent.click(await screen.findByRole('option', { name: 'Archived' }))
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    fireEvent.click(await screen.findByRole('option', { name: 'Active' }))
+    expect(adapter.read()).toEqual({})
+  })
+})
+
+describe('FiltersBlock | several filters, popup', () => {
+  test('counts the filters the URL holds values for', () => {
+    renderNode(everyKind, testSearchParams({ status: 'active', search: 'boots' }))
+
+    expect(screen.getByRole('button', { name: /filters \(2\)/i })).toBeTruthy()
+  })
+
+  test('opens pre-filled with the active filters', async () => {
+    renderNode(everyKind, testSearchParams({ status: 'active' }))
+
+    fireEvent.click(screen.getByRole('button', { name: /filters/i }))
+
+    expect(await screen.findByText('Status')).toBeTruthy()
+    expect(screen.queryByText('No filters applied.')).toBeNull()
+  })
+
+  test('opens empty when the URL holds nothing, offering every filter', async () => {
+    renderNode(everyKind)
+
+    fireEvent.click(screen.getByRole('button', { name: /filters/i }))
+    expect(await screen.findByText('No filters applied.')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: /add filter/i }))
+
+    for (const label of ['Status', 'Search', 'Paid', 'Created', 'Bucket']) {
+      expect(await screen.findByRole('menuitem', { name: label })).toBeTruthy()
+    }
+  })
+
+  test('writes nothing until Apply, then writes the draft whole', async () => {
+    const adapter = renderNode(everyKind)
+
+    fireEvent.click(screen.getByRole('button', { name: /filters/i }))
+    fireEvent.click(await screen.findByRole('button', { name: /add filter/i }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Search' }))
+
+    const input = await screen.findByRole('textbox')
+    fireEvent.change(input, { target: { value: 'boots' } })
+    expect(adapter.read()).toEqual({})
+
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    expect(adapter.read()).toEqual({ search: 'boots' })
+  })
+
+  test('a toggle position becomes a written value', async () => {
+    const adapter = renderNode(everyKind)
+
+    fireEvent.click(screen.getByRole('button', { name: /filters/i }))
+    fireEvent.click(await screen.findByRole('button', { name: /add filter/i }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Paid' }))
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'Yes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+
+    expect(adapter.read()).toEqual({ paid: 'true' })
+  })
+
+  test('removing an active filter and applying clears its key', async () => {
+    const adapter = renderNode(everyKind, testSearchParams({ search: 'boots' }))
+
+    fireEvent.click(screen.getByRole('button', { name: /filters/i }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove Search' }))
+    expect(await screen.findByText('No filters applied.')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    expect(adapter.read()).toEqual({})
+  })
+})
+
+describe('Panel and section filters slot', () => {
+  test('a panel draws the bar it carries', () => {
+    const node: PanelNode = {
+      kind: 'panel',
+      title: 'Orders',
+      slots: { content: [], filters: everyKind },
+    }
+
+    renderNode(node)
+
+    expect(screen.getByText('Orders')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /filters/i })).toBeTruthy()
+  })
+
+  test('a section draws the bar it carries', () => {
+    const node: SectionNode = {
+      kind: 'section',
+      title: 'Last 30 days',
+      slots: { content: [], filters: oneFilter },
+    }
+
+    renderNode(node)
+
+    expect(screen.getByText('Last 30 days')).toBeTruthy()
+    expect(screen.getByText('Search')).toBeTruthy()
+  })
+
+  test('a panel without a bar draws none', () => {
+    const node: PanelNode = { kind: 'panel', slots: { content: [] } }
+
+    renderNode(node)
+
+    expect(screen.queryByRole('button', { name: /filters/i })).toBeNull()
+  })
+})

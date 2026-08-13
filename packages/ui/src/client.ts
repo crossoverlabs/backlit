@@ -19,7 +19,8 @@ import type {
 } from '@backlit/contract'
 
 import { E_REQUEST_FAILED } from './errors.ts'
-import type { BacklitClientContract, BacklitClientConfig } from './types.ts'
+import { stringifySearchParams } from './search_params.ts'
+import type { BacklitClientContract, BacklitClientConfig, SearchParams } from './types.ts'
 
 /**
  * Serializes an address tail: the args in declared order, each its own
@@ -29,6 +30,20 @@ import type { BacklitClientContract, BacklitClientConfig } from './types.ts'
  */
 function tail(args: string[] | undefined): string {
   return args === undefined || args.length === 0 ? '' : `/${args.map(encodeURIComponent).join('/')}`
+}
+
+/**
+ * Serializes the search state onto the request URL, `?` included when the
+ * state holds anything. The full state travels on every request, partials
+ * included, so one URL reproduces the complete page.
+ */
+function query(search: SearchParams | undefined): string {
+  if (search === undefined) {
+    return ''
+  }
+
+  const text = stringifySearchParams(search)
+  return text === '' ? '' : `?${text}`
 }
 
 const RESPONSE_KINDS = new Set(['success', 'redirect', 'refresh', 'error'])
@@ -84,17 +99,17 @@ export function createClient(config: BacklitClientConfig): BacklitClientContract
       return (await response.json()) as Manifest
     },
 
-    async getView(resource, view, args) {
+    async getView(resource, view, args, search) {
       // The address is a fixed prefix and a positional tail ([[0094]]); a view
-      // without params ends at its name.
-      const url = `${base}/${resource}/${view}${tail(args)}`
+      // without params ends at its name. The search state rides behind it.
+      const url = `${base}/${resource}/${view}${tail(args)}${query(search)}`
       const response = await request(url)
 
       return response as (SuccessResponse & { node: ViewNode }) | RedirectResponse | ErrorResponse
     },
 
-    async getZone(resource, view, zone, args) {
-      const url = `${base}/${resource}/${view}${tail(args)}`
+    async getZone(resource, view, zone, args, search) {
+      const url = `${base}/${resource}/${view}${tail(args)}${query(search)}`
       const response = await request(url, { headers: { 'X-Backlit-Zone': zone } })
 
       return response as (SuccessResponse & { node: ZoneNode }) | RedirectResponse | ErrorResponse

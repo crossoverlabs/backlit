@@ -3,8 +3,10 @@ import {
   callout,
   createForm,
   datalist,
+  defineFilters,
   defineResource,
   fields,
+  filters,
   linkTo,
   lookupVia,
   panel,
@@ -239,23 +241,71 @@ orders.view("list", (_, view) => {
  * Every value is formatted in the producer, because that is where the currency
  * and the locale are known; the widget carries the finished string.
  */
-orders.view("overview", (_, view) => {
+/**
+ * The page-level filters, bound to the view: their values live in the
+ * top-level query namespace, and a change reloads the complete view.
+ */
+const overviewFilters = defineFilters([
+  filters.dateRange("placed").useLabel("Placed"),
+  filters.period("bucket", ["week", "month", "quarter"]).useLabel("Group by"),
+  filters.toggle("cancelled").useLabel("Include cancelled"),
+]);
+
+/**
+ * The queue's own filters, bound to its zone: their values live in the
+ * `queue` namespace, and a change reloads only the queue.
+ */
+const queueFilters = defineFilters([
+  filters.text("search").useLabel("Search reference"),
+  filters
+    .select("status", [
+      { value: "pending", label: "Pending" },
+      { value: "paid", label: "Paid" },
+    ])
+    .useCardinality("many")
+    .useLabel("Status"),
+]);
+
+orders.view("overview", { filters: overviewFilters }, (ctx, view) => {
   view
     .useTitle("Overview")
     .useDescription("How the store performed over the last 30 days.");
 
   return section("Last 30 days")
     .useDescription("Every order placed this period, and what is still open.")
+    .useFilters(view.filters)
     .useContent([
       zone("figures", () => {
-        const rows = from("orders").sort("placedAt").all();
+        // The zone consumes the view's filters through the closure: the
+        // request carries every namespace at all times, so the root values
+        // parse here as readily as in the view's own body.
+        const { placed, bucket, cancelled } = ctx.parseFilters(view.filters);
+
+        let rows = from("orders").sort("placedAt").all();
+
+        if (placed?.from !== undefined) {
+          rows = rows.filter(
+            (row) => String(row.placedAt).slice(0, 10) >= placed.from!,
+          );
+        }
+        if (placed?.to !== undefined) {
+          rows = rows.filter(
+            (row) => String(row.placedAt).slice(0, 10) <= placed.to!,
+          );
+        }
+
+        const cancelledCount = rows.filter(
+          (row) => row.status === "cancelled",
+        ).length;
+
+        if (cancelled !== true) {
+          rows = rows.filter((row) => row.status !== "cancelled");
+        }
+
         const revenue = rows.reduce(
           (sum, row) => sum + (row.total as number),
           0,
         );
-        const cancelled = rows.filter(
-          (row) => row.status === "cancelled",
-        ).length;
         const open = rows.filter(
           (row) => row.status === "pending" || row.status === "paid",
         );
@@ -272,30 +322,41 @@ orders.view("overview", (_, view) => {
             })
             .usePoints(
               rows.map((row) => row.total as number),
-              { label: "By order date" },
+              { label: bucket === undefined ? "By order date" : `By ${bucket}` },
             ),
           widgets
             .stat("Orders", String(rows.length))
             .useIcon("orders")
             .useDescription(`${open.length} still to ship`),
           widgets
-            .stat("Average order", money.format(revenue / rows.length))
+            .stat(
+              "Average order",
+              money.format(rows.length === 0 ? 0 : revenue / rows.length),
+            )
             .useIcon("payments")
             .useDescription("Per order this period"),
           widgets
-            .stat("Cancelled", String(cancelled))
+            .stat("Cancelled", String(cancelledCount))
             .useIcon("activity")
-            .useTone(cancelled > 0 ? "danger" : "neutral")
+            .useTone(cancelledCount > 0 ? "danger" : "neutral")
             .useDescription(
-              cancelled > 0 ? "Needs a look" : "None this period",
+              cancelledCount > 0 ? "Needs a look" : "None this period",
             ),
         ]);
       }),
-      zone("queue", () => {
+      zone("queue", { filters: queueFilters }, (zoneCtx, queue) => {
+        const { search, status } = zoneCtx.parseFilters(queue.filters);
+        const wanted = status ?? ["pending", "paid"];
+
         const outstanding = from("orders")
           .sort("placedAt")
           .all()
-          .filter((row) => row.status === "pending" || row.status === "paid");
+          .filter((row) => (wanted as string[]).includes(String(row.status)))
+          .filter(
+            (row) =>
+              search === undefined ||
+              String(row.reference).toLowerCase().includes(search.toLowerCase()),
+          );
 
         return panel([
           table()
@@ -303,7 +364,8 @@ orders.view("overview", (_, view) => {
             .withData(outstanding),
         ])
           .useTitle("Fulfilment queue", { icon: "shipping" })
-          .useDescription(`${outstanding.length} orders still to ship`);
+          .useDescription(`${outstanding.length} orders still to ship`)
+          .useFilters(queue.filters);
       }),
     ]);
 });

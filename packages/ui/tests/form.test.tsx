@@ -17,7 +17,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BacklitNode } from '../src/node.tsx'
 import { BacklitProvider } from '../src/provider.tsx'
 import type { BacklitClientContract, NavigateFunction } from '../src/types.ts'
-import { testLink, testNavigate } from './harness.tsx'
+import { testLink, testNavigate, testSearchParams } from './harness.tsx'
 
 /** The block reads nothing from the client until it submits; the provider needs one all the same. */
 const client = {} as BacklitClientContract
@@ -41,6 +41,7 @@ function renderNode(
         client={{ ...client, ...overrides } as BacklitClientContract}
         link={testLink}
         navigate={navigate}
+        searchParams={testSearchParams()}
       >
         <BacklitNode node={node} />
       </BacklitProvider>

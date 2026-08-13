@@ -9,17 +9,25 @@
 
 import type { ViewNode, ZoneNode } from '@backlit/contract'
 
+import { E_NO_FILTERS } from '../errors.ts'
 import { toNodes, toZoneNode } from '../utils.ts'
+import type { FilterBar } from '../filter_bar.ts'
 import { RESOLVE, RESOLVE_FOR } from '../symbols.ts'
 import type { RequestContext } from '../request_context.ts'
-import type { Producer, Resolvable } from '../types.ts'
+import type { FilterBuilder, FiltersBinding, Producer, Resolvable } from '../types.ts'
 
 /**
  * Builds the view node: the root of the tree a request returns. It carries the
  * page's title and description, and everything shown on the page sits in its
  * content.
+ *
+ * The view is the root zone, so the filters bound to it are the page-level
+ * ones: their values live in the top-level query namespace, and changing one
+ * requests the complete view.
  */
-export class ViewBuilder implements Resolvable<ViewNode> {
+export class ViewBuilder<
+  Filters extends readonly FilterBuilder<string>[] = readonly [],
+> implements Resolvable<ViewNode> {
   /** The view's name, part of its address. */
   #name: string
 
@@ -29,11 +37,32 @@ export class ViewBuilder implements Resolvable<ViewNode> {
   /** Line shown under the title. */
   #description?: string
 
+  /** The filter bar bound to this view, when one was declared. */
+  #bar: FilterBar<Filters> | undefined
+
+  /** The minted binding, one per view, so every placement is one identity. */
+  #binding: FiltersBinding<Filters> | undefined
+
   /** What the page shows, in the order it renders. */
   #content: Producer[] = []
 
-  constructor(name: string) {
+  constructor(name: string, bar?: FilterBar<Filters>) {
     this.#name = name
+    this.#bar = bar
+  }
+
+  /**
+   * The binding: the bar this view received, under the root namespace.
+   * `useFilters` places it and `ctx.parseFilters` reads it. Reading it with
+   * nothing bound throws — the code is asking for filters that do not exist.
+   */
+  get filters(): FiltersBinding<Filters> {
+    if (this.#bar === undefined) {
+      throw new E_NO_FILTERS([this.#name])
+    }
+
+    this.#binding ??= { bar: this.#bar, zone: undefined }
+    return this.#binding
   }
 
   /**
@@ -92,8 +121,12 @@ export class ViewBuilder implements Resolvable<ViewNode> {
 }
 
 /**
- * Defines a view from its name.
+ * Defines a view from its name, with the filter bar bound to it when there
+ * is one.
  */
-export function view(name: string) {
-  return new ViewBuilder(name)
+export function view<Filters extends readonly FilterBuilder<string>[] = readonly []>(
+  name: string,
+  bar?: FilterBar<Filters>
+) {
+  return new ViewBuilder<Filters>(name, bar)
 }

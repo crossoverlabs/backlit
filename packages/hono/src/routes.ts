@@ -11,7 +11,7 @@ import { Hono } from 'hono'
 import type { Context } from 'hono'
 import { getCookie } from 'hono/cookie'
 import type { App } from '@backlit/sdk'
-import { HttpRequest } from '@backlit/sdk'
+import { HttpRequest, parseSearchParams } from '@backlit/sdk'
 import type { ErrorResponse } from '@backlit/contract'
 
 /**
@@ -130,10 +130,14 @@ export function backlitRoutes(app: App<any>): Hono {
     const args = tailOf(c, [resource, view])
     const zone = c.req.header('X-Backlit-Zone')
     const transport = { request: toHttpRequest(c) }
+    // The page's search state rides the query string on every request,
+    // partials included ([[0023]]). The adapter parses it once; the kernel
+    // puts it on the context, and each binding reads its own namespace.
+    const search = parseSearchParams(new URL(c.req.url).search)
 
     const response = zone
-      ? await app.renderZone(resource, view, zone, args, transport)
-      : await app.renderView(resource, view, args, transport)
+      ? await app.renderZone(resource, view, zone, args, transport, search)
+      : await app.renderView(resource, view, args, transport, search)
 
     return c.json(response, response.status)
   })

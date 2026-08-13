@@ -10,6 +10,7 @@
 import type { StandardSchemaV1 } from '@standard-schema/spec'
 
 import { FIELD_NAME } from './symbols.ts'
+import type { FilterBar } from './filter_bar.ts'
 import { ViewDefinition } from './view_definition.ts'
 import { ActionDefinition } from './action_definition.ts'
 import { LookupDefinition } from './lookup_definition.ts'
@@ -24,6 +25,7 @@ import type {
   ParamNames,
   FieldByName,
   FieldBuilder,
+  FilterBuilder,
   ViewResolver,
   ActionHandler,
   LookupResolver,
@@ -126,35 +128,47 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilder<
    * reads the values back as `ctx.paramValues`, typed from the declaration, and a
    * request that does not carry them never reaches it.
    *
+   * A view that receives a filter bar hands its resolver the binding on
+   * `view.filters`, whose values live in the top-level query namespace.
+   *
    * ```ts
    * customers.view('list', (ctx, view) => { ... })
    * customers.view('detail', { params: ['id'] }, (ctx, view) => { ... })
+   * customers.view('list', { filters: customerFilters }, (ctx, view) => { ... })
    * ```
    */
   view<ViewName extends string>(
     name: ViewName,
     resolver: ViewResolver<readonly []>
   ): ViewDefinition<Name, ViewName>
-  view<ViewName extends string, const Params extends ParamNames>(
+  view<
+    ViewName extends string,
+    const Params extends ParamNames = readonly [],
+    Filters extends readonly FilterBuilder<string>[] = readonly [],
+  >(
     name: ViewName,
-    options: { params: Params },
-    resolver: ViewResolver<Params>
-  ): ViewDefinition<Name, ViewName, Params>
+    options: { params?: Params; filters?: FilterBar<Filters> },
+    resolver: ViewResolver<Params, Filters>
+  ): ViewDefinition<Name, ViewName, Params, Filters>
   view(
     name: string,
-    optionsOrResolver: { params: ParamNames } | ViewResolver<ParamNames>,
-    maybeResolver?: ViewResolver<ParamNames>
-  ): ViewDefinition<Name, string, ParamNames> {
+    optionsOrResolver: { params?: ParamNames; filters?: FilterBar } | ViewResolver<ParamNames, any>,
+    maybeResolver?: ViewResolver<ParamNames, any>
+  ): ViewDefinition<Name, string, ParamNames, any> {
     if (this.#views.has(name)) {
       throw new E_DUPLICATE_VIEW([name, this.#name])
     }
 
-    const [params, resolver] =
+    const [params, filterBar, resolver] =
       typeof optionsOrResolver === 'function'
-        ? [[] as ParamNames, optionsOrResolver]
-        : [optionsOrResolver.params, maybeResolver!]
+        ? [[] as ParamNames, undefined, optionsOrResolver]
+        : [
+            optionsOrResolver.params ?? ([] as ParamNames),
+            optionsOrResolver.filters,
+            maybeResolver!,
+          ]
 
-    const definition = new ViewDefinition(this.#name, name, params, resolver)
+    const definition = new ViewDefinition(this.#name, name, params, resolver, filterBar)
     this.#views.set(name, definition)
     return definition
   }

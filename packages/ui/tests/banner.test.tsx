@@ -15,7 +15,7 @@ import { BannerStore } from '../src/banner.ts'
 import { BacklitBanner } from '../src/elements/banner.tsx'
 import { BacklitProvider } from '../src/provider.tsx'
 import type { BacklitClientContract } from '../src/types.ts'
-import { testLink, testNavigate } from './harness.tsx'
+import { testLink, testNavigate, testSearchParams } from './harness.tsx'
 
 describe('BannerStore', () => {
   test('report adds an entry and a repeated key replaces it', () => {
@@ -58,7 +58,13 @@ describe('BacklitBanner', () => {
 
     return render(
       <QueryClientProvider client={new QueryClient()}>
-        <BacklitProvider banner={store} client={client} link={testLink} navigate={testNavigate}>
+        <BacklitProvider
+          banner={store}
+          client={client}
+          link={testLink}
+          navigate={testNavigate}
+          searchParams={testSearchParams()}
+        >
           <BacklitBanner />
         </BacklitProvider>
       </QueryClientProvider>

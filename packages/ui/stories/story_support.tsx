@@ -12,6 +12,7 @@
  * entry.
  */
 
+import { useSyncExternalStore } from 'react'
 import {
   createMemoryHistory,
   createRootRoute,
@@ -33,6 +34,8 @@ import type {
   NavigateFunction,
   BacklitClientContract,
   FieldPrimitiveRegistry,
+  SearchParams,
+  SearchParamsAdapter,
 } from '../src/types.ts'
 
 /** The application's link. An anchor is enough: a story never navigates. */
@@ -47,6 +50,29 @@ export const storyLink: LinkComponent = ({ resource, view, children, className }
  * to go, so this records nothing and does nothing.
  */
 export const storyNavigate: NavigateFunction = () => {}
+
+/** An adapter over one in-memory record, the search-state fake for stories. */
+export function storySearchParams(): SearchParamsAdapter {
+  let current: SearchParams = {}
+  const listeners = new Set<() => void>()
+
+  return {
+    useRead: () =>
+      useSyncExternalStore(
+        (listener) => {
+          listeners.add(listener)
+          return () => listeners.delete(listener)
+        },
+        () => current
+      ),
+    write: (next) => {
+      current = next
+      for (const listener of listeners) {
+        listener()
+      }
+    },
+  }
+}
 
 /** Stands in for an application's route: it reads the address and passes it down. */
 function CollectionRoute() {
@@ -80,6 +106,7 @@ export function withBacklit(primitives?: FieldPrimitiveRegistry): Decorator {
         client={stubClient}
         link={storyLink}
         navigate={storyNavigate}
+        searchParams={storySearchParams()}
         {...(primitives && { primitives })}
       >
         <Story />
@@ -303,7 +330,12 @@ function BacklitStoryHarness({
 
   return (
     <QueryClientProvider client={queryClient}>
-      <BacklitProvider client={client} link={storyLink} navigate={storyNavigate}>
+      <BacklitProvider
+        client={client}
+        link={storyLink}
+        navigate={storyNavigate}
+        searchParams={storySearchParams()}
+      >
         <RouterProvider router={router} />
       </BacklitProvider>
     </QueryClientProvider>

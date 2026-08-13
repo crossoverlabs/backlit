@@ -1,4 +1,14 @@
-import { callout, datalist, defineResource, fields, linkTo, panel, table } from '@backlit/sdk'
+import {
+  callout,
+  datalist,
+  defineFilters,
+  defineResource,
+  fields,
+  filters,
+  linkTo,
+  panel,
+  table,
+} from '@backlit/sdk'
 
 import { from } from '../data/query.ts'
 import categories, { categoryDetail } from './categories.ts'
@@ -55,10 +65,23 @@ export const productDetail = products.view('detail', { params: ['id'] }, (ctx, v
   ]).useTitle('Product', { icon: 'products' })
 })
 
-products.view('list', (_, view) => {
+/** One filter, so the bar draws the control inline rather than collapsing. */
+const catalogueFilters = defineFilters([filters.text('search').useLabel('Search products')])
+
+products.view('list', { filters: catalogueFilters }, (ctx, view) => {
   view.useTitle('Products').useDescription('Your catalog — everything available for sale.')
 
-  const rows = from('products').sort('updatedAt', 'desc').all()
+  const { search } = ctx.parseFilters(view.filters)
+
+  const rows = from('products')
+    .sort('updatedAt', 'desc')
+    .all()
+    .filter(
+      (row) =>
+        search === undefined ||
+        String(row.name).toLowerCase().includes(search.toLowerCase()) ||
+        String(row.sku).toLowerCase().includes(search.toLowerCase())
+    )
 
   return panel([
     table()
@@ -67,6 +90,7 @@ products.view('list', (_, view) => {
   ])
     .useTitle('Catalogue', { icon: 'products' })
     .useDescription(`${rows.length} products`)
+    .useFilters(view.filters)
 })
 
 export default products

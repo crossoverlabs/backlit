@@ -15,6 +15,7 @@ import { Toaster, ToastProvider } from '@backlit/design-system'
 import type {
   LinkComponent,
   NavigateFunction,
+  SearchParamsAdapter,
   BacklitContextValue,
   BannerStoreContract,
   BacklitClientContract,
@@ -25,7 +26,11 @@ import { E_REQUEST_FAILED } from './errors.ts'
 import { BacklitContext } from './context.ts'
 import { builtinIcons } from './icons/registry.ts'
 import { builtinBlocks } from './blocks/registry.ts'
-import { builtinDisplayPrimitives, builtinInputPrimitives } from './primitives/registry.ts'
+import {
+  builtinDisplayPrimitives,
+  builtinFilterControls,
+  builtinInputPrimitives,
+} from './primitives/registry.ts'
 
 /**
  * Merges registries in the order they win, each one layered over the last.
@@ -117,6 +122,7 @@ export function BacklitProvider({
   client,
   link,
   navigate,
+  searchParams,
   banner,
   extensions,
   primitives,
@@ -127,6 +133,7 @@ export function BacklitProvider({
   client: BacklitClientContract
   link: LinkComponent
   navigate: NavigateFunction
+  searchParams: SearchParamsAdapter
   children: React.ReactNode
 }): React.ReactElement {
   // The banner store is created here and lives for the provider's lifetime
@@ -142,16 +149,28 @@ export function BacklitProvider({
       client,
       link,
       navigate,
+      searchParams,
       banner: banner ?? bannerStore,
       extensions: installed,
-      primitives: layer({ ...builtinDisplayPrimitives, ...builtinInputPrimitives }, [
-        ...installed.map((e) => e.primitives),
-        primitives,
-      ]),
+      primitives: layer(
+        { ...builtinDisplayPrimitives, ...builtinInputPrimitives, ...builtinFilterControls },
+        [...installed.map((e) => e.primitives), primitives]
+      ),
       blocks: layer(builtinBlocks, [...installed.map((e) => e.blocks), blocks]),
       icons: layer(builtinIcons, [...installed.map((e) => e.icons), icons]),
     }
-  }, [client, link, navigate, banner, bannerStore, extensions, primitives, blocks, icons])
+  }, [
+    client,
+    link,
+    navigate,
+    searchParams,
+    banner,
+    bannerStore,
+    extensions,
+    primitives,
+    blocks,
+    icons,
+  ])
 
   // The notification queue sits outside the tree that raises them, so one survives
   // whatever raised it going away — a form that redirects still leaves its

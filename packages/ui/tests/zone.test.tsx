@@ -10,14 +10,14 @@
 import type { ReactNode } from 'react'
 import type { StatWidget, ZoneNode } from '@backlit/contract'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, test, vi } from 'vitest'
 
 import { useZoneRefresh } from '../src/hooks.ts'
 import { BacklitNode } from '../src/node.tsx'
 import { BacklitProvider } from '../src/provider.tsx'
 import type { BacklitClientContract } from '../src/types.ts'
-import { testLink, testNavigate } from './harness.tsx'
+import { testLink, testNavigate, testSearchParams } from './harness.tsx'
 
 function stat(value: string): StatWidget {
   return { kind: 'stat', title: 'Revenue', value }
@@ -38,7 +38,7 @@ function zoneNode(value: string): ZoneNode {
  * whatever will eventually drive a refresh — a filter control, once zone state
  * lands.
  */
-function renderZone(client: BacklitClientContract, node: ZoneNode) {
+function renderZone(client: BacklitClientContract, node: ZoneNode, adapter = testSearchParams()) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
   function Harness(): ReactNode {
@@ -56,7 +56,12 @@ function renderZone(client: BacklitClientContract, node: ZoneNode) {
 
   return render(
     <QueryClientProvider client={queryClient}>
-      <BacklitProvider client={client} link={testLink} navigate={testNavigate}>
+      <BacklitProvider
+        client={client}
+        link={testLink}
+        navigate={testNavigate}
+        searchParams={adapter}
+      >
         <Harness />
       </BacklitProvider>
     </QueryClientProvider>
@@ -64,6 +69,30 @@ function renderZone(client: BacklitClientContract, node: ZoneNode) {
 }
 
 describe('ZoneBlock', () => {
+  test('refetches itself with the new values when its own group changes', async () => {
+    const adapter = testSearchParams()
+    const client: BacklitClientContract = {
+      getManifest: vi.fn(),
+      getView: vi.fn(),
+      getZone: vi.fn().mockResolvedValue({ kind: 'success', status: 200, node: zoneNode('$9.9M') }),
+      runAction: vi.fn(),
+      getLookup: vi.fn(),
+    }
+
+    renderZone(client, zoneNode('$1.2M'), adapter)
+    expect(await screen.findByText('$1.2M')).toBeTruthy()
+
+    act(() => adapter.write({ revenue: { period: 'week' } }))
+
+    await waitFor(() =>
+      expect(client.getZone).toHaveBeenCalledWith('orders', 'overview', 'revenue', undefined, {
+        revenue: { period: 'week' },
+      })
+    )
+    expect(await screen.findByText('$9.9M')).toBeTruthy()
+    expect(client.getView).not.toHaveBeenCalled()
+  })
+
   test('renders the content the whole-view response already carried', async () => {
     const client: BacklitClientContract = {
       getManifest: vi.fn(),
@@ -97,7 +126,7 @@ describe('ZoneBlock', () => {
     // The partial replaced the region, and the whole view was never refetched.
     await waitFor(() => expect(screen.getByText('$9.9M')).toBeTruthy())
     // A zone in a collection view carries no row, and the address ends there.
-    expect(client.getZone).toHaveBeenCalledWith('orders', 'overview', 'revenue', undefined)
+    expect(client.getZone).toHaveBeenCalledWith('orders', 'overview', 'revenue', undefined, {})
     expect(client.getView).not.toHaveBeenCalled()
   })
 

@@ -21,6 +21,24 @@ export const FIELD_NAME = Symbol.for('fieldName')
  */
 export const FIELD_VALUE = Symbol.for('fieldValue')
 
+/** Carries a filter's own name, so a declaration can be read by it. */
+export const FILTER_NAME = Symbol.for('filterName')
+
+/**
+ * Carries the value a filter's kind parses to, at the type level only.
+ * Nothing is ever assigned under it — it exists so the kind declares its
+ * parsed shape once and `parseFiltersFor` reads it into its return type.
+ */
+export const FILTER_VALUE = Symbol.for('filterValue')
+
+/**
+ * Parses a filter's raw URL value into its typed value. It is a symbol for
+ * the reason `TO_NODE` is: an author sees `useLabel()` and the other
+ * declaration methods, and parsing stays reachable from the one place that
+ * runs it.
+ */
+export const PARSE = Symbol.for('parse')
+
 /** Builds the node of a builder that has slots, filling them on the way. */
 export const RESOLVE = Symbol.for('resolve')
 

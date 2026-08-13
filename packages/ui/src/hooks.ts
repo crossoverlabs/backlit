@@ -7,14 +7,25 @@
  * file that was distributed with this source code.
  */
 
-import { useCallback, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
 import { useDebounced, useToastManager } from '@backlit/design-system'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { Response, SuccessResponse, ZoneNode } from '@backlit/contract'
+import type { Response, SearchValues, SuccessResponse, ZoneNode } from '@backlit/contract'
 
 import { useBacklit } from './context.ts'
-import type { BannerEntry } from './types.ts'
 import { reportExtensionParity } from './utils.ts'
+import type { BannerEntry, SearchParams } from './types.ts'
+
+/**
+ * Reads the page's search state through the host's adapter. The URL is the
+ * single store for filter state, and this is the one way the client reads
+ * it; the adapter's own hook re-renders every reader on every change.
+ */
+export function useSearchParams(): SearchParams {
+  const { searchParams } = useBacklit()
+
+  return searchParams.useRead()
+}
 
 /**
  * Builds the cache key one zone's data is stored under: the resource, the view
@@ -26,6 +37,25 @@ import { reportExtensionParity } from './utils.ts'
  */
 function zoneKey(resource: string, view: string, zone: string, args?: string[]) {
   return ['backlit', 'zone', resource, view, zone, ...(args ?? [])]
+}
+
+/** The root zone's values: every top-level entry that is not a zone's group. */
+function rootValues(search: SearchParams): SearchValues {
+  const values: SearchValues = {}
+
+  for (const [key, value] of Object.entries(search)) {
+    if (typeof value === 'string' || Array.isArray(value)) {
+      values[key] = value
+    }
+  }
+
+  return values
+}
+
+/** One zone's values: `search[zone]`. An absent group reads as an empty one. */
+function zoneValues(search: SearchParams, zone: string): SearchValues {
+  const group = search[zone]
+  return typeof group === 'object' && !Array.isArray(group) ? group : {}
 }
 
 /**
@@ -90,50 +120,97 @@ export function useArea(resource?: string): string | undefined {
  * an error response the page renders its fallback from. A fetch that produces
  * no protocol response throws.
  *
- * Previous data is deliberately not kept across a change of address: every
- * address is a different view, so the page drops to its loading state rather
- * than showing the last view's content under the new one's name.
+ * Previous data is kept only while the address stays the same — a root
+ * filter change shows the current content until the new response arrives.
+ * Across a change of address it is deliberately dropped: every address is a
+ * different view, so the page drops to its loading state rather than showing
+ * the last view's content under the new one's name.
  */
 export function useView(resource: string, view: string, args?: string[]) {
   const { client } = useBacklit()
+  const search = useSearchParams()
 
   return useQuery({
     // The args are part of the key, so two records of one view are two
-    // entries rather than one that keeps being replaced ([[0094]]).
-    queryKey: ['backlit', 'view', resource, view, ...(args ?? [])],
-    queryFn: () => client.getView(resource, view, args),
+    // entries rather than one that keeps being replaced ([[0094]]). The root
+    // values are part of it too: a root change is a new ask for the whole
+    // view. A zone's group is not — a zone change fetches only that zone.
+    queryKey: ['backlit', 'view', resource, view, ...(args ?? []), rootValues(search)],
+    queryFn: () => client.getView(resource, view, args, search),
+    placeholderData: (previous, previousQuery) => {
+      const address = JSON.stringify(['backlit', 'view', resource, view, ...(args ?? [])])
+      const previousAddress = JSON.stringify(previousQuery?.queryKey.slice(0, -1) ?? [])
+
+      return address === previousAddress ? previous : undefined
+    },
   })
 }
 
 /**
- * Holds the current content of one zone, and refetches just that zone when it
- * is refreshed. Everything rendered below a zone is a plain function of the
- * response this returns: a success response that contains the zone node, or
- * an error response the zone renders its fallback from, in its own region
- * ([[0107]]).
+ * Holds the current content of one zone. It refetches just this zone when
+ * the zone is refreshed, and when the zone's own search values change.
+ * Everything rendered below a zone is a plain function of the response this
+ * returns: a success response that contains the zone node, or an error
+ * response the zone renders its fallback from, in its own region ([[0107]]).
  *
  * The node passed in already came down with the view, so it seeds the cache
- * and the first render costs no request. The seed is wrapped back into the
- * success response it arrived under, so the cache holds protocol responses
- * and nothing else. A request is only made when the zone is refreshed. A zone
- * node carries its own address, so nothing else has to be passed alongside
- * it.
+ * and the first render costs no request. The seed is written once, on
+ * mount, under the key of the values it was produced under — a later change
+ * of values is a different ask, and it fetches instead of reusing the seed,
+ * showing the previous content while the fetch runs. A refetched view brings
+ * fresh zone content in a new node, and one guarded effect writes it over
+ * whatever this zone last cached.
+ *
+ * The seed is wrapped back into the success response it arrived under, so
+ * the cache holds protocol responses and nothing else. A zone node carries
+ * its own address, so nothing else has to be passed alongside it.
  */
 export function useZone(node: ZoneNode) {
   const { client } = useBacklit()
+  const queryClient = useQueryClient()
+  const search = useSearchParams()
 
-  const query = useQuery({
-    queryKey: zoneKey(node.resource, node.view, node.name, node.args),
-    queryFn: () => client.getZone(node.resource, node.view, node.name, node.args),
-    initialData: { kind: 'success', status: 200, node } as SuccessResponse & { node: ZoneNode },
-    // The seeded node arrived with the view moments ago, so it counts as fresh.
-    // Without this, every zone would treat its seed as stale and immediately
-    // refetch on first paint — paying for the view response, then discarding it.
-    // Refreshing invalidates the entry, which refetches whatever this says.
-    staleTime: Infinity,
+  const key = [
+    ...zoneKey(node.resource, node.view, node.name, node.args),
+    zoneValues(search, node.name),
+  ]
+  const seed = { kind: 'success', status: 200, node } as SuccessResponse & { node: ZoneNode }
+
+  // The one write that must land before the query below runs, which is why
+  // it happens during the first render rather than in an effect: an effect
+  // runs after the first render, and the query would fetch what the view
+  // already paid for.
+  const seededRef = useRef<boolean | null>(null)
+
+  if (seededRef.current === null) {
+    seededRef.current = true
+    queryClient.setQueryData(key, seed)
+  }
+
+  // A new node means the view was refetched and brought fresh zone content.
+  // The guard is the node's identity: without it, this would also run when
+  // the values change, writing the old node under the new ask's key.
+  const lastNodeRef = useRef(node)
+  useEffect(() => {
+    if (lastNodeRef.current !== node) {
+      lastNodeRef.current = node
+      queryClient.setQueryData(key, seed)
+    }
   })
 
-  return query.data
+  const query = useQuery({
+    queryKey: key,
+    queryFn: () => client.getZone(node.resource, node.view, node.name, node.args, search),
+    // The seeded node arrived with the view moments ago, so it counts as
+    // fresh. Refreshing invalidates the entry, which refetches it.
+    staleTime: Infinity,
+    placeholderData: keepPreviousData,
+  })
+
+  // The cache is seeded before the query first runs, so data exists from the
+  // first render on; the seed stands in for the type's sake, and for the
+  // moment between a new ask and its previous content being carried over.
+  return query.data ?? seed
 }
 
 /**

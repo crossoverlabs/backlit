@@ -13,6 +13,8 @@ import type { AsyncOrSync, LazyImport, OneOrMore } from '@poppinss/types'
 import type {
   Block,
   Field,
+  Filter,
+  SearchParams,
   ZoneNode,
   AppPreferences,
   Cardinality,
@@ -27,6 +29,7 @@ import type {
 } from '@backlit/contract'
 
 import type { Resource } from './resource.ts'
+import type { FilterBar } from './filter_bar.ts'
 import type { HttpRequest } from './http_request.ts'
 import type { LinkTarget } from './builders/link_target.ts'
 import type { RequestContext } from './request_context.ts'
@@ -37,6 +40,9 @@ import type { LookupBuilder } from './builders/lookup.ts'
 import type {
   FIELD_NAME,
   FIELD_VALUE,
+  FILTER_NAME,
+  FILTER_VALUE,
+  PARSE,
   RESOLVE,
   RESOLVE_FOR,
   TO_NODE,
@@ -77,6 +83,65 @@ export type PickFieldBuilders<
 > = { -readonly [Index in keyof Keys]: Extract<Fields[number], FieldBuilder<Keys[Index]>> }
 
 /**
+ * A filter builder. Every filter is a builder without slots, so it converts
+ * to its node directly, and it carries its own name and parsed value at the
+ * type level, the way a field builder does.
+ *
+ * `PARSE` is the one member `FieldBuilder` has no counterpart for. A field's
+ * raw value comes from an adapter, so remapping is a swappable registry; a
+ * filter's raw value comes from the URL, whose encoding the SDK and the
+ * client fix between themselves, so each kind parses its own value and
+ * nothing is swappable. The value arrives as `unknown` — it is transport
+ * data, and the kind's own checks are the only ones that ever ran. Anything
+ * invalid parses to `undefined`: a shared link with a stale value must still
+ * render the page.
+ */
+export interface FilterBuilder<Name extends string, Value = unknown> extends Nodeable<Filter> {
+  readonly [FILTER_NAME]: Name
+  readonly [FILTER_VALUE]?: Value
+  [PARSE](raw: unknown): Value | undefined
+}
+
+/** A union of the names of the given filter builders. */
+export type ExtractFilterNames<Filters extends readonly FilterBuilder<string>[]> =
+  Filters[number][typeof FILTER_NAME]
+
+/**
+ * One named filter builder out of a declared list — the filter counterpart of
+ * `FieldByName`.
+ */
+export type FilterByName<
+  Filters extends readonly FilterBuilder<string>[],
+  Name extends string,
+> = Extract<Filters[number], FilterBuilder<Name>>
+
+/** The value a filter's kind parses to, read off the builder. */
+export type FilterValue<F> = F extends FilterBuilder<string, infer Value> ? Value : never
+
+/**
+ * What parsing a declaration returns — `ctx.parseFilters`, `FilterBar.parse`
+ * — one key per declared filter, holding the kind's parsed value. Every value can be `undefined` — the URL carried
+ * nothing for it, or carried something invalid and it was dropped.
+ */
+export type ParsedFilters<Filters extends readonly FilterBuilder<string>[]> = {
+  readonly [Name in ExtractFilterNames<Filters>]:
+    FilterValue<FilterByName<Filters, Name>> | undefined
+}
+
+/**
+ * One binding of a filter bar to its owner: the bar the view or zone
+ * received, and the namespace the values live under — a zone's name, or
+ * `undefined` for the root zone. The owner's `filters` getter mints it once,
+ * and it is what `useFilters` places and `ctx.parseFilters` reads. The bar
+ * itself carries no namespace, since one instance can be bound to a view and
+ * a zone at the same time.
+ */
+export type FiltersBinding<Filters extends readonly FilterBuilder<string>[]> = {
+  bar: FilterBar<Filters>
+  zone: string | undefined
+}
+
+/**
  * The params a view or action declares, as a tuple of names ([[0094]]). The
  * tuple's order is the address tail's order, and the names are what the
  * resolver or handler reads them back by.
@@ -104,6 +169,12 @@ export type RequestContextOptions<
   name: string
   args?: string[]
   paramValues?: ParamValues<Params>
+  /**
+   * The page's search state, parsed by the host from the request's query
+   * string. Absent for a caller with no query — filters then parse to
+   * `undefined` values, and the page renders unfiltered.
+   */
+  search?: SearchParams
 } & (Kind extends 'action'
   ? { data: Data }
   : Kind extends 'lookup'
@@ -216,9 +287,13 @@ export interface Respondable<ResponseType extends ProtocolResponse = ProtocolRes
  * `ZoneBuilder<StatWidget>` fits `Producer<Widget>`, `ZoneBuilder<TableNode>`
  * does not. This is checked while the code is written, and is not checked again
  * once the node crosses the wire.
+ *
+ * The zone's filters parameter is `any` on purpose. What a zone filters by
+ * never changes where the zone fits, and the parameter is invariant — spelled
+ * out, a zone with filters would fit no slot at all.
  */
 export type Producer<Node extends Block = Block> =
-  Nodeable<Node> | Resolvable<Node> | ZoneBuilder<Node>
+  Nodeable<Node> | Resolvable<Node> | ZoneBuilder<Node, any>
 
 /**
  * One footer row summarising a table's data rows: a label, and the values it
@@ -310,9 +385,12 @@ export type FormInitial<Input> = { [Key in keyof Input]?: unknown }
  * through the context helpers ([[0100]]). The SDK wraps content in the success
  * response, so the resolver never builds one itself.
  */
-export type ViewResolver<Params extends ParamNames = readonly []> = (
+export type ViewResolver<
+  Params extends ParamNames = readonly [],
+  Filters extends readonly FilterBuilder<string>[] = readonly [],
+> = (
   ctx: RequestContext<'view' | 'zone', Params>,
-  view: ViewBuilder
+  view: ViewBuilder<Filters>
 ) => AsyncOrSync<OneOrMore<Producer> | Respondable<RedirectResponse | ErrorResponse>>
 
 /**
@@ -325,10 +403,18 @@ export type ViewResolver<Params extends ParamNames = readonly []> = (
  * declaration's tuple through every builder would infect each one's signature
  * for little in return.
  *
+ * The zone builder is handed over as well: its `filtersBar` is what a panel
+ * or section inside the zone places, and `ctx.parseFiltersFor(zone)` is how
+ * the resolver reads the zone's own filter values.
+ *
  * Zones cannot be nested, hence a zone resolver cannot resolve a nested zone.
  */
-export type ZoneResolver<Node extends Block> = (
-  ctx: RequestContext<'view' | 'zone'>
+export type ZoneResolver<
+  Node extends Block,
+  Filters extends readonly FilterBuilder<string>[] = readonly [],
+> = (
+  ctx: RequestContext<'view' | 'zone'>,
+  zone: ZoneBuilder<Node, Filters>
 ) => AsyncOrSync<OneOrMore<Nodeable<Node> | Resolvable<Node>>>
 
 /**

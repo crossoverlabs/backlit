@@ -12,6 +12,7 @@ import { FormBlock } from './form_block.tsx'
 import { TableBlock } from './table_block.tsx'
 import { ZoneBlock } from './zone_block.tsx'
 import { PanelBlock } from './panel_block.tsx'
+import { FiltersBlock } from './filters_block.tsx'
 import { FormFieldsBlock } from './form_fields_block.tsx'
 import { CalloutBlock } from './callout_block.tsx'
 import { SectionBlock } from './section_block.tsx'
@@ -51,6 +52,7 @@ export const builtinBlocks: BlockRegistry = {
   'form': FormBlock,
   'table': TableBlock,
   'panel': PanelBlock,
+  'filters': FiltersBlock,
   'callout': CalloutBlock,
   'section': SectionBlock,
   'datalist': DatalistBlock,
