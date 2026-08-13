@@ -1,0 +1,71 @@
+---
+title: Stat widget
+description: Display one formatted value with optional context and trend data.
+---
+
+A stat widget displays one important value. It can also include an icon, a
+semantic tone, a description, and a set of data points.
+
+Format the value before you pass it to the widget. The renderer displays the
+value without a locale or number-format conversion.
+
+## API
+
+```ts
+widgets.stat(title: string, value: string): StatWidgetBuilder
+```
+
+| Method           | Input                                                       | Result                                         |
+| ---------------- | ----------------------------------------------------------- | ---------------------------------------------- |
+| `useIcon`        | `string`                                                    | Adds an icon beside the title.                 |
+| `useTone`        | `"neutral" \| "info" \| "success" \| "warning" \| "danger"` | Sets the semantic tone.                        |
+| `useDescription` | `string`, `{ icon?: string }`                               | Adds supporting text and an optional icon.     |
+| `usePoints`      | `number[]`, `{ label?: string }`                            | Adds data points and an optional series label. |
+
+Properties that you do not set are not included in the protocol output.
+
+## Basic stat
+
+Pass the label and the formatted value to `widgets.stat`.
+
+<BacklitExample path="widgets/stat/basic" view="overview" />
+
+## Tone
+
+Use a tone to give semantic meaning to the complete stat. The renderer controls
+the color and other visual details.
+
+<BacklitExample path="widgets/stat/tone" view="overview" />
+
+## Title icon
+
+Set an icon name for the renderer to show beside the title. The protocol
+contains the icon name, not an image or a glyph.
+
+<BacklitExample path="widgets/stat/title_icon" view="overview" />
+
+## Description
+
+Add a description to explain the value or compare it with another period.
+
+<BacklitExample path="widgets/stat/description" view="overview" />
+
+### Description icon
+
+The description can include a separate icon name.
+
+<BacklitExample path="widgets/stat/description_icon" view="overview" />
+
+## Data points
+
+Add data points when the renderer must show the values as a small trend. The
+optional label describes the complete series.
+
+<BacklitExample path="widgets/stat/points" view="overview" />
+
+## All options
+
+You can use the title icon, tone, description, description icon, and data points
+on the same stat.
+
+<BacklitExample path="widgets/stat/all_options" view="overview" />

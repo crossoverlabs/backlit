@@ -1,0 +1,76 @@
+---
+title: Text field
+description: Display a string as plain text or a common contact value.
+---
+
+A text field declares a string value. Use a format to identify an email
+address, URL, or phone number. The renderer controls the final presentation and
+interaction.
+
+## API
+
+```ts
+fields.text<Name extends string>(name: Name): TextFieldBuilder<Name>
+```
+
+| Method           | Input                                  | Result                                    |
+| ---------------- | -------------------------------------- | ----------------------------------------- |
+| `useLabel`       | `string`                               | Sets the text shown for the field.        |
+| `useDescription` | `string`                               | Adds supporting text for the label.       |
+| `useFormat`      | `email`, `url`, or `phone`             | Identifies the meaning of the string.     |
+| `useInputHint`   | `input`, `textarea`, or `LookupTarget` | Selects the control used in a form.       |
+| `clone`          | None                                   | Returns an independent copy of the field. |
+
+If you do not set a label, the protocol uses an empty string. It leaves other
+unset options out of the field node.
+
+## Basic text field
+
+Pass the record key to `fields.text` and add the label shown by the renderer.
+
+<BacklitExample path="fields/text/basic" view="detail" />
+
+## Description
+
+A description supplies supporting text for the field label.
+
+<BacklitExample path="fields/text/description" view="detail" />
+
+## Formats
+
+Text supports three formats.
+
+| Format  | Use                             |
+| ------- | ------------------------------- |
+| `email` | An email address.               |
+| `url`   | An absolute or application URL. |
+| `phone` | A telephone number.             |
+
+<BacklitExample path="fields/text/formats" view="detail" />
+
+## Input hints
+
+Input hints affect forms. Use `input` for one line and `textarea` for multiple
+lines. They do not change the read-only value in a datalist or table.
+
+<BacklitExample path="fields/text/input_hints" view="detail" />
+
+### Lookup input
+
+Pass a lookup target when the input must offer candidate records. The field
+value stays a string because the lookup picks a text field.
+
+<BacklitExample path="fields/text/lookup_input" view="detail" />
+
+## Clone
+
+Use `clone` to reuse a declaration and change it without changing the original
+field.
+
+<BacklitExample path="fields/text/clone" view="detail" />
+
+## All options
+
+You can use a label, description, format, and input hint on the same text field.
+
+<BacklitExample path="fields/text/all_options" view="detail" />

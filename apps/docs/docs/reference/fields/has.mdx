@@ -1,0 +1,76 @@
+---
+title: Has field
+description: Display records that point back to the current record.
+---
+
+A Has field represents a reverse relation, such as the posts that point back to
+an author. The declaration identifies the related resource and the key used as
+display text.
+
+## API
+
+```ts
+fields.has(name, {
+  of: () => resource,
+  displayKey: string,
+  displayHint?: LinkTarget,
+  inputHint?: LinkTarget,
+})
+```
+
+| Method           | Input         | Result                                      |
+| ---------------- | ------------- | ------------------------------------------- |
+| `useLabel`       | `string`      | Sets the text shown for the field.          |
+| `useDescription` | `string`      | Adds supporting text for the label.         |
+| `useDisplayHint` | `LinkTarget`  | Displays each related value as a link.      |
+| `useInputHint`   | `LinkTarget`  | Displays links when the field is in a form. |
+| `useCardinality` | `one`, `many` | Declares one or many reverse relations.     |
+| `clone`          | None          | Returns an independent copy of the field.   |
+
+A Has field does not use a Lookup target. A reverse relation is shown in a form
+but is not edited as one input.
+
+## Basic Has field
+
+Pass the related records as an array. The SDK keeps only the record keys needed
+for display and targets.
+
+<BacklitExample path="fields/has/basic" view="detail" />
+
+## Description
+
+<BacklitExample path="fields/has/description" view="detail" />
+
+## Display link
+
+Use a Link target to make every related record link to its target view.
+
+<BacklitExample path="fields/has/display_link" view="detail" />
+
+## Input link
+
+Use an input Link target when the relation must stay visible as links inside a
+form.
+
+<BacklitExample path="fields/has/input_link" view="detail" />
+
+## Cardinality
+
+Cardinality declares whether one or many records point back. Has data is
+supplied as a related record set.
+
+<BacklitExample path="fields/has/cardinality" view="detail" />
+
+## Clone
+
+Use `clone` to add link behavior for one context without changing the shared
+field.
+
+<BacklitExample path="fields/has/clone" view="detail" />
+
+## All options
+
+A Has field can use display and input links, metadata, and many cardinality
+together.
+
+<BacklitExample path="fields/has/all_options" view="detail" />

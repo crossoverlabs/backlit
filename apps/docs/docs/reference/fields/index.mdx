@@ -1,0 +1,57 @@
+---
+title: Fields
+description: Declare how record values travel through the protocol and appear in an interface.
+---
+
+A field connects a record key to its protocol type and presentation options.
+Datalists use fields for labeled values. Tables use them for columns. Forms use
+the same declarations for controls.
+
+All built-in fields have a name and label. Most fields also accept a
+description. A field name is the data key. A label is the text that the
+renderer shows for that key.
+
+```ts
+fields.text('email').useLabel('Email')
+```
+
+Declare reusable fields on a resource. Use `resource.pick` to select them in a
+specific order for a datalist or table.
+
+```ts
+const customers = defineResource('customers', [
+  fields.text('name').useLabel('Name'),
+  fields.text('email').useLabel('Email').useFormat('email'),
+])
+
+table().setFields(customers.pick('name', 'email')).withData(rows)
+```
+
+## Field types
+
+<CardGroup cols={2}>
+  <Card title="Text" href="/reference/fields/text" icon="type">
+    Display text, email addresses, URLs, and phone numbers.
+  </Card>
+  <Card title="Number" href="/reference/fields/number" icon="hash">
+    Display integers, decimals, currency, and percentages.
+  </Card>
+  <Card title="Boolean" href="/reference/fields/boolean" icon="toggle-left">
+    Display true and false values.
+  </Card>
+  <Card title="Date" href="/reference/fields/date" icon="calendar">
+    Display dates, times, date-times, and relative dates.
+  </Card>
+  <Card title="Enum" href="/reference/fields/enum" icon="list-checks">
+    Display one or more values from a declared option set.
+  </Card>
+  <Card title="Group" href="/reference/fields/group" icon="group">
+    Display multiple record keys as one composite value.
+  </Card>
+  <Card title="Ref" href="/reference/fields/ref" icon="arrow-up-right">
+    Display records that the current record points to.
+  </Card>
+  <Card title="Has" href="/reference/fields/has" icon="arrow-down-left">
+    Display records that point back to the current record.
+  </Card>
+</CardGroup>

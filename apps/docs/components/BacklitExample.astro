@@ -6,19 +6,38 @@ import Tabs from 'blume/components/content/Tabs.astro'
 
 import { ExamplesCollection } from '../src/backlit_examples.ts'
 import BacklitRenderedExample from './BacklitRenderedExample.astro'
+import BacklitExampleFiles from './backlit_example_files.astro'
 
-interface Props {
-  path: string
-  view: string
-}
+type Props =
+  | { path: string; view: string; args?: string[] }
+  | {
+      path: string
+      action: string
+      payload: unknown
+      args?: string[]
+    }
 
-const { path, view } = Astro.props
-const example = await new ExamplesCollection().render(path, view)
+const { path, args } = Astro.props
+const target =
+  'action' in Astro.props
+    ? {
+        kind: 'action' as const,
+        name: Astro.props.action,
+        payload: Astro.props.payload,
+        args,
+      }
+    : { kind: 'view' as const, name: Astro.props.view, args }
+const example = await new ExamplesCollection().render(path, target)
 const protocol = JSON.stringify(example.response, null, 2)
-const sourceHtml = await highlightCode(example.source.trimEnd(), 'ts', {
-  className: 'blume-source',
-  themes: data.config.codeThemes,
-})
+const sourceFiles = await Promise.all(
+  example.files.map(async (file) => ({
+    name: file.name,
+    html: await highlightCode(file.source.trimEnd(), 'ts', {
+      className: 'blume-source',
+      themes: data.config.codeThemes,
+    }),
+  }))
+)
 const protocolHtml = await highlightCode(protocol, 'json', {
   className: 'blume-source',
   themes: data.config.codeThemes,
@@ -27,7 +46,10 @@ const protocolHtml = await highlightCode(protocol, 'json', {
 
 <Tabs hash={false} sync={false}>
   <Tab class="p-0!" title="SDK usage">
-    <Fragment set:html={sourceHtml} />
+    <BacklitExampleFiles
+      files={sourceFiles}
+      id={`example-${path.replaceAll('/', '-')}`}
+    />
   </Tab>
   <Tab class="p-0!" title="Protocol output">
     <Fragment set:html={protocolHtml} />

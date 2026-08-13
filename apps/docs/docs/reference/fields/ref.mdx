@@ -1,0 +1,81 @@
+---
+title: Ref field
+description: Display records that the current record points to.
+---
+
+A Ref field represents a forward relation, such as an order that points to a
+customer. The declaration identifies the target resource and the key used as
+display text.
+
+## API
+
+```ts
+fields.ref(name, {
+  to: () => resource,
+  displayKey: string,
+  displayHint?: LinkTarget,
+})
+```
+
+| Method           | Input          | Result                                    |
+| ---------------- | -------------- | ----------------------------------------- |
+| `useLabel`       | `string`       | Sets the text shown for the field.        |
+| `useDescription` | `string`       | Adds supporting text for the label.       |
+| `useDisplayHint` | `LinkTarget`   | Displays each related value as a link.    |
+| `useInputHint`   | `LookupTarget` | Selects a related value through a lookup. |
+| `useCardinality` | `one`, `many`  | Selects one related value or an array.    |
+| `clone`          | None           | Returns an independent copy of the field. |
+
+The `to` resource is a type-safe authoring reference. The protocol sends the
+display key and any target hints that the renderer needs.
+
+## Basic Ref field
+
+Without a target hint, the raw value can be ready display text.
+
+<BacklitExample path="fields/ref/basic" view="detail" />
+
+## Related record
+
+You can pass the related record. The SDK keeps the display key and removes
+undeclared keys before it sends the data.
+
+<BacklitExample path="fields/ref/record" view="detail" />
+
+## Description
+
+<BacklitExample path="fields/ref/description" view="detail" />
+
+## Display link
+
+Use a Link target to display the value as a link. The related record must also
+contain every key used for the target view arguments.
+
+<BacklitExample path="fields/ref/display_link" view="detail" />
+
+## Lookup input
+
+Use a Lookup target to select the related value in a form. Its `pick` field
+defines the value type written by the input.
+
+<BacklitExample path="fields/ref/input_lookup" view="detail" />
+
+## Cardinality
+
+Use `one` for one related record and `many` for an array of related records.
+
+<BacklitExample path="fields/ref/cardinality" view="detail" />
+
+## Clone
+
+Use `clone` when one view must add or change a relation hint without changing
+the shared field.
+
+<BacklitExample path="fields/ref/clone" view="detail" />
+
+## All options
+
+A Ref field can use display and input targets, metadata, and many cardinality
+together.
+
+<BacklitExample path="fields/ref/all_options" view="detail" />

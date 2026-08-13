@@ -1,0 +1,32 @@
+import {
+  datalist,
+  defineResource,
+  fields,
+  lookupVia,
+} from '@backlit/sdk'
+
+import { customerPicker, customers } from './customers.ts'
+
+const orders = defineResource('orders', [
+  fields
+    .ref('customer', {
+      to: () => customers,
+      displayKey: 'name',
+    })
+    .useLabel('Customer')
+    // [!code highlight:6]
+    .useInputHint(
+      lookupVia(customerPicker, {
+        display: ['name'],
+        pick: 'id',
+      })
+    ),
+])
+
+orders.view('detail', () =>
+  datalist()
+    .setFields(orders.pick('customer'))
+    .withData({ customer: { id: 42, name: 'A. Customer' } })
+)
+
+export default orders

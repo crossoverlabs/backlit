@@ -120,3 +120,4 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0113](0113-build-public-documentation-as-a-blume-workspace-app.md)              | Build public documentation as a Blume workspace app              |
 | [0114](0114-generate-reference-output-from-runnable-examples.md)                 | Generate reference output from runnable examples                 |
 | [0115](0115-show-reference-examples-in-independent-views.md)                     | Show reference examples in independent views                     |
+| [0116](0116-organize-reference-examples-by-resource-files.md)                    | Organize reference examples by resource files                    |

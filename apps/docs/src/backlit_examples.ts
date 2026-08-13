@@ -1,21 +1,40 @@
-import { resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
-import { readFile, stat } from 'node:fs/promises'
+import { basename, resolve } from 'node:path'
+import { readFile } from 'node:fs/promises'
 import { defineApp, type Resource } from '@backlit/sdk'
-import type { FieldBuilder, ValidViewResponse } from '@backlit/sdk/types'
+import type {
+  FieldBuilder,
+  ValidActionResponse,
+  ValidViewResponse,
+} from '@backlit/sdk/types'
 
 type ExampleResource = Resource<string, readonly FieldBuilder<string>[]>
-type LoadedExample = {
-  resource: ExampleResource
+export type ExampleFile = {
+  name: string
   source: string
+}
+type LoadedExample = {
+  files: ExampleFile[]
+  resource: ExampleResource
 }
 export type RenderedExample = {
-  response: ValidViewResponse
-  source: string
+  files: ExampleFile[]
+  response: ValidActionResponse | ValidViewResponse
 }
+
+export type ExampleTarget =
+  | { kind: 'view'; name: string; args?: string[] }
+  | {
+      kind: 'action'
+      name: string
+      payload: unknown
+      args?: string[]
+    }
 
 export class ExamplesCollection {
   #examplesDirectory: string
+  #examples = import.meta.glob<{ default?: ExampleResource }>(
+    '../examples/**/*.ts'
+  )
 
   constructor(examplesDirectory = resolve('examples')) {
     this.#examplesDirectory = examplesDirectory
@@ -35,24 +54,70 @@ export class ExamplesCollection {
   }
 
   async load(path: string): Promise<LoadedExample> {
-    const file = resolve(this.#examplesDirectory, `${path}.ts`)
-    const moduleUrl = pathToFileURL(file)
+    const singleFileKey = `../examples/${path}.ts`
+    const directoryPrefix = `../examples/${path}/`
+    const exampleKeys = this.#examples[singleFileKey]
+      ? [singleFileKey]
+      : Object.keys(this.#examples).filter((key) =>
+          key.startsWith(directoryPrefix)
+        )
 
-    const [source, fileStat] = await Promise.all([readFile(file, 'utf8'), stat(file)])
+    const loadedFiles = await Promise.all(
+      exampleKeys.map(async (key) => {
+        const file = resolve(
+          this.#examplesDirectory,
+          key.replace('../examples/', '')
+        )
+        const [source, exampleModule] = await Promise.all([
+          readFile(file, 'utf8'),
+          this.#examples[key]!(),
+        ])
 
-    moduleUrl.searchParams.set('mtime', fileStat.mtimeMs.toString())
-    const exampleModule = await import(moduleUrl.href)
-    return { resource: exampleModule.default, source }
-  }
+        if (!source.includes('[!code highlight')) {
+          throw new Error(
+            `Backlit example file "${file}" has no highlight marker.`
+          )
+        }
 
-  async render(path: string, view: string): Promise<RenderedExample> {
-    const { resource, source } = await this.load(path)
-    const response = await this.#createBacklitApp(resource).renderView(resource.name, view)
+        return {
+          file: { name: basename(file), source },
+          resource: exampleModule.default,
+        }
+      })
+    )
 
-    if (response.kind !== 'success') {
-      throw new Error(`Backlit example "${path}" returned "${response.kind}" for view "${view}".`)
+    const entryFile = loadedFiles.find((example) => example.resource)
+
+    if (!entryFile?.resource) {
+      throw new Error(
+        `Backlit example "${path}" has no default resource export.`
+      )
     }
 
-    return { response, source }
+    return {
+      files: [
+        entryFile.file,
+        ...loadedFiles
+          .filter((example) => example !== entryFile)
+          .map(({ file }) => file),
+      ],
+      resource: entryFile.resource,
+    }
+  }
+
+  async render(path: string, target: ExampleTarget): Promise<RenderedExample> {
+    const { files, resource } = await this.load(path)
+    const app = this.#createBacklitApp(resource)
+    const response =
+      target.kind === 'view'
+        ? await app.renderView(resource.name, target.name, target.args)
+        : await app.handleAction(
+            resource.name,
+            target.name,
+            target.payload,
+            target.args
+          )
+
+    return { files, response }
   }
 }

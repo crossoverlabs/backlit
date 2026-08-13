@@ -1,0 +1,12 @@
+import { defineResource, fields } from '@backlit/sdk'
+
+// [!code highlight:9]
+export const categories = defineResource('categories', [
+  fields.number('id'),
+  fields.text('name').useLabel('Category'),
+])
+export const categoryDetail = categories.view(
+  'detail',
+  { params: ['id'] },
+  () => []
+)

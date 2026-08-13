@@ -1,7 +1,0 @@
-import { callout, defineResource } from '@backlit/sdk'
-
-const orders = defineResource('orders', [])
-
-orders.view('detail', () => callout('Tracking can take one hour to appear.').useTone('info'))
-
-export default orders

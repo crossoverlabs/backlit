@@ -1,0 +1,69 @@
+---
+title: Group field
+description: Display multiple record keys as one composite value.
+---
+
+A group field combines multiple fields into one displayed property. Use it for
+an address, a person name, or another value that is stored in separate record
+keys but reads as one item.
+
+Grouping happens when you compose the view. The raw record stays flat. The SDK
+remaps the child values and puts them under the group name in the protocol data.
+
+## API
+
+```ts
+fields.group<Name extends string>(
+  name: Name,
+  fields: Nodeable<Field>[]
+): GroupFieldBuilder<Name>
+```
+
+| Method           | Input    | Result                                    |
+| ---------------- | -------- | ----------------------------------------- |
+| `useLabel`       | `string` | Sets the text shown for the group.        |
+| `useDescription` | `string` | Adds supporting text for the group label. |
+| `clone`          | None     | Returns an independent copy of the group. |
+
+The child field order controls the value order used by the renderer.
+
+## Basic group field
+
+Declare the raw fields on the resource. Create the group when you select fields
+for the datalist.
+
+<BacklitExample path="fields/group/basic" view="detail" />
+
+## Description
+
+The group description applies to the complete composite value.
+
+<BacklitExample path="fields/group/description" view="detail" />
+
+## Child fields
+
+Each child keeps its field kind and presentation options. The SDK remaps every
+child value before it creates the grouped protocol data.
+
+<BacklitExample path="fields/group/child_fields" view="detail" />
+
+## Nested group
+
+A group can contain another group. The protocol keeps the same nested field and
+data structure.
+
+<BacklitExample path="fields/group/nested" view="detail" />
+
+## Clone
+
+Use `clone` to reuse the child field set and change the group metadata without
+changing the original group.
+
+<BacklitExample path="fields/group/clone" view="detail" />
+
+## All options
+
+You can use a label, description, child fields, and Panel composition with the
+same group.
+
+<BacklitExample path="fields/group/all_options" view="detail" />

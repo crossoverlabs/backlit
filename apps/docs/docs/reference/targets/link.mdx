@@ -1,0 +1,41 @@
+---
+title: Link target
+description: Display a related value as a link to another Backlit view.
+---
+
+A link target points to a view that declares one or more parameters. A Ref or
+Has field uses the target as a display hint. The renderer reads argument values
+from each related record and creates the link.
+
+## API
+
+```ts
+linkTo(
+  view: Linkable | (() => Linkable),
+  options?: { params?: Record<string, string> }
+): LinkTarget
+```
+
+The target view must declare parameters. The protocol contains the resource,
+view, and `argsKeys` in parameter order.
+
+## Basic link target
+
+Pass the target view directly. By default, each view parameter reads a related
+record key with the same name.
+
+<BacklitExample path="targets/link/basic" view="detail" />
+
+## Thunk
+
+Pass a function when two resource modules refer to each other. Backlit reads
+the view when it creates the protocol node, after both modules are initialized.
+
+<BacklitExample path="targets/link/thunk" view="detail" />
+
+## Parameter mapping
+
+Use `params` when a view parameter and related record key have different names.
+The map key is the declared parameter. The map value is the record key.
+
+<BacklitExample path="targets/link/mapped_params" view="detail" />

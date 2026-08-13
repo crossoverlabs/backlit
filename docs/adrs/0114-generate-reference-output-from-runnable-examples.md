@@ -1,6 +1,6 @@
 # 0114. Generate reference output from runnable examples
 
-- Status: Accepted
+- Status: Accepted; example file structure amended by [[0116]] on 2026-08-13
 - Date: 2026-08-13
 
 ## Context
@@ -17,6 +17,9 @@ or does not produce the requested view.
 
 Each reference example is a runnable TypeScript module under `apps/docs/examples`.
 The module exports one Backlit resource as its default export.
+
+ADR 0116 replaces this single-module file structure. It does not change how the
+docs execute an example or derive its protocol output.
 
 The `BacklitExample` component receives two properties:
 

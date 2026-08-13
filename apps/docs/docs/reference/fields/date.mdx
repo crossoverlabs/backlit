@@ -1,0 +1,67 @@
+---
+title: Date field
+description: Display an instant as a date, time, date-time, or relative value.
+---
+
+A date field declares a point in time. The SDK converts accepted raw date
+values to an ISO string before it sends the protocol node. The renderer applies
+the selected format and its locale rules.
+
+## API
+
+```ts
+fields.date<Name extends string>(name: Name): DateFieldBuilder<Name>
+```
+
+| Method           | Input                                  | Result                                    |
+| ---------------- | -------------------------------------- | ----------------------------------------- |
+| `useLabel`       | `string`                               | Sets the text shown for the field.        |
+| `useDescription` | `string`                               | Adds supporting text for the label.       |
+| `useFormat`      | `date`, `datetime`, `time`, `relative` | Selects how much date detail to show.     |
+| `useInputHint`   | `picker` or `input`                    | Selects the control used in a form.       |
+| `clone`          | None                                   | Returns an independent copy of the field. |
+
+## Basic date field
+
+If you do not set a format, a renderer can use its default date presentation.
+
+<BacklitExample path="fields/date/basic" view="detail" />
+
+## Description
+
+Use a description to explain a deadline, time zone rule, or other date
+constraint.
+
+<BacklitExample path="fields/date/description" view="detail" />
+
+## Formats
+
+Date supports four formats.
+
+| Format     | Use                                            |
+| ---------- | ---------------------------------------------- |
+| `date`     | A calendar date without a time.                |
+| `datetime` | A calendar date and time.                      |
+| `time`     | A time without the calendar date.              |
+| `relative` | A value relative to now, such as "2 days ago." |
+
+<BacklitExample path="fields/date/formats" view="detail" />
+
+## Input hints
+
+Use `picker` for a visual date control. Use `input` for direct text entry. The
+hint does not change the read-only date.
+
+<BacklitExample path="fields/date/input_hints" view="detail" />
+
+## Clone
+
+Use `clone` when two contexts need different date formats for the same key.
+
+<BacklitExample path="fields/date/clone" view="detail" />
+
+## All options
+
+You can use a label, description, format, and input hint on the same date field.
+
+<BacklitExample path="fields/date/all_options" view="detail" />

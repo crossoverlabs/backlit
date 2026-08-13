@@ -6,6 +6,9 @@ interface Props {
 const { response } = Astro.props
 ---
 
-<div data-backlit-rendered-example data-response-kind={(response as { kind?: string }).kind}>
+<div
+  data-backlit-rendered-example
+  data-response-kind={(response as { kind?: string }).kind}
+>
   A rendered preview is not available yet.
 </div>

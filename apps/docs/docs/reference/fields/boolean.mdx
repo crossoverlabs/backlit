@@ -1,0 +1,61 @@
+---
+title: Boolean field
+description: Display a true or false value.
+---
+
+A boolean field declares a value that is `true` or `false`. Display hints tell
+the renderer how to show the state. Input hints tell a form which control to
+use.
+
+## API
+
+```ts
+fields.boolean<Name extends string>(name: Name): BooleanFieldBuilder<Name>
+```
+
+| Method           | Input                  | Result                                    |
+| ---------------- | ---------------------- | ----------------------------------------- |
+| `useLabel`       | `string`               | Sets the text shown for the field.        |
+| `useDescription` | `string`               | Adds supporting text for the label.       |
+| `useDisplayHint` | `check` or `badge`     | Selects the read-only presentation.       |
+| `useInputHint`   | `checkbox` or `toggle` | Selects the control used in a form.       |
+| `clone`          | None                   | Returns an independent copy of the field. |
+
+## Basic boolean field
+
+The protocol keeps `true`, `false`, and an empty value distinct.
+
+<BacklitExample path="fields/boolean/basic" view="detail" />
+
+## Description
+
+Use a description to explain what makes the state true.
+
+<BacklitExample path="fields/boolean/description" view="detail" />
+
+## Display hints
+
+Use `check` for a compact state marker. Use `badge` when the state must read as
+a status. The renderer controls the final visual form.
+
+<BacklitExample path="fields/boolean/display_hints" view="detail" />
+
+## Input hints
+
+Use `checkbox` for a conventional boolean input. Use `toggle` when the control
+represents an immediate on or off state.
+
+<BacklitExample path="fields/boolean/input_hints" view="detail" />
+
+## Clone
+
+Use `clone` to change a display hint without changing the original field.
+
+<BacklitExample path="fields/boolean/clone" view="detail" />
+
+## All options
+
+You can use a label, description, display hint, and input hint on the same
+boolean field.
+
+<BacklitExample path="fields/boolean/all_options" view="detail" />

@@ -1,0 +1,111 @@
+---
+interface File {
+  name: string
+  html: string
+}
+
+interface Props {
+  files: File[]
+  id: string
+}
+
+const { files, id } = Astro.props
+---
+
+<backlit-example-files class="grid min-w-0 md:grid-cols-[10rem_minmax(0,1fr)]">
+  <div
+    aria-label="Example files"
+    class="flex overflow-x-auto border-b border-border bg-muted/35 p-2 md:flex-col md:border-r md:border-b-0"
+    role="tablist"
+  >
+    {
+      files.map((file, index) => (
+        <button
+          aria-controls={`${id}-file-panel-${index}`}
+          aria-selected={index === 0 ? 'true' : 'false'}
+          class="rounded-md px-2.5 py-2 text-left font-mono text-xs font-medium whitespace-nowrap text-muted-foreground hover:bg-background hover:text-foreground aria-selected:bg-background aria-selected:text-foreground aria-selected:shadow-sm"
+          id={`${id}-file-tab-${index}`}
+          role="tab"
+          tabindex={index === 0 ? 0 : -1}
+          type="button"
+        >
+          {file.name}
+        </button>
+      ))
+    }
+  </div>
+  <div class="min-w-0" data-blume-code-panel>
+    {
+      files.map((file, index) => (
+        <div
+          aria-labelledby={`${id}-file-tab-${index}`}
+          hidden={index !== 0}
+          id={`${id}-file-panel-${index}`}
+          role="tabpanel"
+          tabindex="0"
+        >
+          <Fragment set:html={file.html} />
+        </div>
+      ))
+    }
+  </div>
+</backlit-example-files>
+
+<script>
+  class BacklitExampleFiles extends HTMLElement {
+    connectedCallback() {
+      const tabs = Array.from(
+        this.querySelectorAll<HTMLButtonElement>('[role="tab"]')
+      )
+      const panels = Array.from(
+        this.querySelectorAll<HTMLElement>('[role="tabpanel"]')
+      )
+
+      const select = (selectedIndex: number) => {
+        tabs.forEach((tab, index) => {
+          const selected = index === selectedIndex
+          tab.ariaSelected = selected.toString()
+          tab.tabIndex = selected ? 0 : -1
+          panels[index].hidden = !selected
+        })
+      }
+
+      tabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => select(index))
+        tab.addEventListener('keydown', (event) => {
+          if (
+            !['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp'].includes(
+              event.key
+            )
+          )
+            return
+
+          event.preventDefault()
+          const direction = ['ArrowDown', 'ArrowRight'].includes(event.key)
+            ? 1
+            : -1
+          const selectedIndex = (index + direction + tabs.length) % tabs.length
+          select(selectedIndex)
+          tabs[selectedIndex].focus()
+        })
+      })
+    }
+  }
+
+  if (!customElements.get('backlit-example-files')) {
+    customElements.define('backlit-example-files', BacklitExampleFiles)
+  }
+</script>
+
+<style is:global>
+  backlit-example-files pre {
+    margin-bottom: 0;
+  }
+
+  backlit-example-files .line.highlighted {
+    margin-inline: -1.25rem;
+    min-width: calc(100% + 2.5rem);
+    padding-inline: 1.25rem;
+    width: max-content;
+  }
+</style>

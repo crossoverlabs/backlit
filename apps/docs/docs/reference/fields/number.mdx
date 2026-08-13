@@ -1,0 +1,66 @@
+---
+title: Number field
+description: Display a number as an integer, decimal, currency value, or percentage.
+---
+
+A number field declares a finite numeric value. Use a format to tell the
+renderer how to present the value.
+
+## API
+
+```ts
+fields.number<Name extends string>(name: Name): NumberFieldBuilder<Name>
+```
+
+| Method           | Input                                       | Result                                    |
+| ---------------- | ------------------------------------------- | ----------------------------------------- |
+| `useLabel`       | `string`                                    | Sets the text shown for the field.        |
+| `useDescription` | `string`                                    | Adds supporting text for the label.       |
+| `useFormat`      | `integer`, `decimal`, `currency`, `percent` | Selects the number presentation.          |
+| `useStep`        | `number`                                    | Sets the increment used by an editor.     |
+| `clone`          | None                                        | Returns an independent copy of the field. |
+
+If you do not set a format, a renderer can use its default decimal format.
+
+## Basic number field
+
+<BacklitExample path="fields/number/basic" view="detail" />
+
+## Description
+
+Use a description when the value needs a unit, rule, or other supporting
+information that does not belong in the label.
+
+<BacklitExample path="fields/number/description" view="detail" />
+
+## Formats
+
+Number supports four formats.
+
+| Format     | Use                                                        |
+| ---------- | ---------------------------------------------------------- |
+| `integer`  | A whole number.                                            |
+| `decimal`  | A number that can have a fractional part.                  |
+| `currency` | A monetary value. The renderer selects its currency rules. |
+| `percent`  | A fraction, where `0.15` represents 15 percent.            |
+
+<BacklitExample path="fields/number/formats" view="detail" />
+
+## Step
+
+The step tells an editing control how much to add or subtract for one change.
+It does not change the read-only value.
+
+<BacklitExample path="fields/number/step" view="detail" />
+
+## Clone
+
+Use `clone` to reuse a number field and change its presentation independently.
+
+<BacklitExample path="fields/number/clone" view="detail" />
+
+## All options
+
+You can use a label, description, format, and step on the same number field.
+
+<BacklitExample path="fields/number/all_options" view="detail" />
