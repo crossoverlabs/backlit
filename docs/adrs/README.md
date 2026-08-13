@@ -114,3 +114,6 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0107](0107-answer-a-missing-address-with-an-error-response.md)                  | Answer a missing address with an error response                  |
 | [0108](0108-show-transport-failures-in-the-interface.md)                         | Show transport failures in the interface                         |
 | [0109](0109-run-every-request-through-one-kernel.md)                             | Run every request through one kernel                             |
+| [0110](0110-hold-search-state-as-one-flat-object.md)                             | Hold search state as one flat object                             |
+| [0111](0111-format-search-state-with-brackets-and-repeated-keys.md)              | Format search state with brackets and repeated keys              |
+| [0112](0112-read-and-write-search-state-through-a-host-adapter.md)               | Read and write search state through a host adapter               |
