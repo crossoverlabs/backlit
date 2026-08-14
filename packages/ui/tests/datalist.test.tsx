@@ -9,24 +9,27 @@
 
 import type { DatalistNode, TableNode } from '@backlit/contract'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
-import { describe, expect, test } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, test, vi } from 'vitest'
 
 import { BacklitNode } from '../src/node.tsx'
 import { BacklitProvider } from '../src/provider.tsx'
-import type { BacklitClientContract } from '../src/types.ts'
+import type { BacklitClientContract, NavigateFunction } from '../src/types.ts'
 import { testLink, testNavigate, testSearchParams } from './harness.tsx'
 
 /** The block reads nothing from the client; the provider needs one all the same. */
 const client = {} as BacklitClientContract
 
-function renderNode(node: DatalistNode | TableNode): ReturnType<typeof render> {
+function renderNode(
+  node: DatalistNode | TableNode,
+  navigate: NavigateFunction = testNavigate
+): ReturnType<typeof render> {
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <BacklitProvider
         client={client}
         link={testLink}
-        navigate={testNavigate}
+        navigate={navigate}
         searchParams={testSearchParams()}
       >
         <BacklitNode node={node} />
@@ -34,6 +37,95 @@ function renderNode(node: DatalistNode | TableNode): ReturnType<typeof render> {
     </QueryClientProvider>
   )
 }
+
+describe('TableBlock | row click', () => {
+  const rowClick = {
+    kind: 'link' as const,
+    resource: 'orders',
+    view: 'detail',
+    argsKeys: ['id'],
+  }
+
+  function tableNode(data: Record<string, unknown>[]): TableNode {
+    return {
+      kind: 'table',
+      fields: [{ kind: 'text', name: 'number', label: 'Order' }],
+      rowClick,
+      data,
+    }
+  }
+
+  test('navigates to the row target when the row is clicked', () => {
+    const navigate = vi.fn()
+    const { container } = renderNode(tableNode([{ id: 42, number: 'A-1042' }]), navigate)
+
+    fireEvent.click(container.querySelector('tbody tr')!)
+
+    expect(navigate).toHaveBeenCalledWith({
+      resource: 'orders',
+      view: 'detail',
+      args: ['42'],
+    })
+  })
+
+  test('navigates to the row target when Enter is pressed on the row', () => {
+    const navigate = vi.fn()
+    const { container } = renderNode(tableNode([{ id: 42, number: 'A-1042' }]), navigate)
+    const row = container.querySelector('tbody tr')!
+
+    fireEvent.keyDown(row, { key: 'Enter' })
+
+    expect(navigate).toHaveBeenCalledWith({
+      resource: 'orders',
+      view: 'detail',
+      args: ['42'],
+    })
+  })
+
+  test('draws a plain row when a target argument is missing', () => {
+    const navigate = vi.fn()
+    const { container } = renderNode(tableNode([{ number: 'A-1042' }]), navigate)
+    const row = container.querySelector('tbody tr')!
+
+    fireEvent.click(row)
+    fireEvent.keyDown(row, { key: 'Enter' })
+
+    expect(row).not.toHaveAttribute('tabindex')
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  test('does not open the row when a link inside one of its cells is clicked', () => {
+    const navigate = vi.fn()
+    renderNode(
+      {
+        kind: 'table',
+        fields: [
+          {
+            kind: 'ref',
+            name: 'customer',
+            label: 'Customer',
+            displayKey: 'name',
+            displayVariant: {
+              kind: 'link',
+              resource: 'customers',
+              view: 'detail',
+              argsKeys: ['id'],
+            },
+          },
+        ],
+        rowClick,
+        data: [{ id: 42, customer: { id: 7, name: 'Ada' } }],
+      },
+      navigate
+    )
+    const link = screen.getByRole('link', { name: 'Ada' })
+    link.addEventListener('click', (event) => event.preventDefault())
+
+    fireEvent.click(link)
+
+    expect(navigate).not.toHaveBeenCalled()
+  })
+})
 
 function propertiesNode(node: Partial<DatalistNode> = {}): DatalistNode {
   return {

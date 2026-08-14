@@ -8,6 +8,7 @@
  */
 
 import type { FieldRemapper } from '../../types.ts'
+import { remapLinkTarget } from '../../target_remappers/main.ts'
 
 export const remapInputHas: FieldRemapper<'input', 'has'> = (
   value,
@@ -22,13 +23,6 @@ export const remapInputHas: FieldRemapper<'input', 'has'> = (
 
   if (!Array.isArray(value)) {
     return report(`expected an array of related records, got ${typeof value}`)
-  }
-
-  const keys = new Set([field.displayKey])
-  if (field.inputVariant !== undefined) {
-    for (const key of field.inputVariant.argsKeys) {
-      keys.add(key)
-    }
   }
 
   const remapped: unknown[] = []
@@ -53,15 +47,20 @@ export const remapInputHas: FieldRemapper<'input', 'has'> = (
       return report(`expected a related record, got ${typeof member}`)
     }
 
-    const record = member as Record<string, unknown>
-    const trimmed: Record<string, unknown> = {}
-    for (const key of keys) {
-      if (!(key in record)) {
-        return report(`related record is missing "${key}"`)
-      }
-      trimmed[key] = record[key]
+    const relatedRecord = member as Record<string, unknown>
+    if (!Object.hasOwn(relatedRecord, field.displayKey)) {
+      return report(`related record is missing "${field.displayKey}"`)
     }
-    remapped.push(trimmed)
+
+    const linkData =
+      field.inputVariant === undefined
+        ? {}
+        : remapLinkTarget(field.inputVariant, relatedRecord, report)
+    if (linkData === undefined) {
+      return undefined
+    }
+
+    remapped.push({ [field.displayKey]: relatedRecord[field.displayKey], ...linkData })
   }
 
   return remapped

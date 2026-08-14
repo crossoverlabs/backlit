@@ -8,6 +8,7 @@
  */
 
 import type { FieldRemapper } from '../../types.ts'
+import { remapLinkTarget } from '../../target_remappers/main.ts'
 
 export const remapDisplayHas: FieldRemapper<'display', 'has'> = (
   value,
@@ -26,13 +27,6 @@ export const remapDisplayHas: FieldRemapper<'display', 'has'> = (
 
   if (!Array.isArray(value)) {
     return report(`expected an array of related records, got ${typeof value}`)
-  }
-
-  const keys = new Set([field.displayKey])
-  if (field.displayVariant !== undefined) {
-    for (const key of field.displayVariant.argsKeys) {
-      keys.add(key)
-    }
   }
 
   const remapped: unknown[] = []
@@ -58,14 +52,19 @@ export const remapDisplayHas: FieldRemapper<'display', 'has'> = (
     }
 
     const relatedRecord = member as Record<string, unknown>
-    const trimmed: Record<string, unknown> = {}
-    for (const key of keys) {
-      if (!(key in relatedRecord)) {
-        return report(`related record is missing "${key}"`)
-      }
-      trimmed[key] = relatedRecord[key]
+    if (!Object.hasOwn(relatedRecord, field.displayKey)) {
+      return report(`related record is missing "${field.displayKey}"`)
     }
-    remapped.push(trimmed)
+
+    const linkData =
+      field.displayVariant === undefined
+        ? {}
+        : remapLinkTarget(field.displayVariant, relatedRecord, report)
+    if (linkData === undefined) {
+      return undefined
+    }
+
+    remapped.push({ [field.displayKey]: relatedRecord[field.displayKey], ...linkData })
   }
 
   return remapped

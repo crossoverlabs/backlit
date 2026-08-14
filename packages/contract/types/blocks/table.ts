@@ -9,6 +9,7 @@
 
 import type { Field } from '../fields/main.ts'
 import type { FieldRole } from '../fields/roles.ts'
+import type { LinkTarget } from '../targets.ts'
 
 export type TableNode = {
   kind: 'table'
@@ -20,6 +21,14 @@ export type TableNode = {
 
   /** Role selections keyed by field name. Fields left out use the display role. */
   roles?: Partial<Record<string, FieldRole>>
+
+  /**
+   * Where a row leads when it is clicked. The `argsKeys` are read off each
+   * data row the way a ref's are read off its related record, so the rows
+   * carry those keys whether or not a field shows them. A row missing one
+   * draws as a plain row.
+   */
+  rowClick?: LinkTarget
 
   data: Record<string, unknown>[]
   /**

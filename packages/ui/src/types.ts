@@ -270,17 +270,16 @@ export type LinkComponent = React.ComponentType<{
 }>
 
 /**
- * Goes to a view without anything having been clicked — what an action's
- * redirect needs once it has run ([[0092]]).
+ * Goes to a view through an interaction that cannot render the host's link —
+ * an action redirect after submission ([[0092]]), or an activated table row.
  *
- * It is [[0065]]'s reasoning applied a second time: a `Link` is the only thing
- * Backlit needs from a router when a person navigates, and this is the only
- * thing it needs when the server does. The application supplies both, builds
- * the URL in both, and Backlit reads no path either way.
+ * It is [[0065]]'s host boundary without anchor markup. The application builds
+ * the URL, and Backlit reads no path. A visible link remains the first choice
+ * wherever valid link markup can be rendered.
  *
  * It is required for the same reason the link is. There is no sensible guess,
  * and no real application goes without: a create that cannot land on what it
- * created, or on the list it joined, is not a finished screen.
+ * created, or a record row that cannot open its target, is unfinished.
  */
 export type NavigateFunction = (target: { resource: string; view: string; args?: string[] }) => void
 
@@ -377,7 +376,7 @@ export type BacklitContextValue = {
   banner: BannerStoreContract
   /** Renders a link to a view. Supplied by the host. */
   link: LinkComponent
-  /** Goes to a view when an action's redirect says to. Supplied by the host. */
+  /** Goes to a view when Backlit cannot render the host's link. Supplied by the host. */
   navigate: NavigateFunction
   /** Reads and writes the page's search state. Supplied by the host, or the browser default. */
   searchParams: SearchParamsAdapter

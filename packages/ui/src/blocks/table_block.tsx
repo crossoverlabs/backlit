@@ -28,8 +28,50 @@ import {
 } from '@backlit/design-system'
 import type { Field, FieldRole, TableNode } from '@backlit/contract'
 
+import { useBacklit } from '../context.ts'
 import { FieldValue } from '../primitives/field_value.tsx'
-import type { TableRowData } from '../types.ts'
+import type { NavigateFunction, TableRowData } from '../types.ts'
+
+/** Builds a complete navigation target from one table row. */
+function navigationTarget(
+  target: TableNode['rowClick'],
+  record: TableRowData
+): Parameters<NavigateFunction>[0] | undefined {
+  if (target === undefined) {
+    return undefined
+  }
+
+  const args: string[] = []
+  for (const key of target.argsKeys) {
+    if (!Object.hasOwn(record, key)) {
+      return undefined
+    }
+
+    const value = record[key]
+    if (value === null || value === undefined || value === '') {
+      return undefined
+    }
+
+    args.push(String(value))
+  }
+
+  return {
+    resource: target.resource,
+    view: target.view,
+    ...(args.length > 0 && { args }),
+  }
+}
+
+/** Whether a row click started from a control with its own interaction. */
+function startsFromControl(target: EventTarget | null, row: HTMLTableRowElement): boolean {
+  return (
+    target instanceof Element &&
+    target !== row &&
+    target.closest(
+      'a, button, input, select, textarea, summary, [role="button"], [role="link"]'
+    ) !== null
+  )
+}
 
 /**
  * Resolves the primitive for a field's selected role, falling back to display
@@ -96,6 +138,7 @@ export function useTableModel(node: TableNode): TableInstance<TableRowData> {
  * `useTableModel` and `FieldCell` and keep this behavior.
  */
 export function TableBlock({ node }: { node: TableNode }): React.ReactElement {
+  const { navigate } = useBacklit()
   const table = useTableModel(node)
   const rows = table.getRowModel().rows
   const columnCount = node.fields.length
@@ -126,15 +169,56 @@ export function TableBlock({ node }: { node: TableNode }): React.ReactElement {
       </TableHeader>
       <TableBody>
         {rows.length ? (
-          rows.map((row) => (
-            <TableRow key={row.id}>
-              {row.getVisibleCells().map((cell) => (
-                <TableCell className={alignEnd.has(cell.column.id) ? 'text-end' : ''} key={cell.id}>
-                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                </TableCell>
-              ))}
-            </TableRow>
-          ))
+          rows.map((row) => {
+            const target = navigationTarget(node.rowClick, row.original)
+
+            return (
+              <TableRow
+                className={
+                  target === undefined
+                    ? undefined
+                    : 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
+                }
+                key={row.id}
+                {...(target === undefined
+                  ? {}
+                  : {
+                      tabIndex: 0,
+                      onClick: (event: React.MouseEvent<HTMLTableRowElement>) => {
+                        if (
+                          event.button !== 0 ||
+                          event.metaKey ||
+                          event.ctrlKey ||
+                          event.shiftKey ||
+                          event.altKey ||
+                          startsFromControl(event.target, event.currentTarget)
+                        ) {
+                          return
+                        }
+
+                        navigate(target)
+                      },
+                      onKeyDown: (event: React.KeyboardEvent<HTMLTableRowElement>) => {
+                        if (event.target !== event.currentTarget || event.key !== 'Enter') {
+                          return
+                        }
+
+                        event.preventDefault()
+                        navigate(target)
+                      },
+                    })}
+              >
+                {row.getVisibleCells().map((cell) => (
+                  <TableCell
+                    className={alignEnd.has(cell.column.id) ? 'text-end' : ''}
+                    key={cell.id}
+                  >
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  </TableCell>
+                ))}
+              </TableRow>
+            )
+          })
         ) : (
           <TableRow>
             <TableCell className="h-24 text-center text-muted-foreground" colSpan={columnCount}>

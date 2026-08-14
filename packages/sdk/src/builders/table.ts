@@ -10,8 +10,10 @@
 import type { Field, FieldRole, TableNode } from '@backlit/contract'
 
 import { TO_NODE } from '../symbols.ts'
+import { type LinkTarget } from './link_target.ts'
 import { warnOnDefect } from '../defect_reporters.ts'
 import { remappers } from '../field_remappers/main.ts'
+import { remapLinkTarget } from '../target_remappers/main.ts'
 import { E_FOOTER_LABEL_HAS_NO_ROOM, E_UNKNOWN_FOOTER_FIELD } from '../errors.ts'
 import type {
   DefectReporter,
@@ -50,6 +52,9 @@ export class TableBuilder<
 
   /** Where a value that could not be remapped gets reported. */
   #onDefect: DefectReporter = warnOnDefect
+
+  /** Where a clicked row leads, when the table declares one. */
+  #rowClick: LinkTarget | undefined
 
   /**
    * Sets the fields, in the order they render. This replaces them, so calling
@@ -104,6 +109,16 @@ export class TableBuilder<
   }
 
   /**
+   * Sets where a clicked row leads. The target's params are read off each data
+   * row the way a ref's are read off its related record ([[0098]]), so a row
+   * links to its own record without wrapping its identity in a self ref.
+   */
+  onRowClick(target: LinkTarget) {
+    this.#rowClick = target
+    return this
+  }
+
+  /**
    * Sets what happens to a value that could not be remapped. The default warns
    * on the console; a reporter may throw instead to fail loudly in development.
    */
@@ -122,12 +137,26 @@ export class TableBuilder<
    */
   [TO_NODE](): TableNode {
     const fields = this.#fields.map((field) => field[TO_NODE]())
+    const rowClick = this.#rowClick?.[TO_NODE]()
 
-    const data = this.#data.map((row, index) =>
-      remappers.remapDisplayRecord(fields, row, 'display', this.#roles, (field, value, reason) => {
-        this.#onDefect({ index, field: field.name, kind: field.kind, value, reason })
-      })
-    )
+    const data = this.#data.map((row, index) => {
+      const remappedRow = remappers.remapDisplayRecord(
+        fields,
+        row,
+        'display',
+        this.#roles,
+        (field, value, reason) => {
+          this.#onDefect({ index, field: field.name, kind: field.kind, value, reason })
+        }
+      )
+
+      if (rowClick === undefined) {
+        return remappedRow
+      }
+
+      const linkDataProps = remapLinkTarget(rowClick, row, () => undefined)
+      return linkDataProps === undefined ? remappedRow : { ...linkDataProps, ...remappedRow }
+    })
 
     const footer = this.#footer.map((row) => {
       const named = Object.keys(row.values)
@@ -168,6 +197,7 @@ export class TableBuilder<
       kind: 'table',
       fields,
       ...(Object.keys(this.#roles).length > 0 && { roles: this.#roles }),
+      ...(rowClick !== undefined && { rowClick }),
       data,
       ...(footer.length > 0 && { footer }),
     } satisfies TableNode

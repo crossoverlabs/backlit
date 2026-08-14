@@ -8,6 +8,7 @@
  */
 
 import type { FieldRemapper } from '../../types.ts'
+import { remapLookupTarget } from '../../target_remappers/main.ts'
 
 export const remapInputRef: FieldRemapper<'input', 'ref'> = (
   value,
@@ -28,29 +29,12 @@ export const remapInputRef: FieldRemapper<'input', 'ref'> = (
   const remapped: unknown[] = []
   for (const member of values) {
     if (field.inputVariant?.kind === 'lookup') {
-      if (typeof member === 'string' || typeof member === 'number') {
-        remapped.push(member)
-        continue
+      const lookupValue = remapLookupTarget(field.inputVariant, member, field.displayKey, report)
+      if (lookupValue === undefined) {
+        return undefined
       }
 
-      if (typeof member !== 'object' || member === null || Array.isArray(member)) {
-        return report(`expected the related record or its stored value, got ${typeof member}`)
-      }
-
-      const record = member as Record<string, unknown>
-      if ('value' in record && 'label' in record && Object.keys(record).length === 2) {
-        remapped.push(record)
-        continue
-      }
-
-      if (!(field.inputVariant.pick in record)) {
-        return report(`related record is missing "${field.inputVariant.pick}", the lookup's pick`)
-      }
-
-      remapped.push({
-        value: record[field.inputVariant.pick],
-        label: String(record[field.displayKey] ?? ''),
-      })
+      remapped.push(lookupValue)
       continue
     }
 

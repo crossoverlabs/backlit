@@ -125,3 +125,5 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0118](0118-separate-page-and-zone-refresh-helpers.md)                           | Separate page and zone refresh helpers                           |
 | [0119](0119-model-field-presentation-with-roles-and-variants.md)                 | Model field presentation with roles and variants                 |
 | [0120](0120-configure-fields-through-immutable-copies.md)                        | Configure fields through immutable copies                        |
+| [0121](0121-break-resource-reference-cycles-with-a-view-annotation.md)          | Break resource reference cycles with a view annotation          |
+| [0122](0122-model-one-resource-per-database-table.md)                           | Model one resource per database table                           |

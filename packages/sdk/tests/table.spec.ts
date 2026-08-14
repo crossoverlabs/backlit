@@ -13,7 +13,7 @@ import type { TableNode } from '@backlit/contract'
 import { TO_NODE } from '../src/symbols.ts'
 import { table } from '../src/builders/table.ts'
 import { fields } from '../src/builders/fields/main.ts'
-import { captureConsoleWarn, captureDefects } from './helpers.ts'
+import { captureConsoleWarn, captureDefects, ORG_LINK, ORG_LINK_NODE } from './helpers.ts'
 import { E_FOOTER_LABEL_HAS_NO_ROOM, E_UNKNOWN_FOOTER_FIELD } from '../src/errors.ts'
 
 test.group('Table | structure', () => {
@@ -80,6 +80,45 @@ test.group('Table | data remapping', () => {
       [TO_NODE]()
 
     assert.deepEqual(node.data, [{}])
+  })
+})
+
+test.group('Table | row click', () => {
+  test('emit the target and retain a hidden target key on every row', ({ assert }) => {
+    const node = table()
+      .setFields([fields.text('name')])
+      .withData([{ id: '7', name: 'Acme' }])
+      .onRowClick(ORG_LINK)
+      [TO_NODE]()
+
+    assert.deepEqual(node.rowClick, ORG_LINK_NODE)
+    assert.deepEqual(node.data, [{ id: '7', name: 'Acme' }])
+  })
+
+  test('keep the remapped field value when a target key is visible', ({ assert }) => {
+    const node = table()
+      .setFields([fields.number('id'), fields.text('name')])
+      .withData([{ id: '7', name: 'Acme' }])
+      .onRowClick(ORG_LINK)
+      [TO_NODE]()
+
+    assert.deepEqual(node.data, [{ id: 7, name: 'Acme' }])
+  })
+
+  test('leave target keys out when a row cannot fill the complete target', ({ assert }) => {
+    const node = table()
+      .setFields([fields.text('name')])
+      .withData([{ name: 'Acme' }])
+      .onRowClick(ORG_LINK)
+      [TO_NODE]()
+
+    assert.deepEqual(node.data, [{ name: 'Acme' }])
+  })
+
+  test('leave the target off when no row click was declared', ({ assert }) => {
+    const node = table().setFields([]).withData([])[TO_NODE]()
+
+    assert.notProperty(node, 'rowClick')
   })
 })
 
