@@ -1,6 +1,7 @@
 # 0073. Key table footer values by column
 
-- Status: Accepted
+- Status: Accepted; field and metadata names amended by [[0095]]; role selection amended
+  by [[0119]]
 - Date: 2026-07-29
 
 ## Context
@@ -14,7 +15,8 @@ Add footer lines to `TableNode`:
 ```ts
 export type TableNode = {
   kind: "table";
-  meta: { columns: Field[] };
+  fields: Field[];
+  roles?: Partial<Record<string, FieldRole>>;
   data: Record<string, unknown>[];
   footer?: { label: string; values: Record<string, unknown> }[];
 };
@@ -22,7 +24,8 @@ export type TableNode = {
 
 Each value key identifies its table column. The renderer places the label before the earliest named value column. The protocol does not define spans.
 
-Footer values use the same field remappers and renderers as body values. The builder type checks column names.
+Footer values use the same selected field roles as body values. The builder type checks
+field names.
 
 These authoring errors throw:
 
@@ -35,6 +38,6 @@ Invalid runtime values use defect reporting and do not stop the table.
 
 - Totals stay with the table that they summarize.
 - Footer values keep normal field formatting and alignment.
-- `setColumns` uses field builders so its keys remain in the builder type.
+- `setFields` uses field builders so its keys remain in the builder type.
 - The same structure supports aggregate values under several columns.
 - A distinct final-total style remains open.

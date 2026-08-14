@@ -25,4 +25,6 @@ A relation referenced a record view through `linkTo`. `ref` rendered as a link, 
 
 ## Superseded
 
-[[0094]] replaces record-specific definitions with declared parameters on all views and actions. [[0097]] replaces inline relation link targets with hints and declared argument keys.
+[[0094]] replaces record-specific definitions with declared parameters on all views and
+actions. [[0097]] replaces inline relation link targets with role variants and declared
+argument keys.

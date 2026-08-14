@@ -1,6 +1,6 @@
 # 0019. Use one remapping service for all producers
 
-- Status: Accepted
+- Status: Accepted; amended by [[0119]]
 - Date: 2026-07-21
 
 ## Context
@@ -21,13 +21,15 @@ Blocks do not accept local remapper overrides. A block selects the role for each
 The role and field kind select the remapper. Add a new role when one block needs a
 different representation.
 
-If no remapper exists for a kind, throw an error that identifies the kind, field, and
-data location.
+If the selected role has no remapper for a kind, report a defect and use the block's
+display or input fallback role. If that fallback role also has no remapper, throw an
+error that identifies the role, kind, and field.
 
 ## Consequences
 
-- A field value has the same protocol representation in every node.
-- Producers keep responsibility for record iteration and output assembly.
+- A field value has the same protocol representation for one role and kind in every
+  node.
+- `FieldRemappers` owns record iteration, initial-data iteration, dispatch, and fallback.
 - Runtime checks support field kinds that the SDK did not compile with.
 - `field_remappers/main.ts` contains the registry and orchestration.
 - Each built-in role and field kind has one self-contained remapper file.

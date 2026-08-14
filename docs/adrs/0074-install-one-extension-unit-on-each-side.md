@@ -1,6 +1,6 @@
 # 0074. Install one extension unit on each side
 
-- Status: Accepted
+- Status: Accepted; field role extension amended by [[0119]]
 - Date: 2026-07-29
 
 ## Context
@@ -22,7 +22,9 @@ The server entry is a function that performs its setup and returns identity data
 export type BacklitExtension = () => ManifestExtension;
 ```
 
-It can augment factory interfaces, add macros, and register remappers. Direct `macro` calls remain type-checked against the factory interface augmentation.
+It can augment factory and protocol registries, add macros, and register field roles or
+remappers. Direct `macro` calls remain type-checked against the factory interface
+augmentation.
 
 The client entry is declarative:
 
@@ -45,6 +47,8 @@ Install extensions in the `App` constructor before lazy resource modules load. E
 ## Consequences
 
 - An extension kind works in normal block, widget, zone, registry, and remapper types.
+- An extension field role installs its server remappers and client primitives through
+  the same two entries.
 - Server and client entries stay separate.
 - Users install each entry once.
 - The manifest lists installed extensions for [[0076]].

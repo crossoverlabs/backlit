@@ -1,6 +1,6 @@
 # 0068. Define a field group as a field kind
 
-- Status: Accepted
+- Status: Accepted; builder configuration updated by [[0120]]
 - Date: 2026-07-28
 
 > [[0072]] renames the `properties` block in this record to `datalist`.
@@ -33,9 +33,9 @@ The group label is required. It identifies the semantic value, such as `Address`
 Source rows remain flat. During production, the group remapper reads each child key and creates a nested object at the group key:
 
 ```ts
-fields
-  .group("shippingAddress", orders.pick("line1", "city"))
-  .setLabel("Address");
+fields.group("shippingAddress", orders.pick("line1", "city"), {
+  label: "Address",
+});
 ```
 
 The remapper adds a recursive `group` entry and remains complete for all field kinds.

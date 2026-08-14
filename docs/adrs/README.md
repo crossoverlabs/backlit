@@ -21,7 +21,7 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0013](0013-do-not-prefix-protocol-type-names.md)                                | Do not prefix protocol type names                                |
 | [0014](0014-check-authoring-strictly-and-process-row-data-safely.md)             | Check authoring strictly and process row data safely             |
 | [0015](0015-remap-values-when-a-producer-creates-protocol-data.md)               | Remap values when a producer creates protocol data               |
-| [0016](0016-make-the-remapper-complete-and-overridable.md)                       | Make the remapper complete and overridable                       |
+| [0016](0016-make-the-remapper-complete-and-overridable.md)                       | Make each role remapper map complete and extensible              |
 | [0017](0017-report-invalid-values-through-ondefect.md)                           | Report invalid values through `onDefect`                         |
 | [0018](0018-use-an-augmentable-registry-for-field-kinds.md)                      | Use an augmentable registry for field kinds                      |
 | [0019](0019-use-one-remapping-service-for-all-producers.md)                      | Use one remapping service for all producers                      |
@@ -81,7 +81,7 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0074](0074-install-one-extension-unit-on-each-side.md)                          | Install one extension unit on each side                          |
 | [0075](0075-keep-kind-registries-open-and-node-definitions-closed.md)            | Keep kind registries open and node definitions closed            |
 | [0076](0076-compare-extension-identity-at-startup.md)                            | Compare extension identity at startup                            |
-| [0077](0077-name-block-fields-by-semantic-role.md)                               | Name block fields by semantic role                               |
+| [0077](0077-name-block-fields-by-semantic-role.md)                               | Name block fields by semantic purpose                            |
 | [0078](0078-do-not-bundle-contract-declarations.md)                              | Do not bundle contract declarations                              |
 | [0079](0079-compile-extension-css-in-the-application.md)                         | Compile extension CSS in the application                         |
 | [0080](0080-give-forms-an-authored-content-slot.md)                              | Give forms an authored content slot                              |
@@ -123,3 +123,5 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0116](0116-organize-reference-examples-by-resource-files.md)                    | Organize reference examples by resource files                    |
 | [0117](0117-target-redirects-with-view-definitions.md)                           | Target redirects with view definitions                           |
 | [0118](0118-separate-page-and-zone-refresh-helpers.md)                           | Separate page and zone refresh helpers                           |
+| [0119](0119-model-field-presentation-with-roles-and-variants.md)                 | Model field presentation with roles and variants                 |
+| [0120](0120-configure-fields-through-immutable-copies.md)                        | Configure fields through immutable copies                        |

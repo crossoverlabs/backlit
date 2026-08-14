@@ -10,8 +10,9 @@ shows records that point to the current record and does not use a picker by defa
 
 ## Decision
 
-Ref fields include picker configuration. Has fields do not include picker configuration
-or an input hint. The type structure enforces this difference.
+Ref fields include picker configuration. Has fields do not include picker configuration.
+Their input role can only use the link variant. The type structure enforces this
+difference.
 
 ## Consequences
 

@@ -20,7 +20,7 @@ target: {
 ```
 
 A ref could also define selection keys for a picker. ADR 0097 later moved relation uses
-to field hints.
+to role variants. ADR 0119 defines the role model.
 
 ## Consequences
 

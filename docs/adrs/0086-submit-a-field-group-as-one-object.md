@@ -25,7 +25,7 @@ The action schema must accept an object at `address`. Authors who need flat keys
 
 The compile-time name check verifies only the group key. It does not verify child keys in the action input. A child mismatch causes a submission-time validation error.
 
-`remapFormInput` reads the group from its own key.
+The input-role group remapper reads the group from its own key.
 
 ## Consequences
 

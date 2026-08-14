@@ -25,4 +25,4 @@ Remove `Producible`. Rename `Composable` to `Producer` and define it directly as
 - `Producer<Widget>[]` has one direct definition.
 - Zone content resolver signatures show that they exclude `ZoneBuilder`.
 - New one-use unions stay at their use sites.
-- Useful types such as `Producer`, `Remapper`, `RequestContext`, and `ResourceLoader` remain named.
+- Useful types such as `Producer`, `FieldRemapper`, `RequestContext`, and `ResourceLoader` remain named.

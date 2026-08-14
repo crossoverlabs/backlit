@@ -1,6 +1,6 @@
 # 0016. Make each role remapper map complete and extensible
 
-- Status: Accepted
+- Status: Accepted; amended by [[0119]]
 - Date: 2026-07-17
 
 ## Context
@@ -26,5 +26,6 @@ field kind handles a missing key, `null`, and `undefined`.
 - A new supported kind causes a compile error until the role has a remapper.
 - Overrides must handle empty values.
 - Missing keys and present empty values remain different cases.
-- A host-added kind without a registered remapper causes a runtime error.
+- A missing selected-role remapper reports a defect and uses the display or input
+  fallback. A missing fallback remapper causes a runtime error.
 - One role and field kind have one remapping rule in the process.

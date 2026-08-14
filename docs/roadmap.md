@@ -3,7 +3,7 @@
 This document defines the work for the first public release. ADRs record decisions.
 The migration checklist records decisions that are not implemented.
 
-Last update: 2026-08-11, after ADR 0109.
+Last update: 2026-08-14, after ADR 0120.
 
 ## Schedule
 
@@ -27,9 +27,9 @@ replaceable.
 
 ADRs 0100–0106 define the response types, HTTP request interface, request context,
 middleware, storage boundary, conditional node production, and authorization levels.
-ADRs 0107–0109 define the missing-address responses, the transport-failure banner,
-and the kernel: the app methods, the middleware pipeline, and `HttpRequest` are
-implemented and tested.
+ADRs 0107–0112 define missing-address responses, the transport-failure banner, the
+kernel, and shared URL search state. ADRs 0113–0116 define the executable reference
+documentation. ADRs 0117–0120 refine redirects, refreshes, and the field system.
 
 | Feature        | Extension point                            | Possible first-party package |
 | -------------- | ------------------------------------------ | ---------------------------- |
@@ -85,50 +85,54 @@ Each scope uses a value from 0 to 100:
 
 ## Weeks 1–4: request foundation
 
-| Scope                             | Start | Aug 6 | Aug 11 | Week 4 target |
-| --------------------------------- | ----- | ----- | ------ | ------------- |
-| Current user on context           | 15    | 45    | 70     | 90            |
-| Host state on context             | 15    | 20    | 40     | 80            |
-| Lifecycle events                  | 15    | 15    | 15     | 70            |
-| Authorization rejection           | 5     | 45    | 80     | 90            |
-| Conditional authorization content | 5     | 40    | 40     | 75            |
-| Package publishing structure      | 10    | 15    | 15     | 85            |
-| Input primitives                  | 75    | 75    | 75     | 100           |
-| Missing-view error response       | 60    | 80    | 95     | 100           |
-| `@backlit/adonisjs`               | 20    | 45    | 55     | 80            |
+| Scope                             | Start | Aug 6 | Aug 11 | Aug 14 | Week 4 target |
+| --------------------------------- | ----- | ----- | ------ | ------ | ------------- |
+| Current user on context           | 15    | 45    | 70     | 70     | 90            |
+| Host state on context             | 15    | 20    | 40     | 40     | 80            |
+| Lifecycle events                  | 15    | 15    | 15     | 15     | 70            |
+| Authorization rejection           | 5     | 45    | 80     | 80     | 90            |
+| Conditional authorization content | 5     | 40    | 40     | 40     | 75            |
+| Package publishing structure      | 10    | 15    | 15     | 15     | 85            |
+| Input primitives                  | 75    | 75    | 75     | 100    | 100           |
+| Missing-view error response       | 60    | 80    | 95     | 100    | 100           |
+| `@backlit/adonisjs`               | 20    | 45    | 55     | 55     | 80            |
 
 ### Current user
 
-One context stores the user. Middleware reads the request. The host-provided storage
-API provides persistent values. Its semantics need a separate decision. The
-implementation must prove the accepted design in an AdonisJS request.
+The common request context will store the user. Middleware will read the request and set
+that value. The host-provided storage API will provide persistent values after its
+semantics have a separate decision. The implementation must prove the accepted design
+in an AdonisJS request.
 
 ### Host state and lifecycle events
 
-The context can store host state. Per-zone scope and refresh rules are not decided.
+The context does not store host state yet. Per-zone scope and refresh rules are not
+decided.
 
 The lifecycle event list and listener API are also not decided. Audit and observability
 documentation depend on these decisions.
 
 ### Authorization
 
-A guard middleware rejects a whole request. A handler rejects an operation that depends
-on loaded record data.
+A guard middleware will reject a whole request. A handler will reject an operation that
+depends on loaded record data.
 
-Conditional node production removes navigation entries, blocks, and fields before the
-response is created. The cache must vary by permission set when permissions affect the
-manifest or a zone.
+Conditional node production can remove navigation entries, blocks, and fields before
+the response is created. The cache must vary by permission set when permissions affect
+the manifest or a zone.
 
 ### Input primitives
 
-The web renderer has text, enum, and ref inputs. Other field kinds use
-`FallbackInput`, which logs a warning and displays no control. All supported field kinds
-need input controls.
+The web renderer has input primitives for every built-in field kind. Display and input
+primitives use the same role-and-kind registry. An extension can add a role and its
+complete primitive map. `FallbackInput` remains for an extension kind that has no
+registered input primitive. A missing component for another role uses the input
+primitive as its fallback.
 
 ### Missing-view error response
 
-The current client uses `null` for a missing view. The new protocol must use an error
-response with status `404`. An HTTP host sends the same status.
+The protocol uses an error response with status `404` for a missing view. The client
+renders the response and an HTTP host sends the same status.
 
 ### AdonisJS host
 
@@ -140,9 +144,9 @@ middleware, storage, authorization, and response mapping.
 
 ### Filters
 
-Test if filters can use the current zone design. If they cannot, release sorting and
-pagination first. Defer filters instead of adding the full zone update during weeks
-6–9.
+Filters use the current zone design. Root filters and zone filters share one URL search
+state. The SDK and UI support text, select, toggle, period, and date-range filters.
+Sorting and pagination remain separate work.
 
 ### Authentication and RBAC packages
 
@@ -151,34 +155,38 @@ is added, remove work of equal size from the release scope.
 
 ## Weeks 6–9: product features
 
-| Scope                                          | Start | Aug 6 | Week 9 target |
-| ---------------------------------------------- | ----- | ----- | ------------- |
-| Filters, sorting, and pagination               | 25    | 25    | 90            |
-| Actions with params                            | 30    | 30    | 90            |
-| UI states and defect reporting                 | 25    | 35    | 90            |
-| Documentation, starter, and integration guides | 15    | 15    | 85            |
+| Scope                                          | Start | Aug 6 | Aug 14 | Week 9 target |
+| ---------------------------------------------- | ----- | ----- | ------ | ------------- |
+| Filters, sorting, and pagination               | 25    | 25    | 55     | 90            |
+| Actions with params                            | 30    | 30    | 55     | 90            |
+| UI states and defect reporting                 | 25    | 35    | 50     | 90            |
+| Documentation, starter, and integration guides | 15    | 15    | 45     | 85            |
 
 ### Filters, sorting, and pagination
 
-These features share request state and refresh behavior. Open decisions include the
-protocol structure, controls, and offset or cursor pagination.
+Filters are implemented with shared URL search state and root or zone refresh behavior.
+Sorting and pagination must join this state. Their protocol declarations and offset or
+cursor rules remain open.
 
 ### Actions with params
 
-The design must define where actions are declared and how row data supplies action
-args. Destructive actions also need confirmation behavior.
+Views and actions declare typed parameters. Redirects and relation links use the same
+parameter definitions. Action placement, row argument mapping, and destructive-action
+confirmation remain open.
 
 Bulk actions are not in the first release.
 
 ### UI states and defect reporting
 
-The renderer needs loading, empty, and degraded states. It also needs an error boundary.
-One defect reporter must support the SDK and renderer.
+The renderer has loading and empty states, missing-address pages, and a transport-failure
+banner. Degraded states and an error boundary remain open. One defect reporter must
+support the SDK and renderer.
 
 ### Documentation
 
-Documentation is release work. It includes a starter project and integration guides.
-The RBAC guide will show middleware that sets a Bouncer-backed gate on the context.
+Executable reference documentation now covers fields, blocks, views, filters, responses,
+and requests. The starter project and integration guides remain. The RBAC guide will
+show middleware that sets a Bouncer-backed gate on the context.
 
 ## Week 10: release
 
@@ -194,13 +202,13 @@ complete.
 
 An HTTP host converts each protocol response to an HTTP response.
 
-| Protocol response                     | HTTP result                     |
-| ------------------------------------- | ------------------------------- |
-| Success response                      | Its `2xx` status                |
-| Redirect response                     | Its redirect status             |
-| Refresh response                      | Its `2xx` status                |
-| Error response                        | Its `4xx` or `5xx` status       |
-| Unexpected exception                  | Host-defined `500` response     |
+| Protocol response    | HTTP result                 |
+| -------------------- | --------------------------- |
+| Success response     | Its `2xx` status            |
+| Redirect response    | Its redirect status         |
+| Refresh response     | Its `2xx` status            |
+| Error response       | Its `4xx` or `5xx` status   |
+| Unexpected exception | Host-defined `500` response |
 
 Open protocol work:
 
@@ -210,14 +218,14 @@ Open protocol work:
 The host owns cookie policy, sessions, CORS, compression, TLS, rate limiting, and
 conditional HTTP requests.
 
-## Decisions required after ADR 0109
+## Decisions required after ADR 0120
 
 - Storage API semantics
 - Host state scope and zone refresh behavior
 - Lifecycle event names, data, and listener API
 - Loading, empty, and degraded state rules
 - One defect reporting API
-- Filter, sort, and pagination declarations
+- Sort and pagination declarations
 - Action placement and destructive-action confirmation
 - Package peer dependencies and extension dependency rules
 - Download response structure

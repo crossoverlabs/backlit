@@ -1,6 +1,6 @@
 # 0018. Use an augmentable registry for field kinds
 
-- Status: Accepted
+- Status: Accepted; amended by [[0119]]
 - Date: 2026-07-21
 
 ## Context
@@ -28,5 +28,8 @@ member's `kind` value.
 
 - An added kind becomes part of `Field` and related mapped types.
 - The built-in kind list remains small.
-- A complete extension also needs a remapper, builder, and renderer primitive.
-- Built-in kinds get compile-time remapper checks. Host-added kinds get a runtime check.
+- A complete extension also needs a builder, role support, server remappers, and frontend
+  primitives.
+- Extending a built-in role with the new kind makes its complete remapper and primitive
+  maps require that kind.
+- A missing runtime registration uses the role fallback rules from [[0119]].

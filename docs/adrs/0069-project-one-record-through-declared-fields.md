@@ -19,7 +19,9 @@ export type PropertiesNode = {
 };
 ```
 
-It uses the same field kinds, remappers, defect reporting, display registry, and `resource.pick()` as a table.
+It uses the same field kinds, role remappers, defect reporting, primitive registry, and
+`resource.pick()` as a table. Its fields use the display role unless the block selects
+another role for a field ([[0119]]).
 
 It is a block with no node slot. It cannot contain zones. Use another section or panel when a property needs a complete block.
 
