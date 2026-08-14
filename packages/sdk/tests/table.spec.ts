@@ -192,8 +192,12 @@ test.group('Table | footer', () => {
   const columns = [
     fields.text('item'),
     fields.number('quantity', { displayVariant: 'integer' }),
-    fields.number('unitPrice', { displayVariant: 'currency' }),
-    fields.number('lineTotal', { displayVariant: 'currency' }),
+    fields.number('unitPrice', {
+      displayVariant: { kind: 'currency', currency: 'USD' },
+    }),
+    fields.number('lineTotal', {
+      displayVariant: { kind: 'currency', currency: 'USD' },
+    }),
   ]
 
   test('leave the footer off entirely when the table summarises nothing', ({ assert }) => {
@@ -213,8 +217,14 @@ test.group('Table | footer', () => {
       [TO_NODE]()
 
     assert.deepEqual(node.footer, [
-      { label: 'Subtotal', values: { lineTotal: 896.97 } },
-      { label: 'Total', values: { quantity: 6, lineTotal: 986.67 } },
+      {
+        label: 'Subtotal',
+        values: { lineTotal: { value: 896.97, currency: 'USD' } },
+      },
+      {
+        label: 'Total',
+        values: { quantity: 6, lineTotal: { value: 986.67, currency: 'USD' } },
+      },
     ])
   })
 
@@ -227,7 +237,9 @@ test.group('Table | footer', () => {
 
     // The column is a number, so the string arrives as one — the same
     // conversion the rows above it get.
-    assert.deepEqual(node.footer?.[0]!.values, { lineTotal: 896.97 })
+    assert.deepEqual(node.footer?.[0]!.values, {
+      lineTotal: { value: 896.97, currency: 'USD' },
+    })
   })
 
   test('take a value left undefined as nothing to show rather than a mistake', ({ assert }) => {

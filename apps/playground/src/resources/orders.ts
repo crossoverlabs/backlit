@@ -46,7 +46,10 @@ const orders = defineResource("orders", [
     label: "Customer",
   }),
   fields.number("items", { label: "Items", displayVariant: "integer" }),
-  fields.number("total", { label: "Total", displayVariant: "currency" }),
+  fields.number("total", {
+    label: "Total",
+    displayVariant: { kind: "currency", currency: "USD" },
+  }),
   fields.enum(
     "status",
     [
@@ -74,9 +77,18 @@ const orders = defineResource("orders", [
   fields.text("shipCity", { label: "City" }),
   fields.text("shipPostcode", { label: "Postcode" }),
   fields.text("shipCountry", { label: "Country" }),
-  fields.number("subtotal", { label: "Subtotal", displayVariant: "currency" }),
-  fields.number("shipping", { label: "Shipping", displayVariant: "currency" }),
-  fields.number("tax", { label: "Tax", displayVariant: "currency" }),
+  fields.number("subtotal", {
+    label: "Subtotal",
+    displayVariant: { kind: "currency", currency: "USD" },
+  }),
+  fields.number("shipping", {
+    label: "Shipping",
+    displayVariant: { kind: "currency", currency: "USD" },
+  }),
+  fields.number("tax", {
+    label: "Tax",
+    displayVariant: { kind: "currency", currency: "USD" },
+  }),
 ]);
 
 /**
@@ -102,9 +114,12 @@ const lineItemFields = [
   fields.number("quantity", { label: "Qty", displayVariant: "integer" }),
   fields.number("unitPrice", {
     label: "Unit price",
-    displayVariant: "currency",
+    displayVariant: { kind: "currency", currency: "USD" },
   }),
-  fields.number("lineTotal", { label: "Total", displayVariant: "currency" }),
+  fields.number("lineTotal", {
+    label: "Total",
+    displayVariant: { kind: "currency", currency: "USD" },
+  }),
 ];
 
 /**
@@ -123,12 +138,10 @@ const placeOrder = orders.action(
   // validates lands back on the list, and the notification carries the proof
   // the picked id arrived.
   async (ctx) =>
-    ctx
-      .redirectTo(orderList)
-      .notify({
-        text: `Order placed for customer #${ctx.data.customer}.`,
-        tone: "success",
-      }),
+    ctx.redirectTo(orderList).notify({
+      text: `Order placed for customer #${ctx.data.customer}.`,
+      tone: "success",
+    }),
 );
 
 orders.view("create", (_, view) => {

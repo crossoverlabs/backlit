@@ -10,7 +10,9 @@ const price = fields.number('price', {
 })
 const products = defineResource('products', [
   // [!code highlight]
-  price.configure({ displayVariant: 'currency' }),
+  price.configure({
+    displayVariant: { kind: 'currency', currency: 'USD' },
+  }),
 ])
 
 products.view('detail', () =>

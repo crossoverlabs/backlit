@@ -372,6 +372,8 @@ export interface BannerStoreContract {
 export type BacklitContextValue = {
   /** Fetches the manifest, views and zones. */
   client: BacklitClientContract
+  /** The current user's locale. An absent value uses the JavaScript runtime locale. */
+  locale: string | undefined
   /** The ambient conditions the shell's banner renders ([[0108]]). */
   banner: BannerStoreContract
   /** Renders a link to a view. Supplied by the host. */

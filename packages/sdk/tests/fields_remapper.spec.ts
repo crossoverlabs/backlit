@@ -17,6 +17,16 @@ const displayRemappers = createDisplayRemapperMap()
 
 const textNode = fields.text('t')[TO_NODE]()
 const numberNode = fields.number('n')[TO_NODE]()
+const fixedCurrencyNode = fields
+  .number('n', {
+    displayVariant: { kind: 'currency', currency: 'USD' },
+  })
+  [TO_NODE]()
+const recordCurrencyNode = fields
+  .number('n', {
+    displayVariant: { kind: 'currency', currencyKey: 'currencyCode' },
+  })
+  [TO_NODE]()
 const booleanNode = fields.boolean('b')[TO_NODE]()
 const dateNode = fields.date('d')[TO_NODE]()
 const enumOne = fields.enum('e', ROLE_OPTIONS)[TO_NODE]()
@@ -60,6 +70,34 @@ test.group('Remapper | number', () => {
 
   test('parse a fully numeric string', ({ assert }) => {
     assert.equal(remap(displayRemappers.number, '42.50', numberNode).result, 42.5)
+  })
+
+  test('attach a fixed currency code to the remapped value', ({ assert }) => {
+    assert.deepEqual(remap(displayRemappers.number, '53.98', fixedCurrencyNode).result, {
+      value: 53.98,
+      currency: 'USD',
+    })
+  })
+
+  test('read a currency code from the source record', ({ assert }) => {
+    assert.deepEqual(
+      remap(displayRemappers.number, '53.98', recordCurrencyNode, {
+        n: '53.98',
+        currencyCode: 'BRL',
+      }).result,
+      { value: 53.98, currency: 'BRL' }
+    )
+  })
+
+  test('defect on a missing or invalid currency code', ({ assert }) => {
+    assert.include(remap(displayRemappers.number, 10, recordCurrencyNode).reason, 'currencyCode')
+    assert.include(
+      remap(displayRemappers.number, 10, recordCurrencyNode, {
+        n: 10,
+        currencyCode: 'usd',
+      }).reason,
+      'uppercase'
+    )
   })
 
   test('widen a safe bigint but defect on an unsafe one', ({ assert }) => {

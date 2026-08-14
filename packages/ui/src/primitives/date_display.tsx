@@ -8,14 +8,11 @@
  */
 
 import type React from 'react'
+import { useMemo } from 'react'
 import type { DateField } from '@backlit/contract'
 
+import { useBacklit } from '../context.ts'
 import type { FieldPrimitiveProps } from '../types.ts'
-
-const DATE = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' })
-const DATETIME = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' })
-const TIME = new Intl.DateTimeFormat('en-US', { timeStyle: 'short' })
-const RELATIVE = new Intl.RelativeTimeFormat('en-US', { numeric: 'auto' })
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -25,11 +22,11 @@ const MONTH = 30 * DAY
 const YEAR = 365 * DAY
 
 /** Formats a date as a coarse "in 3 days" / "2 months ago" against the present. */
-function formatRelative(date: Date): string {
+function formatRelative(date: Date, formatter: Intl.RelativeTimeFormat): string {
   const delta = date.getTime() - Date.now()
   const magnitude = Math.abs(delta)
   const step = (unit: number, name: Intl.RelativeTimeFormatUnit) =>
-    RELATIVE.format(Math.round(delta / unit), name)
+    formatter.format(Math.round(delta / unit), name)
 
   if (magnitude < HOUR) return step(MINUTE, 'minute')
   if (magnitude < DAY) return step(HOUR, 'hour')
@@ -47,6 +44,20 @@ function formatRelative(date: Date): string {
  * A value that cannot be parsed renders as empty rather than "Invalid Date".
  */
 export function DateDisplay({ field, value }: FieldPrimitiveProps<DateField>): React.ReactNode {
+  const { locale } = useBacklit()
+  const formatter = useMemo(() => {
+    return field.displayVariant === 'relative'
+      ? new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
+      : new Intl.DateTimeFormat(
+          locale,
+          field.displayVariant === 'datetime'
+            ? { dateStyle: 'medium', timeStyle: 'short' }
+            : field.displayVariant === 'time'
+              ? { timeStyle: 'short' }
+              : { dateStyle: 'medium' }
+        )
+  }, [field.displayVariant, locale])
+
   if (value === null || value === undefined || value === '') {
     return ''
   }
@@ -57,13 +68,9 @@ export function DateDisplay({ field, value }: FieldPrimitiveProps<DateField>): R
   }
 
   const text =
-    field.displayVariant === 'datetime'
-      ? DATETIME.format(date)
-      : field.displayVariant === 'time'
-        ? TIME.format(date)
-        : field.displayVariant === 'relative'
-          ? formatRelative(date)
-          : DATE.format(date)
+    formatter instanceof Intl.RelativeTimeFormat
+      ? formatRelative(date, formatter)
+      : formatter.format(date)
 
   return <span className="whitespace-nowrap tabular-nums">{text}</span>
 }

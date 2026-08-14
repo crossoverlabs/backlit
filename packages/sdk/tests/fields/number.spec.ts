@@ -18,7 +18,7 @@ test.group('Field | number | node', () => {
     const node = fields
       .number('balance', {
         label: 'Balance',
-        displayVariant: 'currency',
+        displayVariant: { kind: 'currency', currency: 'USD' },
         step: 5,
       })
       [TO_NODE]()
@@ -27,7 +27,7 @@ test.group('Field | number | node', () => {
       kind: 'number',
       name: 'balance',
       label: 'Balance',
-      displayVariant: 'currency',
+      displayVariant: { kind: 'currency', currency: 'USD' },
       step: 5,
     })
   })
@@ -56,6 +56,18 @@ test.group('Field | number | types', () => {
   test('reject a display variant outside the allowed union', () => {
     // @ts-expect-error 'bogus' is not a number display variant
     fields.number('age', { displayVariant: 'bogus' })
+  })
+
+  test('require one currency source', () => {
+    fields.number('price', { displayVariant: { kind: 'currency', currency: 'USD' } })
+    fields.number('price', { displayVariant: { kind: 'currency', currencyKey: 'currencyCode' } })
+
+    // @ts-expect-error a currency variant needs a fixed code or a record key
+    fields.number('price', { displayVariant: { kind: 'currency' } })
+    fields.number('price', {
+      // @ts-expect-error a currency variant cannot use both sources
+      displayVariant: { kind: 'currency', currency: 'USD', currencyKey: 'currencyCode' },
+    })
   })
 })
 

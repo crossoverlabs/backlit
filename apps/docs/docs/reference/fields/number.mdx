@@ -3,8 +3,18 @@ title: Number field
 description: Display a number as an integer, decimal, currency value, or percentage.
 ---
 
-A number field declares a finite numeric value. Use a format to tell the
-renderer how to present the value.
+This reference explains how to:
+
+- Declare a finite number
+- Select an integer, decimal, currency, or percent display
+- Supply a fixed currency code or read one from the record
+- Set an editor step
+
+## Overview
+
+A number field declares a finite numeric value. Use a display variant to tell
+the renderer how to present the value. The renderer uses the locale supplied by
+the host. It uses the JavaScript runtime locale when the host does not supply one.
 
 ## API
 
@@ -15,12 +25,12 @@ fields.number<Name extends string>(
 ): NumberFieldBuilder<Name>
 ```
 
-| Option           | Input                                       | Result                                |
-| ---------------- | ------------------------------------------- | ------------------------------------- |
-| `label`          | `string`                                    | Sets the text shown for the field.    |
-| `description`    | `string`                                    | Adds supporting text for the label.   |
-| `displayVariant` | `integer`, `decimal`, `currency`, `percent` | Selects the number presentation.      |
-| `step`           | `number`                                    | Sets the increment used by an editor. |
+| Option           | Input                    | Result                                |
+| ---------------- | ------------------------ | ------------------------------------- |
+| `label`          | `string`                 | Sets the text shown for the field.    |
+| `description`    | `string`                 | Adds supporting text for the label.   |
+| `displayVariant` | A number display variant | Selects the number presentation.      |
+| `step`           | `number`                 | Sets the increment used by an editor. |
 
 `configure(options)` returns a configured clone. `clone()` returns an
 independent copy with the same options.
@@ -42,14 +52,41 @@ information that does not belong in the label.
 
 Number supports four formats.
 
-| Format     | Use                                                        |
-| ---------- | ---------------------------------------------------------- |
-| `integer`  | A whole number.                                            |
-| `decimal`  | A number that can have a fractional part.                  |
-| `currency` | A monetary value. The renderer selects its currency rules. |
-| `percent`  | A fraction, where `0.15` represents 15 percent.            |
+| Format     | Use                                                       |
+| ---------- | --------------------------------------------------------- |
+| `integer`  | A whole number.                                           |
+| `decimal`  | A number that can have a fractional part.                 |
+| `currency` | A monetary value with an explicit ISO 4217 currency code. |
+| `percent`  | A fraction, where `0.15` represents 15 percent.           |
 
 <BacklitExample path="fields/number/formats" view="detail" />
+
+## Currency
+
+A currency variant must contain one currency source. Use `currency` when all
+records use the same ISO 4217 code:
+
+```ts title="app/resources/products.ts"
+import { fields } from '@backlit/sdk'
+
+const price = fields.number('price', {
+  displayVariant: { kind: 'currency', currency: 'USD' },
+})
+```
+
+Use `currencyKey` when each record contains its own code. The key can stay
+hidden because the display remapper reads it from the complete source record:
+
+```ts title="app/resources/products.ts"
+import { fields } from '@backlit/sdk'
+
+const price = fields.number('price', {
+  displayVariant: { kind: 'currency', currencyKey: 'currencyCode' },
+})
+```
+
+The code must contain three uppercase letters, such as `USD`, `EUR`, or `BRL`.
+Backlit reports a defect when the key is missing or the code is invalid.
 
 ## Step
 

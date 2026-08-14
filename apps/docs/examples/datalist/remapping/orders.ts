@@ -7,7 +7,7 @@ import {
 const orders = defineResource('orders', [
   fields.number('total', {
     label: 'Total',
-    displayVariant: 'currency',
+    displayVariant: { kind: 'currency', currency: 'USD' },
   }),
   fields.boolean('paid', {
     label: 'Paid',

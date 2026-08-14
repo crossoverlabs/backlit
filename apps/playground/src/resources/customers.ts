@@ -21,7 +21,10 @@ const customers = defineResource("customers", [
   fields.text("name", { label: "Name" }),
   fields.text("email", { label: "Email", displayVariant: "email" }),
   fields.number("orders", { label: "Orders", displayVariant: "integer" }),
-  fields.number("spent", { label: "Spent", displayVariant: "currency" }),
+  fields.number("spent", {
+    label: "Spent",
+    displayVariant: { kind: "currency", currency: "USD" },
+  }),
   fields.enum(
     "status",
     [
@@ -114,12 +117,10 @@ const updateCustomer = customers.action(
   // Nowhere to write yet, the same as create. The notification proves the
   // address reached the handler, which is the whole point of it carrying one.
   async (ctx) =>
-    ctx
-      .refresh()
-      .notify({
-        text: `Saved ${ctx.data.name} (#${ctx.paramValues.id}).`,
-        tone: "success",
-      }),
+    ctx.refresh().notify({
+      text: `Saved ${ctx.data.name} (#${ctx.paramValues.id}).`,
+      tone: "success",
+    }),
 );
 
 customers.view("create", (_, view) => {

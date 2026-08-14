@@ -17,7 +17,12 @@ const orders: TableNode = {
   kind: 'table',
   fields: [
     { name: 'reference', label: 'Order', kind: 'text' },
-    { name: 'total', label: 'Total', kind: 'number', displayVariant: 'currency' },
+    {
+      name: 'total',
+      label: 'Total',
+      kind: 'number',
+      displayVariant: { kind: 'currency', currency: 'USD' },
+    },
     {
       name: 'status',
       label: 'Status',
@@ -31,15 +36,21 @@ const orders: TableNode = {
     },
   ],
   data: [
-    { reference: 'BL-1042', total: 128.4, status: 'paid' },
-    { reference: 'BL-1043', total: 64, status: 'pending' },
-    { reference: 'BL-1044', total: 219.99, status: 'refunded' },
+    { reference: 'BL-1042', total: { value: 128.4, currency: 'USD' }, status: 'paid' },
+    { reference: 'BL-1043', total: { value: 64, currency: 'USD' }, status: 'pending' },
+    { reference: 'BL-1044', total: { value: 219.99, currency: 'USD' }, status: 'refunded' },
   ],
 }
 
 const refunds: TableNode = {
   ...orders,
-  data: [{ reference: 'BL-1044', total: 219.99, status: 'refunded' }],
+  data: [
+    {
+      reference: 'BL-1044',
+      total: { value: 219.99, currency: 'USD' },
+      status: 'refunded',
+    },
+  ],
 }
 
 const meta: Meta<typeof SectionBlock> = {

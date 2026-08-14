@@ -31,6 +31,7 @@ import type {
  */
 export function BacklitApp({
   baseUrl,
+  locale,
   link,
   navigate,
   searchParams,
@@ -53,6 +54,7 @@ export function BacklitApp({
     <QueryClientProvider client={queryClient}>
       <BacklitProvider
         client={client}
+        locale={locale}
         link={link}
         navigate={navigate}
         searchParams={searchParams}

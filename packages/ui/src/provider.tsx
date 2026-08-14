@@ -120,6 +120,7 @@ function useBannerSources(banner: BannerStoreContract): void {
  */
 export function BacklitProvider({
   client,
+  locale,
   link,
   navigate,
   searchParams,
@@ -147,6 +148,7 @@ export function BacklitProvider({
 
     return {
       client,
+      locale,
       link,
       navigate,
       searchParams,
@@ -161,6 +163,7 @@ export function BacklitProvider({
     }
   }, [
     client,
+    locale,
     link,
     navigate,
     searchParams,

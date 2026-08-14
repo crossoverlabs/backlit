@@ -12,10 +12,23 @@ import type { Prettify } from '@poppinss/types'
 import type { FieldBase } from './base.ts'
 import type { GetFieldRoleOptionsFor } from './roles.ts'
 
+/** A currency display with one fixed ISO 4217 code or a code read from the record. */
+export type CurrencyDisplayVariant =
+  | {
+      kind: 'currency'
+      currency: string
+      currencyKey?: never
+    }
+  | {
+      kind: 'currency'
+      currency?: never
+      currencyKey: string
+    }
+
 export interface NumberDisplayVariants {
   integer: 'integer'
   decimal: 'decimal'
-  currency: 'currency'
+  currency: CurrencyDisplayVariant
   percent: 'percent'
 }
 

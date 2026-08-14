@@ -8,14 +8,39 @@
  */
 
 import type React from 'react'
-import type { NumberField } from '@backlit/contract'
+import { useMemo } from 'react'
+import type { CurrencyDisplayVariant, NumberField } from '@backlit/contract'
 
+import { useBacklit } from '../context.ts'
 import type { FieldPrimitiveProps } from '../types.ts'
 
-const CURRENCY = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
-const PERCENT = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 })
-const INTEGER = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
-const DECIMAL = new Intl.NumberFormat('en-US')
+/** Whether a number variant selects the built-in currency display. */
+function isCurrencyVariant(value: unknown): value is CurrencyDisplayVariant {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    (value as CurrencyDisplayVariant).kind === 'currency'
+  )
+}
+
+/** Whether the wire value contains the amount and its resolved currency code. */
+function isCurrencyDisplayValue(value: unknown): value is {
+  value: number
+  currency: string
+} {
+  if (
+    typeof value !== 'object' ||
+    value === null ||
+    Array.isArray(value) ||
+    !('value' in value) ||
+    !('currency' in value)
+  ) {
+    return false
+  }
+
+  return typeof value.value === 'number' && typeof value.currency === 'string'
+}
 
 /**
  * Renders a `number` wire value by its display variant: currency, percent (a fraction, so
@@ -24,25 +49,35 @@ const DECIMAL = new Intl.NumberFormat('en-US')
  * face for currency so amounts line up as money.
  */
 export function NumberDisplay({ field, value }: FieldPrimitiveProps<NumberField>): React.ReactNode {
+  const { locale } = useBacklit()
+  const currencyVariant = isCurrencyVariant(field.displayVariant)
+  const currencyValue = currencyVariant && isCurrencyDisplayValue(value) ? value : undefined
+  const currency = currencyValue?.currency
+  const formatter = useMemo(() => {
+    if (currencyVariant) {
+      return currency === undefined
+        ? undefined
+        : new Intl.NumberFormat(locale, { style: 'currency', currency })
+    }
+
+    return field.displayVariant === 'percent'
+      ? new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 })
+      : field.displayVariant === 'integer'
+        ? new Intl.NumberFormat(locale, { maximumFractionDigits: 0 })
+        : new Intl.NumberFormat(locale)
+  }, [currency, currencyVariant, field.displayVariant, locale])
+
   if (value === null || value === undefined || value === '') {
     return ''
   }
 
-  const amount = typeof value === 'number' ? value : Number(value)
-  if (!Number.isFinite(amount)) {
+  const amount = currencyValue?.value ?? value
+  const number = typeof amount === 'number' ? amount : Number(amount)
+  if (!Number.isFinite(number) || formatter === undefined) {
     return ''
   }
 
-  const formatter =
-    field.displayVariant === 'currency'
-      ? CURRENCY
-      : field.displayVariant === 'percent'
-        ? PERCENT
-        : field.displayVariant === 'integer'
-          ? INTEGER
-          : DECIMAL
+  const className = currencyVariant ? 'font-mono tabular-nums' : 'tabular-nums'
 
-  const className = field.displayVariant === 'currency' ? 'font-mono tabular-nums' : 'tabular-nums'
-
-  return <span className={className}>{formatter.format(amount)}</span>
+  return <span className={className}>{formatter.format(number)}</span>
 }

@@ -27,7 +27,10 @@ const products = defineResource("products", [
     displayVariant: linkTo(() => categoryDetail),
     label: "Category",
   }),
-  fields.number("price", { label: "Price", displayVariant: "currency" }),
+  fields.number("price", {
+    label: "Price",
+    displayVariant: { kind: "currency", currency: "USD" },
+  }),
   fields.number("stock", { label: "Stock", displayVariant: "integer" }),
   fields.enum(
     "status",

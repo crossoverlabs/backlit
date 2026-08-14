@@ -11,7 +11,7 @@ const orders = defineResource('orders', [
   fields.text('status', { label: 'Status' }),
   fields.number('total', {
     label: 'Total',
-    displayVariant: 'currency',
+    displayVariant: { kind: 'currency', currency: 'USD' },
   }),
   fields.date('placedAt', {
     label: 'Placed',

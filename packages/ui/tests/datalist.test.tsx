@@ -22,12 +22,14 @@ const client = {} as BacklitClientContract
 
 function renderNode(
   node: DatalistNode | TableNode,
-  navigate: NavigateFunction = testNavigate
+  navigate: NavigateFunction = testNavigate,
+  locale?: string
 ): ReturnType<typeof render> {
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <BacklitProvider
         client={client}
+        locale={locale}
         link={testLink}
         navigate={navigate}
         searchParams={testSearchParams()}
@@ -142,9 +144,14 @@ describe('DatalistBlock', () => {
       propertiesNode({
         fields: [
           { kind: 'text', name: 'number', label: 'Order' },
-          { kind: 'number', name: 'total', label: 'Total', displayVariant: 'currency' },
+          {
+            kind: 'number',
+            name: 'total',
+            label: 'Total',
+            displayVariant: { kind: 'currency', currency: 'USD' },
+          },
         ],
-        data: { number: 'A-1042', total: 1220 },
+        data: { number: 'A-1042', total: { value: 1220, currency: 'USD' } },
       })
     )
 
@@ -152,6 +159,47 @@ describe('DatalistBlock', () => {
     expect(screen.getByText('A-1042')).toBeInTheDocument()
     expect(screen.getByText('Total')).toBeInTheDocument()
     expect(screen.getByText('$1,220.00')).toBeInTheDocument()
+  })
+
+  test('formats currency with the locale supplied by the host', () => {
+    renderNode(
+      propertiesNode({
+        fields: [
+          {
+            kind: 'number',
+            name: 'total',
+            label: 'Total',
+            displayVariant: { kind: 'currency', currencyKey: 'currencyCode' },
+          },
+        ],
+        data: { total: { value: 1220, currency: 'EUR' } },
+      }),
+      testNavigate,
+      'de-DE'
+    )
+
+    const expected = new Intl.NumberFormat('de-DE', {
+      style: 'currency',
+      currency: 'EUR',
+    }).format(1220)
+    expect(screen.getByText(expected, { normalizer: (text) => text })).toBeInTheDocument()
+  })
+
+  test('formats dates with the same host locale', () => {
+    const value = '2026-08-14T12:00:00.000Z'
+    renderNode(
+      propertiesNode({
+        fields: [{ kind: 'date', name: 'placedAt', label: 'Placed at' }],
+        data: { placedAt: value },
+      }),
+      testNavigate,
+      'de-DE'
+    )
+
+    const expected = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium' }).format(
+      new Date(value)
+    )
+    expect(screen.getByText(expected)).toBeInTheDocument()
   })
 
   test('draws a field through the component registered for its kind', () => {
@@ -251,15 +299,32 @@ describe('TableBlock | footer', () => {
   const fields: TableNode['fields'] = [
     { kind: 'text', name: 'item', label: 'Item' },
     { kind: 'number', name: 'quantity', label: 'Qty', displayVariant: 'integer' },
-    { kind: 'number', name: 'unitPrice', label: 'Unit price', displayVariant: 'currency' },
-    { kind: 'number', name: 'lineTotal', label: 'Total', displayVariant: 'currency' },
+    {
+      kind: 'number',
+      name: 'unitPrice',
+      label: 'Unit price',
+      displayVariant: { kind: 'currency', currency: 'USD' },
+    },
+    {
+      kind: 'number',
+      name: 'lineTotal',
+      label: 'Total',
+      displayVariant: { kind: 'currency', currency: 'USD' },
+    },
   ]
 
   function tableNode(footer?: TableNode['footer']): TableNode {
     return {
       kind: 'table',
       fields,
-      data: [{ item: 'Mug', quantity: 2, unitPrice: 9, lineTotal: 18 }],
+      data: [
+        {
+          item: 'Mug',
+          quantity: 2,
+          unitPrice: { value: 9, currency: 'USD' },
+          lineTotal: { value: 18, currency: 'USD' },
+        },
+      ],
       ...(footer && { footer }),
     }
   }
@@ -272,7 +337,7 @@ describe('TableBlock | footer', () => {
 
   test('spans the label across every column before the first field a footer row names', () => {
     const { container } = renderNode(
-      tableNode([{ label: 'Subtotal', values: { lineTotal: 896.97 } }])
+      tableNode([{ label: 'Subtotal', values: { lineTotal: { value: 896.97, currency: 'USD' } } }])
     )
     const label = container.querySelector('tfoot td')
 
@@ -282,7 +347,15 @@ describe('TableBlock | footer', () => {
 
   test('shortens the span when a footer row names an earlier field too', () => {
     const { container } = renderNode(
-      tableNode([{ label: 'Total', values: { unitPrice: 9, lineTotal: 986.67 } }])
+      tableNode([
+        {
+          label: 'Total',
+          values: {
+            unitPrice: { value: 9, currency: 'USD' },
+            lineTotal: { value: 986.67, currency: 'USD' },
+          },
+        },
+      ])
     )
     const label = container.querySelector('tfoot td')
 
@@ -290,7 +363,9 @@ describe('TableBlock | footer', () => {
   })
 
   test('draws a footer value through the component its field names', () => {
-    renderNode(tableNode([{ label: 'Subtotal', values: { lineTotal: 896.97 } }]))
+    renderNode(
+      tableNode([{ label: 'Subtotal', values: { lineTotal: { value: 896.97, currency: 'USD' } } }])
+    )
 
     // The field is currency, so the footer formats as the rows above it do.
     expect(screen.getByText('$896.97')).toBeInTheDocument()
@@ -298,7 +373,12 @@ describe('TableBlock | footer', () => {
 
   test('leaves a column the footer row does not name empty rather than shifting the rest', () => {
     const { container } = renderNode(
-      tableNode([{ label: 'Total', values: { quantity: 6, lineTotal: 986.67 } }])
+      tableNode([
+        {
+          label: 'Total',
+          values: { quantity: 6, lineTotal: { value: 986.67, currency: 'USD' } },
+        },
+      ])
     )
     const cells = container.querySelectorAll('tfoot td')
 

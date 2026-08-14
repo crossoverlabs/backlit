@@ -140,7 +140,7 @@ export type GetFieldVariantsFor<
  *
  * type NumberRoleOptions = GetFieldRoleOptionsFor<'number'>
  * // {
- * //   displayVariant?: 'integer' | 'decimal' | 'currency' | 'percent'
+ * //   displayVariant?: 'integer' | 'decimal' | CurrencyDisplayVariant | 'percent'
  * // }
  * ```
  */
