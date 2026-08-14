@@ -7,19 +7,16 @@ import {
 import { posts } from './posts.ts'
 
 const authors = defineResource('authors', [
-  fields
-    .has('featuredPost', {
-      of: () => posts,
-      displayKey: 'title',
-    })
-    .setLabel('Featured post')
+  fields.has('featuredPost', () => posts, 'title', {
+    label: 'Featured post',
     // [!code highlight]
-    .setCardinality('one'),
-  fields
-    .has('posts', { of: () => posts, displayKey: 'title' })
-    .setLabel('Posts')
+    cardinality: 'one',
+  }),
+  fields.has('posts', () => posts, 'title', {
+    label: 'Posts',
     // [!code highlight]
-    .setCardinality('many'),
+    cardinality: 'many',
+  }),
 ])
 
 authors.view('detail', () =>

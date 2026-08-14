@@ -16,18 +16,19 @@ import { fields, type DateFieldBuilder } from '../../src/builders/fields/main.ts
 test.group('Field | date | node', () => {
   test('produce a node with every option set', ({ assert }) => {
     const node = fields
-      .date('createdAt')
-      .setLabel('Created')
-      .setFormat('relative')
-      .setInputHint('picker')
+      .date('createdAt', {
+        label: 'Created',
+        displayVariant: 'relative',
+        inputVariant: 'picker',
+      })
       [TO_NODE]()
 
     assert.deepEqual(node, {
       kind: 'date',
       name: 'createdAt',
       label: 'Created',
-      format: 'relative',
-      inputHint: 'picker',
+      displayVariant: 'relative',
+      inputVariant: 'picker',
     })
   })
 
@@ -40,10 +41,10 @@ test.group('Field | date | node', () => {
   })
 
   test('omit optionals that were never set', ({ assert }) => {
-    const node = fields.date('createdAt').setLabel('Created')[TO_NODE]()
+    const node = fields.date('createdAt', { label: 'Created' })[TO_NODE]()
 
-    assert.notProperty(node, 'format')
-    assert.notProperty(node, 'inputHint')
+    assert.notProperty(node, 'displayVariant')
+    assert.notProperty(node, 'inputVariant')
   })
 })
 
@@ -56,24 +57,24 @@ test.group('Field | date | types', () => {
     expectTypeOf(fields.date('createdAt')[TO_NODE]()).toExtend<DateField>()
   })
 
-  test('reject a format outside the allowed union', () => {
-    // @ts-expect-error 'bogus' is not a DateFormats
-    fields.date('createdAt').setFormat('bogus')
+  test('reject a display variant outside the allowed union', () => {
+    // @ts-expect-error 'bogus' is not a date display variant
+    fields.date('createdAt', { displayVariant: 'bogus' })
   })
 })
 
 test.group('Field | date | clone', () => {
   test('copy the full configuration', ({ assert }) => {
-    const source = fields.date('createdAt').setLabel('Created').setFormat('datetime')
+    const source = fields.date('createdAt', { label: 'Created', displayVariant: 'datetime' })
 
     assert.deepEqual(source.clone()[TO_NODE](), source[TO_NODE]())
   })
 
   test('detach the clone from the source', ({ assert }) => {
-    const source = fields.date('createdAt').setFormat('date')
-    const clone = source.clone().setFormat('relative')
+    const source = fields.date('createdAt', { displayVariant: 'date' })
+    const clone = source.configure({ displayVariant: 'relative' })
 
-    assert.equal(source[TO_NODE]().format, 'date')
-    assert.equal(clone[TO_NODE]().format, 'relative')
+    assert.equal(source[TO_NODE]().displayVariant, 'date')
+    assert.equal(clone[TO_NODE]().displayVariant, 'relative')
   })
 })

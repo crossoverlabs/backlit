@@ -1,0 +1,432 @@
+---
+title: Extend field roles
+description: Add a reusable field projection across the protocol, server, and React client.
+---
+
+A field role defines a reusable way to prepare and render a field value. It is
+an end-to-end protocol feature. The server remaps the source data for the role,
+the response identifies the selected role, and the client renders the remapped
+value with the matching field primitive.
+
+This guide builds a `summary` role as a standalone `@acme/backlit-summary`
+extension. It supports two field kinds:
+
+- A text field sends an excerpt instead of the complete text.
+- A `has` field sends the number of related records instead of the records.
+
+Both cases change the data that crosses the wire. This requirement is what
+makes `summary` a field role.
+
+The extension has separate entry points for the shared protocol declaration,
+the server registration, and the React client registration.
+
+```text
+@acme/backlit-summary/
+  src/
+    protocol.ts
+    server.ts
+    client.tsx
+```
+
+Expose each entry point from the package.
+
+```json title="package.json"
+{
+  "name": "@acme/backlit-summary",
+  "type": "module",
+  "exports": {
+    "./protocol": {
+      "types": "./dist/protocol.d.ts",
+      "default": "./dist/protocol.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
+    },
+    "./client": {
+      "types": "./dist/client.d.ts",
+      "default": "./dist/client.js"
+    }
+  },
+  "peerDependencies": {
+    "@backlit/contract": "*",
+    "@backlit/sdk": "*",
+    "@backlit/ui": "*",
+    "react": "*"
+  }
+}
+```
+
+## Field kinds, roles, and variants
+
+A field kind defines the meaning and normal wire shape of a value. Examples
+include `text`, `number`, `date`, `ref`, and `has`.
+
+A role defines why a field value is prepared and rendered. Backlit includes
+the `display` and `input` roles. An extension can add another role when the same
+projection is useful across different blocks.
+
+A variant selects one supported behavior inside a role and field-kind pair.
+For example, the `summary` role can let a text field select `excerpt` or
+`html_excerpt`. Variants are optional. The remapper and field primitive must
+define their default behavior when a field does not select one.
+
+The complete identity is the field kind and role. A field primitive implements
+one such pair, for example `TextSummary` or `HasSummary`.
+
+```text
+source record
+  -> role remapper for one field kind
+  -> protocol response with remapped value and selected role
+  -> field primitive for the same field kind and role
+```
+
+The frontend does not receive the source record. The remapper must send the
+complete value that the field primitive needs.
+
+## Decide if the feature is a role
+
+Add a role only when it defines a reusable wire-data projection. Use these
+questions:
+
+1. Does the server need to send different data for this use case?
+2. Is the projection useful for several field kinds or interface blocks?
+3. Can each supported field kind state its own remapping rule?
+4. Can one block select the role for one field without changing its other
+   fields?
+
+The `summary` role meets these conditions. A table, datalist, lookup, or custom
+block can use the same excerpt or relation count.
+
+Do not add a role for a visual-only change. A compact table can use CSS or a
+table option because it does not need different data. A print view is a
+different output path and can decide how to print each field. A product cart is
+a domain-specific composition and should be a Cart block.
+
+## Define the role in the protocol
+
+Create a protocol entry point in the extension. Define only the field kinds
+that the role supports. A missing kind means that the role has no special
+handling for that kind.
+
+```ts title="src/protocol.ts"
+interface SummaryRoleVariants {
+  text: 'excerpt' | 'html_excerpt'
+  has: 'count'
+}
+
+declare module '@backlit/contract' {
+  interface FieldRoleRegistry {
+    summary: SummaryRoleVariants
+  }
+}
+
+export {}
+```
+
+The augmentation changes the protocol types in all three layers:
+
+- `FieldRole` now includes `summary`.
+- Text fields accept `summaryVariant: 'excerpt' | 'html_excerpt'`.
+- `has` fields accept `summaryVariant: 'count'`.
+- Role selection accepts `summary` only for text and `has` fields.
+- Server remapper and client primitive maps require text and `has` entries.
+
+Import this entry point from both the server and client entry points so the
+augmentation is available in each TypeScript program.
+
+## Configure fields for the role
+
+Field builders derive their options from the protocol role registry. The SDK
+does not need a new setter for `summaryVariant`.
+
+```ts
+import './protocol.js'
+import { fields } from '@backlit/sdk'
+
+const description = fields.text('description', {
+  label: 'Description',
+  summaryVariant: 'excerpt',
+})
+```
+
+Use `configure` when one use of a field needs a different variant. It clones
+the field before it merges the new options. The source field does not change.
+
+```ts
+const articleBody = fields.text('body', { label: 'Body' })
+
+const bodySummary = articleBody.configure({
+  summaryVariant: 'html_excerpt',
+})
+```
+
+Enum choices, group members, and relation declarations are structural. They
+stay as positional arguments and cannot change through `configure`.
+
+```ts
+const comments = fields.has('comments', () => commentsResource, 'title', {
+  label: 'Comments',
+  cardinality: 'many',
+  summaryVariant: 'count',
+})
+```
+
+## Register the server remappers
+
+The first registration for a role must provide one remapper for every field
+kind that the protocol says the role supports. This makes an incomplete
+extension a type error.
+
+```ts title="src/server.ts"
+import './protocol.js'
+import {
+  remappers,
+  type BacklitExtension,
+  type FieldRemapper,
+} from '@backlit/sdk'
+
+const remapSummaryText: FieldRemapper<'summary', 'text'> = (
+  value,
+  field,
+  record,
+  _parent,
+  report
+) => {
+  if (!Object.hasOwn(record, field.name)) {
+    return report('the field is missing from the record')
+  }
+
+  if (value === null || value === undefined) {
+    return null
+  }
+
+  if (typeof value !== 'string') {
+    return report(`expected a string, got ${typeof value}`)
+  }
+
+  const text =
+    field.summaryVariant === 'html_excerpt'
+      ? value
+          .replace(/<[^>]*>/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+      : value
+
+  return text.length > 120 ? `${text.slice(0, 117)}...` : text
+}
+
+const remapSummaryHas: FieldRemapper<'summary', 'has'> = (
+  value,
+  field,
+  record,
+  _parent,
+  report
+) => {
+  if (!Object.hasOwn(record, field.name)) {
+    return report('the field is missing from the record')
+  }
+
+  if (value === null || value === undefined) {
+    return 0
+  }
+
+  return Array.isArray(value)
+    ? value.length
+    : report(`expected an array of related records, got ${typeof value}`)
+}
+
+const summary: BacklitExtension = () => {
+  remappers.registerRole('summary', {
+    text: remapSummaryText,
+    has: remapSummaryHas,
+  })
+
+  return { name: 'summary', version: '1.0.0' }
+}
+
+export default summary
+```
+
+Each remapper owns the complete behavior for one role and field-kind pair. It
+receives the selected value, field declaration, source record, parent remapper
+service, and defect reporter. If it needs more data, fix the server projection
+here. Do not make the client depend on the source record.
+
+Use `registerRemappers` only to replace selected remappers on a role that is
+already registered.
+
+```ts
+remappers.registerRemappers('summary', {
+  text: remapSummaryText,
+})
+```
+
+Install the server entry point when you define the Backlit app.
+
+```ts
+import summary from '@acme/backlit-summary/server'
+import { defineApp } from '@backlit/sdk'
+
+export default defineApp({
+  extensions: [summary],
+  areas: {
+    content: {
+      resources: {},
+      navigation: [],
+    },
+  },
+})
+```
+
+## Add the React field primitives
+
+The client uses one field primitive for each role and field-kind pair. A value
+primitive receives the field declaration and the value that its server
+remapper prepared.
+
+```tsx title="src/client.tsx"
+import './protocol.js'
+import type { HasField, TextField } from '@backlit/contract'
+import type {
+  BacklitClientExtension,
+  FieldPrimitiveProps,
+  FieldRolePrimitiveMap,
+} from '@backlit/ui/types'
+
+function TextSummary({ value }: FieldPrimitiveProps<TextField>) {
+  return <span>{String(value ?? '')}</span>
+}
+
+function HasSummary({ value }: FieldPrimitiveProps<HasField>) {
+  const count = typeof value === 'number' ? value : 0
+  return (
+    <span>{count === 1 ? '1 related record' : `${count} related records`}</span>
+  )
+}
+
+const primitives = {
+  textSummary: TextSummary,
+  hasSummary: HasSummary,
+} satisfies FieldRolePrimitiveMap<'summary'>
+
+const summaryClient = {
+  name: 'summary',
+  version: '1.0.0',
+  primitives,
+} satisfies BacklitClientExtension
+
+export default summaryClient
+```
+
+The primitive keys join the field kind and capitalized role name:
+`textSummary` and `hasSummary`. The protocol registry calculates these keys and
+their component props. A missing supported kind is a type error.
+
+Install the client entry point in the React application.
+
+```tsx
+import summaryClient from '@acme/backlit-summary/client'
+import { BacklitApp } from '@backlit/ui'
+
+export function AdminApp() {
+  return (
+    <BacklitApp
+      baseUrl="/backlit"
+      extensions={[summaryClient]}
+      link={AppLink}
+      navigate={navigate}
+      searchParams={searchParams}
+    >
+      <RouterOutlet />
+    </BacklitApp>
+  )
+}
+```
+
+Use the same extension name and version on the server and client. Backlit
+compares the installed extension lists and reports a missing extension or
+version mismatch.
+
+## Select the role for individual fields
+
+A block selects roles by field name. A field that is not in the role map uses
+the block default: `display` for tables, datalists, and lookups, or `input` for
+form fields.
+
+```ts
+const articleTable = table()
+  .setFields([title, bodySummary, comments])
+  .setRoles({
+    body: 'summary',
+    comments: 'summary',
+  })
+  .withData(rows)
+```
+
+The complete table does not become a summary table. Only `body` and `comments`
+use the summary role. `title` still uses the display role.
+
+The response carries the role selections separately from the field
+declarations and data.
+
+```json
+{
+  "kind": "table",
+  "fields": [
+    { "kind": "text", "name": "title", "label": "Title" },
+    {
+      "kind": "text",
+      "name": "body",
+      "label": "Body",
+      "summaryVariant": "html_excerpt"
+    },
+    {
+      "kind": "has",
+      "name": "comments",
+      "label": "Comments",
+      "displayKey": "title",
+      "cardinality": "many",
+      "summaryVariant": "count"
+    }
+  ],
+  "roles": { "body": "summary", "comments": "summary" },
+  "data": [
+    {
+      "title": "Field roles",
+      "body": "A short excerpt prepared by the server...",
+      "comments": 17
+    }
+  ]
+}
+```
+
+The server uses the selected role before it emits the response. The client
+uses the same selection to find `textSummary` or `hasSummary`.
+
+## Fallback behavior
+
+The server always has complete `display` and `input` remapper maps. When a
+selected role has no remapper for a field kind, it reports a defect and uses
+the block fallback role.
+
+The client follows the same rule. When the selected role primitive is absent,
+it reports a warning and uses the display primitive for that field kind.
+
+Fallbacks prevent one missing extension entry from breaking a complete view.
+They do not make partial role registration valid. The protocol declaration,
+first server registration, and client primitive map must still agree on every
+supported field kind.
+
+## Extension checklist
+
+Before you publish a field role extension, verify these points:
+
+- The role changes the data sent over the wire.
+- The protocol map lists only field kinds with special handling.
+- Each variant has a clear meaning inside one role and field kind.
+- The server registers a complete remapper map with `registerRole`.
+- Each remapper sends all data that its field primitive needs.
+- The client supplies one field primitive for every supported field kind.
+- Blocks select the role only for fields that need it.
+- The server and client install the extension with the same name and version.

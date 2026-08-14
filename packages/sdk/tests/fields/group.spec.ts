@@ -11,16 +11,18 @@ import { test } from '@japa/runner'
 import type { GroupField } from '@backlit/contract'
 
 import { TO_NODE } from '../../src/symbols.ts'
-import { remap } from '../helpers.ts'
-import { defaultRemapper } from '../../src/fields_remapper.ts'
+import { createDisplayRemapperMap, remap } from '../helpers.ts'
 import { fields, type GroupFieldBuilder } from '../../src/builders/fields/main.ts'
+
+const displayRemappers = createDisplayRemapperMap()
 
 test.group('Field | group | node', () => {
   test('produce a node with every option set', ({ assert }) => {
     const node = fields
-      .group('address', [fields.text('line1'), fields.text('city')])
-      .setLabel('Address')
-      .setDescription('Where the order ships to')
+      .group('address', [fields.text('line1'), fields.text('city')], {
+        label: 'Address',
+        description: 'Where the order ships to',
+      })
       [TO_NODE]()
 
     assert.deepEqual(node, {
@@ -50,8 +52,8 @@ test.group('Field | group | node', () => {
   })
 
   test('copy independently of the field list it was built from', ({ assert }) => {
-    const original = fields.group('address', [fields.text('line1')]).setLabel('Address')
-    const cloned = original.clone().setLabel('Billing address')
+    const original = fields.group('address', [fields.text('line1')], { label: 'Address' })
+    const cloned = original.configure({ label: 'Billing address' })
 
     assert.equal(original[TO_NODE]().label, 'Address')
     assert.equal(cloned[TO_NODE]().label, 'Billing address')
@@ -60,56 +62,53 @@ test.group('Field | group | node', () => {
   test('carry its name at the type level', ({ expectTypeOf }) => {
     expectTypeOf(fields.group('address', [])).toExtend<GroupFieldBuilder<'address'>>()
   })
+
+  test('keep child fields outside field configuration', () => {
+    const address = fields.group('address', [fields.text('city')])
+
+    // @ts-expect-error New children define a different group field.
+    address.configure({ fields: [] })
+  })
 })
 
 test.group('Field | group | remapper', () => {
   const addressField = fields
-    .group('address', [fields.text('line1'), fields.number('postcode')])
-    .setLabel('Address')
+    .group('address', [fields.text('line1'), fields.number('postcode')], { label: 'Address' })
     [TO_NODE]() as GroupField
 
   test('assemble an object by reading each field off the record', ({ assert }) => {
-    const { result, reason } = remap(
-      defaultRemapper.group,
-      { line1: '12 Baker St', postcode: 6 },
-      addressField
-    )
+    const { result, reason } = remap(displayRemappers.group, undefined, addressField, {
+      line1: '12 Baker St',
+      postcode: 6,
+    })
 
     assert.deepEqual(result, { line1: '12 Baker St', postcode: 6 })
     assert.isUndefined(reason)
   })
 
-  test('coerce each field against its own kind', ({ assert }) => {
-    const { result } = remap(defaultRemapper.group, { line1: 12, postcode: '6' }, addressField)
+  test('remap each field against its own kind', ({ assert }) => {
+    const { result } = remap(displayRemappers.group, undefined, addressField, {
+      line1: 12,
+      postcode: '6',
+    })
 
     assert.deepEqual(result, { line1: '12', postcode: 6 })
   })
 
-  test('emit null for an empty group rather than an empty object', ({ assert }) => {
-    assert.isNull(remap(defaultRemapper.group, null, addressField).result)
-    assert.isNull(remap(defaultRemapper.group, undefined, addressField).result)
-  })
-
-  test('report a value that is not a record', ({ assert }) => {
-    const { result, reason } = remap(defaultRemapper.group, 'nope', addressField)
-
-    assert.isUndefined(result)
-    assert.include(reason!, 'record')
-  })
-
   test('name the field it came from when one is missing', ({ assert }) => {
-    const { result, reason } = remap(defaultRemapper.group, { line1: 'x' }, addressField)
+    const { result, reason } = remap(displayRemappers.group, undefined, addressField, {
+      line1: 'x',
+    })
 
     assert.deepEqual(result, { line1: 'x' })
     assert.include(reason!, 'postcode')
   })
 
-  test('leave out a field that could not be coerced', ({ assert }) => {
-    const { result, reason } = remap(
-      defaultRemapper.group,
-      { line1: 'x', postcode: 'nope' },
-      addressField
-    )
+  test('leave out a field that could not be remapped', ({ assert }) => {
+    const { result, reason } = remap(displayRemappers.group, undefined, addressField, {
+      line1: 'x',
+      postcode: 'nope',
+    })
 
     assert.deepEqual(result, { line1: 'x' })
     assert.include(reason!, 'postcode')

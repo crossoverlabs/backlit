@@ -19,11 +19,12 @@ orders.view('detail', () =>
           // [!code highlight:4]
           .group(
             'address',
-            orders.pick('line1', 'city', 'postcode')
-          )
-          .setLabel('Shipping address')
-          .setDescription(
-            'The address printed on the shipping label.'
+            orders.pick('line1', 'city', 'postcode'),
+            {
+              label: 'Shipping address',
+              description:
+                'The address printed on the shipping label.',
+            }
           ),
       ])
       .withData({

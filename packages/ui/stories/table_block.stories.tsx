@@ -17,18 +17,18 @@ const users: TableNode = {
   kind: 'table',
   fields: [
     { name: 'name', label: 'Full name', kind: 'text' },
-    { name: 'email', label: 'Email', kind: 'text', format: 'email' },
+    { name: 'email', label: 'Email', kind: 'text', displayVariant: 'email' },
     {
       name: 'role',
       label: 'Role',
       kind: 'enum',
-      displayHint: 'badge',
+      displayVariant: 'badge',
       options: [
         { value: 'admin', label: 'Admin' },
         { value: 'member', label: 'Member' },
       ],
     },
-    { name: 'createdAt', label: 'Created', kind: 'date', format: 'date' },
+    { name: 'createdAt', label: 'Created', kind: 'date', displayVariant: 'date' },
   ],
   data: [
     { name: 'Ada Lovelace', email: 'ada@backlit.dev', role: 'admin', createdAt: '2026-01-04' },

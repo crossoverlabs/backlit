@@ -7,109 +7,17 @@
  * file that was distributed with this source code.
  */
 
-import type { Block, FiltersNode, LookupTarget, RefField, ZoneNode } from '@backlit/contract'
+import type { Block, FiltersNode, ZoneNode } from '@backlit/contract'
 
 import type { RequestContext } from './request_context.ts'
 import { RESOLVE, RESOLVE_FOR, TO_NODE } from './symbols.ts'
 import type {
-  DefectReporter,
-  FilterBuilderContract,
-  FiltersBinding,
   Nodeable,
   Producer,
-  ReportDefect,
   Resolvable,
+  FiltersBinding,
+  FilterBuilderContract,
 } from './types.ts'
-
-/**
- * Reports defects to the console without interrupting the render. This is the
- * safe default for the request path: a broken value must never take the block
- * down. Swap it via `onDefect` to throw in development or collect for a report.
- */
-export const warnOnDefect: DefectReporter = (defect) => {
-  const where = defect.index === undefined ? '' : ` at row ${defect.index}`
-  console.warn(`[backlit] field "${defect.field}"${where}: ${defect.reason}`)
-}
-
-/**
- * Remaps one initial value of a ref edited through a picker into a selected
- * option — the `{ value, label }` split a native select's option has always
- * carried ([[0099]]). What the pick writes becomes the value; the display
- * key's text becomes the label.
- */
-function remapSelectedOption(
-  value: unknown,
-  field: RefField,
-  hint: LookupTarget,
-  report: ReportDefect
-): unknown {
-  if (value === null || value === undefined) {
-    return null
-  }
-
-  // The store's own value: what the pick once wrote, back from the database.
-  // It seeds the control as it is; there is no display line to offer and the
-  // picker shows the bare value until the person picks again.
-  if (typeof value === 'string' || typeof value === 'number') {
-    return value
-  }
-
-  if (typeof value !== 'object' || Array.isArray(value)) {
-    return report(`expected the related record or its stored value, got ${typeof value}`)
-  }
-
-  const record = value as Record<string, unknown>
-
-  // Already a pair — the author split it themselves; nothing to add.
-  if ('value' in record && 'label' in record && Object.keys(record).length === 2) {
-    return record
-  }
-
-  if (!(hint.pick in record)) {
-    return report(`related record is missing "${hint.pick}", the lookup's pick`)
-  }
-
-  return {
-    value: record[hint.pick],
-    label: String(record[field.displayKey] ?? ''),
-  }
-}
-
-/**
- * Remaps the whole initial value of a looked-up ref, one or many by the
- * field's cardinality. Members of a set are judged one by one, and one bad
- * member refuses the set, the same rule every relation follows.
- */
-export function remapLookedUpRef(
-  value: unknown,
-  field: RefField,
-  hint: LookupTarget,
-  report: ReportDefect
-): unknown {
-  if (value === null || value === undefined) {
-    return null
-  }
-
-  if (field.cardinality === 'many') {
-    if (!Array.isArray(value)) {
-      return report(`expected an array of related records, got ${typeof value}`)
-    }
-
-    const members: unknown[] = []
-
-    for (const member of value) {
-      const remapped = remapSelectedOption(member, field, hint, report)
-      if (remapped === undefined) {
-        return undefined
-      }
-      members.push(remapped)
-    }
-
-    return members
-  }
-
-  return remapSelectedOption(value, field, hint, report)
-}
 
 /**
  * Turns producers into their nodes. A producer with slots is resolved, one

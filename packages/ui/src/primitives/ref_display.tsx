@@ -15,7 +15,7 @@ import type { FieldPrimitiveProps } from '../types.ts'
 
 /**
  * Reads one related value: the text to show, and the address tail when the
- * field's display hint links somewhere. The keys are there by the time a value
+ * field's display variant links somewhere. The keys are there by the time a value
  * reaches a renderer — the remapper refuses a related record missing any it
  * needs and trims the rest away ([[0084]], [[0095]]) — so this reads a shape
  * rather than defending against one.
@@ -32,7 +32,7 @@ function toRelated(
   }
 
   const record = value as Record<string, unknown>
-  const target = field.displayHint
+  const target = field.displayVariant
 
   return {
     label: String(record[field.displayKey] ?? ''),
@@ -43,7 +43,7 @@ function toRelated(
 
 /**
  * Renders a relation's value: the display text, as a link when the field's
- * display hint targets a view ([[0094]]) and as plain text otherwise.
+ * display variant targets a view ([[0094]]) and as plain text otherwise.
  *
  * The link target carries the view and the argsKeys to read off each related
  * record; the host's link turns the address into a URL ([[0065]]), so nothing
@@ -66,7 +66,7 @@ export function RefDisplay({
     return ''
   }
 
-  const target = field.displayHint
+  const target = field.displayVariant
   const records = Array.isArray(value) ? value : [value]
 
   return records.map((record, index) => {

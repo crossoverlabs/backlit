@@ -7,13 +7,18 @@ import {
 
 import { postDetail, posts } from './posts.ts'
 
-const relatedPosts = fields
-  .has('posts', { of: () => posts, displayKey: 'title' })
-  .setLabel('Posts')
+const relatedPosts = fields.has(
+  'posts',
+  () => posts,
+  'title',
+  { label: 'Posts' }
+)
 
 const authors = defineResource('authors', [
   // [!code highlight]
-  relatedPosts.clone().setDisplayHint(linkTo(postDetail)),
+  relatedPosts.configure({
+    displayVariant: linkTo(postDetail),
+  }),
 ])
 
 authors.view('detail', () =>

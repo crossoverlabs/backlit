@@ -8,11 +8,11 @@
  */
 
 import type {
-  HttpErrorStatusCode,
+  Tone,
   SearchParams,
   SearchValues,
-  Tone,
   ValidationError,
+  HttpErrorStatusCode,
 } from '@backlit/contract'
 
 import {
@@ -21,14 +21,15 @@ import {
   E_MISSING_PARAMS,
   E_ZONE_FILTER_COLLISION,
 } from './errors.ts'
+
 import type {
-  FilterBuilderContract,
-  FiltersBinding,
   ParamNames,
-  GetParamValuesFor,
-  ParseFilters,
-  RequestContextOptions,
   RequestKind,
+  ParseFilters,
+  FiltersBinding,
+  GetParamValuesFor,
+  FilterBuilderContract,
+  RequestContextOptions,
 } from './types.ts'
 import type { ViewDefinition } from './view_definition.ts'
 
@@ -54,6 +55,7 @@ function groupOf(search: SearchParams, zone: string | undefined): SearchValues {
   const group = search[zone]
   return typeof group === 'object' && !Array.isArray(group) ? group : {}
 }
+
 import {
   ErrorResponseBuilder,
   RedirectResponseBuilder,

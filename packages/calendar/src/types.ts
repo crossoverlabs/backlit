@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { BooleanField, DateField, EnumField, Field, Tone } from '@backlit/contract'
+import type { BooleanField, DateField, EnumField, Field, FieldRole, Tone } from '@backlit/contract'
 
 /**
  * Events laid out over the days they fall on.
@@ -29,6 +29,8 @@ import type { BooleanField, DateField, EnumField, Field, Tone } from '@backlit/c
  */
 export type CalendarNode = {
   kind: 'calendar'
+  /** Role selections keyed by field name. Fields left out use the display role. */
+  roles?: Partial<Record<string, FieldRole>>
   /** What the event is called. */
   title: Field
   /** When it starts. */

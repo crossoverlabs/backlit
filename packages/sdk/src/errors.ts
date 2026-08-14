@@ -11,14 +11,20 @@ import { createError } from '@poppinss/exception'
 
 /**
  * Thrown at emit when a field kind reaches remapping with no registered
- * remapper. That is a configuration gap — a kind added to `Fields` but never
- * given a remapper — not bad data, so it fails loud. Args fill the message:
- * field kind, then field name.
+ * fallback remapper. That is a configuration gap, not bad data, so it fails
+ * loud. Args fill the message: field role, field kind, then field name.
  */
-export const E_MISSING_FIELD_REMAPPER = createError<[kind: string, name: string]>(
-  'No remapper for field kind "%s" (field "%s"). Register one globally with ' +
-    'registerRemapper() or per-block via setRemapper().',
+export const E_MISSING_FIELD_REMAPPER = createError<[role: string, kind: string, name: string]>(
+  'No remapper for role "%s" and field kind "%s" (field "%s"). Register one with ' +
+    'remappers.registerRole() or remappers.registerRemappers().',
   'E_MISSING_FIELD_REMAPPER'
+)
+
+/** Thrown when remappers are added to a role that has not been registered. */
+export const E_UNKNOWN_FIELD_REMAPPER_ROLE = createError<[role: string]>(
+  'Cannot register remappers for field role "%s". Register the complete role first with ' +
+    'remappers.registerRole().',
+  'E_UNKNOWN_FIELD_REMAPPER_ROLE'
 )
 
 /**

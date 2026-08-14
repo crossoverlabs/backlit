@@ -1,5 +1,12 @@
 import { z } from "zod";
-import { callout, form, defineResource, fields, panel, table } from "@backlit/sdk";
+import {
+  callout,
+  form,
+  defineResource,
+  fields,
+  panel,
+  table,
+} from "@backlit/sdk";
 
 import { from } from "../data/query.ts";
 
@@ -10,19 +17,20 @@ import { from } from "../data/query.ts";
  * `data/customers.json` through the query language, highest spend first.
  */
 const customers = defineResource("customers", [
-  fields.number("id").setLabel("ID"),
-  fields.text("name").setLabel("Name"),
-  fields.text("email").setLabel("Email").setFormat("email"),
-  fields.number("orders").setLabel("Orders").setFormat("integer"),
-  fields.number("spent").setLabel("Spent").setFormat("currency"),
-  fields
-    .enum("status", [
+  fields.number("id", { label: "ID" }),
+  fields.text("name", { label: "Name" }),
+  fields.text("email", { label: "Email", displayVariant: "email" }),
+  fields.number("orders", { label: "Orders", displayVariant: "integer" }),
+  fields.number("spent", { label: "Spent", displayVariant: "currency" }),
+  fields.enum(
+    "status",
+    [
       { value: "active", label: "Active", tone: "success" },
       { value: "inactive", label: "Inactive", tone: "neutral" },
-    ])
-    .setLabel("Status")
-    .setDisplayHint("badge"),
-  fields.date("joinedAt").setLabel("Joined").setFormat("date"),
+    ],
+    { label: "Status", displayVariant: "badge" },
+  ),
+  fields.date("joinedAt", { label: "Joined", displayVariant: "date" }),
 ]);
 
 /**
@@ -36,7 +44,9 @@ const customers = defineResource("customers", [
  */
 export const customersLookup = customers.lookup("picker", (ctx, lookup) => {
   const searchQuery = ctx.searchQuery.trim().toLowerCase();
-  const rows = (from("customers").all() as { name: string; email: string }[]).filter(
+  const rows = (
+    from("customers").all() as { name: string; email: string }[]
+  ).filter(
     (customer) =>
       searchQuery === "" ||
       customer.name.toLowerCase().includes(searchQuery) ||
@@ -106,7 +116,10 @@ const updateCustomer = customers.action(
   async (ctx) =>
     ctx
       .refresh()
-      .notify({ text: `Saved ${ctx.data.name} (#${ctx.paramValues.id}).`, tone: "success" }),
+      .notify({
+        text: `Saved ${ctx.data.name} (#${ctx.paramValues.id}).`,
+        tone: "success",
+      }),
 );
 
 customers.view("create", (_, view) => {
@@ -122,11 +135,11 @@ customers.view("create", (_, view) => {
         formBuilder
           .fields(
             ...customers.pick("name", "email", "status"),
-            fields
-              .text("notes")
-              .setLabel("Notes")
-              .setDescription("Only the team sees this.")
-              .setInputHint("textarea"),
+            fields.text("notes", {
+              label: "Notes",
+              description: "Only the team sees this.",
+              inputVariant: "textarea",
+            }),
           )
           .peers(["name", "email"]),
       ]).setTitle("Profile", { icon: "customers" }),
@@ -145,33 +158,43 @@ customers.view("create", (_, view) => {
  * It is exported because links target it. A link target names the view itself
  * rather than a string, so this const is what makes `orders.customer` a link.
  */
-export const customerDetail = customers.view("detail", { params: ["id"] }, (ctx, view) => {
-  const customer = from("customers").where("id", Number(ctx.paramValues.id)).first();
+export const customerDetail = customers.view(
+  "detail",
+  { params: ["id"] },
+  (ctx, view) => {
+    const customer = from("customers")
+      .where("id", Number(ctx.paramValues.id))
+      .first();
 
-  if (!customer) {
-    view.setTitle("Customer not found");
-    return callout(`No customer with id ${ctx.paramValues.id}.`).setTone("warning");
-  }
+    if (!customer) {
+      view.setTitle("Customer not found");
+      return callout(`No customer with id ${ctx.paramValues.id}.`).setTone(
+        "warning",
+      );
+    }
 
-  view.setTitle(customer.name as string).setDescription(customer.email as string);
+    view
+      .setTitle(customer.name as string)
+      .setDescription(customer.email as string);
 
-  const formBuilder = form(updateCustomer);
+    const formBuilder = form(updateCustomer);
 
-  return formBuilder
-    .setContent([
-      panel([
-        formBuilder
-          .fields(...customers.pick("name", "email", "status"))
-          .peers(["name", "email"]),
-      ]).setTitle("Profile", { icon: "customers" }),
-    ])
-    .withInitialData({
-      name: customer.name,
-      email: customer.email,
-      status: customer.status,
-    })
-    .setSubmitAction({ label: "Save changes" });
-});
+    return formBuilder
+      .setContent([
+        panel([
+          formBuilder
+            .fields(...customers.pick("name", "email", "status"))
+            .peers(["name", "email"]),
+        ]).setTitle("Profile", { icon: "customers" }),
+      ])
+      .withInitialData({
+        name: customer.name,
+        email: customer.email,
+        status: customer.status,
+      })
+      .setSubmitAction({ label: "Save changes" });
+  },
+);
 
 const customerList = customers.view("list", (_, view) => {
   view.setTitle("Customers").setDescription("People who've bought from you.");

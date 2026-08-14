@@ -14,23 +14,16 @@ import {
 
 const orders = defineResource('orders', [
   // [!code highlight:17]
-  fields
-    .ref('customers', {
-      to: () => customers,
-      displayKey: 'name',
-      displayHint: linkTo(customerDetail),
-    })
-    .setLabel('Customers')
-    .setDescription(
-      'The customers connected to this order.'
-    )
-    .setInputHint(
-      lookupVia(customerPicker, {
-        display: ['name'],
-        pick: 'id',
-      })
-    )
-    .setCardinality('many'),
+  fields.ref('customers', () => customers, 'name', {
+    displayVariant: linkTo(customerDetail),
+    label: 'Customers',
+    description: 'The customers connected to this order.',
+    inputVariant: lookupVia(customerPicker, {
+      display: ['name'],
+      pick: 'id',
+    }),
+    cardinality: 'many',
+  }),
 ])
 
 orders.view('detail', () =>

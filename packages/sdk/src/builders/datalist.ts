@@ -7,12 +7,18 @@
  * file that was distributed with this source code.
  */
 
-import type { Field, DatalistNode } from '@backlit/contract'
+import type { Field, DatalistNode, FieldRole } from '@backlit/contract'
 
 import { TO_NODE } from '../symbols.ts'
-import { warnOnDefect } from '../utils.ts'
-import { defaultRemapper, remapData } from '../fields_remapper.ts'
-import type { DefectReporter, Nodeable, Remapper } from '../types.ts'
+import { warnOnDefect } from '../defect_reporters.ts'
+import { remappers } from '../field_remappers/main.ts'
+import type {
+  DefectReporter,
+  ExtractFieldNames,
+  FieldBuilderContract,
+  GetFieldRoleSelectionsFor,
+  Nodeable,
+} from '../types.ts'
 
 /**
  * Builds the datalist node: one record shown through the fields chosen for it.
@@ -23,7 +29,9 @@ import type { DefectReporter, Nodeable, Remapper } from '../types.ts'
  * that cannot be remapped is left out and reported rather than failing the
  * block.
  */
-export class DatalistBuilder implements Nodeable<DatalistNode> {
+export class DatalistBuilder<
+  Fields extends readonly FieldBuilderContract<string>[] = readonly FieldBuilderContract<string>[],
+> implements Nodeable<DatalistNode> {
   /** The record to show, keyed by field name. */
   #data: Record<string, unknown> = {}
 
@@ -31,10 +39,10 @@ export class DatalistBuilder implements Nodeable<DatalistNode> {
   #fields: Nodeable<Field>[] = []
 
   /** Sets of field names that sit side by side. */
-  #peers: string[][] = []
+  #peers: ExtractFieldNames<Fields>[][] = []
 
-  /** Remaps each value to what the protocol expects for its field's kind. */
-  #remapper: Remapper = defaultRemapper
+  /** The role selected for each field that does not use the display role. */
+  #roles: Partial<Record<string, FieldRole>> = {}
 
   /** Where a value that could not be remapped gets reported. */
   #onDefect: DefectReporter = warnOnDefect
@@ -43,9 +51,11 @@ export class DatalistBuilder implements Nodeable<DatalistNode> {
    * Sets the fields shown, in the order they are drawn. This replaces them, so
    * calling it twice keeps only the second list.
    */
-  setFields(fields: Nodeable<Field>[]) {
-    this.#fields = fields
-    return this
+  setFields<const SelectedFields extends readonly FieldBuilderContract<string>[]>(
+    fields: SelectedFields
+  ): DatalistBuilder<SelectedFields> {
+    this.#fields = [...fields]
+    return this as unknown as DatalistBuilder<SelectedFields>
   }
 
   /**
@@ -71,18 +81,17 @@ export class DatalistBuilder implements Nodeable<DatalistNode> {
    *
    * It replaces the sets, so calling it twice keeps only the second lot.
    */
-  peers(...sets: string[][]) {
+  peers(...sets: ExtractFieldNames<Fields>[][]) {
     this.#peers = sets
     return this
   }
 
   /**
-   * Changes how values are remapped, for the field kinds named and no others.
-   * The overrides are layered over the defaults, so every kind left out keeps
-   * its standard remapping.
+   * Selects roles for individual fields. A field left out uses the datalist's
+   * display role. This replaces all previous selections.
    */
-  setRemapper(overrides: Partial<Remapper>) {
-    this.#remapper = { ...defaultRemapper, ...overrides }
+  setRoles(roles: GetFieldRoleSelectionsFor<Fields>) {
+    this.#roles = roles
     return this
   }
 
@@ -100,21 +109,23 @@ export class DatalistBuilder implements Nodeable<DatalistNode> {
    * expects. A defect carries no index, since there is one record and a
    * report already says which field it came from.
    */
-  [TO_NODE]() {
+  [TO_NODE](): DatalistNode {
     const fields = this.#fields.map((field) => field[TO_NODE]())
 
-    const data = remapData(
+    const data = remappers.remapDisplayRecord(
       fields,
       this.#data,
+      'display',
+      this.#roles,
       (field, value, reason) => {
         this.#onDefect({ field: field.name, kind: field.kind, value, reason })
-      },
-      this.#remapper
+      }
     )
 
     return {
       kind: 'datalist',
       fields,
+      ...(Object.keys(this.#roles).length > 0 && { roles: this.#roles }),
       ...(this.#peers.length > 0 && { peers: this.#peers }),
       data,
     } satisfies DatalistNode

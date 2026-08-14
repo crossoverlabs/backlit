@@ -16,18 +16,19 @@ import { fields, type TextFieldBuilder } from '../../src/builders/fields/main.ts
 test.group('Field | text | node', () => {
   test('produce a node with every option set', ({ assert }) => {
     const node = fields
-      .text('email')
-      .setLabel('Email')
-      .setFormat('email')
-      .setInputHint('textarea')
+      .text('email', {
+        label: 'Email',
+        displayVariant: 'email',
+        inputVariant: 'textarea',
+      })
       [TO_NODE]()
 
     assert.deepEqual(node, {
       kind: 'text',
       name: 'email',
       label: 'Email',
-      format: 'email',
-      inputHint: 'textarea',
+      displayVariant: 'email',
+      inputVariant: 'textarea',
     })
   })
 
@@ -36,10 +37,10 @@ test.group('Field | text | node', () => {
   })
 
   test('omit optionals that were never set', ({ assert }) => {
-    const node = fields.text('email').setLabel('Email')[TO_NODE]()
+    const node = fields.text('email', { label: 'Email' })[TO_NODE]()
 
-    assert.notProperty(node, 'format')
-    assert.notProperty(node, 'inputHint')
+    assert.notProperty(node, 'displayVariant')
+    assert.notProperty(node, 'inputVariant')
   })
 })
 
@@ -52,22 +53,26 @@ test.group('Field | text | types', () => {
     expectTypeOf(fields.text('email')[TO_NODE]()).toExtend<TextField>()
   })
 
-  test('reject a format outside the allowed union', () => {
-    // @ts-expect-error 'bogus' is not a TextFormats
-    fields.text('email').setFormat('bogus')
+  test('reject a display variant outside the allowed union', () => {
+    // @ts-expect-error 'bogus' is not a text display variant
+    fields.text('email', { displayVariant: 'bogus' })
   })
 })
 
 test.group('Field | text | clone', () => {
   test('copy the full configuration', ({ assert }) => {
-    const source = fields.text('email').setLabel('Email').setFormat('email').setInputHint('input')
+    const source = fields.text('email', {
+      label: 'Email',
+      displayVariant: 'email',
+      inputVariant: 'input',
+    })
 
     assert.deepEqual(source.clone()[TO_NODE](), source[TO_NODE]())
   })
 
   test('detach the clone from the source', ({ assert }) => {
-    const source = fields.text('email').setLabel('Email')
-    const clone = source.clone().setLabel('Work email')
+    const source = fields.text('email', { label: 'Email' })
+    const clone = source.configure({ label: 'Work email' })
 
     assert.equal(source[TO_NODE]().label, 'Email')
     assert.equal(clone[TO_NODE]().label, 'Work email')

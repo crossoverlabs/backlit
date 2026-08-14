@@ -41,7 +41,7 @@ function formatRelative(date: Date): string {
 
 /**
  * Renders a date field. The value always arrives as an ISO string, and the
- * field's `format` decides how it is shown: a medium date, a date and time, a
+ * field's `displayVariant` decides how it is shown: a medium date, a date and time, a
  * time on its own, or a phrase like "3 days ago".
  *
  * A value that cannot be parsed renders as empty rather than "Invalid Date".
@@ -57,11 +57,11 @@ export function DateDisplay({ field, value }: FieldPrimitiveProps<DateField>): R
   }
 
   const text =
-    field.format === 'datetime'
+    field.displayVariant === 'datetime'
       ? DATETIME.format(date)
-      : field.format === 'time'
+      : field.displayVariant === 'time'
         ? TIME.format(date)
-        : field.format === 'relative'
+        : field.displayVariant === 'relative'
           ? formatRelative(date)
           : DATE.format(date)
 

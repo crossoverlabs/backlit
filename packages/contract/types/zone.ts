@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { Block } from './blocks.ts'
+import type { Block } from './blocks/main.ts'
 
 /**
  * A boundary around content rather than content itself ([[0055]]). It is the

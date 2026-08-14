@@ -10,9 +10,15 @@
 import type React from 'react'
 
 import { formatValue } from './helpers.ts'
+import { TextDisplay } from './text_display.tsx'
 import { RefDisplay } from './ref_display.tsx'
 import { RefInput } from './ref_input.tsx'
 import { TextInput } from './text_input.tsx'
+import { NumberInput } from './number_input.tsx'
+import { BooleanInput } from './boolean_input.tsx'
+import { DateInput } from './date_input.tsx'
+import { HasInput } from './has_input.tsx'
+import { GroupInput } from './group_input.tsx'
 import { EnumInput } from './enum_input.tsx'
 import { DateDisplay } from './date_display.tsx'
 import { EnumDisplay } from './enum_display.tsx'
@@ -28,6 +34,7 @@ import type {
   FieldInputProps,
   FieldPrimitiveProps,
   FieldPrimitiveRegistry,
+  FieldRolePrimitiveMap,
   FilterControlProps,
 } from '../types.ts'
 
@@ -40,8 +47,8 @@ const warnedInputKinds = new Set<string>()
  * plainly and warns once in development, so an unrecognised kind still shows
  * something rather than throwing while rendering.
  *
- * It is not exported: it is reached as the registry's `fallback` entry, which is
- * also how an application replaces it.
+ * It is not exported: it is reached as the registry's `fallbackDisplay` entry,
+ * which is also how an application replaces it.
  */
 function FallbackDisplay({ field, value }: FieldPrimitiveProps): React.ReactNode {
   if (!warnedKinds.has(field.kind)) {
@@ -75,13 +82,12 @@ function FallbackInput({ field }: FieldInputProps): React.ReactNode {
  * The components Backlit renders each field kind with when showing it read-only,
  * keyed by kind.
  *
- * Text has no component of its own: its value is printed as it arrived. Number
- * and date each format according to the `format` their field declares. Group
- * renders the fields it holds, so it reaches back into this map for each of
- * them. `fallback` covers any kind with no entry.
+ * Text prints the remapped value as it arrived. Number and date render their
+ * display variants. Group renders the fields it holds, so it reaches back into
+ * this map for each of them. `fallbackDisplay` covers any kind with no entry.
  */
-export const builtinDisplayPrimitives: FieldPrimitiveRegistry = {
-  textDisplay: ({ value }) => formatValue(value),
+export const builtinDisplayPrimitives = {
+  textDisplay: TextDisplay,
   numberDisplay: NumberDisplay,
   dateDisplay: DateDisplay,
   booleanDisplay: BooleanDisplay,
@@ -89,21 +95,25 @@ export const builtinDisplayPrimitives: FieldPrimitiveRegistry = {
   refDisplay: RefDisplay,
   hasDisplay: RefDisplay,
   groupDisplay: GroupDisplay,
-  fallback: FallbackDisplay,
-}
+  fallbackDisplay: FallbackDisplay,
+} satisfies FieldRolePrimitiveMap<'display'> & Pick<FieldPrimitiveRegistry, 'fallbackDisplay'>
 
 /**
- * The controls Backlit edits each field kind with, keyed by kind. Text, enum
- * and ref have controls — a ref edits through a picker over its lookup
- * ([[0099]]) — and `fallbackInput` covers the rest until each gets a control
- * of its own.
+ * The controls Backlit edits each field kind with, keyed by kind. A ref edits
+ * through a picker over its lookup ([[0099]]). `fallbackInput` covers an
+ * extension kind that has no registered input primitive.
  */
-export const builtinInputPrimitives: FieldPrimitiveRegistry = {
+export const builtinInputPrimitives = {
   textInput: TextInput,
+  numberInput: NumberInput,
+  booleanInput: BooleanInput,
+  dateInput: DateInput,
   enumInput: EnumInput,
   refInput: RefInput,
+  hasInput: HasInput,
+  groupInput: GroupInput,
   fallbackInput: FallbackInput,
-}
+} satisfies FieldRolePrimitiveMap<'input'> & Pick<FieldPrimitiveRegistry, 'fallbackInput'>
 
 const warnedFilterKinds = new Set<string>()
 

@@ -8,9 +8,15 @@
  */
 
 export * from './registry.ts'
+export * from './text_display.tsx'
 export * from './date_display.tsx'
 export * from './enum_display.tsx'
 export * from './enum_input.tsx'
+export * from './number_input.tsx'
+export * from './boolean_input.tsx'
+export * from './date_input.tsx'
+export * from './has_input.tsx'
+export * from './group_input.tsx'
 export * from './ref_display.tsx'
 export * from './field_input.tsx'
 export * from './field_value.tsx'

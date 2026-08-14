@@ -82,7 +82,11 @@ function EventBar({
       {event.time !== undefined && (
         <span className="mr-1 tabular-nums opacity-70">{event.time}</span>
       )}
-      <FieldValue field={node.title} value={event.title} parent={CalendarBlock} />
+      <FieldValue
+        field={node.title}
+        role={node.roles?.[node.title.name] ?? 'display'}
+        value={event.title}
+      />
     </div>
   )
 }

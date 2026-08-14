@@ -8,16 +8,63 @@
  */
 
 import type { ReactNode } from 'react'
-import type { Manifest } from '@backlit/contract'
+import type { DatalistNode, Manifest, TableNode, TextField } from '@backlit/contract'
+import { useFormContext } from 'react-hook-form'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, renderHook, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 
 import { testLink, testNavigate, testSearchParams } from './harness.tsx'
 import { useManifest } from '../src/hooks.ts'
 import { BacklitNode } from '../src/node.tsx'
 import { BacklitProvider } from '../src/provider.tsx'
-import type { BacklitClientContract, BacklitClientExtension } from '../src/types.ts'
+import type {
+  BacklitClientContract,
+  BacklitClientExtension,
+  FieldPrimitiveProps,
+  FieldInputProps,
+  FieldRolePrimitiveMap,
+} from '../src/types.ts'
+
+interface SummaryRoleVariants {
+  text: 'excerpt' | 'html_excerpt'
+}
+
+interface QuickInputRoleVariants {
+  text: 'compact'
+}
+
+declare module '@backlit/contract' {
+  interface FieldRoleRegistry {
+    summary: SummaryRoleVariants
+    quickInput: QuickInputRoleVariants
+  }
+}
+
+declare module '../src/types.ts' {
+  interface FieldInputRoleRegistry {
+    quickInput: true
+  }
+}
+
+/** The summary role's text primitive, reading the variant its field carries. */
+function TextSummary({ field, value }: FieldPrimitiveProps<TextField>): ReactNode {
+  return <strong>{`${field.summaryVariant}: ${String(value)}`}</strong>
+}
+
+const summaryPrimitives = {
+  textSummary: TextSummary,
+} satisfies FieldRolePrimitiveMap<'summary'>
+
+/** An editable primitive supplied by a custom input role. */
+function TextQuickInput({ field, name }: FieldInputProps<TextField>): ReactNode {
+  const { register } = useFormContext()
+  return <input data-variant={field.quickInputVariant} {...register(name)} />
+}
+
+const quickInputPrimitives = {
+  textQuickInput: TextQuickInput,
+} satisfies FieldRolePrimitiveMap<'quickInput'>
 
 /**
  * A manifest carrying the extensions the server says it installed. Everything
@@ -64,6 +111,189 @@ function withProviders(client: BacklitClientContract, extensions: BacklitClientE
 }
 
 describe('extension registries', () => {
+  test('render one field through the role primitive selected by its node', () => {
+    const extension = {
+      name: 'summary',
+      primitives: summaryPrimitives,
+    } satisfies BacklitClientExtension
+    const node: TableNode = {
+      kind: 'table',
+      fields: [
+        {
+          kind: 'text',
+          name: 'description',
+          label: 'Description',
+          summaryVariant: 'excerpt',
+        },
+        { kind: 'text', name: 'author', label: 'Author' },
+      ],
+      roles: { description: 'summary' },
+      data: [{ description: 'A short account', author: 'Harminder Virk' }],
+    }
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <BacklitProvider
+          client={clientFor(manifestWith([]))}
+          link={testLink}
+          navigate={testNavigate}
+          searchParams={testSearchParams()}
+          extensions={[extension]}
+        >
+          <BacklitNode node={node} />
+        </BacklitProvider>
+      </QueryClientProvider>
+    )
+
+    expect(screen.getByText('excerpt: A short account').tagName).toBe('STRONG')
+    expect(screen.getByText('Harminder Virk').tagName).not.toBe('STRONG')
+  })
+
+  test('use the display primitive when the selected role primitive is absent', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const node: DatalistNode = {
+      kind: 'datalist',
+      fields: [{ kind: 'text', name: 'description', label: 'Description' }],
+      roles: { description: 'summary' },
+      data: { description: 'A short account' },
+    }
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <BacklitProvider
+          client={clientFor(manifestWith([]))}
+          link={testLink}
+          navigate={testNavigate}
+          searchParams={testSearchParams()}
+        >
+          <BacklitNode node={node} />
+        </BacklitProvider>
+      </QueryClientProvider>
+    )
+
+    expect(screen.getByText('A short account')).toBeInTheDocument()
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('no primitive registered for role "summary" and field kind "text"')
+    )
+    warn.mockClear()
+  })
+
+  test('render a form field through a custom editable role primitive', () => {
+    const extension = {
+      name: 'quick-input',
+      primitives: quickInputPrimitives,
+    } satisfies BacklitClientExtension
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <BacklitProvider
+          client={clientFor(manifestWith([]))}
+          link={testLink}
+          navigate={testNavigate}
+          searchParams={testSearchParams()}
+          extensions={[extension]}
+        >
+          <BacklitNode
+            node={{
+              kind: 'form',
+              target: { resource: 'customers', action: 'create' },
+              slots: {
+                content: [
+                  {
+                    kind: 'form-fields',
+                    fields: [
+                      {
+                        kind: 'text',
+                        name: 'name',
+                        label: 'Name',
+                        quickInputVariant: 'compact',
+                      },
+                    ],
+                    roles: { name: 'quickInput' },
+                  },
+                ],
+              },
+            }}
+          />
+        </BacklitProvider>
+      </QueryClientProvider>
+    )
+
+    expect(screen.getByRole('textbox')).toHaveAttribute('data-variant', 'compact')
+  })
+
+  test('render lookup records through their selected field roles', async () => {
+    const extension = {
+      name: 'summary',
+      primitives: summaryPrimitives,
+    } satisfies BacklitClientExtension
+    const client = clientFor(manifestWith([]))
+    client.getLookup = vi.fn().mockResolvedValue({
+      kind: 'success',
+      status: 200,
+      node: {
+        kind: 'lookup',
+        fields: [
+          {
+            kind: 'text',
+            name: 'description',
+            label: 'Description',
+            summaryVariant: 'excerpt',
+          },
+        ],
+        roles: { description: 'summary' },
+        data: [{ id: 42, description: 'A short account' }],
+      },
+    })
+
+    const { container } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <BacklitProvider
+          client={client}
+          link={testLink}
+          navigate={testNavigate}
+          searchParams={testSearchParams()}
+          extensions={[extension]}
+        >
+          <BacklitNode
+            node={{
+              kind: 'form',
+              target: { resource: 'orders', action: 'create' },
+              slots: {
+                content: [
+                  {
+                    kind: 'form-fields',
+                    fields: [
+                      {
+                        kind: 'ref',
+                        name: 'customer',
+                        label: 'Customer',
+                        displayKey: 'description',
+                        inputVariant: {
+                          kind: 'lookup',
+                          resource: 'customers',
+                          name: 'search',
+                          display: ['description'],
+                          pick: 'id',
+                        },
+                      },
+                    ],
+                  },
+                ],
+              },
+            }}
+          />
+        </BacklitProvider>
+      </QueryClientProvider>
+    )
+
+    const trigger = container.querySelector('[data-slot="combobox-trigger"]')
+    expect(trigger).not.toBeNull()
+    fireEvent.click(trigger!)
+
+    expect(await screen.findByText('excerpt: A short account')).toBeInTheDocument()
+  })
+
   test('render a node kind with the block an extension registered', () => {
     // A kind the contract has never heard of, since an extension's own kind
     // arrives by augmenting `Blocks` from the extension's package. The cast is

@@ -5,13 +5,11 @@ import {
 } from '@backlit/sdk'
 
 const orders = defineResource('orders', [
-  fields
-    .text('note')
-    .setLabel('Courier note')
-    // [!code highlight:3]
-    .setDescription(
-      'This text appears on the shipping label.'
-    ),
+  fields.text('note', {
+    label: 'Courier note',
+    // [!code highlight]
+    description: 'This text appears on the shipping label.',
+  }),
 ])
 
 orders.view('detail', () =>

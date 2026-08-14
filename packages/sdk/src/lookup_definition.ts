@@ -16,7 +16,7 @@ import type { FieldBuilderContract, LookupResolver, ValidLookupResponse } from '
  * A lookup registered on a resource ([[0099]]): how the resource's records
  * are offered as options for another input. It only knows how they
  * are searched — which fields a consumer shows, what taking a record writes,
- * and where, are each consumer's own narrowing, carried on its hint.
+ * and where, are each consumer's own narrowing, carried on its variant.
  *
  * The resource name, the lookup name and the declared fields are type
  * parameters, so a consumer's narrowing is checked against what the resolver

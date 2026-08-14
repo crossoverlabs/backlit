@@ -10,28 +10,33 @@ display text.
 ## API
 
 ```ts
-fields.ref(name, {
-  to: () => resource,
-  displayKey: string,
-  displayHint?: LinkTarget,
-})
+fields.ref(
+  name,
+  () => resource,
+  displayKey,
+  options?: RefFieldOptions
+)
 ```
 
-| Method           | Input          | Result                                    |
+| Option           | Input          | Result                                    |
 | ---------------- | -------------- | ----------------------------------------- |
-| `setLabel`       | `string`       | Sets the text shown for the field.        |
-| `setDescription` | `string`       | Adds supporting text for the label.       |
-| `setDisplayHint` | `LinkTarget`   | Displays each related value as a link.    |
-| `setInputHint`   | `LookupTarget` | Selects a related value through a lookup. |
-| `setCardinality` | `one`, `many`  | Selects one related value or an array.    |
-| `clone`          | None           | Returns an independent copy of the field. |
+| `label`          | `string`       | Sets the text shown for the field.        |
+| `description`    | `string`       | Adds supporting text for the label.       |
+| `displayVariant` | `LinkTarget`   | Displays each related value as a link.    |
+| `inputVariant`   | `LookupTarget` | Selects a related value through a lookup. |
+| `cardinality`    | `one`, `many`  | Selects one related value or an array.    |
 
-The `to` resource is a type-safe authoring reference. The protocol sends the
-display key and any target hints that the renderer needs.
+`configure(options)` returns a configured clone. `clone()` returns an
+independent copy with the same target declaration and options. `configure`
+cannot change the target resource or display key because that would define a
+different relation.
+
+The target resource function is a type-safe authoring reference. The protocol sends the
+display key and any target variants that the renderer needs.
 
 ## Basic Ref field
 
-Without a target hint, the raw value can be ready display text.
+Without a target variant, the raw value can be ready display text.
 
 <BacklitExample path="fields/ref/basic" view="detail" />
 
@@ -46,16 +51,16 @@ undeclared keys before it sends the data.
 
 <BacklitExample path="fields/ref/description" view="detail" />
 
-## Display link
+## Display link variant
 
-Use a Link target to display the value as a link. The related record must also
+Use a link target as the display variant. The related record must also
 contain every key used for the target view arguments.
 
 <BacklitExample path="fields/ref/display_link" view="detail" />
 
-## Lookup input
+## Lookup input variant
 
-Use a Lookup target to select the related value in a form. Its `pick` field
+Use a lookup target as the input variant. Its `pick` field
 defines the value type written by the input.
 
 <BacklitExample path="fields/ref/input_lookup" view="detail" />
@@ -68,8 +73,8 @@ Use `one` for one related record and `many` for an array of related records.
 
 ## Clone
 
-Use `clone` when one view must add or change a relation hint without changing
-the shared field.
+Use `configure` when one view must change a role variant without changing the
+shared field.
 
 <BacklitExample path="fields/ref/clone" view="detail" />
 

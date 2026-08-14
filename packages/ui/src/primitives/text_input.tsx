@@ -10,7 +10,7 @@
 import { useState } from 'react'
 import type React from 'react'
 import { Controller, useFormContext } from 'react-hook-form'
-import type { LookupTarget, TextField, TextFormats } from '@backlit/contract'
+import type { LookupTarget, TextDisplayVariant, TextField } from '@backlit/contract'
 import {
   Autocomplete,
   AutocompleteEmpty,
@@ -27,20 +27,20 @@ import { useLookup } from '../hooks.ts'
 import type { FieldInputProps } from '../types.ts'
 
 /**
- * The input type each text format edits with. The format is a statement about
+ * The input type each text display variant edits with. The variant is a statement about
  * the value — this is only which keyboard and browser affordances fit it, so
- * an unlisted format falls back to a plain text input.
+ * the value. An unlisted variant falls back to a plain text input.
  */
-const INPUT_TYPES: Partial<Record<TextFormats, string>> = {
+const INPUT_TYPES: Partial<Record<TextDisplayVariant, string>> = {
   email: 'email',
   url: 'url',
   phone: 'tel',
 }
 
 /**
- * Edits a `text` field. The `inputHint` decides the control — a single line
+ * Edits a `text` field. The `inputVariant` decides the control — a single line
  * by default, a textarea when the field said so, and a lookup-assisted input
- * when the hint is a lookup target ([[0099]]). The format picks the input
+ * when the variant is a lookup target ([[0099]]). The display variant picks the input
  * type, so an email field gets the email keyboard on a phone.
  *
  * The plain controls are uncontrolled: they register their path with the
@@ -52,15 +52,20 @@ const INPUT_TYPES: Partial<Record<TextFormats, string>> = {
 export function TextInput({ field, name }: FieldInputProps<TextField>): React.ReactElement {
   const { register } = useFormContext()
 
-  if (typeof field.inputHint === 'object') {
-    return <TextLookupInput field={field} name={name} hint={field.inputHint} />
+  if (typeof field.inputVariant === 'object') {
+    return <TextLookupInput field={field} name={name} variant={field.inputVariant} />
   }
 
-  if (field.inputHint === 'textarea') {
+  if (field.inputVariant === 'textarea') {
     return <Textarea {...register(name)} />
   }
 
-  return <Input type={(field.format && INPUT_TYPES[field.format]) || 'text'} {...register(name)} />
+  return (
+    <Input
+      type={(field.displayVariant && INPUT_TYPES[field.displayVariant]) || 'text'}
+      {...register(name)}
+    />
+  )
 }
 
 /**
@@ -73,11 +78,11 @@ export function TextInput({ field, name }: FieldInputProps<TextField>): React.Re
 function TextLookupInput({
   field,
   name,
-  hint,
+  variant,
 }: {
   field: TextField
   name: string
-  hint: LookupTarget
+  variant: LookupTarget
 }): React.ReactElement {
   const { control, setValue } = useFormContext()
   const [open, setOpen] = useState(false)
@@ -91,7 +96,7 @@ function TextLookupInput({
         return (
           <TextLookupFlow
             field={field}
-            hint={hint}
+            variant={variant}
             open={open}
             onOpenChange={setOpen}
             text={text}
@@ -99,7 +104,7 @@ function TextLookupInput({
             onBlur={wiring.onBlur}
             onTake={(record) => {
               wiring.onChange(String(record.picked))
-              for (const [recordKey, inputName] of Object.entries(hint.fill ?? {})) {
+              for (const [recordKey, inputName] of Object.entries(variant.fill ?? {})) {
                 setValue(inputName, record.raw[recordKey], { shouldDirty: true })
               }
             }}
@@ -118,7 +123,7 @@ function TextLookupInput({
  */
 function TextLookupFlow({
   field,
-  hint,
+  variant,
   open,
   onOpenChange,
   text,
@@ -127,7 +132,7 @@ function TextLookupFlow({
   onTake,
 }: {
   field: TextField
-  hint: LookupTarget
+  variant: LookupTarget
   open: boolean
   onOpenChange: (open: boolean) => void
   text: string
@@ -135,7 +140,7 @@ function TextLookupFlow({
   onBlur: () => void
   onTake: (taken: { picked: unknown; raw: Record<string, unknown> }) => void
 }): React.ReactElement {
-  const lookup = useLookup(hint, text, { enabled: open })
+  const lookup = useLookup(variant, text, { enabled: open })
 
   // The response as it came ([[0107]]): records render from a success
   // response's node, and an error response renders inline, where the
@@ -144,11 +149,11 @@ function TextLookupFlow({
   const failed = lookup.data?.kind === 'error'
   const records = node?.data ?? []
 
-  const displayFields = hint.display
+  const displayFields = variant.display
     .map((wanted) => node?.fields.find((candidate) => candidate.name === wanted))
     .filter((found): found is NonNullable<typeof found> => found !== undefined)
 
-  const pickOf = (record: Record<string, unknown>) => record[hint.pick]
+  const pickOf = (record: Record<string, unknown>) => record[variant.pick]
 
   return (
     <Autocomplete
@@ -161,7 +166,7 @@ function TextLookupFlow({
       itemToStringValue={(record) => String(pickOf(record as Record<string, unknown>) ?? '')}
     >
       <AutocompleteInput
-        type={(field.format && INPUT_TYPES[field.format]) || 'text'}
+        type={(field.displayVariant && INPUT_TYPES[field.displayVariant]) || 'text'}
         onBlur={onBlur}
       />
       <AutocompletePopup>

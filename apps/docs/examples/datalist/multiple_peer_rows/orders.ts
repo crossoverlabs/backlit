@@ -5,10 +5,10 @@ import {
 } from '@backlit/sdk'
 
 const orders = defineResource('orders', [
-  fields.text('reference').setLabel('Order'),
-  fields.text('status').setLabel('Status'),
-  fields.text('carrier').setLabel('Carrier'),
-  fields.text('tracking').setLabel('Tracking number'),
+  fields.text('reference', { label: 'Order' }),
+  fields.text('status', { label: 'Status' }),
+  fields.text('carrier', { label: 'Carrier' }),
+  fields.text('tracking', { label: 'Tracking number' }),
 ])
 
 orders.view('detail', () =>

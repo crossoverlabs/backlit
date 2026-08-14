@@ -6,14 +6,13 @@ import {
 
 const orders = defineResource('orders', [
   // [!code highlight:8]
-  fields
-    .date('deliverBy')
-    .setLabel('Deliver by')
-    .setDescription(
-      'The carrier must deliver the order before this time.'
-    )
-    .setFormat('datetime')
-    .setInputHint('picker'),
+  fields.date('deliverBy', {
+    label: 'Deliver by',
+    description:
+      'The carrier must deliver the order before this time.',
+    displayVariant: 'datetime',
+    inputVariant: 'picker',
+  }),
 ])
 
 orders.view('detail', () =>

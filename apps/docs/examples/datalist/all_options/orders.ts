@@ -7,20 +7,20 @@ import {
 
 const defects = new Set<Defect>()
 const orders = defineResource('orders', [
-  fields.text('reference').setLabel('Order'),
-  fields.text('status').setLabel('Status'),
-  fields
-    .number('total')
-    .setLabel('Total')
-    .setFormat('currency'),
-  fields
-    .date('placedAt')
-    .setLabel('Placed')
-    .setFormat('date'),
+  fields.text('reference', { label: 'Order' }),
+  fields.text('status', { label: 'Status' }),
+  fields.number('total', {
+    label: 'Total',
+    displayVariant: 'currency',
+  }),
+  fields.date('placedAt', {
+    label: 'Placed',
+    displayVariant: 'date',
+  }),
 ])
 
 orders.view('detail', () =>
-  // [!code highlight:23]
+  // [!code highlight:17]
   datalist()
     .setFields(
       orders.pick(
@@ -37,12 +37,6 @@ orders.view('detail', () =>
       placedAt: 1_775_987_400,
     })
     .peers(['reference', 'status'], ['total', 'placedAt'])
-    .setRemapper({
-      date: (value) =>
-        typeof value === 'number'
-          ? new Date(value * 1000).toISOString()
-          : null,
-    })
     .onDefect((defect) => defects.add(defect))
 )
 

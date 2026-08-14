@@ -236,7 +236,7 @@ export function useZoneRefresh() {
 
 /**
  * Fetches one lookup response for what the person has typed ([[0099]]). The
- * target is the address off the input's hint. The search query is debounced here, so
+ * target is the address from the input variant. The search query is debounced here, so
  * callers pass the input's live text and nothing else.
  *
  * The previous response stays up while the next one loads, so the list never

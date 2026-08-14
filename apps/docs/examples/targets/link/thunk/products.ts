@@ -8,14 +8,11 @@ import {
 import { categories, categoryDetail } from './categories.ts'
 
 const products = defineResource('products', [
-  fields
-    .ref('category', {
-      to: () => categories,
-      displayKey: 'name',
-      // [!code highlight]
-      displayHint: linkTo(() => categoryDetail),
-    })
-    .setLabel('Category'),
+  fields.ref('category', () => categories, 'name', {
+    // [!code highlight]
+    displayVariant: linkTo(() => categoryDetail),
+    label: 'Category',
+  }),
 ])
 
 products.view('detail', () =>

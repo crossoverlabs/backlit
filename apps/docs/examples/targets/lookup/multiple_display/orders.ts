@@ -8,19 +8,14 @@ import {
 import { customerPicker, customers } from './customers.ts'
 
 const orders = defineResource('orders', [
-  fields
-    .ref('customer', {
-      to: () => customers,
-      displayKey: 'name',
-    })
-    .setLabel('Customer')
-    .setInputHint(
-      // [!code highlight:4]
-      lookupVia(customerPicker, {
-        display: ['name', 'email'],
-        pick: 'id',
-      })
-    ),
+  fields.ref('customer', () => customers, 'name', {
+    label: 'Customer',
+    // [!code highlight:4]
+    inputVariant: lookupVia(customerPicker, {
+      display: ['name', 'email'],
+      pick: 'id',
+    }),
+  }),
 ])
 
 orders.view('detail', () =>

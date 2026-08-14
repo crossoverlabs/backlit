@@ -167,11 +167,11 @@ test.group('Zone | a partial request', () => {
 
   test('skip a leaf rather than converting it', async ({ assert }) => {
     // A table holds no nodes, so it can hold no zone. Nothing is built only to
-    // be discarded — the table's coercion never runs on this path.
-    let coerced = false
+    // be discarded — the table's remapping never runs on this path.
+    let remapped = false
     const rows = new Proxy([{ id: 1 }] as Record<string, unknown>[], {
       get(target, key, receiver) {
-        coerced = true
+        remapped = true
         return Reflect.get(target, key, receiver)
       },
     })
@@ -184,7 +184,7 @@ test.group('Zone | a partial request', () => {
       ])
       [RESOLVE_FOR](new RequestContext(request), 'revenue')
 
-    assert.isFalse(coerced)
+    assert.isFalse(remapped)
   })
 })
 

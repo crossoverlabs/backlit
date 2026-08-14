@@ -3,7 +3,7 @@ import { defineResource, fields } from '@backlit/sdk'
 // [!code highlight:9]
 export const categories = defineResource('categories', [
   fields.number('id'),
-  fields.text('name').setLabel('Category'),
+  fields.text('name', { label: 'Category' }),
 ])
 export const categoryDetail = categories.view(
   'detail',

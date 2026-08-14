@@ -8,9 +8,9 @@ import { posts } from './posts.ts'
 
 const authors = defineResource('authors', [
   // [!code highlight:3]
-  fields
-    .has('posts', { of: () => posts, displayKey: 'title' })
-    .setLabel('Posts'),
+  fields.has('posts', () => posts, 'title', {
+    label: 'Posts',
+  }),
 ])
 
 authors.view('detail', () =>

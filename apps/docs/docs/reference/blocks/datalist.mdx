@@ -6,7 +6,7 @@ description: Display one record as a list of labeled values.
 A datalist block displays one record through a declared set of fields. Use it for a
 detail view or for a short record summary.
 
-The fields control the order, labels, and display hints. The data supplies the
+The fields control the order, labels, and display variants. The data supplies the
 raw values. The SDK remaps each value to the protocol format before it sends the
 node.
 
@@ -16,13 +16,12 @@ node.
 datalist(): DatalistBuilder
 ```
 
-| Method        | Input                      | Result                                              |
-| ------------- | -------------------------- | --------------------------------------------------- |
-| `setFields`   | `Nodeable<Field>[]`        | Sets the fields and their order.                    |
-| `withData`    | `Record<string, unknown>`  | Sets the raw record.                                |
-| `peers`       | `...string[][]`            | Puts each field set on one shared row.              |
-| `setRemapper` | `Partial<Remapper>`        | Replaces remapping for the specified field kinds.   |
-| `onDefect`    | `(defect: Defect) => void` | Handles values that the SDK cannot put on the wire. |
+| Method      | Input                      | Result                                              |
+| ----------- | -------------------------- | --------------------------------------------------- |
+| `setFields` | `Nodeable<Field>[]`        | Sets the fields and their order.                    |
+| `withData`  | `Record<string, unknown>`  | Sets the raw record.                                |
+| `peers`     | `...string[][]`            | Puts each field set on one shared row.              |
+| `onDefect`  | `(defect: Defect) => void` | Handles values that the SDK cannot put on the wire. |
 
 Calling `setFields`, `withData`, or `peers` again replaces the previous value.
 
@@ -76,11 +75,11 @@ date inputs to ISO strings.
 
 <BacklitExample path="datalist/remapping" view="detail" />
 
-## Custom remapper
+## Global remapper
 
-Use `setRemapper` when an adapter uses a different value format. The override
-applies only to the specified field kinds. Other kinds keep the default
-remapper.
+Use `remappers.registerRemappers` when an adapter uses a different value format.
+The change applies to the role in all blocks. A datalist does not accept local
+remapper overrides.
 
 <BacklitExample path="datalist/custom_remapper" view="detail" />
 
@@ -94,7 +93,6 @@ you do not set a reporter, the SDK writes a warning to the console.
 
 ## All options
 
-You can use peer rows, a custom remapper, and a defect reporter on the same
-datalist.
+You can use peer rows and a defect reporter on the same datalist.
 
 <BacklitExample path="datalist/all_options" view="detail" />

@@ -22,8 +22,8 @@ import { fields } from '../src/builders/fields/main.ts'
 
 function usersResource() {
   return defineResource('users', [
-    fields.number('id').setFormat('integer'),
-    fields.text('email').setFormat('email'),
+    fields.number('id', { displayVariant: 'integer' }),
+    fields.text('email', { displayVariant: 'email' }),
     fields.text('name'),
     fields.boolean('verified'),
   ])

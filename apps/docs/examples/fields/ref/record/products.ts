@@ -8,12 +8,9 @@ import { categories } from './categories.ts'
 
 const products = defineResource('products', [
   // [!code highlight:6]
-  fields
-    .ref('category', {
-      to: () => categories,
-      displayKey: 'name',
-    })
-    .setLabel('Category'),
+  fields.ref('category', () => categories, 'name', {
+    label: 'Category',
+  }),
 ])
 
 products.view('detail', () =>

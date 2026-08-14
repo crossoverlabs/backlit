@@ -7,16 +7,12 @@ import {
 import { categories } from './categories.ts'
 
 const products = defineResource('products', [
-  fields
-    .ref('category', {
-      to: () => categories,
-      displayKey: 'name',
-    })
-    .setLabel('Category')
-    // [!code highlight:3]
-    .setDescription(
-      'The catalogue group that owns this product.'
-    ),
+  fields.ref('category', () => categories, 'name', {
+    label: 'Category',
+    // [!code highlight:2]
+    description:
+      'The catalogue group that owns this product.',
+  }),
 ])
 
 products.view('detail', () =>

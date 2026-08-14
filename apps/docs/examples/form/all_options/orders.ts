@@ -7,8 +7,8 @@ import {
 import { z } from 'zod'
 
 const orders = defineResource('orders', [
-  fields.text('customerName').setLabel('Customer'),
-  fields.number('quantity').setLabel('Quantity'),
+  fields.text('customerName', { label: 'Customer' }),
+  fields.number('quantity', { label: 'Quantity' }),
 ])
 
 const updateOrder = orders.action(
@@ -23,7 +23,7 @@ const updateOrder = orders.action(
 orders.view('edit', () => {
   const formBuilder = form(updateOrder)
 
-  // [!code highlight:17]
+  // [!code highlight:14]
   return formBuilder
     .setContent([
       panel([
@@ -40,9 +40,6 @@ orders.view('edit', () => {
     })
     .setSubmitAction({ label: 'Save order' })
     .setClearAction({ label: 'Reset form' })
-    .setRemapper({
-      text: (value) => String(value).trim(),
-    })
     .onDefect(() => {})
 })
 

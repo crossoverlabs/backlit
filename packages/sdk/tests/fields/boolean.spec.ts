@@ -16,18 +16,19 @@ import { fields, type BooleanFieldBuilder } from '../../src/builders/fields/main
 test.group('Field | boolean | node', () => {
   test('produce a node with every option set', ({ assert }) => {
     const node = fields
-      .boolean('verified')
-      .setLabel('Verified')
-      .setDisplayHint('badge')
-      .setInputHint('toggle')
+      .boolean('verified', {
+        label: 'Verified',
+        displayVariant: 'badge',
+        inputVariant: 'toggle',
+      })
       [TO_NODE]()
 
     assert.deepEqual(node, {
       kind: 'boolean',
       name: 'verified',
       label: 'Verified',
-      displayHint: 'badge',
-      inputHint: 'toggle',
+      displayVariant: 'badge',
+      inputVariant: 'toggle',
     })
   })
 
@@ -40,10 +41,10 @@ test.group('Field | boolean | node', () => {
   })
 
   test('omit optionals that were never set', ({ assert }) => {
-    const node = fields.boolean('active').setLabel('Active')[TO_NODE]()
+    const node = fields.boolean('active', { label: 'Active' })[TO_NODE]()
 
-    assert.notProperty(node, 'displayHint')
-    assert.notProperty(node, 'inputHint')
+    assert.notProperty(node, 'displayVariant')
+    assert.notProperty(node, 'inputVariant')
   })
 })
 
@@ -56,24 +57,24 @@ test.group('Field | boolean | types', () => {
     expectTypeOf(fields.boolean('active')[TO_NODE]()).toExtend<BooleanField>()
   })
 
-  test('reject a display hint outside the allowed union', () => {
-    // @ts-expect-error 'bogus' is not a boolean displayHint
-    fields.boolean('active').setDisplayHint('bogus')
+  test('reject a display variant outside the allowed union', () => {
+    // @ts-expect-error 'bogus' is not a boolean display variant
+    fields.boolean('active', { displayVariant: 'bogus' })
   })
 })
 
 test.group('Field | boolean | clone', () => {
   test('copy the full configuration', ({ assert }) => {
-    const source = fields.boolean('verified').setLabel('Verified').setDisplayHint('check')
+    const source = fields.boolean('verified', { label: 'Verified', displayVariant: 'check' })
 
     assert.deepEqual(source.clone()[TO_NODE](), source[TO_NODE]())
   })
 
   test('detach the clone from the source', ({ assert }) => {
-    const source = fields.boolean('verified').setDisplayHint('check')
-    const clone = source.clone().setDisplayHint('badge')
+    const source = fields.boolean('verified', { displayVariant: 'check' })
+    const clone = source.configure({ displayVariant: 'badge' })
 
-    assert.equal(source[TO_NODE]().displayHint, 'check')
-    assert.equal(clone[TO_NODE]().displayHint, 'badge')
+    assert.equal(source[TO_NODE]().displayVariant, 'check')
+    assert.equal(clone[TO_NODE]().displayVariant, 'badge')
   })
 })

@@ -5,26 +5,26 @@ import {
 } from '@backlit/sdk'
 
 const orders = defineResource('orders', [
-  fields
-    .date('placedDate')
-    .setLabel('Date')
+  fields.date('placedDate', {
+    label: 'Date',
     // [!code highlight]
-    .setFormat('date'),
-  fields
-    .date('placedAt')
-    .setLabel('Date and time')
+    displayVariant: 'date',
+  }),
+  fields.date('placedAt', {
+    label: 'Date and time',
     // [!code highlight]
-    .setFormat('datetime'),
-  fields
-    .date('dispatchTime')
-    .setLabel('Time')
+    displayVariant: 'datetime',
+  }),
+  fields.date('dispatchTime', {
+    label: 'Time',
     // [!code highlight]
-    .setFormat('time'),
-  fields
-    .date('updatedAt')
-    .setLabel('Relative')
+    displayVariant: 'time',
+  }),
+  fields.date('updatedAt', {
+    label: 'Relative',
     // [!code highlight]
-    .setFormat('relative'),
+    displayVariant: 'relative',
+  }),
 ])
 
 orders.view('detail', () =>

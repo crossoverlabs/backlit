@@ -4,12 +4,14 @@ import {
   fields,
 } from '@backlit/sdk'
 
-const status = fields
-  .enum('status', [
+const status = fields.enum(
+  'status',
+  [
     { value: 'pending', label: 'Pending' },
     { value: 'shipped', label: 'Shipped' },
-  ])
-  .setLabel('Status')
+  ],
+  { label: 'Status' }
+)
 
 const orders = defineResource('orders', [status])
 

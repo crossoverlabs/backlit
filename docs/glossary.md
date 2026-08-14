@@ -162,8 +162,8 @@ The semantic format of a value, such as currency, email, or relative date.
 
 ### Hint
 
-An optional display or input preference. `displayHint` controls read-only display.
-`inputHint` controls the input control.
+An optional display or input preference. `displayVariant` controls read-only display.
+`inputVariant` controls the input control.
 
 ### Option
 

@@ -16,17 +16,18 @@ import { fields, type NumberFieldBuilder } from '../../src/builders/fields/main.
 test.group('Field | number | node', () => {
   test('produce a node with every option set', ({ assert }) => {
     const node = fields
-      .number('balance')
-      .setLabel('Balance')
-      .setFormat('currency')
-      .setStep(5)
+      .number('balance', {
+        label: 'Balance',
+        displayVariant: 'currency',
+        step: 5,
+      })
       [TO_NODE]()
 
     assert.deepEqual(node, {
       kind: 'number',
       name: 'balance',
       label: 'Balance',
-      format: 'currency',
+      displayVariant: 'currency',
       step: 5,
     })
   })
@@ -36,9 +37,9 @@ test.group('Field | number | node', () => {
   })
 
   test('omit optionals that were never set', ({ assert }) => {
-    const node = fields.number('age').setLabel('Age')[TO_NODE]()
+    const node = fields.number('age', { label: 'Age' })[TO_NODE]()
 
-    assert.notProperty(node, 'format')
+    assert.notProperty(node, 'displayVariant')
     assert.notProperty(node, 'step')
   })
 })
@@ -52,22 +53,26 @@ test.group('Field | number | types', () => {
     expectTypeOf(fields.number('age')[TO_NODE]()).toExtend<NumberField>()
   })
 
-  test('reject a format outside the allowed union', () => {
-    // @ts-expect-error 'bogus' is not a NumberFormats
-    fields.number('age').setFormat('bogus')
+  test('reject a display variant outside the allowed union', () => {
+    // @ts-expect-error 'bogus' is not a number display variant
+    fields.number('age', { displayVariant: 'bogus' })
   })
 })
 
 test.group('Field | number | clone', () => {
   test('copy the full configuration', ({ assert }) => {
-    const source = fields.number('balance').setLabel('Balance').setFormat('decimal').setStep(2)
+    const source = fields.number('balance', {
+      label: 'Balance',
+      displayVariant: 'decimal',
+      step: 2,
+    })
 
     assert.deepEqual(source.clone()[TO_NODE](), source[TO_NODE]())
   })
 
   test('detach the clone from the source', ({ assert }) => {
-    const source = fields.number('balance').setStep(1)
-    const clone = source.clone().setStep(10)
+    const source = fields.number('balance', { step: 1 })
+    const clone = source.configure({ step: 10 })
 
     assert.equal(source[TO_NODE]().step, 1)
     assert.equal(clone[TO_NODE]().step, 10)

@@ -26,11 +26,11 @@ import { captureDefects, ROLE_OPTIONS, stubSchema } from './helpers.ts'
 function makeOrder() {
   const orders = defineResource('orders', [
     fields.text('taxId'),
-    fields.text('notes').setInputHint('textarea'),
-    fields.enum('role', ROLE_OPTIONS).setInputHint('select'),
+    fields.text('notes', { inputVariant: 'textarea' }),
+    fields.enum('role', ROLE_OPTIONS, { inputVariant: 'select' }),
     fields.number('quantity'),
     fields.date('placedAt'),
-    fields.group('address', [fields.text('line1'), fields.text('city')]).setLabel('Address'),
+    fields.group('address', [fields.text('line1'), fields.text('city')], { label: 'Address' }),
   ])
 
   const schema = stubSchema<{
@@ -75,7 +75,7 @@ test.group('Form | structure', () => {
                   kind: 'form-fields',
                   fields: [
                     { kind: 'text', name: 'taxId', label: '' },
-                    { kind: 'text', name: 'notes', label: '', inputHint: 'textarea' },
+                    { kind: 'text', name: 'notes', label: '', inputVariant: 'textarea' },
                   ],
                 },
               ],
@@ -84,7 +84,13 @@ test.group('Form | structure', () => {
           {
             kind: 'form-fields',
             fields: [
-              { kind: 'enum', name: 'role', label: '', options: ROLE_OPTIONS, inputHint: 'select' },
+              {
+                kind: 'enum',
+                name: 'role',
+                label: '',
+                options: ROLE_OPTIONS,
+                inputVariant: 'select',
+              },
             ],
           },
         ],
@@ -112,7 +118,7 @@ test.group('Form | structure', () => {
             kind: 'form-fields',
             fields: [
               { kind: 'text', name: 'taxId', label: '' },
-              { kind: 'text', name: 'notes', label: '', inputHint: 'textarea' },
+              { kind: 'text', name: 'notes', label: '', inputVariant: 'textarea' },
             ],
             peers: [['taxId', 'notes']],
           },
@@ -159,7 +165,7 @@ test.group('Form | structure', () => {
 })
 
 test.group('Form | initial values', () => {
-  test('coerce each initial value to its field kind, wherever its block was placed', async ({
+  test('remap each initial value to its field kind, wherever its block was placed', async ({
     assert,
   }) => {
     const { orders, place } = makeOrder()
@@ -198,7 +204,7 @@ test.group('Form | initial values', () => {
     })
   })
 
-  test('coerce a group nested at its own key, the shape it submits in', async ({ assert }) => {
+  test('remap a group nested at its own key, the shape it submits in', async ({ assert }) => {
     const { orders, place } = makeOrder()
     const formBuilder = form(place)
 
@@ -244,7 +250,7 @@ test.group('Form | initial values', () => {
     assert.deepEqual(node.initial, { taxId: 'ABCDE1234F', channel: 'web' })
   })
 
-  test('leave a block that was never placed out of coercion entirely', async ({ assert }) => {
+  test('leave a block that was never placed out of remapping entirely', async ({ assert }) => {
     const { orders, place } = makeOrder()
     const formBuilder = form(place)
 
@@ -258,7 +264,7 @@ test.group('Form | initial values', () => {
     assert.deepEqual(node.initial, { quantity: '2' })
   })
 
-  test('report a value that cannot coerce and leave its key off', async ({ assert }) => {
+  test('report a value that cannot remap and leave its key off', async ({ assert }) => {
     const { orders, place } = makeOrder()
     const { defects, reporter } = captureDefects()
     const formBuilder = form(place)
@@ -289,7 +295,7 @@ test.group('Form | initial values', () => {
     assert.notProperty(await formBuilder[RESOLVE](ctx()), 'initial')
   })
 
-  test('coerce from the raw values again on a second resolve', async ({ assert }) => {
+  test('remap from the raw values again on a second resolve', async ({ assert }) => {
     const { orders, place } = makeOrder()
     const formBuilder = form(place)
 

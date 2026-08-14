@@ -10,10 +10,37 @@
 import { BacklitApp, BacklitNode } from '@backlit/ui'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
-import type { LinkComponent, NavigateFunction, SearchParamsAdapter } from '@backlit/ui/types'
+import type { TextField } from '@backlit/contract'
+import type {
+  FieldPrimitiveProps,
+  FieldPrimitiveRegistry,
+  FieldRolePrimitiveMap,
+  LinkComponent,
+  NavigateFunction,
+  SearchParamsAdapter,
+} from '@backlit/ui/types'
 
 import calendarExtension from '../src/client/main.ts'
 import type { CalendarNode } from '../src/types.ts'
+
+interface SummaryRoleVariants {
+  text: 'compact'
+}
+
+declare module '@backlit/contract' {
+  interface FieldRoleRegistry {
+    summary: SummaryRoleVariants
+  }
+}
+
+/** A compact calendar title supplied by a summary role. */
+function TextSummary({ value }: FieldPrimitiveProps<TextField>): React.ReactNode {
+  return <strong>{String(value).toUpperCase()}</strong>
+}
+
+const summaryPrimitives = {
+  textSummary: TextSummary,
+} satisfies FieldRolePrimitiveMap<'summary'>
 
 /** A link that navigates nowhere, which is all a calendar needs of one. */
 const link: LinkComponent = ({ children }) => <span>{children}</span>
@@ -35,7 +62,10 @@ const searchParams: SearchParamsAdapter = {
  * It goes in through `BacklitApp`, which is how an application installs an
  * extension. Nothing here fetches, so the transport it builds is never used.
  */
-function renderNode(node: CalendarNode): ReturnType<typeof render> {
+function renderNode(
+  node: CalendarNode,
+  primitives?: FieldPrimitiveRegistry
+): ReturnType<typeof render> {
   return render(
     <BacklitApp
       baseUrl="/api"
@@ -43,6 +73,7 @@ function renderNode(node: CalendarNode): ReturnType<typeof render> {
       navigate={navigate}
       searchParams={searchParams}
       extensions={[calendarExtension]}
+      {...(primitives && { primitives })}
     >
       <BacklitNode node={node} />
     </BacklitApp>
@@ -75,6 +106,24 @@ describe('CalendarBlock', () => {
     // Reaching this means the augmentation, the registration and the lookup all
     // held: nothing here names the component.
     expect(screen.getByText('Kickoff')).toBeInTheDocument()
+  })
+
+  test('renders the title through the role selected for its field', () => {
+    renderNode(
+      {
+        ...nodeWith([{ summary: 'Kickoff', startsAt: '2026-07-02T09:00:00.000Z' }]),
+        title: {
+          kind: 'text',
+          name: 'summary',
+          label: 'Booking',
+          summaryVariant: 'compact',
+        },
+        roles: { summary: 'summary' },
+      },
+      summaryPrimitives
+    )
+
+    expect(screen.getByText('KICKOFF').tagName).toBe('STRONG')
   })
 
   test('draws every day of the window, and the days either side of it', () => {
@@ -131,9 +180,7 @@ describe('CalendarBlock', () => {
 
   test('colours a bar from the meaning its status option carries', () => {
     const { container } = renderNode(
-      nodeWith([
-        { summary: 'Dropped', startsAt: '2026-07-02T09:00:00.000Z', status: 'cancelled' },
-      ])
+      nodeWith([{ summary: 'Dropped', startsAt: '2026-07-02T09:00:00.000Z', status: 'cancelled' }])
     )
 
     const bar = container.querySelector<HTMLElement>('div[style*="span"]')

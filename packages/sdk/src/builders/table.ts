@@ -7,18 +7,18 @@
  * file that was distributed with this source code.
  */
 
-import type { Field, TableNode } from '@backlit/contract'
+import type { Field, FieldRole, TableNode } from '@backlit/contract'
 
 import { TO_NODE } from '../symbols.ts'
-import { warnOnDefect } from '../utils.ts'
-import { defaultRemapper, remapData } from '../fields_remapper.ts'
+import { warnOnDefect } from '../defect_reporters.ts'
+import { remappers } from '../field_remappers/main.ts'
 import { E_FOOTER_LABEL_HAS_NO_ROOM, E_UNKNOWN_FOOTER_FIELD } from '../errors.ts'
 import type {
   DefectReporter,
   ExtractFieldNames,
   FieldBuilderContract,
+  GetFieldRoleSelectionsFor,
   Nodeable,
-  Remapper,
   TableFooterRow,
 } from '../types.ts'
 
@@ -33,7 +33,9 @@ import type {
  * the table does not have is caught while the code is written rather than when
  * the page is opened.
  */
-export class TableBuilder<FieldNames extends string = string> implements Nodeable<TableNode> {
+export class TableBuilder<
+  Fields extends readonly FieldBuilderContract<string>[] = readonly FieldBuilderContract<string>[],
+> implements Nodeable<TableNode> {
   /** The rows to show, each keyed by field name. */
   #data: Record<string, unknown>[] = []
 
@@ -41,10 +43,10 @@ export class TableBuilder<FieldNames extends string = string> implements Nodeabl
   #fields: Nodeable<Field>[] = []
 
   /** The footer rows summarising the data rows, in the order they render. */
-  #footer: TableFooterRow<FieldNames>[] = []
+  #footer: TableFooterRow<ExtractFieldNames<Fields>>[] = []
 
-  /** Remaps each value to what the protocol expects for its field's kind. */
-  #remapper: Remapper = defaultRemapper
+  /** The role selected for each field that does not use the display role. */
+  #roles: Partial<Record<string, FieldRole>> = {}
 
   /** Where a value that could not be remapped gets reported. */
   #onDefect: DefectReporter = warnOnDefect
@@ -56,11 +58,11 @@ export class TableBuilder<FieldNames extends string = string> implements Nodeabl
    * The names come back out in the builder's type, which is what lets a footer
    * be checked against them.
    */
-  setFields<const Fields extends readonly FieldBuilderContract<string>[]>(
-    fields: Fields
-  ): TableBuilder<ExtractFieldNames<Fields>> {
+  setFields<const SelectedFields extends readonly FieldBuilderContract<string>[]>(
+    fields: SelectedFields
+  ): TableBuilder<SelectedFields> {
     this.#fields = [...fields]
-    return this as unknown as TableBuilder<ExtractFieldNames<Fields>>
+    return this as unknown as TableBuilder<SelectedFields>
   }
 
   /**
@@ -78,7 +80,7 @@ export class TableBuilder<FieldNames extends string = string> implements Nodeabl
    *
    * This replaces the footer, so calling it twice keeps only the second lot.
    */
-  withFooter(rows: TableFooterRow<FieldNames>[]) {
+  withFooter(rows: TableFooterRow<ExtractFieldNames<Fields>>[]) {
     this.#footer = rows
     return this
   }
@@ -93,12 +95,11 @@ export class TableBuilder<FieldNames extends string = string> implements Nodeabl
   }
 
   /**
-   * Changes how values are remapped, for the field kinds named and no others.
-   * The overrides are layered over the defaults, so every kind left out keeps
-   * its standard remapping.
+   * Selects roles for individual fields. A field left out uses the table's
+   * display role. This replaces all previous selections.
    */
-  setRemapper(overrides: Partial<Remapper>) {
-    this.#remapper = { ...defaultRemapper, ...overrides }
+  setRoles(roles: GetFieldRoleSelectionsFor<Fields>) {
+    this.#roles = roles
     return this
   }
 
@@ -119,18 +120,13 @@ export class TableBuilder<FieldNames extends string = string> implements Nodeabl
    * than failing the table: a field missing from the row, and a value that
    * cannot be remapped.
    */
-  [TO_NODE]() {
+  [TO_NODE](): TableNode {
     const fields = this.#fields.map((field) => field[TO_NODE]())
 
     const data = this.#data.map((row, index) =>
-      remapData(
-        fields,
-        row,
-        (field, value, reason) => {
-          this.#onDefect({ index, field: field.name, kind: field.kind, value, reason })
-        },
-        this.#remapper
-      )
+      remappers.remapDisplayRecord(fields, row, 'display', this.#roles, (field, value, reason) => {
+        this.#onDefect({ index, field: field.name, kind: field.kind, value, reason })
+      })
     )
 
     const footer = this.#footer.map((row) => {
@@ -156,13 +152,14 @@ export class TableBuilder<FieldNames extends string = string> implements Nodeabl
 
       return {
         label: row.label,
-        values: remapData(
+        values: remappers.remapDisplayRecord(
           only,
           row.values,
+          'display',
+          this.#roles,
           (field, value, reason) => {
             this.#onDefect({ field: field.name, kind: field.kind, value, reason })
-          },
-          this.#remapper
+          }
         ),
       }
     })
@@ -170,6 +167,7 @@ export class TableBuilder<FieldNames extends string = string> implements Nodeabl
     return {
       kind: 'table',
       fields,
+      ...(Object.keys(this.#roles).length > 0 && { roles: this.#roles }),
       data,
       ...(footer.length > 0 && { footer }),
     } satisfies TableNode

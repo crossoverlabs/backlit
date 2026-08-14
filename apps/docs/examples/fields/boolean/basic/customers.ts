@@ -6,7 +6,7 @@ import {
 
 const customers = defineResource('customers', [
   // [!code highlight]
-  fields.boolean('active').setLabel('Active'),
+  fields.boolean('active', { label: 'Active' }),
 ])
 
 customers.view('detail', () =>

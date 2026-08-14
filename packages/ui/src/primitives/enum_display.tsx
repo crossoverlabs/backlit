@@ -42,7 +42,7 @@ export function EnumDisplay({ field, value }: FieldPrimitiveProps<EnumField>): R
   const values = Array.isArray(value) ? value : [value]
   const optionOf = (raw: unknown) => field.options.find((option) => option.value === raw)
 
-  if (field.displayHint === 'badge') {
+  if (field.displayVariant === 'badge') {
     return (
       <span className="flex flex-wrap gap-1">
         {values.map((raw) => {

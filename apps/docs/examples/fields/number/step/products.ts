@@ -5,12 +5,12 @@ import {
 } from '@backlit/sdk'
 
 const products = defineResource('products', [
-  fields
-    .number('quantity')
-    .setLabel('Quantity')
-    .setFormat('integer')
+  fields.number('quantity', {
+    label: 'Quantity',
+    displayVariant: 'integer',
     // [!code highlight]
-    .setStep(5),
+    step: 5,
+  }),
 ])
 
 products.view('detail', () =>

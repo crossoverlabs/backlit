@@ -15,14 +15,17 @@ orders.view('detail', () =>
     .setFields([
       fields
         // [!code highlight:7]
-        .group('shipping', [
-          ...orders.pick('recipient'),
-          fields.group(
-            'address',
-            orders.pick('line1', 'city')
-          ),
-        ])
-        .setLabel('Shipping'),
+        .group(
+          'shipping',
+          [
+            ...orders.pick('recipient'),
+            fields.group(
+              'address',
+              orders.pick('line1', 'city')
+            ),
+          ],
+          { label: 'Shipping' }
+        ),
     ])
     .withData({
       recipient: 'A. Customer',

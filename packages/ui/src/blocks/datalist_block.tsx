@@ -9,7 +9,7 @@
 
 import type React from 'react'
 
-import type { DatalistNode, Field } from '@backlit/contract'
+import type { DatalistNode, Field, FieldRole } from '@backlit/contract'
 
 import { isEmptyValue } from '../primitives/helpers.ts'
 import { FieldValue } from '../primitives/field_value.tsx'
@@ -74,11 +74,19 @@ function Label({ field }: { field: Field }): React.ReactElement {
  * reads as empty. In a table an empty cell is explained by the grid around it;
  * here there is nothing to explain it.
  */
-function Value({ field, value }: { field: Field; value: unknown }): React.ReactElement {
+function Value({
+  field,
+  value,
+  role,
+}: {
+  field: Field
+  value: unknown
+  role: FieldRole
+}): React.ReactElement {
   return isEmptyValue(value) ? (
     <span className="text-muted-foreground">&mdash;</span>
   ) : (
-    <FieldValue field={field} parent={DatalistBlock} value={value} />
+    <FieldValue field={field} role={role} value={value} />
   )
 }
 
@@ -101,8 +109,7 @@ function Value({ field, value }: { field: Field; value: unknown }): React.ReactE
  * It draws no surface. A panel is what bounds it, and the panel is where its
  * heading goes.
  *
- * Each value is drawn by looking up its field's kind, so an application can
- * change how one kind looks everywhere at once.
+ * Each value is drawn by looking up its field's selected role and kind.
  */
 export function DatalistBlock({ node }: { node: DatalistNode }): React.ReactElement {
   return (
@@ -115,7 +122,11 @@ export function DatalistBlock({ node }: { node: DatalistNode }): React.ReactElem
           >
             <Label field={run[0]!} />
             <dd className="min-w-0 text-foreground @md:shrink-0 @md:text-end">
-              <Value field={run[0]!} value={node.data[run[0]!.name]} />
+              <Value
+                field={run[0]!}
+                role={node.roles?.[run[0]!.name] ?? 'display'}
+                value={node.data[run[0]!.name]}
+              />
             </dd>
           </div>
         ) : (
@@ -127,7 +138,11 @@ export function DatalistBlock({ node }: { node: DatalistNode }): React.ReactElem
               <div className="flex min-w-0 flex-col gap-1" key={field.name}>
                 <Label field={field} />
                 <dd className="text-foreground">
-                  <Value field={field} value={node.data[field.name]} />
+                  <Value
+                    field={field}
+                    role={node.roles?.[field.name] ?? 'display'}
+                    value={node.data[field.name]}
+                  />
                 </dd>
               </div>
             ))}

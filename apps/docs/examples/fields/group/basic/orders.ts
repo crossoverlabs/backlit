@@ -17,9 +17,9 @@ orders.view('detail', () =>
         // [!code highlight:4]
         .group(
           'address',
-          orders.pick('line1', 'city', 'postcode')
-        )
-        .setLabel('Address'),
+          orders.pick('line1', 'city', 'postcode'),
+          { label: 'Address' }
+        ),
     ])
     .withData({
       line1: '12 Market Street',

@@ -5,26 +5,26 @@ import {
 } from '@backlit/sdk'
 
 const products = defineResource('products', [
-  fields
-    .number('stock')
-    .setLabel('Stock')
+  fields.number('stock', {
+    label: 'Stock',
     // [!code highlight]
-    .setFormat('integer'),
-  fields
-    .number('weight')
-    .setLabel('Weight')
+    displayVariant: 'integer',
+  }),
+  fields.number('weight', {
+    label: 'Weight',
     // [!code highlight]
-    .setFormat('decimal'),
-  fields
-    .number('price')
-    .setLabel('Price')
+    displayVariant: 'decimal',
+  }),
+  fields.number('price', {
+    label: 'Price',
     // [!code highlight]
-    .setFormat('currency'),
-  fields
-    .number('discount')
-    .setLabel('Discount')
+    displayVariant: 'currency',
+  }),
+  fields.number('discount', {
+    label: 'Discount',
     // [!code highlight]
-    .setFormat('percent'),
+    displayVariant: 'percent',
+  }),
 ])
 
 products.view('detail', () =>

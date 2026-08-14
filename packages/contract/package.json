@@ -24,6 +24,9 @@
     "format": "prettier --write .",
     "lint": "eslint ."
   },
+  "dependencies": {
+    "@poppinss/types": "catalog:"
+  },
   "prettier": "@adonisjs/prettier-config",
   "devDependencies": {
     "@adonisjs/prettier-config": "^1.5.0",

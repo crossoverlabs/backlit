@@ -8,17 +8,15 @@ import {
 import { addressPicker } from './addresses.ts'
 
 const orders = defineResource('orders', [
-  fields
-    .text('postcode')
-    .setLabel('Postcode')
-    .setInputHint(
-      // [!code highlight:5]
-      lookupVia(addressPicker, {
-        display: ['postcode', 'city'],
-        pick: 'postcode',
-        fill: { city: 'shipCity', country: 'shipCountry' },
-      })
-    ),
+  fields.text('postcode', {
+    label: 'Postcode',
+    // [!code highlight:5]
+    inputVariant: lookupVia(addressPicker, {
+      display: ['postcode', 'city'],
+      pick: 'postcode',
+      fill: { city: 'shipCity', country: 'shipCountry' },
+    }),
+  }),
 ])
 
 orders.view('detail', () =>

@@ -4,13 +4,13 @@ import {
   fields,
 } from '@backlit/sdk'
 
-const active = fields
-  .boolean('active')
-  .setLabel('Active')
-  .setDisplayHint('check')
+const active = fields.boolean('active', {
+  label: 'Active',
+  displayVariant: 'check',
+})
 const customers = defineResource('customers', [
   // [!code highlight]
-  active.clone().setDisplayHint('badge'),
+  active.configure({ displayVariant: 'badge' }),
 ])
 
 customers.view('detail', () =>

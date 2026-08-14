@@ -6,7 +6,7 @@ import {
 
 const products = defineResource('products', [
   // [!code highlight]
-  fields.number('stock').setLabel('Stock'),
+  fields.number('stock', { label: 'Stock' }),
 ])
 
 products.view('detail', () =>

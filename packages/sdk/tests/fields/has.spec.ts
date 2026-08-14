@@ -34,9 +34,12 @@ const POST_LINK_NODE = {
 test.group('Field | has | node', () => {
   test('produce a node with every option set', ({ assert }) => {
     const node = fields
-      .has('posts', { ...POSTS_HAS, displayHint: POST_LINK, inputHint: POST_LINK })
-      .setLabel('Posts')
-      .setCardinality('many')
+      .has('posts', POSTS_HAS.of, POSTS_HAS.displayKey, {
+        label: 'Posts',
+        displayVariant: POST_LINK,
+        inputVariant: POST_LINK,
+        cardinality: 'many',
+      })
       [TO_NODE]()
 
     assert.deepEqual(node, {
@@ -44,14 +47,14 @@ test.group('Field | has | node', () => {
       name: 'posts',
       label: 'Posts',
       displayKey: 'title',
-      displayHint: POST_LINK_NODE,
-      inputHint: POST_LINK_NODE,
+      displayVariant: POST_LINK_NODE,
+      inputVariant: POST_LINK_NODE,
       cardinality: 'many',
     })
   })
 
   test('carry only direction and display with the required arguments', ({ assert }) => {
-    assert.deepEqual(fields.has('posts', POSTS_HAS)[TO_NODE](), {
+    assert.deepEqual(fields.has('posts', POSTS_HAS.of, POSTS_HAS.displayKey)[TO_NODE](), {
       kind: 'has',
       name: 'posts',
       label: '',
@@ -59,47 +62,59 @@ test.group('Field | has | node', () => {
     })
   })
 
-  test('omit the cardinality and the hints when never set', ({ assert }) => {
-    const node = fields.has('posts', POSTS_HAS)[TO_NODE]()
+  test('omit the cardinality and the variants when never set', ({ assert }) => {
+    const node = fields.has('posts', POSTS_HAS.of, POSTS_HAS.displayKey)[TO_NODE]()
     assert.notProperty(node, 'cardinality')
-    assert.notProperty(node, 'displayHint')
-    assert.notProperty(node, 'inputHint')
+    assert.notProperty(node, 'displayVariant')
+    assert.notProperty(node, 'inputVariant')
   })
 })
 
 test.group('Field | has | types', () => {
   test('preserve the field name as a literal', ({ expectTypeOf }) => {
-    expectTypeOf(fields.has('posts', POSTS_HAS)).toEqualTypeOf<HasFieldBuilder<'posts'>>()
+    expectTypeOf(fields.has('posts', POSTS_HAS.of, POSTS_HAS.displayKey)).toEqualTypeOf<
+      HasFieldBuilder<'posts'>
+    >()
   })
 
   test('emit a node assignable to the contract type', ({ expectTypeOf }) => {
-    expectTypeOf(fields.has('posts', POSTS_HAS)[TO_NODE]()).toExtend<HasField>()
+    expectTypeOf(
+      fields.has('posts', POSTS_HAS.of, POSTS_HAS.displayKey)[TO_NODE]()
+    ).toExtend<HasField>()
   })
 
   test('reject a cardinality outside the allowed union', () => {
     // @ts-expect-error 'several' is not a Cardinality
-    fields.has('posts', POSTS_HAS).setCardinality('several')
+    fields.has('posts', POSTS_HAS.of, POSTS_HAS.displayKey, { cardinality: 'several' })
+  })
+
+  test('keep the relation declaration outside field configuration', () => {
+    const posts = fields.has('posts', POSTS_HAS.of, POSTS_HAS.displayKey)
+
+    // @ts-expect-error A new display key defines a different relation.
+    posts.configure({ displayKey: 'id' })
   })
 })
 
 test.group('Field | has | clone', () => {
   test('copy the full configuration', ({ assert }) => {
-    const source = fields
-      .has('posts', { ...POSTS_HAS, displayHint: POST_LINK })
-      .setLabel('Posts')
-      .setCardinality('many')
+    const source = fields.has('posts', POSTS_HAS.of, POSTS_HAS.displayKey, {
+      label: 'Posts',
+      displayVariant: POST_LINK,
+      cardinality: 'many',
+    })
 
     assert.deepEqual(source.clone()[TO_NODE](), source[TO_NODE]())
   })
 
-  test('let the clone carry its own hints', ({ assert }) => {
-    const source = fields.has('posts', POSTS_HAS)
-    const clone = source.clone().setDisplayHint(POST_LINK).setInputHint(POST_LINK)
+  test('let the clone carry its own variants', ({ assert }) => {
+    const source = fields.has('posts', POSTS_HAS.of, POSTS_HAS.displayKey)
+    const clone = source.configure({ displayVariant: POST_LINK, inputVariant: POST_LINK })
 
     // The clone gained links; the source it was copied from did not.
-    assert.notProperty(source[TO_NODE](), 'displayHint')
-    assert.notProperty(source[TO_NODE](), 'inputHint')
-    assert.deepEqual(clone[TO_NODE]().displayHint, POST_LINK_NODE)
-    assert.deepEqual(clone[TO_NODE]().inputHint, POST_LINK_NODE)
+    assert.notProperty(source[TO_NODE](), 'displayVariant')
+    assert.notProperty(source[TO_NODE](), 'inputVariant')
+    assert.deepEqual(clone[TO_NODE]().displayVariant, POST_LINK_NODE)
+    assert.deepEqual(clone[TO_NODE]().inputVariant, POST_LINK_NODE)
   })
 })

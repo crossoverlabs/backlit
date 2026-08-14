@@ -6,13 +6,15 @@ import {
 
 const orders = defineResource('orders', [
   // [!code highlight:7]
-  fields
-    .enum('status', [
+  fields.enum(
+    'status',
+    [
       { value: 'pending', label: 'Pending' },
       { value: 'shipped', label: 'Shipped' },
       { value: 'delivered', label: 'Delivered' },
-    ])
-    .setLabel('Status'),
+    ],
+    { label: 'Status' }
+  ),
 ])
 
 orders.view('detail', () =>

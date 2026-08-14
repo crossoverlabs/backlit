@@ -7,10 +7,15 @@
  * file that was distributed with this source code.
  */
 
-import type { Field, FormFieldsNode } from '@backlit/contract'
+import type { Field, FieldRole, FormFieldsNode } from '@backlit/contract'
 
 import { TO_NODE } from '../symbols.ts'
-import type { FieldBuilderContract, Nodeable } from '../types.ts'
+import type {
+  ExtractFieldNames,
+  FieldBuilderContract,
+  GetFieldRoleSelectionsFor,
+  Nodeable,
+} from '../types.ts'
 
 /**
  * Builds the form-fields node: a run of fields that submit flat, each value at
@@ -25,28 +30,36 @@ import type { FieldBuilderContract, Nodeable } from '../types.ts'
  * put in a panel or a section like anything else ([[0070]]) — the block says
  * only what submits, never how it is dressed.
  */
-export class FormFieldsBuilder<Names extends string = string> implements Nodeable<FormFieldsNode> {
+export class FormFieldsBuilder<
+  Fields extends readonly FieldBuilderContract<string>[] = readonly FieldBuilderContract<string>[],
+> implements Nodeable<FormFieldsNode> {
   /** The fields, in the order they are drawn. */
-  #fields: FieldBuilderContract<Names>[]
+  #fields: FieldBuilderContract<ExtractFieldNames<Fields>>[]
 
   /** Sets of field names that sit side by side. */
-  #peers: Names[][] = []
+  #peers: ExtractFieldNames<Fields>[][] = []
+
+  /** The role selected for each field that does not use the input role. */
+  #roles: Partial<Record<string, FieldRole>> = {}
 
   /**
    * Told the field nodes this block emitted, at the moment it emits them. The
-   * form that minted this block listens here to coerce its initial values
+   * form that minted this block listens here to remap its initial values
    * against exactly what reached the tree — a block that never emits never
    * reports, so the two cannot disagree. The block itself knows nothing about
    * what the listener does.
    */
-  #onEmit: ((fields: Field[]) => void) | undefined
+  #onEmit: ((fields: Field[], roles: Partial<Record<string, FieldRole>>) => void) | undefined
 
   /**
    * Takes the fields this block holds, and optionally whoever wants to know
    * when they are emitted. There is nothing to add later — a block is its
    * fields, and a second run of fields is a second block.
    */
-  constructor(fields: FieldBuilderContract<Names>[], onEmit?: (fields: Field[]) => void) {
+  constructor(
+    fields: FieldBuilderContract<ExtractFieldNames<Fields>>[],
+    onEmit?: (fields: Field[], roles: Partial<Record<string, FieldRole>>) => void
+  ) {
     this.#fields = fields
     this.#onEmit = onEmit
   }
@@ -65,8 +78,17 @@ export class FormFieldsBuilder<Names extends string = string> implements Nodeabl
    *
    * It replaces the sets, so calling it twice keeps only the second lot.
    */
-  peers(...sets: Names[][]) {
+  peers(...sets: ExtractFieldNames<Fields>[][]) {
     this.#peers = sets
+    return this
+  }
+
+  /**
+   * Selects roles for individual fields. A field left out uses the form's input
+   * role. This replaces all previous selections.
+   */
+  setRoles(roles: GetFieldRoleSelectionsFor<Fields>) {
+    this.#roles = roles
     return this
   }
 
@@ -75,13 +97,14 @@ export class FormFieldsBuilder<Names extends string = string> implements Nodeabl
    * handing the node back. The peers are left off entirely when none were
    * declared.
    */
-  [TO_NODE]() {
+  [TO_NODE](): FormFieldsNode {
     const fields = this.#fields.map((field) => field[TO_NODE]())
-    this.#onEmit?.(fields)
+    this.#onEmit?.(fields, this.#roles)
 
     return {
       kind: 'form-fields',
       fields,
+      ...(Object.keys(this.#roles).length > 0 && { roles: this.#roles }),
       ...(this.#peers.length > 0 && { peers: this.#peers }),
     } satisfies FormFieldsNode
   }

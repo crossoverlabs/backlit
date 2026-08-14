@@ -11,16 +11,13 @@ const postLink = linkTo(postDetail)
 
 const authors = defineResource('authors', [
   // [!code highlight:10]
-  fields
-    .has('posts', {
-      of: () => posts,
-      displayKey: 'title',
-      displayHint: postLink,
-      inputHint: postLink,
-    })
-    .setLabel('Posts')
-    .setDescription('Posts written by this author.')
-    .setCardinality('many'),
+  fields.has('posts', () => posts, 'title', {
+    displayVariant: postLink,
+    inputVariant: postLink,
+    label: 'Posts',
+    description: 'Posts written by this author.',
+    cardinality: 'many',
+  }),
 ])
 
 authors.view('detail', () =>

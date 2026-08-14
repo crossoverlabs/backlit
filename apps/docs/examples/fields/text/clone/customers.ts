@@ -4,13 +4,13 @@ import {
   fields,
 } from '@backlit/sdk'
 
-const email = fields
-  .text('email')
-  .setLabel('Email')
-  .setFormat('email')
+const email = fields.text('email', {
+  label: 'Email',
+  displayVariant: 'email',
+})
 const customers = defineResource('customers', [
   // [!code highlight]
-  email.clone().setLabel('Work email'),
+  email.configure({ label: 'Work email' }),
 ])
 
 customers.view('detail', () =>

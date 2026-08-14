@@ -7,7 +7,7 @@ import {
 import { z } from 'zod'
 
 const orders = defineResource('orders', [
-  fields.text('customerName').setLabel('Customer'),
+  fields.text('customerName', { label: 'Customer' }),
 ])
 
 const updateOrder = orders.action(

@@ -14,7 +14,7 @@ import type { Linkable, Nodeable, ParamNames } from '../types.ts'
 
 /**
  * Where a link leads, as authored — minted by `linkTo` and accepted by the
- * relation kinds' hints. Like every builder without slots it emits its node
+ * relation kinds' variants. Like every builder without slots it emits its node
  * through `TO_NODE`.
  *
  * It is a class rather than a shape so a hand-written object does not
@@ -59,7 +59,7 @@ export class LinkTarget<View extends Linkable = Linkable> implements Nodeable<Li
 }
 
 /**
- * Makes a link target for a relation's hints: the view one of the related
+ * Makes a link target for a relation's variant: the view one of the related
  * records is shown by, given as the view itself so a view whose params a link
  * cannot fill cannot be named — global vocabulary, accepted where a kind says
  * it is.
@@ -70,10 +70,8 @@ export class LinkTarget<View extends Linkable = Linkable> implements Nodeable<Li
  * the two diverge — a param not named reads a key of its own name.
  *
  * ```ts
- * fields.ref('category', {
- *   to: () => categories,
- *   displayKey: 'name',
- *   displayHint: linkTo(() => categoryDetail),
+ * fields.ref('category', () => categories, 'name', {
+ *   displayVariant: linkTo(() => categoryDetail),
  * })
  * ```
  */

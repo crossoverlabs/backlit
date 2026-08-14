@@ -17,12 +17,12 @@ const orders: TableNode = {
   kind: 'table',
   fields: [
     { name: 'reference', label: 'Order', kind: 'text' },
-    { name: 'total', label: 'Total', kind: 'number', format: 'currency' },
+    { name: 'total', label: 'Total', kind: 'number', displayVariant: 'currency' },
     {
       name: 'status',
       label: 'Status',
       kind: 'enum',
-      displayHint: 'badge',
+      displayVariant: 'badge',
       options: [
         { value: 'paid', label: 'Paid', tone: 'success' },
         { value: 'pending', label: 'Pending', tone: 'warning' },

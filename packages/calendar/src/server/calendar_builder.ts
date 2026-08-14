@@ -8,9 +8,14 @@
  */
 
 import { TO_NODE } from '@backlit/sdk/symbols'
-import { defaultRemapper, remapData, warnOnDefect } from '@backlit/sdk'
-import type { BooleanField, DateField, EnumField, Field } from '@backlit/contract'
-import type { DefectReporter, Nodeable, Remapper } from '@backlit/sdk/types'
+import { remappers, warnOnDefect } from '@backlit/sdk'
+import type { BooleanField, DateField, EnumField, Field, FieldRole } from '@backlit/contract'
+import type {
+  DefectReporter,
+  FieldBuilderContract,
+  GetFieldRoleSelectionsFor,
+  Nodeable,
+} from '@backlit/sdk/types'
 
 import type { CalendarNode } from '../types.ts'
 
@@ -24,7 +29,18 @@ import type { CalendarNode } from '../types.ts'
  * A name and a start are given to the constructor, because a calendar can draw
  * neither an event with nothing to call it nor one with no day to put it on.
  */
-export class CalendarBuilder implements Nodeable<CalendarNode> {
+type AnyFieldBuilder = FieldBuilderContract<string>
+type DateFieldBuilder = AnyFieldBuilder & Nodeable<DateField>
+type BooleanFieldBuilder = AnyFieldBuilder & Nodeable<BooleanField>
+type EnumFieldBuilder = AnyFieldBuilder & Nodeable<EnumField>
+
+export class CalendarBuilder<
+  Title extends AnyFieldBuilder = AnyFieldBuilder,
+  Start extends DateFieldBuilder = DateFieldBuilder,
+  End extends DateFieldBuilder = never,
+  AllDay extends BooleanFieldBuilder = never,
+  Status extends EnumFieldBuilder = never,
+> implements Nodeable<CalendarNode> {
   /** What an event is called. */
   #title: Nodeable<Field>
 
@@ -49,8 +65,8 @@ export class CalendarBuilder implements Nodeable<CalendarNode> {
   /** The events to show, each keyed by field name. */
   #data: Record<string, unknown>[] = []
 
-  /** Converts each value to what the protocol expects for its field's kind. */
-  #remapper: Remapper = defaultRemapper
+  /** The role selected for each field that does not use the display role. */
+  #roles: Partial<Record<string, FieldRole>> = {}
 
   /** Where a value that could not be converted gets reported. */
   #onDefect: DefectReporter = warnOnDefect
@@ -58,7 +74,7 @@ export class CalendarBuilder implements Nodeable<CalendarNode> {
   /**
    * Takes the fields holding an event's name and its start.
    */
-  constructor(title: Nodeable<Field>, start: Nodeable<DateField>) {
+  constructor(title: Title, start: Start) {
     this.#title = title
     this.#start = start
   }
@@ -67,27 +83,33 @@ export class CalendarBuilder implements Nodeable<CalendarNode> {
    * Sets the field holding when an event ends, which is what lets an event run
    * across more than one day. Without it, every event is a point in its day.
    */
-  setEnd(field: Nodeable<DateField>) {
+  setEnd<const Builder extends DateFieldBuilder>(
+    field: Builder
+  ): CalendarBuilder<Title, Start, Builder, AllDay, Status> {
     this.#end = field
-    return this
+    return this as unknown as CalendarBuilder<Title, Start, Builder, AllDay, Status>
   }
 
   /**
    * Sets the field saying whether an event fills its days rather than sitting at
    * a time in them.
    */
-  setAllDay(field: Nodeable<BooleanField>) {
+  setAllDay<const Builder extends BooleanFieldBuilder>(
+    field: Builder
+  ): CalendarBuilder<Title, Start, End, Builder, Status> {
     this.#allDay = field
-    return this
+    return this as unknown as CalendarBuilder<Title, Start, End, Builder, Status>
   }
 
   /**
    * Sets the field holding where an event stands. Its options carry their own
    * tones, and those are what colour the event.
    */
-  setStatus(field: Nodeable<EnumField>) {
+  setStatus<const Builder extends EnumFieldBuilder>(
+    field: Builder
+  ): CalendarBuilder<Title, Start, End, AllDay, Builder> {
     this.#status = field
-    return this
+    return this as unknown as CalendarBuilder<Title, Start, End, AllDay, Builder>
   }
 
   /**
@@ -123,12 +145,11 @@ export class CalendarBuilder implements Nodeable<CalendarNode> {
   }
 
   /**
-   * Changes how values are converted, for the field kinds named and no others.
-   * The overrides are layered over the defaults, so every kind left out keeps
-   * its standard conversion.
+   * Selects roles for individual fields. A field left out uses the calendar's
+   * display role. This replaces all previous selections.
    */
-  setRemapper(overrides: Partial<Remapper>) {
-    this.#remapper = { ...defaultRemapper, ...overrides }
+  setRoles(roles: GetFieldRoleSelectionsFor<readonly [Title, Start, End, AllDay, Status]>) {
+    this.#roles = roles
     return this
   }
 
@@ -195,7 +216,7 @@ export class CalendarBuilder implements Nodeable<CalendarNode> {
    * both defects: the key is left off that event and reported, and the calendar
    * still draws.
    */
-  [TO_NODE]() {
+  [TO_NODE](): CalendarNode {
     const title = this.#title[TO_NODE]()
     const start = this.#start[TO_NODE]()
     const end = this.#end?.[TO_NODE]()
@@ -205,18 +226,20 @@ export class CalendarBuilder implements Nodeable<CalendarNode> {
     const fields = [title, start, end, allDay, status].filter((field) => field !== undefined)
 
     const data = this.#data.map((event, index) =>
-      remapData(
+      remappers.remapDisplayRecord(
         fields,
         event,
+        'display',
+        this.#roles,
         (field, value, reason) => {
           this.#onDefect({ index, field: field.name, kind: field.kind, value, reason })
-        },
-        this.#remapper
+        }
       )
     )
 
     return {
       kind: 'calendar',
+      ...(Object.keys(this.#roles).length > 0 && { roles: this.#roles }),
       title,
       start,
       ...(end !== undefined && { end }),
@@ -232,6 +255,9 @@ export class CalendarBuilder implements Nodeable<CalendarNode> {
 /**
  * Defines a calendar from the fields holding an event's name and its start.
  */
-export function calendar(title: Nodeable<Field>, start: Nodeable<DateField>) {
+export function calendar<const Title extends AnyFieldBuilder, const Start extends DateFieldBuilder>(
+  title: Title,
+  start: Start
+) {
   return new CalendarBuilder(title, start)
 }

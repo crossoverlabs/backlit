@@ -19,8 +19,8 @@ import type { FieldPrimitiveProps } from '../types.ts'
  * two columns — by rendering each of its fields in the order they were declared.
  *
  * The value is the object the group travels as, so each field is looked up in it
- * under its own key. `parent` is passed down unchanged, so a field inside a
- * group sees the block it is really in rather than the group.
+ * under its own key. Each child uses its display role because this component
+ * owns the complete display behavior of a group.
  *
  * A part with no value is left out rather than drawn as a blank, so an address
  * with no second line closes up instead of showing a gap.
@@ -29,11 +29,7 @@ import type { FieldPrimitiveProps } from '../types.ts'
  * is a question about this surface, and an application that wants a different
  * answer registers its own component for the kind.
  */
-export function GroupDisplay({
-  field,
-  value,
-  parent,
-}: FieldPrimitiveProps<GroupField>): React.ReactNode {
+export function GroupDisplay({ field, value }: FieldPrimitiveProps<GroupField>): React.ReactNode {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
     return ''
   }
@@ -51,7 +47,7 @@ export function GroupDisplay({
         // Each part gets its own element: a field renders as bare text when its
         // kind has nothing to wrap it in, and bare text will not stack.
         <span key={member.name}>
-          <FieldValue field={member} parent={parent} value={record[member.name]} />
+          <FieldValue field={member} value={record[member.name]} />
         </span>
       ))}
     </span>

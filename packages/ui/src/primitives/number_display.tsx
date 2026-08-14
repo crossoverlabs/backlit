@@ -18,7 +18,7 @@ const INTEGER = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 const DECIMAL = new Intl.NumberFormat('en-US')
 
 /**
- * Renders a `number` wire value by its format: currency, percent (a fraction, so
+ * Renders a `number` wire value by its display variant: currency, percent (a fraction, so
  * `0.12` is "12%"), integer, or a grouped decimal. It renders with tabular
  * figures so a column of numbers aligns digit-for-digit, and sets a monospace
  * face for currency so amounts line up as money.
@@ -34,15 +34,15 @@ export function NumberDisplay({ field, value }: FieldPrimitiveProps<NumberField>
   }
 
   const formatter =
-    field.format === 'currency'
+    field.displayVariant === 'currency'
       ? CURRENCY
-      : field.format === 'percent'
+      : field.displayVariant === 'percent'
         ? PERCENT
-        : field.format === 'integer'
+        : field.displayVariant === 'integer'
           ? INTEGER
           : DECIMAL
 
-  const className = field.format === 'currency' ? 'font-mono tabular-nums' : 'tabular-nums'
+  const className = field.displayVariant === 'currency' ? 'font-mono tabular-nums' : 'tabular-nums'
 
   return <span className={className}>{formatter.format(amount)}</span>
 }

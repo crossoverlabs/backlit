@@ -7,8 +7,8 @@
  * file that was distributed with this source code.
  */
 
-import type { Block } from './blocks.ts'
 import type { ZoneNode } from './zone.ts'
+import type { Block } from './blocks/main.ts'
 
 export type ViewNode = {
   kind: 'view'

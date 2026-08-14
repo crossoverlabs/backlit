@@ -1,4 +1,9 @@
 {
   "extends": "@backlit/tsconfig/server",
-  "include": ["types"]
+  "compilerOptions": {
+    "paths": {
+      "@backlit/contract": ["./types/main.ts"]
+    }
+  },
+  "include": ["types", "stories"]
 }

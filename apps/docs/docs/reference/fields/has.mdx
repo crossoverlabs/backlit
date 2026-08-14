@@ -10,24 +10,28 @@ display text.
 ## API
 
 ```ts
-fields.has(name, {
-  of: () => resource,
-  displayKey: string,
-  displayHint?: LinkTarget,
-  inputHint?: LinkTarget,
-})
+fields.has(
+  name,
+  () => resource,
+  displayKey,
+  options?: HasFieldOptions
+)
 ```
 
-| Method           | Input         | Result                                      |
+| Option           | Input         | Result                                      |
 | ---------------- | ------------- | ------------------------------------------- |
-| `setLabel`       | `string`      | Sets the text shown for the field.          |
-| `setDescription` | `string`      | Adds supporting text for the label.         |
-| `setDisplayHint` | `LinkTarget`  | Displays each related value as a link.      |
-| `setInputHint`   | `LinkTarget`  | Displays links when the field is in a form. |
-| `setCardinality` | `one`, `many` | Declares one or many reverse relations.     |
-| `clone`          | None          | Returns an independent copy of the field.   |
+| `label`          | `string`      | Sets the text shown for the field.          |
+| `description`    | `string`      | Adds supporting text for the label.         |
+| `displayVariant` | `LinkTarget`  | Displays each related value as a link.      |
+| `inputVariant`   | `LinkTarget`  | Displays links when the field is in a form. |
+| `cardinality`    | `one`, `many` | Declares one or many reverse relations.     |
 
-A Has field does not use a Lookup target. A reverse relation is shown in a form
+`configure(options)` returns a configured clone. `clone()` returns an
+independent copy with the same relation declaration and options. `configure`
+cannot change the target resource or display key because that would define a
+different relation.
+
+A Has field does not use a lookup target. A reverse relation is shown in a form
 but is not edited as one input.
 
 ## Basic Has field
@@ -41,15 +45,15 @@ for display and targets.
 
 <BacklitExample path="fields/has/description" view="detail" />
 
-## Display link
+## Display link variant
 
-Use a Link target to make every related record link to its target view.
+Use a link target to make every related record link to its target view.
 
 <BacklitExample path="fields/has/display_link" view="detail" />
 
-## Input link
+## Input link variant
 
-Use an input Link target when the relation must stay visible as links inside a
+Use a link target as the input variant when the relation must stay visible inside a
 form.
 
 <BacklitExample path="fields/has/input_link" view="detail" />
@@ -63,8 +67,8 @@ supplied as a related record set.
 
 ## Clone
 
-Use `clone` to add link behavior for one context without changing the shared
-field.
+Use `configure` to add a link variant for one context without changing the
+shared field.
 
 <BacklitExample path="fields/has/clone" view="detail" />
 

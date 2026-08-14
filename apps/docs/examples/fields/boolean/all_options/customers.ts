@@ -6,14 +6,13 @@ import {
 
 const customers = defineResource('customers', [
   // [!code highlight:8]
-  fields
-    .boolean('verified')
-    .setLabel('Verified')
-    .setDescription(
-      'The customer has confirmed their email address.'
-    )
-    .setDisplayHint('badge')
-    .setInputHint('toggle'),
+  fields.boolean('verified', {
+    label: 'Verified',
+    description:
+      'The customer has confirmed their email address.',
+    displayVariant: 'badge',
+    inputVariant: 'toggle',
+  }),
 ])
 
 customers.view('detail', () =>

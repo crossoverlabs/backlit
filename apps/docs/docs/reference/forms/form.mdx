@@ -15,15 +15,14 @@ Use any Standard Schema validator for the action. These examples use Zod.
 form(action: ActionDefinition): FormBuilder
 ```
 
-| Method            | Input                      | Result                                               |
-| ----------------- | -------------------------- | ---------------------------------------------------- |
-| `fields`          | `...FieldBuilderContract[]`        | Creates one block of fields that submit together.    |
-| `setContent`      | `Producer[]`               | Sets the blocks inside the form.                     |
-| `withInitialData` | `Partial<ActionInput>`     | Sets the values that the form shows first.           |
-| `setSubmitAction` | `{ label: string }`        | Configures the submit action.                        |
-| `setClearAction`  | `{ label: string }`        | Adds and configures the clear action.                |
-| `setRemapper`     | `Partial<Remapper>`        | Changes initial-value conversion for selected kinds. |
-| `onDefect`        | `(defect: Defect) => void` | Handles an initial value that cannot be converted.   |
+| Method            | Input                       | Result                                             |
+| ----------------- | --------------------------- | -------------------------------------------------- |
+| `fields`          | `...FieldBuilderContract[]` | Creates one block of fields that submit together.  |
+| `setContent`      | `Producer[]`                | Sets the blocks inside the form.                   |
+| `withInitialData` | `Partial<ActionInput>`      | Sets the values that the form shows first.         |
+| `setSubmitAction` | `{ label: string }`         | Configures the submit action.                      |
+| `setClearAction`  | `{ label: string }`         | Adds and configures the clear action.              |
+| `onDefect`        | `(defect: Defect) => void`  | Handles an initial value that cannot be converted. |
 
 `form.fields` returns a `FormFieldsBuilder`. Call `peers(...sets)` on this
 builder to place related fields on the same line. A field not in a peer set
@@ -67,11 +66,11 @@ Clearing a form does not send a request.
 
 <BacklitExample path="form/clear_label" view="create" />
 
-## Custom remapper
+## Global remapper
 
-Use `setRemapper` when source data needs a different conversion for this form.
-The remapper must return the canonical wire value. It must not format the value
-for display.
+Use `remappers.registerRemappers` when source data needs a different conversion.
+Register it for the `input` role. The change applies to all forms. A form does
+not accept local remapper overrides.
 
 <BacklitExample path="form/custom_remapper" view="edit" />
 
@@ -93,7 +92,7 @@ other view content.
 ## All options
 
 This example uses peer fields, composed content, initial values, both control
-labels, a custom remapper, and a defect reporter in one form.
+labels, and a defect reporter in one form.
 
 <BacklitExample path="form/all_options" view="edit" />
 

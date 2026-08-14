@@ -9,7 +9,12 @@
 
 import { FILTER_NAME, PARSE } from './symbols.ts'
 import { E_DUPLICATE_FILTER, E_INVALID_FILTER_NAME, E_UNKNOWN_FILTER } from './errors.ts'
-import type { ExtractFilterNames, FilterBuilderContract, ExtractFilterByName, ParseFilters } from './types.ts'
+import type {
+  ExtractFilterNames,
+  FilterBuilderContract,
+  ExtractFilterByName,
+  ParseFilters,
+} from './types.ts'
 
 /**
  * The declared filters as one object — what `defineFilters` returns, the way
@@ -19,7 +24,8 @@ import type { ExtractFilterNames, FilterBuilderContract, ExtractFilterByName, Pa
  * no namespace of its own.
  */
 export class FilterBar<
-  Filters extends readonly FilterBuilderContract<string>[] = readonly FilterBuilderContract<string>[],
+  Filters extends readonly FilterBuilderContract<string>[] =
+    readonly FilterBuilderContract<string>[],
 > {
   /** The declared filter builders, keyed by filter name. */
   #filters: Map<string, FilterBuilderContract<string>>

@@ -50,7 +50,7 @@ describe('DatalistBlock', () => {
       propertiesNode({
         fields: [
           { kind: 'text', name: 'number', label: 'Order' },
-          { kind: 'number', name: 'total', label: 'Total', format: 'currency' },
+          { kind: 'number', name: 'total', label: 'Total', displayVariant: 'currency' },
         ],
         data: { number: 'A-1042', total: 1220 },
       })
@@ -70,7 +70,7 @@ describe('DatalistBlock', () => {
             kind: 'enum',
             name: 'status',
             label: 'Status',
-            displayHint: 'badge',
+            displayVariant: 'badge',
             options: [{ value: 'paid', label: 'Paid', tone: 'success' }],
           },
         ],
@@ -158,9 +158,9 @@ describe('DatalistBlock | groups', () => {
 describe('TableBlock | footer', () => {
   const fields: TableNode['fields'] = [
     { kind: 'text', name: 'item', label: 'Item' },
-    { kind: 'number', name: 'quantity', label: 'Qty', format: 'integer' },
-    { kind: 'number', name: 'unitPrice', label: 'Unit price', format: 'currency' },
-    { kind: 'number', name: 'lineTotal', label: 'Total', format: 'currency' },
+    { kind: 'number', name: 'quantity', label: 'Qty', displayVariant: 'integer' },
+    { kind: 'number', name: 'unitPrice', label: 'Unit price', displayVariant: 'currency' },
+    { kind: 'number', name: 'lineTotal', label: 'Total', displayVariant: 'currency' },
   ]
 
   function tableNode(footer?: TableNode['footer']): TableNode {

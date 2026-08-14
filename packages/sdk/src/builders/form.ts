@@ -8,21 +8,20 @@
  */
 
 import type { StandardSchemaV1 } from '@standard-schema/spec'
-import type { Field, FormNode, ZoneNode } from '@backlit/contract'
+import type { Field, FieldRole, FormNode, ZoneNode } from '@backlit/contract'
 
 import { RESOLVE, RESOLVE_FOR } from '../symbols.ts'
 import { FormFieldsBuilder } from './form_fields.ts'
 import type { RequestContext } from '../request_context.ts'
 import type { ActionDefinition } from '../action_definition.ts'
-import { toNodes, toZoneNode, warnOnDefect } from '../utils.ts'
-import { defaultRemapper, formRemappers, remapFormInput } from '../fields_remapper.ts'
+import { toNodes, toZoneNode } from '../utils.ts'
+import { warnOnDefect } from '../defect_reporters.ts'
+import { remappers } from '../field_remappers/main.ts'
 import type {
   DefectReporter,
   ParamNames,
-  ExtractFieldNames,
   FormInitialData,
   Producer,
-  Remapper,
   Resolvable,
   GetFieldBuildersFor,
 } from '../types.ts'
@@ -57,16 +56,15 @@ export class FormBuilder<
   #content: Producer[] = []
 
   /** The values the form opens with, raw until emit. */
-  #initial: Record<string, unknown> | undefined
+  #initialData: Record<string, unknown> | undefined
 
   /**
-   * The initial values as they coerce during one resolve. Holding a value is
-   * what arms `#remapInput`: the resolve arms it from `#initial` on the way
-   * in and clears it on the way out, so a field block emitting outside a
-   * resolve of this form — or with no initial values to coerce — folds into
-   * nothing.
+   * The working copy of the initial data during one resolve. Holding a value
+   * arms `#remapInitialData`: the resolve copies `#initialData` here on the way
+   * in and clears it on the way out. A field block that emits outside a form
+   * resolve, or when the form has no initial data, has nothing to remap.
    */
-  #coercing: Record<string, unknown> | undefined
+  #initialDataBeingRemapped: Record<string, unknown> | undefined
 
   /** What the submit control says. */
   #submit: FormNode['submit']
@@ -74,32 +72,30 @@ export class FormBuilder<
   /** What the clear control says, when the form offers one. */
   #clear: FormNode['clear']
 
-  /** Converts each initial value to what its field's kind expects of a form input. */
-  #remapper: Remapper = { ...defaultRemapper, ...formRemappers }
-
   /** Where an initial value that could not be converted gets reported. */
   #onDefect: DefectReporter = warnOnDefect
 
   /**
-   * Coerces the slice of the initial values a field block just emitted. It is
+   * Remaps the slice of the initial data a field block just emitted. It is
    * handed to every block `fields()` mints and runs as the block emits, so
-   * the fields the initial values coerce against are exactly the fields that
+   * the fields the initial data is remapped against are exactly the fields that
    * reached the tree — held nowhere, found by no walk ([[0084]]). Each call
    * folds into the accumulator, so any number of blocks may report during one
    * resolve; keys a call's fields do not cover pass through untouched.
    */
-  #remapInput = (fields: Field[]) => {
-    if (this.#coercing === undefined) {
+  #remapInitialData = (fields: Field[], roles: Partial<Record<string, FieldRole>>) => {
+    if (this.#initialDataBeingRemapped === undefined) {
       return
     }
 
-    this.#coercing = remapFormInput(
+    this.#initialDataBeingRemapped = remappers.remapFormInitialData(
       fields,
-      this.#coercing,
+      this.#initialDataBeingRemapped,
+      'input',
+      roles,
       (field, value, reason) => {
         this.#onDefect({ field: field.name, kind: field.kind, value, reason })
-      },
-      this.#remapper
+      }
     )
   }
 
@@ -128,8 +124,8 @@ export class FormBuilder<
    */
   fields<const Fields extends readonly GetFieldBuildersFor<SchemaInput>[]>(
     ...picked: Fields
-  ): FormFieldsBuilder<ExtractFieldNames<Fields>> {
-    return new FormFieldsBuilder([...picked], this.#remapInput)
+  ): FormFieldsBuilder<Fields> {
+    return new FormFieldsBuilder([...picked], this.#remapInitialData)
   }
 
   /**
@@ -146,12 +142,12 @@ export class FormBuilder<
    * a create form seeds its defaults, or nothing.
    *
    * The keys are checked against the action's input; the values are not —
-   * they arrive raw from whatever fetched them and are coerced to each
+   * they arrive raw from whatever fetched them and are remapped to each
    * field's wire shape at emit, through the same remapping every
    * data-carrying block runs ([[0084]]).
    */
   withInitialData(values: FormInitialData<SchemaInput>) {
-    this.#initial = values
+    this.#initialData = values
     return this
   }
 
@@ -176,16 +172,6 @@ export class FormBuilder<
   }
 
   /**
-   * Changes how initial values are converted, for the field kinds named and
-   * no others. The overrides are layered over the defaults and the form's
-   * own entries, so every kind left out keeps its standard conversion.
-   */
-  setRemapper(overrides: Partial<Remapper>) {
-    this.#remapper = { ...defaultRemapper, ...formRemappers, ...overrides }
-    return this
-  }
-
-  /**
    * Sets what happens to an initial value that could not be converted. The
    * default warns on the console; a reporter may throw instead to fail loudly
    * in development.
@@ -196,18 +182,19 @@ export class FormBuilder<
   }
 
   /**
-   * Builds the form node. Resolving the content is what coerces the initial
+   * Builds the form node. Resolving the content is what remaps the initial
    * values: each field block reports its fields as it emits, and the slice of
    * the initial values those fields cover converts right there. Anything
    * never set is left off the node entirely.
    */
   async [RESOLVE](ctx: RequestContext<'view' | 'zone'>): Promise<FormNode> {
-    this.#coercing = this.#initial === undefined ? undefined : { ...this.#initial }
+    this.#initialDataBeingRemapped =
+      this.#initialData === undefined ? undefined : { ...this.#initialData }
 
     const content = await toNodes(this.#content, ctx)
 
-    const initial = this.#coercing
-    this.#coercing = undefined
+    const initial = this.#initialDataBeingRemapped
+    this.#initialDataBeingRemapped = undefined
 
     return {
       kind: 'form',

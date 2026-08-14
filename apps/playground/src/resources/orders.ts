@@ -35,49 +35,48 @@ const clock = new Intl.DateTimeFormat("en-US", { timeStyle: "medium" });
  * are read from `data/orders.json` through the query language, newest first.
  */
 const orders = defineResource("orders", [
-  fields.number("id").setLabel("ID"),
-  fields.text("reference").setLabel("Order"),
-  fields
-    .ref("customer", {
-      to: () => customers,
-      displayKey: "name",
-      displayHint: linkTo(() => customerDetail),
-    })
-    .setInputHint(
-      lookupVia(customersLookup, { display: ["name", "email"], pick: "id" }),
-    )
-    .setLabel("Customer"),
-  fields.number("items").setLabel("Items").setFormat("integer"),
-  fields.number("total").setLabel("Total").setFormat("currency"),
-  fields
-    .enum("status", [
+  fields.number("id", { label: "ID" }),
+  fields.text("reference", { label: "Order" }),
+  fields.ref("customer", () => customers, "name", {
+    displayVariant: linkTo(() => customerDetail),
+    inputVariant: lookupVia(customersLookup, {
+      display: ["name", "email"],
+      pick: "id",
+    }),
+    label: "Customer",
+  }),
+  fields.number("items", { label: "Items", displayVariant: "integer" }),
+  fields.number("total", { label: "Total", displayVariant: "currency" }),
+  fields.enum(
+    "status",
+    [
       { value: "pending", label: "Pending", tone: "warning" },
       { value: "paid", label: "Paid", tone: "info" },
       { value: "shipped", label: "Shipped", tone: "info" },
       { value: "delivered", label: "Delivered", tone: "success" },
       { value: "cancelled", label: "Cancelled", tone: "danger" },
-    ])
-    .setLabel("Status")
-    .setDisplayHint("badge"),
-  fields.date("placedAt").setLabel("Placed").setFormat("date"),
-  fields.text("email").setLabel("Email").setFormat("email"),
-  fields.text("phone").setLabel("Phone").setFormat("phone"),
-  fields.text("channel").setLabel("Sales channel"),
-  fields
-    .text("note")
-    .setLabel("Note")
-    .setDescription("Shown to the courier on the label"),
-  fields.text("shippingMethod").setLabel("Shipping method"),
-  fields.text("carrier").setLabel("Carrier"),
-  fields.text("trackingNumber").setLabel("Tracking number"),
-  fields.text("shipLine1").setLabel("Address line 1"),
-  fields.text("shipLine2").setLabel("Address line 2"),
-  fields.text("shipCity").setLabel("City"),
-  fields.text("shipPostcode").setLabel("Postcode"),
-  fields.text("shipCountry").setLabel("Country"),
-  fields.number("subtotal").setLabel("Subtotal").setFormat("currency"),
-  fields.number("shipping").setLabel("Shipping").setFormat("currency"),
-  fields.number("tax").setLabel("Tax").setFormat("currency"),
+    ],
+    { label: "Status", displayVariant: "badge" },
+  ),
+  fields.date("placedAt", { label: "Placed", displayVariant: "date" }),
+  fields.text("email", { label: "Email", displayVariant: "email" }),
+  fields.text("phone", { label: "Phone", displayVariant: "phone" }),
+  fields.text("channel", { label: "Sales channel" }),
+  fields.text("note", {
+    label: "Note",
+    description: "Shown to the courier on the label",
+  }),
+  fields.text("shippingMethod", { label: "Shipping method" }),
+  fields.text("carrier", { label: "Carrier" }),
+  fields.text("trackingNumber", { label: "Tracking number" }),
+  fields.text("shipLine1", { label: "Address line 1" }),
+  fields.text("shipLine2", { label: "Address line 2" }),
+  fields.text("shipCity", { label: "City" }),
+  fields.text("shipPostcode", { label: "Postcode" }),
+  fields.text("shipCountry", { label: "Country" }),
+  fields.number("subtotal", { label: "Subtotal", displayVariant: "currency" }),
+  fields.number("shipping", { label: "Shipping", displayVariant: "currency" }),
+  fields.number("tax", { label: "Tax", displayVariant: "currency" }),
 ]);
 
 /**
@@ -90,19 +89,22 @@ const orders = defineResource("orders", [
  * rows stay flat and the group reads the two keys off them.
  */
 const lineItemFields = [
-  fields
-    .group("item", [
-      fields.ref("product", {
-        to: () => products,
-        displayKey: "name",
-        displayHint: linkTo(() => productDetail),
+  fields.group(
+    "item",
+    [
+      fields.ref("product", () => products, "name", {
+        displayVariant: linkTo(() => productDetail),
       }),
       fields.text("sku"),
-    ])
-    .setLabel("Item"),
-  fields.number("quantity").setLabel("Qty").setFormat("integer"),
-  fields.number("unitPrice").setLabel("Unit price").setFormat("currency"),
-  fields.number("lineTotal").setLabel("Total").setFormat("currency"),
+    ],
+    { label: "Item" },
+  ),
+  fields.number("quantity", { label: "Qty", displayVariant: "integer" }),
+  fields.number("unitPrice", {
+    label: "Unit price",
+    displayVariant: "currency",
+  }),
+  fields.number("lineTotal", { label: "Total", displayVariant: "currency" }),
 ];
 
 /**
@@ -123,7 +125,10 @@ const placeOrder = orders.action(
   async (ctx) =>
     ctx
       .redirectTo(orderList)
-      .notify({ text: `Order placed for customer #${ctx.data.customer}.`, tone: "success" }),
+      .notify({
+        text: `Order placed for customer #${ctx.data.customer}.`,
+        tone: "success",
+      }),
 );
 
 orders.view("create", (_, view) => {
@@ -178,7 +183,9 @@ orders.view("edit", { params: ["id"] }, (ctx, view) => {
 
   if (!order) {
     view.setTitle("Order not found");
-    return callout(`No order with id ${ctx.paramValues.id}.`).setTone("warning");
+    return callout(`No order with id ${ctx.paramValues.id}.`).setTone(
+      "warning",
+    );
   }
 
   view
@@ -322,7 +329,9 @@ orders.view("overview", { filters: overviewFilters }, (ctx, view) => {
             })
             .setPoints(
               rows.map((row) => row.total as number),
-              { label: bucket === undefined ? "By order date" : `By ${bucket}` },
+              {
+                label: bucket === undefined ? "By order date" : `By ${bucket}`,
+              },
             ),
           widgets
             .stat("Orders", String(rows.length))
@@ -355,7 +364,9 @@ orders.view("overview", { filters: overviewFilters }, (ctx, view) => {
           .filter(
             (row) =>
               search === undefined ||
-              String(row.reference).toLowerCase().includes(search.toLowerCase()),
+              String(row.reference)
+                .toLowerCase()
+                .includes(search.toLowerCase()),
           );
 
         return panel([
@@ -382,106 +393,121 @@ orders.view("overview", { filters: overviewFilters }, (ctx, view) => {
  * nothing owns state that changes what is fetched, so there is not a zone on
  * the page — a record that is read and not filtered reloads as one thing.
  */
-export const orderDetail = orders.view("detail", { params: ["id"] }, (ctx, view) => {
-  const order = from("orders").where("id", Number(ctx.paramValues.id)).first();
+export const orderDetail = orders.view(
+  "detail",
+  { params: ["id"] },
+  (ctx, view) => {
+    const order = from("orders")
+      .where("id", Number(ctx.paramValues.id))
+      .first();
 
-  if (!order) {
-    view.setTitle("Order not found");
-    return callout(`No order with id ${ctx.paramValues.id}.`).setTone("warning");
-  }
+    if (!order) {
+      view.setTitle("Order not found");
+      return callout(`No order with id ${ctx.paramValues.id}.`).setTone(
+        "warning",
+      );
+    }
 
-  const lines = order.lines as Record<string, unknown>[];
-  const customerId = (order.customer as { id: number }).id;
-  const customer = from("customers").where("id", customerId).first()!;
+    const lines = order.lines as Record<string, unknown>[];
+    const customerId = (order.customer as { id: number }).id;
+    const customer = from("customers").where("id", customerId).first()!;
 
-  view
-    .setTitle(`Order ${order.reference}`)
-    .setDescription(
-      `Placed ${new Date(order.placedAt as string).toDateString()}`,
-    );
+    view
+      .setTitle(`Order ${order.reference}`)
+      .setDescription(
+        `Placed ${new Date(order.placedAt as string).toDateString()}`,
+      );
 
-  return [
-    // A band that reads as one without being named. The figures are one strip,
-    // not four cards, because the set is the bounded thing here.
-    section().setContent([
-      widgets.group([
-        widgets
-          .stat("Order total", money.format(order.total as number))
-          .setIcon("payments"),
-        widgets.stat("Items", String(order.items)).setIcon("orders"),
-        widgets
-          .stat("Status", String(order.status))
-          .setIcon("activity")
-          .setTone(order.status === "cancelled" ? "danger" : "success"),
-        widgets.stat("Channel", String(order.channel)).setIcon("insights"),
+    return [
+      // A band that reads as one without being named. The figures are one strip,
+      // not four cards, because the set is the bounded thing here.
+      section().setContent([
+        widgets.group([
+          widgets
+            .stat("Order total", money.format(order.total as number))
+            .setIcon("payments"),
+          widgets.stat("Items", String(order.items)).setIcon("orders"),
+          widgets
+            .stat("Status", String(order.status))
+            .setIcon("activity")
+            .setTone(order.status === "cancelled" ? "danger" : "success"),
+          widgets.stat("Channel", String(order.channel)).setIcon("insights"),
+        ]),
       ]),
-    ]),
 
-    // The order's own contents run down the band; who it is for and where it is
-    // going sit beside it. Whether that ends up as two columns is decided by
-    // whatever draws it.
-    section()
-      .setContent([
-        panel([
-          datalist()
-            .setFields(
-              orders.pick("reference", "placedAt", "status", "channel", "note"),
-            )
-            .withData(order),
-        ]).setTitle("Order details", { icon: "orders" }),
+      // The order's own contents run down the band; who it is for and where it is
+      // going sit beside it. Whether that ends up as two columns is decided by
+      // whatever draws it.
+      section()
+        .setContent([
+          panel([
+            datalist()
+              .setFields(
+                orders.pick(
+                  "reference",
+                  "placedAt",
+                  "status",
+                  "channel",
+                  "note",
+                ),
+              )
+              .withData(order),
+          ]).setTitle("Order details", { icon: "orders" }),
 
-        // The totals summarise the lines above them, so they are the table's
-        // footer rather than a list of their own. Each names the field its
-        // value sits under; how far the label reaches is worked out from that.
-        panel([
-          table()
-            .setFields(lineItemFields)
-            .withData(lines)
-            .withFooter([
-              { label: "Subtotal", values: { lineTotal: order.subtotal } },
-              { label: "Shipping", values: { lineTotal: order.shipping } },
-              { label: "Tax", values: { lineTotal: order.tax } },
+          // The totals summarise the lines above them, so they are the table's
+          // footer rather than a list of their own. Each names the field its
+          // value sits under; how far the label reaches is worked out from that.
+          panel([
+            table()
+              .setFields(lineItemFields)
+              .withData(lines)
+              .withFooter([
+                { label: "Subtotal", values: { lineTotal: order.subtotal } },
+                { label: "Shipping", values: { lineTotal: order.shipping } },
+                { label: "Tax", values: { lineTotal: order.tax } },
+                {
+                  label: "Total",
+                  values: { quantity: order.items, lineTotal: order.total },
+                },
+              ]),
+          ])
+            .setTitle("Items")
+            .setDescription(`${lines.length} lines on this order.`)
+            .setFootnote(
+              "Totals exclude any refunds issued after fulfilment.",
               {
-                label: "Total",
-                values: { quantity: order.items, lineTotal: order.total },
+                icon: "activity",
               },
-            ]),
+            ),
         ])
-          .setTitle("Items")
-          .setDescription(`${lines.length} lines on this order.`)
-          .setFootnote("Totals exclude any refunds issued after fulfilment.", {
-            icon: "activity",
-          }),
-      ])
-      .setAside([
-        // The customer's own fields, bound to the customer record inside an
-        // orders view. A field is not tied to the resource that declared it.
-        // Peers share a row and stack their labels; everything else reads left
-        // to right. What that looks like is the frontend's call, not this one's.
-        panel([
-          datalist()
-            .setFields(
-              customers.pick("name", "email", "orders", "spent", "joinedAt"),
-            )
-            .withData(customer)
-            .peers(["name", "email"], ["orders", "spent"]),
-        ])
-          .setTitle("Customer", { icon: "customers" })
-          .setBadge(String(order.status), {
-            tone: order.status === "cancelled" ? "danger" : "success",
-          }),
+        .setAside([
+          // The customer's own fields, bound to the customer record inside an
+          // orders view. A field is not tied to the resource that declared it.
+          // Peers share a row and stack their labels; everything else reads left
+          // to right. What that looks like is the frontend's call, not this one's.
+          panel([
+            datalist()
+              .setFields(
+                customers.pick("name", "email", "orders", "spent", "joinedAt"),
+              )
+              .withData(customer)
+              .peers(["name", "email"], ["orders", "spent"]),
+          ])
+            .setTitle("Customer", { icon: "customers" })
+            .setBadge(String(order.status), {
+              tone: order.status === "cancelled" ? "danger" : "success",
+            }),
 
-        panel([
-          callout(
-            "This order has already shipped. Changing the address will not reroute it.",
-          )
-            .setTone("warning")
-            .setIcon("shipping"),
-          datalist()
-            .setFields([
-              ...orders.pick("phone"),
-              fields
-                .group(
+          panel([
+            callout(
+              "This order has already shipped. Changing the address will not reroute it.",
+            )
+              .setTone("warning")
+              .setIcon("shipping"),
+            datalist()
+              .setFields([
+                ...orders.pick("phone"),
+                fields.group(
                   "shipTo",
                   orders.pick(
                     "shipLine1",
@@ -490,19 +516,22 @@ export const orderDetail = orders.view("detail", { params: ["id"] }, (ctx, view)
                     "shipPostcode",
                     "shipCountry",
                   ),
-                )
-                .setLabel("Shipping address"),
-              ...orders.pick("shippingMethod"),
-              fields
-                .group("tracking", orders.pick("carrier", "trackingNumber"))
-                .setLabel("Tracking"),
-            ])
-            .withData(order),
-        ])
-          .setTitle("Shipping", { icon: "shipping" })
-          .setDescription("Where this order is going"),
-      ]),
-  ];
-});
+                  { label: "Shipping address" },
+                ),
+                ...orders.pick("shippingMethod"),
+                fields.group(
+                  "tracking",
+                  orders.pick("carrier", "trackingNumber"),
+                  { label: "Tracking" },
+                ),
+              ])
+              .withData(order),
+          ])
+            .setTitle("Shipping", { icon: "shipping" })
+            .setDescription("Where this order is going"),
+        ]),
+    ];
+  },
+);
 
 export default orders;

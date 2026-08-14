@@ -7,16 +7,18 @@ import {
 
 import { categories, categoryDetail } from './categories.ts'
 
-const category = fields
-  .ref('category', {
-    to: () => categories,
-    displayKey: 'name',
-  })
-  .setLabel('Category')
+const category = fields.ref(
+  'category',
+  () => categories,
+  'name',
+  { label: 'Category' }
+)
 
 const products = defineResource('products', [
   // [!code highlight]
-  category.clone().setDisplayHint(linkTo(categoryDetail)),
+  category.configure({
+    displayVariant: linkTo(categoryDetail),
+  }),
 ])
 
 products.view('detail', () =>

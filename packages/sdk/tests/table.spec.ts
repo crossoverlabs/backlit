@@ -41,8 +41,8 @@ test.group('Table | structure', () => {
   })
 })
 
-test.group('Table | data coercion', () => {
-  test('coerce every cell of a valid row through the default remapper', ({ assert }) => {
+test.group('Table | data remapping', () => {
+  test('remap every cell of a valid row through the display remapper', ({ assert }) => {
     const node = table()
       .setFields([fields.number('id'), fields.date('joined'), fields.boolean('active')])
       .withData([{ id: '1', joined: 0, active: 1 }])
@@ -62,7 +62,7 @@ test.group('Table | data coercion', () => {
     assert.deepEqual(node.data, [{ a: null, b: null }])
   })
 
-  test('omit a cell whose value could not be coerced', ({ assert }) => {
+  test('omit a cell whose value could not be remapped', ({ assert }) => {
     const node = table()
       .setFields([fields.number('balance')])
       .withData([{ balance: 'oops' }])
@@ -98,7 +98,7 @@ test.group('Table | defect reporting', () => {
     assert.include(defects[0]!.reason, 'missing')
   })
 
-  test('report a coercion failure with the raw value', ({ assert }) => {
+  test('report a remapping failure with the raw value', ({ assert }) => {
     const { defects, reporter } = captureDefects()
 
     table()
@@ -143,40 +143,18 @@ test.group('Table | defect reporting', () => {
   })
 })
 
-test.group('Table | remapper override', () => {
-  test('apply an override for one kind while others stay default', ({ assert }) => {
-    const node = table()
-      .setFields([fields.date('d'), fields.number('n')])
-      .withData([{ d: 1_700_000_000, n: '5' }])
-      .setRemapper({
-        date: (value) => (typeof value === 'number' ? new Date(value * 1000).toISOString() : null),
-      })
-      .onDefect(() => {})
-      [TO_NODE]()
-
-    assert.equal(node.data[0]!.d, new Date(1_700_000_000 * 1000).toISOString())
-    assert.equal(node.data[0]!.n, 5)
-  })
-})
-
 test.group('Table | types', () => {
   test('emit a node assignable to the contract type', ({ expectTypeOf }) => {
     expectTypeOf(table().setFields([]).withData([])[TO_NODE]()).toExtend<TableNode>()
-  })
-
-  test('accept a partial remapper', () => {
-    table().setRemapper({
-      number: (value) => (typeof value === 'number' ? value : null),
-    })
   })
 })
 
 test.group('Table | footer', () => {
   const columns = [
     fields.text('item'),
-    fields.number('quantity').setFormat('integer'),
-    fields.number('unitPrice').setFormat('currency'),
-    fields.number('lineTotal').setFormat('currency'),
+    fields.number('quantity', { displayVariant: 'integer' }),
+    fields.number('unitPrice', { displayVariant: 'currency' }),
+    fields.number('lineTotal', { displayVariant: 'currency' }),
   ]
 
   test('leave the footer off entirely when the table summarises nothing', ({ assert }) => {

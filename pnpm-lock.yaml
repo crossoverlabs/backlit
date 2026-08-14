@@ -391,6 +391,10 @@ importers:
         version: 4.1.10(@types/node@26.1.1)(jsdom@29.1.1)(vite@8.1.5(@types/node@26.1.1)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.0))
 
   packages/contract:
+    dependencies:
+      '@poppinss/types':
+        specifier: 'catalog:'
+        version: 1.2.1
     devDependencies:
       '@adonisjs/prettier-config':
         specifier: ^1.5.0
@@ -629,6 +633,9 @@ importers:
       '@poppinss/exception':
         specifier: 'catalog:'
         version: 1.2.3
+      '@poppinss/types':
+        specifier: 'catalog:'
+        version: 1.2.1
       '@tanstack/react-query':
         specifier: 'catalog:'
         version: 5.101.3(react@19.2.7)

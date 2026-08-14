@@ -4,13 +4,13 @@ import {
   fields,
 } from '@backlit/sdk'
 
-const price = fields
-  .number('price')
-  .setLabel('Price')
-  .setFormat('decimal')
+const price = fields.number('price', {
+  label: 'Price',
+  displayVariant: 'decimal',
+})
 const products = defineResource('products', [
   // [!code highlight]
-  price.clone().setFormat('currency'),
+  price.configure({ displayVariant: 'currency' }),
 ])
 
 products.view('detail', () =>

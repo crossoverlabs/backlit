@@ -8,32 +8,51 @@
  */
 
 import type React from 'react'
-import type { Field } from '@backlit/contract'
+import type { Field, FieldRole } from '@backlit/contract'
 
 import { useBacklit } from '../context.ts'
 import type { FieldPrimitiveComponent } from '../types.ts'
 
+/** Missing role and kind pairs already reported by this client. */
+const warnedPrimitives = new Set<string>()
+
 /**
- * Renders one field's value with the component registered for its kind, falling
- * back to the registry's plain renderer when a kind has none.
+ * Renders one field's value with the component registered for its kind and
+ * selected role. A missing role component warns once and uses the display
+ * component for the kind. A missing display component uses the plain fallback.
  *
- * Every block that shows a field goes through here, so an application changing
- * how one kind looks changes it everywhere at once. `parent` is handed straight
- * to the component, which is how the same kind can read differently in a table
- * cell and on a record page without the field saying where it is.
+ * Every block that shows a field goes through here. A block selects a different
+ * role when one field must render differently in that block.
  */
 export function FieldValue({
   field,
   value,
-  parent,
+  role = 'display',
 }: {
   field: Field
   value: unknown
-  parent: React.ElementType
+  role?: FieldRole
 }): React.ReactElement {
   const { primitives } = useBacklit()
-  const Primitive = (primitives[`${field.kind}Display`] ??
-    primitives.fallback) as FieldPrimitiveComponent
+  const roleName = `${field.kind}${role.charAt(0).toUpperCase()}${role.slice(1)}`
+  const displayName = `${field.kind}Display`
+  const registered = (primitives as Record<string, unknown>)[roleName] as
+    FieldPrimitiveComponent | undefined
 
-  return <Primitive field={field} value={value} parent={parent} />
+  if (registered === undefined && role !== 'display') {
+    const warning = `${role}:${field.kind}`
+    if (!warnedPrimitives.has(warning)) {
+      warnedPrimitives.add(warning)
+      console.warn(
+        `[backlit] no primitive registered for role "${role}" and field kind "${field.kind}"; ` +
+          'using the display primitive.'
+      )
+    }
+  }
+
+  const Primitive = (registered ??
+    (primitives as Record<string, unknown>)[displayName] ??
+    primitives.fallbackDisplay) as FieldPrimitiveComponent
+
+  return <Primitive field={field} value={value} />
 }

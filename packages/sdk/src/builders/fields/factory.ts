@@ -10,17 +10,22 @@
 import Macroable from '@poppinss/macroable'
 import type { EnumOption, Field } from '@backlit/contract'
 
-import type { FieldBuilderContract, HasOptions, Nodeable, RefOptions } from '../../types.ts'
+import type { ExtractResourceFieldNames, FieldBuilderContract, Nodeable } from '../../types.ts'
 import type { Resource } from '../../resource.ts'
 
-import { HasFieldBuilder } from './has.ts'
-import { RefFieldBuilder } from './ref.ts'
-import { GroupFieldBuilder } from './group.ts'
-import { DateFieldBuilder } from './date.ts'
-import { EnumFieldBuilder } from './enum.ts'
-import { TextFieldBuilder } from './text.ts'
-import { NumberFieldBuilder } from './number.ts'
-import { BooleanFieldBuilder } from './boolean.ts'
+import { HasFieldBuilder, type HasFieldOptions } from './has.ts'
+import {
+  RefFieldBuilder,
+  type RefFieldOptions,
+  type GetRefFieldValueFor,
+  type GetRefFieldCardinalityFor,
+} from './ref.ts'
+import { GroupFieldBuilder, type GroupFieldOptions } from './group.ts'
+import { DateFieldBuilder, type DateFieldOptions } from './date.ts'
+import { EnumFieldBuilder, type EnumFieldOptions } from './enum.ts'
+import { TextFieldBuilder, type TextFieldOptions } from './text.ts'
+import { NumberFieldBuilder, type NumberFieldOptions } from './number.ts'
+import { BooleanFieldBuilder, type BooleanFieldOptions } from './boolean.ts'
 
 /**
  * The factory behind the `fields` export. The built-in kinds are the methods
@@ -35,29 +40,29 @@ export class FieldsFactory extends Macroable {
   /**
    * Defines a text field.
    */
-  text<Name extends string>(name: Name) {
-    return new TextFieldBuilder(name)
+  text<Name extends string>(name: Name, options: TextFieldOptions = {}) {
+    return new TextFieldBuilder(name, options)
   }
 
   /**
    * Defines a number field.
    */
-  number<Name extends string>(name: Name) {
-    return new NumberFieldBuilder(name)
+  number<Name extends string>(name: Name, options: NumberFieldOptions = {}) {
+    return new NumberFieldBuilder(name, options)
   }
 
   /**
    * Defines a boolean field.
    */
-  boolean<Name extends string>(name: Name) {
-    return new BooleanFieldBuilder(name)
+  boolean<Name extends string>(name: Name, options: BooleanFieldOptions = {}) {
+    return new BooleanFieldBuilder(name, options)
   }
 
   /**
    * Defines a date field.
    */
-  date<Name extends string>(name: Name) {
-    return new DateFieldBuilder(name)
+  date<Name extends string>(name: Name, options: DateFieldOptions = {}) {
+    return new DateFieldBuilder(name, options)
   }
 
   /**
@@ -65,11 +70,12 @@ export class FieldsFactory extends Macroable {
    * captured as literals, so `getOptionValues()` on the returned builder hands
    * a validator the exact tuple the field declares.
    */
-  enum<Name extends string, const Options extends readonly EnumOption[]>(
+  enum<Name extends string, const Choices extends readonly EnumOption[]>(
     name: Name,
-    options: Options
+    choices: Choices,
+    options: EnumFieldOptions = {}
   ) {
-    return new EnumFieldBuilder(name, options)
+    return new EnumFieldBuilder(name, choices, options)
   }
 
   /**
@@ -77,33 +83,52 @@ export class FieldsFactory extends Macroable {
    * declaration is the direction and the display ([[0095]]) — the resource it
    * points at, given as a thunk so `displayKey` compiles against that
    * resource's own field names, and optionally how it shows. Everything else
-   * a context does with the relationship rides the hints.
+   * a context does with the relationship rides the role variants.
    */
-  ref<Name extends string, Target extends Resource<string, readonly FieldBuilderContract<string>[]>>(
+  ref<
+    Name extends string,
+    Target extends Resource<string, readonly FieldBuilderContract<string>[]>,
+    const Options extends RefFieldOptions = {},
+  >(
     name: Name,
-    options: RefOptions<Target>
+    to: () => Target,
+    displayKey: ExtractResourceFieldNames<Target>,
+    options?: Options
   ) {
-    return new RefFieldBuilder(name, options)
+    return new RefFieldBuilder<
+      Name,
+      GetRefFieldValueFor<Options>,
+      GetRefFieldCardinalityFor<Options>
+    >(name, to, displayKey, options)
   }
 
   /**
    * Defines a has field: records on another resource point back at this one.
    * Its declaration reads the same way a ref's does, with the one difference
    * the direction forces — a set of records is never one input, so its input
-   * hint is a link or nothing.
+   * variant is a link or nothing.
    */
-  has<Name extends string, Target extends Resource<string, readonly FieldBuilderContract<string>[]>>(
+  has<
+    Name extends string,
+    Target extends Resource<string, readonly FieldBuilderContract<string>[]>,
+  >(
     name: Name,
-    options: HasOptions<Target>
+    of: () => Target,
+    displayKey: ExtractResourceFieldNames<Target>,
+    options: HasFieldOptions = {}
   ) {
-    return new HasFieldBuilder(name, options)
+    return new HasFieldBuilder(name, of, displayKey, options)
   }
 
   /**
    * Defines a group from the fields that together are one property.
    */
-  group<Name extends string>(name: Name, fields: Nodeable<Field>[]) {
-    return new GroupFieldBuilder(name, fields)
+  group<Name extends string>(
+    name: Name,
+    fields: Nodeable<Field>[],
+    options: GroupFieldOptions = {}
+  ) {
+    return new GroupFieldBuilder(name, fields, options)
   }
 }
 

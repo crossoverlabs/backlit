@@ -1,0 +1,40 @@
+/*
+ * @backlit/contract
+ *
+ * (c) Backlit
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+import type { Prettify } from '@poppinss/types'
+
+import type { Tone } from '../tone.ts'
+import type { Cardinality, FieldBase } from './base.ts'
+import type { GetFieldRoleOptionsFor } from './roles.ts'
+
+export interface EnumDisplayVariants {
+  badge: 'badge'
+  text: 'text'
+}
+
+export type EnumDisplayVariant = EnumDisplayVariants[keyof EnumDisplayVariants]
+
+export interface EnumInputVariants {
+  select: 'select'
+  radio: 'radio'
+  checkboxes: 'checkboxes'
+}
+
+export type EnumInputVariant = EnumInputVariants[keyof EnumInputVariants]
+
+export type EnumOption = { value: string; label: string; tone?: Tone }
+
+export type EnumField = Prettify<
+  FieldBase &
+    GetFieldRoleOptionsFor<'enum'> & {
+      kind: 'enum'
+      options: EnumOption[]
+      cardinality?: Cardinality
+    }
+>

@@ -21,14 +21,14 @@ import type {
 
 /**
  * How one input uses a lookup, as authored — minted by `lookupVia` and
- * accepted by the kinds whose hints declare they take one. Like every builder
+ * accepted by the kinds whose variants declare they take one. Like every builder
  * without slots it emits its node through `TO_NODE`.
  *
  * It is a class rather than a shape so a hand-written object does not
  * typecheck — the factory is where display, pick and fill are checked against
  * the lookup's declared fields, and a gate that can be walked around is not a
  * gate. `Value` is what taking a record writes into the input, composed from
- * the picked fields' own declared values; the field carrying this hint claims
+ * the picked fields' own declared values; the field carrying this variant claims
  * it, and the form's binding holds the claim against the action's input.
  */
 export class LookupTarget<Value = unknown> implements Nodeable<LookupTargetNode> {
@@ -84,7 +84,7 @@ export class LookupTarget<Value = unknown> implements Nodeable<LookupTargetNode>
 }
 
 /**
- * Makes a lookup target for an input's hints: which lookup to ask, and how
+ * Makes a lookup target for an input's variant: which lookup to ask, and how
  * this one input uses what comes back ([[0099]]). Global vocabulary, accepted
  * where a kind says it is — a ref edited through a picker, a text input
  * offering records as the user types.
@@ -101,11 +101,12 @@ export class LookupTarget<Value = unknown> implements Nodeable<LookupTargetNode>
  * case; the thunk is read at emit either way.
  *
  * ```ts
- * fields.ref('customer', { to: () => customers, displayKey: 'name' })
- *   .setInputHint(lookupVia(customersLookup, {
+ * fields.ref('customer', () => customers, 'name', {
+ *   inputVariant: lookupVia(customersLookup, {
  *     display: ['avatar', 'name'],
  *     pick: 'id',
- *   }))
+ *   }),
+ * })
  * ```
  */
 export function lookupVia<

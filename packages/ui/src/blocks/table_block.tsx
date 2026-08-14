@@ -26,19 +26,27 @@ import {
   TableHeader,
   TableRow,
 } from '@backlit/design-system'
-import type { Field, TableNode } from '@backlit/contract'
+import type { Field, FieldRole, TableNode } from '@backlit/contract'
 
 import { FieldValue } from '../primitives/field_value.tsx'
 import type { TableRowData } from '../types.ts'
 
 /**
- * Resolves the display primitive for a field from the registry, falling back to
- * the registry's `fallback` (a plain renderer with a dev warning) when a kind
- * has none. The cell half of the block, exported so a custom table can reuse the
- * registry-backed cell without reimplementing resolution.
+ * Resolves the primitive for a field's selected role, falling back to display
+ * when that role has no component for the kind. The cell half of the block is
+ * exported so a custom table can reuse the registry-backed cell without
+ * reimplementing resolution.
  */
-export function FieldCell({ field, value }: { field: Field; value: unknown }): React.ReactElement {
-  return <FieldValue field={field} parent={TableBlock} value={value} />
+export function FieldCell({
+  field,
+  value,
+  role = 'display',
+}: {
+  field: Field
+  value: unknown
+  role?: FieldRole
+}): React.ReactElement {
+  return <FieldValue field={field} role={role} value={value} />
 }
 
 /**
@@ -52,9 +60,15 @@ export function useTableModel(node: TableNode): TableInstance<TableRowData> {
       id: field.name,
       accessorKey: field.name,
       header: field.label,
-      cell: (info) => <FieldCell field={field} value={info.getValue()} />,
+      cell: (info) => (
+        <FieldCell
+          field={field}
+          role={node.roles?.[field.name] ?? 'display'}
+          value={info.getValue()}
+        />
+      ),
     }))
-  }, [node.fields])
+  }, [node.fields, node.roles])
 
   // TanStack Table returns instance methods the React Compiler cannot memoize;
   // opting this call out is the maintainers' recommended integration.
@@ -77,10 +91,9 @@ export function useTableModel(node: TableNode): TableInstance<TableRowData> {
  * field it carries a value under, which is worked out here from the fields it
  * names. The payload counts no columns and spans none.
  *
- * Each cell looks up how to render its value by the field's kind, so an
- * application can change how one kind of field looks everywhere at once. An
- * application replacing the table's markup entirely can import `useTableModel`
- * and `FieldCell` and keep both behaviours.
+ * Each cell looks up how to render its value by the field's selected role and
+ * kind. An application replacing the table's markup entirely can import
+ * `useTableModel` and `FieldCell` and keep this behavior.
  */
 export function TableBlock({ node }: { node: TableNode }): React.ReactElement {
   const table = useTableModel(node)
@@ -151,7 +164,11 @@ export function TableBlock({ node }: { node: TableNode }): React.ReactElement {
                     key={field.name}
                   >
                     {field.name in row.values ? (
-                      <FieldCell field={field} value={row.values[field.name]} />
+                      <FieldCell
+                        field={field}
+                        role={node.roles?.[field.name] ?? 'display'}
+                        value={row.values[field.name]}
+                      />
                     ) : null}
                   </TableCell>
                 ))}

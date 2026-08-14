@@ -7,12 +7,17 @@
  * file that was distributed with this source code.
  */
 
-import type { Field, LookupNode } from '@backlit/contract'
+import type { Field, FieldRole, LookupNode } from '@backlit/contract'
 
-import { warnOnDefect } from '../utils.ts'
 import { TO_NODE } from '../symbols.ts'
-import { defaultRemapper, remapData } from '../fields_remapper.ts'
-import type { DefectReporter, FieldBuilderContract, Nodeable, Remapper } from '../types.ts'
+import { warnOnDefect } from '../defect_reporters.ts'
+import { remappers } from '../field_remappers/main.ts'
+import type {
+  DefectReporter,
+  FieldBuilderContract,
+  GetFieldRoleSelectionsFor,
+  Nodeable,
+} from '../types.ts'
 
 /**
  * Builds the lookup node: records read through a set of fields, answering one
@@ -34,8 +39,8 @@ export class LookupBuilder<
   /** The fields the records are read through, in the order they render. */
   #fields: Nodeable<Field>[] = []
 
-  /** Remaps each value to what the protocol expects for its field's kind. */
-  #remapper: Remapper = defaultRemapper
+  /** The role selected for each field that does not use the display role. */
+  #roles: Partial<Record<string, FieldRole>> = {}
 
   /** Where a value that could not be remapped gets reported. */
   #onDefect: DefectReporter = warnOnDefect
@@ -70,12 +75,11 @@ export class LookupBuilder<
   }
 
   /**
-   * Changes how values are remapped, for the field kinds named and no others.
-   * The overrides are layered over the defaults, so every kind left out keeps
-   * its standard remapping.
+   * Selects roles for individual fields. A field left out uses the lookup's
+   * display role. This replaces all previous selections.
    */
-  setRemapper(overrides: Partial<Remapper>) {
-    this.#remapper = { ...defaultRemapper, ...overrides }
+  setRoles(roles: GetFieldRoleSelectionsFor<Fields>) {
+    this.#roles = roles
     return this
   }
 
@@ -96,23 +100,25 @@ export class LookupBuilder<
    * record rather than failing the answer: a field missing from the record,
    * and a value that cannot be remapped.
    */
-  [TO_NODE]() {
+  [TO_NODE](): LookupNode {
     const fields = this.#fields.map((field) => field[TO_NODE]())
 
     const data = this.#data.map((record, index) =>
-      remapData(
+      remappers.remapDisplayRecord(
         fields,
         record,
+        'display',
+        this.#roles,
         (field, value, reason) => {
           this.#onDefect({ index, field: field.name, kind: field.kind, value, reason })
-        },
-        this.#remapper
+        }
       )
     )
 
     return {
       kind: 'lookup',
       fields,
+      ...(Object.keys(this.#roles).length > 0 && { roles: this.#roles }),
       data,
     } satisfies LookupNode
   }

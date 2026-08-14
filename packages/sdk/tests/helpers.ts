@@ -9,8 +9,9 @@
 
 import type { StandardSchemaV1 } from '@standard-schema/spec'
 import type { Block, Field, ZoneNode } from '@backlit/contract'
-import type { Defect, ParamNames, ReportDefect } from '../src/types.ts'
+import type { Defect, FieldRemapperMap, ParamNames, ReportDefect } from '../src/types.ts'
 import { defineResource } from '../src/resource.ts'
+import { FieldRemappers } from '../src/field_remappers/main.ts'
 import { fields } from '../src/builders/fields/main.ts'
 import { linkTo } from '../src/builders/link_target.ts'
 import { RequestContext } from '../src/request_context.ts'
@@ -115,7 +116,7 @@ export const ORG_DETAIL = ORGS.view('detail', { params: ['id'] }, () => [])
 /** A sample relation declaration: direction and display, nothing else. */
 export const ORG_REF = { to: () => ORGS, displayKey: 'name' as const }
 
-/** A link target into the org detail view, as a display hint is authored. */
+/** A link target into the org detail view, as a display variant is authored. */
 export const ORG_LINK = linkTo(() => ORG_DETAIL)
 
 /** The same link as it travels on a node: the view flattened to what it names. */
@@ -143,16 +144,41 @@ export function captureDefects() {
  * remapped value and the defect reason (if any) so a spec can assert on each.
  */
 export function remap<F extends Field>(
-  method: (value: unknown, field: F, report: ReportDefect) => unknown,
+  method: (
+    value: unknown,
+    field: F,
+    record: Record<string, unknown>,
+    parent: FieldRemappers,
+    report: ReportDefect
+  ) => unknown,
   value: unknown,
-  field: F
+  field: F,
+  record: Record<string, unknown> = { [field.name]: value },
+  parent: FieldRemappers = new FieldRemappers()
 ) {
   let reason: string | undefined
-  const result = method(value, field, (message) => {
+  const result = method(value, field, record, parent, (message) => {
     reason = message
     return undefined
   })
   return { result, reason }
+}
+
+/** Gives focused remapper tests access through the public role. */
+export function createDisplayRemapperMap(): FieldRemapperMap<'display'> {
+  const registry = new FieldRemappers()
+
+  return new Proxy({} as FieldRemapperMap<'display'>, {
+    get(_target, _kind) {
+      return (
+        value: unknown,
+        field: Field,
+        record: Record<string, unknown>,
+        _parent: FieldRemappers,
+        report: ReportDefect
+      ) => registry.remapField(field, record, value, 'display', 'display', report)
+    },
+  })
 }
 
 /**

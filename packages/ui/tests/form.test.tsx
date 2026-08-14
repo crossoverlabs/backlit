@@ -87,7 +87,7 @@ describe('FormBlock', () => {
                   name: 'notes',
                   label: 'Notes',
                   description: 'Anything the team should know.',
-                  inputHint: 'textarea',
+                  inputVariant: 'textarea',
                 },
               ],
             }),
@@ -106,7 +106,7 @@ describe('FormBlock', () => {
         slots: {
           content: [
             fieldsNode({
-              fields: [{ kind: 'text', name: 'email', label: 'Email', format: 'email' }],
+              fields: [{ kind: 'text', name: 'email', label: 'Email', displayVariant: 'email' }],
             }),
           ],
         },
@@ -127,7 +127,7 @@ describe('FormBlock', () => {
                   kind: 'enum',
                   name: 'channel',
                   label: 'Channel',
-                  inputHint: 'select',
+                  inputVariant: 'select',
                   options: [
                     { value: 'web', label: 'Web' },
                     { value: 'phone', label: 'Phone' },
@@ -239,19 +239,132 @@ describe('FormBlock', () => {
     expect(grid?.querySelectorAll('[data-slot="field"]')).toHaveLength(2)
   })
 
-  test('draws no control for a kind with none registered, keeping the label', () => {
+  test('draws a number input and applies its step', () => {
     renderNode(
       formNode({
         slots: {
           content: [
-            fieldsNode({ fields: [{ kind: 'number', name: 'quantity', label: 'Quantity' }] }),
+            fieldsNode({
+              fields: [{ kind: 'number', name: 'quantity', label: 'Quantity', step: 0.5 }],
+            }),
           ],
         },
       })
     )
 
-    expect(screen.getByText('Quantity')).toBeInTheDocument()
-    expect(screen.queryByLabelText('Quantity')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Quantity')).toHaveAttribute('type', 'number')
+    expect(screen.getByLabelText('Quantity')).toHaveAttribute('step', '0.5')
+  })
+
+  test('draws boolean checkbox and toggle variants', () => {
+    renderNode(
+      formNode({
+        initial: { approved: true, featured: false },
+        slots: {
+          content: [
+            fieldsNode({
+              fields: [
+                { kind: 'boolean', name: 'approved', label: 'Approved' },
+                {
+                  kind: 'boolean',
+                  name: 'featured',
+                  label: 'Featured',
+                  inputVariant: 'toggle',
+                },
+              ],
+            }),
+          ],
+        },
+      })
+    )
+
+    expect(screen.getByRole('checkbox', { name: 'Approved' })).toBeChecked()
+    expect(screen.getByRole('switch', { name: 'Featured' })).not.toBeChecked()
+  })
+
+  test('draws a native picker for a date picker variant', () => {
+    renderNode(
+      formNode({
+        initial: { startsAt: '2026-08-14T09:30:00.000Z' },
+        slots: {
+          content: [
+            fieldsNode({
+              fields: [
+                {
+                  kind: 'date',
+                  name: 'startsAt',
+                  label: 'Starts at',
+                  displayVariant: 'datetime',
+                  inputVariant: 'picker',
+                },
+              ],
+            }),
+          ],
+        },
+      })
+    )
+
+    expect(screen.getByLabelText('Starts at')).toHaveAttribute('type', 'datetime-local')
+    expect(screen.getByLabelText('Starts at')).toHaveValue('2026-08-14T09:30')
+  })
+
+  test('draws has relations with their input link variant', () => {
+    renderNode(
+      formNode({
+        initial: { orders: [{ number: 'A-1042', id: 42 }] },
+        slots: {
+          content: [
+            fieldsNode({
+              fields: [
+                {
+                  kind: 'has',
+                  name: 'orders',
+                  label: 'Orders',
+                  displayKey: 'number',
+                  inputVariant: {
+                    kind: 'link',
+                    resource: 'orders',
+                    view: 'show',
+                    argsKeys: ['id'],
+                  },
+                },
+              ],
+            }),
+          ],
+        },
+      })
+    )
+
+    expect(screen.getByRole('link', { name: 'A-1042' })).toHaveAttribute('href', '/orders/show/42')
+  })
+
+  test('draws group members under the group path', () => {
+    renderNode(
+      formNode({
+        initial: { address: { street: '42 Analytical Engine Way', postcode: 'N1' } },
+        slots: {
+          content: [
+            fieldsNode({
+              fields: [
+                {
+                  kind: 'group',
+                  name: 'address',
+                  label: 'Address',
+                  fields: [
+                    { kind: 'text', name: 'street', label: 'Street' },
+                    { kind: 'text', name: 'postcode', label: 'Postcode' },
+                  ],
+                },
+              ],
+            }),
+          ],
+        },
+      })
+    )
+
+    expect(screen.getByLabelText('Street')).toHaveAttribute('name', 'address.street')
+    expect(screen.getByLabelText('Street')).toHaveValue('42 Analytical Engine Way')
+    expect(screen.getByLabelText('Postcode')).toHaveAttribute('name', 'address.postcode')
   })
 })
 

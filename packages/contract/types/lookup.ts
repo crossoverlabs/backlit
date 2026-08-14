@@ -7,7 +7,8 @@
  * file that was distributed with this source code.
  */
 
-import type { Field } from './fields.ts'
+import type { Field } from './fields/main.ts'
+import type { FieldRole } from './fields/roles.ts'
 
 /**
  * What a lookup request answers with ([[0099]]): the fields the lookup
@@ -17,7 +18,7 @@ import type { Field } from './fields.ts'
  *
  * The answer is the same shape for every consumer. Which fields a row shows,
  * what taking one writes, and where — all of that is the consumer's
- * narrowing, carried by the `LookupTarget` hint on the input that asked.
+ * narrowing, carried by the `LookupTarget` variant on the input that asked.
  *
  * An empty search query is valid: a picker opened before typing shows the
  * resolver's answer to it.
@@ -25,5 +26,7 @@ import type { Field } from './fields.ts'
 export type LookupNode = {
   kind: 'lookup'
   fields: Field[]
+  /** Role selections keyed by field name. Fields left out use the display role. */
+  roles?: Partial<Record<string, FieldRole>>
   data: Record<string, unknown>[]
 }

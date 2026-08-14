@@ -3,7 +3,7 @@ import type { Defect } from '@backlit/sdk/types'
 import { z } from 'zod'
 
 const orders = defineResource('orders', [
-  fields.number('quantity').setLabel('Quantity'),
+  fields.number('quantity', { label: 'Quantity' }),
 ])
 
 const updateOrder = orders.action(

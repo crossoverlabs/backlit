@@ -1,26 +1,30 @@
-# 0016. Make the remapper complete and overridable
+# 0016. Make each role remapper map complete and extensible
 
 - Status: Accepted
 - Date: 2026-07-17
 
 ## Context
 
-Every built-in field kind needs a remapper. Hosts also need overrides for data-source
-formats such as epoch seconds or `'Y'` booleans.
+Every field role needs a remapper for each field kind that it supports. Hosts also
+need global changes for data-source formats such as epoch seconds or `'Y'` booleans.
 
 ## Decision
 
-Use a plain object with one remapper for each `Field['kind']`. Type it with a mapped
-type. Do not use class inheritance.
+Use a plain object with one remapper for each field kind that a role supports. Type it
+with `FieldRemapperMap<Role>`.
 
-Accept overrides as `Partial<Remapper>` and merge them over the defaults. A remapper
-receives all present values, including `null` and `undefined`. The caller handles a
-missing key before it calls the remapper.
+`remappers.registerRole` requires the complete map. `remappers.registerRemappers`
+accepts a partial map and merges it into a registered role. These registrations are
+global. Blocks do not accept local remapper overrides.
+
+A remapper receives the value selected at the field name, its field, the complete
+record, its parent `FieldRemappers`, and the defect reporter. It decides how its
+field kind handles a missing key, `null`, and `undefined`.
 
 ## Consequences
 
-- A new built-in kind causes a compile error until it has a remapper.
+- A new supported kind causes a compile error until the role has a remapper.
 - Overrides must handle empty values.
 - Missing keys and present empty values remain different cases.
 - A host-added kind without a registered remapper causes a runtime error.
-- `registerRemapper` sets a global default for a built-in or host-added kind.
+- One role and field kind have one remapping rule in the process.

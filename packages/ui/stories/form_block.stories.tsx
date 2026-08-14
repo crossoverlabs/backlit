@@ -17,13 +17,13 @@ const customer: FormFieldsNode = {
   kind: 'form-fields',
   fields: [
     { kind: 'text', name: 'name', label: 'Full name' },
-    { kind: 'text', name: 'email', label: 'Email', format: 'email' },
+    { kind: 'text', name: 'email', label: 'Email', displayVariant: 'email' },
     {
       kind: 'enum',
       name: 'channel',
       label: 'Channel',
       description: 'Where this order came in from.',
-      inputHint: 'select',
+      inputVariant: 'select',
       options: [
         { value: 'web', label: 'Web' },
         { value: 'phone', label: 'Phone' },
@@ -35,7 +35,7 @@ const customer: FormFieldsNode = {
       name: 'notes',
       label: 'Notes',
       description: 'Anything the fulfilment team should know.',
-      inputHint: 'textarea',
+      inputVariant: 'textarea',
     },
   ],
   peers: [['name', 'email']],

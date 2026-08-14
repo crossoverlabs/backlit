@@ -7,11 +7,11 @@ import {
 
 const defects = new Set<Defect>()
 const orders = defineResource('orders', [
-  fields.text('reference').setLabel('Order'),
-  fields
-    .number('total')
-    .setLabel('Total')
-    .setFormat('currency'),
+  fields.text('reference', { label: 'Order' }),
+  fields.number('total', {
+    label: 'Total',
+    displayVariant: 'currency',
+  }),
 ])
 
 orders.view('detail', () =>

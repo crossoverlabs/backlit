@@ -8,12 +8,15 @@
  */
 
 import type React from 'react'
+import type { Prettify } from '@poppinss/types'
 import type {
   Block,
   ErrorResponse,
   Field,
+  FieldRole,
   Filter,
   FiltersNode,
+  GetFieldKindsForRole,
   LookupNode,
   Manifest,
   RedirectResponse,
@@ -25,26 +28,12 @@ import type {
   ZoneNode,
 } from '@backlit/contract'
 
-/**
- * Which of the two ways a field can be shown. `display` is read-only, as in a
- * table cell; `input` is an editable form control. The target is part of the key
- * a field's renderer is looked up under, so one field kind can have a different
- * component for each.
- */
-export type PrimitiveTarget = 'display' | 'input'
-
-/** What every field renderer receives: the field, its value, and what is rendering it. */
+/** What every value primitive receives: the field and its remapped value. */
 export type FieldPrimitiveProps<F extends Field = Field> = {
   /** The field being rendered, carrying its kind and everything that kind defines. */
   field: F
-  /** The value to render, untyped because what a field holds depends on its kind. */
+  /** The complete value prepared for this role by the server remapper. */
   value: unknown
-  /**
-   * The component this field is being rendered inside. It is passed as an opaque
-   * reference: comparing it (`parent === TableBlock`) to render differently in
-   * one place is expected, reading properties off it is not.
-   */
-  parent: React.ElementType
 }
 
 /**
@@ -92,6 +81,66 @@ export type FieldInputProps<F extends Field = Field> = {
 export type FieldInputComponent<F extends Field = Field> = React.ComponentType<FieldInputProps<F>>
 
 /**
+ * The open registry of roles that render an input control. Roles not listed
+ * here render a remapped value. An extension adds a new editable role by
+ * merging its name into this interface.
+ *
+ * @example
+ * ```ts
+ * declare module '@backlit/ui/types' {
+ *   interface FieldInputRoleRegistry {
+ *     quickInput: true
+ *   }
+ * }
+ * ```
+ */
+export interface FieldInputRoleRegistry {
+  input: true
+}
+
+/**
+ * Gets the component contract for one role and field-kind combination.
+ *
+ * @example
+ * ```ts
+ * type DisplayTextPrimitive = GetFieldPrimitiveFor<'display', 'text'>
+ * // FieldPrimitiveComponent<TextField>
+ *
+ * type InputTextPrimitive = GetFieldPrimitiveFor<'input', 'text'>
+ * // FieldInputComponent<TextField>
+ * ```
+ */
+export type GetFieldPrimitiveFor<Role extends FieldRole, Kind extends GetFieldKindsForRole<Role>> =
+  Role extends Extract<keyof FieldInputRoleRegistry, FieldRole>
+    ? FieldInputComponent<Extract<Field, { kind: Kind }>>
+    : FieldPrimitiveComponent<Extract<Field, { kind: Kind }>>
+
+/**
+ * Creates the complete primitive map for one field role. Each key joins the
+ * field kind and role, such as `textDisplay`, `textInput`, or `textSummary`.
+ *
+ * @example
+ * ```ts
+ * const summaryPrimitives = {
+ *   textSummary: TextSummary,
+ * } satisfies FieldRolePrimitiveMap<'summary'>
+ * ```
+ */
+export type FieldRolePrimitiveMap<Role extends FieldRole> = Prettify<{
+  [Kind in GetFieldKindsForRole<Role> as `${Kind}${Capitalize<Role>}`]: GetFieldPrimitiveFor<
+    Role,
+    Kind
+  >
+}>
+
+/** Turns the union of registered role maps into one primitive registry. */
+type MergeFieldRolePrimitiveMaps<Maps> = (
+  Maps extends unknown ? (map: Maps) => void : never
+) extends (map: infer Merged) => void
+  ? Merged
+  : never
+
+/**
  * What every filter control receives: the filter, its current value in raw
  * URL form, and the change report. The value is one string, or a set of
  * strings for a control that edits many. An empty string and an empty set
@@ -118,10 +167,11 @@ export type FilterControlComponent<F extends Filter = Filter> = React.ComponentT
 >
 
 /**
- * Every field renderer the app can use, keyed by field kind and target —
- * `textDisplay`, `textInput`, `enumDisplay` and so on. Each entry is typed for
- * the kind its key names, and for its target: a display entry receives a value
- * to show, an input entry receives a path to register.
+ * Every field primitive the app can use, keyed by field kind and role —
+ * `textDisplay`, `textInput`, `textSummary` and so on. Each entry is typed for
+ * the kind and role its key names. Roles not listed in
+ * `FieldInputRoleRegistry` receive a remapped value; listed roles receive a
+ * form path.
  *
  * Filter controls sit in the same map under `<kind>Filter` — `textFilter`,
  * `selectFilter` and so on — one component per filter kind, replaced and
@@ -130,28 +180,28 @@ export type FilterControlComponent<F extends Filter = Filter> = React.ComponentT
  * Every key is optional so an application can supply only the ones it wants to
  * change; the built-in components fill in the rest.
  *
- * `fallback` renders any field whose kind has no display entry, so an
+ * `fallbackDisplay` renders any field whose kind has no display entry, so an
  * unrecognised kind still shows something instead of breaking the page.
- * `fallbackInput` is its input-target twin — the two cannot be one component
+ * `fallbackInput` is its input-role twin — the two cannot be one component
  * because their props differ. Both sit in the map like the others, so they can
  * be replaced the same way.
  */
 export type FieldPrimitiveRegistry = Partial<
-  {
-    [Kind in Field['kind'] as `${Kind}Display`]: FieldPrimitiveComponent<
-      Extract<Field, { kind: Kind }>
-    >
-  } & {
-    [Kind in Field['kind'] as `${Kind}Input`]: FieldInputComponent<Extract<Field, { kind: Kind }>>
-  } & {
-    [Kind in Filter['kind'] as `${Kind}Filter`]: FilterControlComponent<
-      Extract<Filter, { kind: Kind }>
-    >
-  } & {
-    fallback: FieldPrimitiveComponent
-    fallbackInput: FieldInputComponent
-    fallbackFilter: FilterControlComponent
-  }
+  Prettify<
+    MergeFieldRolePrimitiveMaps<
+      {
+        [Role in FieldRole]: FieldRolePrimitiveMap<Role>
+      }[FieldRole]
+    > & {
+      [Kind in Filter['kind'] as `${Kind}Filter`]: FilterControlComponent<
+        Extract<Filter, { kind: Kind }>
+      >
+    } & {
+      fallbackDisplay: FieldPrimitiveComponent
+      fallbackInput: FieldInputComponent
+      fallbackFilter: FilterControlComponent
+    }
+  >
 >
 
 /**
@@ -266,8 +316,8 @@ export type SearchParamsAdapter = {
  *
  * It is a plain object rather than something to run, because everything it adds
  * goes into a map that is already typed for it. A field kind added to the
- * contract makes `calendarDateDisplay` a valid key here on its own, so listing
- * it is checked without any step in between.
+ * contract makes `calendarDateDisplay` a valid key here. A summary role that
+ * supports text makes `textSummary` valid in the same map.
  *
  * The name has to be the one the server half returns. It is how the two sides
  * are matched, and a mismatch reads as each side missing an extension the other
@@ -340,7 +390,7 @@ export type BacklitContextValue = {
    * extensions were present when it could not be drawn.
    */
   extensions: BacklitClientExtension[]
-  /** The component to render each field kind with. */
+  /** The component to render each field role and kind with. */
   primitives: FieldPrimitiveRegistry
   /** The component to render each node kind with. */
   blocks: BlockRegistry

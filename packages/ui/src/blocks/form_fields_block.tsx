@@ -10,7 +10,7 @@
 import type React from 'react'
 import { get, useFormState } from 'react-hook-form'
 import type { FieldError as FieldErrorState } from 'react-hook-form'
-import type { Field as FieldNode, FormFieldsNode } from '@backlit/contract'
+import type { Field as FieldNode, FieldRole, FormFieldsNode } from '@backlit/contract'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@backlit/design-system'
 
 import { FieldInput } from '../primitives/field_input.tsx'
@@ -70,7 +70,7 @@ function toPeerSets(fields: FieldNode[], sets: string[][]): FieldNode[][] {
  * different things about the same control and stacking them buries the one
  * that has to be acted on.
  */
-function LabelledInput({ field }: { field: FieldNode }): React.ReactElement {
+function LabelledInput({ field, role }: { field: FieldNode; role: FieldRole }): React.ReactElement {
   const { errors } = useFormState({ name: field.name })
   const error = get(errors, field.name) as FieldErrorState | undefined
   const message = typeof error?.message === 'string' ? error.message : undefined
@@ -78,7 +78,7 @@ function LabelledInput({ field }: { field: FieldNode }): React.ReactElement {
   return (
     <Field className="w-full gap-1.5" invalid={message !== undefined}>
       {field.label !== '' && <FieldLabel>{field.label}</FieldLabel>}
-      <FieldInput field={field} name={field.name} />
+      <FieldInput field={field} name={field.name} role={role} />
       {message !== undefined && <FieldError match>{message}</FieldError>}
       {message === undefined && field.description !== undefined && (
         <FieldDescription>{field.description}</FieldDescription>
@@ -103,13 +103,14 @@ export function FormFieldsBlock({ node }: { node: FormFieldsNode }): React.React
       {sets.map((run, index) => {
         const [only] = run
 
-        // Sets are fixed per response and carry no name, so the index is a
-        // stable key here.
         if (run.length === 1 && only !== undefined) {
-          // eslint-disable-next-line @eslint-react/no-array-index-key
-          return <LabelledInput key={index} field={only} />
+          return (
+            <LabelledInput key={only.name} field={only} role={node.roles?.[only.name] ?? 'input'} />
+          )
         }
 
+        // A peer set is fixed per response and carries no name, so the index is
+        // a stable key here.
         return (
           <div
             className="grid gap-x-6 gap-y-4 [grid-template-columns:repeat(auto-fit,minmax(min(12rem,100%),1fr))]"
@@ -117,7 +118,11 @@ export function FormFieldsBlock({ node }: { node: FormFieldsNode }): React.React
             key={index}
           >
             {run.map((field) => (
-              <LabelledInput key={field.name} field={field} />
+              <LabelledInput
+                key={field.name}
+                field={field}
+                role={node.roles?.[field.name] ?? 'input'}
+              />
             ))}
           </div>
         )

@@ -10,24 +10,26 @@ option label instead of the stored value.
 ## API
 
 ```ts
-fields.enum<Name extends string, const Options extends readonly EnumOption[]>(
+fields.enum<Name extends string, const Choices extends readonly EnumOption[]>(
   name: Name,
-  options: Options
-): EnumFieldBuilder<Name, Options>
+  choices: Choices,
+  options?: EnumFieldOptions
+): EnumFieldBuilder<Name, Choices>
 ```
 
-| Method            | Input                           | Result                                      |
-| ----------------- | ------------------------------- | ------------------------------------------- |
-| `setLabel`        | `string`                        | Sets the text shown for the field.          |
-| `setDescription`  | `string`                        | Adds supporting text for the label.         |
-| `setDisplayHint`  | `badge` or `text`               | Selects the read-only presentation.         |
-| `setInputHint`    | `select`, `radio`, `checkboxes` | Selects the control used in a form.         |
-| `setCardinality`  | `one` or `many`                 | Selects one value or an array of values.    |
-| `getOptionValues` | None                            | Returns option values in declaration order. |
-| `getOptionLabels` | None                            | Returns option labels in declaration order. |
-| `clone`           | None                            | Returns an independent copy of the field.   |
+| Option           | Input                           | Result                                   |
+| ---------------- | ------------------------------- | ---------------------------------------- |
+| `label`          | `string`                        | Sets the text shown for the field.       |
+| `description`    | `string`                        | Adds supporting text for the label.      |
+| `displayVariant` | `badge` or `text`               | Selects the read-only presentation.      |
+| `inputVariant`   | `select`, `radio`, `checkboxes` | Selects the form control.                |
+| `cardinality`    | `one` or `many`                 | Selects one value or an array of values. |
 
-Each option requires a `value` and `label`. Its optional `tone` can be
+`getOptionValues()` and `getOptionLabels()` return the choice values and
+labels in declaration order. `configure(options)` returns a configured clone.
+`clone()` returns an independent copy with the same choices and options.
+
+Each choice requires a `value` and `label`. Its optional `tone` can be
 `neutral`, `info`, `success`, `warning`, or `danger`.
 
 ## Basic enum field
@@ -43,23 +45,23 @@ Use a description to explain the meaning or selection rule for the option set.
 ## Option tones
 
 A tone gives an option semantic meaning. It is most visible when the field uses
-the `badge` display hint.
+the `badge` display variant.
 
 <BacklitExample path="fields/enum/option_tones" view="detail" />
 
-## Display hints
+## Display variants
 
 Use `text` to show option labels as text. Use `badge` to show each label as a
 status badge.
 
-<BacklitExample path="fields/enum/display_hints" view="detail" />
+<BacklitExample path="fields/enum/display_variants" view="detail" />
 
-## Input hints
+## Input variants
 
 Use `select` for a compact control and `radio` for a visible single-choice set.
 Use `checkboxes` with `many` cardinality for multiple choices.
 
-<BacklitExample path="fields/enum/input_hints" view="detail" />
+<BacklitExample path="fields/enum/input_variants" view="detail" />
 
 ## Cardinality
 
@@ -77,14 +79,14 @@ order. Use them to share the declared option set with validation or messages.
 
 ## Clone
 
-Use `clone` to reuse the option set and change the field presentation
-independently.
+Use `configure` to reuse the choice set with different field options. The
+source field does not change.
 
 <BacklitExample path="fields/enum/clone" view="detail" />
 
 ## All options
 
-You can use option tones, a label, description, display hint, input hint, and
+You can use option tones, a label, description, display variant, input variant, and
 cardinality on the same enum field.
 
 <BacklitExample path="fields/enum/all_options" view="detail" />

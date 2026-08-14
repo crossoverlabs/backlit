@@ -7,19 +7,16 @@ import {
 import { tags } from './tags.ts'
 
 const products = defineResource('products', [
-  fields
-    .ref('primaryTag', {
-      to: () => tags,
-      displayKey: 'name',
-    })
-    .setLabel('Primary tag')
+  fields.ref('primaryTag', () => tags, 'name', {
+    label: 'Primary tag',
     // [!code highlight]
-    .setCardinality('one'),
-  fields
-    .ref('tags', { to: () => tags, displayKey: 'name' })
-    .setLabel('Tags')
+    cardinality: 'one',
+  }),
+  fields.ref('tags', () => tags, 'name', {
+    label: 'Tags',
     // [!code highlight]
-    .setCardinality('many'),
+    cardinality: 'many',
+  }),
 ])
 
 products.view('detail', () =>

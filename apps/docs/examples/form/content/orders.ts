@@ -8,8 +8,8 @@ import {
 import { z } from 'zod'
 
 const orders = defineResource('orders', [
-  fields.text('customerName').setLabel('Customer'),
-  fields.text('notes').setLabel('Notes'),
+  fields.text('customerName', { label: 'Customer' }),
+  fields.text('notes', { label: 'Notes' }),
 ])
 
 const createOrder = orders.action(

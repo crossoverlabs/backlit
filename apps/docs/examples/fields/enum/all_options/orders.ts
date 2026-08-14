@@ -6,8 +6,9 @@ import {
 
 const orders = defineResource('orders', [
   // [!code highlight:21]
-  fields
-    .enum('status', [
+  fields.enum(
+    'status',
+    [
       {
         value: 'pending',
         label: 'Pending',
@@ -19,14 +20,16 @@ const orders = defineResource('orders', [
         label: 'Delivered',
         tone: 'success',
       },
-    ])
-    .setLabel('Status')
-    .setDescription(
-      'Select all states that apply to this order.'
-    )
-    .setDisplayHint('badge')
-    .setInputHint('checkboxes')
-    .setCardinality('many'),
+    ],
+    {
+      label: 'Status',
+      description:
+        'Select all states that apply to this order.',
+      displayVariant: 'badge',
+      inputVariant: 'checkboxes',
+      cardinality: 'many',
+    }
+  ),
 ])
 
 orders.view('detail', () =>

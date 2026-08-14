@@ -10,16 +10,21 @@ the selected format and its locale rules.
 ## API
 
 ```ts
-fields.date<Name extends string>(name: Name): DateFieldBuilder<Name>
+fields.date<Name extends string>(
+  name: Name,
+  options?: DateFieldOptions
+): DateFieldBuilder<Name>
 ```
 
-| Method           | Input                                  | Result                                    |
-| ---------------- | -------------------------------------- | ----------------------------------------- |
-| `setLabel`       | `string`                               | Sets the text shown for the field.        |
-| `setDescription` | `string`                               | Adds supporting text for the label.       |
-| `setFormat`      | `date`, `datetime`, `time`, `relative` | Selects how much date detail to show.     |
-| `setInputHint`   | `picker` or `input`                    | Selects the control used in a form.       |
-| `clone`          | None                                   | Returns an independent copy of the field. |
+| Option           | Input                                  | Result                                |
+| ---------------- | -------------------------------------- | ------------------------------------- |
+| `label`          | `string`                               | Sets the text shown for the field.    |
+| `description`    | `string`                               | Adds supporting text for the label.   |
+| `displayVariant` | `date`, `datetime`, `time`, `relative` | Selects how much date detail to show. |
+| `inputVariant`   | `picker` or `input`                    | Selects the form control.             |
+
+`configure(options)` returns a configured clone. `clone()` returns an
+independent copy with the same options.
 
 ## Basic date field
 
@@ -47,21 +52,21 @@ Date supports four formats.
 
 <BacklitExample path="fields/date/formats" view="detail" />
 
-## Input hints
+## Input variants
 
 Use `picker` for a visual date control. Use `input` for direct text entry. The
-hint does not change the read-only date.
+variant does not change the read-only date.
 
-<BacklitExample path="fields/date/input_hints" view="detail" />
+<BacklitExample path="fields/date/input_variants" view="detail" />
 
 ## Clone
 
-Use `clone` when two contexts need different date formats for the same key.
+Use `configure` when two contexts need different date variants for the same key.
 
 <BacklitExample path="fields/date/clone" view="detail" />
 
 ## All options
 
-You can use a label, description, format, and input hint on the same date field.
+You can use a label, description, format, and input variant on the same date field.
 
 <BacklitExample path="fields/date/all_options" view="detail" />

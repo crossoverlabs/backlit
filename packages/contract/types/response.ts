@@ -8,10 +8,10 @@
  */
 
 import type { Tone } from './tone.ts'
-import type { RedirectTarget } from './targets.ts'
 import type { ViewNode } from './view.ts'
 import type { ZoneNode } from './zone.ts'
 import type { LookupNode } from './lookup.ts'
+import type { RedirectTarget } from './targets.ts'
 
 /** An HTTP success status. */
 export type HttpSuccessStatusCode = 200 | 201 | 202 | 203 | 206 | 207 | 208 | 226

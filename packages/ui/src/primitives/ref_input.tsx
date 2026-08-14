@@ -7,10 +7,10 @@
  * file that was distributed with this source code.
  */
 
-import { useState } from 'react'
 import type React from 'react'
+import { useState } from 'react'
 import { Controller, useFormContext } from 'react-hook-form'
-import type { Field, LookupTarget, RefField } from '@backlit/contract'
+import type { Field, FieldRole, LookupTarget, RefField } from '@backlit/contract'
 import {
   Combobox,
   ComboboxChip,
@@ -61,17 +61,19 @@ function getInitialInput(value: unknown): SelectedOption[] {
 }
 
 /**
- * One row of the popup: the record read through the fields the hint chose to
- * display, each drawn by its kind's display primitive — the same components a
- * table cell uses, so an avatar or a badge in a picker costs nothing new. The
- * first field leads, the rest read as supporting detail.
+ * One row of the popup: the record read through the fields the variant chose to
+ * display, each drawn by its selected role and kind. The same components a table
+ * cell uses can therefore draw an avatar or badge in a picker. The first field
+ * leads, and the rest read as supporting detail.
  */
 function RecordRow({
   record,
   fields,
+  roles,
 }: {
   record: LookupRecord
   fields: Field[]
+  roles: Partial<Record<string, FieldRole>>
 }): React.ReactElement {
   return (
     <span className="flex w-full items-baseline gap-2">
@@ -82,7 +84,11 @@ function RecordRow({
             index === 0 ? 'truncate font-medium' : 'truncate text-muted-foreground text-xs'
           }
         >
-          <FieldValue field={field} value={record[field.name]} parent="span" />
+          <FieldValue
+            field={field}
+            role={roles[field.name] ?? 'display'}
+            value={record[field.name]}
+          />
         </span>
       ))}
     </span>
@@ -90,7 +96,7 @@ function RecordRow({
 }
 
 /**
- * Edits a `ref` field through a picker over its lookup ([[0099]]). The hint
+ * Edits a `ref` field through a picker over its lookup ([[0099]]). The variant
  * carries the lookup's address and this input's narrowing; typing asks the
  * lookup, rows render the displayed fields, and taking a record writes what
  * the pick composes — the input's value through the form's controller, the
@@ -104,33 +110,33 @@ function RecordRow({
  * the options show as chips and the value is the array of their values.
  */
 export function RefInput({ field, name }: FieldInputProps<RefField>): React.ReactNode {
-  const hint = field.inputHint
+  const variant = field.inputVariant
 
-  if (hint === undefined || hint.kind !== 'lookup') {
+  if (variant === undefined || variant.kind !== 'lookup') {
     if (!warnedRefs.has(field.name)) {
       warnedRefs.add(field.name)
       console.warn(
-        `[backlit] ref field "${field.name}" has no lookup input hint; rendering nothing.`
+        `[backlit] ref field "${field.name}" has no lookup input variant; rendering nothing.`
       )
     }
     return null
   }
 
-  return <RefPicker field={field} name={name} hint={hint} />
+  return <RefPicker field={field} name={name} variant={variant} />
 }
 
 /**
  * The picker itself, split from `RefInput` so the hooks below only run once
- * a lookup hint is known to exist.
+ * a lookup variant is known to exist.
  */
 function RefPicker({
   field,
   name,
-  hint,
+  variant,
 }: {
   field: RefField
   name: string
-  hint: LookupTarget
+  variant: LookupTarget
 }): React.ReactElement {
   const { control, setValue } = useFormContext()
   const initial = useFormInitial()
@@ -153,7 +159,7 @@ function RefPicker({
   )
 
   const many = field.cardinality === 'many'
-  const lookup = useLookup(hint, text, { enabled: open })
+  const lookup = useLookup(variant, text, { enabled: open })
 
   // The response as it came ([[0107]]): records render from a success
   // response's node, and an error response renders inline, where the
@@ -161,19 +167,19 @@ function RefPicker({
   const node = lookup.data?.kind === 'success' ? lookup.data.node : undefined
   const failed = lookup.data?.kind === 'error'
   const records = node?.data ?? []
-  const displayFields = hint.display
+  const displayFields = variant.display
     .map((wanted) => node?.fields.find((candidate) => candidate.name === wanted))
     .filter((found): found is Field => found !== undefined)
 
   /** The option a taken record becomes: the pick's value, the display line. */
   const optionOf = (record: LookupRecord): SelectedOption => ({
-    value: record[hint.pick],
-    label: lineOf(record, field, hint.display),
+    value: record[variant.pick],
+    label: lineOf(record, field, variant.display),
   })
 
   /** Writes the fills a taken record carries: record key to sibling input. */
   const fill = (record: LookupRecord) => {
-    for (const [recordKey, inputName] of Object.entries(hint.fill ?? {})) {
+    for (const [recordKey, inputName] of Object.entries(variant.fill ?? {})) {
       setValue(inputName, record[recordKey], { shouldDirty: true })
     }
   }
@@ -184,13 +190,13 @@ function RefPicker({
    * equals the option's value.
    */
   const matches = (item: unknown, value: unknown) =>
-    isSelectedOption(value) && (item as LookupRecord)[hint.pick] === value.value
+    isSelectedOption(value) && (item as LookupRecord)[variant.pick] === value.value
 
   /** Labels either currency: an option by its label, a record by its line. */
   const labelOf = (candidate: unknown) =>
     isSelectedOption(candidate)
       ? candidate.label
-      : lineOf(candidate as LookupRecord, field, hint.display)
+      : lineOf(candidate as LookupRecord, field, variant.display)
 
   /** A taken value normalized to an option, whichever currency it arrived in. */
   const asOption = (taken: unknown): SelectedOption =>
@@ -204,8 +210,8 @@ function RefPicker({
       <ComboboxEmpty>{failed ? null : 'No matches.'}</ComboboxEmpty>
       <ComboboxList>
         {(record: LookupRecord) => (
-          <ComboboxItem key={String(record[hint.pick])} value={record}>
-            <RecordRow record={record} fields={displayFields} />
+          <ComboboxItem key={String(record[variant.pick])} value={record}>
+            <RecordRow record={record} fields={displayFields} roles={node?.roles ?? {}} />
           </ComboboxItem>
         )}
       </ComboboxList>

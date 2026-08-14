@@ -5,13 +5,12 @@ import {
 } from '@backlit/sdk'
 
 const orders = defineResource('orders', [
-  fields
-    .date('deliverBy')
-    .setLabel('Deliver by')
-    // [!code highlight:3]
-    .setDescription(
-      'The carrier must deliver the order before this time.'
-    ),
+  fields.date('deliverBy', {
+    label: 'Deliver by',
+    // [!code highlight:2]
+    description:
+      'The carrier must deliver the order before this time.',
+  }),
 ])
 
 orders.view('detail', () =>

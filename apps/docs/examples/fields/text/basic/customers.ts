@@ -6,7 +6,7 @@ import {
 
 const customers = defineResource('customers', [
   // [!code highlight]
-  fields.text('name').setLabel('Name'),
+  fields.text('name', { label: 'Name' }),
 ])
 
 customers.view('detail', () =>

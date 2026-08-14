@@ -6,12 +6,12 @@ import {
 } from '@backlit/sdk'
 
 const orders = defineResource('orders', [
-  fields.text('reference').setLabel('Order'),
-  fields.text('customer').setLabel('Customer'),
-  fields
-    .number('total')
-    .setLabel('Total')
-    .setFormat('currency'),
+  fields.text('reference', { label: 'Order' }),
+  fields.text('customer', { label: 'Customer' }),
+  fields.number('total', {
+    label: 'Total',
+    displayVariant: 'currency',
+  }),
 ])
 
 orders.view('list', () =>

@@ -39,10 +39,20 @@ test.group('Datalist | structure', () => {
   test('emit a node assignable to the contract type', ({ expectTypeOf }) => {
     expectTypeOf(datalist().setFields([]).withData({})[TO_NODE]()).toExtend<DatalistNode>()
   })
+
+  test('carry field role selections', ({ assert }) => {
+    const node = datalist()
+      .setFields([fields.text('number'), fields.number('total')])
+      .setRoles({ total: 'input' })
+      .withData({ number: 'A-1', total: '12' })
+      [TO_NODE]()
+
+    assert.deepEqual(node.roles, { total: 'input' })
+  })
 })
 
-test.group('Datalist | data coercion', () => {
-  test('coerce every value through the default remapper', ({ assert }) => {
+test.group('Datalist | data remapping', () => {
+  test('remap every value through the display remapper', ({ assert }) => {
     const node = datalist()
       .setFields([fields.number('id'), fields.date('placedAt'), fields.boolean('paid')])
       .withData({ id: '1', placedAt: 0, paid: 1 })
@@ -56,7 +66,9 @@ test.group('Datalist | data coercion', () => {
     const node = datalist()
       .setFields([
         fields.text('recipient'),
-        fields.group('address', [fields.text('line1'), fields.text('city')]).setLabel('Address'),
+        fields.group('address', [fields.text('line1'), fields.text('city')], {
+          label: 'Address',
+        }),
       ])
       .withData({ recipient: 'Jane', line1: '12 Baker St', city: 'London' })
       .onDefect(() => {})
@@ -82,7 +94,7 @@ test.group('Datalist | data coercion', () => {
     assert.include(defects[0]!.reason, 'missing')
   })
 
-  test('leave out a value that could not be coerced', ({ assert }) => {
+  test('leave out a value that could not be remapped', ({ assert }) => {
     const { defects, reporter } = captureDefects()
 
     const node = datalist()
@@ -93,17 +105,6 @@ test.group('Datalist | data coercion', () => {
 
     assert.deepEqual(node.data, {})
     assert.deepInclude(defects[0]!, { field: 'total', kind: 'number', value: 'oops' })
-  })
-
-  test('take a remapper override for one kind and keep the defaults for the rest', ({ assert }) => {
-    const node = datalist()
-      .setFields([fields.text('number'), fields.number('total')])
-      .withData({ number: 'A-1', total: 12 })
-      .setRemapper({ number: () => 99 })
-      .onDefect(() => {})
-      [TO_NODE]()
-
-    assert.deepEqual(node.data, { number: 'A-1', total: 99 })
   })
 
   test('warn on a defect when no reporter was set', ({ assert }) => {

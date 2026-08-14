@@ -2,8 +2,8 @@ import { form, defineResource, fields } from '@backlit/sdk'
 import { z } from 'zod'
 
 const orders = defineResource('orders', [
-  fields.number('quantity').setLabel('Quantity'),
-  fields.date('placedAt').setLabel('Order date'),
+  fields.number('quantity', { label: 'Quantity' }),
+  fields.date('placedAt', { label: 'Order date' }),
 ])
 
 const updateOrder = orders.action(

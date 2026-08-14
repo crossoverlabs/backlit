@@ -53,7 +53,7 @@ describe('RefDisplay', () => {
         name: 'customer',
         label: 'Customer',
         displayKey: 'name',
-        displayHint: CUSTOMER_LINK,
+        displayVariant: CUSTOMER_LINK,
       },
       { customer: { name: 'Ada Lovelace', id: 42 } }
     )
@@ -69,7 +69,7 @@ describe('RefDisplay', () => {
         name: 'customer',
         label: 'Customers',
         displayKey: 'name',
-        displayHint: CUSTOMER_LINK,
+        displayVariant: CUSTOMER_LINK,
         cardinality: 'many',
       },
       {
@@ -97,7 +97,7 @@ describe('RefDisplay', () => {
         name: 'customer',
         label: 'Customer',
         displayKey: 'name',
-        displayHint: CUSTOMER_LINK,
+        displayVariant: CUSTOMER_LINK,
       },
       { customer: { name: 'Ada Lovelace', id: null } }
     )
@@ -124,14 +124,14 @@ describe('HasDisplay', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 
-  test('draws each record as a link when the display hint targets a view', () => {
+  test('draws each record as a link when the display variant targets a view', () => {
     renderField(
       {
         kind: 'has',
         name: 'orders',
         label: 'Orders',
         displayKey: 'name',
-        displayHint: CUSTOMER_LINK,
+        displayVariant: CUSTOMER_LINK,
         cardinality: 'many',
       },
       { orders: [{ name: 'A-1042', id: 1 }] }

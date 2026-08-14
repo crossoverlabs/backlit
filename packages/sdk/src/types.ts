@@ -9,10 +9,13 @@
 
 import type { NextFn } from '@poppinss/middleware/types'
 import type { StandardSchemaV1 } from '@standard-schema/spec'
-import type { AsyncOrSync, LazyImport, OneOrMore } from '@poppinss/types'
+import type { AsyncOrSync, LazyImport, OneOrMore, Prettify } from '@poppinss/types'
 import type {
   Block,
   Field,
+  FieldRole,
+  GetFieldKindsForRole,
+  GetFieldRolesForKind,
   Filter,
   SearchParams,
   ZoneNode,
@@ -36,7 +39,7 @@ import type { ZoneBuilder } from './builders/zone.ts'
 import type { LookupBuilder } from './builders/lookup.ts'
 import type { ViewDefinition } from './view_definition.ts'
 import type { RequestContext } from './request_context.ts'
-import type { LinkTarget } from './builders/link_target.ts'
+import type { FieldRemappers } from './field_remappers/main.ts'
 import type {
   PARSE,
   RESOLVE,
@@ -90,6 +93,31 @@ export type ExtractFieldByName<
   Fields extends readonly FieldBuilderContract<string>[],
   Name extends string,
 > = Extract<Fields[number], FieldBuilderContract<Name>>
+
+/**
+ * Creates the field-role selections accepted by one declared field list. Each
+ * property accepts only roles that support that field's kind.
+ *
+ * @example
+ * ```ts
+ * type Roles = GetFieldRoleSelectionsFor<[
+ *   TextFieldBuilder<'description'>,
+ *   NumberFieldBuilder<'revenue'>,
+ * ]>
+ * // {
+ * //   description?: 'display' | 'input' | 'summary'
+ * //   revenue?: 'display' | 'input'
+ * // }
+ * ```
+ */
+export type GetFieldRoleSelectionsFor<Fields extends readonly FieldBuilderContract<string>[]> =
+  Prettify<{
+    [Name in ExtractFieldNames<Fields>]?: GetFieldRolesForKind<
+      ExtractFieldByName<Fields, Name> extends Nodeable<infer Node extends Field>
+        ? Node['kind']
+        : never
+    >
+  }>
 
 /**
  * The value a field builder puts on the wire, read off the `Value` the kind
@@ -250,31 +278,6 @@ export type RequestContextOptions<
  * record has nothing to add to it, so it cannot be a link's target.
  */
 export type Linkable = ViewDefinition<string, string, readonly [string, ...string[]]>
-
-/**
- * How a ref is declared: the direction and the display, and nothing else
- * ([[0095]]). `to` is a thunk for the import-cycle case and the type anchor
- * `displayKey` compiles against. Everything a context does with the
- * relationship rides the hints — a link today, a lookup when that request
- * shape is designed.
- */
-export type RefOptions<Target extends Resource<string, readonly FieldBuilderContract<string>[]>> = {
-  to: () => Target
-  displayKey: ExtractResourceFieldNames<Target>
-  displayHint?: LinkTarget
-}
-
-/**
- * How a has is declared — a ref's declaration with the one difference the
- * direction forces: a set of records is never one input, so in a form it only
- * ever shows, and its input hint is a link or nothing.
- */
-export type HasOptions<Target extends Resource<string, readonly FieldBuilderContract<string>[]>> = {
-  of: () => Target
-  displayKey: ExtractResourceFieldNames<Target>
-  displayHint?: LinkTarget
-  inputHint?: LinkTarget
-}
 
 /**
  * A view's complete address ([[0094]]): the triple, and its key — the string
@@ -481,30 +484,89 @@ export type LookupResolver<Fields extends readonly FieldBuilderContract<string>[
  *
  * The remapper only supplies the reason. Which row and field it came from, and
  * what to do about it — throw, warn, or collect — are the reporter's.
+ *
+ * @example
+ * ```ts
+ * const report: ReportDefect = (reason) => {
+ *   console.warn(reason)
+ *   return undefined
+ * }
+ * ```
  */
 export type ReportDefect = (reason: string) => undefined
 
 /**
  * Turns whatever the adapter hands back into the shape the protocol expects for
  * a field kind. It never decides how a value looks — that is the renderer's job,
- * driven by the hints on the field.
+ * driven by the selected role and the field variant.
  *
- * A remapper is given the whole value, empty ones included. Both `null` and
- * `undefined` reach it, and it decides whether they mean "no data" or "something
- * is wrong". The one thing it never sees is a missing key, because a missing key
- * is the caller's problem, not the field's.
+ * A remapper is given the selected value, its field, the complete source
+ * record, its parent `FieldRemappers`, and the defect reporter. It can use the
+ * parent to remap nested fields. It also decides whether a missing key, `null`,
+ * or `undefined` means "no data" or "something is wrong" for its field kind.
  *
  * When a value cannot be remapped, call `report` with the reason and return
  * what it gives back. The caller then leaves the key out and records where it
  * went wrong.
+ *
+ * The role is a type-level association. It is not passed to the remapper at
+ * runtime because the role registry has already selected the function.
+ *
+ * @example
+ * ```ts
+ * const remapNumber: FieldRemapper<'display', 'number'> = (
+ *   value,
+ *   _field,
+ *   _record,
+ *   _parent,
+ *   report
+ * ) => {
+ *   return typeof value === 'number' ? value : report('expected a number')
+ * }
+ * ```
  */
-export type Remapper = {
-  [Kind in Field['kind']]: (
-    value: unknown,
-    field: Extract<Field, { kind: Kind }>,
-    report: ReportDefect
-  ) => unknown
-}
+export type FieldRemapper<Role extends FieldRole, Kind extends GetFieldKindsForRole<Role>> = (
+  value: unknown,
+  field: Extract<Field, { kind: Kind }>,
+  record: Record<string, unknown>,
+  parent: FieldRemappers,
+  report: ReportDefect
+) => unknown
+
+/**
+ * Creates the complete field-kind remapper map for one role. Every field kind
+ * supported by the role is required, including a kind whose variant is `never`.
+ *
+ * @example
+ * ```ts
+ * type DisplayRemappers = FieldRemapperMap<'display'>
+ * // {
+ * //   text: FieldRemapper<'display', 'text'>
+ * //   number: FieldRemapper<'display', 'number'>
+ * //   boolean: FieldRemapper<'display', 'boolean'>
+ * //   date: FieldRemapper<'display', 'date'>
+ * //   enum: FieldRemapper<'display', 'enum'>
+ * //   ref: FieldRemapper<'display', 'ref'>
+ * //   has: FieldRemapper<'display', 'has'>
+ * //   group: FieldRemapper<'display', 'group'>
+ * // }
+ * ```
+ */
+export type FieldRemapperMap<Role extends FieldRole> = Prettify<{
+  [Kind in GetFieldKindsForRole<Role>]: FieldRemapper<Role, Kind>
+}>
+
+/**
+ * Creates the union of complete built-in roles that can recover a missing
+ * main-role remapper.
+ *
+ * @example
+ * ```ts
+ * type FallbackRole = FieldRemapperFallbackRole
+ * // 'display' | 'input'
+ * ```
+ */
+export type FieldRemapperFallbackRole = 'display' | 'input'
 
 /**
  * A value that could not be sent, with where it came from.
@@ -540,7 +602,7 @@ export interface Defect {
  *
  * export default function calendar(): ManifestExtension {
  *   FieldsFactory.macro('calendarDate', (name) => new CalendarDateFieldBuilder(name))
- *   registerRemapper('calendarDate', remapCalendarDate)
+ *   remappers.registerRemappers('display', { calendarDate: remapCalendarDate })
  *   return { name: 'calendar', version: '1.0.0' }
  * }
  * ```

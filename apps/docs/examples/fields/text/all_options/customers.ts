@@ -6,12 +6,12 @@ import {
 
 const customers = defineResource('customers', [
   // [!code highlight:6]
-  fields
-    .text('email')
-    .setLabel('Email')
-    .setDescription('The address used for order updates.')
-    .setFormat('email')
-    .setInputHint('input'),
+  fields.text('email', {
+    label: 'Email',
+    description: 'The address used for order updates.',
+    displayVariant: 'email',
+    inputVariant: 'input',
+  }),
 ])
 
 customers.view('detail', () =>

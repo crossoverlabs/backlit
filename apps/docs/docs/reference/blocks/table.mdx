@@ -6,7 +6,7 @@ description: Display multiple records in declared columns.
 A table block displays multiple records through a declared set of fields. Use it when
 people must scan and compare records.
 
-The fields control the column order, headings, and display hints. The data
+The fields control the column order, headings, and display variants. The data
 supplies the raw rows. The SDK remaps each cell to the protocol format before it
 sends the node.
 
@@ -16,13 +16,12 @@ sends the node.
 table(): TableBuilder
 ```
 
-| Method        | Input                       | Result                                              |
-| ------------- | --------------------------- | --------------------------------------------------- |
-| `setFields`   | `Nodeable<Field>[]`         | Sets the columns and their order.                   |
-| `withData`    | `Record<string, unknown>[]` | Sets the raw rows.                                  |
-| `withFooter`  | `{ label, values }[]`       | Sets summary rows below the data.                   |
-| `setRemapper` | `Partial<Remapper>`         | Replaces remapping for the specified field kinds.   |
-| `onDefect`    | `(defect: Defect) => void`  | Handles values that the SDK cannot put on the wire. |
+| Method       | Input                       | Result                                              |
+| ------------ | --------------------------- | --------------------------------------------------- |
+| `setFields`  | `Nodeable<Field>[]`         | Sets the columns and their order.                   |
+| `withData`   | `Record<string, unknown>[]` | Sets the raw rows.                                  |
+| `withFooter` | `{ label, values }[]`       | Sets summary rows below the data.                   |
+| `onDefect`   | `(defect: Defect) => void`  | Handles values that the SDK cannot put on the wire. |
 
 Calling `setFields`, `withData`, or `withFooter` again replaces the previous
 value.
@@ -79,10 +78,11 @@ summaries. A footer row can contain values for more than one field.
 
 <BacklitExample path="table/multiple_footer_rows" view="detail" />
 
-## Custom remapper
+## Global remapper
 
-Use `setRemapper` when an adapter uses a different value format. The override
-applies to all rows and only to the specified field kinds.
+Use `remappers.registerRemappers` when an adapter uses a different value format.
+The change applies to the role in all blocks. A table does not accept local
+remapper overrides.
 
 <BacklitExample path="table/custom_remapper" view="list" />
 
@@ -96,7 +96,6 @@ do not set a reporter, the SDK writes a warning to the console.
 
 ## All options
 
-You can use footer rows, a custom remapper, and a defect reporter on the same
-table.
+You can use footer rows and a defect reporter on the same table.
 
 <BacklitExample path="table/all_options" view="list" />

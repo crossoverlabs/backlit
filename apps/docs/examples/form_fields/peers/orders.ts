@@ -2,9 +2,9 @@ import { form, defineResource, fields } from '@backlit/sdk'
 import { z } from 'zod'
 
 const orders = defineResource('orders', [
-  fields.text('firstName').setLabel('First name'),
-  fields.text('lastName').setLabel('Last name'),
-  fields.text('email').setLabel('Email'),
+  fields.text('firstName', { label: 'First name' }),
+  fields.text('lastName', { label: 'Last name' }),
+  fields.text('email', { label: 'Email' }),
 ])
 
 const createOrder = orders.action(

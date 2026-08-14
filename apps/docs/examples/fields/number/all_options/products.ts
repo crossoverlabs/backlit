@@ -6,12 +6,12 @@ import {
 
 const products = defineResource('products', [
   // [!code highlight:6]
-  fields
-    .number('price')
-    .setLabel('Price')
-    .setDescription('The current price before tax.')
-    .setFormat('currency')
-    .setStep(0.01),
+  fields.number('price', {
+    label: 'Price',
+    description: 'The current price before tax.',
+    displayVariant: 'currency',
+    step: 0.01,
+  }),
 ])
 
 products.view('detail', () =>

@@ -5,8 +5,9 @@ import {
 } from '@backlit/sdk'
 
 const orders = defineResource('orders', [
-  fields
-    .enum('status', [
+  fields.enum(
+    'status',
+    [
       // [!code highlight]
       { value: 'draft', label: 'Draft', tone: 'neutral' },
       {
@@ -33,9 +34,9 @@ const orders = defineResource('orders', [
         // [!code highlight]
         tone: 'danger',
       },
-    ])
-    .setLabel('Status')
-    .setDisplayHint('badge'),
+    ],
+    { label: 'Status', displayVariant: 'badge' }
+  ),
 ])
 
 orders.view('detail', () =>

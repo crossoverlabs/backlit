@@ -266,7 +266,10 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilderC
    * })
    * ```
    */
-  lookup<LookupName extends string, const LookupFields extends readonly FieldBuilderContract<string>[]>(
+  lookup<
+    LookupName extends string,
+    const LookupFields extends readonly FieldBuilderContract<string>[],
+  >(
     name: LookupName,
     resolver: LookupResolver<LookupFields>
   ): LookupDefinition<Name, LookupName, LookupFields> {

@@ -8,14 +8,11 @@ import {
 import { postDetail, posts } from './posts.ts'
 
 const authors = defineResource('authors', [
-  fields
-    .has('posts', {
-      of: () => posts,
-      displayKey: 'title',
-      // [!code highlight]
-      displayHint: linkTo(postDetail),
-    })
-    .setLabel('Posts'),
+  fields.has('posts', () => posts, 'title', {
+    // [!code highlight]
+    displayVariant: linkTo(postDetail),
+    label: 'Posts',
+  }),
 ])
 
 authors.view('detail', () =>

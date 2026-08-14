@@ -1,6 +1,6 @@
-import { defineResource, fields, panel, table } from '@backlit/sdk'
+import { defineResource, fields, panel, table } from "@backlit/sdk";
 
-import { app } from '../app.ts'
+import { app } from "../app.ts";
 
 /**
  * The app's own presentation settings, read back as a resource. It reaches for
@@ -12,26 +12,26 @@ import { app } from '../app.ts'
  * setting/value rows here. That projection is the resource's own business; what
  * reaches a renderer is an ordinary table.
  */
-const preferences = defineResource('preferences', [
-  fields.text('setting').setLabel('Setting'),
-  fields.text('value').setLabel('Value'),
-])
+const preferences = defineResource("preferences", [
+  fields.text("setting", { label: "Setting" }),
+  fields.text("value", { label: "Value" }),
+]);
 
-preferences.view('list', (_, view) => {
-  view.setTitle('Preferences').setDescription('How this app presents itself.')
+preferences.view("list", (_, view) => {
+  view.setTitle("Preferences").setDescription("How this app presents itself.");
 
-  const authored = app.toManifest().preferences
+  const authored = app.toManifest().preferences;
 
   const rows = [
-    ...(authored.title ? [{ setting: 'Title', value: authored.title }] : []),
-    ...(authored.logo ? [{ setting: 'Logo', value: authored.logo }] : []),
-  ]
+    ...(authored.title ? [{ setting: "Title", value: authored.title }] : []),
+    ...(authored.logo ? [{ setting: "Logo", value: authored.logo }] : []),
+  ];
 
   return panel([
-    table().setFields(preferences.pick('setting', 'value')).withData(rows),
+    table().setFields(preferences.pick("setting", "value")).withData(rows),
   ])
-    .setTitle('Settings', { icon: 'settings' })
-    .setDescription('What this store is configured with')
-})
+    .setTitle("Settings", { icon: "settings" })
+    .setDescription("What this store is configured with");
+});
 
-export default preferences
+export default preferences;

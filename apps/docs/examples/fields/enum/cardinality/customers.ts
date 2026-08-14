@@ -10,16 +10,16 @@ const options = [
 ] as const
 
 const customers = defineResource('customers', [
-  fields
-    .enum('primaryChannel', options)
-    .setLabel('Primary channel')
+  fields.enum('primaryChannel', options, {
+    label: 'Primary channel',
     // [!code highlight]
-    .setCardinality('one'),
-  fields
-    .enum('channels', options)
-    .setLabel('Channels')
+    cardinality: 'one',
+  }),
+  fields.enum('channels', options, {
+    label: 'Channels',
     // [!code highlight]
-    .setCardinality('many'),
+    cardinality: 'many',
+  }),
 ])
 
 customers.view('detail', () =>

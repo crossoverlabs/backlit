@@ -10,6 +10,10 @@ export default defineConfig({
     sidebar: {
       items: [
         {
+          label: 'Advanced',
+          items: ['/advanced/field-roles'],
+        },
+        {
           label: 'Reference',
           icon: 'braces',
           items: [

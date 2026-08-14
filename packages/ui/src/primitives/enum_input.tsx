@@ -18,7 +18,7 @@ import type { FieldInputProps } from '../types.ts'
  * Edits an `enum` field as a select over its options. The options travel on
  * the field, so the control never fetches anything.
  *
- * For now every enum edits this way: the `radio` and `checkboxes` hints and
+ * For now every enum edits this way: the `radio` and `checkboxes` variants and
  * `many` cardinality render as a single select until their controls exist,
  * which keeps the field editable rather than leaving a gap.
  *

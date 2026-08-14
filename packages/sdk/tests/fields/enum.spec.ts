@@ -17,11 +17,12 @@ import { fields, type EnumFieldBuilder } from '../../src/builders/fields/main.ts
 test.group('Field | enum | node', () => {
   test('produce a node with every option set', ({ assert }) => {
     const node = fields
-      .enum('role', ROLE_OPTIONS)
-      .setLabel('Role')
-      .setDisplayHint('badge')
-      .setInputHint('checkboxes')
-      .setCardinality('many')
+      .enum('role', ROLE_OPTIONS, {
+        label: 'Role',
+        displayVariant: 'badge',
+        inputVariant: 'checkboxes',
+        cardinality: 'many',
+      })
       [TO_NODE]()
 
     assert.deepEqual(node, {
@@ -29,8 +30,8 @@ test.group('Field | enum | node', () => {
       name: 'role',
       label: 'Role',
       options: ROLE_OPTIONS,
-      displayHint: 'badge',
-      inputHint: 'checkboxes',
+      displayVariant: 'badge',
+      inputVariant: 'checkboxes',
       cardinality: 'many',
     })
   })
@@ -47,8 +48,8 @@ test.group('Field | enum | node', () => {
   test('omit optionals that were never set', ({ assert }) => {
     const node = fields.enum('role', ROLE_OPTIONS)[TO_NODE]()
 
-    assert.notProperty(node, 'displayHint')
-    assert.notProperty(node, 'inputHint')
+    assert.notProperty(node, 'displayVariant')
+    assert.notProperty(node, 'inputVariant')
     assert.notProperty(node, 'cardinality')
   })
 })
@@ -74,9 +75,16 @@ test.group('Field | enum | types', () => {
     expectTypeOf(fields.enum('role', ROLE_OPTIONS)[TO_NODE]()).toExtend<EnumField>()
   })
 
-  test('reject an input hint outside the allowed union', () => {
-    // @ts-expect-error 'bogus' is not an enum inputHint
-    fields.enum('role', ROLE_OPTIONS).setInputHint('bogus')
+  test('reject an input variant outside the allowed union', () => {
+    // @ts-expect-error 'bogus' is not an enum input variant
+    fields.enum('role', ROLE_OPTIONS, { inputVariant: 'bogus' })
+  })
+
+  test('keep choices outside field configuration', () => {
+    const role = fields.enum('role', ROLE_OPTIONS)
+
+    // @ts-expect-error New choices define a different enum field.
+    role.configure({ options: [] })
   })
 })
 
@@ -91,7 +99,7 @@ test.group('Field | enum | options', () => {
 
 test.group('Field | enum | clone', () => {
   test('copy the full configuration', ({ assert }) => {
-    const source = fields.enum('role', ROLE_OPTIONS).setLabel('Role').setCardinality('one')
+    const source = fields.enum('role', ROLE_OPTIONS, { label: 'Role', cardinality: 'one' })
 
     assert.deepEqual(source.clone()[TO_NODE](), source[TO_NODE]())
   })

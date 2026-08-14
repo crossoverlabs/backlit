@@ -9,16 +9,14 @@ import { contactsLookup } from './contacts.ts'
 
 const customers = defineResource('customers', [
   // [!code highlight:10]
-  fields
-    .text('email')
-    .setLabel('Email')
-    .setFormat('email')
-    .setInputHint(
-      lookupVia(contactsLookup, {
-        display: ['name', 'email'],
-        pick: 'email',
-      })
-    ),
+  fields.text('email', {
+    label: 'Email',
+    displayVariant: 'email',
+    inputVariant: lookupVia(contactsLookup, {
+      display: ['name', 'email'],
+      pick: 'email',
+    }),
+  }),
 ])
 
 customers.view('detail', () =>

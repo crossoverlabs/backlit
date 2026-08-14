@@ -5,13 +5,12 @@ import {
 } from '@backlit/sdk'
 
 const customers = defineResource('customers', [
-  fields
-    .boolean('verified')
-    .setLabel('Verified')
-    // [!code highlight:3]
-    .setDescription(
-      'The customer has confirmed their email address.'
-    ),
+  fields.boolean('verified', {
+    label: 'Verified',
+    // [!code highlight:2]
+    description:
+      'The customer has confirmed their email address.',
+  }),
 ])
 
 customers.view('detail', () =>

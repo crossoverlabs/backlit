@@ -20,7 +20,7 @@ const STATUSES = [
 ]
 
 function bookings() {
-  return calendar(fields.text('summary').setLabel('Booking'), fields.date('startsAt'))
+  return calendar(fields.text('summary', { label: 'Booking' }), fields.date('startsAt'))
 }
 
 describe('CalendarBuilder', () => {
@@ -47,6 +47,19 @@ describe('CalendarBuilder', () => {
     expect(node).not.toHaveProperty('allDay')
     expect(node).not.toHaveProperty('status')
     expect(node).not.toHaveProperty('timeZone')
+  })
+
+  test('carries field role selections', () => {
+    const node = bookings().setRoles({ summary: 'input' })[TO_NODE]()
+
+    expect(node.roles).toEqual({ summary: 'input' })
+  })
+
+  test('accept only roles supported by each calendar field kind', () => {
+    bookings().setRoles({ summary: 'summary' })
+
+    // @ts-expect-error The summary role does not support date fields.
+    bookings().setRoles({ startsAt: 'summary' })
   })
 
   test('converts every value against the field that describes it', () => {

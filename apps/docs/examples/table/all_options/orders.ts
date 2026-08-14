@@ -3,19 +3,19 @@ import { defineResource, fields, table } from '@backlit/sdk'
 
 const defects = new Set<Defect>()
 const orders = defineResource('orders', [
-  fields.text('reference').setLabel('Order'),
-  fields
-    .date('placedAt')
-    .setLabel('Placed')
-    .setFormat('date'),
-  fields
-    .number('total')
-    .setLabel('Total')
-    .setFormat('currency'),
+  fields.text('reference', { label: 'Order' }),
+  fields.date('placedAt', {
+    label: 'Placed',
+    displayVariant: 'date',
+  }),
+  fields.number('total', {
+    label: 'Total',
+    displayVariant: 'currency',
+  }),
 ])
 
 orders.view('list', () =>
-  // [!code highlight:26]
+  // [!code highlight:20]
   table()
     .setFields(
       orders.pick('reference', 'placedAt', 'total')
@@ -35,12 +35,6 @@ orders.view('list', () =>
     .withFooter([
       { label: 'Total', values: { total: '238.50' } },
     ])
-    .setRemapper({
-      date: (value) =>
-        typeof value === 'number'
-          ? new Date(value * 1000).toISOString()
-          : null,
-    })
     .onDefect((defect) => defects.add(defect))
 )
 
