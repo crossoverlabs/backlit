@@ -231,25 +231,37 @@ export const E_INVALID_ZONE_NAME = createError<[name: string]>(
 )
 
 /**
- * Thrown when one view holds a zone and a root filter under one name. Root
- * values and zone groups share the top level of the search state ([[0110]]),
- * so one name cannot be both. Every zone registers on every request, so the
- * collision throws deterministically. Args fill the message: the name.
+ * Thrown when a state atom's field name holds a character the URL format
+ * cannot carry. The field is the atom's key under its keyword ([[0124]]),
+ * under the same alphabet a filter name has. Args fill the message: the
+ * field name.
  */
-export const E_ZONE_FILTER_COLLISION = createError<[name: string]>(
-  'The name "%s" is a zone and a root filter in one view. A root filter must not use a zone name.',
-  'E_ZONE_FILTER_COLLISION'
+export const E_INVALID_STATE_FIELD_NAME = createError<[name: string]>(
+  'Invalid state field name "%s". Use letters, digits, "_" and "-" only.',
+  'E_INVALID_STATE_FIELD_NAME'
 )
 
 /**
- * Thrown when a view's or zone's filters are read — the bar placed, the
- * values parsed — and it never bound any. That is an authoring mistake rather
- * than an empty state: the code asks for filters that do not exist. Args fill
- * the message: the view or zone name.
+ * Thrown when a sortable column's name starts with "-" or contains a comma.
+ * The sort value's own syntax ([[0125]]) reserves both: "-" is the
+ * descending prefix and the comma separates columns. Args fill the message:
+ * the column name.
  */
-export const E_NO_FILTERS = createError<[owner: string]>(
-  'No filters are bound to "%s".',
-  'E_NO_FILTERS'
+export const E_INVALID_SORT_COLUMN = createError<[name: string]>(
+  'Invalid sort column "%s". A column must not start with "-" or contain a comma.',
+  'E_INVALID_SORT_COLUMN'
+)
+
+/**
+ * Thrown when one view holds a zone and a view-scope state field under one
+ * name, inside one keyword's group. View fields and zone names share a
+ * level there ([[0124]]), so one name cannot be both. Every zone registers
+ * on every request, so the collision throws deterministically. Args fill
+ * the message: the name, then the keyword.
+ */
+export const E_ZONE_STATE_COLLISION = createError<[name: string, keyword: string]>(
+  'The name "%s" is a zone and a view-scope state field under the "%s" keyword. Rename one of the two.',
+  'E_ZONE_STATE_COLLISION'
 )
 
 /**

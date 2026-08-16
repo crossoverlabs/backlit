@@ -15,6 +15,7 @@ import type {
 } from '../src/builders/fields/main.ts'
 
 import { TO_NODE } from '../src/symbols.ts'
+import { viewContext } from './helpers.ts'
 import { E_DUPLICATE_FIELD, E_UNKNOWN_FIELD } from '../src/errors.ts'
 import { table } from '../src/builders/table.ts'
 import { defineResource } from '../src/resource.ts'
@@ -115,7 +116,8 @@ test.group('Resource | pick', () => {
 
   test('feed the picked fields into a table builder', ({ assert }) => {
     const users = usersResource()
-    const node = table().setFields(users.pick('id', 'email')).withData([])[TO_NODE]()
+    const ctx = viewContext({ resource: 'users', name: 'list', params: [] })
+    const node = table().setFields(users.pick('id', 'email')).withData([])[TO_NODE](ctx)
 
     assert.deepEqual(
       node.fields.map((field) => field.name),

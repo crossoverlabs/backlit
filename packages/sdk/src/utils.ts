@@ -11,13 +11,8 @@ import type { Block, FiltersNode, ZoneNode } from '@backlit/contract'
 
 import type { RequestContext } from './request_context.ts'
 import { RESOLVE, RESOLVE_FOR, TO_NODE } from './symbols.ts'
-import type {
-  Nodeable,
-  Producer,
-  Resolvable,
-  FiltersBinding,
-  FilterBuilderContract,
-} from './types.ts'
+import type { FilterBar } from './filter_bar.ts'
+import type { Nodeable, Producer, Resolvable, StateBinding } from './types.ts'
 
 /**
  * Turns producers into their nodes. A producer with slots is resolved, one
@@ -51,7 +46,7 @@ export async function toNodes(
 ): Promise<(Block | ZoneNode)[]> {
   return Promise.all(
     producers.map((producer) => {
-      return RESOLVE in producer ? producer[RESOLVE](ctx) : producer[TO_NODE]()
+      return RESOLVE in producer ? producer[RESOLVE](ctx) : producer[TO_NODE](ctx)
     })
   )
 }
@@ -81,11 +76,12 @@ export async function toZoneNode(
 /**
  * Builds the filters node from a binding, and is what a panel or section runs
  * for its `filters` slot. The binding supplies what only the owner knows —
- * the bar and the namespace — and the context supplies the address, the same
- * way a zone writes its own: resource, view, and args at resolve time.
+ * the atom and its scope ([[0123]]) — and the context supplies the address,
+ * the same way a zone writes its own: resource, view, and args at resolve
+ * time.
  */
 export function toFiltersNode(
-  binding: FiltersBinding<readonly FilterBuilderContract<string>[]>,
+  binding: StateBinding<FilterBar>,
   ctx: RequestContext<'view' | 'zone'>
 ): FiltersNode {
   return {
@@ -94,6 +90,6 @@ export function toFiltersNode(
     view: ctx.name,
     ...(ctx.args.length > 0 && { args: ctx.args }),
     ...(binding.zone !== undefined && { zone: binding.zone }),
-    filters: binding.bar.list().map((filter) => filter[TO_NODE]()),
+    filters: binding.atom.list().map((filter) => filter[TO_NODE](ctx)),
   } satisfies FiltersNode
 }

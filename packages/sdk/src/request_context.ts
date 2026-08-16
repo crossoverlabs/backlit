@@ -11,6 +11,7 @@ import type {
   Tone,
   SearchParams,
   SearchValues,
+  KeywordGroup,
   ValidationError,
   HttpErrorStatusCode,
 } from '@backlit/contract'
@@ -19,31 +20,48 @@ import {
   E_ACTION_FAILED,
   E_DUPLICATE_ZONE,
   E_MISSING_PARAMS,
-  E_ZONE_FILTER_COLLISION,
+  E_ZONE_STATE_COLLISION,
 } from './errors.ts'
 
+import { KEYWORD, PARSE } from './symbols.ts'
 import type {
   ParamNames,
+  ParseState,
   RequestKind,
-  ParseFilters,
-  FiltersBinding,
+  StateAtoms,
+  StateBinding,
   GetParamValuesFor,
-  FilterBuilderContract,
+  ExtractStateBindings,
   RequestContextOptions,
 } from './types.ts'
 import type { ViewDefinition } from './view_definition.ts'
 
 /**
- * Reads one binding's values out of the search state: the root's plain
- * values when the binding names no zone, one zone's group when it does. An
- * absent group reads as an empty one, and every filter then parses to
- * `undefined`.
+ * Reads one binding's values out of its keyword's group ([[0124]]): the
+ * group's own scalar values when the binding names no zone, one zone's
+ * sub-object when it does. An absent group reads as an empty one, and the
+ * atom then parses its empty shape.
  */
-function groupOf(search: SearchParams, zone: string | undefined): SearchValues {
+function valuesOf(search: SearchParams, binding: StateBinding<StateAtoms[string]>): SearchValues {
+  const group = search[binding.atom[KEYWORD]]
+
+  if (typeof group !== 'object' || Array.isArray(group)) {
+    return {}
+  }
+
+  return sliceGroup(group, binding.zone)
+}
+
+/**
+ * Slices one keyword's group by scope: the scalar values for the view
+ * scope, one zone's sub-object for a zone. A zone's slot holding a scalar,
+ * or a view field holding an object, is not this scope's data and drops.
+ */
+function sliceGroup(group: KeywordGroup, zone: string | undefined): SearchValues {
   if (zone === undefined) {
     const values: SearchValues = {}
 
-    for (const [key, value] of Object.entries(search)) {
+    for (const [key, value] of Object.entries(group)) {
       if (typeof value === 'string' || Array.isArray(value)) {
         values[key] = value
       }
@@ -52,8 +70,8 @@ function groupOf(search: SearchParams, zone: string | undefined): SearchValues {
     return values
   }
 
-  const group = search[zone]
-  return typeof group === 'object' && !Array.isArray(group) ? group : {}
+  const scoped = group[zone]
+  return typeof scoped === 'object' && !Array.isArray(scoped) ? scoped : {}
 }
 
 import {
@@ -84,8 +102,8 @@ export class RequestContext<
 
   readonly #zones = new Set<string>()
 
-  /** The root filter names, reserved against zone names ([[0110]]). */
-  #rootFilterNames: ReadonlySet<string> = new Set()
+  /** The view-scope field names, per keyword, reserved against zone names ([[0124]]). */
+  #viewFields = new Map<string, Set<string>>()
 
   constructor(request: RequestContextOptions<Kind, Params, Data, SearchQuery>) {
     this.kind = request.kind
@@ -139,38 +157,60 @@ export class RequestContext<
   }
 
   /**
-   * Parses one binding's filter values out of the search state. The binding
-   * names the namespace — a zone's group, or the root — and its bar parses
-   * the raw values, each kind running its own checks. A filter the state
-   * carries nothing for parses to `undefined`, and the request carries every
-   * namespace at all times, so any binding parses at any point:
+   * Parses one scope's registered state out of the search state ([[0123]]):
+   * one key per registered atom, each atom parsing its own values. Each
+   * binding names its keyword's group and its scope inside it, and the
+   * request carries every scope at all times, so any scope parses at any
+   * point:
    *
    * ```ts
-   * const { status } = ctx.parseFilters(view.filters)
-   * const { search } = ctx.parseFilters(queue.filters)
+   * const { filters, paginator } = ctx.parse(view)
+   * const { filters: zoneFilters } = ctx.parse(activityZone)
    * ```
    */
-  parseFilters<Filters extends readonly FilterBuilderContract<string>[]>(
-    binding: FiltersBinding<Filters>
-  ): ParseFilters<Filters> {
-    return binding.bar.parse(groupOf(this.#search, binding.zone))
+  parse<Atoms extends StateAtoms>(scope: {
+    state: ExtractStateBindings<Atoms>
+  }): ParseState<Atoms> {
+    const parsed: Record<string, unknown> = {}
+
+    for (const [key, binding] of Object.entries<StateBinding<StateAtoms[string]>>(scope.state)) {
+      parsed[key] = binding.atom[PARSE](valuesOf(this.#search, binding))
+    }
+
+    return parsed as ParseState<Atoms>
   }
 
   /**
-   * Records the root filter names ([[0110]]). The view definition calls this
-   * before composition, from the bar the view received. Root values and
-   * zone groups share the top level of the search state, so `register`
-   * refuses a zone that uses one of these names — on every request, since
-   * every zone registers on every request.
+   * Records the view-scope field names, per keyword ([[0124]]). The view
+   * definition calls this before composition, from the atoms the view
+   * registered. Inside one keyword's group, view fields and zone names share
+   * a level, so `register` refuses a zone that uses one of these names — on
+   * every request, since every zone registers on every request.
    */
-  reserveFilterNames(names: Iterable<string>): void {
-    this.#rootFilterNames = new Set(names)
+  reserveStateFields(bindings: ExtractStateBindings<StateAtoms>): void {
+    for (const binding of Object.values(bindings)) {
+      const keyword = binding.atom[KEYWORD]
+      const fields = this.#viewFields.get(keyword) ?? new Set()
+
+      for (const field of binding.atom.fieldNames()) {
+        fields.add(field)
+      }
+
+      this.#viewFields.set(keyword, fields)
+    }
   }
 
-  /** Records a zone name and rejects a duplicate or reserved name. */
-  register(zone: string): void {
-    if (this.#rootFilterNames.has(zone)) {
-      throw new E_ZONE_FILTER_COLLISION([zone])
+  /**
+   * Records a zone name and rejects a duplicate. The keywords are the ones
+   * the zone's own atoms use: the zone's name appears under those groups
+   * and no others, so only there can it collide with a view-scope field
+   * ([[0124]]).
+   */
+  register(zone: string, keywords: Iterable<string> = []): void {
+    for (const keyword of keywords) {
+      if (this.#viewFields.get(keyword)?.has(zone)) {
+        throw new E_ZONE_STATE_COLLISION([zone, keyword])
+      }
     }
 
     if (this.#zones.has(zone)) {

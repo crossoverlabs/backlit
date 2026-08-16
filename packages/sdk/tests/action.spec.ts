@@ -131,7 +131,7 @@ test.group('Actions | execution', () => {
 
   test('carry what a handler said and where it sent the person, together', async ({ assert }) => {
     const customers = defineResource('customers', [])
-    const detail = customers.view('detail', { params: ['id'] }, () => [])
+    const detail = customers.view('detail', ['id'], () => [])
     const create = customers.action('create', stubSchema<{ name: string }>(), (ctx) =>
       ctx.redirectTo(detail, [42]).notify('Customer created.')
     )
@@ -147,7 +147,7 @@ test.group('Actions | execution', () => {
   test('check a redirect against the target view params', ({ assert }) => {
     const orders = defineResource('orders', [])
     const list = orders.view('list', () => [])
-    const detail = orders.view('detail', { params: ['account', 'id'] }, () => [])
+    const detail = orders.view('detail', ['account', 'id'], () => [])
     const ctx = actionContext({ resource: 'orders', name: 'create', params: [] }, {})
 
     ctx.redirectTo(list)
@@ -307,7 +307,7 @@ test.group('Actions | execution', () => {
 
     const update = customers.action(
       'update',
-      { params: ['id'] },
+      ['id'],
       stubSchema<{ name: string }>(),
       (ctx) => {
         seen.push(ctx.data, ctx.paramValues.id, ctx.args)
@@ -334,7 +334,7 @@ test.group('Actions | execution', () => {
 
     const update = customers.action(
       'update',
-      { params: ['id'] },
+      ['id'],
       stubSchema<{ name: string }>((value) => {
         validated.push(value)
         return { value: value as { name: string } }
@@ -358,7 +358,7 @@ test.group('Actions | execution', () => {
     const customers = defineResource('customers', [])
     const update = customers.action(
       'update',
-      { params: ['id'] },
+      ['id'],
       stubSchema<{ name: string }>(),
       () => {}
     )

@@ -7,26 +7,41 @@
  * file that was distributed with this source code.
  */
 
-import { FILTER_NAME, PARSE } from './symbols.ts'
+import type { SearchValues } from '@backlit/contract'
+
+import { FILTER_NAME, KEYWORD, PARSE } from './symbols.ts'
 import { E_DUPLICATE_FILTER, E_INVALID_FILTER_NAME, E_UNKNOWN_FILTER } from './errors.ts'
 import type {
   ExtractFilterNames,
   FilterBuilderContract,
   ExtractFilterByName,
   ParseFilters,
+  StateAtomContract,
 } from './types.ts'
 
 /**
- * The declared filters as one object — what `defineFilters` returns, the way
- * `defineResource` returns a `Resource`. A view or zone receives it through
- * its options; that binding is what gives the declaration a namespace, since
- * one instance can be bound to a view and a zone at the same time and holds
- * no namespace of its own.
+ * The filters state atom — what `defineFilters` returns, the way
+ * `defineResource` returns a `Resource`. A view or zone registers it
+ * ([[0123]]); that binding is what gives the declaration a scope, since one
+ * instance can register on a view and a zone at the same time and holds no
+ * scope of its own.
+ *
+ * Its values live under the `f` keyword ([[0124]]): `f[status]=active` at
+ * the view scope, `f[orders][status]=paid` under a zone.
  */
 export class FilterBar<
   Filters extends readonly FilterBuilderContract<string>[] =
     readonly FilterBuilderContract<string>[],
-> {
+> implements StateAtomContract<ParseFilters<Filters>> {
+  /** The filters kind's frozen root keyword ([[0124]]). */
+  readonly [KEYWORD] = 'f'
+
+  /** Changing a filter changes the result set ([[0126]]). */
+  readonly definesResult = true
+
+  /** A filter value is valid against any result set ([[0126]]). */
+  readonly dependsOnResult = false
+
   /** The declared filter builders, keyed by filter name. */
   #filters: Map<string, FilterBuilderContract<string>>
 
@@ -36,7 +51,7 @@ export class FilterBar<
   /**
    * Takes the declared filters, refusing two under one name and refusing a
    * name outside the URL format's alphabet ([[0111]]). A filter's name is
-   * its key in the owning namespace: two filters claiming one name would
+   * its key in the owning scope: two filters claiming one name would
    * overwrite each other, and a special character would corrupt the query
    * string at the source.
    */
@@ -60,10 +75,11 @@ export class FilterBar<
   }
 
   /**
-   * The declared filter names, in control order — what the view definition
-   * reserves against zone names ([[0110]]).
+   * The declared field names, in control order — what registration checks
+   * against zone names and against the scope's other atoms of this kind
+   * ([[0124]]).
    */
-  names(): string[] {
+  fieldNames(): string[] {
     return [...this.#filters.keys()]
   }
 
@@ -88,13 +104,14 @@ export class FilterBar<
   }
 
   /**
-   * Parses one namespace's raw values into the declared shape: one key per
-   * filter, each kind parsing its own value. The values are transport data,
-   * so they arrive untyped and each kind runs its own checks. A filter the
-   * values carry nothing for parses to `undefined`, and so does one whose
-   * value the kind dropped as invalid — the page renders either way.
+   * Parses one scope's raw values into the declared shape: one key per
+   * filter, each kind parsing its own value ([[0123]]). The values are
+   * transport data, so they arrive untyped and each kind runs its own
+   * checks. A filter the values carry nothing for parses to `undefined`,
+   * and so does one whose value the kind dropped as invalid — the page
+   * renders either way.
    */
-  parse(values: Record<string, unknown>): ParseFilters<Filters> {
+  [PARSE](values: SearchValues): ParseFilters<Filters> {
     const parsed: Record<string, unknown> = {}
 
     for (const filter of this.#list) {

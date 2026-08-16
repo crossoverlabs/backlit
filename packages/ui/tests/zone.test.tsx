@@ -82,11 +82,11 @@ describe('ZoneBlock', () => {
     renderZone(client, zoneNode('$1.2M'), adapter)
     expect(await screen.findByText('$1.2M')).toBeTruthy()
 
-    act(() => adapter.write({ revenue: { period: 'week' } }))
+    act(() => adapter.write({ f: { revenue: { period: 'week' } } }))
 
     await waitFor(() =>
       expect(client.getZone).toHaveBeenCalledWith('orders', 'overview', 'revenue', undefined, {
-        revenue: { period: 'week' },
+        f: { revenue: { period: 'week' } },
       })
     )
     expect(await screen.findByText('$9.9M')).toBeTruthy()

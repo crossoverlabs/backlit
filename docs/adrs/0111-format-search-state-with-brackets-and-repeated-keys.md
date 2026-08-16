@@ -1,6 +1,7 @@
 # 0111. Format search state with brackets and repeated keys
 
-- Status: Accepted; the URL format of [[0110]]
+- Status: Accepted; the URL format of [[0110]]; depth changed by [[0124]]
+  (2026-08-15)
 - Date: 2026-08-13
 
 ## Context
@@ -49,3 +50,16 @@ both forms.
   package they already depend on.
 - Zone and filter names must not contain brackets, separators, or percent
   signs. The name rule refuses these characters at declaration.
+
+## Amendment (2026-08-15)
+
+[[0124]] puts a registered atom keyword at the root of every key, so the
+format is up to three levels deep:
+
+```
+?f[name]=virk&p[page]=2&f[orders][date-range]=aa..bb
+```
+
+The bracket convention, the `picoquery` configuration, the repeated-key
+arrays, and the literal brackets do not change. The name rule extends to
+keywords and field names.

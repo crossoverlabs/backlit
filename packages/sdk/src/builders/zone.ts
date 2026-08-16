@@ -10,11 +10,10 @@
 import type { Block, ZoneNode } from '@backlit/contract'
 
 import { toNodes } from '../utils.ts'
-import { E_INVALID_ZONE_NAME, E_NO_FILTERS } from '../errors.ts'
-import type { FilterBar } from '../filter_bar.ts'
-import { RESOLVE, RESOLVE_FOR } from '../symbols.ts'
+import { E_INVALID_ZONE_NAME } from '../errors.ts'
+import { KEYWORD, RESOLVE, RESOLVE_FOR } from '../symbols.ts'
 import type { RequestContext } from '../request_context.ts'
-import type { FilterBuilderContract, FiltersBinding, Resolvable, ZoneResolver } from '../types.ts'
+import type { ExtractStateBindings, Resolvable, StateAtoms, ZoneResolver } from '../types.ts'
 
 /**
  * A part of a view that can be refreshed on its own. The name is how a request
@@ -25,25 +24,27 @@ import type { FilterBuilderContract, FiltersBinding, Resolvable, ZoneResolver } 
  * `Producer<Widget>` slot and `ZoneBuilder<TableNode>` does not. That type
  * parameter belongs to the SDK — the node it resolves to carries none.
  *
- * The filters bound to the zone live under the zone's own namespace, so
- * changing one requests only this zone. The builder hands itself to its
- * callback, which is how the placement and the parse call reach the binding.
+ * The state atoms registered on the zone live under the zone's own scope
+ * ([[0123]]): inside each keyword's group, their values sit under the zone's
+ * name, so changing one requests only this zone. The builder hands itself to
+ * its callback, which is how the placement and the parse call reach the
+ * bindings.
  */
 export class ZoneBuilder<
   Produces extends Block,
-  Filters extends readonly FilterBuilderContract<string>[] = readonly [],
+  Atoms extends StateAtoms = {},
 > implements Resolvable<ZoneNode> {
   /** Identifies the zone within its view, and is how a refresh asks for it. */
   readonly name: string
 
   /** Runs on each request to build what the zone shows. */
-  #resolve: ZoneResolver<Produces, Filters>
+  #resolve: ZoneResolver<Produces, Atoms>
 
-  /** The filter bar bound to this zone, when one was declared. */
-  #bar: FilterBar<Filters> | undefined
+  /** The state atoms registered on this zone, keyed by code-side handles. */
+  #atoms: Atoms
 
-  /** The minted binding, one per zone, so every placement is one identity. */
-  #binding: FiltersBinding<Filters> | undefined
+  /** The minted bindings, one set per zone, so every placement is one identity. */
+  #bindings: ExtractStateBindings<Atoms> | undefined
 
   /*
    * Puts the type parameter on the instance so two zones differ by what they
@@ -54,33 +55,42 @@ export class ZoneBuilder<
   declare private readonly __produces?: Produces
 
   /**
-   * Takes the zone's name, the callback that fills it, and the filter bar
-   * bound to it when one was declared.
+   * Takes the zone's name, the callback that fills it, and the state atoms
+   * registered on it when there are any.
    */
-  constructor(name: string, resolver: ZoneResolver<Produces, Filters>, bar?: FilterBar<Filters>) {
-    // The name is the zone's namespace in the query string ([[0111]]), so it
-    // keeps to the same alphabet a filter name has.
+  constructor(name: string, resolver: ZoneResolver<Produces, Atoms>, atoms?: Atoms) {
+    // The name shares a level with view-scope field names inside each
+    // keyword's group ([[0124]]), so it keeps to the same alphabet a state
+    // field name has.
     if (!/^[A-Za-z0-9_-]+$/.test(name)) {
       throw new E_INVALID_ZONE_NAME([name])
     }
 
     this.name = name
     this.#resolve = resolver
-    this.#bar = bar
+    this.#atoms = atoms ?? ({} as Atoms)
   }
 
   /**
-   * The binding: the bar this zone received, under the zone's own namespace.
-   * `setFilters` places it and `ctx.parseFilters` reads it. Reading it with
-   * nothing bound throws — the code is asking for filters that do not exist.
+   * The registered atoms as bindings, each under this zone's scope
+   * ([[0123]]). Builders place a binding and `ctx.parse` reads the whole
+   * set. Only registered handles compile, so a state the zone never
+   * registered is a type error, not a runtime one.
    */
-  get filters(): FiltersBinding<Filters> {
-    if (this.#bar === undefined) {
-      throw new E_NO_FILTERS([this.name])
-    }
+  get state(): ExtractStateBindings<Atoms> {
+    this.#bindings ??= Object.fromEntries(
+      Object.entries(this.#atoms).map(([key, atom]) => [key, { atom, zone: this.name }])
+    ) as ExtractStateBindings<Atoms>
 
-    this.#binding ??= { bar: this.#bar, zone: this.name }
-    return this.#binding
+    return this.#bindings
+  }
+
+  /**
+   * The keywords this zone's atoms use — where the zone's name appears in
+   * the search state, and so the only groups it can collide in ([[0124]]).
+   */
+  #keywords(): string[] {
+    return Object.values(this.#atoms).map((atom) => atom[KEYWORD])
   }
 
   /**
@@ -89,7 +99,7 @@ export class ZoneBuilder<
    * succeeds.
    */
   async [RESOLVE](ctx: RequestContext<'view' | 'zone'>): Promise<ZoneNode> {
-    ctx.register(this.name)
+    ctx.register(this.name, this.#keywords())
 
     const produced = await this.#resolve(ctx, this)
     const nodes = Array.isArray(produced) ? produced : [produced]
@@ -128,7 +138,7 @@ export class ZoneBuilder<
     zoneName: string
   ): Promise<ZoneNode | undefined> {
     if (this.name !== zoneName) {
-      ctx.register(this.name)
+      ctx.register(this.name, this.#keywords())
       return undefined
     }
 
@@ -138,31 +148,31 @@ export class ZoneBuilder<
 
 /**
  * Defines a zone from its name and the callback that fills it, with the
- * filters bound to it when there are any.
+ * state atoms registered on it when there are any.
  *
  * ```ts
  * zone('activity', (ctx) => [...])
- * zone('activity', { filters: activityFilters }, (ctx, zone) => [...])
+ * zone('activity', { filters, paginator }, (ctx, zone) => [...])
  * ```
  */
 export function zone<Node extends Block>(
   name: string,
   resolver: ZoneResolver<Node>
 ): ZoneBuilder<Node>
-export function zone<Node extends Block, Filters extends readonly FilterBuilderContract<string>[]>(
+export function zone<Node extends Block, Atoms extends StateAtoms>(
   name: string,
-  options: { filters: FilterBar<Filters> },
-  resolver: ZoneResolver<Node, Filters>
-): ZoneBuilder<Node, Filters>
+  atoms: Atoms,
+  resolver: ZoneResolver<Node, Atoms>
+): ZoneBuilder<Node, Atoms>
 export function zone<Node extends Block>(
   name: string,
-  optionsOrResolver: { filters: FilterBar } | ZoneResolver<Node, any>,
+  atomsOrResolver: StateAtoms | ZoneResolver<Node, any>,
   maybeResolver?: ZoneResolver<Node, any>
 ): ZoneBuilder<Node, any> {
-  const [bar, resolver] =
-    typeof optionsOrResolver === 'function'
-      ? [undefined, optionsOrResolver]
-      : [optionsOrResolver.filters, maybeResolver!]
+  const [atoms, resolver] =
+    typeof atomsOrResolver === 'function'
+      ? [undefined, atomsOrResolver]
+      : [atomsOrResolver, maybeResolver!]
 
-  return new ZoneBuilder(name, resolver, bar)
+  return new ZoneBuilder(name, resolver, atoms)
 }

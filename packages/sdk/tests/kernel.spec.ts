@@ -38,7 +38,7 @@ function makeApp(middleware: MiddlewareLoader[] = []) {
       .onDefect(() => {})
   })
 
-  customers.view('detail', { params: ['id'] }, () =>
+  customers.view('detail', ['id'], () =>
     table()
       .setFields([fields.text('id')])
       .withData([])

@@ -43,7 +43,7 @@ export function makeApp() {
       .onDefect(() => {})
   })
 
-  const detail = customers.view('detail', { params: ['id'] }, (ctx, view) => {
+  const detail = customers.view('detail', ['id'], (ctx, view) => {
     view.setTitle(ctx.paramValues.id)
     return table()
       .setFields([fields.text('id')])
@@ -56,7 +56,7 @@ export function makeApp() {
     ctx.notify(`Created ${ctx.data.name}.`)
   )
 
-  customers.action('rename', { params: ['id'] }, stubSchema<{ name: string }>(), (ctx) =>
+  customers.action('rename', ['id'], stubSchema<{ name: string }>(), (ctx) =>
     ctx.redirectTo(detail, [ctx.paramValues.id])
   )
 

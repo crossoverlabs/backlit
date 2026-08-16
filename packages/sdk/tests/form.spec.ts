@@ -160,7 +160,7 @@ test.group('Form | structure', () => {
     const formBuilder = form(place)
 
     expectTypeOf(await formBuilder[RESOLVE](ctx())).toExtend<FormNode>()
-    expectTypeOf(formBuilder.fields(...orders.pick('taxId'))[TO_NODE]()).toExtend<FormFieldsNode>()
+    expectTypeOf(formBuilder.fields(...orders.pick('taxId'))[TO_NODE](ctx())).toExtend<FormFieldsNode>()
   })
 })
 

@@ -9,25 +9,21 @@
 
 import type { ViewNode, ZoneNode } from '@backlit/contract'
 
-import { E_NO_FILTERS } from '../errors.ts'
 import { toNodes, toZoneNode } from '../utils.ts'
-import type { FilterBar } from '../filter_bar.ts'
 import { RESOLVE, RESOLVE_FOR } from '../symbols.ts'
 import type { RequestContext } from '../request_context.ts'
-import type { FilterBuilderContract, FiltersBinding, Producer, Resolvable } from '../types.ts'
+import type { ExtractStateBindings, Producer, Resolvable, StateAtoms } from '../types.ts'
 
 /**
  * Builds the view node: the root of the tree a request returns. It carries the
  * page's title and description, and everything shown on the page sits in its
  * content.
  *
- * The view is the root zone, so the filters bound to it are the page-level
- * ones: their values live in the top-level query namespace, and changing one
- * requests the complete view.
+ * The view is the root scope, so the state atoms registered on it are the
+ * page-level ones ([[0123]]): their values live at the view scope of each
+ * keyword's group, and changing one requests the complete view.
  */
-export class ViewBuilder<
-  Filters extends readonly FilterBuilderContract<string>[] = readonly [],
-> implements Resolvable<ViewNode> {
+export class ViewBuilder<Atoms extends StateAtoms = {}> implements Resolvable<ViewNode> {
   /** The view's name, part of its address. */
   #name: string
 
@@ -37,32 +33,32 @@ export class ViewBuilder<
   /** Line shown under the title. */
   #description?: string
 
-  /** The filter bar bound to this view, when one was declared. */
-  #bar: FilterBar<Filters> | undefined
+  /** The state atoms registered on this view, keyed by code-side handles. */
+  #atoms: Atoms
 
-  /** The minted binding, one per view, so every placement is one identity. */
-  #binding: FiltersBinding<Filters> | undefined
+  /** The minted bindings, one set per view, so every placement is one identity. */
+  #bindings: ExtractStateBindings<Atoms> | undefined
 
   /** What the page shows, in the order it renders. */
   #content: Producer[] = []
 
-  constructor(name: string, bar?: FilterBar<Filters>) {
+  constructor(name: string, atoms?: Atoms) {
     this.#name = name
-    this.#bar = bar
+    this.#atoms = atoms ?? ({} as Atoms)
   }
 
   /**
-   * The binding: the bar this view received, under the root namespace.
-   * `setFilters` places it and `ctx.parseFilters` reads it. Reading it with
-   * nothing bound throws — the code is asking for filters that do not exist.
+   * The registered atoms as bindings, each under the view scope ([[0123]]).
+   * Builders place a binding and `ctx.parse` reads the whole set. Only
+   * registered handles compile, so a state the view never registered is a
+   * type error, not a runtime one.
    */
-  get filters(): FiltersBinding<Filters> {
-    if (this.#bar === undefined) {
-      throw new E_NO_FILTERS([this.#name])
-    }
+  get state(): ExtractStateBindings<Atoms> {
+    this.#bindings ??= Object.fromEntries(
+      Object.entries(this.#atoms).map(([key, atom]) => [key, { atom, zone: undefined }])
+    ) as ExtractStateBindings<Atoms>
 
-    this.#binding ??= { bar: this.#bar, zone: undefined }
-    return this.#binding
+    return this.#bindings
   }
 
   /**
@@ -121,12 +117,9 @@ export class ViewBuilder<
 }
 
 /**
- * Defines a view from its name, with the filter bar bound to it when there
- * is one.
+ * Defines a view from its name, with the state atoms registered on it when
+ * there are any.
  */
-export function view<Filters extends readonly FilterBuilderContract<string>[] = readonly []>(
-  name: string,
-  bar?: FilterBar<Filters>
-) {
-  return new ViewBuilder<Filters>(name, bar)
+export function view<Atoms extends StateAtoms = {}>(name: string, atoms?: Atoms) {
+  return new ViewBuilder<Atoms>(name, atoms)
 }

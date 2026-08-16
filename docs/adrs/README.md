@@ -127,3 +127,7 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0120](0120-configure-fields-through-immutable-copies.md)                        | Configure fields through immutable copies                        |
 | [0121](0121-break-resource-reference-cycles-with-a-view-annotation.md)          | Break resource reference cycles with a view annotation          |
 | [0122](0122-model-one-resource-per-database-table.md)                           | Model one resource per database table                           |
+| [0123](0123-register-search-state-as-atoms-on-scopes.md)                        | Register search state as atoms on scopes                        |
+| [0124](0124-reserve-one-root-keyword-per-atom-kind.md)                          | Reserve one root keyword per atom kind                          |
+| [0125](0125-express-sort-order-in-json-api-form.md)                             | Express sort order in JSON:API form                             |
+| [0126](0126-reset-dependent-state-through-kind-flags.md)                        | Reset dependent state through kind flags                        |

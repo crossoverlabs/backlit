@@ -10,9 +10,12 @@
 import type { Field, FieldRole, TableNode } from '@backlit/contract'
 
 import { TO_NODE } from '../symbols.ts'
+import type { Sorter } from '../sorter.ts'
+import type { Paginator } from '../paginator.ts'
 import { type LinkTarget } from './link_target.ts'
 import { warnOnDefect } from '../defect_reporters.ts'
 import { remappers } from '../field_remappers/main.ts'
+import type { RequestContext } from '../request_context.ts'
 import { remapLinkTarget } from '../target_remappers/main.ts'
 import { E_FOOTER_LABEL_HAS_NO_ROOM, E_UNKNOWN_FOOTER_FIELD } from '../errors.ts'
 import type {
@@ -21,6 +24,7 @@ import type {
   FieldBuilderContract,
   GetFieldRoleSelectionsFor,
   Nodeable,
+  StateBinding,
   TableFooterRow,
 } from '../types.ts'
 
@@ -55,6 +59,15 @@ export class TableBuilder<
 
   /** Where a clicked row leads, when the table declares one. */
   #rowClick: LinkTarget | undefined
+
+  /** The paginator binding this table pages through, when one was placed. */
+  #paginator: StateBinding<Paginator> | undefined
+
+  /** The row count the resolver reported, when it reported one. */
+  #total: number | undefined
+
+  /** The sorter binding this table sorts through, when one was placed. */
+  #sorter: StateBinding<Sorter> | undefined
 
   /**
    * Sets the fields, in the order they render. This replaces them, so calling
@@ -128,15 +141,45 @@ export class TableBuilder<
   }
 
   /**
+   * Places pagination on this table, from the binding its scope minted —
+   * `table().setPaginator(zone.state.paginator, { total })`. The table
+   * stores the binding and nothing else; the node member is built at
+   * resolve, when the context supplies the address and the resolved page.
+   * The total comes from the resolver's own query, so it rides in here;
+   * without it the control pages blind — previous and next, no count.
+   */
+  setPaginator(binding: StateBinding<Paginator>, options: { total?: number } = {}) {
+    this.#paginator = binding
+    this.#total = options.total
+    return this
+  }
+
+  /**
+   * Places sorting on this table, from the binding its scope minted —
+   * `table().setSorter(zone.state.sorter)`. The columns come from the
+   * atom's declaration and the applied sorts from the URL at resolve, so
+   * nothing else rides in.
+   */
+  setSorter(binding: StateBinding<Sorter>) {
+    this.#sorter = binding
+    return this
+  }
+
+  /**
    * Builds the table node, remapping every value to what its field expects.
    *
    * Only the declared fields are read, so anything else on a row is ignored.
    * Two things count as a defect, and both leave the key off that row rather
    * than failing the table: a field missing from the row, and a value that
    * cannot be remapped.
+   *
+   * The state members are what the context is for ([[0123]]): each carries
+   * the address — the same reasoning as the filters node — and the resolved
+   * values, parsed here so the parse rules stay server-only. A table that
+   * placed no binding builds the bare node.
    */
-  [TO_NODE](): TableNode {
-    const fields = this.#fields.map((field) => field[TO_NODE]())
+  [TO_NODE](ctx: RequestContext): TableNode {
+    const fields = this.#fields.map((field) => field[TO_NODE](ctx))
     const rowClick = this.#rowClick?.[TO_NODE]()
 
     const data = this.#data.map((row, index) => {
@@ -193,6 +236,24 @@ export class TableBuilder<
       }
     })
 
+    const pagination = this.#paginator && {
+      pagination: {
+        ...this.#address(ctx, this.#paginator),
+        param: this.#paginator.atom.fieldNames()[0]!,
+        ...ctx.parse({ state: { values: this.#paginator } }).values,
+        ...(this.#total !== undefined && { total: this.#total }),
+      },
+    }
+
+    const sorting = this.#sorter && {
+      sorting: {
+        ...this.#address(ctx, this.#sorter),
+        param: this.#sorter.atom.fieldNames()[0]!,
+        columns: [...this.#sorter.atom.columns()],
+        applied: ctx.parse({ state: { values: this.#sorter } }).values,
+      },
+    }
+
     return {
       kind: 'table',
       fields,
@@ -200,7 +261,22 @@ export class TableBuilder<
       ...(rowClick !== undefined && { rowClick }),
       data,
       ...(footer.length > 0 && { footer }),
+      ...pagination,
+      ...sorting,
     } satisfies TableNode
+  }
+
+  /**
+   * The address a state member carries: what the request supplies, and the
+   * binding's zone when it has one — the same pair the filters node writes.
+   */
+  #address(ctx: RequestContext, binding: StateBinding<Paginator | Sorter>) {
+    return {
+      resource: ctx.resource,
+      view: ctx.name,
+      ...(ctx.args.length > 0 && { args: ctx.args }),
+      ...(binding.zone !== undefined && { zone: binding.zone }),
+    }
   }
 }
 

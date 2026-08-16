@@ -11,10 +11,12 @@ import { test } from '@japa/runner'
 import type { GroupField } from '@backlit/contract'
 
 import { TO_NODE } from '../../src/symbols.ts'
-import { createDisplayRemapperMap, remap } from '../helpers.ts'
+import { createDisplayRemapperMap, remap, viewContext } from '../helpers.ts'
 import { fields, type GroupFieldBuilder } from '../../src/builders/fields/main.ts'
 
 const displayRemappers = createDisplayRemapperMap()
+
+const ctx = viewContext({ resource: 'orders', name: 'list', params: [] })
 
 test.group('Field | group | node', () => {
   test('produce a node with every option set', ({ assert }) => {
@@ -23,7 +25,7 @@ test.group('Field | group | node', () => {
         label: 'Address',
         description: 'Where the order ships to',
       })
-      [TO_NODE]()
+      [TO_NODE](ctx)
 
     assert.deepEqual(node, {
       kind: 'group',
@@ -38,7 +40,7 @@ test.group('Field | group | node', () => {
   })
 
   test('default the label to an empty string', ({ assert }) => {
-    const node = fields.group('address', [])[TO_NODE]()
+    const node = fields.group('address', [])[TO_NODE](ctx)
 
     assert.deepEqual(node, { kind: 'group', name: 'address', label: '', fields: [] })
   })
@@ -46,7 +48,7 @@ test.group('Field | group | node', () => {
   test('hold a group, so a group may nest', ({ assert }) => {
     const node = fields
       .group('shipping', [fields.group('address', [fields.text('city')])])
-      [TO_NODE]()
+      [TO_NODE](ctx)
 
     assert.equal(node.fields[0]!.kind, 'group')
   })
@@ -55,8 +57,8 @@ test.group('Field | group | node', () => {
     const original = fields.group('address', [fields.text('line1')], { label: 'Address' })
     const cloned = original.configure({ label: 'Billing address' })
 
-    assert.equal(original[TO_NODE]().label, 'Address')
-    assert.equal(cloned[TO_NODE]().label, 'Billing address')
+    assert.equal(original[TO_NODE](ctx).label, 'Address')
+    assert.equal(cloned[TO_NODE](ctx).label, 'Billing address')
   })
 
   test('carry its name at the type level', ({ expectTypeOf }) => {
@@ -74,7 +76,7 @@ test.group('Field | group | node', () => {
 test.group('Field | group | remapper', () => {
   const addressField = fields
     .group('address', [fields.text('line1'), fields.number('postcode')], { label: 'Address' })
-    [TO_NODE]() as GroupField
+    [TO_NODE](ctx) as GroupField
 
   test('assemble an object by reading each field off the record', ({ assert }) => {
     const { result, reason } = remap(displayRemappers.group, undefined, addressField, {

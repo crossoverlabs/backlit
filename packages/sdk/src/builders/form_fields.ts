@@ -9,6 +9,7 @@
 
 import type { Field, FieldRole, FormFieldsNode } from '@backlit/contract'
 
+import type { RequestContext } from '../request_context.ts'
 import { TO_NODE } from '../symbols.ts'
 import type {
   ExtractFieldNames,
@@ -97,8 +98,8 @@ export class FormFieldsBuilder<
    * handing the node back. The peers are left off entirely when none were
    * declared.
    */
-  [TO_NODE](): FormFieldsNode {
-    const fields = this.#fields.map((field) => field[TO_NODE]())
+  [TO_NODE](ctx: RequestContext): FormFieldsNode {
+    const fields = this.#fields.map((field) => field[TO_NODE](ctx))
     this.#onEmit?.(fields, this.#roles)
 
     return {

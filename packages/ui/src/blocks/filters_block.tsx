@@ -28,51 +28,21 @@ import type { Filter, FiltersNode, SearchParams } from '@backlit/contract'
 import { useBacklit } from '../context.ts'
 import { useSearchParams } from '../hooks.ts'
 import type { FilterControlComponent } from '../types.ts'
+import { dropDependentState, holdsNothing, setStateValue, stateValueOf } from '../search_state.ts'
 
-/**
- * Reads one filter's value: `search[zone][name]`, or `search[name]` for the
- * root. An absent value reads as an empty string. An array passes whole —
- * a many control edits the set.
- */
+/** Reads one filter's value out of the `f` keyword's group ([[0124]]). */
 function valueOf(search: SearchParams, zone: string | undefined, name: string): string | string[] {
-  const group = zone === undefined ? search : search[zone]
-  const value = typeof group === 'object' && !Array.isArray(group) ? group[name] : undefined
-
-  return typeof value === 'string' || Array.isArray(value) ? value : ''
+  return stateValueOf(search, 'f', zone, name)
 }
 
-/** Whether a value filters nothing: an empty string, or an empty set. */
-function holdsNothing(value: string | string[]): boolean {
-  return value === '' || (Array.isArray(value) && value.length === 0)
-}
-
-/**
- * Writes one filter's value: `search[zone][name] = value`, or
- * `search[name] = value` for the root. A value that filters nothing removes
- * the key, and a zone group left empty is removed whole. Everything else in
- * the state stays as it is.
- */
+/** Writes one filter's value into the `f` keyword's group ([[0124]]). */
 function setValue(
   search: SearchParams,
   zone: string | undefined,
   name: string,
   value: string | string[]
 ): SearchParams {
-  if (zone === undefined) {
-    const { [name]: removed, ...rest } = search
-    return holdsNothing(value) ? rest : { ...rest, [name]: value }
-  }
-
-  const current = search[zone]
-  const { [name]: removed, ...group } =
-    typeof current === 'object' && !Array.isArray(current) ? current : {}
-
-  if (!holdsNothing(value)) {
-    group[name] = value
-  }
-
-  const { [zone]: removedGroup, ...rest } = search
-  return Object.keys(group).length === 0 ? rest : { ...rest, [zone]: group }
+  return setStateValue(search, 'f', zone, name, value)
 }
 
 /**
@@ -99,8 +69,13 @@ function InlineFilter({ node, filter }: { node: FiltersNode; filter: Filter }): 
     setDraft(urlValue)
   }
 
+  // A filter change removes the dependent state of its boundary in the
+  // same write ([[0126]]), so the change and the reset are one history
+  // entry.
   const write = (value: string | string[]) =>
-    searchParams.write(setValue(search, node.zone, filter.name, value))
+    searchParams.write(
+      dropDependentState(setValue(search, node.zone, filter.name, value), node.zone)
+    )
 
   return (
     <div className="w-64 max-w-full">
@@ -197,7 +172,9 @@ function FiltersPopup({ node }: { node: FiltersNode }): React.ReactElement {
       next = setValue(next, node.zone, filter.name, draft?.[filter.name] ?? '')
     }
 
-    searchParams.write(next)
+    // Apply removes the dependent state of its boundary in the same write
+    // ([[0126]]), so the changes and the reset are one history entry.
+    searchParams.write(dropDependentState(next, node.zone))
   }
 
   const rows = draft === null ? [] : node.filters.filter((filter) => filter.name in draft)

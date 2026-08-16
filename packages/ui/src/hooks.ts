@@ -39,23 +39,52 @@ function zoneKey(resource: string, view: string, zone: string, args?: string[]) 
   return ['backlit', 'zone', resource, view, zone, ...(args ?? [])]
 }
 
-/** The root zone's values: every top-level entry that is not a zone's group. */
-function rootValues(search: SearchParams): SearchValues {
-  const values: SearchValues = {}
+/**
+ * The view scope's values ([[0124]]): each keyword group's scalar entries,
+ * under the keyword, plus every unknown root scalar. A zone's sub-object is
+ * left out — a zone change fetches only that zone.
+ */
+function rootValues(search: SearchParams): Record<string, string | string[] | SearchValues> {
+  const values: Record<string, string | string[] | SearchValues> = {}
 
-  for (const [key, value] of Object.entries(search)) {
-    if (typeof value === 'string' || Array.isArray(value)) {
-      values[key] = value
+  for (const [keyword, group] of Object.entries(search)) {
+    if (typeof group === 'string' || Array.isArray(group)) {
+      values[keyword] = group
+      continue
     }
+
+    const scalars: SearchValues = {}
+    for (const [field, value] of Object.entries(group)) {
+      if (typeof value === 'string' || Array.isArray(value)) {
+        scalars[field] = value
+      }
+    }
+
+    values[keyword] = scalars
   }
 
   return values
 }
 
-/** One zone's values: `search[zone]`. An absent group reads as an empty one. */
-function zoneValues(search: SearchParams, zone: string): SearchValues {
-  const group = search[zone]
-  return typeof group === 'object' && !Array.isArray(group) ? group : {}
+/**
+ * One zone's values ([[0124]]): each keyword group's sub-object under the
+ * zone's name, kept under the keyword. An absent one reads as an empty one.
+ */
+function zoneValues(search: SearchParams, zone: string): Record<string, SearchValues> {
+  const values: Record<string, SearchValues> = {}
+
+  for (const [keyword, group] of Object.entries(search)) {
+    if (typeof group === 'string' || Array.isArray(group)) {
+      continue
+    }
+
+    const scoped = group[zone]
+    if (typeof scoped === 'object' && !Array.isArray(scoped)) {
+      values[keyword] = scoped
+    }
+  }
+
+  return values
 }
 
 /**

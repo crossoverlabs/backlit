@@ -9,6 +9,7 @@
 
 import type { Field, FieldRole, LookupNode } from '@backlit/contract'
 
+import type { RequestContext } from '../request_context.ts'
 import { TO_NODE } from '../symbols.ts'
 import { warnOnDefect } from '../defect_reporters.ts'
 import { remappers } from '../field_remappers/main.ts'
@@ -100,8 +101,8 @@ export class LookupBuilder<
    * record rather than failing the answer: a field missing from the record,
    * and a value that cannot be remapped.
    */
-  [TO_NODE](): LookupNode {
-    const fields = this.#fields.map((field) => field[TO_NODE]())
+  [TO_NODE](ctx: RequestContext): LookupNode {
+    const fields = this.#fields.map((field) => field[TO_NODE](ctx))
 
     const data = this.#data.map((record, index) =>
       remappers.remapDisplayRecord(

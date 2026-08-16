@@ -12,35 +12,36 @@ import { test } from '@japa/runner'
 import { parseSearchParams, stringifySearchParams } from '../src/search_params.ts'
 
 test.group('parseSearchParams', () => {
-  test('reads a plain key as a root value and a bracket key as a zone value', ({ assert }) => {
-    assert.deepEqual(parseSearchParams('status=active&queue[status]=paid'), {
-      status: 'active',
-      queue: { status: 'paid' },
+  test('reads a field under a keyword and a zone field one level deeper', ({ assert }) => {
+    assert.deepEqual(parseSearchParams('f[name]=virk&p[page]=2&f[orders][date-range]=aa..bb'), {
+      f: { name: 'virk', orders: { 'date-range': 'aa..bb' } },
+      p: { page: '2' },
     })
   })
 
   test('accepts a leading question mark, which new URL().search carries', ({ assert }) => {
-    assert.deepEqual(parseSearchParams('?status=active'), { status: 'active' })
+    assert.deepEqual(parseSearchParams('?f[name]=virk'), { f: { name: 'virk' } })
   })
 
-  test('reads a repeated key as an array in URL order, at both levels', ({ assert }) => {
+  test('reads a repeated key as an array in URL order, at both scopes', ({ assert }) => {
     assert.deepEqual(
-      parseSearchParams('status=a&status=b&queue[status]=paid&queue[status]=pending'),
+      parseSearchParams('f[status]=a&f[status]=b&f[queue][status]=paid&f[queue][status]=pending'),
       {
-        status: ['a', 'b'],
-        queue: { status: ['paid', 'pending'] },
+        f: { status: ['a', 'b'], queue: { status: ['paid', 'pending'] } },
       }
     )
   })
 
   test('keeps the group and drops the scalar when one name is both', ({ assert }) => {
-    assert.deepEqual(parseSearchParams('queue=x&queue[status]=y'), { queue: { status: 'y' } })
+    assert.deepEqual(parseSearchParams('f[queue]=x&f[queue][status]=y'), {
+      f: { queue: { status: 'y' } },
+    })
   })
 
   test('keeps unknown keys and empty values', ({ assert }) => {
-    assert.deepEqual(parseSearchParams('utm_source=mail&search='), {
+    assert.deepEqual(parseSearchParams('utm_source=mail&f[search]='), {
       utm_source: 'mail',
-      search: '',
+      f: { search: '' },
     })
   })
 
@@ -51,24 +52,30 @@ test.group('parseSearchParams', () => {
 })
 
 test.group('stringifySearchParams', () => {
-  test('writes root values plain, zone values bracketed, arrays as repeated keys', ({ assert }) => {
+  test('writes fields bracketed under keywords, arrays as repeated keys', ({ assert }) => {
     const text = stringifySearchParams({
-      status: 'active',
-      queue: { status: ['paid', 'pending'], search: 'boots' },
+      f: { status: 'active', queue: { status: ['paid', 'pending'], search: 'boots' } },
+      p: { page: '2' },
     })
 
     assert.equal(
       decodeURIComponent(text),
-      'status=active&queue[status]=paid&queue[status]=pending&queue[search]=boots'
+      'f[status]=active&f[queue][status]=paid&f[queue][status]=pending&f[queue][search]=boots&p[page]=2'
     )
   })
 
   test('round-trips, except a one-member array comes back as a string', ({ assert }) => {
-    const state = { status: ['a', 'b'], queue: { search: 'boots' } }
+    const state = {
+      f: { status: ['a', 'b'], queue: { search: 'boots' } },
+      p: { page: '2', queue: { page: '5' } },
+      s: { by: '-created,title' },
+    }
     assert.deepEqual(parseSearchParams(stringifySearchParams(state)), state)
 
     // The URL cannot spell the difference between ['a'] and 'a'. The filter
     // kinds accept both, so nothing downstream can observe it.
-    assert.deepEqual(parseSearchParams(stringifySearchParams({ status: ['a'] })), { status: 'a' })
+    assert.deepEqual(parseSearchParams(stringifySearchParams({ f: { status: ['a'] } })), {
+      f: { status: 'a' },
+    })
   })
 })

@@ -64,6 +64,6 @@ export class LookupDefinition<
       return returned[TO_RESPONSE]()
     }
 
-    return { kind: 'success', status: 200, node: returned[TO_NODE]() }
+    return { kind: 'success', status: 200, node: returned[TO_NODE](ctx) }
   }
 }

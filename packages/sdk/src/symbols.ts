@@ -27,14 +27,23 @@ export const FILTER_NAME = Symbol.for('filterName')
 /**
  * Carries the value a filter's kind parses to, at the type level only.
  * Nothing is ever assigned under it — it exists so the kind declares its
- * parsed shape once and `parseFiltersFor` reads it into its return type.
+ * parsed shape once and the filters atom reads it into its return type.
  */
 export const FILTER_VALUE = Symbol.for('filterValue')
 
 /**
- * Parses a filter's raw URL value into its typed value. It is a symbol for
- * the reason `TO_NODE` is: an author sees the filter declaration methods, and
- * parsing stays reachable from the one place that runs it.
+ * Carries an atom's registered root keyword ([[0124]]): `f` on the filter
+ * bar, `p` on the paginator, `s` on the sorter. The context reads it to
+ * divide the search state by kind, and registration reads it to refuse two
+ * kinds claiming one keyword.
+ */
+export const KEYWORD = Symbol.for('keyword')
+
+/**
+ * Parses raw URL values into typed values — a filter kind's value, or an
+ * atom's scope group ([[0123]]). It is a symbol for the reason `TO_NODE` is:
+ * an author sees the declaration methods, and parsing stays reachable from
+ * the one place that runs it.
  */
 export const PARSE = Symbol.for('parse')
 

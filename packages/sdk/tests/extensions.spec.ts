@@ -12,7 +12,7 @@ import type { Field, FieldBase, Fields, ManifestExtension, TextField } from '@ba
 
 import { defineApp } from '../src/app.ts'
 import { table } from '../src/builders/table.ts'
-import { captureConsoleWarn } from './helpers.ts'
+import { captureConsoleWarn, viewContext } from './helpers.ts'
 import { FormBuilder } from '../src/builders/form.ts'
 import { RequestContext } from '../src/request_context.ts'
 import { FIELD_NAME, RESOLVE, TO_NODE } from '../src/symbols.ts'
@@ -61,6 +61,8 @@ function unknownColumn(kind: string, name: string): FieldBuilderContract<string>
   }
 }
 
+const ctx = viewContext({ resource: 'orders', name: 'list', params: [] })
+
 test.group('Extensions | augmentation flows into Field', () => {
   test('a kind added to the Fields registry appears in the computed Field', ({ expectTypeOf }) => {
     // `Field` is `Fields[keyof Fields]`, a lazily-resolved indexed access — so a
@@ -81,7 +83,7 @@ test.group('Extensions | missing remapping guard', () => {
         table()
           .setFields([unknownColumn('avatar', 'pic')])
           .withData([{ pic: 'x' }])
-          [TO_NODE](),
+          [TO_NODE](ctx),
       E_MISSING_FIELD_REMAPPER,
       /field kind "avatar".*field "pic"/
     )
@@ -138,7 +140,7 @@ test.group('Extensions | FieldRemappers roles', () => {
 
   test('select the field value without replacing it for a group', ({ assert }) => {
     const registry = new FieldRemappers()
-    const group = fields.group('details', [fields.text('name')])[TO_NODE]()
+    const group = fields.group('details', [fields.text('name')])[TO_NODE](ctx)
 
     registry.registerRemappers('display', {
       group: (value, _field, record, parent) => ({
@@ -208,7 +210,7 @@ test.group('Extensions | FieldRemappers roles', () => {
       .setFields([fields.text('description'), fields.number('total')])
       .setRoles({ description: 'summary' })
       .withData([{ description: 'hello', total: '42' }])
-      [TO_NODE]()
+      [TO_NODE](ctx)
 
     assert.deepEqual(node.roles, { description: 'summary' })
     assert.deepEqual(node.data, [{ description: 'SUMMARY:hello', total: 42 }])
@@ -369,7 +371,7 @@ test.group('Extensions | FieldRemappers roles', () => {
     const node = table()
       .setFields([unknownColumn('avatar', 'pic')])
       .withData([{ base: 'cdn', pic: 'me.png' }])
-      [TO_NODE]()
+      [TO_NODE](ctx)
 
     assert.deepEqual(node.data, [{ pic: 'cdn/ME.PNG' }])
   })
@@ -392,7 +394,7 @@ test.group('Extensions | FieldRemappers roles', () => {
 
   test('use registered role remappers inside groups', ({ assert }) => {
     const registry = new FieldRemappers()
-    const group = fields.group('details', [fields.text('name')])[TO_NODE]()
+    const group = fields.group('details', [fields.text('name')])[TO_NODE](ctx)
 
     registry.registerRemappers('display', { text: () => 'DISPLAY' })
     registry.registerRemappers('input', { text: () => 'INPUT' })
@@ -433,7 +435,7 @@ test.group('Extensions | macroable factory', (group) => {
 
     const builder = (fields as unknown as { avatar(name: string): Nodeable<Field> }).avatar('photo')
 
-    assert.equal((builder[TO_NODE]() as unknown as { kind: string; name: string }).name, 'photo')
+    assert.equal((builder[TO_NODE](ctx) as unknown as { kind: string; name: string }).name, 'photo')
   })
 })
 

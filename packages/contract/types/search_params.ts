@@ -7,26 +7,37 @@
  * file that was distributed with this source code.
  */
 
-/** One namespace's search values. A repeated key arrives as an array. */
+/** One scope's search values. A repeated key arrives as an array. */
 export type SearchValues = Record<string, string | string[]>
 
 /**
- * One page's search state. A string or array at the top level is a root
- * value. An object value is one zone's group, under the zone's name:
+ * One registered keyword's group ([[0124]]). A string or array is a
+ * view-scope field. An object is one zone's values, under the zone's name.
+ */
+export type KeywordGroup = Record<string, string | string[] | SearchValues>
+
+/**
+ * One page's search state. Each atom kind's values sit under its registered
+ * keyword ([[0124]]):
  *
  * ```
- * ?status=active&queue[status]=paid&queue[status]=pending
- * → { status: 'active', queue: { status: ['paid', 'pending'] } }
+ * ?f[name]=virk&p[page]=2&f[orders][date-range]=aa..bb
+ * → { f: { name: 'virk', orders: { 'date-range': 'aa..bb' } }, p: { page: '2' } }
  * ```
+ *
+ * A registered keyword's value is always a `KeywordGroup` — a keyword is
+ * never a bare scalar. The `string | string[]` arm exists only for unknown
+ * keys: the URL can carry keys that are not registered state, the parse
+ * converts spelling and does not validate ([[0110]]), and a write puts them
+ * back unchanged.
  *
  * The URL is the single source of this state ([[0023]]), and the spelling
  * above exists only in the parse and stringify pair each side holds — the
  * client's when it reads and writes the URL, the server's when it fills the
  * request context. Everything between them works with the object.
  *
- * Two rules follow from the flat shape. A root filter must not use the name
- * of a zone in its view — the server refuses that declaration. And unknown
- * keys pass through in both directions: the state can carry values that are
- * not filters, and a write puts them back unchanged.
+ * One rule follows from the shape: a zone name must not equal a view-scope
+ * field name of the same kind. The server refuses that declaration on every
+ * request ([[0124]]).
  */
-export type SearchParams = Record<string, string | string[] | SearchValues>
+export type SearchParams = Record<string, string | string[] | KeywordGroup>

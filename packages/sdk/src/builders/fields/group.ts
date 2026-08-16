@@ -12,6 +12,7 @@ import type { Prettify } from '@poppinss/types'
 
 import type { FieldBuilderContract, Nodeable } from '../../types.ts'
 import { FIELD_NAME, TO_NODE } from '../../symbols.ts'
+import type { RequestContext } from '../../request_context.ts'
 
 /** The configuration accepted by a group field. */
 export type GroupFieldOptions = Prettify<Partial<Omit<GroupField, 'kind' | 'name' | 'fields'>>>
@@ -46,13 +47,13 @@ export class GroupFieldBuilder<Name extends string = string>
     return new GroupFieldBuilder(this.#name, [...this.#fields], { ...this.#options })
   }
 
-  [TO_NODE]() {
+  [TO_NODE](ctx: RequestContext) {
     return {
       kind: 'group',
       name: this.#name,
       ...this.#options,
       label: this.#options.label ?? '',
-      fields: this.#fields.map((field) => field[TO_NODE]()),
+      fields: this.#fields.map((field) => field[TO_NODE](ctx)),
     } satisfies GroupField
   }
 }

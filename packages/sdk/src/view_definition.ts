@@ -8,13 +8,12 @@
  */
 
 import { E_MISSING_PARAMS } from './errors.ts'
-import type { FilterBar } from './filter_bar.ts'
 import { view, ViewBuilder } from './builders/view.ts'
 import type { RequestContext } from './request_context.ts'
 import { RESOLVE, RESOLVE_FOR, TO_RESPONSE } from './symbols.ts'
 import type {
-  FilterBuilderContract,
   ParamNames,
+  StateAtoms,
   ValidViewResponse,
   ValidZoneResponse,
   ViewAddress,
@@ -33,7 +32,7 @@ export class ViewDefinition<
   Resource extends string,
   Name extends string,
   Params extends ParamNames = readonly [],
-  Filters extends readonly FilterBuilderContract<string>[] = readonly [],
+  Atoms extends StateAtoms = {},
 > {
   /** The resource this view belongs to. */
   readonly resource: Resource
@@ -49,37 +48,46 @@ export class ViewDefinition<
   readonly params: Params
 
   /** Runs on each request to build the view's content. */
-  #resolver: ViewResolver<Params, Filters>
+  #resolver: ViewResolver<Params, Atoms>
 
-  /** The filter bar this view received, when one was declared. */
-  #filters: FilterBar<Filters> | undefined
+  /** The state atoms this view registered, when there are any ([[0123]]). */
+  #atoms: Atoms | undefined
 
   /**
    * Takes the resource this view belongs to, the view's name, its declared
-   * params, its resolver, and the filter bar bound to it when there is one.
+   * params, its resolver, and the state atoms registered on it when there
+   * are any.
    */
   constructor(
     resource: Resource,
     name: Name,
     params: Params,
-    resolver: ViewResolver<Params, Filters>,
-    filters?: FilterBar<Filters>
+    resolver: ViewResolver<Params, Atoms>,
+    atoms?: Atoms
   ) {
     this.resource = resource
     this.name = name
     this.params = params
     this.#resolver = resolver
-    this.#filters = filters
+    this.#atoms = atoms
   }
 
   /**
    * Runs the resolver and hands back the view builder, filled but not yet
    * resolved. When the resolver returned a response instead of content, that
-   * response comes back in the builder's place. The declared filter bar rides
-   * in on the builder, so the resolver reads the binding off `view.filters`.
+   * response comes back in the builder's place. The registered atoms ride in
+   * on the builder, so the resolver reads the bindings off `view.state`.
+   *
+   * The view-scope field names are reserved before composition ([[0124]]),
+   * so every zone the resolver declares registers against them.
    */
   async #compose(ctx: RequestContext<'view' | 'zone', Params>) {
-    const viewBuilder = view<Filters>(this.name, this.#filters)
+    const viewBuilder = view<Atoms>(this.name, this.#atoms)
+
+    if (this.#atoms !== undefined) {
+      ctx.reserveStateFields(viewBuilder.state)
+    }
+
     const returned = await this.#resolver(ctx, viewBuilder)
 
     if (!Array.isArray(returned) && TO_RESPONSE in returned) {
@@ -120,10 +128,6 @@ export class ViewDefinition<
   async resolve(ctx: RequestContext<'view' | 'zone', Params>): Promise<ValidViewResponse> {
     ctx.fillParams(this.params)
 
-    if (this.#filters !== undefined) {
-      ctx.reserveFilterNames(this.#filters.names())
-    }
-
     const composed = await this.#compose(ctx)
 
     if (!(composed instanceof ViewBuilder)) {
@@ -146,10 +150,6 @@ export class ViewDefinition<
     zone: string
   ): Promise<ValidZoneResponse> {
     ctx.fillParams(this.params)
-
-    if (this.#filters !== undefined) {
-      ctx.reserveFilterNames(this.#filters.names())
-    }
 
     const composed = await this.#compose(ctx)
 

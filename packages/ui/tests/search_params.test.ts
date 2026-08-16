@@ -12,48 +12,46 @@ import { describe, expect, test } from 'vitest'
 import { parseSearchParams, stringifySearchParams } from '../src/search_params.ts'
 
 describe('parseSearchParams', () => {
-  test('reads a plain key as a root value and a bracket key as a zone value', () => {
-    expect(parseSearchParams('status=active&queue[status]=paid')).toEqual({
-      status: 'active',
-      queue: { status: 'paid' },
+  test('reads a field under a keyword and a zone field one level deeper', () => {
+    expect(parseSearchParams('f[name]=virk&p[page]=2&f[orders][date-range]=aa..bb')).toEqual({
+      f: { name: 'virk', orders: { 'date-range': 'aa..bb' } },
+      p: { page: '2' },
     })
   })
 
   test('accepts a leading question mark, which location.search carries', () => {
-    expect(parseSearchParams('?status=active')).toEqual({ status: 'active' })
+    expect(parseSearchParams('?f[name]=virk')).toEqual({ f: { name: 'virk' } })
   })
 
-  test('reads a repeated key as an array in URL order, at both levels', () => {
-    expect(parseSearchParams('status=a&status=b&queue[status]=paid&queue[status]=pending')).toEqual(
-      {
-        status: ['a', 'b'],
-        queue: { status: ['paid', 'pending'] },
-      }
-    )
+  test('reads a repeated key as an array in URL order, at both scopes', () => {
+    expect(
+      parseSearchParams('f[status]=a&f[status]=b&f[queue][status]=paid&f[queue][status]=pending')
+    ).toEqual({
+      f: { status: ['a', 'b'], queue: { status: ['paid', 'pending'] } },
+    })
   })
 
   test('reads a key that appears once as a string, never a one-member array', () => {
-    expect(parseSearchParams('status=a')).toEqual({ status: 'a' })
-  })
-
-  test('keeps an empty value as an empty string', () => {
-    expect(parseSearchParams('search=')).toEqual({ search: '' })
+    expect(parseSearchParams('f[status]=a')).toEqual({ f: { status: 'a' } })
   })
 
   test('keeps the group and drops the scalar when one name is both', () => {
-    expect(parseSearchParams('queue=x&queue[status]=y')).toEqual({ queue: { status: 'y' } })
+    expect(parseSearchParams('f[queue]=x&f[queue][status]=y')).toEqual({
+      f: { queue: { status: 'y' } },
+    })
   })
 
   test('passes a deeper key through as a nested object', () => {
-    // An invalid state: it cannot appear on its own, and the server-side
-    // filters ignore it. Parsing is spelling, not validation.
-    expect(parseSearchParams('a[b][c]=x')).toEqual({ a: { b: { c: 'x' } } })
+    // An invalid state: three levels is the deepest the grammar reaches
+    // ([[0124]]), and the server-side atoms ignore what sits below. Parsing
+    // is spelling, not validation.
+    expect(parseSearchParams('f[a][b][c]=x')).toEqual({ f: { a: { b: { c: 'x' } } } })
   })
 
-  test('keeps unknown keys', () => {
-    expect(parseSearchParams('utm_source=mail&status=active')).toEqual({
+  test('keeps unknown keys and empty values', () => {
+    expect(parseSearchParams('utm_source=mail&f[search]=')).toEqual({
       utm_source: 'mail',
-      status: 'active',
+      f: { search: '' },
     })
   })
 
@@ -64,14 +62,14 @@ describe('parseSearchParams', () => {
 })
 
 describe('stringifySearchParams', () => {
-  test('writes root values plain, zone values bracketed, arrays as repeated keys', () => {
+  test('writes fields bracketed under keywords, arrays as repeated keys', () => {
     const text = stringifySearchParams({
-      status: 'active',
-      queue: { status: ['paid', 'pending'], search: 'boots' },
+      f: { status: 'active', queue: { status: ['paid', 'pending'], search: 'boots' } },
+      p: { page: '2' },
     })
 
     expect(decodeURIComponent(text)).toBe(
-      'status=active&queue[status]=paid&queue[status]=pending&queue[search]=boots'
+      'f[status]=active&f[queue][status]=paid&f[queue][status]=pending&f[queue][search]=boots&p[page]=2'
     )
   })
 
@@ -80,11 +78,17 @@ describe('stringifySearchParams', () => {
   })
 
   test('round-trips, except a one-member array comes back as a string', () => {
-    const state = { status: ['a', 'b'], queue: { search: 'boots' } }
+    const state = {
+      f: { status: ['a', 'b'], queue: { search: 'boots' } },
+      p: { page: '2', queue: { page: '5' } },
+      s: { by: '-created,title' },
+    }
     expect(parseSearchParams(stringifySearchParams(state))).toEqual(state)
 
     // The URL cannot spell the difference between ['a'] and 'a'. The filter
     // kinds accept both, so nothing downstream can observe it.
-    expect(parseSearchParams(stringifySearchParams({ status: ['a'] }))).toEqual({ status: 'a' })
+    expect(parseSearchParams(stringifySearchParams({ f: { status: ['a'] } }))).toEqual({
+      f: { status: 'a' },
+    })
   })
 })

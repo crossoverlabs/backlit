@@ -1,6 +1,7 @@
 # 0110. Hold search state as one flat object
 
-- Status: Accepted; applies [[0023]] to filters; namespaces from [[0021]]
+- Status: Accepted; applies [[0023]] to filters; namespaces from [[0021]];
+  root shape changed by [[0124]] (2026-08-15)
 - Date: 2026-08-13
 
 ## Context
@@ -45,3 +46,19 @@ The rules:
 - Root values and zone names share the top level, which is what makes the
   collision rule necessary.
 - Sort and page state can join the same shape later, under the same rules.
+
+## Amendment (2026-08-15)
+
+[[0124]] changes the root shape. The top level holds registered atom
+keywords only; filter names and zone names no longer touch the root. Two
+rules of this decision are replaced:
+
+- The root collision rule. A root filter cannot use a zone's name, because
+  no filter name is a root key. The check moves inside each keyword:
+  [[0124]] refuses a zone name that equals a view-scope field name of the
+  same kind.
+- The depth rule. A key nested deeper than one level is a valid state under
+  a registered keyword, to a depth of three.
+
+The other rules stay: the state is one flat object per keyword, unknown
+keys pass through, and a scalar-and-group key keeps the group.

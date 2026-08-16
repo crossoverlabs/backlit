@@ -18,6 +18,7 @@ import type {
   GetFieldRolesForKind,
   Filter,
   SearchParams,
+  SearchValues,
   ZoneNode,
   AppPreferences,
   Cardinality,
@@ -32,7 +33,6 @@ import type {
 } from '@backlit/contract'
 
 import type { Resource } from './resource.ts'
-import type { FilterBar } from './filter_bar.ts'
 import type { HttpRequest } from './http_request.ts'
 import type { ViewBuilder } from './builders/view.ts'
 import type { ZoneBuilder } from './builders/zone.ts'
@@ -42,6 +42,7 @@ import type { RequestContext } from './request_context.ts'
 import type { FieldRemappers } from './field_remappers/main.ts'
 import type {
   PARSE,
+  KEYWORD,
   RESOLVE,
   TO_NODE,
   FIELD_NAME,
@@ -167,8 +168,8 @@ export type ExtractFilterValue<F> =
   F extends FilterBuilderContract<string, infer Value> ? Value : never
 
 /**
- * What parsing a declaration returns — `ctx.parseFilters`, `FilterBar.parse`
- * — one key per declared filter, holding the kind's parsed value. Every value can be `undefined` — the URL carried
+ * What the filters atom parses to — one key per declared filter, holding the
+ * kind's parsed value. Every value can be `undefined` — the URL carried
  * nothing for it, or carried something invalid and it was dropped.
  */
 export type ParseFilters<Filters extends readonly FilterBuilderContract<string>[]> = {
@@ -226,17 +227,97 @@ export interface FilterBuilderContract<
 }
 
 /**
- * One binding of a filter bar to its owner: the bar the view or zone
- * received, and the namespace the values live under — a zone's name, or
- * `undefined` for the root zone. The owner's `filters` getter mints it once,
- * and it is what `setFilters` places and `ctx.parseFilters` reads. The bar
- * itself carries no namespace, since one instance can be bound to a view and
- * a zone at the same time.
+ * What every state atom exposes ([[0123]]). An atom is a stateless
+ * definition — filters, a paginator, a sorter — that a view or zone
+ * registers. It holds no identity of its own: the binding carries the scope.
+ *
+ * `PARSE` here takes a whole scope group, unlike a filter kind's `PARSE`,
+ * which takes one value. Same symbol, two layers ([[0123]]): the atom's
+ * parse calls its kinds' parse. It returns `Value`, never `undefined` — an
+ * absent group parses to the atom's empty shape, so the atom decides its
+ * default, not the caller.
  */
-export type FiltersBinding<Filters extends readonly FilterBuilderContract<string>[]> = {
-  bar: FilterBar<Filters>
+export interface StateAtomContract<Value = unknown> {
+  /**
+   * The atom kind's registered root keyword ([[0124]]). The kind freezes
+   * it — an instance renames its fields, never its keyword.
+   */
+  readonly [KEYWORD]: string
+
+  /**
+   * Whether changing this atom's values changes the result set ([[0126]]).
+   * True for filters and the sorter. A change to such an atom removes the
+   * values of every `dependsOnResult` atom in the affected boundary.
+   */
+  readonly definesResult: boolean
+
+  /**
+   * Whether this atom's values are a position inside one result set
+   * ([[0126]]). True for the paginator. A presentation atom declares
+   * neither flag; no built-in kind declares both.
+   */
+  readonly dependsOnResult: boolean
+
+  /** The declared field names, checked against zone names at registration. */
+  fieldNames(): string[]
+
+  /** Parses one scope's raw values into the atom's typed shape. */
+  [PARSE](values: SearchValues): Value
+}
+
+/**
+ * The atoms a view or zone registers, keyed by code-side handles. A handle
+ * names the atom in `view.state` and in the parsed state, and never reaches
+ * the URL ([[0124]]).
+ */
+export type StateAtoms = Record<string, StateAtomContract>
+
+/**
+ * One binding of an atom to its scope: the atom the view or zone received,
+ * and the zone name the values live under — `undefined` for the view scope.
+ * The scope's `state` getter mints it, builders place it, and `ctx.parse`
+ * reads it. The atom itself carries no scope, since one definition can
+ * register on two scopes at the same time ([[0123]]).
+ */
+export type StateBinding<Atom extends StateAtomContract> = {
+  atom: Atom
   zone: string | undefined
 }
+
+/** The registered atoms as bindings — the shape of `view.state`. */
+export type ExtractStateBindings<Atoms extends StateAtoms> = {
+  readonly [Key in keyof Atoms]: StateBinding<Atoms[Key]>
+}
+
+/**
+ * What parsing a scope returns — `ctx.parse(view)` — one key per registered
+ * atom, holding the atom's parsed value.
+ */
+export type ParseState<Atoms extends StateAtoms> = {
+  readonly [Key in keyof Atoms]: Atoms[Key] extends StateAtomContract<infer Value> ? Value : never
+}
+
+/**
+ * What the paginator atom parses to. `page` comes from the URL and is one
+ * or more; anything invalid parses to one. `perPage` is the definition's
+ * configuration, echoed here so a query reads one object — and so a
+ * URL-carried page size can join later without changing this shape.
+ */
+export type PaginatorState = {
+  page: number
+  perPage: number
+}
+
+/**
+ * What the sorter atom parses to ([[0125]]): the applied sorts in priority
+ * order, first entry first. Only declared columns appear, so a consumer
+ * matches on a closed union. An empty list means unsorted — the URL carried
+ * nothing, or nothing that survived the parse.
+ */
+export type SorterState<Columns extends readonly string[] = readonly string[]> = {
+  column: Columns[number]
+  direction: 'asc' | 'desc'
+}[]
 
 /**
  * The params a view or action declares, as a tuple of names ([[0094]]). The
@@ -303,12 +384,17 @@ export type ActionAddress = {
 }
 
 /**
- * A builder with no slots. There is nothing to compute before the node exists,
- * so the builder can hand it back right away, without fetching or awaiting.
- * Tables and fields work this way — they hold data, not other builders.
+ * A builder with no slots. There is nothing to fetch or await before the
+ * node exists, so the builder hands it back synchronously. Tables and
+ * fields work this way — they hold data, not other builders.
+ *
+ * The context rides in because some leaf nodes carry what only the request
+ * knows — a table's state members hold the address and the resolved values
+ * ([[0123]]). A builder that needs none of it declares no parameter, which
+ * satisfies this signature structurally.
  */
 export interface Nodeable<T> {
-  [TO_NODE](): T
+  [TO_NODE](ctx: RequestContext): T
 }
 
 /**
@@ -437,10 +523,10 @@ export type ValidLookupResponse =
  */
 export type ViewResolver<
   Params extends ParamNames = readonly [],
-  Filters extends readonly FilterBuilderContract<string>[] = readonly [],
+  Atoms extends StateAtoms = {},
 > = (
   ctx: RequestContext<'view' | 'zone', Params>,
-  view: ViewBuilder<Filters>
+  view: ViewBuilder<Atoms>
 ) => AsyncOrSync<OneOrMore<Producer> | Respondable<RedirectResponse | ErrorResponse>>
 
 /**
@@ -453,18 +539,18 @@ export type ViewResolver<
  * declaration's tuple through every builder would infect each one's signature
  * for little in return.
  *
- * The zone builder is handed over as well: its `filtersBar` is what a panel
- * or section inside the zone places, and `ctx.parseFiltersFor(zone)` is how
- * the resolver reads the zone's own filter values.
+ * The zone builder is handed over as well: its `state` bindings are what a
+ * panel or section inside the zone places, and `ctx.parse(zone)` is how the
+ * resolver reads the zone's own state values ([[0123]]).
  *
  * Zones cannot be nested, hence a zone resolver cannot resolve a nested zone.
  */
 export type ZoneResolver<
   Node extends Block,
-  Filters extends readonly FilterBuilderContract<string>[] = readonly [],
+  Atoms extends StateAtoms = {},
 > = (
   ctx: RequestContext<'view' | 'zone'>,
-  zone: ZoneBuilder<Node, Filters>
+  zone: ZoneBuilder<Node, Atoms>
 ) => AsyncOrSync<OneOrMore<Nodeable<Node> | Resolvable<Node>>>
 
 /**

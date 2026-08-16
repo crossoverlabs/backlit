@@ -111,7 +111,7 @@ export const ROLE_OPTIONS = [
 export const ORGS = defineResource('orgs', [fields.text('name')])
 
 /** The view one org is shown by, declared with the param a link fills. */
-export const ORG_DETAIL = ORGS.view('detail', { params: ['id'] }, () => [])
+export const ORG_DETAIL = ORGS.view('detail', ['id'], () => [])
 
 /** A sample relation declaration: direction and display, nothing else. */
 export const ORG_REF = { to: () => ORGS, displayKey: 'name' as const }

@@ -10,7 +10,6 @@
 import type { StandardSchemaV1 } from '@standard-schema/spec'
 
 import { FIELD_NAME } from './symbols.ts'
-import type { FilterBar } from './filter_bar.ts'
 import { ViewDefinition } from './view_definition.ts'
 import { ActionDefinition } from './action_definition.ts'
 import { LookupDefinition } from './lookup_definition.ts'
@@ -23,9 +22,9 @@ import {
 } from './errors.ts'
 import type {
   ParamNames,
+  StateAtoms,
   ExtractFieldByName,
   FieldBuilderContract,
-  FilterBuilderContract,
   ViewResolver,
   ActionHandler,
   LookupResolver,
@@ -128,47 +127,62 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilderC
    * reads the values back as `ctx.paramValues`, typed from the declaration, and a
    * request that does not carry them never reaches it.
    *
-   * A view that receives a filter bar hands its resolver the binding on
-   * `view.filters`, whose values live in the top-level query namespace.
+   * A view that registers state atoms ([[0123]]) hands its resolver the
+   * bindings on `view.state`, whose values live at the view scope of each
+   * keyword's group.
    *
    * ```ts
    * customers.view('list', (ctx, view) => { ... })
-   * customers.view('detail', { params: ['id'] }, (ctx, view) => { ... })
-   * customers.view('list', { filters: customerFilters }, (ctx, view) => { ... })
+   * customers.view('detail', ['id'], (ctx, view) => { ... })
+   * customers.view('list', { filters, paginator }, (ctx, view) => { ... })
+   * customers.view('detail', ['id'], { filters }, (ctx, view) => { ... })
    * ```
    */
   view<ViewName extends string>(
     name: ViewName,
     resolver: ViewResolver<readonly []>
   ): ViewDefinition<Name, ViewName>
-  view<
-    ViewName extends string,
-    const Params extends ParamNames = readonly [],
-    Filters extends readonly FilterBuilderContract<string>[] = readonly [],
-  >(
+  view<ViewName extends string, const Params extends ParamNames>(
     name: ViewName,
-    options: { params?: Params; filters?: FilterBar<Filters> },
-    resolver: ViewResolver<Params, Filters>
-  ): ViewDefinition<Name, ViewName, Params, Filters>
+    params: Params,
+    resolver: ViewResolver<Params>
+  ): ViewDefinition<Name, ViewName, Params>
+  view<ViewName extends string, Atoms extends StateAtoms>(
+    name: ViewName,
+    atoms: Atoms,
+    resolver: ViewResolver<readonly [], Atoms>
+  ): ViewDefinition<Name, ViewName, readonly [], Atoms>
+  view<ViewName extends string, const Params extends ParamNames, Atoms extends StateAtoms>(
+    name: ViewName,
+    params: Params,
+    atoms: Atoms,
+    resolver: ViewResolver<Params, Atoms>
+  ): ViewDefinition<Name, ViewName, Params, Atoms>
   view(
     name: string,
-    optionsOrResolver: { params?: ParamNames; filters?: FilterBar } | ViewResolver<ParamNames, any>,
-    maybeResolver?: ViewResolver<ParamNames, any>
+    second: ParamNames | StateAtoms | ViewResolver<ParamNames, any>,
+    third?: StateAtoms | ViewResolver<ParamNames, any>,
+    fourth?: ViewResolver<ParamNames, any>
   ): ViewDefinition<Name, string, ParamNames, any> {
     if (this.#views.has(name)) {
       throw new E_DUPLICATE_VIEW([name, this.#name])
     }
 
-    const [params, filterBar, resolver] =
-      typeof optionsOrResolver === 'function'
-        ? [[] as ParamNames, undefined, optionsOrResolver]
-        : [
-            optionsOrResolver.params ?? ([] as ParamNames),
-            optionsOrResolver.filters,
-            maybeResolver!,
-          ]
+    // Params are an array and atoms are an object, so the two optional
+    // middles never look alike.
+    const params = Array.isArray(second) ? second : ([] as ParamNames)
+    const atoms =
+      fourth !== undefined
+        ? (third as StateAtoms)
+        : !Array.isArray(second) && typeof second === 'object'
+          ? second
+          : undefined
+    const resolver = (fourth ?? (typeof third === 'function' ? third : second)) as ViewResolver<
+      ParamNames,
+      any
+    >
 
-    const definition = new ViewDefinition(this.#name, name, params, resolver, filterBar)
+    const definition = new ViewDefinition(this.#name, name, params, resolver, atoms)
     this.#views.set(name, definition)
     return definition
   }
@@ -197,7 +211,7 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilderC
    *
    * ```ts
    * customers.action('create', schema, async (ctx) => { ... })
-   * customers.action('update', { params: ['id'] }, schema, async (ctx) => { ... })
+   * customers.action('update', ['id'], schema, async (ctx) => { ... })
    * ```
    */
   action<ActionName extends string, Schema extends StandardSchemaV1>(
@@ -211,13 +225,13 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilderC
     Schema extends StandardSchemaV1,
   >(
     name: ActionName,
-    options: { params: Params },
+    params: Params,
     schema: Schema,
     handler: ActionHandler<Schema, Params>
   ): ActionDefinition<Name, ActionName, Schema, Params>
   action(
     name: string,
-    optionsOrSchema: { params: ParamNames } | StandardSchemaV1,
+    paramsOrSchema: ParamNames | StandardSchemaV1,
     schemaOrHandler: StandardSchemaV1 | ActionHandler<any, ParamNames>,
     maybeHandler?: ActionHandler<any, ParamNames>
   ): ActionDefinition<Name, string, any, ParamNames> {
@@ -225,14 +239,9 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilderC
       throw new E_DUPLICATE_ACTION([name, this.#name])
     }
 
-    const [params, schema, handler] =
-      typeof schemaOrHandler === 'function'
-        ? [[] as ParamNames, optionsOrSchema as StandardSchemaV1, schemaOrHandler]
-        : [
-            (optionsOrSchema as { params: ParamNames }).params,
-            schemaOrHandler as StandardSchemaV1,
-            maybeHandler!,
-          ]
+    const [params, schema, handler] = Array.isArray(paramsOrSchema)
+      ? [paramsOrSchema, schemaOrHandler as StandardSchemaV1, maybeHandler!]
+      : [[] as ParamNames, paramsOrSchema, schemaOrHandler as ActionHandler<any, ParamNames>]
 
     const definition = new ActionDefinition(this.#name, name, params, schema, handler)
     this.#actions.set(name, definition)

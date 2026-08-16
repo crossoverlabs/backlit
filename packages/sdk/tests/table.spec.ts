@@ -12,16 +12,23 @@ import type { TableNode } from '@backlit/contract'
 
 import { TO_NODE } from '../src/symbols.ts'
 import { table } from '../src/builders/table.ts'
+import { zone } from '../src/builders/zone.ts'
+import { view } from '../src/builders/view.ts'
+import { defineSorter } from '../src/sorter.ts'
+import { definePaginator } from '../src/paginator.ts'
 import { fields } from '../src/builders/fields/main.ts'
-import { captureConsoleWarn, captureDefects, ORG_LINK, ORG_LINK_NODE } from './helpers.ts'
+import { RequestContext } from '../src/request_context.ts'
+import { captureConsoleWarn, captureDefects, ORG_LINK, ORG_LINK_NODE, viewContext } from './helpers.ts'
 import { E_FOOTER_LABEL_HAS_NO_ROOM, E_UNKNOWN_FOOTER_FIELD } from '../src/errors.ts'
+
+const ctx = viewContext({ resource: 'orders', name: 'list', params: [] })
 
 test.group('Table | structure', () => {
   test('emit a table node carrying its fields', ({ assert }) => {
     const node = table()
       .setFields([fields.number('id'), fields.text('email')])
       .withData([])
-      [TO_NODE]()
+      [TO_NODE](ctx)
 
     assert.equal(node.kind, 'table')
     assert.deepEqual(
@@ -35,7 +42,7 @@ test.group('Table | structure', () => {
     const node = table()
       .setFields([])
       .withData([{ a: 1 }, { b: 2 }])
-      [TO_NODE]()
+      [TO_NODE](ctx)
 
     assert.deepEqual(node.data, [{}, {}])
   })
@@ -47,7 +54,7 @@ test.group('Table | data remapping', () => {
       .setFields([fields.number('id'), fields.date('joined'), fields.boolean('active')])
       .withData([{ id: '1', joined: 0, active: 1 }])
       .onDefect(() => {})
-      [TO_NODE]()
+      [TO_NODE](ctx)
 
     assert.deepEqual(node.data, [{ id: 1, joined: new Date(0).toISOString(), active: true }])
   })
@@ -57,7 +64,7 @@ test.group('Table | data remapping', () => {
       .setFields([fields.text('a'), fields.text('b')])
       .withData([{ a: null, b: undefined }])
       .onDefect(() => {})
-      [TO_NODE]()
+      [TO_NODE](ctx)
 
     assert.deepEqual(node.data, [{ a: null, b: null }])
   })
@@ -67,7 +74,7 @@ test.group('Table | data remapping', () => {
       .setFields([fields.number('balance')])
       .withData([{ balance: 'oops' }])
       .onDefect(() => {})
-      [TO_NODE]()
+      [TO_NODE](ctx)
 
     assert.deepEqual(node.data, [{}])
   })
@@ -77,7 +84,7 @@ test.group('Table | data remapping', () => {
       .setFields([fields.text('email')])
       .withData([{}])
       .onDefect(() => {})
-      [TO_NODE]()
+      [TO_NODE](ctx)
 
     assert.deepEqual(node.data, [{}])
   })
@@ -89,7 +96,7 @@ test.group('Table | row click', () => {
       .setFields([fields.text('name')])
       .withData([{ id: '7', name: 'Acme' }])
       .onRowClick(ORG_LINK)
-      [TO_NODE]()
+      [TO_NODE](ctx)
 
     assert.deepEqual(node.rowClick, ORG_LINK_NODE)
     assert.deepEqual(node.data, [{ id: '7', name: 'Acme' }])
@@ -100,7 +107,7 @@ test.group('Table | row click', () => {
       .setFields([fields.number('id'), fields.text('name')])
       .withData([{ id: '7', name: 'Acme' }])
       .onRowClick(ORG_LINK)
-      [TO_NODE]()
+      [TO_NODE](ctx)
 
     assert.deepEqual(node.data, [{ id: 7, name: 'Acme' }])
   })
@@ -110,13 +117,13 @@ test.group('Table | row click', () => {
       .setFields([fields.text('name')])
       .withData([{ name: 'Acme' }])
       .onRowClick(ORG_LINK)
-      [TO_NODE]()
+      [TO_NODE](ctx)
 
     assert.deepEqual(node.data, [{ name: 'Acme' }])
   })
 
   test('leave the target off when no row click was declared', ({ assert }) => {
-    const node = table().setFields([]).withData([])[TO_NODE]()
+    const node = table().setFields([]).withData([])[TO_NODE](ctx)
 
     assert.notProperty(node, 'rowClick')
   })
@@ -130,7 +137,7 @@ test.group('Table | defect reporting', () => {
       .setFields([fields.text('email')])
       .withData([{}])
       .onDefect(reporter)
-      [TO_NODE]()
+      [TO_NODE](ctx)
 
     assert.lengthOf(defects, 1)
     assert.deepInclude(defects[0]!, { index: 0, field: 'email', kind: 'text', value: undefined })
@@ -144,7 +151,7 @@ test.group('Table | defect reporting', () => {
       .setFields([fields.number('balance')])
       .withData([{ balance: 'oops' }])
       .onDefect(reporter)
-      [TO_NODE]()
+      [TO_NODE](ctx)
 
     assert.lengthOf(defects, 1)
     assert.deepInclude(defects[0]!, { index: 0, field: 'balance', kind: 'number', value: 'oops' })
@@ -158,7 +165,7 @@ test.group('Table | defect reporting', () => {
       .setFields([fields.number('n')])
       .withData([{ n: 1 }, { n: 'bad' }, {}])
       .onDefect(reporter)
-      [TO_NODE]()
+      [TO_NODE](ctx)
 
     assert.deepEqual(
       defects.map((defect) => defect.index),
@@ -173,7 +180,7 @@ test.group('Table | defect reporting', () => {
 
     let data: Record<string, unknown>[] = []
     const messages = captureConsoleWarn(() => {
-      data = builder[TO_NODE]().data
+      data = builder[TO_NODE](ctx).data
     })
 
     assert.lengthOf(messages, 1)
@@ -184,7 +191,7 @@ test.group('Table | defect reporting', () => {
 
 test.group('Table | types', () => {
   test('emit a node assignable to the contract type', ({ expectTypeOf }) => {
-    expectTypeOf(table().setFields([]).withData([])[TO_NODE]()).toExtend<TableNode>()
+    expectTypeOf(table().setFields([]).withData([])[TO_NODE](ctx)).toExtend<TableNode>()
   })
 })
 
@@ -201,7 +208,7 @@ test.group('Table | footer', () => {
   ]
 
   test('leave the footer off entirely when the table summarises nothing', ({ assert }) => {
-    const node = table().setFields(columns).withData([])[TO_NODE]()
+    const node = table().setFields(columns).withData([])[TO_NODE](ctx)
 
     assert.notProperty(node, 'footer')
   })
@@ -214,7 +221,7 @@ test.group('Table | footer', () => {
         { label: 'Subtotal', values: { lineTotal: 896.97 } },
         { label: 'Total', values: { quantity: 6, lineTotal: 986.67 } },
       ])
-      [TO_NODE]()
+      [TO_NODE](ctx)
 
     assert.deepEqual(node.footer, [
       {
@@ -233,7 +240,7 @@ test.group('Table | footer', () => {
       .setFields(columns)
       .withData([])
       .withFooter([{ label: 'Subtotal', values: { lineTotal: '896.97' } }])
-      [TO_NODE]()
+      [TO_NODE](ctx)
 
     // The column is a number, so the string arrives as one — the same
     // conversion the rows above it get.
@@ -248,7 +255,7 @@ test.group('Table | footer', () => {
       .withData([])
       .onDefect(() => {})
       .withFooter([{ label: 'Tax', values: { lineTotal: undefined } }])
-      [TO_NODE]()
+      [TO_NODE](ctx)
 
     assert.deepEqual(node.footer?.[0]!.values, { lineTotal: null })
   })
@@ -261,7 +268,7 @@ test.group('Table | footer', () => {
           .withData([])
           // @ts-expect-error a name that is not a column does not compile either
           .withFooter([{ label: 'Total', values: { nonesuch: 1 } }])
-          [TO_NODE](),
+          [TO_NODE](ctx),
       E_UNKNOWN_FOOTER_FIELD,
       /field "nonesuch"/
     )
@@ -274,7 +281,7 @@ test.group('Table | footer', () => {
           .setFields(columns)
           .withData([])
           .withFooter([{ label: 'Total', values: { item: 'x' } }])
-          [TO_NODE](),
+          [TO_NODE](ctx),
       E_FOOTER_LABEL_HAS_NO_ROOM,
       /first field/
     )
@@ -286,7 +293,7 @@ test.group('Table | footer', () => {
       .withData([])
       .withFooter([{ label: 'Subtotal', values: { lineTotal: 1 } }])
       .withFooter([{ label: 'Total', values: { lineTotal: 2 } }])
-      [TO_NODE]()
+      [TO_NODE](ctx)
 
     assert.lengthOf(node.footer!, 1)
     assert.equal(node.footer![0]!.label, 'Total')
@@ -296,5 +303,124 @@ test.group('Table | footer', () => {
     expectTypeOf(table().setFields(columns).withFooter).toBeCallableWith([
       { label: 'Total', values: { lineTotal: 1 } },
     ])
+  })
+})
+
+test.group('Table | state members', () => {
+  test('emit pagination with the address and the resolved values', ({ assert }) => {
+    const paginator = definePaginator({ perPage: 50 })
+    const owner = view('list', { paginator })
+    const searchCtx = new RequestContext({
+      kind: 'view',
+      resource: 'orders',
+      name: 'list',
+      search: { p: { page: '3' } },
+    })
+
+    const node = table()
+      .setFields([fields.number('id')])
+      .withData([])
+      .setPaginator(owner.state.paginator, { total: 120 })
+      [TO_NODE](searchCtx)
+
+    assert.deepEqual(node.pagination, {
+      resource: 'orders',
+      view: 'list',
+      param: 'page',
+      page: 3,
+      perPage: 50,
+      total: 120,
+    })
+  })
+
+  test('emit the zone scope and no total when neither was given', ({ assert }) => {
+    const paginator = definePaginator({ perPage: 20, param: 'customers_page' })
+    const owner = zone('activity', { paginator }, () => table().setFields([]).withData([]))
+
+    const node = table()
+      .setFields([fields.number('id')])
+      .withData([])
+      .setPaginator(owner.state.paginator)
+      [TO_NODE](ctx)
+
+    assert.deepEqual(node.pagination, {
+      resource: 'orders',
+      view: 'list',
+      zone: 'activity',
+      param: 'customers_page',
+      page: 1,
+      perPage: 20,
+    })
+  })
+
+  test('emit sorting with the declared columns and the applied sorts', ({ assert }) => {
+    const sorter = defineSorter({ columns: ['created', 'title'] })
+    const owner = view('list', { sorter })
+    const searchCtx = new RequestContext({
+      kind: 'view',
+      resource: 'orders',
+      name: 'list',
+      search: { s: { by: '-created,title' } },
+    })
+
+    const node = table()
+      .setFields([fields.number('id')])
+      .withData([])
+      .setSorter(owner.state.sorter)
+      [TO_NODE](searchCtx)
+
+    assert.deepEqual(node.sorting, {
+      resource: 'orders',
+      view: 'list',
+      param: 'by',
+      columns: ['created', 'title'],
+      applied: [
+        { column: 'created', direction: 'desc' },
+        { column: 'title', direction: 'asc' },
+      ],
+    })
+  })
+
+  test('emit the args the view was addressed with, on both members', ({ assert }) => {
+    const paginator = definePaginator({ perPage: 50 })
+    const sorter = defineSorter({ columns: ['created'] })
+    const owner = view('detail', { paginator, sorter })
+    const searchCtx = new RequestContext({
+      kind: 'view',
+      resource: 'orders',
+      name: 'detail',
+      args: ['42'],
+    })
+
+    const node = table()
+      .setFields([fields.number('id')])
+      .withData([])
+      .setPaginator(owner.state.paginator)
+      .setSorter(owner.state.sorter)
+      [TO_NODE](searchCtx)
+
+    assert.deepEqual(node.pagination, {
+      resource: 'orders',
+      view: 'detail',
+      args: ['42'],
+      param: 'page',
+      page: 1,
+      perPage: 50,
+    })
+    assert.deepEqual(node.sorting, {
+      resource: 'orders',
+      view: 'detail',
+      args: ['42'],
+      param: 'by',
+      columns: ['created'],
+      applied: [],
+    })
+  })
+
+  test('leave both members off entirely when no binding was placed', ({ assert }) => {
+    const node = table().setFields([fields.number('id')]).withData([])[TO_NODE](ctx)
+
+    assert.notProperty(node, 'pagination')
+    assert.notProperty(node, 'sorting')
   })
 })

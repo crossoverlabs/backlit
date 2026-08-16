@@ -9,7 +9,7 @@
 
 import { test } from '@japa/runner'
 
-import { RESOLVE } from '../src/symbols.ts'
+import { PARSE, RESOLVE } from '../src/symbols.ts'
 import { view } from '../src/builders/view.ts'
 import { zone } from '../src/builders/zone.ts'
 import { panel } from '../src/builders/panel.ts'
@@ -37,6 +37,12 @@ test.group('FilterBar', () => {
       bar.list().map((filter) => filter[Symbol.for('filterName') as never]),
       ['search', 'paid']
     )
+  })
+
+  test('declare the field names in control order', ({ assert }) => {
+    const bar = defineFilters([filters.text('search'), filters.toggle('paid')])
+
+    assert.deepEqual(bar.fieldNames(), ['search', 'paid'])
   })
 
   test('refuse a name outside the URL alphabet')
@@ -71,10 +77,10 @@ test.group('FilterBar', () => {
     )
   })
 
-  test('parse a namespace with nothing in it to undefined values', ({ assert }) => {
+  test('parse a scope with nothing in it to undefined values', ({ assert }) => {
     const bar = defineFilters([filters.text('search'), filters.toggle('paid')])
 
-    assert.deepEqual(bar.parse({}), { search: undefined, paid: undefined })
+    assert.deepEqual(bar[PARSE]({}), { search: undefined, paid: undefined })
   })
 })
 
@@ -82,17 +88,17 @@ test.group('Filters | text', () => {
   const bar = defineFilters([filters.text('search')])
 
   test('parse the text with surrounding whitespace removed', ({ assert }) => {
-    assert.deepEqual(bar.parse({ search: '  boots  ' }), { search: 'boots' })
+    assert.deepEqual(bar[PARSE]({ search: '  boots  ' }), { search: 'boots' })
   })
 
   test('parse whitespace-only text to undefined, since it filters nothing', ({ assert }) => {
-    assert.deepEqual(bar.parse({ search: '   ' }), { search: undefined })
+    assert.deepEqual(bar[PARSE]({ search: '   ' }), { search: undefined })
   })
 
   test('drop anything that is not one string')
     .with([['a', 'b'], 42, true, { q: 'x' }])
     .run(({ assert }, raw) => {
-      assert.deepEqual(bar.parse({ search: raw }), { search: undefined })
+      assert.deepEqual(bar[PARSE]({ search: raw as never }), { search: undefined })
     })
 })
 
@@ -100,35 +106,37 @@ test.group('Filters | select', () => {
   test('parse one declared option', ({ assert }) => {
     const bar = defineFilters([filters.select('status', STATUSES)])
 
-    assert.deepEqual(bar.parse({ status: 'active' }), { status: 'active' })
+    assert.deepEqual(bar[PARSE]({ status: 'active' }), { status: 'active' })
   })
 
   test('drop an unknown option and a repeated key, with one cardinality', ({ assert }) => {
     const bar = defineFilters([filters.select('status', STATUSES)])
 
-    assert.deepEqual(bar.parse({ status: 'bogus' }), { status: undefined })
-    assert.deepEqual(bar.parse({ status: ['active', 'archived'] }), { status: undefined })
+    assert.deepEqual(bar[PARSE]({ status: 'bogus' }), { status: undefined })
+    assert.deepEqual(bar[PARSE]({ status: ['active', 'archived'] }), { status: undefined })
   })
 
   test('keep the valid members of a many set and drop the rest', ({ assert }) => {
     const bar = defineFilters([filters.select('status', STATUSES).setCardinality('many')])
 
-    assert.deepEqual(bar.parse({ status: ['active', 'bogus', 42] }), { status: ['active'] })
-    assert.deepEqual(bar.parse({ status: 'archived' }), { status: ['archived'] })
+    assert.deepEqual(bar[PARSE]({ status: ['active', 'bogus', 42] as never }), {
+      status: ['active'],
+    })
+    assert.deepEqual(bar[PARSE]({ status: 'archived' }), { status: ['archived'] })
   })
 
   test('parse a many set with nothing valid left to undefined', ({ assert }) => {
     const bar = defineFilters([filters.select('status', STATUSES).setCardinality('many')])
 
-    assert.deepEqual(bar.parse({ status: ['bogus'] }), { status: undefined })
+    assert.deepEqual(bar[PARSE]({ status: ['bogus'] }), { status: undefined })
   })
 
   test('narrow the parsed value to the declared options', ({ expectTypeOf }) => {
     const one = defineFilters([filters.select('status', STATUSES)])
     const many = defineFilters([filters.select('status', STATUSES).setCardinality('many')])
 
-    expectTypeOf(one.parse({}).status).toEqualTypeOf<'active' | 'archived' | undefined>()
-    expectTypeOf(many.parse({}).status).toEqualTypeOf<('active' | 'archived')[] | undefined>()
+    expectTypeOf(one[PARSE]({}).status).toEqualTypeOf<'active' | 'archived' | undefined>()
+    expectTypeOf(many[PARSE]({}).status).toEqualTypeOf<('active' | 'archived')[] | undefined>()
   })
 })
 
@@ -136,16 +144,16 @@ test.group('Filters | toggle', () => {
   const bar = defineFilters([filters.toggle('paid')])
 
   test('parse the yes and no spellings in any letter case', ({ assert }) => {
-    assert.deepEqual(bar.parse({ paid: 'true' }), { paid: true })
-    assert.deepEqual(bar.parse({ paid: '1' }), { paid: true })
-    assert.deepEqual(bar.parse({ paid: 'FALSE' }), { paid: false })
-    assert.deepEqual(bar.parse({ paid: '0' }), { paid: false })
+    assert.deepEqual(bar[PARSE]({ paid: 'true' }), { paid: true })
+    assert.deepEqual(bar[PARSE]({ paid: '1' }), { paid: true })
+    assert.deepEqual(bar[PARSE]({ paid: 'FALSE' }), { paid: false })
+    assert.deepEqual(bar[PARSE]({ paid: '0' }), { paid: false })
   })
 
   test('parse anything else to the not-filtering state')
     .with(['maybe', true, 1, ['true']])
     .run(({ assert }, raw) => {
-      assert.deepEqual(bar.parse({ paid: raw }), { paid: undefined })
+      assert.deepEqual(bar[PARSE]({ paid: raw as never }), { paid: undefined })
     })
 })
 
@@ -153,23 +161,23 @@ test.group('Filters | date range', () => {
   const bar = defineFilters([filters.dateRange('created')])
 
   test('parse a closed range and each open end', ({ assert }) => {
-    assert.deepEqual(bar.parse({ created: '2026-01-01..2026-02-01' }), {
+    assert.deepEqual(bar[PARSE]({ created: '2026-01-01..2026-02-01' }), {
       created: { from: '2026-01-01', to: '2026-02-01' },
     })
-    assert.deepEqual(bar.parse({ created: '2026-01-01..' }), { created: { from: '2026-01-01' } })
-    assert.deepEqual(bar.parse({ created: '..2026-02-01' }), { created: { to: '2026-02-01' } })
+    assert.deepEqual(bar[PARSE]({ created: '2026-01-01..' }), { created: { from: '2026-01-01' } })
+    assert.deepEqual(bar[PARSE]({ created: '..2026-02-01' }), { created: { to: '2026-02-01' } })
   })
 
   test('drop the whole value when a written side is not a date')
     .with(['2026-02-30..', 'jan..2026-02-01', '2026-1-1..'])
     .run(({ assert }, raw) => {
-      assert.deepEqual(bar.parse({ created: raw }), { created: undefined })
+      assert.deepEqual(bar[PARSE]({ created: raw }), { created: undefined })
     })
 
   test('drop a range with both ends empty, no separator, or reversed ends', ({ assert }) => {
-    assert.deepEqual(bar.parse({ created: '..' }), { created: undefined })
-    assert.deepEqual(bar.parse({ created: '2026-01-01' }), { created: undefined })
-    assert.deepEqual(bar.parse({ created: '2026-02-01..2026-01-01' }), { created: undefined })
+    assert.deepEqual(bar[PARSE]({ created: '..' }), { created: undefined })
+    assert.deepEqual(bar[PARSE]({ created: '2026-01-01' }), { created: undefined })
+    assert.deepEqual(bar[PARSE]({ created: '2026-02-01..2026-01-01' }), { created: undefined })
   })
 })
 
@@ -177,30 +185,30 @@ test.group('Filters | period', () => {
   const bar = defineFilters([filters.period('bucket', ['week', 'month'])])
 
   test('parse one declared unit', ({ assert }) => {
-    assert.deepEqual(bar.parse({ bucket: 'week' }), { bucket: 'week' })
+    assert.deepEqual(bar[PARSE]({ bucket: 'week' }), { bucket: 'week' })
   })
 
   test('drop a unit that was not declared, even a valid one elsewhere', ({ assert }) => {
-    assert.deepEqual(bar.parse({ bucket: 'year' }), { bucket: undefined })
+    assert.deepEqual(bar[PARSE]({ bucket: 'year' }), { bucket: undefined })
   })
 
   test('narrow the parsed value to the declared units', ({ expectTypeOf }) => {
-    expectTypeOf(bar.parse({}).bucket).toEqualTypeOf<'week' | 'month' | undefined>()
+    expectTypeOf(bar[PARSE]({}).bucket).toEqualTypeOf<'week' | 'month' | undefined>()
   })
 })
 
-test.group('View | filters binding', () => {
-  test('mint the binding once, under the root namespace', ({ assert }) => {
+test.group('View | state bindings', () => {
+  test('mint the bindings once, under the view scope', ({ assert }) => {
     const bar = defineFilters([filters.text('search')])
-    const builder = view('list', bar)
+    const builder = view('list', { filters: bar })
 
-    assert.strictEqual(builder.filters.bar, bar)
-    assert.isUndefined(builder.filters.zone)
-    assert.strictEqual(builder.filters, builder.filters)
+    assert.strictEqual(builder.state.filters.atom, bar)
+    assert.isUndefined(builder.state.filters.zone)
+    assert.strictEqual(builder.state.filters, builder.state.filters)
   })
 
-  test('throw when the view never bound filters', ({ assert }) => {
-    assert.throws(() => view('list').filters, 'No filters are bound to "list".')
+  test('hold no bindings when the view registered no atoms', ({ assert }) => {
+    assert.deepEqual(view('list').state, {})
   })
 })
 
@@ -212,44 +220,54 @@ test.group('Zone | names', () => {
     )
   })
 
-  test('refuse a zone named after a root filter, on every request', ({ assert }) => {
+  test('refuse a zone named after a view-scope field of the same kind', ({ assert }) => {
+    const bar = defineFilters([filters.text('queue')])
     const ctx = new RequestContext(request)
-    ctx.reserveFilterNames(['queue'])
+    ctx.reserveStateFields(view('list', { filters: bar }).state)
 
     assert.throws(
-      () => ctx.register('queue'),
-      'The name "queue" is a zone and a root filter in one view. A root filter must not use a zone name.'
+      () => ctx.register('queue', ['f']),
+      'The name "queue" is a zone and a view-scope state field under the "f" keyword. Rename one of the two.'
     )
+  })
+
+  test('allow the name when the zone has no atoms of that kind', ({ assert }) => {
+    const bar = defineFilters([filters.text('queue')])
+    const ctx = new RequestContext(request)
+    ctx.reserveStateFields(view('list', { filters: bar }).state)
+
+    assert.doesNotThrow(() => ctx.register('queue'))
   })
 
   test('refuse the collision through the view definition', async ({ assert }) => {
     const reports = defineResource('reports', [])
-    const bar = defineFilters([filters.text('queue')])
-    const definition = reports.view('overview', { filters: bar }, () => [
-      zone('queue', () => table().setFields([]).withData([])),
+    const viewBar = defineFilters([filters.text('queue')])
+    const zoneBar = defineFilters([filters.text('search')])
+    const definition = reports.view('overview', { filters: viewBar }, () => [
+      zone('queue', { filters: zoneBar }, () => table().setFields([]).withData([])),
     ])
 
     await assert.rejects(
       () => definition.resolve(new RequestContext(request)),
-      'The name "queue" is a zone and a root filter in one view. A root filter must not use a zone name.'
+      'The name "queue" is a zone and a view-scope state field under the "f" keyword. Rename one of the two.'
     )
   })
 })
 
-test.group('Zone | filters binding', () => {
-  test('mint the binding once, under the zone namespace', ({ assert }) => {
+test.group('Zone | state bindings', () => {
+  test('mint the bindings once, under the zone scope', ({ assert }) => {
     const bar = defineFilters([filters.text('search')])
     const builder = zone('activity', { filters: bar }, () => table().setFields([]).withData([]))
 
-    assert.strictEqual(builder.filters.bar, bar)
-    assert.equal(builder.filters.zone, 'activity')
-    assert.strictEqual(builder.filters, builder.filters)
+    assert.strictEqual(builder.state.filters.atom, bar)
+    assert.equal(builder.state.filters.zone, 'activity')
+    assert.strictEqual(builder.state.filters, builder.state.filters)
   })
 
-  test('throw when the zone never bound filters', ({ assert }) => {
+  test('hold no bindings when the zone registered no atoms', ({ assert }) => {
     const builder = zone('activity', () => table().setFields([]).withData([]))
 
-    assert.throws(() => builder.filters, 'No filters are bound to "activity".')
+    assert.deepEqual(builder.state, {})
   })
 
   test('hand the builder to its own callback', async ({ assert }) => {
@@ -266,38 +284,36 @@ test.group('Zone | filters binding', () => {
   })
 })
 
-test.group('RequestContext | parseFilters', () => {
-  test('parses the root binding from the top-level values', ({ assert }) => {
+test.group('RequestContext | parse', () => {
+  test('parses the view scope from its keyword group scalars', ({ assert }) => {
     const bar = defineFilters([filters.select('status', STATUSES), filters.text('title')])
     const ctx = new RequestContext({
       ...request,
-      search: { status: 'active', queue: { title: 'boots' } },
+      search: { f: { status: 'active', queue: { title: 'boots' } } },
     })
 
-    assert.deepEqual(ctx.parseFilters(view('list', bar).filters), {
-      status: 'active',
-      title: undefined,
+    assert.deepEqual(ctx.parse(view('list', { filters: bar })), {
+      filters: { status: 'active', title: undefined },
     })
   })
 
-  test('parses a zone binding from its own group only', ({ assert }) => {
+  test('parses a zone scope from its own sub-object only', ({ assert }) => {
     const bar = defineFilters([filters.text('search')])
     const owner = zone('queue', { filters: bar }, () => table().setFields([]).withData([]))
     const ctx = new RequestContext({
       ...request,
-      search: { search: 'root text', queue: { search: 'boots' } },
+      search: { f: { search: 'root text', queue: { search: 'boots' } } },
     })
 
-    assert.deepEqual(ctx.parseFilters(owner.filters), { search: 'boots' })
+    assert.deepEqual(ctx.parse(owner), { filters: { search: 'boots' } })
   })
 
   test('parses every filter to undefined when the request carried no query', ({ assert }) => {
     const bar = defineFilters([filters.text('search'), filters.toggle('paid')])
     const ctx = new RequestContext(request)
 
-    assert.deepEqual(ctx.parseFilters(view('list', bar).filters), {
-      search: undefined,
-      paid: undefined,
+    assert.deepEqual(ctx.parse(view('list', { filters: bar })), {
+      filters: { search: undefined, paid: undefined },
     })
   })
 
@@ -307,11 +323,11 @@ test.group('RequestContext | parseFilters', () => {
     const bar = defineFilters([filters.text('search')])
     const ctx = new RequestContext({
       ...request,
-      search: { queue: { search: { deep: 'x' } as never } },
+      search: { f: { queue: { search: { deep: 'x' } as never } } },
     })
     const owner = zone('queue', { filters: bar }, () => table().setFields([]).withData([]))
 
-    assert.deepEqual(ctx.parseFilters(owner.filters), { search: undefined })
+    assert.deepEqual(ctx.parse(owner), { filters: { search: undefined } })
   })
 })
 
@@ -325,7 +341,7 @@ test.group('Panel | filters slot', () => {
       filters.period('bucket', ['week', 'month']).setLabel('Bucket'),
     ])
     const node = await panel([])
-      .setFilters(view('list', bar).filters)
+      .setFilters(view('list', { filters: bar }).state.filters)
       [RESOLVE](new RequestContext(request))
 
     assert.deepEqual(node, {
@@ -348,11 +364,13 @@ test.group('Panel | filters slot', () => {
     })
   })
 
-  test('emit the zone namespace when the binding is a zone binding', async ({ assert }) => {
+  test('emit the zone scope when the binding is a zone binding', async ({ assert }) => {
     const bar = defineFilters([filters.text('search').setLabel('Search')])
     const owner = zone('activity', { filters: bar }, () => table().setFields([]).withData([]))
 
-    const node = await panel([]).setFilters(owner.filters)[RESOLVE](new RequestContext(request))
+    const node = await panel([])
+      .setFilters(owner.state.filters)
+      [RESOLVE](new RequestContext(request))
 
     assert.deepEqual(node.slots.filters, {
       kind: 'filters',
@@ -367,7 +385,9 @@ test.group('Panel | filters slot', () => {
     const bar = defineFilters([filters.text('search').setLabel('Search')])
     const ctx = new RequestContext({ ...request, name: 'detail', args: ['42'] })
 
-    const node = await panel([]).setFilters(view('detail', bar).filters)[RESOLVE](ctx)
+    const node = await panel([])
+      .setFilters(view('detail', { filters: bar }).state.filters)
+      [RESOLVE](ctx)
 
     assert.deepEqual(node.slots.filters, {
       kind: 'filters',
@@ -390,7 +410,7 @@ test.group('Section | filters slot', () => {
     const bar = defineFilters([filters.text('search').setLabel('Search')])
 
     const node = await section('Orders')
-      .setFilters(view('list', bar).filters)
+      .setFilters(view('list', { filters: bar }).state.filters)
       [RESOLVE](new RequestContext(request))
 
     assert.deepEqual(node, {

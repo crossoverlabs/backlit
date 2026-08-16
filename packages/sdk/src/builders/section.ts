@@ -10,9 +10,10 @@
 import type { SectionNode, ZoneNode } from '@backlit/contract'
 
 import { RESOLVE, RESOLVE_FOR } from '../symbols.ts'
+import type { FilterBar } from '../filter_bar.ts'
 import type { RequestContext } from '../request_context.ts'
 import { toFiltersNode, toNodes, toZoneNode } from '../utils.ts'
-import type { FilterBuilderContract, FiltersBinding, Producer, Resolvable } from '../types.ts'
+import type { Producer, Resolvable, StateBinding } from '../types.ts'
 
 /**
  * Builds the section node: a band of a page, holding anything a page can hold —
@@ -39,8 +40,8 @@ export class SectionBuilder implements Resolvable<SectionNode> {
   /** What sits beside the band rather than in it. */
   #aside: Producer[] = []
 
-  /** The binding whose bar this section shows, when one was placed. */
-  #filters: FiltersBinding<readonly FilterBuilderContract<string>[]> | undefined
+  /** The binding whose filters this section shows, when one was placed. */
+  #filters: StateBinding<FilterBar> | undefined
 
   /**
    * Takes the section's heading, if it has one.
@@ -80,11 +81,11 @@ export class SectionBuilder implements Resolvable<SectionNode> {
 
   /**
    * Places a filter bar on this section, from the binding a view or zone
-   * minted — `section('Orders').setFilters(view.filters)`. The section stores
-   * the binding and nothing else; the node is built at resolve, when the
-   * context supplies the address.
+   * minted — `section('Orders').setFilters(view.state.filters)`. The section
+   * stores the binding and nothing else; the node is built at resolve, when
+   * the context supplies the address.
    */
-  setFilters(binding: FiltersBinding<readonly FilterBuilderContract<string>[]>) {
+  setFilters(binding: StateBinding<FilterBar>) {
     this.#filters = binding
     return this
   }

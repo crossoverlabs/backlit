@@ -9,6 +9,7 @@
 
 import type { Field, DatalistNode, FieldRole } from '@backlit/contract'
 
+import type { RequestContext } from '../request_context.ts'
 import { TO_NODE } from '../symbols.ts'
 import { warnOnDefect } from '../defect_reporters.ts'
 import { remappers } from '../field_remappers/main.ts'
@@ -109,8 +110,8 @@ export class DatalistBuilder<
    * expects. A defect carries no index, since there is one record and a
    * report already says which field it came from.
    */
-  [TO_NODE](): DatalistNode {
-    const fields = this.#fields.map((field) => field[TO_NODE]())
+  [TO_NODE](ctx: RequestContext): DatalistNode {
+    const fields = this.#fields.map((field) => field[TO_NODE](ctx))
 
     const data = remappers.remapDisplayRecord(
       fields,

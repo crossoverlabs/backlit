@@ -97,20 +97,20 @@ function renderNode(node: BlockNode, adapter = testSearchParams()) {
 
 describe('FiltersBlock | one filter, inline', () => {
   test('shows the URL value and writes the typed one on Enter', () => {
-    const adapter = renderNode(oneFilter, testSearchParams({ search: 'boots' }))
+    const adapter = renderNode(oneFilter, testSearchParams({ f: { search: 'boots' } }))
     const input = screen.getByRole('textbox')
 
     expect((input as HTMLInputElement).value).toBe('boots')
 
     fireEvent.change(input, { target: { value: 'chairs' } })
-    expect(adapter.read()).toEqual({ search: 'boots' })
+    expect(adapter.read()).toEqual({ f: { search: 'boots' } })
 
     fireEvent.keyDown(input, { key: 'Enter' })
-    expect(adapter.read()).toEqual({ search: 'chairs' })
+    expect(adapter.read()).toEqual({ f: { search: 'chairs' } })
   })
 
-  test('removes the key when the text is cleared and committed', () => {
-    const adapter = renderNode(oneFilter, testSearchParams({ search: 'boots' }))
+  test('removes the keyword group when the text is cleared and committed', () => {
+    const adapter = renderNode(oneFilter, testSearchParams({ f: { search: 'boots' } }))
     const input = screen.getByRole('textbox')
 
     fireEvent.change(input, { target: { value: '' } })
@@ -119,20 +119,39 @@ describe('FiltersBlock | one filter, inline', () => {
     expect(adapter.read()).toEqual({})
   })
 
-  test('writes into the zone group when the bar is a zone bar', () => {
+  test('writes into the zone sub-object when the bar is a zone bar', () => {
     const adapter = renderNode(oneZoneFilter)
     const input = screen.getByRole('textbox')
 
     fireEvent.change(input, { target: { value: 'boots' } })
     fireEvent.keyDown(input, { key: 'Enter' })
 
-    expect(adapter.read()).toEqual({ queue: { search: 'boots' } })
+    expect(adapter.read()).toEqual({ f: { queue: { search: 'boots' } } })
   })
 
-  test('keeps what it does not own: other namespaces and unknown keys', () => {
+  test('a zone filter write removes that zone\'s dependent state', () => {
     const adapter = renderNode(
       oneZoneFilter,
-      testSearchParams({ status: 'active', utm_source: 'mail', other: { page: '2' } })
+      testSearchParams({ p: { page: '3', queue: { page: '5' } }, s: { queue: { by: 'name' } } })
+    )
+    const input = screen.getByRole('textbox')
+
+    fireEvent.change(input, { target: { value: 'boots' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+
+    // The zone's page resets, the view-scope page and the sort stay
+    // ([[0126]]).
+    expect(adapter.read()).toEqual({
+      f: { queue: { search: 'boots' } },
+      p: { page: '3' },
+      s: { queue: { by: 'name' } },
+    })
+  })
+
+  test('keeps what it does not own: view fields, other keywords, unknown keys', () => {
+    const adapter = renderNode(
+      oneZoneFilter,
+      testSearchParams({ f: { status: 'active' }, utm_source: 'mail', p: { page: '2' } })
     )
     const input = screen.getByRole('textbox')
 
@@ -140,24 +159,23 @@ describe('FiltersBlock | one filter, inline', () => {
     fireEvent.keyDown(input, { key: 'Enter' })
 
     expect(adapter.read()).toEqual({
-      status: 'active',
+      f: { status: 'active', queue: { search: 'boots' } },
       utm_source: 'mail',
-      other: { page: '2' },
-      queue: { search: 'boots' },
+      p: { page: '2' },
     })
   })
 })
 
 describe('FiltersBlock | many-cardinality select', () => {
   test('shows the URL set as chips', () => {
-    renderNode(manySelect, testSearchParams({ status: ['active', 'archived'] }))
+    renderNode(manySelect, testSearchParams({ f: { status: ['active', 'archived'] } }))
 
     expect(screen.getByText('Active')).toBeTruthy()
     expect(screen.getByText('Archived')).toBeTruthy()
   })
 
   test('writes the full set on a pick, and removes the key with the last chip', async () => {
-    const adapter = renderNode(manySelect, testSearchParams({ status: ['active'] }))
+    const adapter = renderNode(manySelect, testSearchParams({ f: { status: ['active'] } }))
 
     // The open key is what opens the popup; a bare click opens nothing in
     // jsdom.
@@ -165,7 +183,7 @@ describe('FiltersBlock | many-cardinality select', () => {
     fireEvent.focus(input)
     fireEvent.keyDown(input, { key: 'ArrowDown' })
     fireEvent.click(await screen.findByRole('option', { name: 'Archived' }))
-    expect(adapter.read()).toEqual({ status: ['active', 'archived'] })
+    expect(adapter.read()).toEqual({ f: { status: ['active', 'archived'] } })
 
     fireEvent.keyDown(input, { key: 'ArrowDown' })
     fireEvent.click(await screen.findByRole('option', { name: 'Archived' }))
@@ -177,13 +195,13 @@ describe('FiltersBlock | many-cardinality select', () => {
 
 describe('FiltersBlock | several filters, popup', () => {
   test('counts the filters the URL holds values for', () => {
-    renderNode(everyKind, testSearchParams({ status: 'active', search: 'boots' }))
+    renderNode(everyKind, testSearchParams({ f: { status: 'active', search: 'boots' } }))
 
     expect(screen.getByRole('button', { name: /filters \(2\)/i })).toBeTruthy()
   })
 
   test('opens pre-filled with the active filters', async () => {
-    renderNode(everyKind, testSearchParams({ status: 'active' }))
+    renderNode(everyKind, testSearchParams({ f: { status: 'active' } }))
 
     fireEvent.click(screen.getByRole('button', { name: /filters/i }))
 
@@ -216,7 +234,7 @@ describe('FiltersBlock | several filters, popup', () => {
     expect(adapter.read()).toEqual({})
 
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
-    expect(adapter.read()).toEqual({ search: 'boots' })
+    expect(adapter.read()).toEqual({ f: { search: 'boots' } })
   })
 
   test('a toggle position becomes a written value', async () => {
@@ -229,11 +247,11 @@ describe('FiltersBlock | several filters, popup', () => {
     fireEvent.click(await screen.findByRole('tab', { name: 'Yes' }))
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
 
-    expect(adapter.read()).toEqual({ paid: 'true' })
+    expect(adapter.read()).toEqual({ f: { paid: 'true' } })
   })
 
   test('removing an active filter and applying clears its key', async () => {
-    const adapter = renderNode(everyKind, testSearchParams({ search: 'boots' }))
+    const adapter = renderNode(everyKind, testSearchParams({ f: { search: 'boots' } }))
 
     fireEvent.click(screen.getByRole('button', { name: /filters/i }))
     fireEvent.click(await screen.findByRole('button', { name: 'Remove Search' }))

@@ -124,7 +124,7 @@ test.group('Resource views', () => {
   test('return the redirect response the resolver returned', async ({ assert }) => {
     const users = defineResource('users', [fields.number('id')])
     const customers = defineResource('customers', [])
-    const customerDetail = customers.view('detail', { params: ['id'] }, () => [])
+    const customerDetail = customers.view('detail', ['id'], () => [])
     const detail = users.view('detail', (ctx) => ctx.redirectTo(customerDetail, [42]))
 
     assert.deepEqual(await detail.resolve(viewContext(detail)), {
