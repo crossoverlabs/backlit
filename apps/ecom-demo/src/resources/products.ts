@@ -13,6 +13,8 @@ import {
   panel,
   table,
   widgets,
+  type FormBuilder,
+  type ViewDefinition,
 } from "@backlit/sdk";
 
 import { db } from "../db/client.ts";
@@ -151,26 +153,75 @@ products.view("list", { filters: listFilters }, async (ctx, view) => {
   ])
     .setTitle("Catalog", { icon: "products" })
     .setDescription(`Top 50 of ${total} products`)
+    .setActions([linkTo(() => productCreate, [], { text: "New product" })])
     .setFilters(view.state.filters);
 });
 
 /**
- * What an edit submits. The schema lives with the action ([[0083]]); the
- * action is addressed by the product id, which the payload never carries
- * ([[0094]]).
+ * What both product forms submit. The schema lives with the actions
+ * ([[0083]]); each states its own address.
+ */
+const productInput = z.object({
+  name: z.string().min(3),
+  category: z.string().min(1),
+  photosQty: z.number().int().min(0),
+  weightG: z.number().int().min(1),
+  lengthCm: z.number().int().min(1),
+  heightCm: z.number().int().min(1),
+  widthCm: z.number().int().min(1),
+});
+
+/**
+ * The one run of fields both product forms draw: the scalars, and the
+ * category through its picker.
+ */
+function productFormPanel(formBuilder: FormBuilder<z.input<typeof productInput>>) {
+  return panel([
+    formBuilder
+      .fields(
+        products.get("name"),
+        products.get("category").configure({
+          inputVariant: lookupVia(() => categoryPicker, {
+            identity: "name",
+          }),
+        }),
+        ...products.pick("photosQty", "weightG"),
+        ...products.pick("lengthCm", "heightCm", "widthCm"),
+      )
+      .peers(["photosQty", "weightG"], ["lengthCm", "heightCm", "widthCm"]),
+  ]).setTitle("Product", { icon: "products" });
+}
+
+/** Creates a product under a fresh id and lands on its detail page. */
+const createProduct = products.action("create", productInput, async (ctx) => {
+  const id = crypto.randomUUID().replaceAll("-", "");
+  await db.insert(productsTable).values({ id, ...ctx.data });
+
+  return ctx
+    .redirectTo(productDetail, [id])
+    .notify({ text: `${ctx.data.name} was added.`, tone: "success" });
+});
+
+export const productCreate = products.view("create", (_, view) => {
+  view
+    .setTitle("New product")
+    .setDescription("Add a product to the catalog.");
+
+  const formBuilder = form(createProduct);
+
+  return formBuilder
+    .setContent([productFormPanel(formBuilder)])
+    .setSubmitAction({ label: "Create product" });
+});
+
+/**
+ * What an edit submits. The action is addressed by the product id, which the
+ * payload never carries ([[0094]]).
  */
 const updateProduct = products.action(
   "update",
   ["id"],
-  z.object({
-    name: z.string().min(3),
-    category: z.string().min(1),
-    photosQty: z.number().int().min(0),
-    weightG: z.number().int().min(1),
-    lengthCm: z.number().int().min(1),
-    heightCm: z.number().int().min(1),
-    widthCm: z.number().int().min(1),
-  }),
+  productInput,
   async (ctx) => {
     const updated = await db
       .update(productsTable)
@@ -208,25 +259,7 @@ export const productEdit = products.view("edit", ["id"], async (ctx, view) => {
   const formBuilder = form(updateProduct);
 
   return formBuilder
-    .setContent([
-      panel([
-        formBuilder
-          .fields(
-            products.get("name"),
-            products.get("category").configure({
-              inputVariant: lookupVia(() => categoryPicker, {
-                identity: "name",
-              }),
-            }),
-            ...products.pick("photosQty", "weightG"),
-            ...products.pick("lengthCm", "heightCm", "widthCm"),
-          )
-          .peers(
-            ["photosQty", "weightG"],
-            ["lengthCm", "heightCm", "widthCm"],
-          ),
-      ]).setTitle("Product", { icon: "products" }),
-    ])
+    .setContent([productFormPanel(formBuilder)])
     .withInitialData({
       name: product.name,
       category:
@@ -247,7 +280,13 @@ export const productEdit = products.view("edit", ["id"], async (ctx, view) => {
     .setSubmitAction({ label: "Save product" });
 });
 
-export const productDetail = products.view("detail", ["id"],
+// The type is written out because this view, the edit view and the update
+// action reference one another in a cycle (ADR 0121).
+export const productDetail: ViewDefinition<
+  "products",
+  "detail",
+  readonly ["id"]
+> = products.view("detail", ["id"],
   async (ctx, view) => {
     const product = await db.query.products.findFirst({
       where: eq(productsTable.id, ctx.paramValues.id),
@@ -312,7 +351,11 @@ export const productDetail = products.view("detail", ["id"],
             },
           ),
         ]),
-      ]).setTitle("Details", { icon: "products" }),
+      ])
+        .setTitle("Details", { icon: "products" })
+        .setActions([
+          linkTo(() => productEdit, [product.id], { text: "Edit product" }),
+        ]),
     ];
   },
 );
