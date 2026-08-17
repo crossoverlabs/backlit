@@ -8,6 +8,7 @@
  */
 
 import type { ZoneNode } from '../zone.ts'
+import type { LinkTarget } from '../targets.ts'
 import type { FiltersNode } from '../filters/main.ts'
 import type { Block } from './main.ts'
 
@@ -32,6 +33,12 @@ export type SectionNode = {
    */
   title?: string
   description?: string
+  /**
+   * The section's action bar, in the order the entries render. A section has
+   * no records, so each entry is one complete target — the address with its
+   * members resolved ([[0128]]) — and each carries text or an icon to show.
+   */
+  actions?: LinkTarget[]
   slots: {
     /** The section's content, drawn in the order it was given. */
     content: (Block | ZoneNode)[]
