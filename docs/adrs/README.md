@@ -131,3 +131,12 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0124](0124-reserve-one-root-keyword-per-atom-kind.md)                          | Reserve one root keyword per atom kind                          |
 | [0125](0125-express-sort-order-in-json-api-form.md)                             | Express sort order in JSON:API form                             |
 | [0126](0126-reset-dependent-state-through-kind-flags.md)                        | Reset dependent state through kind flags                        |
+| [0127](0127-provide-runtime-values-where-the-data-is-available.md)              | Provide runtime values where the data is available              |
+| [0128](0128-model-row-targets-as-link-submit-and-href-entries.md)               | Model row targets as link, submit, and href entries             |
+| [0129](0129-hoist-target-addresses-and-carry-the-rest-per-row.md)               | Hoist target addresses and carry the rest per row               |
+| [0130](0130-display-relationships-through-fields-of-the-target-resource.md)     | Display relationships through fields of the target resource     |
+| [0131](0131-emit-field-nodes-with-the-row-available.md)                         | Emit field nodes with the row available                         |
+| [0132](0132-author-variant-parameters-as-values-or-functions.md)                | Author variant parameters as values or functions                |
+| [0133](0133-express-conditionals-through-composition.md)                        | Express conditionals through composition                        |
+| [0134](0134-take-the-data-first-so-callbacks-know-the-row.md)                   | Take the data first so callbacks know the row                   |
+| [0135](0135-type-per-record-callbacks-from-the-place-that-knows-the-row.md)     | Type per-record callbacks from the place that knows the row     |
