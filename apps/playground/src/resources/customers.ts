@@ -161,7 +161,7 @@ customers.view("create", (_, view) => {
  */
 export const customerDetail = customers.view(
   "detail",
-  { params: ["id"] },
+  ["id"],
   (ctx, view) => {
     const customer = from("customers")
       .where("id", Number(ctx.paramValues.id))

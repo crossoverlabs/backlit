@@ -1,0 +1,224 @@
+import { and, desc, eq, ilike, inArray, sql } from "drizzle-orm";
+import {
+  callout,
+  datalist,
+  defineFilters,
+  defineResource,
+  fields,
+  filters,
+  linkTo,
+  panel,
+  table,
+  widgets,
+} from "@backlit/sdk";
+
+import { db } from "../db/client.ts";
+import {
+  categories as categoriesTable,
+  orderItems,
+  products as productsTable,
+} from "../db/schema.ts";
+import categories, { categoryDetail } from "./categories.ts";
+import { money, prettyCategory } from "./support.ts";
+
+/*
+ * Products from the Olist dataset. The dataset ships no product names — the
+ * seed generates one from the category. The category is a ref into the
+ * categories resource; its record carries the Portuguese key as `id`, so the
+ * link maps the detail's `name` param onto it.
+ */
+const products = defineResource("products", [
+  fields.text("id", { label: "ID" }),
+  fields.text("name", { label: "Product" }),
+  fields.ref("category", () => categories, {
+    label: "Category",
+    // The display field is minted here rather than picked off the
+    // categories resource: the two modules import each other, and only
+    // the thunks survive a cycle ([[0121]]). The related record speaks
+    // the categories schema — `name` is the key, since the related
+    // resource is the source of truth for a ref ([[0130]]).
+    display: fields.text("nameEn").configure({
+      displayVariant: linkTo(() => categoryDetail, (category) => [category.name]),
+    }),
+  }),
+  fields.number("photosQty", { label: "Photos", displayVariant: "integer" }),
+  fields.number("weightG", { label: "Weight (g)", displayVariant: "integer" }),
+  fields.number("lengthCm", {
+    label: "Length (cm)",
+    displayVariant: "integer",
+  }),
+  fields.number("heightCm", {
+    label: "Height (cm)",
+    displayVariant: "integer",
+  }),
+  fields.number("widthCm", { label: "Width (cm)", displayVariant: "integer" }),
+  fields.number("sold", { label: "Sold", displayVariant: "integer" }),
+  fields.number("revenue", {
+    label: "Revenue",
+    displayVariant: { kind: "currency", currency: "BRL" },
+  }),
+]);
+
+/** A list row that opens this product: the row wrapped in a self ref. */
+export const productLink = fields.ref("product", () => products, {
+  label: "Product",
+  display: fields.text("name").configure({
+    displayVariant: linkTo(
+      () => productDetail,
+      (product: { id: string }) => [product.id],
+    ),
+  }),
+});
+
+/** The SQL shape `productLink` reads: the product's id and name as one object. */
+export const productLinkValue = sql<{
+  id: string;
+  name: string;
+}>`json_build_object('id', ${productsTable.id}, 'name', ${productsTable.name})`;
+
+/** The SQL shape the category ref reads, keyed by the declared fields. */
+const categoryRefValue = sql<{
+  name: string;
+  nameEn: string;
+} | null>`case when ${productsTable.category} is null then null else json_build_object('name', ${categoriesTable.name}, 'nameEn', initcap(replace(coalesce(${categoriesTable.nameEn}, ${categoriesTable.name}), '_', ' '))) end`;
+
+// The filter's option set still comes from the database at module load; a
+// ref-based filter primitive does not exist yet.
+const categoryRows = await db
+  .select()
+  .from(categoriesTable)
+  .orderBy(categoriesTable.name);
+const categoryOptions = categoryRows.map((row) => ({
+  value: row.name,
+  label: prettyCategory(row.nameEn ?? row.name),
+}));
+
+const listFilters = defineFilters([
+  filters.text("search").setLabel("Search name"),
+  filters
+    .select("category", categoryOptions)
+    .setCardinality("many")
+    .setLabel("Category"),
+]);
+
+products.view("list", { filters: listFilters }, async (ctx, view) => {
+  view.setTitle("Products").setDescription("The catalog, ranked by revenue.");
+
+  const { search, category } = ctx.parse(view).filters;
+
+  const conditions = and(
+    search === undefined ? undefined : ilike(productsTable.name, `%${search}%`),
+    category === undefined || category.length === 0
+      ? undefined
+      : inArray(productsTable.category, category),
+  );
+
+  const [counted] = await db
+    .select({ total: sql<number>`count(*)::int` })
+    .from(productsTable)
+    .where(conditions);
+  const total = counted?.total ?? 0;
+
+  const revenue = sql<number>`coalesce(sum(${orderItems.price}), 0)::float`;
+
+  const rows = await db
+    .select({
+      id: productsTable.id,
+      name: productsTable.name,
+      category: categoryRefValue,
+      photosQty: productsTable.photosQty,
+      sold: sql<number>`count(${orderItems.itemNo})::int`,
+      revenue,
+    })
+    .from(productsTable)
+    .leftJoin(categoriesTable, eq(productsTable.category, categoriesTable.name))
+    .leftJoin(orderItems, eq(orderItems.productId, productsTable.id))
+    .where(conditions)
+    .groupBy(productsTable.id, categoriesTable.name)
+    .orderBy(desc(revenue))
+    .limit(50);
+
+  // No pagination in Backlit yet, so the list is capped at 50 rows.
+  return panel([
+    table(rows)
+      .setFields(
+        products.pick("name", "category", "photosQty", "sold", "revenue"),
+      )
+      .onRowClick(linkTo(() => productDetail, (row) => [row.id])),
+  ])
+    .setTitle("Catalog", { icon: "products" })
+    .setDescription(`Top 50 of ${total} products`)
+    .setFilters(view.state.filters);
+});
+
+export const productDetail = products.view("detail", ["id"],
+  async (ctx, view) => {
+    const product = await db.query.products.findFirst({
+      where: eq(productsTable.id, ctx.paramValues.id),
+      with: { category: true },
+    });
+
+    if (!product) {
+      view.setTitle("Product not found");
+      return callout(`No product with id ${ctx.paramValues.id}.`).setTone(
+        "warning",
+      );
+    }
+
+    view
+      .setTitle(product.name)
+      .setDescription(`Product ${product.id.slice(0, 8)}`);
+
+    const [sales = { sold: 0, revenue: 0, averagePrice: 0, sellers: 0 }] =
+      await db
+        .select({
+          sold: sql<number>`count(*)::int`,
+          revenue: sql<number>`coalesce(sum(${orderItems.price}), 0)::float`,
+          averagePrice: sql<number>`coalesce(avg(${orderItems.price}), 0)::float`,
+          sellers: sql<number>`count(distinct ${orderItems.sellerId})::int`,
+        })
+        .from(orderItems)
+        .where(eq(orderItems.productId, product.id));
+
+    return [
+      panel([
+        widgets.group([
+          widgets.stat("Units sold", String(sales.sold)).setIcon("orders"),
+          widgets
+            .stat("Revenue", money.format(sales.revenue))
+            .setIcon("revenue"),
+          widgets
+            .stat("Average price", money.format(sales.averagePrice))
+            .setIcon("payments"),
+          widgets.stat("Sellers", String(sales.sellers)).setIcon("customers"),
+        ]),
+      ]).setTitle("Sales", { icon: "insights" }),
+
+      panel([
+        datalist({
+          ...product,
+          category:
+            product.category === null
+              ? null
+              : {
+                  name: product.category.name,
+                  nameEn: prettyCategory(
+                    product.category.nameEn ?? product.category.name,
+                  ),
+                },
+        }).setFields([
+          ...products.pick("name", "category", "photosQty", "weightG"),
+          fields.group(
+            "dimensions",
+            products.pick("lengthCm", "heightCm", "widthCm"),
+            {
+              label: "Dimensions",
+            },
+          ),
+        ]),
+      ]).setTitle("Details", { icon: "products" }),
+    ];
+  },
+);
+
+export default products;

@@ -1,0 +1,12 @@
+/*
+ * The application's one stylesheet, compiled once over every package that
+ * puts classes on the page. See the playground's app.css for why two
+ * separately compiled Tailwind sheets cannot be combined.
+ */
+
+@import 'tailwindcss';
+@import '@backlit/design-system/theme.css';
+
+@source '../../../../packages/design-system/src/**/*.{ts,tsx}';
+@source '../../../../packages/ui/src/**/*.{ts,tsx}';
+@source './**/*.{ts,tsx}';

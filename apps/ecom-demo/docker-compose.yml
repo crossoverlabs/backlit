@@ -1,0 +1,15 @@
+# Postgres for the demo store. Start it with `docker compose up -d`.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: backlit
+      POSTGRES_PASSWORD: backlit
+      POSTGRES_DB: ecom_demo
+    ports:
+      - "5544:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:

@@ -1,0 +1,46 @@
+{
+  "name": "@backlit/ecom-demo",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A demo store on the Olist e-commerce dataset: Postgres through Drizzle, mounted on Hono, rendered with the Backlit UI",
+  "scripts": {
+    "dev": "node --watch src/server.ts",
+    "dev:web": "vite",
+    "dev:all": "turbo run dev dev:web --filter=@backlit/ecom-demo...",
+    "db:download": "node src/db/download.ts",
+    "db:migrate": "drizzle-kit push",
+    "db:seed": "node src/db/seed.ts",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p src/client/tsconfig.json"
+  },
+  "dependencies": {
+    "@backlit/contract": "workspace:*",
+    "@backlit/design-system": "workspace:*",
+    "@backlit/hono": "workspace:*",
+    "@backlit/sdk": "workspace:*",
+    "@backlit/ui": "workspace:*",
+    "@hono/node-server": "^1.13.0",
+    "@tanstack/react-router": "catalog:",
+    "csv-parse": "^6.1.0",
+    "drizzle-orm": "^0.44.2",
+    "hono": "catalog:",
+    "lucide-react": "catalog:",
+    "pg": "^8.16.0",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@backlit/tsconfig": "workspace:*",
+    "@tailwindcss/vite": "catalog:",
+    "@types/node": "catalog:",
+    "@types/pg": "^8.15.0",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "drizzle-kit": "^0.31.4",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  }
+}
