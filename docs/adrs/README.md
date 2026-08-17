@@ -140,3 +140,8 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0133](0133-express-conditionals-through-composition.md)                        | Express conditionals through composition                        |
 | [0134](0134-take-the-data-first-so-callbacks-know-the-row.md)                   | Take the data first so callbacks know the row                   |
 | [0135](0135-type-per-record-callbacks-from-the-place-that-knows-the-row.md)     | Type per-record callbacks from the place that knows the row     |
+| [0136](0136-state-the-surface-a-request-renders-into.md)                        | State the surface a request renders into                        |
+| [0137](0137-open-dialog-views-as-masked-routes-the-host-owns.md)                | Open dialog views as masked routes the host owns                |
+| [0138](0138-author-the-surface-on-the-link-targets-address.md)                  | Author the surface on the link target's address                 |
+| [0139](0139-refresh-the-lookup-instead-of-returning-the-created-record.md)      | Refresh the lookup instead of returning the created record      |
+| [0140](0140-size-blocks-by-their-container-not-the-viewport.md)                 | Size blocks by their container, not the viewport                |
