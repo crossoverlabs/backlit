@@ -7,23 +7,24 @@
  * file that was distributed with this source code.
  */
 
-import type { Field, FieldRole, TableNode } from '@backlit/contract'
+import type { Field, FieldRole, TableNode, TableRow, Target, TargetValue } from '@backlit/contract'
 
-import { TO_NODE } from '../symbols.ts'
+import { TO_NODE, VALUE_FOR } from '../symbols.ts'
 import type { Sorter } from '../sorter.ts'
 import type { Paginator } from '../paginator.ts'
 import { type LinkTarget } from './link_target.ts'
 import { warnOnDefect } from '../defect_reporters.ts'
 import { remappers } from '../field_remappers/main.ts'
 import type { RequestContext } from '../request_context.ts'
-import { remapLinkTarget } from '../target_remappers/main.ts'
 import { E_FOOTER_LABEL_HAS_NO_ROOM, E_UNKNOWN_FOOTER_FIELD } from '../errors.ts'
 import type {
   DefectReporter,
   ExtractFieldNames,
   FieldBuilderContract,
   GetFieldRoleSelectionsFor,
+  Linkable,
   Nodeable,
+  ReportDefect,
   StateBinding,
   TableFooterRow,
 } from '../types.ts'
@@ -35,15 +36,22 @@ import type {
  * protocol expects for that kind before it is sent. A value that cannot be
  * remapped is left out and reported rather than failing the table.
  *
- * The field names travel with the builder's type, so a footer naming a field
- * the table does not have is caught while the code is written rather than when
- * the page is opened.
+ * The rows come first, through `table(data)`, so every callback the table
+ * accepts knows the row type ([[0127]]). The field names travel with the
+ * builder's type, so a footer naming a field the table does not have is
+ * caught while the code is written rather than when the page is opened.
+ *
+ * Targets — the row click and the row actions — are declared once. Each
+ * one's node is hoisted into the `targets` registry, one member per
+ * distinct identity, and its per-record half is read per row through
+ * `VALUE_FOR` ([[0129]]).
  */
 export class TableBuilder<
-  Fields extends readonly FieldBuilderContract<string>[] = readonly FieldBuilderContract<string>[],
+  Row extends Record<string, unknown> = Record<string, unknown>,
+  Fields extends readonly FieldBuilderContract<string, unknown, never>[] = readonly FieldBuilderContract<string, unknown, never>[],
 > implements Nodeable<TableNode> {
   /** The rows to show, each keyed by field name. */
-  #data: Record<string, unknown>[] = []
+  #data: Row[]
 
   /** The fields the rows are read through, in the order they render. */
   #fields: Nodeable<Field>[] = []
@@ -58,7 +66,10 @@ export class TableBuilder<
   #onDefect: DefectReporter = warnOnDefect
 
   /** Where a clicked row leads, when the table declares one. */
-  #rowClick: LinkTarget | undefined
+  #rowClick: LinkTarget<Linkable, Row> | undefined
+
+  /** The row's targets, in the order they render, when the table declares any. */
+  #rowActions: LinkTarget<Linkable, Row>[] = []
 
   /** The paginator binding this table pages through, when one was placed. */
   #paginator: StateBinding<Paginator> | undefined
@@ -69,6 +80,11 @@ export class TableBuilder<
   /** The sorter binding this table sorts through, when one was placed. */
   #sorter: StateBinding<Sorter> | undefined
 
+  /** Takes the rows to show. Use `table()` rather than constructing directly. */
+  constructor(data: Row[]) {
+    this.#data = data
+  }
+
   /**
    * Sets the fields, in the order they render. This replaces them, so calling
    * it twice keeps only the second list.
@@ -76,11 +92,14 @@ export class TableBuilder<
    * The names come back out in the builder's type, which is what lets a footer
    * be checked against them.
    */
-  setFields<const SelectedFields extends readonly FieldBuilderContract<string>[]>(
-    fields: SelectedFields
-  ): TableBuilder<SelectedFields> {
+  setFields<const SelectedFields extends readonly FieldBuilderContract<string, unknown, never>[]>(
+    // The intersection is the check: each field's row must be satisfied
+    // by this table's rows, which is where a field configured for other
+    // rows is refused and an unannotated callback learns the row type.
+    fields: SelectedFields & readonly FieldBuilderContract<string, unknown, Row>[]
+  ): TableBuilder<Row, SelectedFields> {
     this.#fields = [...fields]
-    return this as unknown as TableBuilder<SelectedFields>
+    return this as unknown as TableBuilder<Row, SelectedFields>
   }
 
   /**
@@ -104,15 +123,6 @@ export class TableBuilder<
   }
 
   /**
-   * Sets the rows to show. This replaces them, so calling it twice keeps only
-   * the second list.
-   */
-  withData(data: Record<string, unknown>[]) {
-    this.#data = data
-    return this
-  }
-
-  /**
    * Selects roles for individual fields. A field left out uses the table's
    * display role. This replaces all previous selections.
    */
@@ -122,12 +132,22 @@ export class TableBuilder<
   }
 
   /**
-   * Sets where a clicked row leads. The target's params are read off each data
-   * row the way a ref's are read off its related record ([[0098]]), so a row
-   * links to its own record without wrapping its identity in a self ref.
+   * Sets where a clicked row leads. The target is declared once; its
+   * members given as functions are read off each row at emit ([[0129]]).
    */
-  onRowClick(target: LinkTarget) {
+  onRowClick(target: LinkTarget<Linkable, Row>) {
     this.#rowClick = target
+    return this
+  }
+
+  /**
+   * Sets the row's targets, in the order they render. Each is declared
+   * once; its members given as functions are read off each row at emit
+   * ([[0129]]). This replaces the targets, so calling it twice keeps
+   * only the second list.
+   */
+  setRowActions(targets: LinkTarget<Linkable, Row>[]) {
+    this.#rowActions = [...targets]
     return this
   }
 
@@ -142,7 +162,7 @@ export class TableBuilder<
 
   /**
    * Places pagination on this table, from the binding its scope minted —
-   * `table().setPaginator(zone.state.paginator, { total })`. The table
+   * `table(data).setPaginator(zone.state.paginator, { total })`. The table
    * stores the binding and nothing else; the node member is built at
    * resolve, when the context supplies the address and the resolved page.
    * The total comes from the resolver's own query, so it rides in here;
@@ -156,7 +176,7 @@ export class TableBuilder<
 
   /**
    * Places sorting on this table, from the binding its scope minted —
-   * `table().setSorter(zone.state.sorter)`. The columns come from the
+   * `table(data).setSorter(zone.state.sorter)`. The columns come from the
    * atom's declaration and the applied sorts from the URL at resolve, so
    * nothing else rides in.
    */
@@ -168,10 +188,15 @@ export class TableBuilder<
   /**
    * Builds the table node, remapping every value to what its field expects.
    *
-   * Only the declared fields are read, so anything else on a row is ignored.
-   * Two things count as a defect, and both leave the key off that row rather
-   * than failing the table: a field missing from the row, and a value that
-   * cannot be remapped.
+   * Only the declared fields are read, so anything else on a row is ignored
+   * and nothing undeclared travels ([[0127]]). Two things count as a defect,
+   * and both leave the key off that row rather than failing the table: a
+   * field missing from the row, and a value that cannot be remapped.
+   *
+   * The targets registry is built here ([[0129]]): each declared target's
+   * node is hoisted once, one member per distinct identity, and every row
+   * carries the per-record halves that resolved for it — `$click` for the
+   * row click, `$actions` in declared order with declined targets absent.
    *
    * The state members are what the context is for ([[0123]]): each carries
    * the address — the same reasoning as the filters node — and the resolved
@@ -179,26 +204,53 @@ export class TableBuilder<
    * placed no binding builds the bare node.
    */
   [TO_NODE](ctx: RequestContext): TableNode {
-    const fields = this.#fields.map((field) => field[TO_NODE](ctx))
-    const rowClick = this.#rowClick?.[TO_NODE]()
+    const pairs = this.#fields.map((builder) => ({ builder, node: builder[TO_NODE](ctx) }))
+    const fields = pairs.map(({ node }) => node)
 
-    const data = this.#data.map((row, index) => {
-      const remappedRow = remappers.remapDisplayRecord(
-        fields,
-        row,
-        'display',
-        this.#roles,
-        (field, value, reason) => {
-          this.#onDefect({ index, field: field.name, kind: field.kind, value, reason })
-        }
-      )
+    const registry: Target[] = []
+    const indexes = new Map<string, number>()
+    const hoist = (target: LinkTarget<Linkable, Row>) => {
+      const node = target[TO_NODE]()
+      const key = `${node.kind}/${node.resource}/${node.view}`
 
-      if (rowClick === undefined) {
-        return remappedRow
+      let index = indexes.get(key)
+      if (index === undefined) {
+        index = registry.push(node) - 1
+        indexes.set(key, index)
       }
 
-      const linkDataProps = remapLinkTarget(rowClick, row, () => undefined)
-      return linkDataProps === undefined ? remappedRow : { ...linkDataProps, ...remappedRow }
+      return { node, index }
+    }
+
+    const click = this.#rowClick === undefined ? undefined : hoist(this.#rowClick)
+    const actions = this.#rowActions.map((target) => ({ target, ...hoist(target) }))
+
+    const data = this.#data.map((row, index) => {
+      const remappedRow: TableRow = this.#valuesFor(row, pairs, index)
+
+      const report: ReportDefect = (reason) => {
+        this.#onDefect({ index, reason })
+        return undefined
+      }
+
+      if (click !== undefined) {
+        const value = this.#rowClick![VALUE_FOR](row, click.node, report)
+        if (value !== undefined) {
+          remappedRow.$click = { target: click.index, ...value }
+        }
+      }
+
+      const values = actions
+        .map(({ target, node, index: at }) => {
+          const value = target[VALUE_FOR](row, node, report, { requireLabel: true })
+          return value === undefined ? undefined : { target: at, ...value }
+        })
+        .filter((value): value is { target: number } & TargetValue => value !== undefined)
+      if (values.length > 0) {
+        remappedRow.$actions = values
+      }
+
+      return remappedRow
     })
 
     const footer = this.#footer.map((row) => {
@@ -218,21 +270,14 @@ export class TableBuilder<
         }
       }
 
-      // The values are described by the same fields the rows are, so they run
-      // through the same remapping and a subtotal formats like a line total.
-      const only = fields.filter((field) => named.includes(field.name))
+      // The values are described by the same fields the rows are, so a
+      // footer row is a record like any other and a subtotal formats like
+      // a line total. The footer row's own values object is the record.
+      const only = pairs.filter(({ node }) => named.includes(node.name))
 
       return {
         label: row.label,
-        values: remappers.remapDisplayRecord(
-          only,
-          row.values,
-          'display',
-          this.#roles,
-          (field, value, reason) => {
-            this.#onDefect({ field: field.name, kind: field.kind, value, reason })
-          }
-        ),
+        values: this.#valuesFor(row.values, only),
       }
     })
 
@@ -258,12 +303,63 @@ export class TableBuilder<
       kind: 'table',
       fields,
       ...(Object.keys(this.#roles).length > 0 && { roles: this.#roles }),
-      ...(rowClick !== undefined && { rowClick }),
+      ...(registry.length > 0 && { targets: registry }),
       data,
       ...(footer.length > 0 && { footer }),
       ...pagination,
       ...sorting,
     } satisfies TableNode
+  }
+
+  /**
+   * Builds one record's values through the fields: each field produces
+   * its own value through `VALUE_FOR` ([[0131]]), with the remapper
+   * registry as the fallback for a field that does not define it. A
+   * value that could not be built is left off and reported.
+   */
+  #valuesFor(
+    record: Record<string, unknown>,
+    fields: { builder: Nodeable<Field>; node: Field }[],
+    index?: number
+  ): TableRow {
+    const values: TableRow = {}
+
+    for (const { builder, node } of fields) {
+      const report: ReportDefect = (reason) => {
+        this.#onDefect({
+          ...(index !== undefined && { index }),
+          field: node.name,
+          kind: node.kind,
+          value: record[node.name],
+          reason,
+        })
+        return undefined
+      }
+
+      const role = this.#roles[node.name]
+      const value =
+        builder[VALUE_FOR] === undefined
+          ? remappers.remapField(
+              node,
+              record,
+              record[node.name],
+              role ?? 'display',
+              'display',
+              report
+            )
+          : builder[VALUE_FOR](
+              record as never,
+              node,
+              report,
+              (role === undefined ? undefined : { role }) as never
+            )
+
+      if (value !== undefined) {
+        values[node.name] = value
+      }
+    }
+
+    return values
   }
 
   /**
@@ -281,8 +377,9 @@ export class TableBuilder<
 }
 
 /**
- * Defines a table.
+ * Defines a table from the rows it shows. The rows come first so their
+ * type reaches every callback the table accepts ([[0127]]).
  */
-export function table() {
-  return new TableBuilder()
+export function table<Row extends Record<string, unknown>>(data: Row[]): TableBuilder<Row> {
+  return new TableBuilder(data)
 }

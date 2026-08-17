@@ -97,13 +97,15 @@ test.group('Field | group | remapper', () => {
     assert.deepEqual(result, { line1: '12', postcode: 6 })
   })
 
-  test('name the field it came from when one is missing', ({ assert }) => {
+  test('treat a missing member as empty — presence checks live with the field', ({ assert }) => {
     const { result, reason } = remap(displayRemappers.group, undefined, addressField, {
       line1: 'x',
     })
 
-    assert.deepEqual(result, { line1: 'x' })
-    assert.include(reason!, 'postcode')
+    // The remapper converts values and nothing else ([[0131]]): an absent
+    // member converts to null, and reporting absence is the emit loop's job.
+    assert.deepEqual(result, { line1: 'x', postcode: null })
+    assert.isUndefined(reason)
   })
 
   test('leave out a field that could not be remapped', ({ assert }) => {

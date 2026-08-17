@@ -9,13 +9,9 @@
 
 import type { Field, FieldRole } from '@backlit/contract'
 
-import { remapInputRef } from './input/ref.ts'
-import { remapInputHas } from './input/has.ts'
 import { remapInputText } from './input/text.ts'
 import { remapInputDate } from './input/date.ts'
 import { remapInputEnum } from './input/enum.ts'
-import { remapDisplayRef } from './display/ref.ts'
-import { remapDisplayHas } from './display/has.ts'
 import { remapInputGroup } from './input/group.ts'
 import { remapInputNumber } from './input/number.ts'
 import { remapDisplayText } from './display/text.ts'
@@ -41,8 +37,6 @@ export class FieldRemappers {
       boolean: remapDisplayBoolean,
       date: remapDisplayDate,
       enum: remapDisplayEnum,
-      ref: remapDisplayRef,
-      has: remapDisplayHas,
       group: remapDisplayGroup,
     })
 
@@ -52,8 +46,6 @@ export class FieldRemappers {
       boolean: remapInputBoolean,
       date: remapInputDate,
       enum: remapInputEnum,
-      ref: remapInputRef,
-      has: remapInputHas,
       group: remapInputGroup,
     })
   }
@@ -148,36 +140,6 @@ export class FieldRemappers {
     return remapped
   }
 
-  /**
-   * Remaps a complete record through its default role or the role selected for
-   * each field. The display role recovers a missing role remapper. Undeclared
-   * keys are omitted. Each remapper decides how to handle a missing selected
-   * key.
-   */
-  remapDisplayRecord(
-    fields: Field[],
-    record: Record<string, unknown>,
-    defaultRole: FieldRole,
-    roleOverrides: Partial<Record<string, FieldRole>>,
-    onDefect: (field: Field, value: unknown, reason: string) => void
-  ): Record<string, unknown> {
-    const remapped: Record<string, unknown> = {}
-
-    for (const field of fields) {
-      const raw = record[field.name]
-      const role = roleOverrides[field.name] ?? defaultRole
-      const value = this.remapField(field, record, raw, role, 'display', (reason) => {
-        onDefect(field, raw, reason)
-        return undefined
-      })
-
-      if (value !== undefined) {
-        remapped[field.name] = value
-      }
-    }
-
-    return remapped
-  }
 }
 
 /** The process-wide field remapper registry used by SDK builders and extensions. */

@@ -75,7 +75,7 @@ test.group('Panel', () => {
   })
 
   test('resolve each thing it holds through its own builder', async ({ assert }) => {
-    const node = await panel([table().setFields([]).withData([])])[RESOLVE](
+    const node = await panel([table([]).setFields([])])[RESOLVE](
       new RequestContext(request)
     )
 
@@ -84,7 +84,7 @@ test.group('Panel', () => {
   })
 
   test('find nothing for a zone that is not below it', async ({ assert }) => {
-    const found = await panel([table().setFields([]).withData([])])[RESOLVE_FOR](
+    const found = await panel([table([]).setFields([])])[RESOLVE_FOR](
       new RequestContext(request),
       'orders'
     )
@@ -126,7 +126,7 @@ test.group('Section | aside', () => {
 
   test('resolve what sits beside the band through its own builder', async ({ assert }) => {
     const node = await section()
-      .setContent([table().setFields([]).withData([])])
+      .setContent([table([]).setFields([])])
       .setAside([panel([])])
       [RESOLVE](new RequestContext(request))
 
@@ -143,7 +143,7 @@ test.group('Section | aside', () => {
   test('replace what sits beside the band rather than adding to it', async ({ assert }) => {
     const node = await section()
       .setAside([panel([])])
-      .setAside([table().setFields([]).withData([])])
+      .setAside([table([]).setFields([])])
       [RESOLVE](new RequestContext(request))
 
     assert.deepEqual(
@@ -154,8 +154,8 @@ test.group('Section | aside', () => {
 
   test('find a zone that sits beside the band', async ({ assert }) => {
     const found = await section()
-      .setContent([table().setFields([]).withData([])])
-      .setAside([zone('customer', () => table().setFields([]).withData([]))])
+      .setContent([table([]).setFields([])])
+      .setAside([zone('customer', () => table([]).setFields([]))])
       [RESOLVE_FOR](new RequestContext(request), 'customer')
 
     assert.equal(found?.kind, 'zone')
@@ -166,7 +166,7 @@ test.group('Section | aside', () => {
     const ctx = new RequestContext(request)
 
     await section()
-      .setAside([zone('customer', () => table().setFields([]).withData([]))])
+      .setAside([zone('customer', () => table([]).setFields([]))])
       [RESOLVE_FOR](ctx, 'somewhere-else')
 
     // Registering it is what makes a duplicate id throw on every request rather

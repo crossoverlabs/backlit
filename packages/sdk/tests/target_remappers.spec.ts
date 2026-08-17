@@ -8,16 +8,9 @@
  */
 
 import { test } from '@japa/runner'
-import type { LinkTarget, LookupTarget } from '@backlit/contract'
+import type { LookupTarget } from '@backlit/contract'
 
-import { remapLinkTarget, remapLookupTarget } from '../src/target_remappers/main.ts'
-
-const LINK: LinkTarget = {
-  kind: 'link',
-  resource: 'orders',
-  view: 'detail',
-  argsKeys: ['shop', 'id'],
-}
+import { remapLookupTarget } from '../src/target_remappers/main.ts'
 
 const LOOKUP: LookupTarget = {
   kind: 'lookup',
@@ -26,31 +19,6 @@ const LOOKUP: LookupTarget = {
   display: ['name'],
   pick: 'id',
 }
-
-test.group('Target remapper | link', () => {
-  test('project only the keys the target needs', ({ assert }) => {
-    const result = remapLinkTarget(LINK, { shop: 'acme', id: 42, name: 'Order 42' }, () => {})
-
-    assert.deepEqual(result, { shop: 'acme', id: 42 })
-  })
-
-  test('preserve an empty argument for the renderer to judge', ({ assert }) => {
-    const result = remapLinkTarget(LINK, { shop: 'acme', id: null }, () => {})
-
-    assert.deepEqual(result, { shop: 'acme', id: null })
-  })
-
-  test('report and omit a target when one argument key is missing', ({ assert }) => {
-    let reason: string | undefined
-    const result = remapLinkTarget(LINK, { shop: 'acme' }, (reported) => {
-      reason = reported
-      return undefined
-    })
-
-    assert.isUndefined(result)
-    assert.include(reason!, 'id')
-  })
-})
 
 test.group('Target remapper | lookup', () => {
   test('pass a stored scalar through', ({ assert }) => {

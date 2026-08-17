@@ -12,5 +12,6 @@ import type { DefectReporter } from './types.ts'
 /** Reports a defect without interrupting node creation. */
 export const warnOnDefect: DefectReporter = (defect) => {
   const where = defect.index === undefined ? '' : ` at row ${defect.index}`
-  console.warn(`[backlit] field "${defect.field}"${where}: ${defect.reason}`)
+  const what = defect.field === undefined ? 'target' : `field "${defect.field}"`
+  console.warn(`[backlit] ${what}${where}: ${defect.reason}`)
 }

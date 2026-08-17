@@ -17,18 +17,24 @@ import { view } from '../src/builders/view.ts'
 import { defineSorter } from '../src/sorter.ts'
 import { definePaginator } from '../src/paginator.ts'
 import { fields } from '../src/builders/fields/main.ts'
+import { linkTo } from '../src/builders/link_target.ts'
 import { RequestContext } from '../src/request_context.ts'
-import { captureConsoleWarn, captureDefects, ORG_LINK, ORG_LINK_NODE, viewContext } from './helpers.ts'
+import {
+  captureConsoleWarn,
+  captureDefects,
+  nodeOfField,
+  ORG_DETAIL,
+  ORG_LINK,
+  ORG_LINK_NODE,
+  viewContext,
+} from './helpers.ts'
 import { E_FOOTER_LABEL_HAS_NO_ROOM, E_UNKNOWN_FOOTER_FIELD } from '../src/errors.ts'
 
 const ctx = viewContext({ resource: 'orders', name: 'list', params: [] })
 
 test.group('Table | structure', () => {
   test('emit a table node carrying its fields', ({ assert }) => {
-    const node = table()
-      .setFields([fields.number('id'), fields.text('email')])
-      .withData([])
-      [TO_NODE](ctx)
+    const node = table([]).setFields([fields.number('id'), fields.text('email')])[TO_NODE](ctx)
 
     assert.equal(node.kind, 'table')
     assert.deepEqual(
@@ -39,20 +45,24 @@ test.group('Table | structure', () => {
   })
 
   test('emit an empty object per row when there are no columns', ({ assert }) => {
-    const node = table()
-      .setFields([])
-      .withData([{ a: 1 }, { b: 2 }])
-      [TO_NODE](ctx)
+    const node = table([{ a: 1 }, { b: 2 }]).setFields([])[TO_NODE](ctx)
 
     assert.deepEqual(node.data, [{}, {}])
   })
+
+  test('carry only declared field values, nothing undeclared', ({ assert }) => {
+    const node = table([{ name: 'Acme', internal: 'secret' }])
+      .setFields([fields.text('name')])
+      [TO_NODE](ctx)
+
+    assert.deepEqual(node.data, [{ name: 'Acme' }])
+  })
 })
 
-test.group('Table | data remapping', () => {
-  test('remap every cell of a valid row through the display remapper', ({ assert }) => {
-    const node = table()
+test.group('Table | data values', () => {
+  test('build every value of a valid row through its field', ({ assert }) => {
+    const node = table([{ id: '1', joined: 0, active: 1 }])
       .setFields([fields.number('id'), fields.date('joined'), fields.boolean('active')])
-      .withData([{ id: '1', joined: 0, active: 1 }])
       .onDefect(() => {})
       [TO_NODE](ctx)
 
@@ -60,82 +70,185 @@ test.group('Table | data remapping', () => {
   })
 
   test('emit null for an explicit null and for a present undefined', ({ assert }) => {
-    const node = table()
+    const node = table([{ a: null, b: undefined }])
       .setFields([fields.text('a'), fields.text('b')])
-      .withData([{ a: null, b: undefined }])
       .onDefect(() => {})
       [TO_NODE](ctx)
 
     assert.deepEqual(node.data, [{ a: null, b: null }])
   })
 
-  test('omit a cell whose value could not be remapped', ({ assert }) => {
-    const node = table()
+  test('omit a value that could not be built', ({ assert }) => {
+    const node = table([{ balance: 'oops' }])
       .setFields([fields.number('balance')])
-      .withData([{ balance: 'oops' }])
       .onDefect(() => {})
       [TO_NODE](ctx)
 
     assert.deepEqual(node.data, [{}])
   })
 
-  test('omit a cell whose column is absent from the row', ({ assert }) => {
-    const node = table()
+  test('omit a value whose field is absent from the row', ({ assert }) => {
+    const node = table([{}])
       .setFields([fields.text('email')])
-      .withData([{}])
       .onDefect(() => {})
       [TO_NODE](ctx)
 
     assert.deepEqual(node.data, [{}])
+  })
+
+  test('carry a per-record currency code beside the amount', ({ assert }) => {
+    const node = table([{ price: '53.98', currency: 'BRL' }])
+      .setFields([
+        // The callback is unannotated: the table's rows type it.
+        fields
+          .number('price', { displayVariant: { kind: 'currency' } })
+          .configure((row) => ({ displayVariant: { currency: row.currency } })),
+      ])
+      [TO_NODE](ctx)
+
+    assert.deepEqual(node.data, [{ price: { value: 53.98, currency: 'BRL' } }])
   })
 })
 
 test.group('Table | row click', () => {
-  test('emit the target and retain a hidden target key on every row', ({ assert }) => {
-    const node = table()
+  test('hoist the target once and reference it from every row', ({ assert }) => {
+    const node = table([{ id: '7', name: 'Acme' }])
       .setFields([fields.text('name')])
-      .withData([{ id: '7', name: 'Acme' }])
       .onRowClick(ORG_LINK)
       [TO_NODE](ctx)
 
-    assert.deepEqual(node.rowClick, ORG_LINK_NODE)
-    assert.deepEqual(node.data, [{ id: '7', name: 'Acme' }])
+    assert.deepEqual(node.targets, [ORG_LINK_NODE])
+    assert.deepEqual(node.data, [{ name: 'Acme', $click: { target: 0, args: ['7'] } }])
   })
 
-  test('keep the remapped field value when a target key is visible', ({ assert }) => {
-    const node = table()
-      .setFields([fields.number('id'), fields.text('name')])
-      .withData([{ id: '7', name: 'Acme' }])
-      .onRowClick(ORG_LINK)
-      [TO_NODE](ctx)
+  test('leave the click off a row the target declined', ({ assert }) => {
+    const declining = linkTo(
+      () => ORG_DETAIL,
+      (row: { id?: string }) => (row.id === undefined ? undefined : [row.id])
+    )
 
-    assert.deepEqual(node.data, [{ id: 7, name: 'Acme' }])
+    const rows: { id?: string; name: string }[] = [{ name: 'Acme' }, { id: '7', name: 'Umbrella' }]
+    const node = table(rows).setFields([fields.text('name')]).onRowClick(declining)[TO_NODE](ctx)
+
+    assert.deepEqual(node.data, [
+      { name: 'Acme' },
+      { name: 'Umbrella', $click: { target: 0, args: ['7'] } },
+    ])
   })
 
-  test('leave target keys out when a row cannot fill the complete target', ({ assert }) => {
-    const node = table()
+  test('leave the registry off when no target was declared', ({ assert }) => {
+    const node = table([]).setFields([])[TO_NODE](ctx)
+
+    assert.notProperty(node, 'targets')
+  })
+})
+
+test.group('Table | row actions', () => {
+  test('emit the row targets in declared order with their per-record halves', ({ assert }) => {
+    const node = table([{ id: '7', name: 'Acme' }])
       .setFields([fields.text('name')])
-      .withData([{ name: 'Acme' }])
-      .onRowClick(ORG_LINK)
+      .setRowActions([
+        linkTo(() => ORG_DETAIL, (row: { id: string }) => [row.id], {
+          text: 'View org',
+          icon: 'eye',
+        }),
+      ])
       [TO_NODE](ctx)
+
+    assert.deepEqual(node.targets, [ORG_LINK_NODE])
+    assert.deepEqual(node.data, [
+      {
+        name: 'Acme',
+        $actions: [{ target: 0, args: ['7'], text: 'View org', icon: 'eye' }],
+      },
+    ])
+  })
+
+  test('share one registry member between the click and an action', ({ assert }) => {
+    const node = table([{ id: '7', name: 'Acme' }])
+      .setFields([fields.text('name')])
+      .onRowClick(ORG_LINK)
+      .setRowActions([
+        linkTo(() => ORG_DETAIL, (row: { id: string }) => [row.id], { text: 'View org' }),
+      ])
+      [TO_NODE](ctx)
+
+    assert.deepEqual(node.targets, [ORG_LINK_NODE])
+    assert.deepEqual(node.data[0]!.$click, { target: 0, args: ['7'] })
+    assert.deepEqual(node.data[0]!.$actions, [{ target: 0, args: ['7'], text: 'View org' }])
+  })
+
+  test('resolve per-record presentation through its callback', ({ assert }) => {
+    const node = table([{ id: '1', refunds: 0 }, { id: '2', refunds: 2 }])
+      .setFields([fields.number('refunds')])
+      .setRowActions([
+        linkTo(
+          () => ORG_DETAIL,
+          (row: { id: string; refunds: number }) => [row.id],
+          (row) => ({
+            text: row.refunds > 0 ? 'Refund again' : 'Refund',
+          })
+        ),
+      ])
+      [TO_NODE](ctx)
+
+    assert.deepEqual(node.data[0]!.$actions, [{ target: 0, args: ['1'], text: 'Refund' }])
+    assert.deepEqual(node.data[1]!.$actions, [{ target: 0, args: ['2'], text: 'Refund again' }])
+  })
+
+  test('leave a declined action absent, not null', ({ assert }) => {
+    const declining = linkTo(
+      () => ORG_DETAIL,
+      (row: { id?: string }) => (row.id === undefined ? undefined : [row.id]),
+      { text: 'View org' }
+    )
+
+    const rows: { id?: string; name: string }[] = [{ name: 'Acme' }]
+    const node = table(rows).setFields([fields.text('name')]).setRowActions([declining])[TO_NODE](ctx)
 
     assert.deepEqual(node.data, [{ name: 'Acme' }])
   })
 
-  test('leave the target off when no row click was declared', ({ assert }) => {
-    const node = table().setFields([]).withData([])[TO_NODE](ctx)
+  test('drop and report an action resolving with no text and no icon', ({ assert }) => {
+    const { defects, reporter } = captureDefects()
 
-    assert.notProperty(node, 'rowClick')
+    const node = table([{ id: '7', name: 'Acme' }])
+      .setFields([fields.text('name')])
+      .setRowActions([linkTo(() => ORG_DETAIL, (row: { id: string }) => [row.id])])
+      .onDefect(reporter)
+      [TO_NODE](ctx)
+
+    assert.deepEqual(node.data, [{ name: 'Acme' }])
+    assert.lengthOf(defects, 1)
+    assert.include(defects[0]!.reason, 'no text and no icon')
+  })
+})
+
+test.group('Table | field links', () => {
+  test('complete a link on the field itself, outside the registry', ({ assert }) => {
+    const node = table([{ id: '7', name: 'Acme' }])
+      .setFields([
+        fields.text('name').configure({
+          displayVariant: linkTo(
+            () => ORG_DETAIL,
+            (row: { id: string }) => [row.id]
+          ),
+        }),
+      ])
+      [TO_NODE](ctx)
+
+    assert.notProperty(node, 'targets')
+    assert.deepEqual(nodeOfField(node.fields[0], 'text').displayVariant, ORG_LINK_NODE)
+    assert.deepEqual(node.data, [{ name: { value: 'Acme', args: ['7'] } }])
   })
 })
 
 test.group('Table | defect reporting', () => {
-  test('report an absent column with row context', ({ assert }) => {
+  test('report an absent field with row context', ({ assert }) => {
     const { defects, reporter } = captureDefects()
 
-    table()
+    table([{}])
       .setFields([fields.text('email')])
-      .withData([{}])
       .onDefect(reporter)
       [TO_NODE](ctx)
 
@@ -144,12 +257,11 @@ test.group('Table | defect reporting', () => {
     assert.include(defects[0]!.reason, 'missing')
   })
 
-  test('report a remapping failure with the raw value', ({ assert }) => {
+  test('report a conversion failure with the raw value', ({ assert }) => {
     const { defects, reporter } = captureDefects()
 
-    table()
+    table([{ balance: 'oops' }])
       .setFields([fields.number('balance')])
-      .withData([{ balance: 'oops' }])
       .onDefect(reporter)
       [TO_NODE](ctx)
 
@@ -161,9 +273,8 @@ test.group('Table | defect reporting', () => {
   test('locate each defect by its row index', ({ assert }) => {
     const { defects, reporter } = captureDefects()
 
-    table()
+    table([{ n: 1 }, { n: 'bad' }, {}])
       .setFields([fields.number('n')])
-      .withData([{ n: 1 }, { n: 'bad' }, {}])
       .onDefect(reporter)
       [TO_NODE](ctx)
 
@@ -174,9 +285,7 @@ test.group('Table | defect reporting', () => {
   })
 
   test('warn to the console by default without throwing', ({ assert }) => {
-    const builder = table()
-      .setFields([fields.number('n')])
-      .withData([{ n: 'x' }])
+    const builder = table([{ n: 'x' }]).setFields([fields.number('n')])
 
     let data: Record<string, unknown>[] = []
     const messages = captureConsoleWarn(() => {
@@ -191,7 +300,24 @@ test.group('Table | defect reporting', () => {
 
 test.group('Table | types', () => {
   test('emit a node assignable to the contract type', ({ expectTypeOf }) => {
-    expectTypeOf(table().setFields([]).withData([])[TO_NODE](ctx)).toExtend<TableNode>()
+    expectTypeOf(table([]).setFields([])[TO_NODE](ctx)).toExtend<TableNode>()
+  })
+
+  test('accept a field reading a subset of the rows', () => {
+    const price = fields
+      .number('price', { displayVariant: { kind: 'currency' } })
+      .configure((row: { currency: string }) => ({ displayVariant: { currency: row.currency } }))
+
+    table([{ price: 1, currency: 'BRL', extra: true }]).setFields([price])
+  })
+
+  test('refuse a field configured for rows this table does not have', () => {
+    const price = fields
+      .number('price', { displayVariant: { kind: 'currency' } })
+      .configure((row: { code: string }) => ({ displayVariant: { currency: row.code } }))
+
+    // @ts-expect-error the field reads a record these rows cannot supply
+    table([{ price: 1, currency: 'BRL' }]).setFields([price])
   })
 })
 
@@ -208,51 +334,41 @@ test.group('Table | footer', () => {
   ]
 
   test('leave the footer off entirely when the table summarises nothing', ({ assert }) => {
-    const node = table().setFields(columns).withData([])[TO_NODE](ctx)
+    const node = table([]).setFields(columns)[TO_NODE](ctx)
 
     assert.notProperty(node, 'footer')
   })
 
   test('emit each line with its values under the columns they belong to', ({ assert }) => {
-    const node = table()
+    const node = table([])
       .setFields(columns)
-      .withData([])
       .withFooter([
         { label: 'Subtotal', values: { lineTotal: 896.97 } },
         { label: 'Total', values: { quantity: 6, lineTotal: 986.67 } },
       ])
       [TO_NODE](ctx)
 
+    // The code sits on the field node, so the values stay plain numbers.
     assert.deepEqual(node.footer, [
-      {
-        label: 'Subtotal',
-        values: { lineTotal: { value: 896.97, currency: 'USD' } },
-      },
-      {
-        label: 'Total',
-        values: { quantity: 6, lineTotal: { value: 986.67, currency: 'USD' } },
-      },
+      { label: 'Subtotal', values: { lineTotal: 896.97 } },
+      { label: 'Total', values: { quantity: 6, lineTotal: 986.67 } },
     ])
   })
 
   test('convert a footer value against its own column', ({ assert }) => {
-    const node = table()
+    const node = table([])
       .setFields(columns)
-      .withData([])
       .withFooter([{ label: 'Subtotal', values: { lineTotal: '896.97' } }])
       [TO_NODE](ctx)
 
     // The column is a number, so the string arrives as one — the same
     // conversion the rows above it get.
-    assert.deepEqual(node.footer?.[0]!.values, {
-      lineTotal: { value: 896.97, currency: 'USD' },
-    })
+    assert.deepEqual(node.footer?.[0]!.values, { lineTotal: 896.97 })
   })
 
   test('take a value left undefined as nothing to show rather than a mistake', ({ assert }) => {
-    const node = table()
+    const node = table([])
       .setFields(columns)
-      .withData([])
       .onDefect(() => {})
       .withFooter([{ label: 'Tax', values: { lineTotal: undefined } }])
       [TO_NODE](ctx)
@@ -263,9 +379,8 @@ test.group('Table | footer', () => {
   test('throw when a footer row names a field the table does not have', ({ assert }) => {
     assert.throws(
       () =>
-        table()
+        table([])
           .setFields(columns)
-          .withData([])
           // @ts-expect-error a name that is not a column does not compile either
           .withFooter([{ label: 'Total', values: { nonesuch: 1 } }])
           [TO_NODE](ctx),
@@ -277,9 +392,8 @@ test.group('Table | footer', () => {
   test('throw when a footer row leaves its label nowhere to sit', ({ assert }) => {
     assert.throws(
       () =>
-        table()
+        table([])
           .setFields(columns)
-          .withData([])
           .withFooter([{ label: 'Total', values: { item: 'x' } }])
           [TO_NODE](ctx),
       E_FOOTER_LABEL_HAS_NO_ROOM,
@@ -288,9 +402,8 @@ test.group('Table | footer', () => {
   })
 
   test('replace the footer rather than adding to it', ({ assert }) => {
-    const node = table()
+    const node = table([])
       .setFields(columns)
-      .withData([])
       .withFooter([{ label: 'Subtotal', values: { lineTotal: 1 } }])
       .withFooter([{ label: 'Total', values: { lineTotal: 2 } }])
       [TO_NODE](ctx)
@@ -300,7 +413,7 @@ test.group('Table | footer', () => {
   })
 
   test('accept only the names this table has', ({ expectTypeOf }) => {
-    expectTypeOf(table().setFields(columns).withFooter).toBeCallableWith([
+    expectTypeOf(table([]).setFields(columns).withFooter).toBeCallableWith([
       { label: 'Total', values: { lineTotal: 1 } },
     ])
   })
@@ -317,9 +430,8 @@ test.group('Table | state members', () => {
       search: { p: { page: '3' } },
     })
 
-    const node = table()
+    const node = table([])
       .setFields([fields.number('id')])
-      .withData([])
       .setPaginator(owner.state.paginator, { total: 120 })
       [TO_NODE](searchCtx)
 
@@ -335,11 +447,10 @@ test.group('Table | state members', () => {
 
   test('emit the zone scope and no total when neither was given', ({ assert }) => {
     const paginator = definePaginator({ perPage: 20, param: 'customers_page' })
-    const owner = zone('activity', { paginator }, () => table().setFields([]).withData([]))
+    const owner = zone('activity', { paginator }, () => table([]).setFields([]))
 
-    const node = table()
+    const node = table([])
       .setFields([fields.number('id')])
-      .withData([])
       .setPaginator(owner.state.paginator)
       [TO_NODE](ctx)
 
@@ -363,9 +474,8 @@ test.group('Table | state members', () => {
       search: { s: { by: '-created,title' } },
     })
 
-    const node = table()
+    const node = table([])
       .setFields([fields.number('id')])
-      .withData([])
       .setSorter(owner.state.sorter)
       [TO_NODE](searchCtx)
 
@@ -392,9 +502,8 @@ test.group('Table | state members', () => {
       args: ['42'],
     })
 
-    const node = table()
+    const node = table([])
       .setFields([fields.number('id')])
-      .withData([])
       .setPaginator(owner.state.paginator)
       .setSorter(owner.state.sorter)
       [TO_NODE](searchCtx)
@@ -418,7 +527,7 @@ test.group('Table | state members', () => {
   })
 
   test('leave both members off entirely when no binding was placed', ({ assert }) => {
-    const node = table().setFields([fields.number('id')]).withData([])[TO_NODE](ctx)
+    const node = table([]).setFields([fields.number('id')])[TO_NODE](ctx)
 
     assert.notProperty(node, 'pagination')
     assert.notProperty(node, 'sorting')

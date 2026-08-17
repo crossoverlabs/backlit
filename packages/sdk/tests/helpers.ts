@@ -15,6 +15,7 @@ import { FieldRemappers } from '../src/field_remappers/main.ts'
 import { fields } from '../src/builders/fields/main.ts'
 import { linkTo } from '../src/builders/link_target.ts'
 import { RequestContext } from '../src/request_context.ts'
+import { VALUE_FOR } from '../src/symbols.ts'
 
 /** What a context builder needs from a definition: its address parts. */
 type Addressed<Params extends ParamNames> = { resource: string; name: string; params: Params }
@@ -96,6 +97,21 @@ export function nodeOfKind<Kind extends (Block | ZoneNode)['kind']>(
 }
 
 /**
+ * Narrows a field node to one kind, throwing when it is another — the
+ * `nodeOfKind` reasoning applied to the field union.
+ */
+export function nodeOfField<Kind extends Field['kind']>(
+  node: Field | undefined,
+  kind: Kind
+): Extract<Field, { kind: Kind }> {
+  if (node?.kind !== kind) {
+    throw new Error(`Expected a "${kind}" field, got "${node?.kind ?? 'nothing'}"`)
+  }
+
+  return node as Extract<Field, { kind: Kind }>
+}
+
+/**
  * A sample enum vocabulary, reused across field, remapper and table specs.
  */
 export const ROLE_OPTIONS = [
@@ -104,27 +120,60 @@ export const ROLE_OPTIONS = [
 ]
 
 /**
- * A sample resource for `ref`/`has` fields to point at, with the view a link
- * may target — one that declares a param ([[0094]]), since a view without
- * params cannot be a link's target.
+ * A sample resource for `ref`/`has` fields to point at, with the view a
+ * link may target. It declares `id` because links address by it, and the
+ * related resource is the source of truth for a ref ([[0130]]).
  */
-export const ORGS = defineResource('orgs', [fields.text('name')])
+export const ORGS = defineResource('orgs', [fields.text('id'), fields.text('name')])
 
 /** The view one org is shown by, declared with the param a link fills. */
 export const ORG_DETAIL = ORGS.view('detail', ['id'], () => [])
 
 /** A sample relation declaration: direction and display, nothing else. */
-export const ORG_REF = { to: () => ORGS, displayKey: 'name' as const }
+export const ORG_REF = { to: () => ORGS, display: 'name' as const }
 
-/** A link target into the org detail view, as a display variant is authored. */
-export const ORG_LINK = linkTo(() => ORG_DETAIL)
+/**
+ * A link target into the org detail view, as a display variant is
+ * authored: args read per related record ([[0130]]).
+ */
+export const ORG_LINK = linkTo(
+  () => ORG_DETAIL,
+  (org: { id: string }) => [org.id]
+)
 
-/** The same link as it travels on a node: the view flattened to what it names. */
+/** The same link as it travels on a node: the stable identifiers alone ([[0129]]). */
 export const ORG_LINK_NODE = {
   kind: 'link' as const,
   resource: 'orgs',
   view: 'detail',
-  argsKeys: ['id'],
+}
+
+/**
+ * The context a spec emits nodes under when the request itself is not the
+ * point: relation and group fields take the context to emit their nested
+ * fields, and any address-free spec can share this one.
+ */
+export const EMIT_CONTEXT = viewContext({ resource: 'specs', name: 'main', params: [] })
+
+/**
+ * Calls `VALUE_FOR` on a builder with a capturing `report`, returning both
+ * the value and the defect reason (if any) so a spec can assert on each.
+ */
+export function valueFor<Row>(
+  builder: {
+    [VALUE_FOR]?(record: never, node: never, report: ReportDefect, options?: never): unknown
+  },
+  row: Row,
+  node: unknown
+) {
+  let reason: string | undefined
+  const report: ReportDefect = (message) => {
+    reason = message
+    return undefined
+  }
+
+  const result = builder[VALUE_FOR]?.(row as never, node as never, report)
+  return { result, reason }
 }
 
 /**

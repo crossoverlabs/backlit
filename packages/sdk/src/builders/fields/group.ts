@@ -7,11 +7,12 @@
  * file that was distributed with this source code.
  */
 
-import type { Field, GroupField } from '@backlit/contract'
+import type { Field, FieldRole, GroupField } from '@backlit/contract'
 import type { Prettify } from '@poppinss/types'
 
-import type { FieldBuilderContract, Nodeable } from '../../types.ts'
-import { FIELD_NAME, TO_NODE } from '../../symbols.ts'
+import { remappers } from '../../field_remappers/main.ts'
+import type { FieldBuilderContract, Nodeable, ReportDefect } from '../../types.ts'
+import { FIELD_NAME, TO_NODE, VALUE_FOR } from '../../symbols.ts'
 import type { RequestContext } from '../../request_context.ts'
 
 /** The configuration accepted by a group field. */
@@ -55,5 +56,44 @@ export class GroupFieldBuilder<Name extends string = string>
       label: this.#options.label ?? '',
       fields: this.#fields.map((field) => field[TO_NODE](ctx)),
     } satisfies GroupField
+  }
+
+  /**
+   * Builds the value for one record. The members read off the record the
+   * group itself reads from — a group is one property on the wire, not
+   * in the source ([[0068]]) — and each member produces its own value
+   * the way it does at the top level ([[0131]]). A member's defect names
+   * the member and leaves its key off, the same rule as everywhere.
+   */
+  [VALUE_FOR](
+    row: Record<string, unknown>,
+    node: GroupField,
+    report: ReportDefect,
+    options: { role?: FieldRole } = {}
+  ): Record<string, unknown> | undefined {
+    const value: Record<string, unknown> = {}
+
+    this.#fields.forEach((member, at) => {
+      const memberNode = node.fields[at]!
+      const memberReport: ReportDefect = (reason) => report(`"${memberNode.name}": ${reason}`)
+
+      const memberValue =
+        member[VALUE_FOR] === undefined
+          ? remappers.remapField(
+              memberNode,
+              row,
+              row[memberNode.name],
+              options.role ?? 'display',
+              'display',
+              memberReport
+            )
+          : member[VALUE_FOR](row as never, memberNode, memberReport)
+
+      if (memberValue !== undefined) {
+        value[memberNode.name] = memberValue
+      }
+    })
+
+    return value
   }
 }

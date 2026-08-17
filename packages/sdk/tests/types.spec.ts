@@ -95,7 +95,7 @@ test.group('Types | composition', () => {
 
   test('refuse anything but a widget in a widget group', () => {
     // @ts-expect-error a table is not a widget, so it cannot sit in the group
-    widgets.group([table().setFields([]).withData([])])
+    widgets.group([table([]).setFields([])])
 
     // @ts-expect-error a section is not a widget either
     widgets.group([section('Revenue')])
@@ -106,7 +106,7 @@ test.group('Types | composition', () => {
     // group around it.
     expectTypeOf(section('Revenue').setContent).toBeCallableWith([
       widgets.stat('Orders', '1,204'),
-      table().setFields([]).withData([]),
+      table([]).setFields([]),
     ])
   })
 
@@ -178,7 +178,7 @@ test.group('Types | the resolve seam', () => {
       ZoneBuilder<StatWidget>
     >()
 
-    expectTypeOf(zone('orders', () => table().setFields([]).withData([]))).toEqualTypeOf<
+    expectTypeOf(zone('orders', () => table([]).setFields([]))).toEqualTypeOf<
       ZoneBuilder<TableNode>
     >()
 
@@ -212,7 +212,7 @@ test.group('Types | the resolve seam', () => {
     // than widening to admit any boundary ([[0057]] is not weakened by [[0060]]).
     widgets.group([
       // @ts-expect-error a zone producing a table is not admissible in a Widget slot
-      zone('orders', () => table().setFields([]).withData([])),
+      zone('orders', () => table([]).setFields([])),
     ])
 
     widgets.group([

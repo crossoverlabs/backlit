@@ -156,9 +156,8 @@ test.group('App', () => {
   }) => {
     const users = defineResource('users', [fields.number('id')])
     users.view('list', () =>
-      table()
+      table([])
         .setFields([fields.number('id')])
-        .withData([])
     )
     const taxRegions = defineResource('taxRegions', [fields.text('code')])
 

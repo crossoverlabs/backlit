@@ -58,15 +58,15 @@ test.group('Field | number | types', () => {
     fields.number('age', { displayVariant: 'bogus' })
   })
 
-  test('require one currency source', () => {
+  test('accept a currency variant with or without a static code', () => {
     fields.number('price', { displayVariant: { kind: 'currency', currency: 'USD' } })
-    fields.number('price', { displayVariant: { kind: 'currency', currencyKey: 'currencyCode' } })
 
-    // @ts-expect-error a currency variant needs a fixed code or a record key
+    // No code on the variant: it arrives per record ([[0132]]).
     fields.number('price', { displayVariant: { kind: 'currency' } })
+
     fields.number('price', {
-      // @ts-expect-error a currency variant cannot use both sources
-      displayVariant: { kind: 'currency', currency: 'USD', currencyKey: 'currencyCode' },
+      // @ts-expect-error the key-reference form does not exist ([[0127]])
+      displayVariant: { kind: 'currency', currencyKey: 'currencyCode' },
     })
   })
 })

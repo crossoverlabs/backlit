@@ -215,7 +215,7 @@ test.group('View | state bindings', () => {
 test.group('Zone | names', () => {
   test('refuse a name outside the URL alphabet', ({ assert }) => {
     assert.throws(
-      () => zone('queue[x]', () => table().setFields([]).withData([])),
+      () => zone('queue[x]', () => table([]).setFields([])),
       'Invalid zone name "queue[x]". Use letters, digits, "_" and "-" only.'
     )
   })
@@ -244,7 +244,7 @@ test.group('Zone | names', () => {
     const viewBar = defineFilters([filters.text('queue')])
     const zoneBar = defineFilters([filters.text('search')])
     const definition = reports.view('overview', { filters: viewBar }, () => [
-      zone('queue', { filters: zoneBar }, () => table().setFields([]).withData([])),
+      zone('queue', { filters: zoneBar }, () => table([]).setFields([])),
     ])
 
     await assert.rejects(
@@ -257,7 +257,7 @@ test.group('Zone | names', () => {
 test.group('Zone | state bindings', () => {
   test('mint the bindings once, under the zone scope', ({ assert }) => {
     const bar = defineFilters([filters.text('search')])
-    const builder = zone('activity', { filters: bar }, () => table().setFields([]).withData([]))
+    const builder = zone('activity', { filters: bar }, () => table([]).setFields([]))
 
     assert.strictEqual(builder.state.filters.atom, bar)
     assert.equal(builder.state.filters.zone, 'activity')
@@ -265,7 +265,7 @@ test.group('Zone | state bindings', () => {
   })
 
   test('hold no bindings when the zone registered no atoms', ({ assert }) => {
-    const builder = zone('activity', () => table().setFields([]).withData([]))
+    const builder = zone('activity', () => table([]).setFields([]))
 
     assert.deepEqual(builder.state, {})
   })
@@ -276,7 +276,7 @@ test.group('Zone | state bindings', () => {
 
     const builder = zone('activity', { filters: bar }, (_, self) => {
       received = self
-      return table().setFields([]).withData([])
+      return table([]).setFields([])
     })
     await builder[RESOLVE](new RequestContext(request))
 
@@ -299,7 +299,7 @@ test.group('RequestContext | parse', () => {
 
   test('parses a zone scope from its own sub-object only', ({ assert }) => {
     const bar = defineFilters([filters.text('search')])
-    const owner = zone('queue', { filters: bar }, () => table().setFields([]).withData([]))
+    const owner = zone('queue', { filters: bar }, () => table([]).setFields([]))
     const ctx = new RequestContext({
       ...request,
       search: { f: { search: 'root text', queue: { search: 'boots' } } },
@@ -325,7 +325,7 @@ test.group('RequestContext | parse', () => {
       ...request,
       search: { f: { queue: { search: { deep: 'x' } as never } } },
     })
-    const owner = zone('queue', { filters: bar }, () => table().setFields([]).withData([]))
+    const owner = zone('queue', { filters: bar }, () => table([]).setFields([]))
 
     assert.deepEqual(ctx.parse(owner), { filters: { search: undefined } })
   })
@@ -366,7 +366,7 @@ test.group('Panel | filters slot', () => {
 
   test('emit the zone scope when the binding is a zone binding', async ({ assert }) => {
     const bar = defineFilters([filters.text('search').setLabel('Search')])
-    const owner = zone('activity', { filters: bar }, () => table().setFields([]).withData([]))
+    const owner = zone('activity', { filters: bar }, () => table([]).setFields([]))
 
     const node = await panel([])
       .setFilters(owner.state.filters)

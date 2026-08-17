@@ -13,6 +13,7 @@ import { FIELD_NAME } from './symbols.ts'
 import { ViewDefinition } from './view_definition.ts'
 import { ActionDefinition } from './action_definition.ts'
 import { LookupDefinition } from './lookup_definition.ts'
+import { GroupFieldBuilder } from './builders/fields/group.ts'
 import {
   E_DUPLICATE_ACTION,
   E_DUPLICATE_FIELD,
@@ -23,6 +24,7 @@ import {
 import type {
   ParamNames,
   StateAtoms,
+  ExtractRecordOf,
   ExtractFieldByName,
   FieldBuilderContract,
   ViewResolver,
@@ -39,12 +41,12 @@ import type {
  * It declares the fields the entity has, and holds the views registered on it.
  * It never touches data: fetching belongs to a view's resolver or a zone's.
  */
-export class Resource<Name extends string, Fields extends readonly FieldBuilderContract<string>[]> {
+export class Resource<Name extends string, Fields extends readonly FieldBuilderContract<string, unknown, never>[]> {
   /** The resource's name, which is how a request addresses it. */
   #name: Name
 
   /** The fields this resource has, keyed by field name. */
-  #fields: Map<string, FieldBuilderContract<string>>
+  #fields: Map<string, FieldBuilderContract<string, unknown, never>>
 
   /** The views registered on this resource, keyed by view name. */
   #views: Map<string, ViewDefinition<Name, string, ParamNames>>
@@ -53,7 +55,7 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilderC
   #actions: Map<string, ActionDefinition<Name, string, any, ParamNames>>
 
   /** The lookups registered on this resource, keyed by lookup name. */
-  #lookups: Map<string, LookupDefinition<Name, string, readonly FieldBuilderContract<string>[]>>
+  #lookups: Map<string, LookupDefinition<Name, string, readonly FieldBuilderContract<string, unknown, never>[]>>
 
   /**
    * Takes the resource's name and its fields, refusing two fields under one
@@ -115,6 +117,22 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilderC
     }
 
     return field as ExtractFieldByName<Fields, FieldName>
+  }
+
+  /**
+   * Groups fields of this resource into one anonymous unit, for the
+   * places that read several of them as one property — a relation's
+   * display ([[0130]]). The group carries no name of its own; whoever
+   * places it decides what it stands for.
+   *
+   * The members read this resource's record, which is what types their
+   * callbacks: a member configured for a different record is refused
+   * here, and an unannotated callback infers this record.
+   */
+  group(
+    fields: FieldBuilderContract<string, unknown, ExtractRecordOf<Fields>>[]
+  ): GroupFieldBuilder<''> {
+    return new GroupFieldBuilder('', fields)
   }
 
   /**
@@ -277,7 +295,7 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilderC
    */
   lookup<
     LookupName extends string,
-    const LookupFields extends readonly FieldBuilderContract<string>[],
+    const LookupFields extends readonly FieldBuilderContract<string, unknown, never>[],
   >(
     name: LookupName,
     resolver: LookupResolver<LookupFields>
@@ -298,7 +316,7 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilderC
    */
   getLookup(
     name: string
-  ): LookupDefinition<Name, string, readonly FieldBuilderContract<string>[]> | undefined {
+  ): LookupDefinition<Name, string, readonly FieldBuilderContract<string, unknown, never>[]> | undefined {
     return this.#lookups.get(name)
   }
 }
@@ -308,7 +326,7 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilderC
  */
 export function defineResource<
   Name extends string,
-  const Fields extends readonly FieldBuilderContract<string>[],
+  const Fields extends readonly FieldBuilderContract<string, unknown, never>[],
 >(name: Name, fields: Fields) {
   return new Resource<Name, Fields>(name, fields)
 }

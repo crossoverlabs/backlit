@@ -178,9 +178,8 @@ test.group('Zone | a partial request', () => {
 
     await section('Overview')
       .setContent([
-        table()
-          .setFields([fields.number('id')])
-          .withData(rows),
+        table(rows)
+          .setFields([fields.number('id')]),
       ])
       [RESOLVE_FOR](new RequestContext(request), 'revenue')
 
@@ -243,9 +242,8 @@ test.group('Zone | through a view', () => {
         }),
         zone('queue', () => {
           calls.queue += 1
-          return table()
+          return table([])
             .setFields([fields.number('id')])
-            .withData([])
         }),
       ])
     })

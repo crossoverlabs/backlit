@@ -7,18 +7,35 @@
  * file that was distributed with this source code.
  */
 
-import type { Cardinality, RefField } from '@backlit/contract'
+import type { Cardinality, FieldRole, RefField } from '@backlit/contract'
 import type { Prettify } from '@poppinss/types'
 
-import { type LinkTarget } from '../link_target.ts'
 import { type LookupTarget } from '../lookup_target.ts'
-import { FIELD_NAME, FIELD_VALUE, TO_NODE } from '../../symbols.ts'
-import type { CardinalityValue, FieldBuilderContract, Nodeable } from '../../types.ts'
+import { E_MISSING_RELATION_DISPLAY } from '../../errors.ts'
+import { FIELD_NAME, FIELD_VALUE, TO_NODE, VALUE_FOR } from '../../symbols.ts'
+import type { RequestContext } from '../../request_context.ts'
+import type {
+  CardinalityValue,
+  FieldBuilderContract,
+  Nodeable,
+  ReportDefect,
+} from '../../types.ts'
 
 /** The configuration accepted by a ref field. */
-export type RefFieldOptions<Value = unknown> = Prettify<
-  Partial<Omit<RefField, 'kind' | 'name' | 'displayKey' | 'displayVariant' | 'inputVariant'>> & {
-    displayVariant?: LinkTarget
+export type RefFieldOptions<
+  Value = unknown,
+  TargetRow = never,
+  Names extends string = string,
+> = Prettify<
+  Partial<Omit<RefField, 'kind' | 'name' | 'display' | 'inputVariant'>> & {
+    /**
+     * How the relationship displays: a field of the target resource,
+     * named or given as a configured instance — a group of them
+     * included. The named field renders the related record by its own
+     * kind, and its callbacks read the target's record — the related
+     * resource is the source of truth for a ref ([[0130]]).
+     */
+    display?: Names | FieldBuilderContract<string, unknown, TargetRow>
     inputVariant?: LookupTarget<Value>
   }
 >
@@ -36,25 +53,32 @@ export type GetRefFieldCardinalityFor<
   Fallback extends Cardinality = 'one',
 > = Options extends { cardinality: infer Card extends Cardinality } ? Card : Fallback
 
-/** Builds a relation from this record to another resource. */
+/**
+ * Builds a relation from this record to another resource.
+ *
+ * A relation reshapes and never reformats: it reads each related record
+ * through the field `display` names, and that field produces the value
+ * the way it does anywhere else — its own conversion, its own variant,
+ * a link included. One related record gives one value; a `many` relation
+ * gives one per member.
+ */
 export class RefFieldBuilder<
   Name extends string = string,
   Value = never,
   Card extends Cardinality = 'one',
+  TargetRow = never,
 >
   implements Nodeable<RefField>, FieldBuilderContract<Name, CardinalityValue<Value, Card>>
 {
   #name: Name
   #to: () => unknown
-  #displayKey: string
   #options: RefFieldOptions
 
   declare readonly [FIELD_VALUE]?: CardinalityValue<Value, Card>
 
-  constructor(name: Name, to: () => unknown, displayKey: string, options: RefFieldOptions = {}) {
+  constructor(name: Name, to: () => unknown, options: RefFieldOptions = {}) {
     this.#name = name
     this.#to = to
-    this.#displayKey = displayKey
     this.#options = options
   }
 
@@ -62,41 +86,119 @@ export class RefFieldBuilder<
     return this.#name
   }
 
-  /** Returns a configured copy and leaves this field unchanged. */
-  configure<const Options extends RefFieldOptions>(
+  /**
+   * Returns a configured copy and leaves this field unchanged
+   * ([[0120]]). A display given here reads the target's record, the
+   * same context the factory gives ([[0130]]).
+   */
+  configure<const Options extends RefFieldOptions<unknown, TargetRow>>(
     options: Options
   ): RefFieldBuilder<
     Name,
     GetRefFieldValueFor<Options, Value>,
-    GetRefFieldCardinalityFor<Options, Card>
+    GetRefFieldCardinalityFor<Options, Card>,
+    TargetRow
   > {
     const cloned = this.clone()
     cloned.#options = { ...cloned.#options, ...options }
     return cloned as unknown as RefFieldBuilder<
       Name,
       GetRefFieldValueFor<Options, Value>,
-      GetRefFieldCardinalityFor<Options, Card>
+      GetRefFieldCardinalityFor<Options, Card>,
+      TargetRow
     >
   }
 
   /** Returns an independent copy with the same declaration and configuration. */
-  clone(): RefFieldBuilder<Name, Value, Card> {
-    return new RefFieldBuilder(this.#name, this.#to, this.#displayKey, {
+  clone(): RefFieldBuilder<Name, Value, Card, TargetRow> {
+    return new RefFieldBuilder(this.#name, this.#to, {
       ...this.#options,
-    }) as RefFieldBuilder<Name, Value, Card>
+    }) as RefFieldBuilder<Name, Value, Card, TargetRow>
   }
 
-  [TO_NODE]() {
-    const { label, displayVariant, inputVariant, ...options } = this.#options
+  /**
+   * Resolves the display field: the named field of the target resource,
+   * read through the thunk at emit for the import-cycle reason every
+   * cross-resource reference is, or the configured instance as given.
+   */
+  #display(): FieldBuilderContract<string, unknown, never> {
+    const display = this.#options.display
+
+    if (display === undefined) {
+      throw new E_MISSING_RELATION_DISPLAY([this.#name])
+    }
+
+    if (typeof display !== 'string') {
+      return display
+    }
+
+    const target = this.#to() as { get(name: string): FieldBuilderContract<string, unknown, never> }
+    return target.get(display)
+  }
+
+  [TO_NODE](ctx: RequestContext) {
+    const { label, display: _display, inputVariant, ...options } = this.#options
 
     return {
       kind: 'ref',
       name: this.#name,
       ...options,
       label: label ?? '',
-      displayKey: this.#displayKey,
-      ...(displayVariant !== undefined ? { displayVariant: displayVariant[TO_NODE]() } : {}),
+      display: this.#display()[TO_NODE](ctx),
       ...(inputVariant !== undefined ? { inputVariant: inputVariant[TO_NODE]() } : {}),
     } satisfies RefField
+  }
+
+  /**
+   * Builds the value for one record by delegating each related record to
+   * the display field ([[0131]]). A group display reads the related
+   * record as its nested record; any other display field reads its own
+   * name off the related record directly.
+   */
+  [VALUE_FOR](
+    row: Record<string, unknown>,
+    node: RefField,
+    report: ReportDefect,
+    options: { role?: FieldRole } = {}
+  ): unknown {
+    if (!Object.hasOwn(row, this.#name)) {
+      return report('the field is missing from the record')
+    }
+
+    const raw = row[this.#name]
+    if (raw === null || raw === undefined) {
+      return null
+    }
+
+    const many = this.#options.cardinality === 'many'
+    const members = many ? raw : [raw]
+
+    if (!Array.isArray(members)) {
+      return report(`expected an array of related records, got ${typeof raw}`)
+    }
+
+    const display = this.#display()
+    const values: unknown[] = []
+
+    for (const member of members) {
+      if (typeof member !== 'object' || member === null || Array.isArray(member)) {
+        return report(`expected a related record, got ${typeof member}`)
+      }
+
+      const related = member as Record<string, unknown>
+
+      const value =
+        display[VALUE_FOR] === undefined
+          ? undefined
+          : display[VALUE_FOR](related as never, node.display, report, options as never)
+
+      if (value === undefined) {
+        return undefined
+      }
+
+      values.push(value)
+    }
+
+    return many ? values : values[0]
   }
 }

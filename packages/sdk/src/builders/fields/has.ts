@@ -7,34 +7,45 @@
  * file that was distributed with this source code.
  */
 
-import type { HasField } from '@backlit/contract'
+import type { FieldRole, HasField } from '@backlit/contract'
 import type { Prettify } from '@poppinss/types'
 
-import { type LinkTarget } from '../link_target.ts'
-import { FIELD_NAME, TO_NODE } from '../../symbols.ts'
-import type { FieldBuilderContract, Nodeable } from '../../types.ts'
+import { E_MISSING_RELATION_DISPLAY } from '../../errors.ts'
+import { FIELD_NAME, TO_NODE, VALUE_FOR } from '../../symbols.ts'
+import type { RequestContext } from '../../request_context.ts'
+import type { FieldBuilderContract, Nodeable, ReportDefect } from '../../types.ts'
 
 /** The configuration accepted by a has field. */
-export type HasFieldOptions = Prettify<
-  Partial<Omit<HasField, 'kind' | 'name' | 'displayKey' | 'displayVariant' | 'inputVariant'>> & {
-    displayVariant?: LinkTarget
-    inputVariant?: LinkTarget
+export type HasFieldOptions<TargetRow = never, Names extends string = string> = Prettify<
+  Partial<Omit<HasField, 'kind' | 'name' | 'display'>> & {
+    /**
+     * How the relationship displays: a field of the target resource,
+     * named or given as a configured instance — a group of them
+     * included. The named field renders each related record by its own
+     * kind, and its callbacks read the target's record ([[0130]]).
+     */
+    display?: Names | FieldBuilderContract<string, unknown, TargetRow>
   }
 >
 
-/** Builds a relation from records on another resource to this record. */
-export class HasFieldBuilder<Name extends string = string>
+/**
+ * Builds a relation from records on another resource back to this one.
+ *
+ * It reads the way a ref does ([[0131]]): a relation reshapes and never
+ * reformats, so each related record is read through the field `display`
+ * names and that field produces the value. The direction forces the one
+ * difference — a set of records is never one input.
+ */
+export class HasFieldBuilder<Name extends string = string, TargetRow = never>
   implements Nodeable<HasField>, FieldBuilderContract<Name>
 {
   #name: Name
   #of: () => unknown
-  #displayKey: string
   #options: HasFieldOptions
 
-  constructor(name: Name, of: () => unknown, displayKey: string, options: HasFieldOptions = {}) {
+  constructor(name: Name, of: () => unknown, options: HasFieldOptions = {}) {
     this.#name = name
     this.#of = of
-    this.#displayKey = displayKey
     this.#options = options
   }
 
@@ -42,31 +53,98 @@ export class HasFieldBuilder<Name extends string = string>
     return this.#name
   }
 
-  /** Returns a configured copy and leaves this field unchanged. */
-  configure(options: HasFieldOptions): HasFieldBuilder<Name> {
+  /**
+   * Returns a configured copy and leaves this field unchanged
+   * ([[0120]]). A display given here reads the target's record, the
+   * same context the factory gives ([[0130]]).
+   */
+  configure(options: HasFieldOptions<TargetRow>): HasFieldBuilder<Name, TargetRow> {
     const cloned = this.clone()
     cloned.#options = { ...cloned.#options, ...options }
     return cloned
   }
 
   /** Returns an independent copy with the same declaration and configuration. */
-  clone(): HasFieldBuilder<Name> {
-    return new HasFieldBuilder(this.#name, this.#of, this.#displayKey, {
-      ...this.#options,
-    })
+  clone(): HasFieldBuilder<Name, TargetRow> {
+    return new HasFieldBuilder(this.#name, this.#of, { ...this.#options })
   }
 
-  [TO_NODE]() {
-    const { label, displayVariant, inputVariant, ...options } = this.#options
+  /**
+   * Resolves the display field: the named field of the target resource,
+   * read through the thunk at emit, or the configured instance as given.
+   */
+  #display(): FieldBuilderContract<string, unknown, never> {
+    const display = this.#options.display
+
+    if (display === undefined) {
+      throw new E_MISSING_RELATION_DISPLAY([this.#name])
+    }
+
+    if (typeof display !== 'string') {
+      return display
+    }
+
+    const target = this.#of() as { get(name: string): FieldBuilderContract<string, unknown, never> }
+    return target.get(display)
+  }
+
+  [TO_NODE](ctx: RequestContext) {
+    const { label, display: _display, ...options } = this.#options
 
     return {
       kind: 'has',
       name: this.#name,
       ...options,
       label: label ?? '',
-      displayKey: this.#displayKey,
-      ...(displayVariant !== undefined ? { displayVariant: displayVariant[TO_NODE]() } : {}),
-      ...(inputVariant !== undefined ? { inputVariant: inputVariant[TO_NODE]() } : {}),
+      display: this.#display()[TO_NODE](ctx),
     } satisfies HasField
+  }
+
+  /**
+   * Builds the value for one record by delegating each related record to
+   * the display field, the way a ref does ([[0131]]).
+   */
+  [VALUE_FOR](
+    row: Record<string, unknown>,
+    node: HasField,
+    report: ReportDefect,
+    options: { role?: FieldRole } = {}
+  ): unknown {
+    if (!Object.hasOwn(row, this.#name)) {
+      return report('the field is missing from the record')
+    }
+
+    const raw = row[this.#name]
+    if (raw === null || raw === undefined) {
+      return null
+    }
+
+    if (!Array.isArray(raw)) {
+      return report(`expected an array of related records, got ${typeof raw}`)
+    }
+
+    const display = this.#display()
+    const values: unknown[] = []
+
+    for (const member of raw) {
+      if (typeof member !== 'object' || member === null || Array.isArray(member)) {
+        return report(`expected a related record, got ${typeof member}`)
+      }
+
+      const related = member as Record<string, unknown>
+
+      const value =
+        display[VALUE_FOR] === undefined
+          ? undefined
+          : display[VALUE_FOR](related as never, node.display, report, options as never)
+
+      if (value === undefined) {
+        return undefined
+      }
+
+      values.push(value)
+    }
+
+    return values
   }
 }

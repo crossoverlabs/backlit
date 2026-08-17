@@ -10,7 +10,12 @@
 import Macroable from '@poppinss/macroable'
 import type { EnumOption, Field } from '@backlit/contract'
 
-import type { ExtractResourceFieldNames, FieldBuilderContract, Nodeable } from '../../types.ts'
+import type {
+  ExtractResourceFieldNames,
+  ExtractResourceRecord,
+  FieldBuilderContract,
+  Nodeable,
+} from '../../types.ts'
 import type { Resource } from '../../resource.ts'
 
 import { HasFieldBuilder, type HasFieldOptions } from './has.ts'
@@ -79,45 +84,53 @@ export class FieldsFactory extends Macroable {
   }
 
   /**
-   * Defines a ref field: this record points at one on another resource. The
-   * declaration is the direction and the display ([[0095]]) — the resource it
-   * points at, given as a thunk so `displayKey` compiles against that
-   * resource's own field names, and optionally how it shows. Everything else
-   * a context does with the relationship rides the role variants.
+   * Defines a ref field: this record points at one on another resource.
+   * The declaration is the direction and the display ([[0095]], [[0130]])
+   * — the resource it points at, given as a thunk for the import-cycle
+   * case, and the field the relationship displays through: a name that
+   * compiles against that resource's own fields, or a field instance
+   * from it, a group included.
    */
   ref<
     Name extends string,
-    Target extends Resource<string, readonly FieldBuilderContract<string>[]>,
-    const Options extends RefFieldOptions = {},
-  >(
-    name: Name,
-    to: () => Target,
-    displayKey: ExtractResourceFieldNames<Target>,
-    options?: Options
-  ) {
+    Target extends Resource<string, readonly FieldBuilderContract<string, unknown, never>[]>,
+    const Options extends RefFieldOptions<
+      unknown,
+      ExtractResourceRecord<Target>,
+      ExtractResourceFieldNames<Target>
+    > & {
+      display:
+        | ExtractResourceFieldNames<Target>
+        | FieldBuilderContract<string, unknown, ExtractResourceRecord<Target>>
+    },
+  >(name: Name, to: () => Target, options: Options) {
     return new RefFieldBuilder<
       Name,
       GetRefFieldValueFor<Options>,
-      GetRefFieldCardinalityFor<Options>
-    >(name, to, displayKey, options)
+      GetRefFieldCardinalityFor<Options>,
+      ExtractResourceRecord<Target>
+    >(name, to, options)
   }
 
   /**
-   * Defines a has field: records on another resource point back at this one.
-   * Its declaration reads the same way a ref's does, with the one difference
-   * the direction forces — a set of records is never one input, so its input
-   * variant is a link or nothing.
+   * Defines a has field: records on another resource point back at this
+   * one. Its declaration reads the same way a ref's does, with the one
+   * difference the direction forces — a set of records is never one
+   * input.
    */
   has<
     Name extends string,
-    Target extends Resource<string, readonly FieldBuilderContract<string>[]>,
+    Target extends Resource<string, readonly FieldBuilderContract<string, unknown, never>[]>,
   >(
     name: Name,
     of: () => Target,
-    displayKey: ExtractResourceFieldNames<Target>,
-    options: HasFieldOptions = {}
+    options: HasFieldOptions<ExtractResourceRecord<Target>, ExtractResourceFieldNames<Target>> & {
+      display:
+        | ExtractResourceFieldNames<Target>
+        | FieldBuilderContract<string, unknown, ExtractResourceRecord<Target>>
+    }
   ) {
-    return new HasFieldBuilder(name, of, displayKey, options)
+    return new HasFieldBuilder<Name, ExtractResourceRecord<Target>>(name, of, options)
   }
 
   /**

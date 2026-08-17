@@ -105,7 +105,7 @@ test.group('Sorter', () => {
 test.group('Sorter | scopes', () => {
   test('parse the view scope and a zone scope independently', ({ assert }) => {
     const sorter = defineSorter({ columns: ['created', 'name'] })
-    const owner = zone('activity', { sorter }, () => table().setFields([]).withData([]))
+    const owner = zone('activity', { sorter }, () => table([]).setFields([]))
     const ctx = new RequestContext({
       ...request,
       search: { s: { by: '-created', activity: { by: 'name' } } },

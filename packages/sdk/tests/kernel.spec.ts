@@ -32,16 +32,14 @@ function makeApp(middleware: MiddlewareLoader[] = []) {
 
   customers.view('list', (ctx) => {
     contexts.push(ctx)
-    return table()
+    return table([{ id: '1' }])
       .setFields([fields.text('id')])
-      .withData([{ id: '1' }])
       .onDefect(() => {})
   })
 
   customers.view('detail', ['id'], () =>
-    table()
+    table([])
       .setFields([fields.text('id')])
-      .withData([])
   )
 
   customers.view('overview', () => [zone('stats', () => widgets.stat('Revenue', '$1.2M'))])

@@ -45,8 +45,10 @@ import type {
   KEYWORD,
   RESOLVE,
   TO_NODE,
+  VALUE_FOR,
   FIELD_NAME,
   FIELD_VALUE,
+  FIELD_ROW,
   FILTER_NAME,
   FILTER_VALUE,
   RESOLVE_FOR,
@@ -76,14 +78,24 @@ export type ExtractResourceLoader<
  * resource declares.
  */
 export type ExtractResourceFieldNames<Target> =
-  Target extends Resource<string, infer Fields extends readonly FieldBuilderContract<string>[]>
+  Target extends Resource<string, infer Fields extends readonly FieldBuilderContract<string, unknown, never>[]>
     ? ExtractFieldNames<Fields>
+    : never
+
+/**
+ * The record a resource describes, reached through the resource rather
+ * than its fields tuple — `ExtractRecordOf` for the places that hold the
+ * resource ([[0130]]).
+ */
+export type ExtractResourceRecord<Target> =
+  Target extends Resource<string, infer Fields extends readonly FieldBuilderContract<string, unknown, never>[]>
+    ? ExtractRecordOf<Fields>
     : never
 
 /**
  * A union of the names of the given field builders.
  */
-export type ExtractFieldNames<Fields extends readonly FieldBuilderContract<string>[]> =
+export type ExtractFieldNames<Fields extends readonly FieldBuilderContract<string, unknown, never>[]> =
   Fields[number][typeof FIELD_NAME]
 
 /**
@@ -91,7 +103,7 @@ export type ExtractFieldNames<Fields extends readonly FieldBuilderContract<strin
  * single name, without the tuple around it.
  */
 export type ExtractFieldByName<
-  Fields extends readonly FieldBuilderContract<string>[],
+  Fields extends readonly FieldBuilderContract<string, unknown, never>[],
   Name extends string,
 > = Extract<Fields[number], FieldBuilderContract<Name>>
 
@@ -111,7 +123,7 @@ export type ExtractFieldByName<
  * // }
  * ```
  */
-export type GetFieldRoleSelectionsFor<Fields extends readonly FieldBuilderContract<string>[]> =
+export type GetFieldRoleSelectionsFor<Fields extends readonly FieldBuilderContract<string, unknown, never>[]> =
   Prettify<{
     [Name in ExtractFieldNames<Fields>]?: GetFieldRolesForKind<
       ExtractFieldByName<Fields, Name> extends Nodeable<infer Node extends Field>
@@ -134,7 +146,7 @@ export type ExtractFieldValue<F> =
  * 'name')` returning those two builders in that order.
  */
 export type PickFieldBuilders<
-  Fields extends readonly FieldBuilderContract<string>[],
+  Fields extends readonly FieldBuilderContract<string, unknown, never>[],
   Keys extends readonly string[],
 > = { -readonly [Index in keyof Keys]: Extract<Fields[number], FieldBuilderContract<Keys[Index]>> }
 
@@ -354,11 +366,20 @@ export type RequestContextOptions<
     : object)
 
 /**
- * A view a link may lead to: one that declares at least one param ([[0094]]).
- * A view without params is a complete address already — a link built from a
- * record has nothing to add to it, so it cannot be a link's target.
+ * A view a link may lead to: any view ([[0130]]). Args are passed
+ * explicitly wherever a link is written, so a view without params is
+ * linked with no tuple at all.
  */
-export type Linkable = ViewDefinition<string, string, readonly [string, ...string[]]>
+export type Linkable = ViewDefinition<string, string, ParamNames>
+
+/**
+ * The args tuple a link or submit target takes: one value for each param
+ * the target declares, in declared order ([[0130]]).
+ */
+export type GetArgsFor<Params extends ParamNames> = {
+  readonly [K in keyof Params]: string | number
+}
+
 
 /**
  * A view's complete address ([[0094]]): the triple, and its key — the string
@@ -395,6 +416,20 @@ export type ActionAddress = {
  */
 export interface Nodeable<T> {
   [TO_NODE](ctx: RequestContext): T
+
+  /**
+   * Builds the per-record half, when the builder has members that travel
+   * with the data ([[0129]]). The consumer calls it once per record,
+   * handing back the node it built once through `TO_NODE`; undefined
+   * means the builder declined the record. The value carries no registry
+   * index — the consumer that hoisted the node stamps the index on what
+   * comes back. A builder whose node is complete on its own does not
+   * define it.
+   *
+   * The record and options are `never` here so each builder declares its
+   * own shapes; a consumer holding the concrete builder calls with them.
+   */
+  [VALUE_FOR]?(record: never, node: T, report: ReportDefect, options?: never): unknown
 }
 
 /**
@@ -467,9 +502,34 @@ export type TableFooterRow<FieldNames extends string> = {
 export interface FieldBuilderContract<
   Name extends string,
   Value = unknown,
+  // Row is contravariant, so the two ends of it read differently: a
+  // field whose Row is `unknown` reads any row, and a bound whose Row is
+  // `never` accepts any field. Values default to the first; bounds that
+  // must take every field write the second out.
+  in Row = unknown,
 > extends Nodeable<Field> {
   readonly [FIELD_NAME]: Name
   readonly [FIELD_VALUE]?: Value
+
+  /**
+   * The row this field reads — the record `VALUE_FOR` is called with at
+   * emit, carried at the type level. Function-position so the check runs
+   * the right way around: a field reading a subset of the row passes, a
+   * field built for different rows is refused where field meets data.
+   * Never assigned.
+   */
+  readonly [FIELD_ROW]?: (row: Row) => void
+}
+
+/**
+ * The record a resource's declared fields describe: each field's name
+ * mapped to the value its kind resolves to. It is what a relation's
+ * display callbacks read ([[0130]]) — the related resource is the source
+ * of truth for a ref, so a value the schema does not declare is linked
+ * where the data is, not here.
+ */
+export type ExtractRecordOf<Fields extends readonly FieldBuilderContract<string, unknown, never>[]> = {
+  [F in Fields[number] as F[typeof FIELD_NAME]]: NonNullable<F[typeof FIELD_VALUE]>
 }
 
 /**
@@ -558,7 +618,7 @@ export type ZoneResolver<
  * the resolver can return an error response through the context helpers
  * ([[0100]]).
  */
-export type LookupResolver<Fields extends readonly FieldBuilderContract<string>[]> = (
+export type LookupResolver<Fields extends readonly FieldBuilderContract<string, unknown, never>[]> = (
   ctx: RequestContext<'lookup'>,
   lookup: LookupBuilder
 ) => AsyncOrSync<LookupBuilder<Fields> | Respondable<ErrorResponse>>
@@ -621,7 +681,10 @@ export type FieldRemapper<Role extends FieldRole, Kind extends GetFieldKindsForR
 
 /**
  * Creates the complete field-kind remapper map for one role. Every field kind
- * supported by the role is required, including a kind whose variant is `never`.
+ * supported by the role is required, including a kind whose variant is `never`
+ * — except the relations. A remapper reformats a value; a relation reshapes
+ * and never reformats, so `ref` and `has` have no remappers and never reach
+ * `remapField` ([[0131]]).
  *
  * @example
  * ```ts
@@ -632,14 +695,12 @@ export type FieldRemapper<Role extends FieldRole, Kind extends GetFieldKindsForR
  * //   boolean: FieldRemapper<'display', 'boolean'>
  * //   date: FieldRemapper<'display', 'date'>
  * //   enum: FieldRemapper<'display', 'enum'>
- * //   ref: FieldRemapper<'display', 'ref'>
- * //   has: FieldRemapper<'display', 'has'>
  * //   group: FieldRemapper<'display', 'group'>
  * // }
  * ```
  */
 export type FieldRemapperMap<Role extends FieldRole> = Prettify<{
-  [Kind in GetFieldKindsForRole<Role>]: FieldRemapper<Role, Kind>
+  [Kind in Exclude<GetFieldKindsForRole<Role>, 'ref' | 'has'>]: FieldRemapper<Role, Kind>
 }>
 
 /**
@@ -664,9 +725,10 @@ export type FieldRemapperFallbackRole = 'display' | 'input'
  */
 export interface Defect {
   index?: number
-  field: string
-  kind: Field['kind']
-  value: unknown
+  /** The field the value belongs to. Absent for a defect with no field — a target's. */
+  field?: string
+  kind?: Field['kind']
+  value?: unknown
   reason: string
 }
 

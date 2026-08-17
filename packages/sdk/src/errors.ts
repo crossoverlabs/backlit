@@ -274,3 +274,13 @@ export const E_NO_RESPONSE = createError<[address: string]>(
   'Middleware ended the request "%s" without a response.',
   'E_NO_RESPONSE'
 )
+
+/**
+ * Thrown when a relation field builds without a display. A relationship
+ * must say how it displays — a field of the target resource, or a group
+ * of them ([[0130]]). Args fill the message: the field's name.
+ */
+export const E_MISSING_RELATION_DISPLAY = createError<[name: string]>(
+  'The relation "%s" declares no display. Name a field of the target resource.',
+  'E_MISSING_RELATION_DISPLAY'
+)

@@ -10,7 +10,7 @@
 import type { Field, FieldRole, LookupNode } from '@backlit/contract'
 
 import type { RequestContext } from '../request_context.ts'
-import { TO_NODE } from '../symbols.ts'
+import { TO_NODE, VALUE_FOR } from '../symbols.ts'
 import { warnOnDefect } from '../defect_reporters.ts'
 import { remappers } from '../field_remappers/main.ts'
 import type {
@@ -18,6 +18,7 @@ import type {
   FieldBuilderContract,
   GetFieldRoleSelectionsFor,
   Nodeable,
+  ReportDefect,
 } from '../types.ts'
 
 /**
@@ -32,7 +33,7 @@ import type {
  * consumer's narrowing compiles against.
  */
 export class LookupBuilder<
-  Fields extends readonly FieldBuilderContract<string>[] = readonly FieldBuilderContract<string>[],
+  Fields extends readonly FieldBuilderContract<string, unknown, never>[] = readonly FieldBuilderContract<string, unknown, never>[],
 > implements Nodeable<LookupNode> {
   /** The records the search query matched, each keyed by field name. */
   #data: Record<string, unknown>[] = []
@@ -61,7 +62,7 @@ export class LookupBuilder<
    * The names come back out in the builder's type, which is what a consumer's
    * display, pick and fill are checked against.
    */
-  setFields<const F extends readonly FieldBuilderContract<string>[]>(fields: F): LookupBuilder<F> {
+  setFields<const F extends readonly FieldBuilderContract<string, unknown, never>[]>(fields: F): LookupBuilder<F> {
     this.#fields = [...fields]
     return this as unknown as LookupBuilder<F>
   }
@@ -94,31 +95,55 @@ export class LookupBuilder<
   }
 
   /**
-   * Builds the lookup node, remapping every value to what its field expects.
+   * Builds the lookup node: each field produces its own value through
+   * `VALUE_FOR` ([[0131]]), with the remapper registry as the fallback
+   * for a field that does not define it.
    *
    * Only the declared fields are read, so anything else on a record is
-   * ignored. Two things count as a defect, and both leave the key off that
-   * record rather than failing the answer: a field missing from the record,
-   * and a value that cannot be remapped.
+   * ignored. A value that could not be built is left off that record and
+   * reported rather than failing the answer.
    */
   [TO_NODE](ctx: RequestContext): LookupNode {
-    const fields = this.#fields.map((field) => field[TO_NODE](ctx))
+    const pairs = this.#fields.map((builder) => ({ builder, node: builder[TO_NODE](ctx) }))
 
-    const data = this.#data.map((record, index) =>
-      remappers.remapDisplayRecord(
-        fields,
-        record,
-        'display',
-        this.#roles,
-        (field, value, reason) => {
-          this.#onDefect({ index, field: field.name, kind: field.kind, value, reason })
+    const data = this.#data.map((record, index) => {
+      const values: Record<string, unknown> = {}
+
+      for (const { builder, node } of pairs) {
+        const report: ReportDefect = (reason) => {
+          this.#onDefect({ index, field: node.name, kind: node.kind, value: record[node.name], reason })
+          return undefined
         }
-      )
-    )
+
+        const role = this.#roles[node.name]
+        const value =
+          builder[VALUE_FOR] === undefined
+            ? remappers.remapField(
+                node,
+                record,
+                record[node.name],
+                role ?? 'display',
+                'display',
+                report
+              )
+            : builder[VALUE_FOR](
+                record as never,
+                node,
+                report,
+                (role === undefined ? undefined : { role }) as never
+              )
+
+        if (value !== undefined) {
+          values[node.name] = value
+        }
+      }
+
+      return values
+    })
 
     return {
       kind: 'lookup',
-      fields,
+      fields: pairs.map(({ node }) => node),
       ...(Object.keys(this.#roles).length > 0 && { roles: this.#roles }),
       data,
     } satisfies LookupNode

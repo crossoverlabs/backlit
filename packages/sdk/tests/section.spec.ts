@@ -38,7 +38,7 @@ test.group('Section', () => {
 
   test('resolve each child through its own builder', async ({ assert }) => {
     const node = await section('Revenue')
-      .setContent([table().setFields([]).withData([])])
+      .setContent([table([]).setFields([])])
       [RESOLVE](new RequestContext(request))
 
     assert.lengthOf(node.slots.content, 1)
@@ -55,7 +55,7 @@ test.group('Section', () => {
 
   test('find nothing for a zone that is not below it', async ({ assert }) => {
     const found = await section('Revenue')
-      .setContent([section('By channel'), table().setFields([]).withData([])])
+      .setContent([section('By channel'), table([]).setFields([])])
       [RESOLVE_FOR](new RequestContext(request), 'orders')
 
     assert.isUndefined(found)

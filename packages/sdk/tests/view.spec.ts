@@ -36,9 +36,8 @@ test.group('View', () => {
   test('convert each content node through its builder', async ({ assert }) => {
     const node = await view('users.list')
       .setContent([
-        table()
+        table([{ id: '7' }])
           .setFields([fields.number('id')])
-          .withData([{ id: '7' }])
           .onDefect(() => {}),
       ])
       [RESOLVE](new RequestContext(request))
@@ -50,8 +49,8 @@ test.group('View', () => {
   test('descend into a container and keep the authored order', async ({ assert }) => {
     const node = await view('dashboard')
       .setContent([
-        section('Revenue').setContent([table().setFields([]).withData([])]),
-        table().setFields([]).withData([]),
+        section('Revenue').setContent([table([]).setFields([])]),
+        table([]).setFields([]),
       ])
       [RESOLVE](new RequestContext(request))
 

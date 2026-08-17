@@ -19,9 +19,8 @@ const ctx = viewContext({ resource: 'orders', name: 'list', params: [] })
 
 test.group('Datalist | structure', () => {
   test('emit a properties node carrying its fields', ({ assert }) => {
-    const node = datalist()
+    const node = datalist({ number: 'A-1', total: 12 })
       .setFields([fields.text('number'), fields.number('total')])
-      .withData({ number: 'A-1', total: 12 })
       [TO_NODE](ctx)
 
     assert.equal(node.kind, 'datalist')
@@ -33,20 +32,21 @@ test.group('Datalist | structure', () => {
   })
 
   test('emit an empty record when there are no fields', ({ assert }) => {
-    const node = datalist().setFields([]).withData({ number: 'A-1' })[TO_NODE](ctx)
+    const node = datalist({ number: 'A-1' })
+.setFields([])[TO_NODE](ctx)
 
     assert.deepEqual(node.data, {})
   })
 
   test('emit a node assignable to the contract type', ({ expectTypeOf }) => {
-    expectTypeOf(datalist().setFields([]).withData({})[TO_NODE](ctx)).toExtend<DatalistNode>()
+    expectTypeOf(datalist({})
+.setFields([])[TO_NODE](ctx)).toExtend<DatalistNode>()
   })
 
   test('carry field role selections', ({ assert }) => {
-    const node = datalist()
+    const node = datalist({ number: 'A-1', total: '12' })
       .setFields([fields.text('number'), fields.number('total')])
       .setRoles({ total: 'input' })
-      .withData({ number: 'A-1', total: '12' })
       [TO_NODE](ctx)
 
     assert.deepEqual(node.roles, { total: 'input' })
@@ -55,9 +55,8 @@ test.group('Datalist | structure', () => {
 
 test.group('Datalist | data remapping', () => {
   test('remap every value through the display remapper', ({ assert }) => {
-    const node = datalist()
+    const node = datalist({ id: '1', placedAt: 0, paid: 1 })
       .setFields([fields.number('id'), fields.date('placedAt'), fields.boolean('paid')])
-      .withData({ id: '1', placedAt: 0, paid: 1 })
       .onDefect(() => {})
       [TO_NODE](ctx)
 
@@ -65,14 +64,13 @@ test.group('Datalist | data remapping', () => {
   })
 
   test('nest a group under its own key', ({ assert }) => {
-    const node = datalist()
+    const node = datalist({ recipient: 'Jane', line1: '12 Baker St', city: 'London' })
       .setFields([
         fields.text('recipient'),
         fields.group('address', [fields.text('line1'), fields.text('city')], {
           label: 'Address',
         }),
       ])
-      .withData({ recipient: 'Jane', line1: '12 Baker St', city: 'London' })
       .onDefect(() => {})
       [TO_NODE](ctx)
 
@@ -85,9 +83,8 @@ test.group('Datalist | data remapping', () => {
   test('report a field missing from the record, with no row index', ({ assert }) => {
     const { defects, reporter } = captureDefects()
 
-    datalist()
+    datalist({})
       .setFields([fields.text('number')])
-      .withData({})
       .onDefect(reporter)
       [TO_NODE](ctx)
 
@@ -99,9 +96,8 @@ test.group('Datalist | data remapping', () => {
   test('leave out a value that could not be remapped', ({ assert }) => {
     const { defects, reporter } = captureDefects()
 
-    const node = datalist()
+    const node = datalist({ total: 'oops' })
       .setFields([fields.number('total')])
-      .withData({ total: 'oops' })
       .onDefect(reporter)
       [TO_NODE](ctx)
 
@@ -111,9 +107,8 @@ test.group('Datalist | data remapping', () => {
 
   test('warn on a defect when no reporter was set', ({ assert }) => {
     const messages = captureConsoleWarn(() => {
-      datalist()
+      datalist({})
         .setFields([fields.text('number')])
-        .withData({})
         [TO_NODE](ctx)
     })
 

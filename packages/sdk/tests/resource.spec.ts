@@ -117,7 +117,7 @@ test.group('Resource | pick', () => {
   test('feed the picked fields into a table builder', ({ assert }) => {
     const users = usersResource()
     const ctx = viewContext({ resource: 'users', name: 'list', params: [] })
-    const node = table().setFields(users.pick('id', 'email')).withData([])[TO_NODE](ctx)
+    const node = table([]).setFields(users.pick('id', 'email'))[TO_NODE](ctx)
 
     assert.deepEqual(
       node.fields.map((field) => field.name),

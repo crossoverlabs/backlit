@@ -26,7 +26,7 @@ import type { FieldBuilderContract, LookupResolver, ValidLookupResponse } from '
 export class LookupDefinition<
   Resource extends string,
   Name extends string,
-  Fields extends readonly FieldBuilderContract<string>[],
+  Fields extends readonly FieldBuilderContract<string, unknown, never>[],
 > {
   /** The resource this lookup belongs to. */
   readonly resource: Resource

@@ -27,6 +27,7 @@ import type {
   FieldRemapperFallbackRole,
   FieldRemapperMap,
   Nodeable,
+  ReportDefect,
 } from '../src/types.ts'
 
 interface SummaryRoleVariants {
@@ -80,9 +81,8 @@ test.group('Extensions | missing remapping guard', () => {
   test('throw a branded E_MISSING_FIELD_REMAPPER with context', ({ assert }) => {
     assert.throws(
       () =>
-        table()
+        table([{ pic: 'x' }])
           .setFields([unknownColumn('avatar', 'pic')])
-          .withData([{ pic: 'x' }])
           [TO_NODE](ctx),
       E_MISSING_FIELD_REMAPPER,
       /field kind "avatar".*field "pic"/
@@ -138,7 +138,7 @@ test.group('Extensions | FieldRemappers roles', () => {
     )
   })
 
-  test('select the field value without replacing it for a group', ({ assert }) => {
+  test('hand a replaced group remapper the record and the parent registry', ({ assert }) => {
     const registry = new FieldRemappers()
     const group = fields.group('details', [fields.text('name')])[TO_NODE](ctx)
 
@@ -150,13 +150,14 @@ test.group('Extensions | FieldRemappers roles', () => {
       }),
     })
 
+    const report: ReportDefect = () => undefined
     assert.deepEqual(
-      registry.remapDisplayRecord([group], { name: 'raw' }, 'display', {}, () => {}),
-      { details: { recordName: 'raw', value: undefined, sameParent: true } }
+      registry.remapField(group, { name: 'raw' }, undefined, 'display', 'display', report),
+      { recordName: 'raw', value: undefined, sameParent: true }
     )
   })
 
-  test('select display roles from a default and field overrides', ({ assert }) => {
+  test('convert through a registered role, falling back per field', ({ assert }) => {
     const registry = new FieldRemappers()
     const description = fields.text('description')[TO_NODE]()
     const total = fields.number('total')[TO_NODE]()
@@ -166,16 +167,16 @@ test.group('Extensions | FieldRemappers roles', () => {
       number: () => 'SUMMARY_NUMBER',
     })
 
-    assert.deepEqual(
-      registry.remapDisplayRecord(
-        [description, total],
-        { description: 'hello', total: '42' },
-        'summary',
-        { total: 'display' },
-        () => {}
-      ),
-      { description: 'SUMMARY:hello', total: 42 }
+    const record = { description: 'hello', total: '42' }
+    const report: ReportDefect = () => undefined
+
+    // The block selects the role per field ([[0131]]); the registry only
+    // converts with whichever role it is handed.
+    assert.equal(
+      registry.remapField(description, record, 'hello', 'summary', 'display', report),
+      'SUMMARY:hello'
     )
+    assert.equal(registry.remapField(total, record, '42', 'display', 'display', report), 42)
   })
 
   test('select input roles from a default and field overrides', ({ assert }) => {
@@ -206,10 +207,9 @@ test.group('Extensions | FieldRemappers roles', () => {
       number: (value) => value,
     })
 
-    const node = table()
+    const node = table([{ description: 'hello', total: '42' }])
       .setFields([fields.text('description'), fields.number('total')])
       .setRoles({ description: 'summary' })
-      .withData([{ description: 'hello', total: '42' }])
       [TO_NODE](ctx)
 
     assert.deepEqual(node.roles, { description: 'summary' })
@@ -217,11 +217,11 @@ test.group('Extensions | FieldRemappers roles', () => {
   })
 
   test('accept only roles supported by each selected field kind', () => {
-    table()
+    table([])
       .setFields([fields.text('description')])
       .setRoles({ description: 'summary' })
 
-    const booleanTable = table().setFields([fields.boolean('published')])
+    const booleanTable = table([]).setFields([fields.boolean('published')])
 
     // @ts-expect-error The summary role does not support boolean fields.
     booleanTable.setRoles({ published: 'summary' })
@@ -368,9 +368,8 @@ test.group('Extensions | FieldRemappers roles', () => {
         `${record.base}/${String(value).toUpperCase()}`,
     } as unknown as Partial<FieldRemapperMap<'display'>>)
 
-    const node = table()
+    const node = table([{ base: 'cdn', pic: 'me.png' }])
       .setFields([unknownColumn('avatar', 'pic')])
-      .withData([{ base: 'cdn', pic: 'me.png' }])
       [TO_NODE](ctx)
 
     assert.deepEqual(node.data, [{ pic: 'cdn/ME.PNG' }])

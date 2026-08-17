@@ -7,5 +7,4 @@
  * file that was distributed with this source code.
  */
 
-export * from './link.ts'
 export * from './lookup.ts'

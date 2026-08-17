@@ -89,7 +89,7 @@ test.group('Paginator | scopes', () => {
 
   test('parse a zone scope from its own sub-object only', ({ assert }) => {
     const paginator = definePaginator({ perPage: 50 })
-    const owner = zone('activity', { paginator }, () => table().setFields([]).withData([]))
+    const owner = zone('activity', { paginator }, () => table([]).setFields([]))
     const ctx = new RequestContext({
       ...request,
       search: { p: { page: '2', activity: { page: '5' } } },
@@ -114,7 +114,7 @@ test.group('Paginator | scopes', () => {
 
   test('give two scopes independent state from one definition', ({ assert }) => {
     const paginator = definePaginator({ perPage: 50 })
-    const owner = zone('activity', { paginator }, () => table().setFields([]).withData([]))
+    const owner = zone('activity', { paginator }, () => table([]).setFields([]))
     const ctx = new RequestContext({
       ...request,
       search: { p: { page: '2', activity: { page: '5' } } },

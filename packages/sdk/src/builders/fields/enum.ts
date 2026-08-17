@@ -7,29 +7,49 @@
  * file that was distributed with this source code.
  */
 
-import type { EnumField, EnumOption } from '@backlit/contract'
+import type {
+  EnumDisplayVariant,
+  EnumField,
+  EnumOption,
+  FieldRole,
+  LinkTargetAddress,
+} from '@backlit/contract'
 import type { Prettify } from '@poppinss/types'
 
-import type { FieldBuilderContract, Nodeable } from '../../types.ts'
-import { FIELD_NAME, FIELD_VALUE, TO_NODE } from '../../symbols.ts'
+import { LinkTarget } from '../link_target.ts'
+import { remappers } from '../../field_remappers/main.ts'
+import type { FieldBuilderContract, Linkable, Nodeable, ReportDefect } from '../../types.ts'
+import { FIELD_NAME, FIELD_ROW, FIELD_VALUE, TO_NODE, VALUE_FOR } from '../../symbols.ts'
 
-/** The configuration accepted by an enum field. */
-export type EnumFieldOptions = Prettify<Partial<Omit<EnumField, 'kind' | 'name' | 'options'>>>
+/**
+ * The configuration accepted by an enum field. The variants come from
+ * the contract, with one swap: a link is authored as its builder — the
+ * address node is the wire's half, and a hand-written one does not
+ * typecheck.
+ */
+export type EnumFieldOptions<Row = unknown> = Prettify<
+  Partial<Omit<EnumField, 'kind' | 'name' | 'options' | 'displayVariant'>> & {
+    displayVariant?: Exclude<EnumDisplayVariant, LinkTargetAddress> | LinkTarget<Linkable, Row>
+  }
+>
 
 /** Builds an enum field: a value drawn from a fixed set of options. */
 export class EnumFieldBuilder<
   Name extends string = string,
   Choices extends readonly EnumOption[] = readonly EnumOption[],
+  Row = unknown,
 >
-  implements Nodeable<EnumField>, FieldBuilderContract<Name, Choices[number]['value']>
+  implements Nodeable<EnumField>, FieldBuilderContract<Name, Choices[number]['value'], Row>
 {
   #name: Name
   #choices: Choices
-  #options: EnumFieldOptions
+  #options: EnumFieldOptions<Row>
 
   declare readonly [FIELD_VALUE]?: Choices[number]['value']
 
-  constructor(name: Name, choices: Choices, options: EnumFieldOptions = {}) {
+  declare readonly [FIELD_ROW]?: (row: Row) => void
+
+  constructor(name: Name, choices: Choices, options: EnumFieldOptions<Row> = {}) {
     this.#name = name
     this.#choices = choices
     this.#options = options
@@ -39,11 +59,12 @@ export class EnumFieldBuilder<
     return this.#name
   }
 
-  /** Returns a configured copy and leaves this field unchanged. */
-  configure(options: EnumFieldOptions): EnumFieldBuilder<Name, Choices> {
-    const cloned = this.clone()
-    cloned.#options = { ...cloned.#options, ...options }
-    return cloned
+  /** Returns a configured copy and leaves this field unchanged ([[0120]]). */
+  configure<R = Row>(options: EnumFieldOptions<R>): EnumFieldBuilder<Name, Choices, R> {
+    return new EnumFieldBuilder(this.#name, [...this.#choices] as unknown as Choices, {
+      ...this.#options,
+      ...options,
+    } as EnumFieldOptions<R>)
   }
 
   /** Returns the declared option values in their original order. */
@@ -61,8 +82,8 @@ export class EnumFieldBuilder<
   }
 
   /** Returns an independent copy with the same options and configuration. */
-  clone(): EnumFieldBuilder<Name, Choices> {
-    return new EnumFieldBuilder<Name, Choices>(
+  clone(): EnumFieldBuilder<Name, Choices, Row> {
+    return new EnumFieldBuilder<Name, Choices, Row>(
       this.#name,
       [...this.#choices] as unknown as Choices,
       { ...this.#options }
@@ -70,12 +91,61 @@ export class EnumFieldBuilder<
   }
 
   [TO_NODE]() {
+    const { label, displayVariant, ...options } = this.#options
+
     return {
       kind: 'enum',
       name: this.#name,
-      ...this.#options,
-      label: this.#options.label ?? '',
+      ...options,
+      label: label ?? '',
       options: [...this.#choices],
+      ...(displayVariant !== undefined
+        ? {
+            displayVariant:
+              displayVariant instanceof LinkTarget ? displayVariant[TO_NODE]() : displayVariant,
+          }
+        : {}),
     } satisfies EnumField
+  }
+
+  /**
+   * Builds the value for one record: the raw value converted through the
+   * remapper registry ([[0131]]). A link variant completes on the field
+   * itself ([[0132]]): the node carries the address, and the value
+   * carries the converted value with the link's per-record members
+   * beside it — no registry is involved.
+   */
+  [VALUE_FOR](
+    row: Row,
+    node: EnumField,
+    report: ReportDefect,
+    options: { role?: FieldRole } = {}
+  ): unknown {
+    const record = row as Record<string, unknown>
+
+    if (!Object.hasOwn(record, this.#name)) {
+      return report('the field is missing from the record')
+    }
+
+    const converted = remappers.remapField(
+      node,
+      record,
+      record[this.#name],
+      options.role ?? 'display',
+      'display',
+      report
+    )
+
+    const variant = this.#options.displayVariant
+    if (converted === undefined || converted === null || !(variant instanceof LinkTarget)) {
+      return converted
+    }
+
+    const link = variant[VALUE_FOR](row, variant[TO_NODE](), report)
+    if (link === undefined) {
+      return converted
+    }
+
+    return { value: converted, ...link }
   }
 }

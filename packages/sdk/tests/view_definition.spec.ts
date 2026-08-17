@@ -19,9 +19,8 @@ test.group('Resource views', () => {
   test('register a view on the resource and return it', ({ assert }) => {
     const users = defineResource('users', [fields.number('id')])
     const list = users.view('list', () =>
-      table()
+      table([])
         .setFields([fields.number('id')])
-        .withData([])
     )
 
     assert.instanceOf(list, ViewDefinition)
@@ -39,9 +38,8 @@ test.group('Resource views', () => {
   test('resolve produces a view node wrapping the content block', async ({ assert }) => {
     const users = defineResource('users', [fields.number('id')])
     const list = users.view('list', () =>
-      table()
+      table([{ id: '7' }])
         .setFields([fields.number('id')])
-        .withData([{ id: '7' }])
         .onDefect(() => {})
     )
 
@@ -63,9 +61,8 @@ test.group('Resource views', () => {
     const list = users.view('list', (_, view) => {
       view.setTitle('Users').setDescription('Everyone with an account.')
 
-      return table()
+      return table([])
         .setFields([fields.number('id')])
-        .withData([])
     })
 
     const response = await list.resolve(viewContext(list))
@@ -83,9 +80,8 @@ test.group('Resource views', () => {
   test('omit the title and description when the resolver sets neither', async ({ assert }) => {
     const users = defineResource('users', [fields.number('id')])
     const list = users.view('list', () =>
-      table()
+      table([])
         .setFields([fields.number('id')])
-        .withData([])
     )
 
     const response = await list.resolve(viewContext(list))
@@ -104,9 +100,8 @@ test.group('Resource views', () => {
     const users = defineResource('users', [fields.number('id')])
     const list = users.view('list', async () => {
       const data = await Promise.resolve([{ id: '1' }])
-      return table()
+      return table(data)
         .setFields([fields.number('id')])
-        .withData(data)
         .onDefect(() => {})
     })
 
@@ -159,17 +154,17 @@ test.group('Resource views', () => {
 
   test('throw on a duplicate view id', ({ assert }) => {
     const users = defineResource('users', [fields.number('id')])
-    users.view('list', () => table().setFields([]).withData([]))
+    users.view('list', () => table([]).setFields([]))
 
     assert.throws(
-      () => users.view('list', () => table().setFields([]).withData([])),
+      () => users.view('list', () => table([]).setFields([])),
       'Duplicate view "list" defined on resource "users".'
     )
   })
 
   test('the view definition carries its identity in the type', ({ expectTypeOf }) => {
     const users = defineResource('users', [fields.number('id')])
-    const list = users.view('list', () => table().setFields([]).withData([]))
+    const list = users.view('list', () => table([]).setFields([]))
 
     expectTypeOf(list).toEqualTypeOf<ViewDefinition<'users', 'list'>>()
   })
