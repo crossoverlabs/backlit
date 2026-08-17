@@ -136,6 +136,22 @@ test.group('Table | row click', () => {
     ])
   })
 
+  test('split registry members by the surface they open in', ({ assert }) => {
+    const node = table([{ id: '7', name: 'Acme' }])
+      .setFields([fields.text('name')])
+      .onRowClick(ORG_LINK)
+      .setRowActions([
+        linkTo(() => ORG_DETAIL, (row: { id: string }) => [row.id], {
+          text: 'Edit org',
+          mode: 'drawer',
+        }),
+      ])
+      [TO_NODE](ctx)
+
+    // The same view opened as a page and as a drawer are two identities.
+    assert.deepEqual(node.targets, [ORG_LINK_NODE, { ...ORG_LINK_NODE, mode: 'drawer' }])
+  })
+
   test('leave the registry off when no target was declared', ({ assert }) => {
     const node = table([]).setFields([])[TO_NODE](ctx)
 

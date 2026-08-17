@@ -12,6 +12,7 @@ import type {
   SearchParams,
   SearchValues,
   KeywordGroup,
+  TargetMode,
   ValidationError,
   HttpErrorStatusCode,
 } from '@backlit/contract'
@@ -91,6 +92,15 @@ export class RequestContext<
   readonly kind: Kind
   readonly resource: string
   readonly name: string
+
+  /**
+   * The surface this request renders into, from the `X-Backlit-Mode` header:
+   * `page` unless the client said `modal` or `drawer`. A resolver or handler
+   * reads it to answer for the surface — a create action in a dialog answers
+   * a plain success where its page form would redirect.
+   */
+  readonly mode: TargetMode
+
   readonly args: string[]
   readonly paramValues: GetParamValuesFor<Params>
   declare readonly searchQuery: SearchQuery
@@ -109,6 +119,7 @@ export class RequestContext<
     this.kind = request.kind
     this.resource = request.resource
     this.name = request.name
+    this.mode = request.mode ?? 'page'
     this.args = request.args ?? []
     this.paramValues = request.paramValues ?? ({} as GetParamValuesFor<Params>)
     this.#search = request.search ?? {}

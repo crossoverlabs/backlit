@@ -8,7 +8,7 @@
  */
 
 import MiddlewareStore from '@poppinss/middleware'
-import type { ErrorResponse, RedirectResponse, SearchParams } from '@backlit/contract'
+import type { ErrorResponse, RedirectResponse, SearchParams, TargetMode } from '@backlit/contract'
 
 import { E_NO_RESPONSE } from './errors.ts'
 import { TO_RESPONSE } from './symbols.ts'
@@ -33,6 +33,16 @@ type LoadedResource = Resource<string, readonly FieldBuilderContract<string>[]>
 /** The error response for an address that does not exist ([[0107]]). */
 function notFound(code: string): ErrorResponse {
   return { kind: 'error', status: 404, code }
+}
+
+/**
+ * Reads the surface a request renders into from its `X-Backlit-Mode`
+ * header. An absent or unknown value reads as `page`, so an adapter that
+ * never sends the header serves pages, unchanged.
+ */
+function modeOf(request: HttpRequest | undefined): TargetMode {
+  const value = request?.headers()['x-backlit-mode']
+  return value === 'modal' || value === 'drawer' ? value : 'page'
 }
 
 /**
@@ -150,6 +160,7 @@ export class Kernel {
       kind: 'view',
       resource,
       name: view,
+      mode: modeOf(transport?.request),
       args,
       ...(search && { search }),
     })
@@ -186,6 +197,7 @@ export class Kernel {
       kind: 'zone',
       resource,
       name: view,
+      mode: modeOf(transport?.request),
       args,
       ...(search && { search }),
     })
@@ -221,6 +233,7 @@ export class Kernel {
       kind: 'action',
       resource,
       name: action,
+      mode: modeOf(transport?.request),
       args,
       data: payload,
     })

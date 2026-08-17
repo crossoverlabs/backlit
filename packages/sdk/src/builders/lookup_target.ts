@@ -9,13 +9,16 @@
 
 import type { LookupTarget as LookupTargetNode } from '@backlit/contract'
 
+import { toActionNodes } from '../utils.ts'
 import { TO_NODE, VALUE_FOR } from '../symbols.ts'
+import type { LinkTarget } from './link_target.ts'
 import type { LookupDefinition } from '../lookup_definition.ts'
 import type {
   ExtractFieldNames,
   ExtractFieldByName,
   FieldBuilderContract,
   ExtractFieldValue,
+  Linkable,
   Nodeable,
   ReportDefect,
 } from '../types.ts'
@@ -51,6 +54,9 @@ export class LookupTarget<Value = unknown> implements Nodeable<LookupTargetNode>
   /** The field whose value denotes a taken record — what the input holds. */
   #identity: string
 
+  /** Where the picker offers to make the record it cannot find, when it does. */
+  #create: LinkTarget<Linkable, never> | undefined
+
   /*
    * Puts the claim on the instance so two targets differ by what taking a
    * record writes. Without it a target whose identity is an id would fit a
@@ -60,10 +66,12 @@ export class LookupTarget<Value = unknown> implements Nodeable<LookupTargetNode>
 
   constructor(
     source: () => LookupDefinition<string, string, readonly FieldBuilderContract<string>[]>,
-    identity: string
+    identity: string,
+    create?: LinkTarget<Linkable, never>
   ) {
     this.#source = source
     this.#identity = identity
+    this.#create = create
   }
 
   /**
@@ -74,12 +82,14 @@ export class LookupTarget<Value = unknown> implements Nodeable<LookupTargetNode>
    */
   [TO_NODE](): LookupTargetNode {
     const source = this.#source()
+    const [create] = this.#create === undefined ? [] : toActionNodes([this.#create])
 
     return {
       kind: 'lookup',
       resource: source.resource,
       name: source.name,
       identity: this.#identity,
+      ...(create !== undefined && { create }),
     }
   }
 
@@ -148,8 +158,15 @@ export function lookupVia<
     LookupDefinition<string, string, Fields> | (() => LookupDefinition<string, string, Fields>),
   options: {
     identity: Identity
+    /**
+     * Where the picker offers to make the record it cannot find: one
+     * complete link target, every member authored as a value —
+     * `linkTo(categoryCreate, [], { text: 'New category', mode: 'modal' })`
+     * — ordinarily opening a create view in a dialog over the form.
+     */
+    create?: LinkTarget<Linkable, never>
   }
 ): LookupTarget<ExtractFieldValue<ExtractFieldByName<Fields, Identity>>> {
   const read = typeof source === 'function' ? source : () => source
-  return new LookupTarget(read, options.identity)
+  return new LookupTarget(read, options.identity, options.create)
 }

@@ -29,6 +29,7 @@ import type {
   RefreshResponse,
   Response as ProtocolResponse,
   SuccessResponse,
+  TargetMode,
   ViewNode,
 } from '@backlit/contract'
 
@@ -353,6 +354,11 @@ export type RequestContextOptions<
   name: string
   args?: string[]
   paramValues?: GetParamValuesFor<Params>
+  /**
+   * The surface the request renders into, from the `X-Backlit-Mode` header.
+   * Absent reads as `page`.
+   */
+  mode?: TargetMode
   /**
    * The page's search state, parsed by the host from the request's query
    * string. Absent for a caller with no query — filters then parse to

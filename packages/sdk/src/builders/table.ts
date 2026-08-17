@@ -47,7 +47,8 @@ import type {
  */
 export class TableBuilder<
   Row extends Record<string, unknown> = Record<string, unknown>,
-  Fields extends readonly FieldBuilderContract<string, unknown, never>[] = readonly FieldBuilderContract<string, unknown, never>[],
+  Fields extends readonly FieldBuilderContract<string, unknown, never>[] =
+    readonly FieldBuilderContract<string, unknown, never>[],
 > implements Nodeable<TableNode> {
   /** The rows to show, each keyed by field name. */
   #data: Row[]
@@ -210,7 +211,7 @@ export class TableBuilder<
     const indexes = new Map<string, number>()
     const hoist = (target: LinkTarget<Linkable, Row>) => {
       const node = target[TO_NODE]()
-      const key = `${node.kind}/${node.resource}/${node.view}`
+      const key = `${node.kind}/${node.resource}/${node.view}/${node.mode ?? 'page'}`
 
       let index = indexes.get(key)
       if (index === undefined) {

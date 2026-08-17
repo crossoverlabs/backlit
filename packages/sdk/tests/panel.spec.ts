@@ -117,6 +117,23 @@ test.group('Panel | actions', () => {
     ])
   })
 
+  test('carry the surface a target opens in', async ({ assert }) => {
+    const node = await panel([])
+      .setActions([linkTo(() => ORG_DETAIL, ['7'], { text: 'Edit org', mode: 'drawer' })])
+      [RESOLVE](new RequestContext(request))
+
+    assert.deepEqual(node.actions, [
+      {
+        kind: 'link',
+        resource: 'orgs',
+        view: 'detail',
+        mode: 'drawer',
+        args: ['7'],
+        text: 'Edit org',
+      },
+    ])
+  })
+
   test('report and drop an entry with nothing to show', async ({ assert }) => {
     let resolving: Promise<PanelNode>
 

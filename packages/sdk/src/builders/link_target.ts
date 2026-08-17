@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { LinkTarget as LinkTargetNode, LinkTargetValue } from '@backlit/contract'
+import type { LinkTarget as LinkTargetNode, LinkTargetValue, TargetMode } from '@backlit/contract'
 
 import { TO_NODE, VALUE_FOR } from '../symbols.ts'
 import type { GetArgsFor, Linkable, Nodeable, ReportDefect } from '../types.ts'
@@ -50,15 +50,31 @@ export class LinkTarget<
     | ((record: Row) => Omit<LinkTargetValue, 'args'> | undefined)
     | undefined
 
+  /**
+   * The surface the link opens in. It is part of the target's identity
+   * rather than its presentation, so it is split off at intake and travels
+   * on the node — which is also why only the value form can author it: the
+   * node is built once, for all records.
+   */
+  #mode: TargetMode | undefined
+
   constructor(
     source: () => View,
     args?: GetArgsFor<View['params']> | ((record: Row) => GetArgsFor<View['params']> | undefined),
     presentation?:
-      Omit<LinkTargetValue, 'args'> | ((record: Row) => Omit<LinkTargetValue, 'args'> | undefined)
+      | (Omit<LinkTargetValue, 'args'> & { mode?: TargetMode })
+      | ((record: Row) => Omit<LinkTargetValue, 'args'> | undefined)
   ) {
     this.#source = source
     this.#args = args
-    this.#presentation = presentation
+
+    if (typeof presentation === 'object') {
+      const { mode, ...shown } = presentation
+      this.#mode = mode
+      this.#presentation = shown
+    } else {
+      this.#presentation = presentation
+    }
   }
 
   /**
@@ -76,6 +92,8 @@ export class LinkTarget<
       kind: 'link',
       resource: view.resource,
       view: view.name,
+      // `page` is the default reading of an absent mode, so it never travels.
+      ...(this.#mode !== undefined && this.#mode !== 'page' && { mode: this.#mode }),
     }
   }
 
@@ -150,18 +168,16 @@ export function linkTo<View extends Linkable, Row = unknown>(
   ...rest: View['params'] extends readonly []
     ? [
         args?:
-          | GetArgsFor<View['params']>
-          | ((record: Row) => GetArgsFor<View['params']> | undefined),
+          GetArgsFor<View['params']> | ((record: Row) => GetArgsFor<View['params']> | undefined),
         presentation?:
-          | Omit<LinkTargetValue, 'args'>
+          | (Omit<LinkTargetValue, 'args'> & { mode?: TargetMode })
           | ((record: Row) => Omit<LinkTargetValue, 'args'> | undefined),
       ]
     : [
         args:
-          | GetArgsFor<View['params']>
-          | ((record: Row) => GetArgsFor<View['params']> | undefined),
+          GetArgsFor<View['params']> | ((record: Row) => GetArgsFor<View['params']> | undefined),
         presentation?:
-          | Omit<LinkTargetValue, 'args'>
+          | (Omit<LinkTargetValue, 'args'> & { mode?: TargetMode })
           | ((record: Row) => Omit<LinkTargetValue, 'args'> | undefined),
       ]
 ): LinkTarget<View, Row> {
