@@ -20,7 +20,28 @@ import type {
 
 import { E_REQUEST_FAILED } from './errors.ts'
 import { stringifySearchParams } from './search_params.ts'
-import type { BacklitClientContract, BacklitClientConfig, SearchParams } from './types.ts'
+import type {
+  BacklitClientContract,
+  BacklitClientConfig,
+  RequestOptions,
+  SearchParams,
+} from './types.ts'
+
+/**
+ * The headers one request's options add: the surface it renders into, when
+ * it is not a page — `page` is the default reading of an absent header, so
+ * it never travels.
+ */
+function headersOf(options: RequestOptions | undefined): Record<string, string> {
+  const mode = options?.mode
+  return mode === 'modal' || mode === 'drawer' ? { 'X-Backlit-Mode': mode } : {}
+}
+
+/** The request init for bare reads: absent entirely when no header rides. */
+function initOf(options: RequestOptions | undefined): RequestInit | undefined {
+  const headers = headersOf(options)
+  return Object.keys(headers).length > 0 ? { headers } : undefined
+}
 
 /**
  * Serializes an address tail: the args in declared order, each its own
@@ -99,23 +120,25 @@ export function createClient(config: BacklitClientConfig): BacklitClientContract
       return (await response.json()) as Manifest
     },
 
-    async getView(resource, view, args, search) {
+    async getView(resource, view, args, search, options) {
       // The address is a fixed prefix and a positional tail ([[0094]]); a view
       // without params ends at its name. The search state rides behind it.
       const url = `${base}/${resource}/${view}${tail(args)}${query(search)}`
-      const response = await request(url)
+      const response = await request(url, initOf(options))
 
       return response as (SuccessResponse & { node: ViewNode }) | RedirectResponse | ErrorResponse
     },
 
-    async getZone(resource, view, zone, args, search) {
+    async getZone(resource, view, zone, args, search, options) {
       const url = `${base}/${resource}/${view}${tail(args)}${query(search)}`
-      const response = await request(url, { headers: { 'X-Backlit-Zone': zone } })
+      const response = await request(url, {
+        headers: { 'X-Backlit-Zone': zone, ...headersOf(options) },
+      })
 
       return response as (SuccessResponse & { node: ZoneNode }) | RedirectResponse | ErrorResponse
     },
 
-    async runAction(resource, action, payload, args) {
+    async runAction(resource, action, payload, args, options) {
       // The action sits under a segment of its own so it is never read as a
       // view name on the same resource's URL, and the method is what separates
       // a POST carrying a payload from a read. The args tail rides last, the
@@ -124,19 +147,19 @@ export function createClient(config: BacklitClientConfig): BacklitClientContract
 
       return await request(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...headersOf(options) },
         body: JSON.stringify(payload),
       })
     },
 
-    async getLookup(resource, lookup, searchQuery) {
+    async getLookup(resource, lookup, searchQuery, options) {
       // The lookup sits under a segment of its own for the reason an action
       // does: its name is never read as a view's on the same resource's URL.
       // The search query is the complete request state, so it is in the URL,
       // sent even when empty, since an empty ask is a picker opened before
       // typing and the resolver returns a response for it too.
       const url = `${base}/${resource}/lookups/${lookup}?searchQuery=${encodeURIComponent(searchQuery)}`
-      const response = await request(url)
+      const response = await request(url, initOf(options))
 
       return response as (SuccessResponse & { node: LookupNode }) | ErrorResponse
     },

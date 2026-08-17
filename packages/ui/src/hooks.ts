@@ -12,7 +12,7 @@ import { useDebounced, useToastManager } from '@backlit/design-system'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Response, SearchValues, SuccessResponse, ZoneNode } from '@backlit/contract'
 
-import { useBacklit } from './context.ts'
+import { useBacklit, useDialogClose, useSurface } from './context.ts'
 import { reportExtensionParity } from './utils.ts'
 import type { BannerEntry, SearchParams } from './types.ts'
 
@@ -158,17 +158,23 @@ export function useArea(resource?: string): string | undefined {
 export function useView(resource: string, view: string, args?: string[]) {
   const { client } = useBacklit()
   const search = useSearchParams()
+  const mode = useSurface()
 
   return useQuery({
     // The args are part of the key, so two records of one view are two
     // entries rather than one that keeps being replaced ([[0094]]). The root
     // values are part of it too: a root change is a new ask for the whole
     // view. A zone's group is not — a zone change fetches only that zone.
-    queryKey: ['backlit', 'view', resource, view, ...(args ?? []), rootValues(search)],
-    queryFn: () => client.getView(resource, view, args, search),
+    // The surface is part of it last: the same view asked for a page and for
+    // a dialog are two answers, since the server answers for the surface.
+    queryKey: ['backlit', 'view', resource, view, ...(args ?? []), rootValues(search), mode],
+    queryFn: () =>
+      mode === 'page'
+        ? client.getView(resource, view, args, search)
+        : client.getView(resource, view, args, search, { mode }),
     placeholderData: (previous, previousQuery) => {
       const address = JSON.stringify(['backlit', 'view', resource, view, ...(args ?? [])])
-      const previousAddress = JSON.stringify(previousQuery?.queryKey.slice(0, -1) ?? [])
+      const previousAddress = JSON.stringify(previousQuery?.queryKey.slice(0, -2) ?? [])
 
       return address === previousAddress ? previous : undefined
     },
@@ -198,6 +204,7 @@ export function useZone(node: ZoneNode) {
   const { client } = useBacklit()
   const queryClient = useQueryClient()
   const search = useSearchParams()
+  const mode = useSurface()
 
   const key = [
     ...zoneKey(node.resource, node.view, node.name, node.args),
@@ -229,7 +236,10 @@ export function useZone(node: ZoneNode) {
 
   const query = useQuery({
     queryKey: key,
-    queryFn: () => client.getZone(node.resource, node.view, node.name, node.args, search),
+    queryFn: () =>
+      mode === 'page'
+        ? client.getZone(node.resource, node.view, node.name, node.args, search)
+        : client.getZone(node.resource, node.view, node.name, node.args, search, { mode }),
     // The seeded node arrived with the view moments ago, so it counts as
     // fresh. Refreshing invalidates the entry, which refetches it.
     staleTime: Infinity,
@@ -280,10 +290,14 @@ export function useLookup(
 ) {
   const { client } = useBacklit()
   const settled = useDebounced(searchQuery, 250)
+  const mode = useSurface()
 
   return useQuery({
     queryKey: ['backlit', 'lookup', target.resource, target.name, settled],
-    queryFn: () => client.getLookup(target.resource, target.name, settled),
+    queryFn: () =>
+      mode === 'page'
+        ? client.getLookup(target.resource, target.name, settled)
+        : client.getLookup(target.resource, target.name, settled, { mode }),
     placeholderData: keepPreviousData,
     enabled: options?.enabled ?? true,
   })
@@ -308,9 +322,17 @@ export function useLookup(
  * at, which it has no way to learn. Naming none refreshes everything the page
  * is built from, the view included, since a page with no zones would otherwise
  * refresh nothing.
+ *
+ * Inside a dialog the same kinds read for the surface: a success or a
+ * refresh means the dialog's work is done — it closes, and everything
+ * refetches so the page under it shows the result. A redirect passes
+ * through unchanged: the navigation is a location change, and the dialog
+ * lives in the location's state, so it closes by itself.
  */
 export function useActionResponse() {
   const { navigate } = useBacklit()
+  const surface = useSurface()
+  const closeDialog = useDialogClose()
   const toast = useToastManager()
   const queryClient = useQueryClient()
 
@@ -356,6 +378,15 @@ export function useActionResponse() {
         return
       }
 
+      if (surface !== 'page') {
+        // Success and refresh both close the dialog; the refetch under it is
+        // total, since the dialog cannot know which parts of the page its
+        // work changed.
+        closeDialog()
+        void queryClient.invalidateQueries({ queryKey: ['backlit'] })
+        return
+      }
+
       if (response.kind !== 'refresh') {
         return
       }
@@ -373,7 +404,7 @@ export function useActionResponse() {
         },
       })
     },
-    [navigate, toast, queryClient]
+    [navigate, closeDialog, surface, toast, queryClient]
   )
 }
 

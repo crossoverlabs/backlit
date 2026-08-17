@@ -9,9 +9,11 @@
 
 import type React from 'react'
 import { useState } from 'react'
+import { PlusIcon } from 'lucide-react'
 import { Controller, useFormContext } from 'react-hook-form'
-import type { Field, FieldRole, LookupTarget, RefField } from '@backlit/contract'
+import type { Field, FieldRole, LinkTarget, LookupTarget, RefField } from '@backlit/contract'
 import {
+  Button,
   Combobox,
   ComboboxChip,
   ComboboxChips,
@@ -26,7 +28,7 @@ import {
 } from '@backlit/design-system'
 
 import { useLookup } from '../hooks.ts'
-import { useFormInitial } from '../context.ts'
+import { useBacklit, useFormInitial } from '../context.ts'
 import { isSelectedOption } from '../utils.ts'
 import { FieldValue } from './field_value.tsx'
 import type { FieldInputProps, SelectedOption } from '../types.ts'
@@ -93,6 +95,47 @@ function RecordRow({
         </span>
       ))}
     </span>
+  )
+}
+
+/**
+ * The popup's closing entry when the variant carries `create` ([[0128]]):
+ * the way to the record the picker could not find. It closes the popup and
+ * navigates the complete target — ordinarily into a dialog over the form
+ * being filled. Nothing comes back through here: the created record
+ * arrives when the lookup refetches after the dialog closes.
+ */
+function CreateEntry({
+  target,
+  onNavigate,
+}: {
+  target: LinkTarget
+  onNavigate: () => void
+}): React.ReactElement {
+  const { navigate, icons } = useBacklit()
+  const Icon = target.icon === undefined ? PlusIcon : (icons[target.icon] ?? PlusIcon)
+  const args = (target.args ?? []).map(String)
+
+  return (
+    <div className="border-t p-1">
+      <Button
+        className="w-full justify-start font-normal"
+        size="sm"
+        variant="ghost"
+        onClick={() => {
+          onNavigate()
+          navigate({
+            resource: target.resource,
+            view: target.view,
+            ...(args.length > 0 && { args }),
+            ...(target.mode !== undefined && { mode: target.mode }),
+          })
+        }}
+      >
+        <Icon className="size-4" />
+        {target.text}
+      </Button>
+    </div>
   )
 }
 
@@ -207,6 +250,9 @@ function RefPicker({
           </ComboboxItem>
         )}
       </ComboboxList>
+      {variant.create !== undefined ? (
+        <CreateEntry target={variant.create} onNavigate={() => setOpen(false)} />
+      ) : null}
     </ComboboxPopup>
   )
 

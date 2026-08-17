@@ -23,6 +23,7 @@ import type {
   Response,
   SearchParams,
   SuccessResponse,
+  TargetMode,
   Tone,
   ViewNode,
   ZoneNode,
@@ -281,7 +282,33 @@ export type LinkComponent = React.ComponentType<{
  * and no real application goes without: a create that cannot land on what it
  * created, or a record row that cannot open its target, is unfinished.
  */
-export type NavigateFunction = (target: { resource: string; view: string; args?: string[] }) => void
+export type NavigateFunction = (target: {
+  resource: string
+  view: string
+  args?: string[]
+  /**
+   * The surface the target opens in; absent reads as `page`. The host
+   * implements the dialog surfaces with its own router — a masked
+   * navigation that stays on the current location, carrying the target in
+   * history state — and renders `BacklitViewDialog` from that state.
+   */
+  mode?: TargetMode
+}) => void
+
+/**
+ * A view opened over the current page rather than in place of it: the
+ * address plus the surface it renders into. The host carries it in its
+ * router's history state and hands it to `BacklitViewDialog`.
+ */
+export type DialogRequest = {
+  resource: string
+  view: string
+  args?: string[]
+  mode: 'modal' | 'drawer'
+}
+
+/** Options riding one client request: the surface it renders into. */
+export type RequestOptions = { mode?: TargetMode }
 
 /*
  * The search state's shape lives in the contract — both sides hold it — and
@@ -378,7 +405,7 @@ export type BacklitContextValue = {
   banner: BannerStoreContract
   /** Renders a link to a view. Supplied by the host. */
   link: LinkComponent
-  /** Goes to a view when Backlit cannot render the host's link. Supplied by the host. */
+  /** Goes to a target when Backlit cannot render the host's link. Supplied by the host. */
   navigate: NavigateFunction
   /** Reads and writes the page's search state. Supplied by the host, or the browser default. */
   searchParams: SearchParamsAdapter
@@ -437,7 +464,8 @@ export interface BacklitClientContract {
     resource: string,
     view: string,
     args?: string[],
-    search?: SearchParams
+    search?: SearchParams,
+    options?: RequestOptions
   ): Promise<(SuccessResponse & { node: ViewNode }) | RedirectResponse | ErrorResponse>
   /**
    * Fetches one zone of a view. The response is a success response that
@@ -454,7 +482,8 @@ export interface BacklitClientContract {
     view: string,
     zone: string,
     args?: string[],
-    search?: SearchParams
+    search?: SearchParams,
+    options?: RequestOptions
   ): Promise<(SuccessResponse & { node: ZoneNode }) | RedirectResponse | ErrorResponse>
   /**
    * Submits a payload to one action, addressed by its args in declared
@@ -466,7 +495,13 @@ export interface BacklitClientContract {
    * the action — an unknown resource, an unexpected throw in the handler —
    * throws, because there is nothing to put next to a field.
    */
-  runAction(resource: string, action: string, payload: unknown, args?: string[]): Promise<Response>
+  runAction(
+    resource: string,
+    action: string,
+    payload: unknown,
+    args?: string[],
+    options?: RequestOptions
+  ): Promise<Response>
   /**
    * Fetches one lookup response for a search query ([[0099]]). The response
    * is a success response that contains the lookup node ([[0100]]), or an
@@ -477,6 +512,7 @@ export interface BacklitClientContract {
   getLookup(
     resource: string,
     lookup: string,
-    searchQuery: string
+    searchQuery: string,
+    options?: RequestOptions
   ): Promise<(SuccessResponse & { node: LookupNode }) | ErrorResponse>
 }

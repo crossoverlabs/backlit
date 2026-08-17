@@ -65,6 +65,7 @@ export function TableRowActions({
                   resource: entry.resource,
                   view: entry.view,
                   ...(args.length > 0 && { args }),
+                  ...(entry.mode !== undefined && { mode: entry.mode }),
                 })
               }
             >

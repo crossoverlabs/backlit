@@ -42,6 +42,7 @@ export function BlockActions({ actions }: { actions: LinkTarget[] }): React.Reac
                 resource: entry.resource,
                 view: entry.view,
                 ...(args.length > 0 && { args }),
+                ...(entry.mode !== undefined && { mode: entry.mode }),
               })
             }
           >

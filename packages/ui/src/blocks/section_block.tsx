@@ -40,7 +40,10 @@ export function SectionBlock({ node }: { node: SectionNode }): React.ReactElemen
   const aside = node.slots.aside ?? []
 
   return (
-    <section className="flex flex-col gap-4">
+    // The section is its own size container, so the aside split answers to
+    // the width the section actually has — a drawer, a dialog, a narrow
+    // column — rather than to the viewport.
+    <section className="@container flex flex-col gap-4">
       {node.title || node.description || node.actions !== undefined || node.slots.filters !== undefined ? (
         <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
           {node.title || node.description ? (
@@ -67,7 +70,7 @@ export function SectionBlock({ node }: { node: SectionNode }): React.ReactElemen
       <div
         className={
           aside.length
-            ? 'grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'
+            ? 'grid items-start gap-4 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'
             : 'flex flex-col gap-4'
         }
       >
@@ -81,7 +84,7 @@ export function SectionBlock({ node }: { node: SectionNode }): React.ReactElemen
         </div>
 
         {aside.length ? (
-          <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-4">
+          <div className="flex min-w-0 flex-col gap-4 @3xl:sticky @3xl:top-4">
             {aside.map((block, index) => {
               // eslint-disable-next-line @eslint-react/no-array-index-key
               return <BacklitNode key={index} node={block} />

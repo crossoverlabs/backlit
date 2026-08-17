@@ -16,7 +16,7 @@ import { BacklitNode } from '../node.tsx'
 import { isSelectedOption } from '../utils.ts'
 import { useActionResponse } from '../hooks.ts'
 import { FormAlert } from '../elements/form_alert.tsx'
-import { FormInitialContext, useBacklit } from '../context.ts'
+import { FormInitialContext, useBacklit, useSurface } from '../context.ts'
 
 /**
  * The form state the controls open with: the node's initial values with
@@ -71,6 +71,7 @@ function toDefaultValues(initial: Record<string, unknown>): Record<string, unkno
  */
 export function FormBlock({ node }: { node: FormNode }): React.ReactElement {
   const { client } = useBacklit()
+  const mode = useSurface()
   const applyResponse = useActionResponse()
   const form = useForm({
     shouldUnregister: true,
@@ -117,12 +118,21 @@ export function FormBlock({ node }: { node: FormNode }): React.ReactElement {
             // The payload is what the controls hold; the args the action is
             // addressed with are not among them, so they travel in the address
             // rather than the body ([[0094]]).
-            const response = await client.runAction(
-              node.target.resource,
-              node.target.action,
-              payload,
-              node.target.args
-            )
+            const response =
+              mode === 'page'
+                ? await client.runAction(
+                    node.target.resource,
+                    node.target.action,
+                    payload,
+                    node.target.args
+                  )
+                : await client.runAction(
+                    node.target.resource,
+                    node.target.action,
+                    payload,
+                    node.target.args,
+                    { mode }
+                  )
 
             if (response.kind === 'error') {
               place(response.errors ?? [])

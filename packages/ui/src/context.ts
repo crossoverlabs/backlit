@@ -8,6 +8,7 @@
  */
 
 import { createContext, use } from 'react'
+import type { TargetMode } from '@backlit/contract'
 
 import { E_MISSING_BACKLIT_PROVIDER } from './errors.ts'
 import type { BacklitContextValue } from './types.ts'
@@ -35,6 +36,32 @@ export function useBacklit(): BacklitContextValue {
     throw new E_MISSING_BACKLIT_PROVIDER()
   }
   return value
+}
+
+/**
+ * The surface the current subtree renders into: `page` everywhere except
+ * under the dialog host, which provides the mode the view opened in. Every
+ * request made below reads it and carries it as `X-Backlit-Mode`, so the
+ * server answers for the surface.
+ */
+export const SurfaceContext = createContext<TargetMode>('page')
+
+/** Reads the surface the current subtree renders into. */
+export function useSurface(): TargetMode {
+  return use(SurfaceContext)
+}
+
+/**
+ * Closes the dialog the current subtree renders in — provided by
+ * `BacklitViewDialog`, and a no-op on a page, where there is nothing to
+ * close. Walking history back is what closing is: the pop drops the entry
+ * that carried the dialog's state.
+ */
+export const DialogCloseContext = createContext<() => void>(() => {})
+
+/** Reads the closer for the dialog the current subtree renders in. */
+export function useDialogClose(): () => void {
+  return use(DialogCloseContext)
 }
 
 /**
