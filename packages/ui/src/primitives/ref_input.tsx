@@ -286,7 +286,15 @@ function RefPicker({
               wiring.onChange(option.value)
             }}
           >
-            <ComboboxInput onBlur={wiring.onBlur} placeholder={placeholder} showClear />
+            <ComboboxInput
+            onBlur={wiring.onBlur}
+            // A seeded label fills the input, and typing into it must
+            // replace rather than append — selecting on focus is how a
+            // native select-like combobox makes the label give way.
+            onFocus={(event) => event.currentTarget.select()}
+            placeholder={placeholder}
+            showClear
+          />
             {popup}
           </Combobox>
         )
