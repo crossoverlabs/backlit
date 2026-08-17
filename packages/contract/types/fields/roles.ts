@@ -10,23 +10,26 @@
 import type { Prettify } from '@poppinss/types'
 
 import type { Field } from './main.ts'
+import type { RefInputVariant } from './ref.ts'
 import type { NumberDisplayVariant } from './number.ts'
-import type { RefDisplayVariant, RefInputVariant } from './ref.ts'
-import type { HasDisplayVariant, HasInputVariant } from './has.ts'
 import type { TextDisplayVariant, TextInputVariant } from './text.ts'
 import type { DateDisplayVariant, DateInputVariant } from './date.ts'
 import type { EnumDisplayVariant, EnumInputVariant } from './enum.ts'
 import type { BooleanDisplayVariant, BooleanInputVariant } from './boolean.ts'
 
-/** The variants that the display role supports for each built-in field kind. */
+/**
+ * The variants that the display role supports for each built-in field
+ * kind. Relations have none: a ref or has displays through the fields it
+ * nests under `display`, and those render by their own kinds.
+ */
 export interface DisplayRoleVariants {
   text: TextDisplayVariant
   number: NumberDisplayVariant
   boolean: BooleanDisplayVariant
   date: DateDisplayVariant
   enum: EnumDisplayVariant
-  ref: RefDisplayVariant
-  has: HasDisplayVariant
+  ref: never
+  has: never
   group: never
 }
 
@@ -38,7 +41,7 @@ export interface InputRoleVariants {
   date: DateInputVariant
   enum: EnumInputVariant
   ref: RefInputVariant
-  has: HasInputVariant
+  has: never
   group: never
 }
 

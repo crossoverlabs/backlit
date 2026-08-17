@@ -9,7 +9,21 @@
 
 import type { Field } from '../fields/main.ts'
 import type { FieldRole } from '../fields/roles.ts'
-import type { LinkTarget } from '../targets.ts'
+import type { Target, TargetValue } from '../targets.ts'
+
+/**
+ * One row of a table's data: the declared fields' values under their
+ * field names, and nothing else — every value arrives resolved, so no
+ * undeclared key travels ([[0127]]). The `$`-prefixed keys below are the
+ * renderer's ([[0129]]); row data may use `$` in its own keys, only the
+ * reserved names are taken.
+ */
+export type TableRow = Record<string, unknown> & {
+  /** Where the row leads when it is clicked. A row without one draws as a plain row. */
+  $click?: { target: number } & TargetValue
+  /** The row's targets in render order. A skipped target is absent, not null. */
+  $actions?: ({ target: number } & TargetValue)[]
+}
 
 export type TableNode = {
   kind: 'table'
@@ -23,12 +37,12 @@ export type TableNode = {
   roles?: Partial<Record<string, FieldRole>>
 
   /**
-   * Where a row leads when it is clicked. The `argsKeys` are read off each
-   * data row the way a ref's are read off its related record, so the rows
-   * carry those keys whether or not a field shows them. A row missing one
-   * draws as a plain row.
+   * The distinct target nodes that occurred anywhere in this table's
+   * data, in first-occurrence order ([[0129]]). Target values on the
+   * rows reference a member by index and merge into it at render. Absent
+   * when no row produced a target.
    */
-  rowClick?: LinkTarget
+  targets?: Target[]
 
   /**
    * The table's pagination, when its scope registered a paginator
@@ -82,7 +96,7 @@ export type TableNode = {
     applied: { column: string; direction: 'asc' | 'desc' }[]
   }
 
-  data: Record<string, unknown>[]
+  data: TableRow[]
   /**
    * Footer rows summarising the data rows above them — a subtotal, a tax, an
    * order's total, a count down a field.

@@ -10,6 +10,7 @@
 import type { Prettify } from '@poppinss/types'
 
 import type { FieldBase } from './base.ts'
+import type { LinkTargetAddress } from '../targets.ts'
 import type { GetFieldRoleOptionsFor } from './roles.ts'
 
 export interface DateDisplayVariants {
@@ -17,6 +18,8 @@ export interface DateDisplayVariants {
   datetime: 'datetime'
   time: 'time'
   relative: 'relative'
+  /** Renders the date as a link, read the way a text link is ([[0129]]). */
+  link: LinkTargetAddress
 }
 
 export type DateDisplayVariant = DateDisplayVariants[keyof DateDisplayVariants]

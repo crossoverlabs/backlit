@@ -9,15 +9,10 @@
 
 import type { Prettify } from '@poppinss/types'
 
-import type { LinkTarget, LookupTarget } from '../targets.ts'
+import type { LookupTarget } from '../targets.ts'
+import type { Field } from './main.ts'
 import type { Cardinality, FieldBase } from './base.ts'
 import type { GetFieldRoleOptionsFor } from './roles.ts'
-
-export interface RefDisplayVariants {
-  link: LinkTarget
-}
-
-export type RefDisplayVariant = RefDisplayVariants[keyof RefDisplayVariants]
 
 export interface RefInputVariants {
   lookup: LookupTarget
@@ -26,16 +21,18 @@ export interface RefInputVariants {
 export type RefInputVariant = RefInputVariants[keyof RefInputVariants]
 
 /**
- * A value that denotes one related record. The direction and display key are
- * part of the field declaration. The active role and its optional variant
- * decide how the related record is prepared and rendered.
+ * A value that denotes one related record. The direction is part of the
+ * field declaration. The relationship displays through fields of the
+ * target resource: `display` nests the field it reads the related record
+ * through — one field, or a group of them — and that field renders by
+ * its own kind, link variants included. The values arrive resolved, so
+ * no key crosses the wire.
  */
 export type RefField = Prettify<
   FieldBase &
     GetFieldRoleOptionsFor<'ref'> & {
       kind: 'ref'
-      /** The key on the related record holding the text to display. */
-      displayKey: string
+      display: Field
       cardinality?: Cardinality
     }
 >

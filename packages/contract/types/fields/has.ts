@@ -9,32 +9,22 @@
 
 import type { Prettify } from '@poppinss/types'
 
-import type { LinkTarget } from '../targets.ts'
+import type { Field } from './main.ts'
 import type { Cardinality, FieldBase } from './base.ts'
 import type { GetFieldRoleOptionsFor } from './roles.ts'
 
-export interface HasDisplayVariants {
-  link: LinkTarget
-}
-
-export type HasDisplayVariant = HasDisplayVariants[keyof HasDisplayVariants]
-
-export interface HasInputVariants {
-  link: LinkTarget
-}
-
-export type HasInputVariant = HasInputVariants[keyof HasInputVariants]
-
 /**
- * A value that denotes the related records pointing back at this one. It is
- * never one input control, but the input role can render it as text or links.
+ * A value that denotes the related records pointing back at this one. It
+ * displays through fields of the target resource the way a ref does:
+ * `display` nests the field each related record is read through. It is
+ * never one input control. The values arrive resolved, so no key crosses
+ * the wire.
  */
 export type HasField = Prettify<
   FieldBase &
     GetFieldRoleOptionsFor<'has'> & {
       kind: 'has'
-      /** The key on each related record holding the text to display. */
-      displayKey: string
+      display: Field
       cardinality?: Cardinality
     }
 >
