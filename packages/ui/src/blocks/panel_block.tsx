@@ -24,6 +24,7 @@ import type { PanelNode, Tone } from '@backlit/contract'
 
 import { BacklitNode } from '../node.tsx'
 import { useBacklit } from '../context.ts'
+import { BlockActions } from './block_actions.tsx'
 
 /**
  * Maps the meaning a panel's badge declares to the badge style that shows it. A
@@ -63,7 +64,10 @@ export function PanelBlock({ node }: { node: PanelNode }): React.ReactElement {
 
   return (
     <CardFrame>
-      {node.title !== undefined || node.badge !== undefined || node.slots.filters !== undefined ? (
+      {node.title !== undefined ||
+      node.badge !== undefined ||
+      node.actions !== undefined ||
+      node.slots.filters !== undefined ? (
         <CardFrameHeader>
           <CardFrameTitle className="flex items-center gap-2">
             {TitleIcon ? <TitleIcon className="size-4 text-muted-foreground" /> : null}
@@ -77,9 +81,10 @@ export function PanelBlock({ node }: { node: PanelNode }): React.ReactElement {
           {node.description !== undefined ? (
             <CardFrameDescription>{node.description}</CardFrameDescription>
           ) : null}
-          {node.slots.filters !== undefined ? (
-            <CardFrameAction>
-              <BacklitNode node={node.slots.filters} />
+          {node.actions !== undefined || node.slots.filters !== undefined ? (
+            <CardFrameAction className="flex items-center gap-2">
+              {node.actions !== undefined ? <BlockActions actions={node.actions} /> : null}
+              {node.slots.filters !== undefined ? <BacklitNode node={node.slots.filters} /> : null}
             </CardFrameAction>
           ) : null}
         </CardFrameHeader>

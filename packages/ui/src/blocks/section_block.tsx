@@ -11,6 +11,7 @@ import type React from 'react'
 
 import { BacklitNode } from '../node.tsx'
 import type { SectionNode } from '@backlit/contract'
+import { BlockActions } from './block_actions.tsx'
 
 /**
  * Renders a `section` node: a band of a page, with a heading when it has one.
@@ -40,7 +41,7 @@ export function SectionBlock({ node }: { node: SectionNode }): React.ReactElemen
 
   return (
     <section className="flex flex-col gap-4">
-      {node.title || node.description || node.slots.filters !== undefined ? (
+      {node.title || node.description || node.actions !== undefined || node.slots.filters !== undefined ? (
         <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
           {node.title || node.description ? (
             <div className="flex flex-col gap-1">
@@ -54,7 +55,12 @@ export function SectionBlock({ node }: { node: SectionNode }): React.ReactElemen
               ) : null}
             </div>
           ) : null}
-          {node.slots.filters !== undefined ? <BacklitNode node={node.slots.filters} /> : null}
+          {node.actions !== undefined || node.slots.filters !== undefined ? (
+            <div className="flex items-center gap-2">
+              {node.actions !== undefined ? <BlockActions actions={node.actions} /> : null}
+              {node.slots.filters !== undefined ? <BacklitNode node={node.slots.filters} /> : null}
+            </div>
+          ) : null}
         </header>
       ) : null}
 
