@@ -7,12 +7,11 @@
  * file that was distributed with this source code.
  */
 
-import type { Field, FieldRole, LookupNode } from '@backlit/contract'
+import type { FieldRole, LookupNode } from '@backlit/contract'
 
 import type { RequestContext } from '../request_context.ts'
 import { TO_NODE, VALUE_FOR } from '../symbols.ts'
 import { warnOnDefect } from '../defect_reporters.ts'
-import { remappers } from '../field_remappers/main.ts'
 import type {
   DefectReporter,
   FieldBuilderContract,
@@ -39,7 +38,7 @@ export class LookupBuilder<
   #data: Record<string, unknown>[] = []
 
   /** The fields the records are read through, in the order they render. */
-  #fields: Nodeable<Field>[] = []
+  #fields: FieldBuilderContract<string, unknown, never>[] = []
 
   /** The role selected for each field that does not use the display role. */
   #roles: Partial<Record<string, FieldRole>> = {}
@@ -60,7 +59,7 @@ export class LookupBuilder<
    * This replaces them, so calling it twice keeps only the second list.
    *
    * The names come back out in the builder's type, which is what a consumer's
-   * display, pick and fill are checked against.
+   * identity is checked against.
    */
   setFields<const F extends readonly FieldBuilderContract<string, unknown, never>[]>(fields: F): LookupBuilder<F> {
     this.#fields = [...fields]
@@ -96,8 +95,7 @@ export class LookupBuilder<
 
   /**
    * Builds the lookup node: each field produces its own value through
-   * `VALUE_FOR` ([[0131]]), with the remapper registry as the fallback
-   * for a field that does not define it.
+   * `VALUE_FOR` ([[0131]]).
    *
    * Only the declared fields are read, so anything else on a record is
    * ignored. A value that could not be built is left off that record and
@@ -116,22 +114,12 @@ export class LookupBuilder<
         }
 
         const role = this.#roles[node.name]
-        const value =
-          builder[VALUE_FOR] === undefined
-            ? remappers.remapField(
-                node,
-                record,
-                record[node.name],
-                role ?? 'display',
-                'display',
-                report
-              )
-            : builder[VALUE_FOR](
-                record as never,
-                node,
-                report,
-                (role === undefined ? undefined : { role }) as never
-              )
+        const value = builder[VALUE_FOR](
+          record as never,
+          node,
+          report,
+          (role === undefined ? undefined : { role }) as never
+        )
 
         if (value !== undefined) {
           values[node.name] = value

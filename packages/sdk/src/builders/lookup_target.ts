@@ -9,7 +9,7 @@
 
 import type { LookupTarget as LookupTargetNode } from '@backlit/contract'
 
-import { TO_NODE } from '../symbols.ts'
+import { TO_NODE, VALUE_FOR } from '../symbols.ts'
 import type { LookupDefinition } from '../lookup_definition.ts'
 import type {
   ExtractFieldNames,
@@ -17,50 +17,53 @@ import type {
   FieldBuilderContract,
   ExtractFieldValue,
   Nodeable,
+  ReportDefect,
 } from '../types.ts'
 
+/** Whether a value is already the selected-option pair used on the wire. */
+function isSelectedOption(value: unknown): value is { value: unknown; label: unknown } {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.keys(value).length === 2 &&
+    'value' in value &&
+    'label' in value
+  )
+}
+
 /**
- * How one input uses a lookup, as authored — minted by `lookupVia` and
- * accepted by the kinds whose variants declare they take one. Like every builder
- * without slots it emits its node through `TO_NODE`.
+ * How a relationship input uses a lookup, as authored — minted by `lookupVia`
+ * and accepted by the kinds whose variants declare they take one. Like every
+ * builder without slots it emits its node through `TO_NODE`.
  *
  * It is a class rather than a shape so a hand-written object does not
- * typecheck — the factory is where display, pick and fill are checked against
- * the lookup's declared fields, and a gate that can be walked around is not a
- * gate. `Value` is what taking a record writes into the input, composed from
- * the picked fields' own declared values; the field carrying this variant claims
- * it, and the form's binding holds the claim against the action's input.
+ * typecheck — the factory is where `identity` is checked against the lookup's
+ * declared fields, and a gate that can be walked around is not a gate.
+ * `Value` is what taking a record writes into the input: the identity field's
+ * own declared value. The field carrying this variant claims it, and the
+ * form's binding holds the claim against the action's input.
  */
 export class LookupTarget<Value = unknown> implements Nodeable<LookupTargetNode> {
   /** The lookup this input asks, read at emit. */
   #source: () => LookupDefinition<string, string, readonly FieldBuilderContract<string>[]>
 
-  /** The fields a record shows in the picker, in order. */
-  #display: readonly string[]
-
-  /** The one field whose value taking a record writes into the input. */
-  #pick: string
-
-  /** The sibling writes: record key to input name, set as typing there would. */
-  #fill: Partial<Record<string, string>> | undefined
+  /** The field whose value denotes a taken record — what the input holds. */
+  #identity: string
 
   /*
    * Puts the claim on the instance so two targets differ by what taking a
-   * record writes. Without it a target picking an id would fit a field whose
-   * action wants an object. Never read, never assigned.
+   * record writes. Without it a target whose identity is an id would fit a
+   * field whose action wants an object. Never read, never assigned.
    */
   declare private readonly __value?: Value
 
   constructor(
     source: () => LookupDefinition<string, string, readonly FieldBuilderContract<string>[]>,
-    display: readonly string[],
-    pick: string,
-    fill?: Partial<Record<string, string>>
+    identity: string
   ) {
     this.#source = source
-    this.#display = display
-    this.#pick = pick
-    this.#fill = fill
+    this.#identity = identity
   }
 
   /**
@@ -76,51 +79,77 @@ export class LookupTarget<Value = unknown> implements Nodeable<LookupTargetNode>
       kind: 'lookup',
       resource: source.resource,
       name: source.name,
-      display: [...this.#display],
-      pick: this.#pick,
-      ...(this.#fill !== undefined ? { fill: { ...(this.#fill as Record<string, string>) } } : {}),
+      identity: this.#identity,
+    }
+  }
+
+  /**
+   * Converts one initial value to what the input holds ([[0099]]). A scalar
+   * is already the stored value and a selected-option pair is already the
+   * wire value; both pass as they are. A fetched record becomes the pair:
+   * its identity value, labelled by the caller's `labelKey` — the same line
+   * the picker writes when a record is taken.
+   */
+  [VALUE_FOR](
+    value: unknown,
+    node: LookupTargetNode,
+    report: ReportDefect,
+    options: { labelKey?: string } = {}
+  ): unknown {
+    if (typeof value === 'string' || typeof value === 'number') {
+      return value
+    }
+
+    if (isSelectedOption(value)) {
+      return value
+    }
+
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+      return report(`expected a related record or its stored value, got ${typeof value}`)
+    }
+
+    const record = value as Record<string, unknown>
+    if (!Object.hasOwn(record, node.identity)) {
+      return report(`related record is missing "${node.identity}", the lookup's identity`)
+    }
+
+    return {
+      value: record[node.identity],
+      label: String(record[options.labelKey ?? ''] ?? ''),
     }
   }
 }
 
 /**
- * Makes a lookup target for an input's variant: which lookup to ask, and how
- * this one input uses what comes back ([[0099]]). Global vocabulary, accepted
- * where a kind says it is — a ref edited through a picker, a text input
- * offering records as the user types.
+ * Makes a lookup target for a relationship input's variant: which lookup to
+ * ask, and the one field whose value denotes a taken record ([[0099]]).
  *
- * Every name is checked against the fields the lookup's resolver declares.
- * `display` names the fields a record shows, in order. `pick` names the one
- * field whose value taking a record writes into the input — a scalar,
- * always, because that is what a store holds for a relation; several values
- * off the taken record is what `fill` is for. `fill` lands the same choice
- * on sibling inputs: record key to input name, each set the way typing
- * there would.
+ * `identity` is checked against the fields the lookup's resolver declares.
+ * Its value is what taking a record writes into the input — a scalar,
+ * always, because that is what a store holds for a relationship. The
+ * picker's rows render every field the lookup declares, so nothing else is
+ * narrowed here.
  *
  * A function is taken as readily as the definition, for the import-cycle
  * case; the thunk is read at emit either way.
  *
  * ```ts
- * fields.ref('customer', () => customers, 'name', {
- *   inputVariant: lookupVia(customersLookup, {
- *     display: ['avatar', 'name'],
- *     pick: 'id',
- *   }),
+ * fields.ref('customer', () => customers, {
+ *   display: 'name',
+ *   inputVariant: lookupVia(customersLookup, { identity: 'id' }),
  * })
  * ```
  */
 export function lookupVia<
   Fields extends readonly FieldBuilderContract<string>[],
-  Pick extends ExtractFieldNames<Fields>,
+  Identity extends ExtractFieldNames<Fields>,
 >(
   source:
     LookupDefinition<string, string, Fields> | (() => LookupDefinition<string, string, Fields>),
   options: {
-    display: readonly ExtractFieldNames<Fields>[]
-    pick: Pick
-    fill?: Partial<Record<ExtractFieldNames<Fields>, string>>
+    identity: Identity
   }
-): LookupTarget<ExtractFieldValue<ExtractFieldByName<Fields, Pick>>> {
+): LookupTarget<ExtractFieldValue<ExtractFieldByName<Fields, Identity>>> {
   const read = typeof source === 'function' ? source : () => source
-  return new LookupTarget(read, options.display, options.pick, options.fill)
+  return new LookupTarget(read, options.identity)
 }

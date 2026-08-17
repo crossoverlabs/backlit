@@ -102,7 +102,10 @@ export class HasFieldBuilder<Name extends string = string, TargetRow = never>
 
   /**
    * Builds the value for one record by delegating each related record to
-   * the display field, the way a ref does ([[0131]]).
+   * the display field, the way a ref does ([[0131]]). The input role
+   * converts through the display role: a set of records is never one
+   * input ([[0130]]), so a form shows a has the way the display side
+   * does.
    */
   [VALUE_FOR](
     row: Record<string, unknown>,
@@ -124,6 +127,7 @@ export class HasFieldBuilder<Name extends string = string, TargetRow = never>
     }
 
     const display = this.#display()
+    const delegated = options.role === 'input' ? { ...options, role: 'display' as const } : options
     const values: unknown[] = []
 
     for (const member of raw) {
@@ -133,10 +137,7 @@ export class HasFieldBuilder<Name extends string = string, TargetRow = never>
 
       const related = member as Record<string, unknown>
 
-      const value =
-        display[VALUE_FOR] === undefined
-          ? undefined
-          : display[VALUE_FOR](related as never, node.display, report, options as never)
+      const value = display[VALUE_FOR](related as never, node.display, report, delegated as never)
 
       if (value === undefined) {
         return undefined

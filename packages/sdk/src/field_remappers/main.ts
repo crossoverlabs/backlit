@@ -103,43 +103,6 @@ export class FieldRemappers {
     return fallback(value, field, record, this, report)
   }
 
-  /**
-   * Remaps a form's partial initial data through its default role or the role
-   * selected for each field. The input role recovers a missing role remapper.
-   * Undeclared keys pass through because they can hold server values that have
-   * no field.
-   */
-  remapFormInitialData(
-    fields: Field[],
-    input: Record<string, unknown>,
-    defaultRole: FieldRole,
-    roleOverrides: Partial<Record<string, FieldRole>>,
-    onDefect: (field: Field, value: unknown, reason: string) => void
-  ): Record<string, unknown> {
-    const remapped: Record<string, unknown> = { ...input }
-
-    for (const field of fields) {
-      if (!Object.hasOwn(input, field.name)) {
-        continue
-      }
-
-      const raw = input[field.name]
-      const role = roleOverrides[field.name] ?? defaultRole
-      const value = this.remapField(field, input, raw, role, 'input', (reason) => {
-        onDefect(field, raw, reason)
-        return undefined
-      })
-
-      if (value === undefined) {
-        delete remapped[field.name]
-      } else {
-        remapped[field.name] = value
-      }
-    }
-
-    return remapped
-  }
-
 }
 
 /** The process-wide field remapper registry used by SDK builders and extensions. */

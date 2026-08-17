@@ -14,7 +14,6 @@ import type { Sorter } from '../sorter.ts'
 import type { Paginator } from '../paginator.ts'
 import { type LinkTarget } from './link_target.ts'
 import { warnOnDefect } from '../defect_reporters.ts'
-import { remappers } from '../field_remappers/main.ts'
 import type { RequestContext } from '../request_context.ts'
 import { E_FOOTER_LABEL_HAS_NO_ROOM, E_UNKNOWN_FOOTER_FIELD } from '../errors.ts'
 import type {
@@ -54,7 +53,7 @@ export class TableBuilder<
   #data: Row[]
 
   /** The fields the rows are read through, in the order they render. */
-  #fields: Nodeable<Field>[] = []
+  #fields: FieldBuilderContract<string, unknown, never>[] = []
 
   /** The footer rows summarising the data rows, in the order they render. */
   #footer: TableFooterRow<ExtractFieldNames<Fields>>[] = []
@@ -313,13 +312,12 @@ export class TableBuilder<
 
   /**
    * Builds one record's values through the fields: each field produces
-   * its own value through `VALUE_FOR` ([[0131]]), with the remapper
-   * registry as the fallback for a field that does not define it. A
-   * value that could not be built is left off and reported.
+   * its own value through `VALUE_FOR` ([[0131]]). A value that could not
+   * be built is left off and reported.
    */
   #valuesFor(
     record: Record<string, unknown>,
-    fields: { builder: Nodeable<Field>; node: Field }[],
+    fields: { builder: FieldBuilderContract<string, unknown, never>; node: Field }[],
     index?: number
   ): TableRow {
     const values: TableRow = {}
@@ -337,22 +335,12 @@ export class TableBuilder<
       }
 
       const role = this.#roles[node.name]
-      const value =
-        builder[VALUE_FOR] === undefined
-          ? remappers.remapField(
-              node,
-              record,
-              record[node.name],
-              role ?? 'display',
-              'display',
-              report
-            )
-          : builder[VALUE_FOR](
-              record as never,
-              node,
-              report,
-              (role === undefined ? undefined : { role }) as never
-            )
+      const value = builder[VALUE_FOR](
+        record as never,
+        node,
+        report,
+        (role === undefined ? undefined : { role }) as never
+      )
 
       if (value !== undefined) {
         values[node.name] = value

@@ -150,7 +150,7 @@ test.group('lookupVia', () => {
 
     const customer = fields.ref('customer', () => customers, {
       display: 'name',
-      inputVariant: lookupVia(picker, { display: ['name'], pick: 'id' }),
+      inputVariant: lookupVia(picker, { identity: 'id' }),
     })
 
     assert.deepEqual(customer[TO_NODE](EMIT_CONTEXT), {
@@ -162,34 +162,7 @@ test.group('lookupVia', () => {
         kind: 'lookup',
         resource: 'customers',
         name: 'picker',
-        display: ['name'],
-        pick: 'id',
-      },
-    })
-  })
-
-  test('carry the fill map onto the wire', ({ assert }) => {
-    const { picker } = customersWithPicker()
-
-    const postCode = fields.text('postCode', {
-      inputVariant: lookupVia(picker, {
-        display: ['name'],
-        pick: 'id',
-        fill: { name: 'city' },
-      }),
-    })
-
-    assert.deepEqual(postCode[TO_NODE](), {
-      kind: 'text',
-      name: 'postCode',
-      label: '',
-      inputVariant: {
-        kind: 'lookup',
-        resource: 'customers',
-        name: 'picker',
-        display: ['name'],
-        pick: 'id',
-        fill: { name: 'city' },
+        identity: 'id',
       },
     })
   })
@@ -199,66 +172,52 @@ test.group('lookupVia', () => {
 
     const customer = fields.ref('customer', () => customers, {
       display: 'name',
-      inputVariant: lookupVia(() => picker, { display: ['name'], pick: 'id' }),
+      inputVariant: lookupVia(() => picker, { identity: 'id' }),
     })
 
     assert.deepEqual(customer[TO_NODE](EMIT_CONTEXT).inputVariant, {
       kind: 'lookup',
       resource: 'customers',
       name: 'picker',
-      display: ['name'],
-      pick: 'id',
+      identity: 'id',
     })
   })
 
-  test('one picked name passes that field value through', ({ expectTypeOf }) => {
+  test("the identity passes its field's value through", ({ expectTypeOf }) => {
     const { picker } = customersWithPicker()
 
-    expectTypeOf(lookupVia(picker, { display: ['name'], pick: 'id' })).toEqualTypeOf<
-      LookupTarget<string>
-    >()
+    expectTypeOf(lookupVia(picker, { identity: 'id' })).toEqualTypeOf<LookupTarget<string>>()
   })
 
-  test('a pick is one name — a list cannot be spelled', () => {
+  test('an identity is one name — a list cannot be spelled', () => {
     const { picker } = customersWithPicker()
 
-    // @ts-expect-error a pick names one field; several values is what fill is for
-    lookupVia(picker, { display: ['name'], pick: ['id', 'name'] })
+    // @ts-expect-error an identity names one field
+    lookupVia(picker, { identity: ['id', 'name'] })
   })
 
   test('reject names the lookup does not declare', () => {
     const { picker } = customersWithPicker()
 
     // @ts-expect-error 'email' is not among the lookup's declared fields
-    lookupVia(picker, { display: ['email'], pick: 'id' })
-    // @ts-expect-error 'email' is not among the lookup's declared fields
-    lookupVia(picker, { display: ['name'], pick: 'email' })
-    // @ts-expect-error 'rating' was not declared by this lookup's resolver
-    lookupVia(picker, { display: ['name'], pick: 'id', fill: { rating: 'score' } })
+    lookupVia(picker, { identity: 'email' })
   })
 
-  test('a text input only takes a lookup whose pick writes a string', () => {
-    const customers = customersResource()
-    const picker = customers.lookup('picker', (_, lookup) => {
-      return lookup.setFields(customers.pick('id', 'rating')).withData([])
-    })
+  test('a text input takes no lookup', () => {
+    const { picker } = customersWithPicker()
 
     fields.text('postCode', {
-      inputVariant: lookupVia(picker, { display: ['id'], pick: 'id' }),
-    })
-
-    fields.text('postCode', {
-      // @ts-expect-error picking 'rating' writes a number, and a text input holds a string
-      inputVariant: lookupVia(picker, { display: ['id'], pick: 'rating' }),
+      // @ts-expect-error the text kind declares no lookup variant
+      inputVariant: lookupVia(picker, { identity: 'id' }),
     })
   })
 
-  test('cardinality many wraps what the pick writes', ({ expectTypeOf }) => {
+  test('cardinality many wraps what the identity writes', ({ expectTypeOf }) => {
     const { customers, picker } = customersWithPicker()
 
     const tags = fields.ref('customer', () => customers, {
       display: 'name',
-      inputVariant: lookupVia(picker, { display: ['name'], pick: 'id' }),
+      inputVariant: lookupVia(picker, { identity: 'id' }),
       cardinality: 'many',
     })
 
@@ -267,12 +226,12 @@ test.group('lookupVia', () => {
 })
 
 test.group('Form | the value binding', () => {
-  test('a pick whose value matches the input compiles', ({ expectTypeOf }) => {
+  test('an identity whose value matches the input compiles', ({ expectTypeOf }) => {
     const { customers, picker } = customersWithPicker()
     const orders = defineResource('orders', [
       fields.ref('customer', () => customers, {
-      display: 'name',
-        inputVariant: lookupVia(picker, { display: ['name'], pick: 'id' }),
+        display: 'name',
+        inputVariant: lookupVia(picker, { identity: 'id' }),
       }),
       fields.number('total'),
     ])
@@ -286,12 +245,12 @@ test.group('Form | the value binding', () => {
     ).toExtend<FormFieldsBuilder>()
   })
 
-  test('a pick whose value the input does not accept is refused', () => {
+  test('an identity whose value the input does not accept is refused', () => {
     const { customers, picker } = customersWithPicker()
     const orders = defineResource('orders', [
       fields.ref('customer', () => customers, {
-      display: 'name',
-        inputVariant: lookupVia(picker, { display: ['name'], pick: 'id' }),
+        display: 'name',
+        inputVariant: lookupVia(picker, { identity: 'id' }),
       }),
     ])
 
@@ -299,7 +258,7 @@ test.group('Form | the value binding', () => {
     const place = orders.action('place', schema, () => {})
     const formBuilder = form(place)
 
-    // @ts-expect-error the pick writes a string, the action wants an object
+    // @ts-expect-error the identity writes a string, the action wants an object
     formBuilder.fields(...orders.pick('customer'))
   })
 
@@ -335,7 +294,7 @@ test.group('Form | initial values of a looked-up ref', () => {
     const { customers, picker } = customersWithPicker()
     const customer = fields.ref('customer', () => customers, {
       display: 'name',
-      inputVariant: lookupVia(picker, { display: ['name'], pick: 'id' }),
+      inputVariant: lookupVia(picker, { identity: 'id' }),
     })
 
     const orders = defineResource('orders', [
@@ -352,10 +311,6 @@ test.group('Form | initial values of a looked-up ref', () => {
   const ctx = () =>
     new RequestContext({ kind: 'view' as const, resource: 'orders', name: 'create' })
 
-  // The three tests below are the forms-phase boundary: a form reads its
-  // initial values through the node walk, and relations no longer convert
-  // there — they convert on the field ([[0131]]). The forms phase moves the
-  // walk onto the field builders; these come back green with it.
   test('a record initial emits as a selected option', async ({ assert }) => {
     const formBuilder = orderForm({
       customer: { id: 'cus_1', name: 'Acaia', email: 'kept@off.the.wire' },
@@ -363,13 +318,13 @@ test.group('Form | initial values of a looked-up ref', () => {
 
     const node = await formBuilder[RESOLVE](ctx())
     assert.deepEqual(node.initial, { customer: { value: 'cus_1', label: 'Acaia' } })
-  }).skip(true, 'relations convert on the field now; forms move off the node walk next')
+  })
 
   test("a stored scalar passes through as the store's own value", async ({ assert }) => {
     const node = await orderForm({ customer: 'cus_1' })[RESOLVE](ctx())
 
     assert.deepEqual(node.initial, { customer: 'cus_1' })
-  }).skip(true, 'relations convert on the field now; forms move off the node walk next')
+  })
 
   test('cardinality many emits one option per record', async ({ assert }) => {
     const formBuilder = orderForm(
@@ -389,5 +344,5 @@ test.group('Form | initial values of a looked-up ref', () => {
         { value: 'cus_2', label: 'Bonavita' },
       ],
     })
-  }).skip(true, 'relations convert on the field now; forms move off the node walk next')
+  })
 })

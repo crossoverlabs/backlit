@@ -44,13 +44,19 @@ export class FormFieldsBuilder<
   #roles: Partial<Record<string, FieldRole>> = {}
 
   /**
-   * Told the field nodes this block emitted, at the moment it emits them. The
-   * form that minted this block listens here to remap its initial values
-   * against exactly what reached the tree — a block that never emits never
-   * reports, so the two cannot disagree. The block itself knows nothing about
-   * what the listener does.
+   * Told the fields this block emitted, at the moment it emits them — each
+   * builder with the node it built, so the listener can convert values
+   * through the builder ([[0131]]). The form that minted this block listens
+   * here to remap its initial values against exactly what reached the tree —
+   * a block that never emits never reports, so the two cannot disagree. The
+   * block itself knows nothing about what the listener does.
    */
-  #onEmit: ((fields: Field[], roles: Partial<Record<string, FieldRole>>) => void) | undefined
+  #onEmit:
+    | ((
+        fields: { builder: FieldBuilderContract<string, unknown, never>; node: Field }[],
+        roles: Partial<Record<string, FieldRole>>
+      ) => void)
+    | undefined
 
   /**
    * Takes the fields this block holds, and optionally whoever wants to know
@@ -59,7 +65,10 @@ export class FormFieldsBuilder<
    */
   constructor(
     fields: FieldBuilderContract<ExtractFieldNames<Fields>>[],
-    onEmit?: (fields: Field[], roles: Partial<Record<string, FieldRole>>) => void
+    onEmit?: (
+      fields: { builder: FieldBuilderContract<string, unknown, never>; node: Field }[],
+      roles: Partial<Record<string, FieldRole>>
+    ) => void
   ) {
     this.#fields = fields
     this.#onEmit = onEmit
@@ -94,17 +103,17 @@ export class FormFieldsBuilder<
   }
 
   /**
-   * Builds the form-fields node, reporting the emitted field nodes before
-   * handing the node back. The peers are left off entirely when none were
-   * declared.
+   * Builds the form-fields node, reporting the emitted fields — builder and
+   * node together — before handing the node back. The peers are left off
+   * entirely when none were declared.
    */
   [TO_NODE](ctx: RequestContext): FormFieldsNode {
-    const fields = this.#fields.map((field) => field[TO_NODE](ctx))
-    this.#onEmit?.(fields, this.#roles)
+    const pairs = this.#fields.map((builder) => ({ builder, node: builder[TO_NODE](ctx) }))
+    this.#onEmit?.(pairs, this.#roles)
 
     return {
       kind: 'form-fields',
-      fields,
+      fields: pairs.map(({ node }) => node),
       ...(Object.keys(this.#roles).length > 0 && { roles: this.#roles }),
       ...(this.#peers.length > 0 && { peers: this.#peers }),
     } satisfies FormFieldsNode

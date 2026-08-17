@@ -519,6 +519,15 @@ export interface FieldBuilderContract<
    * Never assigned.
    */
   readonly [FIELD_ROW]?: (row: Row) => void
+
+  /**
+   * Builds the value for one record ([[0131]]). Required on every field
+   * builder — a consumer holding a field calls it without checking — while
+   * the wider `Nodeable` keeps it optional for builders whose node is
+   * complete on its own. The shapes are `never` for the reason they are
+   * on `Nodeable`: each builder declares its own.
+   */
+  [VALUE_FOR](record: never, node: Field, report: ReportDefect, options?: never): unknown
 }
 
 /**

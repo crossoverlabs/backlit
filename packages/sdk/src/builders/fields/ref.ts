@@ -14,12 +14,7 @@ import { type LookupTarget } from '../lookup_target.ts'
 import { E_MISSING_RELATION_DISPLAY } from '../../errors.ts'
 import { FIELD_NAME, FIELD_VALUE, TO_NODE, VALUE_FOR } from '../../symbols.ts'
 import type { RequestContext } from '../../request_context.ts'
-import type {
-  CardinalityValue,
-  FieldBuilderContract,
-  Nodeable,
-  ReportDefect,
-} from '../../types.ts'
+import type { CardinalityValue, FieldBuilderContract, Nodeable, ReportDefect } from '../../types.ts'
 
 /** The configuration accepted by a ref field. */
 export type RefFieldOptions<
@@ -154,6 +149,11 @@ export class RefFieldBuilder<
    * the display field ([[0131]]). A group display reads the related
    * record as its nested record; any other display field reads its own
    * name off the related record directly.
+   *
+   * The input role converts to what the picker holds instead ([[0099]]):
+   * each member is delegated to the lookup variant, which owns the input's
+   * currency — one or many by the field's cardinality. Without a variant
+   * only a stored scalar passes, because there is nothing to convert with.
    */
   [VALUE_FOR](
     row: Record<string, unknown>,
@@ -177,6 +177,34 @@ export class RefFieldBuilder<
       return report(`expected an array of related records, got ${typeof raw}`)
     }
 
+    if (options.role === 'input') {
+      const lookup = this.#options.inputVariant
+      const values: unknown[] = []
+
+      for (const member of members) {
+        if (lookup === undefined || node.inputVariant === undefined) {
+          if (typeof member !== 'string' && typeof member !== 'number') {
+            return report(`a ref without a lookup only passes stored scalars, got ${typeof member}`)
+          }
+
+          values.push(member)
+          continue
+        }
+
+        const value = lookup[VALUE_FOR](member, node.inputVariant, report, {
+          labelKey: node.display.name,
+        })
+
+        if (value === undefined) {
+          return undefined
+        }
+
+        values.push(value)
+      }
+
+      return many ? values : values[0]
+    }
+
     const display = this.#display()
     const values: unknown[] = []
 
@@ -187,10 +215,7 @@ export class RefFieldBuilder<
 
       const related = member as Record<string, unknown>
 
-      const value =
-        display[VALUE_FOR] === undefined
-          ? undefined
-          : display[VALUE_FOR](related as never, node.display, report, options as never)
+      const value = display[VALUE_FOR](related as never, node.display, report, options as never)
 
       if (value === undefined) {
         return undefined

@@ -11,21 +11,20 @@ import type { FieldRole, LinkTargetAddress, TextDisplayVariant, TextField } from
 import type { Prettify } from '@poppinss/types'
 
 import { LinkTarget } from '../link_target.ts'
-import { type LookupTarget } from '../lookup_target.ts'
 import { remappers } from '../../field_remappers/main.ts'
 import type { FieldBuilderContract, Linkable, Nodeable, ReportDefect } from '../../types.ts'
 import { FIELD_NAME, FIELD_ROW, FIELD_VALUE, TO_NODE, VALUE_FOR } from '../../symbols.ts'
 
 /**
  * The configuration accepted by a text field. The variants come from the
- * contract, with one swap per role: a link is authored as its builder,
- * a lookup as its builder — the nodes are the wire's half, and a
- * hand-written one does not typecheck.
+ * contract, with one swap for the display role: a link is authored as its
+ * builder — the node is the wire's half, and a hand-written one does not
+ * typecheck.
  */
 export type TextFieldOptions<Row = unknown> = Prettify<
   Partial<Omit<TextField, 'kind' | 'name' | 'displayVariant' | 'inputVariant'>> & {
     displayVariant?: Exclude<TextDisplayVariant, LinkTargetAddress> | LinkTarget<Linkable, Row>
-    inputVariant?: 'input' | 'textarea' | LookupTarget<string>
+    inputVariant?: 'input' | 'textarea'
   }
 >
 
@@ -76,11 +75,7 @@ export class TextFieldBuilder<Name extends string = string, Row = unknown>
               typeof displayVariant === 'string' ? displayVariant : displayVariant[TO_NODE](),
           }
         : {}),
-      ...(inputVariant !== undefined
-        ? {
-            inputVariant: typeof inputVariant === 'string' ? inputVariant : inputVariant[TO_NODE](),
-          }
-        : {}),
+      ...(inputVariant !== undefined ? { inputVariant } : {}),
     } satisfies TextField
   }
 

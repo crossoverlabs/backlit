@@ -7,10 +7,9 @@
  * file that was distributed with this source code.
  */
 
-import type { Field, FieldRole, GroupField } from '@backlit/contract'
+import type { FieldRole, GroupField } from '@backlit/contract'
 import type { Prettify } from '@poppinss/types'
 
-import { remappers } from '../../field_remappers/main.ts'
 import type { FieldBuilderContract, Nodeable, ReportDefect } from '../../types.ts'
 import { FIELD_NAME, TO_NODE, VALUE_FOR } from '../../symbols.ts'
 import type { RequestContext } from '../../request_context.ts'
@@ -23,10 +22,10 @@ export class GroupFieldBuilder<Name extends string = string>
   implements Nodeable<GroupField>, FieldBuilderContract<Name>
 {
   #name: Name
-  #fields: Nodeable<Field>[]
+  #fields: FieldBuilderContract<string, unknown, never>[]
   #options: GroupFieldOptions
 
-  constructor(name: Name, fields: Nodeable<Field>[], options: GroupFieldOptions = {}) {
+  constructor(name: Name, fields: FieldBuilderContract<string, unknown, never>[], options: GroupFieldOptions = {}) {
     this.#name = name
     this.#fields = fields
     this.#options = options
@@ -64,30 +63,28 @@ export class GroupFieldBuilder<Name extends string = string>
    * in the source ([[0068]]) — and each member produces its own value
    * the way it does at the top level ([[0131]]). A member's defect names
    * the member and leaves its key off, the same rule as everywhere.
+   *
+   * The input role reads the other shape: a form's initial data arrives
+   * in wire shape, so the group's value sits nested at its own name and
+   * the members convert inside it.
    */
   [VALUE_FOR](
     row: Record<string, unknown>,
     node: GroupField,
     report: ReportDefect,
     options: { role?: FieldRole } = {}
-  ): Record<string, unknown> | undefined {
+  ): unknown {
+    if (options.role === 'input') {
+      return this.#inputValueOf(row, node, report)
+    }
+
     const value: Record<string, unknown> = {}
 
     this.#fields.forEach((member, at) => {
       const memberNode = node.fields[at]!
       const memberReport: ReportDefect = (reason) => report(`"${memberNode.name}": ${reason}`)
 
-      const memberValue =
-        member[VALUE_FOR] === undefined
-          ? remappers.remapField(
-              memberNode,
-              row,
-              row[memberNode.name],
-              options.role ?? 'display',
-              'display',
-              memberReport
-            )
-          : member[VALUE_FOR](row as never, memberNode, memberReport)
+      const memberValue = member[VALUE_FOR](row as never, memberNode, memberReport)
 
       if (memberValue !== undefined) {
         value[memberNode.name] = memberValue
@@ -95,5 +92,46 @@ export class GroupFieldBuilder<Name extends string = string>
     })
 
     return value
+  }
+
+  /**
+   * Converts the group's initial value for the input role: the object
+   * nested at the group's own name, since that is the shape it submits
+   * in. Each covered member converts the way the form converts a
+   * top-level field; uncovered keys pass through, and a member that
+   * could not convert is left off and reported under its name.
+   */
+  #inputValueOf(row: Record<string, unknown>, node: GroupField, report: ReportDefect): unknown {
+    const raw = row[this.#name]
+    if (raw === null || raw === undefined) {
+      return null
+    }
+
+    if (typeof raw !== 'object' || Array.isArray(raw)) {
+      return report(`expected an object at the group's name, got ${typeof raw}`)
+    }
+
+    const input = raw as Record<string, unknown>
+    const converted: Record<string, unknown> = { ...input }
+
+    this.#fields.forEach((member, at) => {
+      const memberNode = node.fields[at]!
+      if (!Object.hasOwn(input, memberNode.name)) {
+        return
+      }
+
+      const memberReport: ReportDefect = (reason) => report(`"${memberNode.name}": ${reason}`)
+      const value = member[VALUE_FOR](input as never, memberNode, memberReport, {
+        role: 'input',
+      } as never)
+
+      if (value === undefined) {
+        delete converted[memberNode.name]
+      } else {
+        converted[memberNode.name] = value
+      }
+    })
+
+    return converted
   }
 }

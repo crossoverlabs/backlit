@@ -7,12 +7,11 @@
  * file that was distributed with this source code.
  */
 
-import type { Field, DatalistNode, FieldRole } from '@backlit/contract'
+import type { DatalistNode, FieldRole } from '@backlit/contract'
 
 import type { RequestContext } from '../request_context.ts'
 import { TO_NODE, VALUE_FOR } from '../symbols.ts'
 import { warnOnDefect } from '../defect_reporters.ts'
-import { remappers } from '../field_remappers/main.ts'
 import type {
   DefectReporter,
   ExtractFieldNames,
@@ -39,7 +38,7 @@ export class DatalistBuilder<
   #data: Row
 
   /** The fields shown, in the order they are drawn. */
-  #fields: Nodeable<Field>[] = []
+  #fields: FieldBuilderContract<string, unknown, never>[] = []
 
   /** Sets of field names that sit side by side. */
   #peers: ExtractFieldNames<Fields>[][] = []
@@ -107,10 +106,8 @@ export class DatalistBuilder<
 
   /**
    * Builds the datalist node: each field produces its own value through
-   * `VALUE_FOR` ([[0131]]), with the remapper registry as the fallback
-   * for a field that does not define it. A defect carries no index,
-   * since there is one record and a report already says which field it
-   * came from.
+   * `VALUE_FOR` ([[0131]]). A defect carries no index, since there is
+   * one record and a report already says which field it came from.
    */
   [TO_NODE](ctx: RequestContext): DatalistNode {
     const data: Record<string, unknown> = {}
@@ -123,22 +120,12 @@ export class DatalistBuilder<
       }
 
       const role = this.#roles[node.name]
-      const value =
-        builder[VALUE_FOR] === undefined
-          ? remappers.remapField(
-              node,
-              this.#data,
-              this.#data[node.name],
-              role ?? 'display',
-              'display',
-              report
-            )
-          : builder[VALUE_FOR](
-              this.#data as never,
-              node,
-              report,
-              (role === undefined ? undefined : { role }) as never
-            )
+      const value = builder[VALUE_FOR](
+        this.#data as never,
+        node,
+        report,
+        (role === undefined ? undefined : { role }) as never
+      )
 
       if (value !== undefined) {
         data[node.name] = value

@@ -10,18 +10,19 @@
 import type { StandardSchemaV1 } from '@standard-schema/spec'
 import type { Field, FieldRole, FormNode, ZoneNode } from '@backlit/contract'
 
-import { RESOLVE, RESOLVE_FOR } from '../symbols.ts'
+import { RESOLVE, RESOLVE_FOR, VALUE_FOR } from '../symbols.ts'
 import { FormFieldsBuilder } from './form_fields.ts'
 import type { RequestContext } from '../request_context.ts'
 import type { ActionDefinition } from '../action_definition.ts'
 import { toNodes, toZoneNode } from '../utils.ts'
 import { warnOnDefect } from '../defect_reporters.ts'
-import { remappers } from '../field_remappers/main.ts'
 import type {
   DefectReporter,
   ParamNames,
   FormInitialData,
+  FieldBuilderContract,
   Producer,
+  ReportDefect,
   Resolvable,
   GetFieldBuildersFor,
 } from '../types.ts'
@@ -81,22 +82,42 @@ export class FormBuilder<
    * the fields the initial data is remapped against are exactly the fields that
    * reached the tree — held nowhere, found by no walk ([[0084]]). Each call
    * folds into the accumulator, so any number of blocks may report during one
-   * resolve; keys a call's fields do not cover pass through untouched.
+   * resolve; keys a call's fields do not cover pass through untouched, because
+   * they can hold server values that have no field.
+   *
+   * Each covered value converts through its builder's `VALUE_FOR` with the
+   * input role or the role selected for it ([[0131]]). A value that could
+   * not be converted is left off and reported.
    */
-  #remapInitialData = (fields: Field[], roles: Partial<Record<string, FieldRole>>) => {
-    if (this.#initialDataBeingRemapped === undefined) {
+  #remapInitialData = (
+    fields: { builder: FieldBuilderContract<string, unknown, never>; node: Field }[],
+    roles: Partial<Record<string, FieldRole>>
+  ) => {
+    const input = this.#initialDataBeingRemapped
+    if (input === undefined) {
       return
     }
 
-    this.#initialDataBeingRemapped = remappers.remapFormInitialData(
-      fields,
-      this.#initialDataBeingRemapped,
-      'input',
-      roles,
-      (field, value, reason) => {
-        this.#onDefect({ field: field.name, kind: field.kind, value, reason })
+    for (const { builder, node } of fields) {
+      if (!Object.hasOwn(input, node.name)) {
+        continue
       }
-    )
+
+      const raw = input[node.name]
+      const report: ReportDefect = (reason) => {
+        this.#onDefect({ field: node.name, kind: node.kind, value: raw, reason })
+        return undefined
+      }
+
+      const role = roles[node.name] ?? 'input'
+      const value = builder[VALUE_FOR](input as never, node, report, { role } as never)
+
+      if (value === undefined) {
+        delete input[node.name]
+      } else {
+        input[node.name] = value
+      }
+    }
   }
 
   /**

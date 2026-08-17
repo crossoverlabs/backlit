@@ -15,7 +15,7 @@ import { table } from '../src/builders/table.ts'
 import { captureConsoleWarn, viewContext } from './helpers.ts'
 import { FormBuilder } from '../src/builders/form.ts'
 import { RequestContext } from '../src/request_context.ts'
-import { FIELD_NAME, RESOLVE, TO_NODE } from '../src/symbols.ts'
+import { FIELD_NAME, RESOLVE, TO_NODE, VALUE_FOR } from '../src/symbols.ts'
 import { ExtensionManager } from '../src/extension_manager.ts'
 import { E_MISSING_FIELD_REMAPPER, E_UNKNOWN_FIELD_REMAPPER_ROLE } from '../src/errors.ts'
 import { fields, FieldsFactory } from '../src/builders/fields/main.ts'
@@ -52,14 +52,17 @@ type AvatarField = FieldBase & { kind: 'avatar'; url: string }
 /**
  * A hand-rolled column whose emitted node carries an unknown kind — enough to
  * exercise the runtime dispatch without touching the type-level union. It
- * carries its name under the same symbol a real field builder does, since that
- * is what a host adding a kind has to satisfy.
+ * carries its name and value production under the same symbols a real field
+ * builder does, since that is what a host adding a kind has to satisfy; its
+ * `VALUE_FOR` converts through the registry, the way a scalar kind's does.
  */
 function unknownColumn(kind: string, name: string): FieldBuilderContract<string> {
   return {
     [FIELD_NAME]: name,
     [TO_NODE]: () => ({ kind, name, label: name }) as unknown as Field,
-  }
+    [VALUE_FOR]: (record: Record<string, unknown>, node: Field, report: ReportDefect) =>
+      remappers.remapField(node, record, record[node.name], 'display', 'display', report),
+  } as FieldBuilderContract<string>
 }
 
 const ctx = viewContext({ resource: 'orders', name: 'list', params: [] })
@@ -177,28 +180,6 @@ test.group('Extensions | FieldRemappers roles', () => {
       'SUMMARY:hello'
     )
     assert.equal(registry.remapField(total, record, '42', 'display', 'display', report), 42)
-  })
-
-  test('select input roles from a default and field overrides', ({ assert }) => {
-    const registry = new FieldRemappers()
-    const description = fields.text('description')[TO_NODE]()
-    const total = fields.number('total')[TO_NODE]()
-
-    registry.registerRole('summary', {
-      text: (value) => `SUMMARY:${value}`,
-      number: () => 'SUMMARY_NUMBER',
-    })
-
-    assert.deepEqual(
-      registry.remapFormInitialData(
-        [description, total],
-        { description: 'hello', total: '42' },
-        'summary',
-        { total: 'input' },
-        () => {}
-      ),
-      { description: 'SUMMARY:hello', total: 42 }
-    )
   })
 
   test('use a table field role selection during remapping', ({ assert }) => {

@@ -8,13 +8,12 @@
  */
 
 import Macroable from '@poppinss/macroable'
-import type { EnumOption, Field } from '@backlit/contract'
+import type { EnumOption } from '@backlit/contract'
 
 import type {
   ExtractResourceFieldNames,
   ExtractResourceRecord,
   FieldBuilderContract,
-  Nodeable,
 } from '../../types.ts'
 import type { Resource } from '../../resource.ts'
 
@@ -138,7 +137,7 @@ export class FieldsFactory extends Macroable {
    */
   group<Name extends string>(
     name: Name,
-    fields: Nodeable<Field>[],
+    fields: FieldBuilderContract<string, unknown, never>[],
     options: GroupFieldOptions = {}
   ) {
     return new GroupFieldBuilder(name, fields, options)
