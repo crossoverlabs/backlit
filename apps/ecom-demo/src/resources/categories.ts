@@ -1,9 +1,11 @@
+import { z } from "zod";
 import { desc, eq, ilike, sql } from "drizzle-orm";
 import {
   callout,
   datalist,
   defineResource,
   fields,
+  form,
   linkTo,
   panel,
   table,
@@ -62,6 +64,67 @@ export const categoryPicker = categories.lookup(
     return lookup.setFields(categories.pick("nameEn", "name")).withData(rows);
   },
 );
+
+/**
+ * Creates a category, answering for the surface ([[0128]]): a page form
+ * lands on the new detail, a dialog — the picker's "New category" opens one
+ * — reports success and stays where the person was.
+ */
+const createCategory = categories.action(
+  "create",
+  z.object({
+    name: z
+      .string()
+      .min(2)
+      .regex(/^[a-z0-9_]+$/, "Lowercase letters, digits and underscores only."),
+    nameEn: z.string().min(2),
+  }),
+  async (ctx) => {
+    const existing = await db.query.categories.findFirst({
+      where: eq(categoriesTable.name, ctx.data.name),
+    });
+
+    if (existing !== undefined) {
+      ctx.fail({ name: "A category with this key already exists." });
+    }
+
+    await db.insert(categoriesTable).values(ctx.data);
+
+    const saved = {
+      text: `${ctx.data.nameEn} was added.`,
+      tone: "success",
+    } as const;
+
+    return ctx.mode === "page"
+      ? ctx.redirectTo(categoryDetail, [ctx.data.name]).notify(saved)
+      : ctx.notify(saved);
+  },
+);
+
+export const categoryCreate = categories.view("create", (_, view) => {
+  view
+    .setTitle("New category")
+    .setDescription("Add a category to the catalog.");
+
+  const formBuilder = form(createCategory);
+
+  return formBuilder
+    .setContent([
+      panel([
+        formBuilder.fields(
+          categories.get("nameEn").configure({
+            label: "Category",
+            description: "The readable name.",
+          }),
+          categories.get("name").configure({
+            label: "Key",
+            description: "Lowercase, underscores between words.",
+          }),
+        ),
+      ]).setTitle("Category", { icon: "categories" }),
+    ])
+    .setSubmitAction({ label: "Create category" });
+});
 
 categories.view("list", async (_, view) => {
   view

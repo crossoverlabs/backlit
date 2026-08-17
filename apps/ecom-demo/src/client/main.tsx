@@ -22,16 +22,29 @@ import {
 import {
   BacklitApp,
   BacklitShell,
+  BacklitViewDialogs,
   BacklitViewPage,
   parseSearchParams,
   stringifySearchParams,
 } from "@backlit/ui";
 import type {
+  DialogRequest,
   LinkComponent,
   NavigateFunction,
   SearchParams,
   SearchParamsAdapter,
 } from "@backlit/ui/types";
+
+declare module "@tanstack/react-router" {
+  interface HistoryState {
+    /**
+     * The views open over the current page, bottom first. Each history
+     * entry snapshots the whole stack, so opening one dialog over another
+     * pushes a longer stack and walking back pops to the shorter one.
+     */
+    backlitDialogs?: DialogRequest[];
+  }
+}
 
 import "./app.css";
 
@@ -70,7 +83,40 @@ const link: LinkComponent = ({ resource, view, args, children, className }) =>
     </Link>
   );
 
-const navigate: NavigateFunction = ({ resource, view, args }) => {
+const navigate: NavigateFunction = ({ resource, view, args, mode }) => {
+  // A dialog target is a masked navigation that stays on the current
+  // location: the page keeps rendering, the dialog rides history state, and
+  // the address bar shows the dialog view's own URL. A reload loads that
+  // URL for real and renders the view as a page.
+  if (mode === "modal" || mode === "drawer") {
+    const mask =
+      args && args.length > 0
+        ? {
+            to: "/$resource/$view/$" as const,
+            params: { resource, view, _splat: toTail(args).slice(1) },
+            unmaskOnReload: true,
+          }
+        : {
+            to: "/$resource/$view" as const,
+            params: { resource, view },
+            unmaskOnReload: true,
+          };
+
+    void router.navigate({
+      to: ".",
+      search: true,
+      state: (previous) => ({
+        ...previous,
+        backlitDialogs: [
+          ...(previous.backlitDialogs ?? []),
+          { resource, view, ...(args && { args }), mode },
+        ],
+      }),
+      mask,
+    });
+    return;
+  }
+
   if (args && args.length > 0) {
     void router.navigate({
       to: "/$resource/$view/$",
@@ -104,6 +150,10 @@ const rootRoute = createRootRoute({
   component: function Root() {
     const { resource, view, _splat } = useParams({ strict: false });
     const args = fromTail(_splat);
+    const dialogs =
+      useRouterState({
+        select: (state) => state.location.state.backlitDialogs,
+      }) ?? [];
 
     return (
       <BacklitShell
@@ -112,6 +162,10 @@ const rootRoute = createRootRoute({
         {...(args && { args })}
       >
         <Outlet />
+        <BacklitViewDialogs
+          targets={dialogs}
+          onClose={() => router.history.back()}
+        />
       </BacklitShell>
     );
   },

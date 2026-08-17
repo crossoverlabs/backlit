@@ -23,7 +23,11 @@ import {
   orderItems,
   products as productsTable,
 } from "../db/schema.ts";
-import categories, { categoryDetail, categoryPicker } from "./categories.ts";
+import categories, {
+  categoryCreate,
+  categoryDetail,
+  categoryPicker,
+} from "./categories.ts";
 import { money, prettyCategory } from "./support.ts";
 
 /*
@@ -153,7 +157,9 @@ products.view("list", { filters: listFilters }, async (ctx, view) => {
   ])
     .setTitle("Catalog", { icon: "products" })
     .setDescription(`Top 50 of ${total} products`)
-    .setActions([linkTo(() => productCreate, [], { text: "New product" })])
+    .setActions([
+      linkTo(() => productCreate, [], { text: "New product", mode: "drawer" }),
+    ])
     .setFilters(view.state.filters);
 });
 
@@ -183,6 +189,10 @@ function productFormPanel(formBuilder: FormBuilder<z.input<typeof productInput>>
         products.get("category").configure({
           inputVariant: lookupVia(() => categoryPicker, {
             identity: "name",
+            create: linkTo(() => categoryCreate, [], {
+              text: "New category",
+              mode: "drawer",
+            }),
           }),
         }),
         ...products.pick("photosQty", "weightG"),
@@ -192,14 +202,20 @@ function productFormPanel(formBuilder: FormBuilder<z.input<typeof productInput>>
   ]).setTitle("Product", { icon: "products" });
 }
 
-/** Creates a product under a fresh id and lands on its detail page. */
+/**
+ * Creates a product under a fresh id, answering for the surface ([[0128]]):
+ * a page form lands on the new detail, a dialog reports success and stays
+ * where the person was — the client closes the dialog and refreshes.
+ */
 const createProduct = products.action("create", productInput, async (ctx) => {
   const id = crypto.randomUUID().replaceAll("-", "");
   await db.insert(productsTable).values({ id, ...ctx.data });
 
-  return ctx
-    .redirectTo(productDetail, [id])
-    .notify({ text: `${ctx.data.name} was added.`, tone: "success" });
+  const saved = { text: `${ctx.data.name} was added.`, tone: "success" } as const;
+
+  return ctx.mode === "page"
+    ? ctx.redirectTo(productDetail, [id]).notify(saved)
+    : ctx.notify(saved);
 });
 
 export const productCreate = products.view("create", (_, view) => {
