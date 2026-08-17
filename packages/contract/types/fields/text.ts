@@ -10,7 +10,7 @@
 import type { Prettify } from '@poppinss/types'
 
 import type { FieldBase } from './base.ts'
-import type { LinkTargetAddress, LookupTarget } from '../targets.ts'
+import type { LinkTargetAddress } from '../targets.ts'
 import type { GetFieldRoleOptionsFor } from './roles.ts'
 
 export interface TextDisplayVariants {
@@ -31,7 +31,6 @@ export type TextDisplayVariant = TextDisplayVariants[keyof TextDisplayVariants]
 export interface TextInputVariants {
   input: 'input'
   textarea: 'textarea'
-  lookup: LookupTarget
 }
 
 export type TextInputVariant = TextInputVariants[keyof TextInputVariants]

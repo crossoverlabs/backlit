@@ -16,9 +16,9 @@ import type { FieldRole } from './fields/roles.ts'
  * returned them. Fields beside data, like any block — the data passes the
  * remapper at emit against these fields, so rows arrive ready to render.
  *
- * The answer is the same shape for every consumer. Which fields a row shows,
- * what taking one writes, and where — all of that is the consumer's
- * narrowing, carried by the `LookupTarget` variant on the input that asked.
+ * The answer is the same shape for every consumer. A picker's rows render
+ * every field declared here, in this order; what taking a record writes is
+ * the one narrowing an input carries, through its `LookupTarget` variant.
  *
  * An empty search query is valid: a picker opened before typing shows the
  * resolver's answer to it.

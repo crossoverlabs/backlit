@@ -138,7 +138,7 @@ export type GetFieldVariantsFor<
  * type TextRoleOptions = GetFieldRoleOptionsFor<'text'>
  * // {
  * //   displayVariant?: 'email' | 'url' | 'phone'
- * //   inputVariant?: 'input' | 'textarea' | LookupTarget
+ * //   inputVariant?: 'input' | 'textarea'
  * // }
  *
  * type NumberRoleOptions = GetFieldRoleOptionsFor<'number'>

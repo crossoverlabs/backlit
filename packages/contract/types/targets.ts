@@ -92,14 +92,17 @@ export type Target = LinkTarget | SubmitTarget | HrefTarget
  */
 export type TargetValue = LinkTargetValue | SubmitTargetValue | HrefTargetValue
 
-/** A lookup target for a field input. */
+/**
+ * A lookup target for a relationship input: the lookup it asks, and the
+ * field whose value denotes a taken record — the value the input holds
+ * and the store keeps. The picker's rows render every field the lookup
+ * declares, so nothing else rides here.
+ */
 export type LookupTarget = {
   kind: 'lookup'
   resource: string
   name: string
-  display: string[]
-  pick: string
-  fill?: Record<string, string>
+  identity: string
 }
 
 /** An action target for a form submission. */
