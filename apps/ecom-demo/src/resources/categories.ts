@@ -1,4 +1,4 @@
-import { desc, eq, sql } from "drizzle-orm";
+import { desc, eq, ilike, sql } from "drizzle-orm";
 import {
   callout,
   datalist,
@@ -36,6 +36,32 @@ const categories = defineResource("categories", [
     displayVariant: { kind: "currency", currency: "BRL" },
   }),
 ]);
+
+/**
+ * The picker a product's category is edited through. It matches the readable
+ * name and serves it first, with the stored key as supporting detail — the
+ * key is what a taken record writes, so the consumer's identity is `name`.
+ */
+export const categoryPicker = categories.lookup(
+  "picker",
+  async (ctx, lookup) => {
+    const rows = await db
+      .select({
+        nameEn: sql<string>`initcap(replace(coalesce(${categoriesTable.nameEn}, ${categoriesTable.name}), '_', ' '))`,
+        name: categoriesTable.name,
+      })
+      .from(categoriesTable)
+      .where(
+        ctx.searchQuery === ""
+          ? undefined
+          : ilike(categoriesTable.nameEn, `%${ctx.searchQuery}%`),
+      )
+      .orderBy(categoriesTable.name)
+      .limit(20);
+
+    return lookup.setFields(categories.pick("nameEn", "name")).withData(rows);
+  },
+);
 
 categories.view("list", async (_, view) => {
   view

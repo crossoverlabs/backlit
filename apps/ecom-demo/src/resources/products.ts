@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { and, desc, eq, ilike, inArray, sql } from "drizzle-orm";
 import {
   callout,
@@ -6,7 +7,9 @@ import {
   defineResource,
   fields,
   filters,
+  form,
   linkTo,
+  lookupVia,
   panel,
   table,
   widgets,
@@ -18,7 +21,7 @@ import {
   orderItems,
   products as productsTable,
 } from "../db/schema.ts";
-import categories, { categoryDetail } from "./categories.ts";
+import categories, { categoryDetail, categoryPicker } from "./categories.ts";
 import { money, prettyCategory } from "./support.ts";
 
 /*
@@ -149,6 +152,99 @@ products.view("list", { filters: listFilters }, async (ctx, view) => {
     .setTitle("Catalog", { icon: "products" })
     .setDescription(`Top 50 of ${total} products`)
     .setFilters(view.state.filters);
+});
+
+/**
+ * What an edit submits. The schema lives with the action ([[0083]]); the
+ * action is addressed by the product id, which the payload never carries
+ * ([[0094]]).
+ */
+const updateProduct = products.action(
+  "update",
+  ["id"],
+  z.object({
+    name: z.string().min(3),
+    category: z.string().min(1),
+    photosQty: z.number().int().min(0),
+    weightG: z.number().int().min(1),
+    lengthCm: z.number().int().min(1),
+    heightCm: z.number().int().min(1),
+    widthCm: z.number().int().min(1),
+  }),
+  async (ctx) => {
+    const updated = await db
+      .update(productsTable)
+      .set(ctx.data)
+      .where(eq(productsTable.id, ctx.paramValues.id))
+      .returning({ id: productsTable.id });
+
+    if (updated.length === 0) {
+      ctx.fail("This product no longer exists.");
+    }
+
+    return ctx
+      .redirectTo(productDetail, [ctx.paramValues.id])
+      .notify({ text: `${ctx.data.name} was saved.`, tone: "success" });
+  },
+);
+
+export const productEdit = products.view("edit", ["id"], async (ctx, view) => {
+  const product = await db.query.products.findFirst({
+    where: eq(productsTable.id, ctx.paramValues.id),
+    with: { category: true },
+  });
+
+  if (!product) {
+    view.setTitle("Product not found");
+    return callout(`No product with id ${ctx.paramValues.id}.`).setTone(
+      "warning",
+    );
+  }
+
+  view
+    .setTitle(`Edit ${product.name}`)
+    .setDescription(`Product ${product.id.slice(0, 8)}`);
+
+  const formBuilder = form(updateProduct);
+
+  return formBuilder
+    .setContent([
+      panel([
+        formBuilder
+          .fields(
+            products.get("name"),
+            products.get("category").configure({
+              inputVariant: lookupVia(() => categoryPicker, {
+                identity: "name",
+              }),
+            }),
+            ...products.pick("photosQty", "weightG"),
+            ...products.pick("lengthCm", "heightCm", "widthCm"),
+          )
+          .peers(
+            ["photosQty", "weightG"],
+            ["lengthCm", "heightCm", "widthCm"],
+          ),
+      ]).setTitle("Product", { icon: "products" }),
+    ])
+    .withInitialData({
+      name: product.name,
+      category:
+        product.category === null
+          ? null
+          : {
+              name: product.category.name,
+              nameEn: prettyCategory(
+                product.category.nameEn ?? product.category.name,
+              ),
+            },
+      photosQty: product.photosQty,
+      weightG: product.weightG,
+      lengthCm: product.lengthCm,
+      heightCm: product.heightCm,
+      widthCm: product.widthCm,
+    })
+    .setSubmitAction({ label: "Save product" });
 });
 
 export const productDetail = products.view("detail", ["id"],
