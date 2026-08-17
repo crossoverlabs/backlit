@@ -103,6 +103,13 @@ export function SheetPopup({
               'w-[calc(100%-(--spacing(12)))] max-w-md border-e data-ending-style:-translate-x-8 data-starting-style:-translate-x-8',
             side === 'right' &&
               'col-start-2 w-[calc(100%-(--spacing(12)))] max-w-md border-s data-ending-style:translate-x-8 data-starting-style:translate-x-8',
+            // A sheet with sheets nested over it steps aside rather than
+            // hiding under them: each level of `--nested-dialogs` shifts it
+            // from its edge and scales it back, so the stack reads as one.
+            side === 'left' &&
+              'origin-left ms-[calc(var(--nested-dialogs,0)*2rem)] scale-[calc(1-0.02*var(--nested-dialogs,0))] transition-[opacity,translate,margin,scale]',
+            side === 'right' &&
+              'origin-right me-[calc(var(--nested-dialogs,0)*2rem)] scale-[calc(1-0.02*var(--nested-dialogs,0))] transition-[opacity,translate,margin,scale]',
             variant === 'inset' &&
               'before:hidden sm:rounded-2xl sm:border sm:before:rounded-[calc(var(--radius-2xl)-1px)] sm:**:data-[slot=sheet-footer]:rounded-b-[calc(var(--radius-2xl)-1px)]',
             className
