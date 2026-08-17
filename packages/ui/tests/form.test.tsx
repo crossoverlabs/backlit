@@ -308,10 +308,10 @@ describe('FormBlock', () => {
     expect(screen.getByLabelText('Starts at')).toHaveValue('2026-08-14T09:30')
   })
 
-  test('draws has relations as read-only text under the display field', () => {
+  test('draws has relations as read-only values through the display field', () => {
     renderNode(
       formNode({
-        initial: { orders: [{ number: 'A-1042', id: 42 }] },
+        initial: { orders: ['A-1042'] },
         slots: {
           content: [
             fieldsNode({

@@ -38,12 +38,12 @@ const warnedRefs = new Set<string>()
 
 /**
  * The one line a record reads as when the input is closed or chipped: the
- * ref's own display key when the lookup serves it, the first displayed field
- * otherwise.
+ * ref's own display key when the lookup serves it, the lookup's first
+ * declared field otherwise.
  */
-function lineOf(record: LookupRecord, field: RefField, display: string[]): string {
+function lineOf(record: LookupRecord, field: RefField, fields: Field[]): string {
   const name = field.display.name
-  const key = record[name] !== undefined ? name : (display[0] ?? '')
+  const key = record[name] !== undefined ? name : (fields[0]?.name ?? '')
   return String(record[key] ?? '')
 }
 
@@ -62,10 +62,10 @@ function getInitialInput(value: unknown): SelectedOption[] {
 }
 
 /**
- * One row of the popup: the record read through the fields the variant chose to
- * display, each drawn by its selected role and kind. The same components a table
- * cell uses can therefore draw an avatar or badge in a picker. The first field
- * leads, and the rest read as supporting detail.
+ * One row of the popup: the record read through every field the lookup
+ * declares, each drawn by its selected role and kind. The same components a
+ * table cell uses can therefore draw an avatar or badge in a picker. The
+ * first field leads, and the rest read as supporting detail.
  */
 function RecordRow({
   record,
@@ -98,10 +98,10 @@ function RecordRow({
 
 /**
  * Edits a `ref` field through a picker over its lookup ([[0099]]). The variant
- * carries the lookup's address and this input's narrowing; typing asks the
- * lookup, rows render the displayed fields, and taking a record writes what
- * the pick composes — the input's value through the form's controller, the
- * fills onto their sibling inputs, the way typing there would.
+ * carries the lookup's address and its identity; typing asks the lookup, rows
+ * render every field the lookup declares, and taking a record writes its
+ * identity value — the input's value through the form's controller, the way
+ * typing there would.
  *
  * The picker trades in selected options — the `{ value, label }` pair a
  * native select's option has always carried. A form's initial pair arrives
@@ -139,7 +139,7 @@ function RefPicker({
   name: string
   variant: LookupTarget
 }): React.ReactElement {
-  const { control, setValue } = useFormContext()
+  const { control } = useFormContext()
   const initial = useFormInitial()
   const [open, setOpen] = useState(false)
 
@@ -168,36 +168,27 @@ function RefPicker({
   const node = lookup.data?.kind === 'success' ? lookup.data.node : undefined
   const failed = lookup.data?.kind === 'error'
   const records = node?.data ?? []
-  const displayFields = variant.display
-    .map((wanted) => node?.fields.find((candidate) => candidate.name === wanted))
-    .filter((found): found is Field => found !== undefined)
+  const displayFields = node?.fields ?? []
 
-  /** The option a taken record becomes: the pick's value, the display line. */
+  /** The option a taken record becomes: the identity's value, the display line. */
   const optionOf = (record: LookupRecord): SelectedOption => ({
-    value: record[variant.pick],
-    label: lineOf(record, field, variant.display),
+    value: record[variant.identity],
+    label: lineOf(record, field, displayFields),
   })
-
-  /** Writes the fills a taken record carries: record key to sibling input. */
-  const fill = (record: LookupRecord) => {
-    for (const [recordKey, inputName] of Object.entries(variant.fill ?? {})) {
-      setValue(inputName, record[recordKey], { shouldDirty: true })
-    }
-  }
 
   /**
    * The list holds records and the value holds options, so the primitive is
-   * told how the two match: a record is the selected one when its picked key
-   * equals the option's value.
+   * told how the two match: a record is the selected one when its identity
+   * value equals the option's value.
    */
   const matches = (item: unknown, value: unknown) =>
-    isSelectedOption(value) && (item as LookupRecord)[variant.pick] === value.value
+    isSelectedOption(value) && (item as LookupRecord)[variant.identity] === value.value
 
   /** Labels either currency: an option by its label, a record by its line. */
   const labelOf = (candidate: unknown) =>
     isSelectedOption(candidate)
       ? candidate.label
-      : lineOf(candidate as LookupRecord, field, variant.display)
+      : lineOf(candidate as LookupRecord, field, displayFields)
 
   /** A taken value normalized to an option, whichever currency it arrived in. */
   const asOption = (taken: unknown): SelectedOption =>
@@ -211,7 +202,7 @@ function RefPicker({
       <ComboboxEmpty>{failed ? null : 'No matches.'}</ComboboxEmpty>
       <ComboboxList>
         {(record: LookupRecord) => (
-          <ComboboxItem key={String(record[variant.pick])} value={record}>
+          <ComboboxItem key={String(record[variant.identity])} value={record}>
             <RecordRow record={record} fields={displayFields} roles={node?.roles ?? {}} />
           </ComboboxItem>
         )}
@@ -293,12 +284,6 @@ function RefPicker({
               const option = asOption(taken)
               setChosen([option])
               wiring.onChange(option.value)
-
-              // Fills read the whole record, so only a fresh take carries
-              // them — a seeded option holds nothing beyond its own pair.
-              if (!isSelectedOption(taken)) {
-                fill(taken as LookupRecord)
-              }
             }}
           >
             <ComboboxInput onBlur={wiring.onBlur} placeholder={placeholder} showClear />
