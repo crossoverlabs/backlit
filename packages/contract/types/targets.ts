@@ -7,11 +7,19 @@
  * file that was distributed with this source code.
  */
 
+/**
+ * The surface a target opens in. Absent reads as `page`: the view replaces
+ * the current one. `modal` and `drawer` open the view over the current one,
+ * with its own URL — a fresh load of that URL renders it as a page.
+ */
+export type TargetMode = 'page' | 'modal' | 'drawer'
+
 /** The fixed half of a link target: the view it leads to ([[0128]]). */
 export type LinkTargetAddress = {
   kind: 'link'
   resource: string
   view: string
+  mode?: TargetMode
 }
 
 /**
@@ -97,12 +105,17 @@ export type TargetValue = LinkTargetValue | SubmitTargetValue | HrefTargetValue
  * field whose value denotes a taken record — the value the input holds
  * and the store keeps. The picker's rows render every field the lookup
  * declares, so nothing else rides here.
+ *
+ * `create` is where the picker offers to make the record it cannot find:
+ * one complete link target ([[0128]]), ordinarily opening the related
+ * resource's create view in a dialog over the form being filled.
  */
 export type LookupTarget = {
   kind: 'lookup'
   resource: string
   name: string
   identity: string
+  create?: LinkTarget
 }
 
 /** An action target for a form submission. */
