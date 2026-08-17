@@ -52,7 +52,11 @@ export function NumberDisplay({ field, value }: FieldPrimitiveProps<NumberField>
   const { locale } = useBacklit()
   const currencyVariant = isCurrencyVariant(field.displayVariant)
   const currencyValue = currencyVariant && isCurrencyDisplayValue(value) ? value : undefined
-  const currency = currencyValue?.currency
+  // The code sits on the node when it is one value for every record, and
+  // rides each value when it differs per record ([[0132]]).
+  const currency =
+    currencyValue?.currency ??
+    (currencyVariant ? (field.displayVariant as CurrencyDisplayVariant).currency : undefined)
   const formatter = useMemo(() => {
     if (currencyVariant) {
       return currency === undefined

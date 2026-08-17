@@ -29,41 +29,40 @@ import {
   TableHeader,
   TableRow,
 } from '@backlit/design-system'
-import type { Field, FieldRole, TableNode } from '@backlit/contract'
+import type { Field, FieldRole, TableNode, TargetValue } from '@backlit/contract'
 
 import { useBacklit } from '../context.ts'
 import { useSearchParams } from '../hooks.ts'
+import { TableRowActions } from './table_actions.tsx'
 import { TablePagination } from './table_pagination.tsx'
 import { FieldValue } from '../primitives/field_value.tsx'
 import type { NavigateFunction, TableRowData } from '../types.ts'
 import { dropDependentState, setStateValue } from '../search_state.ts'
 
-/** Builds a complete navigation target from one table row. */
+/**
+ * Builds a complete navigation target from one table row: the row's
+ * `$click` value merged with the registry member it references
+ * ([[0129]]). A row without a `$click` draws as a plain row.
+ */
 function navigationTarget(
-  target: TableNode['rowClick'],
+  targets: TableNode['targets'],
   record: TableRowData
 ): Parameters<NavigateFunction>[0] | undefined {
-  if (target === undefined) {
+  const click = record.$click as ({ target: number } & TargetValue) | undefined
+  if (click === undefined || targets === undefined) {
     return undefined
   }
 
-  const args: string[] = []
-  for (const key of target.argsKeys) {
-    if (!Object.hasOwn(record, key)) {
-      return undefined
-    }
-
-    const value = record[key]
-    if (value === null || value === undefined || value === '') {
-      return undefined
-    }
-
-    args.push(String(value))
+  const address = targets[click.target]
+  if (address === undefined || address.kind !== 'link') {
+    return undefined
   }
 
+  const args = ('args' in click && click.args !== undefined ? click.args : []).map(String)
+
   return {
-    resource: target.resource,
-    view: target.view,
+    resource: address.resource,
+    view: address.view,
     ...(args.length > 0 && { args }),
   }
 }
@@ -165,7 +164,7 @@ export function FieldCell({
  */
 export function useTableModel(node: TableNode): TableInstance<TableRowData> {
   const columns = useMemo<ColumnDef<TableRowData>[]>(() => {
-    return node.fields.map((field) => ({
+    const fields = node.fields.map<ColumnDef<TableRowData>>((field) => ({
       id: field.name,
       accessorKey: field.name,
       header: field.label,
@@ -177,7 +176,32 @@ export function useTableModel(node: TableNode): TableInstance<TableRowData> {
         />
       ),
     }))
-  }, [node.fields, node.roles])
+
+    // One trailing column carries the rows' targets ([[0129]]), and only
+    // when some row carries any — a table without them stays unchanged.
+    const acting = node.data.some(
+      (row) => Array.isArray(row.$actions) && row.$actions.length > 0
+    )
+    if (!acting) {
+      return fields
+    }
+
+    return [
+      ...fields,
+      {
+        id: '$actions',
+        header: '',
+        cell: (info) => {
+          const values = info.row.original.$actions as
+            | ({ target: number } & TargetValue)[]
+            | undefined
+          return values === undefined || values.length === 0 ? null : (
+            <TableRowActions targets={node.targets ?? []} values={values} />
+          )
+        },
+      },
+    ]
+  }, [node.fields, node.roles, node.targets, node.data])
 
   // TanStack Table returns instance methods the React Compiler cannot memoize;
   // opting this call out is the maintainers' recommended integration.
@@ -208,7 +232,7 @@ export function TableBlock({ node }: { node: TableNode }): React.ReactElement {
   const { navigate } = useBacklit()
   const table = useTableModel(node)
   const rows = table.getRowModel().rows
-  const columnCount = node.fields.length
+  const columnCount = table.getAllColumns().length
 
   // Numeric columns align right so a column of figures reads down its ones place.
   // Keyed by field name, which is the TanStack column id set in `useTableModel`.
@@ -251,7 +275,7 @@ export function TableBlock({ node }: { node: TableNode }): React.ReactElement {
         <TableBody>
           {rows.length ? (
             rows.map((row) => {
-              const target = navigationTarget(node.rowClick, row.original)
+              const target = navigationTarget(node.targets, row.original)
 
               return (
                 <TableRow

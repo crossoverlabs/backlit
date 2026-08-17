@@ -42,7 +42,8 @@ const warnedRefs = new Set<string>()
  * otherwise.
  */
 function lineOf(record: LookupRecord, field: RefField, display: string[]): string {
-  const key = record[field.displayKey] !== undefined ? field.displayKey : (display[0] ?? '')
+  const name = field.display.name
+  const key = record[name] !== undefined ? name : (display[0] ?? '')
   return String(record[key] ?? '')
 }
 

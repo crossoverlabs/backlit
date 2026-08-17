@@ -11,12 +11,19 @@ import type React from 'react'
 import { get } from 'react-hook-form'
 import type { HasField } from '@backlit/contract'
 
-import { useBacklit, useFormInitial } from '../context.ts'
+import { useFormInitial } from '../context.ts'
 import type { FieldInputProps } from '../types.ts'
 
-/** Renders a has relation as input-role text or links. It does not submit a control. */
+/**
+ * Renders a has relation inside a form as read-only text. It does not
+ * submit a control — a set of records is never one input ([[0130]]).
+ *
+ * The form's initial values arrive raw here, so each member's text is
+ * read under the display field's name. This is the forms boundary
+ * ([[0131]]): when forms read their initial values through the field
+ * builders, this delegates like the display side does.
+ */
 export function HasInput({ field, name }: FieldInputProps<HasField>): React.ReactNode {
-  const { link: Link } = useBacklit()
   const initial = useFormInitial()
   const value = get(initial, name) as unknown
 
@@ -24,37 +31,20 @@ export function HasInput({ field, name }: FieldInputProps<HasField>): React.Reac
     return ''
   }
 
-  const records = Array.isArray(value) ? value : [value]
+  const members = Array.isArray(value) ? value : [value]
 
-  return records.map((member, index) => {
-    const record =
+  return members.map((member, index) => {
+    const label =
       typeof member === 'object' && member !== null && !Array.isArray(member)
-        ? (member as Record<string, unknown>)
-        : undefined
-    const label = record === undefined ? String(member) : String(record[field.displayKey] ?? '')
-    const args =
-      record === undefined || field.inputVariant === undefined
-        ? undefined
-        : field.inputVariant.argsKeys.map((key) => String(record[key] ?? ''))
-    const complete = args !== undefined && args.every((segment) => segment !== '')
+        ? String((member as Record<string, unknown>)[field.display.name] ?? '')
+        : String(member)
 
     return (
       // The related records are fixed for this response and can share a label.
       // eslint-disable-next-line @eslint-react/no-array-index-key
       <span key={index}>
         {index === 0 ? null : ', '}
-        {field.inputVariant === undefined || !complete ? (
-          label
-        ) : (
-          <Link
-            resource={field.inputVariant.resource}
-            args={args}
-            view={field.inputVariant.view}
-            className="text-blue-700 underline"
-          >
-            {label}
-          </Link>
-        )}
+        {label}
       </span>
     )
   })

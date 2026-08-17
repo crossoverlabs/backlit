@@ -10,88 +10,37 @@
 import type React from 'react'
 import type { HasField, RefField } from '@backlit/contract'
 
-import { useBacklit } from '../context.ts'
+import { FieldValue } from './field_value.tsx'
 import type { FieldPrimitiveProps } from '../types.ts'
 
 /**
- * Reads one related value: the text to show, and the address tail when the
- * field's display variant links somewhere. The keys are there by the time a value
- * reaches a renderer — the remapper refuses a related record missing any it
- * needs and trims the rest away ([[0084]], [[0095]]) — so this reads a shape
- * rather than defending against one.
+ * Renders a relation's value by delegating to the field the relation
+ * displays through ([[0130]]): the node nests that field under
+ * `display`, and each member's value arrived resolved through it — its
+ * own conversion, its own variant, a link included. Nothing here reads
+ * keys or knows the related resource.
  *
- * A value that is ready display text carries no keys at all, which is what an
- * unlinked relation arrives as.
- */
-function toRelated(
-  value: unknown,
-  field: RefField | HasField
-): { label: string; args: string[] | undefined } {
-  if (value === null || typeof value !== 'object') {
-    return { label: String(value ?? ''), args: undefined }
-  }
-
-  const record = value as Record<string, unknown>
-  const target = field.displayVariant
-
-  return {
-    label: String(record[field.displayKey] ?? ''),
-    args:
-      target === undefined ? undefined : target.argsKeys.map((key) => String(record[key] ?? '')),
-  }
-}
-
-/**
- * Renders a relation's value: the display text, as a link when the field's
- * display variant targets a view ([[0094]]) and as plain text otherwise.
- *
- * The link target carries the view and the argsKeys to read off each related
- * record; the host's link turns the address into a URL ([[0065]]), so nothing
- * here knows what that URL is.
- *
- * A relation pointing at several — a has, or a ref whose `cardinality` is
- * `many` — arrives as an array and draws as one link after another, which is
- * why this maps rather than reading one value.
- *
- * A record whose args came through empty draws as plain text: that is data
- * missing rather than a mistake, and a link to nowhere is worse than none.
+ * A relation pointing at several — a has, or a ref whose `cardinality`
+ * is `many` — arrives as an array and draws as one value after another,
+ * which is why this maps rather than reading one value.
  */
 export function RefDisplay({
   field,
   value,
 }: FieldPrimitiveProps<RefField | HasField>): React.ReactNode {
-  const { link: Link } = useBacklit()
-
   if (value === null || value === undefined) {
     return ''
   }
 
-  const target = field.displayVariant
-  const records = Array.isArray(value) ? value : [value]
+  const members = Array.isArray(value) ? value : [value]
 
-  return records.map((record, index) => {
-    const { label, args } = toRelated(record, field)
-    const complete = args !== undefined && args.every((segment) => segment !== '')
-
-    return (
-      // Related records are fixed per response and two may share a label, so
-      // the index is the stable key here.
-      // eslint-disable-next-line @eslint-react/no-array-index-key
-      <span key={index}>
-        {index === 0 ? null : ', '}
-        {target === undefined || !complete ? (
-          label
-        ) : (
-          <Link
-            resource={target.resource}
-            args={args}
-            view={target.view}
-            className="text-blue-700 underline"
-          >
-            {label}
-          </Link>
-        )}
-      </span>
-    )
-  })
+  return members.map((member, index) => (
+    // Related values are fixed per response and two may repeat, so the
+    // index is the stable key here.
+    // eslint-disable-next-line @eslint-react/no-array-index-key
+    <span key={index}>
+      {index === 0 ? null : ', '}
+      <FieldValue field={field.display} value={member} />
+    </span>
+  ))
 }

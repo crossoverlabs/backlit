@@ -31,10 +31,16 @@ import type { FieldInputProps } from '../types.ts'
  * the value — this is only which keyboard and browser affordances fit it, so
  * the value. An unlisted variant falls back to a plain text input.
  */
-const INPUT_TYPES: Partial<Record<TextDisplayVariant, string>> = {
+const INPUT_TYPES: Partial<Record<Extract<TextDisplayVariant, string>, string>> = {
   email: 'email',
   url: 'url',
   phone: 'tel',
+}
+
+/** The input type for a field's variant; a link or unlisted variant edits as plain text. */
+function inputTypeOf(field: TextField): string {
+  const variant = field.displayVariant
+  return (typeof variant === 'string' && INPUT_TYPES[variant]) || 'text'
 }
 
 /**
@@ -62,7 +68,7 @@ export function TextInput({ field, name }: FieldInputProps<TextField>): React.Re
 
   return (
     <Input
-      type={(field.displayVariant && INPUT_TYPES[field.displayVariant]) || 'text'}
+      type={inputTypeOf(field)}
       {...register(name)}
     />
   )
@@ -166,7 +172,7 @@ function TextLookupFlow({
       itemToStringValue={(record) => String(pickOf(record as Record<string, unknown>) ?? '')}
     >
       <AutocompleteInput
-        type={(field.displayVariant && INPUT_TYPES[field.displayVariant]) || 'text'}
+        type={inputTypeOf(field)}
         onBlur={onBlur}
       />
       <AutocompletePopup>

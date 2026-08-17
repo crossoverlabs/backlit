@@ -41,25 +41,21 @@ function renderNode(
 }
 
 describe('TableBlock | row click', () => {
-  const rowClick = {
-    kind: 'link' as const,
-    resource: 'orders',
-    view: 'detail',
-    argsKeys: ['id'],
-  }
-
   function tableNode(data: Record<string, unknown>[]): TableNode {
     return {
       kind: 'table',
       fields: [{ kind: 'text', name: 'number', label: 'Order' }],
-      rowClick,
+      targets: [{ kind: 'link', resource: 'orders', view: 'detail' }],
       data,
     }
   }
 
   test('navigates to the row target when the row is clicked', () => {
     const navigate = vi.fn()
-    const { container } = renderNode(tableNode([{ id: 42, number: 'A-1042' }]), navigate)
+    const { container } = renderNode(
+      tableNode([{ number: 'A-1042', $click: { target: 0, args: [42] } }]),
+      navigate
+    )
 
     fireEvent.click(container.querySelector('tbody tr')!)
 
@@ -72,7 +68,10 @@ describe('TableBlock | row click', () => {
 
   test('navigates to the row target when Enter is pressed on the row', () => {
     const navigate = vi.fn()
-    const { container } = renderNode(tableNode([{ id: 42, number: 'A-1042' }]), navigate)
+    const { container } = renderNode(
+      tableNode([{ number: 'A-1042', $click: { target: 0, args: [42] } }]),
+      navigate
+    )
     const row = container.querySelector('tbody tr')!
 
     fireEvent.keyDown(row, { key: 'Enter' })
@@ -84,7 +83,7 @@ describe('TableBlock | row click', () => {
     })
   })
 
-  test('draws a plain row when a target argument is missing', () => {
+  test('draws a plain row when the row carries no click', () => {
     const navigate = vi.fn()
     const { container } = renderNode(tableNode([{ number: 'A-1042' }]), navigate)
     const row = container.querySelector('tbody tr')!
@@ -94,6 +93,40 @@ describe('TableBlock | row click', () => {
 
     expect(row).not.toHaveAttribute('tabindex')
     expect(navigate).not.toHaveBeenCalled()
+  })
+
+  test('draws the row targets as a menu and navigates through an entry', async () => {
+    const navigate = vi.fn()
+    renderNode(
+      {
+        kind: 'table',
+        fields: [{ kind: 'text', name: 'number', label: 'Order' }],
+        targets: [{ kind: 'link', resource: 'customers', view: 'detail' }],
+        data: [
+          {
+            number: 'A-1042',
+            $actions: [{ target: 0, args: [7], text: 'View customer', icon: 'users' }],
+          },
+        ],
+      },
+      navigate
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Row actions' }))
+    fireEvent.click(await screen.findByText('View customer'))
+
+    expect(navigate).toHaveBeenCalledWith({
+      resource: 'customers',
+      view: 'detail',
+      args: ['7'],
+    })
+  })
+
+  test('draws no actions column when no row carries targets', () => {
+    const { container } = renderNode(tableNode([{ number: 'A-1042' }]), vi.fn())
+
+    expect(container.querySelectorAll('tbody tr:first-child td')).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: 'Row actions' })).not.toBeInTheDocument()
   })
 
   test('does not open the row when a link inside one of its cells is clicked', () => {
@@ -106,17 +139,21 @@ describe('TableBlock | row click', () => {
             kind: 'ref',
             name: 'customer',
             label: 'Customer',
-            displayKey: 'name',
-            displayVariant: {
-              kind: 'link',
-              resource: 'customers',
-              view: 'detail',
-              argsKeys: ['id'],
+            display: {
+              kind: 'text',
+              name: 'name',
+              label: '',
+              displayVariant: { kind: 'link', resource: 'customers', view: 'detail' },
             },
           },
         ],
-        rowClick,
-        data: [{ id: 42, customer: { id: 7, name: 'Ada' } }],
+        targets: [{ kind: 'link', resource: 'orders', view: 'detail' }],
+        data: [
+          {
+            customer: { value: 'Ada', args: [7] },
+            $click: { target: 0, args: [42] },
+          },
+        ],
       },
       navigate
     )
@@ -169,7 +206,7 @@ describe('DatalistBlock', () => {
             kind: 'number',
             name: 'total',
             label: 'Total',
-            displayVariant: { kind: 'currency', currencyKey: 'currencyCode' },
+            displayVariant: { kind: 'currency' },
           },
         ],
         data: { total: { value: 1220, currency: 'EUR' } },

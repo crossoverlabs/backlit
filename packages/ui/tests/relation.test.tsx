@@ -24,8 +24,18 @@ const CUSTOMER_LINK = {
   kind: 'link' as const,
   resource: 'customers',
   view: 'detail',
-  argsKeys: ['id'],
 }
+
+/** The field a linked relation displays through ([[0130]]). */
+const LINKED_NAME: Field = {
+  kind: 'text',
+  name: 'name',
+  label: '',
+  displayVariant: CUSTOMER_LINK,
+}
+
+/** The same display field with nothing linking it. */
+const PLAIN_NAME: Field = { kind: 'text', name: 'name', label: '' }
 
 /** Draws one field over one record, which is the smallest thing that renders a value. */
 function renderField(field: Field, data: Record<string, unknown>): ReturnType<typeof render> {
@@ -46,16 +56,15 @@ function renderField(field: Field, data: Record<string, unknown>): ReturnType<ty
 }
 
 describe('RefDisplay', () => {
-  test('links to the record it points at, addressed by the args the target derives', () => {
+  test('links through the display field, addressed by the resolved args', () => {
     renderField(
       {
         kind: 'ref',
         name: 'customer',
         label: 'Customer',
-        displayKey: 'name',
-        displayVariant: CUSTOMER_LINK,
+        display: LINKED_NAME,
       },
-      { customer: { name: 'Ada Lovelace', id: 42 } }
+      { customer: { value: 'Ada Lovelace', args: [42] } }
     )
 
     const link = screen.getByRole('link', { name: 'Ada Lovelace' })
@@ -68,14 +77,13 @@ describe('RefDisplay', () => {
         kind: 'ref',
         name: 'customer',
         label: 'Customers',
-        displayKey: 'name',
-        displayVariant: CUSTOMER_LINK,
+        display: LINKED_NAME,
         cardinality: 'many',
       },
       {
         customer: [
-          { name: 'Ada Lovelace', id: 42 },
-          { name: 'Grace Hopper', id: 7 },
+          { value: 'Ada Lovelace', args: [42] },
+          { value: 'Grace Hopper', args: [7] },
         ],
       }
     )
@@ -90,16 +98,15 @@ describe('RefDisplay', () => {
     )
   })
 
-  test('draws plain text when a param value came through empty', () => {
+  test('draws plain text when an arg came through empty', () => {
     renderField(
       {
         kind: 'ref',
         name: 'customer',
         label: 'Customer',
-        displayKey: 'name',
-        displayVariant: CUSTOMER_LINK,
+        display: LINKED_NAME,
       },
-      { customer: { name: 'Ada Lovelace', id: null } }
+      { customer: { value: 'Ada Lovelace', args: [''] } }
     )
 
     expect(screen.getByText('Ada Lovelace')).toBeInTheDocument()
@@ -110,13 +117,8 @@ describe('RefDisplay', () => {
 describe('HasDisplay', () => {
   test('draws the records pointing back as text when nothing links them', () => {
     renderField(
-      { kind: 'has', name: 'orders', label: 'Orders', displayKey: 'name', cardinality: 'many' },
-      {
-        orders: [
-          { name: 'A-1042', id: 1 },
-          { name: 'A-1043', id: 2 },
-        ],
-      }
+      { kind: 'has', name: 'orders', label: 'Orders', display: PLAIN_NAME, cardinality: 'many' },
+      { orders: ['A-1042', 'A-1043'] }
     )
 
     expect(screen.getByText(/A-1042/)).toBeInTheDocument()
@@ -124,17 +126,16 @@ describe('HasDisplay', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 
-  test('draws each record as a link when the display variant targets a view', () => {
+  test('draws each record as a link when the display field links somewhere', () => {
     renderField(
       {
         kind: 'has',
         name: 'orders',
         label: 'Orders',
-        displayKey: 'name',
-        displayVariant: CUSTOMER_LINK,
+        display: LINKED_NAME,
         cardinality: 'many',
       },
-      { orders: [{ name: 'A-1042', id: 1 }] }
+      { orders: [{ value: 'A-1042', args: [1] }] }
     )
 
     expect(screen.getByRole('link', { name: 'A-1042' })).toHaveAttribute(

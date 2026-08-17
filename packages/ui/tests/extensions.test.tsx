@@ -268,7 +268,7 @@ describe('extension registries', () => {
                         kind: 'ref',
                         name: 'customer',
                         label: 'Customer',
-                        displayKey: 'description',
+                        display: { kind: 'text', name: 'description', label: '' },
                         inputVariant: {
                           kind: 'lookup',
                           resource: 'customers',

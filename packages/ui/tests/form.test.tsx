@@ -308,7 +308,7 @@ describe('FormBlock', () => {
     expect(screen.getByLabelText('Starts at')).toHaveValue('2026-08-14T09:30')
   })
 
-  test('draws has relations with their input link variant', () => {
+  test('draws has relations as read-only text under the display field', () => {
     renderNode(
       formNode({
         initial: { orders: [{ number: 'A-1042', id: 42 }] },
@@ -320,13 +320,7 @@ describe('FormBlock', () => {
                   kind: 'has',
                   name: 'orders',
                   label: 'Orders',
-                  displayKey: 'number',
-                  inputVariant: {
-                    kind: 'link',
-                    resource: 'orders',
-                    view: 'show',
-                    argsKeys: ['id'],
-                  },
+                  display: { kind: 'text', name: 'number', label: '' },
                 },
               ],
             }),
@@ -335,7 +329,8 @@ describe('FormBlock', () => {
       })
     )
 
-    expect(screen.getByRole('link', { name: 'A-1042' })).toHaveAttribute('href', '/orders/show/42')
+    expect(screen.getByText('A-1042')).toBeInTheDocument()
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 
   test('draws group members under the group path', () => {
