@@ -15,8 +15,10 @@ import { table } from '../src/builders/table.ts'
 import { panel } from '../src/builders/panel.ts'
 import { zone } from '../src/builders/zone.ts'
 import { section } from '../src/builders/section.ts'
+import { linkTo } from '../src/builders/link_target.ts'
 import { RESOLVE, RESOLVE_FOR } from '../src/symbols.ts'
 import { RequestContext } from '../src/request_context.ts'
+import { captureConsoleWarn, ORG_DETAIL } from './helpers.ts'
 
 /** The view these builders are resolved under; no zone reads it here. */
 const request = { kind: 'view' as const, resource: 'orders', name: 'detail' }
@@ -97,6 +99,38 @@ test.group('Panel', () => {
   })
 })
 
+test.group('Panel | actions', () => {
+  test('emit each action as one complete target', async ({ assert }) => {
+    const node = await panel([])
+      .setActions([linkTo(() => ORG_DETAIL, ['7'], { text: 'Edit org', icon: 'pencil' })])
+      [RESOLVE](new RequestContext(request))
+
+    assert.deepEqual(node.actions, [
+      {
+        kind: 'link',
+        resource: 'orgs',
+        view: 'detail',
+        args: ['7'],
+        text: 'Edit org',
+        icon: 'pencil',
+      },
+    ])
+  })
+
+  test('report and drop an entry with nothing to show', async ({ assert }) => {
+    let resolving: Promise<PanelNode>
+
+    const warnings = captureConsoleWarn(() => {
+      resolving = panel([])
+        .setActions([linkTo(() => ORG_DETAIL, ['7'])])
+        [RESOLVE](new RequestContext(request))
+    })
+
+    assert.notProperty(await resolving!, 'actions')
+    assert.match(warnings[0]!, /no text and no icon/)
+  })
+})
+
 test.group('Section | heading', () => {
   test('emit no heading for a band that reads as one without a name', async ({ assert }) => {
     const node = await section()[RESOLVE](new RequestContext(request))
@@ -110,6 +144,16 @@ test.group('Section | heading', () => {
       [RESOLVE](new RequestContext(request))
 
     assert.equal(node.slots.content[0]!.kind, 'panel')
+  })
+
+  test('emit each action as one complete target', async ({ assert }) => {
+    const node = await section('Orgs')
+      .setActions([linkTo(() => ORG_DETAIL, ['7'], { text: 'Edit org' })])
+      [RESOLVE](new RequestContext(request))
+
+    assert.deepEqual(node.actions, [
+      { kind: 'link', resource: 'orgs', view: 'detail', args: ['7'], text: 'Edit org' },
+    ])
   })
 })
 

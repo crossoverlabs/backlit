@@ -11,9 +11,10 @@ import type { SectionNode, ZoneNode } from '@backlit/contract'
 
 import { RESOLVE, RESOLVE_FOR } from '../symbols.ts'
 import type { FilterBar } from '../filter_bar.ts'
+import type { LinkTarget } from './link_target.ts'
 import type { RequestContext } from '../request_context.ts'
-import { toFiltersNode, toNodes, toZoneNode } from '../utils.ts'
-import type { Producer, Resolvable, StateBinding } from '../types.ts'
+import { toActionNodes, toFiltersNode, toNodes, toZoneNode } from '../utils.ts'
+import type { Linkable, Producer, Resolvable, StateBinding } from '../types.ts'
 
 /**
  * Builds the section node: a band of a page, holding anything a page can hold —
@@ -39,6 +40,9 @@ export class SectionBuilder implements Resolvable<SectionNode> {
 
   /** What sits beside the band rather than in it. */
   #aside: Producer[] = []
+
+  /** The section's action bar entries, in the order they render. */
+  #actions: LinkTarget<Linkable, never>[] = []
 
   /** The binding whose filters this section shows, when one was placed. */
   #filters: StateBinding<FilterBar> | undefined
@@ -80,6 +84,18 @@ export class SectionBuilder implements Resolvable<SectionNode> {
   }
 
   /**
+   * Sets the section's action bar, in the order the entries render. The
+   * section has no records, so every member of a target is authored as a
+   * value — `linkTo(productCreate, { text: 'New product' })` — and each
+   * entry needs text or an icon to show. This replaces the actions, so
+   * calling it twice keeps only the second list.
+   */
+  setActions(targets: LinkTarget<Linkable, never>[]) {
+    this.#actions = targets
+    return this
+  }
+
+  /**
    * Places a filter bar on this section, from the binding a view or zone
    * minted — `section('Orders').setFilters(view.state.filters)`. The section
    * stores the binding and nothing else; the node is built at resolve, when
@@ -92,13 +108,17 @@ export class SectionBuilder implements Resolvable<SectionNode> {
 
   /**
    * Builds the section node. The heading and the line under it are left off the
-   * node entirely when they were never set.
+   * node entirely when they were never set. Each action resolves to one
+   * complete target through `toActionNodes`.
    */
   async [RESOLVE](ctx: RequestContext<'view' | 'zone'>): Promise<SectionNode> {
+    const actions = toActionNodes(this.#actions)
+
     return {
       kind: 'section',
       ...(this.#title !== undefined && { title: this.#title }),
       ...(this.#description !== undefined && { description: this.#description }),
+      ...(actions.length > 0 && { actions }),
       slots: {
         content: await toNodes(this.#content, ctx),
         ...(this.#aside.length > 0 && { aside: await toNodes(this.#aside, ctx) }),

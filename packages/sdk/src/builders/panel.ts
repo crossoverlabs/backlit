@@ -11,9 +11,10 @@ import type { PanelNode, Tone, ZoneNode } from '@backlit/contract'
 
 import { RESOLVE, RESOLVE_FOR } from '../symbols.ts'
 import type { FilterBar } from '../filter_bar.ts'
+import type { LinkTarget } from './link_target.ts'
 import type { RequestContext } from '../request_context.ts'
-import { toFiltersNode, toNodes, toZoneNode } from '../utils.ts'
-import type { Producer, Resolvable, StateBinding } from '../types.ts'
+import { toActionNodes, toFiltersNode, toNodes, toZoneNode } from '../utils.ts'
+import type { Linkable, Producer, Resolvable, StateBinding } from '../types.ts'
 
 /**
  * Builds the panel node: one bounded thing on a page, holding anything a page
@@ -54,6 +55,9 @@ export class PanelBuilder implements Resolvable<PanelNode> {
 
   /** What the panel holds, in the order it renders. */
   #content: Producer[] = []
+
+  /** The panel's action bar entries, in the order they render. */
+  #actions: LinkTarget<Linkable, never>[] = []
 
   /** The binding whose filters this panel shows, when one was placed. */
   #filters: StateBinding<FilterBar> | undefined
@@ -106,6 +110,18 @@ export class PanelBuilder implements Resolvable<PanelNode> {
   }
 
   /**
+   * Sets the panel's action bar, in the order the entries render. The panel
+   * has no records, so every member of a target is authored as a value —
+   * `linkTo(productEdit, [id], { text: 'Edit' })` — and each entry needs
+   * text or an icon to show. This replaces the actions, so calling it twice
+   * keeps only the second list.
+   */
+  setActions(targets: LinkTarget<Linkable, never>[]) {
+    this.#actions = targets
+    return this
+  }
+
+  /**
    * Places a filter bar on this panel, from the binding a view or zone minted
    * — `panel([...]).setFilters(zone.state.filters)`. The panel stores the
    * binding and nothing else; the node is built at resolve, when the context
@@ -117,9 +133,12 @@ export class PanelBuilder implements Resolvable<PanelNode> {
   }
 
   /**
-   * Builds the panel node. Anything never set is left off entirely.
+   * Builds the panel node. Anything never set is left off entirely. Each
+   * action resolves to one complete target through `toActionNodes`.
    */
   async [RESOLVE](ctx: RequestContext<'view' | 'zone'>): Promise<PanelNode> {
+    const actions = toActionNodes(this.#actions)
+
     return {
       kind: 'panel',
       ...(this.#title !== undefined && { title: this.#title }),
@@ -131,6 +150,7 @@ export class PanelBuilder implements Resolvable<PanelNode> {
       ...(this.#badgeIcon !== undefined && { badgeIcon: this.#badgeIcon }),
       ...(this.#footnote !== undefined && { footnote: this.#footnote }),
       ...(this.#footnoteIcon !== undefined && { footnoteIcon: this.#footnoteIcon }),
+      ...(actions.length > 0 && { actions }),
       slots: {
         content: await toNodes(this.#content, ctx),
         ...(this.#filters !== undefined && { filters: toFiltersNode(this.#filters, ctx) }),

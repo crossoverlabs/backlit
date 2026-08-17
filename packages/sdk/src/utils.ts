@@ -7,12 +7,14 @@
  * file that was distributed with this source code.
  */
 
-import type { Block, FiltersNode, ZoneNode } from '@backlit/contract'
+import type { Block, FiltersNode, LinkTarget as LinkTargetNode, ZoneNode } from '@backlit/contract'
 
 import type { RequestContext } from './request_context.ts'
-import { RESOLVE, RESOLVE_FOR, TO_NODE } from './symbols.ts'
+import { RESOLVE, RESOLVE_FOR, TO_NODE, VALUE_FOR } from './symbols.ts'
 import type { FilterBar } from './filter_bar.ts'
-import type { Nodeable, Producer, Resolvable, StateBinding } from './types.ts'
+import type { LinkTarget } from './builders/link_target.ts'
+import { warnOnDefect } from './defect_reporters.ts'
+import type { Linkable, Nodeable, Producer, ReportDefect, Resolvable, StateBinding } from './types.ts'
 
 /**
  * Turns producers into their nodes. A producer with slots is resolved, one
@@ -71,6 +73,27 @@ export async function toZoneNode(
     nodes.filter((node) => RESOLVE in node).map((node) => node[RESOLVE_FOR](ctx, zoneId))
   )
   return matchingZones.find((node) => node !== undefined)
+}
+
+/**
+ * Builds the complete target node for each action-bar entry, and is what a
+ * panel or section runs for its `actions` member. The bar has no records, so
+ * each entry is the address with its members merged in ([[0128]]). An entry
+ * resolving with no text and no icon is reported and left off.
+ */
+export function toActionNodes(targets: LinkTarget<Linkable, never>[]): LinkTargetNode[] {
+  const report: ReportDefect = (reason) => {
+    warnOnDefect({ reason })
+    return undefined
+  }
+
+  return targets
+    .map((target) => {
+      const node = target[TO_NODE]()
+      const value = target[VALUE_FOR](undefined as never, node, report, { requireLabel: true })
+      return value === undefined ? undefined : { ...node, ...value }
+    })
+    .filter((entry): entry is LinkTargetNode => entry !== undefined)
 }
 
 /**
