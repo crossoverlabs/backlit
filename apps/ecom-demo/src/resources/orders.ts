@@ -1,29 +1,31 @@
-import { and, desc, eq, gte, ilike, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, ilike, inArray, lte, sql } from "drizzle-orm";
 import {
-  callout,
-  datalist,
-  defineFilters,
-  defineResource,
-  fields,
-  filters,
-  linkTo,
   panel,
   table,
   widgets,
+  fields,
+  linkTo,
+  filters,
+  callout,
+  datalist,
+  defineSorter,
+  defineFilters,
+  defineResource,
+  definePaginator,
   type ViewDefinition,
 } from "@backlit/sdk";
 
+import reviews from "./reviews.ts";
+import payments from "./payments.ts";
 import { db } from "../db/client.ts";
+import lineItems from "./line_items.ts";
+import customers, { customerDetail } from "./customers.ts";
+import { money, ORDER_STATUSES, title } from "./support.ts";
 import {
-  customers as customersTable,
   orderItems,
   orders as ordersTable,
+  customers as customersTable,
 } from "../db/schema.ts";
-import customers, { customerDetail } from "./customers.ts";
-import lineItems from "./line_items.ts";
-import payments from "./payments.ts";
-import reviews from "./reviews.ts";
-import { money, ORDER_STATUSES, title } from "./support.ts";
 
 /*
  * Orders from the Olist dataset: ~99k of them, each with items, payments and
@@ -73,12 +75,32 @@ const listFilters = defineFilters([
   filters.dateRange("purchased").setLabel("Purchased"),
 ]);
 
-orders.view("list", { filters: listFilters }, async (ctx, view) => {
+const listSorter = defineSorter({
+  columns: orders.pick("id", "customer", "status", "purchasedAt", "items", "total"),
+});
+
+const listPaginator = definePaginator({ perPage: 50 });
+
+/* The expression each sortable column orders by, aggregates included. */
+const listSortColumns = {
+  id: ordersTable.id,
+  customer: customersTable.city,
+  status: ordersTable.status,
+  purchasedAt: ordersTable.purchasedAt,
+  items: sql`count(${orderItems.itemNo})`,
+  total: sql`coalesce(sum(${orderItems.price} + ${orderItems.freight}), 0)`,
+};
+
+orders.view(
+  "list",
+  { filters: listFilters, sorter: listSorter, paginator: listPaginator },
+  async (ctx, view) => {
   view
     .setTitle("Orders")
     .setDescription("Every order placed on the marketplace, newest first.");
 
-  const { search, status, purchased } = ctx.parse(view).filters;
+  const { filters: applied, sorter, paginator } = ctx.parse(view);
+  const { search, status, purchased } = applied;
 
   const conditions = and(
     search === undefined ? undefined : ilike(ordersTable.id, `${search}%`),
@@ -119,10 +141,20 @@ orders.view("list", { filters: listFilters }, async (ctx, view) => {
     .leftJoin(orderItems, eq(orderItems.orderId, ordersTable.id))
     .where(conditions)
     .groupBy(ordersTable.id, customersTable.id)
-    .orderBy(desc(ordersTable.purchasedAt))
-    .limit(50);
+    // The applied sort first, then the default order, then the id: the
+    // order must be total, or a page boundary can repeat and drop rows.
+    .orderBy(
+      ...sorter.map(({ column, direction }) =>
+        direction === "desc"
+          ? desc(listSortColumns[column])
+          : asc(listSortColumns[column]),
+      ),
+      desc(ordersTable.purchasedAt),
+      asc(ordersTable.id),
+    )
+    .limit(paginator.perPage)
+    .offset((paginator.page - 1) * paginator.perPage);
 
-  // No pagination in Backlit yet, so the list is capped at 50 rows.
   return panel([
     table(rows)
       .setFields(
@@ -135,12 +167,15 @@ orders.view("list", { filters: listFilters }, async (ctx, view) => {
           "total",
         ),
       )
+      .setSorter(view.state.sorter)
+      .setPaginator(view.state.paginator, { total })
       .onRowClick(linkTo(() => orderDetail, (row) => [row.id])),
   ])
     .setTitle("All orders", { icon: "orders" })
-    .setDescription(`Latest 50 of ${total} orders`)
+    .setDescription(`${total} orders`)
     .setFilters(view.state.filters);
-});
+  },
+);
 
 export const orderDetail: ViewDefinition<"orders", "detail", readonly ["id"]> =
   orders.view("detail", ["id"], async (ctx, view) => {

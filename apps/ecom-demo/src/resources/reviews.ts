@@ -1,9 +1,19 @@
-import { and, desc, ilike, inArray, sql } from 'drizzle-orm'
-import { defineFilters, defineResource, fields, filters, linkTo, panel, table } from '@backlit/sdk'
+import { and, asc, desc, ilike, inArray, sql } from 'drizzle-orm'
+import {
+  panel,
+  table,
+  fields,
+  linkTo,
+  filters,
+  defineSorter,
+  defineFilters,
+  defineResource,
+  definePaginator,
+} from '@backlit/sdk'
 
 import { db } from '../db/client.ts'
-import { reviews as reviewsTable } from '../db/schema.ts'
 import orders, { orderDetail } from './orders.ts'
+import { reviews as reviewsTable } from '../db/schema.ts'
 
 /*
  * Order reviews from the Olist dataset: a 1 to 5 score and, on 41k of them, a
@@ -41,47 +51,75 @@ const listFilters = defineFilters([
   filters.toggle('commented').setLabel('With comment only'),
 ])
 
-reviews.view('list', { filters: listFilters }, async (ctx, view) => {
-  view.setTitle('Reviews').setDescription('What buyers said, newest first.')
-
-  const { search, score, commented } = ctx.parse(view).filters
-
-  const conditions = and(
-    search === undefined ? undefined : ilike(reviewsTable.message, `%${search}%`),
-    score === undefined || score.length === 0
-      ? undefined
-      : inArray(reviewsTable.score, score.map(Number)),
-    commented === true ? sql`${reviewsTable.message} is not null` : undefined
-  )
-
-  const [counted] = await db
-    .select({ total: sql<number>`count(*)::int` })
-    .from(reviewsTable)
-    .where(conditions)
-  const total = counted?.total ?? 0
-
-  const rows = await db
-    .select({
-      id: reviewsTable.id,
-      order: sql<{ id: string }>`json_build_object('id', ${reviewsTable.orderId})`,
-      score: reviewsTable.score,
-      title: reviewsTable.title,
-      message: reviewsTable.message,
-      createdAt: reviewsTable.createdAt,
-    })
-    .from(reviewsTable)
-    .where(conditions)
-    .orderBy(desc(reviewsTable.createdAt))
-    .limit(50)
-
-  // No pagination in Backlit yet, so the list is capped at 50 rows.
-  return panel([
-    table(rows)
-      .setFields(reviews.pick('order', 'score', 'title', 'message', 'createdAt')),
-  ])
-    .setTitle('All reviews', { icon: 'insights' })
-    .setDescription(`Latest 50 of ${total} reviews`)
-    .setFilters(view.state.filters)
+const listSorter = defineSorter({
+  columns: reviews.pick('score', 'title', 'createdAt'),
 })
+
+const listPaginator = definePaginator({ perPage: 50 })
+
+/* The expression each sortable column orders by. */
+const listSortColumns = {
+  score: reviewsTable.score,
+  title: reviewsTable.title,
+  createdAt: reviewsTable.createdAt,
+}
+
+reviews.view(
+  'list',
+  { filters: listFilters, sorter: listSorter, paginator: listPaginator },
+  async (ctx, view) => {
+    view.setTitle('Reviews').setDescription('What buyers said, newest first.')
+
+    const { filters: applied, sorter, paginator } = ctx.parse(view)
+    const { search, score, commented } = applied
+
+    const conditions = and(
+      search === undefined ? undefined : ilike(reviewsTable.message, `%${search}%`),
+      score === undefined || score.length === 0
+        ? undefined
+        : inArray(reviewsTable.score, score.map(Number)),
+      commented === true ? sql`${reviewsTable.message} is not null` : undefined
+    )
+
+    const [counted] = await db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(reviewsTable)
+      .where(conditions)
+    const total = counted?.total ?? 0
+
+    const rows = await db
+      .select({
+        id: reviewsTable.id,
+        order: sql<{ id: string }>`json_build_object('id', ${reviewsTable.orderId})`,
+        score: reviewsTable.score,
+        title: reviewsTable.title,
+        message: reviewsTable.message,
+        createdAt: reviewsTable.createdAt,
+      })
+      .from(reviewsTable)
+      .where(conditions)
+      // The applied sort first, then the default order, then the id: the
+      // order must be total, or a page boundary can repeat and drop rows.
+      .orderBy(
+        ...sorter.map(({ column, direction }) =>
+          direction === 'desc' ? desc(listSortColumns[column]) : asc(listSortColumns[column])
+        ),
+        desc(reviewsTable.createdAt),
+        asc(reviewsTable.id)
+      )
+      .limit(paginator.perPage)
+      .offset((paginator.page - 1) * paginator.perPage)
+
+    return panel([
+      table(rows)
+        .setFields(reviews.pick('order', 'score', 'title', 'message', 'createdAt'))
+        .setSorter(view.state.sorter)
+        .setPaginator(view.state.paginator, { total }),
+    ])
+      .setTitle('All reviews', { icon: 'insights' })
+      .setDescription(`${total} reviews`)
+      .setFilters(view.state.filters)
+  }
+)
 
 export default reviews

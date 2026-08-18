@@ -1,15 +1,17 @@
-import { and, desc, eq, ilike, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, sql } from "drizzle-orm";
 import {
-  callout,
-  datalist,
-  defineFilters,
-  defineResource,
   fields,
-  filters,
-  linkTo,
   panel,
   table,
+  linkTo,
+  callout,
   widgets,
+  filters,
+  datalist,
+  defineSorter,
+  defineFilters,
+  defineResource,
+  definePaginator,
   type ViewDefinition,
 } from "@backlit/sdk";
 
@@ -51,12 +53,22 @@ const listFilters = defineFilters([
     .setLabel("State"),
 ]);
 
-sellers.view("list", { filters: listFilters }, async (ctx, view) => {
+const listSorter = defineSorter({
+  columns: sellers.pick("label", "city", "state", "zipPrefix", "items", "revenue"),
+});
+
+const listPaginator = definePaginator({ perPage: 50 });
+
+sellers.view(
+  "list",
+  { filters: listFilters, sorter: listSorter, paginator: listPaginator },
+  async (ctx, view) => {
   view
     .setTitle("Sellers")
     .setDescription("Marketplace sellers, ranked by revenue.");
 
-  const { city, state } = ctx.parse(view).filters;
+  const { filters: applied, sorter, paginator } = ctx.parse(view);
+  const { city, state } = applied;
 
   const conditions = and(
     city === undefined ? undefined : ilike(sellersTable.city, `%${city}%`),
@@ -73,6 +85,16 @@ sellers.view("list", { filters: listFilters }, async (ctx, view) => {
 
   const revenue = sql<number>`coalesce(sum(${orderItems.price}), 0)::float`;
 
+  /* The expression each sortable column orders by, aggregates included. */
+  const sortColumns = {
+    label: sellersTable.city,
+    city: sellersTable.city,
+    state: sellersTable.state,
+    zipPrefix: sellersTable.zipPrefix,
+    items: sql`count(${orderItems.itemNo})`,
+    revenue,
+  };
+
   const rows = await db
     .select({
       id: sellersTable.id,
@@ -87,21 +109,34 @@ sellers.view("list", { filters: listFilters }, async (ctx, view) => {
     .leftJoin(orderItems, eq(orderItems.sellerId, sellersTable.id))
     .where(conditions)
     .groupBy(sellersTable.id)
-    .orderBy(desc(revenue))
-    .limit(50);
+    // The applied sort first, then the default order, then the id: the
+    // order must be total, or a page boundary can repeat and drop rows.
+    .orderBy(
+      ...sorter.map(({ column, direction }) =>
+        direction === "desc"
+          ? desc(sortColumns[column])
+          : asc(sortColumns[column]),
+      ),
+      desc(revenue),
+      asc(sellersTable.id),
+    )
+    .limit(paginator.perPage)
+    .offset((paginator.page - 1) * paginator.perPage);
 
-  // No pagination in Backlit yet, so the list is capped at 50 rows.
   return panel([
     table(rows)
       .setFields(
         sellers.pick("label", "city", "state", "zipPrefix", "items", "revenue"),
       )
+      .setSorter(view.state.sorter)
+      .setPaginator(view.state.paginator, { total })
       .onRowClick(linkTo(() => sellerDetail, (row) => [row.id])),
   ])
     .setTitle("All sellers", { icon: "customers" })
-    .setDescription(`Top 50 of ${total} sellers`)
+    .setDescription(`${total} sellers`)
     .setFilters(view.state.filters);
-});
+  },
+);
 
 export const sellerDetail: ViewDefinition<
   "sellers",

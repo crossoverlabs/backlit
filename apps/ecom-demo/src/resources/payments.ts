@@ -1,7 +1,7 @@
 import { defineResource, fields, linkTo } from "@backlit/sdk";
 
-import orders, { orderDetail } from "./orders.ts";
 import { PAYMENT_TYPES } from "./support.ts";
+import orders, { orderDetail } from "./orders.ts";
 
 /*
  * Order payments: one table, one resource. A payment belongs to one order,

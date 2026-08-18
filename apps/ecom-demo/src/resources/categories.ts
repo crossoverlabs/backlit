@@ -1,26 +1,27 @@
 import { z } from "zod";
-import { desc, eq, ilike, sql } from "drizzle-orm";
+import { asc, desc, eq, ilike, sql } from "drizzle-orm";
 import {
-  callout,
-  datalist,
-  defineResource,
-  fields,
   form,
-  linkTo,
   panel,
   table,
+  linkTo,
+  fields,
   widgets,
+  callout,
+  datalist,
+  defineSorter,
+  defineResource,
   type ViewDefinition,
 } from "@backlit/sdk";
 
+import products from "./products.ts";
 import { db } from "../db/client.ts";
+import { money, prettyCategory } from "./support.ts";
 import {
-  categories as categoriesTable,
   orderItems,
   products as productsTable,
+  categories as categoriesTable,
 } from "../db/schema.ts";
-import products from "./products.ts";
-import { money, prettyCategory } from "./support.ts";
 
 /*
  * Product categories from the Olist dataset: 74 of them, addressed by their
@@ -126,12 +127,26 @@ export const categoryCreate = categories.view("create", (_, view) => {
     .setSubmitAction({ label: "Create category" });
 });
 
-categories.view("list", async (_, view) => {
+const listSorter = defineSorter({
+  columns: categories.pick("nameEn", "products", "sold", "revenue"),
+});
+
+categories.view("list", { sorter: listSorter }, async (ctx, view) => {
   view
     .setTitle("Categories")
     .setDescription("Every product category, ranked by revenue.");
 
+  const { sorter } = ctx.parse(view);
+
   const revenue = sql<number>`coalesce(sum(${orderItems.price}), 0)::float`;
+
+  /* The expression each sortable column orders by, aggregates included. */
+  const sortColumns = {
+    nameEn: sql`coalesce(${categoriesTable.nameEn}, ${categoriesTable.name})`,
+    products: sql`count(distinct ${productsTable.id})`,
+    sold: sql`count(${orderItems.itemNo})`,
+    revenue,
+  };
 
   const rows = await db
     .select({
@@ -145,11 +160,20 @@ categories.view("list", async (_, view) => {
     .leftJoin(productsTable, eq(productsTable.category, categoriesTable.name))
     .leftJoin(orderItems, eq(orderItems.productId, productsTable.id))
     .groupBy(categoriesTable.name)
-    .orderBy(desc(revenue));
+    .orderBy(
+      ...sorter.map(({ column, direction }) =>
+        direction === "desc"
+          ? desc(sortColumns[column])
+          : asc(sortColumns[column]),
+      ),
+      desc(revenue),
+      asc(categoriesTable.name),
+    );
 
   return panel([
     table(rows)
       .setFields(categories.pick("nameEn", "products", "sold", "revenue"))
+      .setSorter(view.state.sorter)
       .onRowClick(linkTo(() => categoryDetail, (row) => [row.name])),
   ])
     .setTitle("All categories", { icon: "categories" })

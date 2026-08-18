@@ -1,34 +1,36 @@
 import { z } from "zod";
-import { and, desc, eq, ilike, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, sql } from "drizzle-orm";
 import {
-  callout,
-  datalist,
-  defineFilters,
-  defineResource,
-  fields,
-  filters,
   form,
-  linkTo,
-  lookupVia,
   panel,
   table,
+  linkTo,
   widgets,
+  fields,
+  filters,
+  callout,
+  datalist,
+  lookupVia,
+  defineSorter,
+  defineFilters,
+  defineResource,
+  definePaginator,
   type FormBuilder,
   type ViewDefinition,
 } from "@backlit/sdk";
 
 import { db } from "../db/client.ts";
+import { money, prettyCategory } from "./support.ts";
 import {
-  categories as categoriesTable,
   orderItems,
   products as productsTable,
+  categories as categoriesTable,
 } from "../db/schema.ts";
 import categories, {
   categoryCreate,
   categoryDetail,
   categoryPicker,
 } from "./categories.ts";
-import { money, prettyCategory } from "./support.ts";
 
 /*
  * Products from the Olist dataset. The dataset ships no product names — the
@@ -110,10 +112,20 @@ const listFilters = defineFilters([
     .setLabel("Category"),
 ]);
 
-products.view("list", { filters: listFilters }, async (ctx, view) => {
+const listSorter = defineSorter({
+  columns: products.pick("name", "category", "photosQty", "sold", "revenue"),
+});
+
+const listPaginator = definePaginator({ perPage: 50 });
+
+products.view(
+  "list",
+  { filters: listFilters, sorter: listSorter, paginator: listPaginator },
+  async (ctx, view) => {
   view.setTitle("Products").setDescription("The catalog, ranked by revenue.");
 
-  const { search, category } = ctx.parse(view).filters;
+  const { filters: applied, sorter, paginator } = ctx.parse(view);
+  const { search, category } = applied;
 
   const conditions = and(
     search === undefined ? undefined : ilike(productsTable.name, `%${search}%`),
@@ -130,6 +142,15 @@ products.view("list", { filters: listFilters }, async (ctx, view) => {
 
   const revenue = sql<number>`coalesce(sum(${orderItems.price}), 0)::float`;
 
+  /* The expression each sortable column orders by, aggregates included. */
+  const sortColumns = {
+    name: productsTable.name,
+    category: sql`coalesce(${categoriesTable.nameEn}, ${categoriesTable.name})`,
+    photosQty: productsTable.photosQty,
+    sold: sql`count(${orderItems.itemNo})`,
+    revenue,
+  };
+
   const rows = await db
     .select({
       id: productsTable.id,
@@ -144,24 +165,37 @@ products.view("list", { filters: listFilters }, async (ctx, view) => {
     .leftJoin(orderItems, eq(orderItems.productId, productsTable.id))
     .where(conditions)
     .groupBy(productsTable.id, categoriesTable.name)
-    .orderBy(desc(revenue))
-    .limit(50);
+    // The applied sort first, then the default order, then the id: the
+    // order must be total, or a page boundary can repeat and drop rows.
+    .orderBy(
+      ...sorter.map(({ column, direction }) =>
+        direction === "desc"
+          ? desc(sortColumns[column])
+          : asc(sortColumns[column]),
+      ),
+      desc(revenue),
+      asc(productsTable.id),
+    )
+    .limit(paginator.perPage)
+    .offset((paginator.page - 1) * paginator.perPage);
 
-  // No pagination in Backlit yet, so the list is capped at 50 rows.
   return panel([
     table(rows)
       .setFields(
         products.pick("name", "category", "photosQty", "sold", "revenue"),
       )
+      .setSorter(view.state.sorter)
+      .setPaginator(view.state.paginator, { total })
       .onRowClick(linkTo(() => productDetail, (row) => [row.id])),
   ])
     .setTitle("Catalog", { icon: "products" })
-    .setDescription(`Top 50 of ${total} products`)
+    .setDescription(`${total} products`)
     .setActions([
       linkTo(() => productCreate, [], { text: "New product", mode: "drawer" }),
     ])
     .setFilters(view.state.filters);
-});
+  },
+);
 
 /**
  * What both product forms submit. The schema lives with the actions

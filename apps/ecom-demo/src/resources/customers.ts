@@ -1,25 +1,27 @@
-import { and, desc, eq, ilike, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, sql } from "drizzle-orm";
 import {
-  callout,
-  datalist,
-  defineFilters,
-  defineResource,
-  fields,
-  filters,
-  linkTo,
   panel,
   table,
+  fields,
+  linkTo,
+  filters,
+  callout,
+  datalist,
+  defineSorter,
+  defineFilters,
+  defineResource,
+  definePaginator,
   type ViewDefinition,
 } from "@backlit/sdk";
 
 import { db } from "../db/client.ts";
-import {
-  customers as customersTable,
-  orderItems,
-  orders as ordersTable,
-} from "../db/schema.ts";
 import orders, { orderDetail } from "./orders.ts";
 import { BRAZILIAN_STATES, title } from "./support.ts";
+import {
+  orderItems,
+  orders as ordersTable,
+  customers as customersTable,
+} from "../db/schema.ts";
 
 /*
  * Customers from the Olist dataset. The data is anonymized: a customer has no
@@ -53,12 +55,22 @@ const listFilters = defineFilters([
     .setLabel("State"),
 ]);
 
-customers.view("list", { filters: listFilters }, async (ctx, view) => {
+const listSorter = defineSorter({
+  columns: customers.pick("label", "city", "state", "zipPrefix", "orders", "spent"),
+});
+
+const listPaginator = definePaginator({ perPage: 50 });
+
+customers.view(
+  "list",
+  { filters: listFilters, sorter: listSorter, paginator: listPaginator },
+  async (ctx, view) => {
   view
     .setTitle("Customers")
     .setDescription("Buyers, ranked by lifetime spend.");
 
-  const { city, state } = ctx.parse(view).filters;
+  const { filters: applied, sorter, paginator } = ctx.parse(view);
+  const { city, state } = applied;
 
   const conditions = and(
     city === undefined ? undefined : ilike(customersTable.city, `%${city}%`),
@@ -75,6 +87,16 @@ customers.view("list", { filters: listFilters }, async (ctx, view) => {
 
   const spent = sql<number>`coalesce(sum(${orderItems.price} + ${orderItems.freight}), 0)::float`;
 
+  /* The expression each sortable column orders by, aggregates included. */
+  const sortColumns = {
+    label: customersTable.city,
+    city: customersTable.city,
+    state: customersTable.state,
+    zipPrefix: customersTable.zipPrefix,
+    orders: sql`count(distinct ${ordersTable.id})`,
+    spent,
+  };
+
   const rows = await db
     .select({
       id: customersTable.id,
@@ -90,10 +112,20 @@ customers.view("list", { filters: listFilters }, async (ctx, view) => {
     .leftJoin(orderItems, eq(orderItems.orderId, ordersTable.id))
     .where(conditions)
     .groupBy(customersTable.id)
-    .orderBy(desc(spent))
-    .limit(50);
+    // The applied sort first, then the default order, then the id: the
+    // order must be total, or a page boundary can repeat and drop rows.
+    .orderBy(
+      ...sorter.map(({ column, direction }) =>
+        direction === "desc"
+          ? desc(sortColumns[column])
+          : asc(sortColumns[column]),
+      ),
+      desc(spent),
+      asc(customersTable.id),
+    )
+    .limit(paginator.perPage)
+    .offset((paginator.page - 1) * paginator.perPage);
 
-  // No pagination in Backlit yet, so the list is capped at 50 rows.
   return panel([
     table(rows)
       .setFields(
@@ -106,12 +138,15 @@ customers.view("list", { filters: listFilters }, async (ctx, view) => {
           "spent",
         ),
       )
+      .setSorter(view.state.sorter)
+      .setPaginator(view.state.paginator, { total })
       .onRowClick(linkTo(() => customerDetail, (row) => [row.id])),
   ])
     .setTitle("All customers", { icon: "customers" })
-    .setDescription(`Top 50 of ${total} customers`)
+    .setDescription(`${total} customers`)
     .setFilters(view.state.filters);
-});
+  },
+);
 
 /**
  * Exported for orders to link to. Customers and orders reference each other,

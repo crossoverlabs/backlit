@@ -1,7 +1,7 @@
 import { defineResource, fields, linkTo } from "@backlit/sdk";
 
-import orders, { orderDetail } from "./orders.ts";
 import { productLink } from "./products.ts";
+import orders, { orderDetail } from "./orders.ts";
 import sellers, { sellerDetail } from "./sellers.ts";
 
 /*
