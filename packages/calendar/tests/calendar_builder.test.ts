@@ -7,10 +7,10 @@
  * file that was distributed with this source code.
  */
 
-import { fields } from '@backlit/sdk'
 import { TO_NODE } from '@backlit/sdk/symbols'
 import type { Defect } from '@backlit/sdk/types'
 import { describe, expect, test } from 'vitest'
+import { fields, RequestContext } from '@backlit/sdk'
 
 import { calendar } from '../src/server/calendar_builder.ts'
 
@@ -18,6 +18,9 @@ const STATUSES = [
   { value: 'confirmed', label: 'Confirmed', tone: 'success' as const },
   { value: 'cancelled', label: 'Cancelled', tone: 'danger' as const },
 ]
+
+/** The view the node is emitted under; nothing here reads it further. */
+const ctx = new RequestContext({ kind: 'view', resource: 'bookings', name: 'calendar' })
 
 function bookings() {
   return calendar(fields.text('summary', { label: 'Booking' }), fields.date('startsAt'))
@@ -30,7 +33,7 @@ describe('CalendarBuilder', () => {
       .setAllDay(fields.boolean('allDay'))
       .setStatus(fields.enum('status', STATUSES))
       .setRange('2026-07-01T00:00:00.000Z', '2026-07-31T23:59:59.000Z')
-      [TO_NODE]()
+      [TO_NODE](ctx)
 
     expect(node.kind).toBe('calendar')
     expect(node.title).toEqual({ kind: 'text', name: 'summary', label: 'Booking' })
@@ -41,7 +44,7 @@ describe('CalendarBuilder', () => {
   })
 
   test('leaves a role off entirely when it was never set', () => {
-    const node = bookings()[TO_NODE]()
+    const node = bookings()[TO_NODE](ctx)
 
     expect(node).not.toHaveProperty('end')
     expect(node).not.toHaveProperty('allDay')
@@ -50,7 +53,7 @@ describe('CalendarBuilder', () => {
   })
 
   test('carries field role selections', () => {
-    const node = bookings().setRoles({ summary: 'input' })[TO_NODE]()
+    const node = bookings().setRoles({ summary: 'input' })[TO_NODE](ctx)
 
     expect(node.roles).toEqual({ summary: 'input' })
   })
@@ -68,7 +71,7 @@ describe('CalendarBuilder', () => {
     const node = bookings()
       .setEnd(fields.date('endsAt'))
       .withData([{ summary: 'Kickoff', startsAt: new Date('2026-07-02T09:00:00Z'), endsAt: 0 }])
-      [TO_NODE]()
+      [TO_NODE](ctx)
 
     expect(node.data[0]).toEqual({
       summary: 'Kickoff',
@@ -86,7 +89,7 @@ describe('CalendarBuilder', () => {
         { summary: 'Kickoff', startsAt: '2026-07-02T09:00:00Z' },
         { summary: 'Broken', startsAt: 'not a date' },
       ])
-      [TO_NODE]()
+      [TO_NODE](ctx)
 
     expect(node.data).toHaveLength(2)
     expect(node.data[1]).toEqual({ summary: 'Broken' })
@@ -97,7 +100,7 @@ describe('CalendarBuilder', () => {
   test('takes the range it was given, in either form', () => {
     const fromDates = bookings()
       .setRange(new Date('2026-07-01T00:00:00Z'), new Date('2026-07-31T00:00:00Z'))
-      [TO_NODE]()
+      [TO_NODE](ctx)
 
     expect(fromDates.range).toEqual({
       start: '2026-07-01T00:00:00.000Z',
@@ -113,7 +116,7 @@ describe('CalendarBuilder', () => {
         { summary: 'First', startsAt: '2026-07-02T09:00:00Z', endsAt: '2026-07-02T10:00:00Z' },
         { summary: 'Last', startsAt: '2026-07-20T09:00:00Z', endsAt: '2026-07-24T10:00:00Z' },
       ])
-      [TO_NODE]()
+      [TO_NODE](ctx)
 
     expect(node.range).toEqual({
       start: '2026-07-02T09:00:00.000Z',
@@ -122,14 +125,14 @@ describe('CalendarBuilder', () => {
   })
 
   test('falls back to a window over today when nothing has a usable date', () => {
-    const node = bookings()[TO_NODE]()
+    const node = bookings()[TO_NODE](ctx)
 
     expect(node.range.start).toBe(node.range.end)
     expect(Number.isNaN(new Date(node.range.start).getTime())).toBe(false)
   })
 
   test('carries the zone the days are counted on', () => {
-    const node = bookings().setTimeZone('Europe/Berlin')[TO_NODE]()
+    const node = bookings().setTimeZone('Europe/Berlin')[TO_NODE](ctx)
 
     expect(node.timeZone).toBe('Europe/Berlin')
   })

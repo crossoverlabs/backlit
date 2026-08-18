@@ -7,14 +7,15 @@
  * file that was distributed with this source code.
  */
 
-import { TO_NODE } from '@backlit/sdk/symbols'
-import { remappers, warnOnDefect } from '@backlit/sdk'
+import { warnOnDefect, type RequestContext } from '@backlit/sdk'
+import { TO_NODE, VALUE_FOR } from '@backlit/sdk/symbols'
 import type { BooleanField, DateField, EnumField, Field, FieldRole } from '@backlit/contract'
 import type {
   DefectReporter,
   FieldBuilderContract,
   GetFieldRoleSelectionsFor,
   Nodeable,
+  ReportDefect,
 } from '@backlit/sdk/types'
 
 import type { CalendarNode } from '../types.ts'
@@ -216,26 +217,54 @@ export class CalendarBuilder<
    * both defects: the key is left off that event and reported, and the calendar
    * still draws.
    */
-  [TO_NODE](): CalendarNode {
-    const title = this.#title[TO_NODE]()
-    const start = this.#start[TO_NODE]()
-    const end = this.#end?.[TO_NODE]()
-    const allDay = this.#allDay?.[TO_NODE]()
-    const status = this.#status?.[TO_NODE]()
+  [TO_NODE](ctx: RequestContext): CalendarNode {
+    const title = this.#title[TO_NODE](ctx)
+    const start = this.#start[TO_NODE](ctx)
+    const end = this.#end?.[TO_NODE](ctx)
+    const allDay = this.#allDay?.[TO_NODE](ctx)
+    const status = this.#status?.[TO_NODE](ctx)
 
-    const fields = [title, start, end, allDay, status].filter((field) => field !== undefined)
+    // Each field converts its own value through `VALUE_FOR`, the same path
+    // the table walks: a value that cannot be converted is left off the
+    // event and reported, and the calendar still draws.
+    const pairs = [
+      { builder: this.#title, node: title as Field },
+      { builder: this.#start, node: start as Field },
+      ...(this.#end === undefined ? [] : [{ builder: this.#end, node: end as Field }]),
+      ...(this.#allDay === undefined ? [] : [{ builder: this.#allDay, node: allDay as Field }]),
+      ...(this.#status === undefined ? [] : [{ builder: this.#status, node: status as Field }]),
+    ]
 
-    const data = this.#data.map((event, index) =>
-      remappers.remapDisplayRecord(
-        fields,
-        event,
-        'display',
-        this.#roles,
-        (field, value, reason) => {
-          this.#onDefect({ index, field: field.name, kind: field.kind, value, reason })
+    const data = this.#data.map((event, index) => {
+      const values: Record<string, unknown> = {}
+
+      for (const { builder, node } of pairs) {
+        const report: ReportDefect = (reason) => {
+          this.#onDefect({
+            index,
+            field: node.name,
+            kind: node.kind,
+            value: event[node.name],
+            reason,
+          })
+          return undefined
         }
-      )
-    )
+
+        const role = this.#roles[node.name]
+        const value = builder[VALUE_FOR]?.(
+          event as never,
+          node as never,
+          report,
+          (role === undefined ? undefined : { role }) as never
+        )
+
+        if (value !== undefined) {
+          values[node.name] = value
+        }
+      }
+
+      return values
+    })
 
     return {
       kind: 'calendar',
