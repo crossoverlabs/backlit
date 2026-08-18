@@ -16,7 +16,7 @@ orders.view(
   (_ctx, view) =>
     section('Orders')
       // [!code highlight]
-      .setFilters(view.filters)
+      .setFilters(view.state.filters)
 )
 
 export default orders

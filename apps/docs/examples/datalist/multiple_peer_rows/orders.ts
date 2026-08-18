@@ -12,7 +12,12 @@ const orders = defineResource('orders', [
 ])
 
 orders.view('detail', () =>
-  datalist()
+  datalist({
+    reference: 'ORD-1042',
+    status: 'Shipped',
+    carrier: 'Parcel Post',
+    tracking: 'PP-1042-2026',
+  })
     .setFields(
       orders.pick(
         'reference',
@@ -21,12 +26,6 @@ orders.view('detail', () =>
         'tracking'
       )
     )
-    .withData({
-      reference: 'ORD-1042',
-      status: 'Shipped',
-      carrier: 'Parcel Post',
-      tracking: 'PP-1042-2026',
-    })
     // [!code highlight:4]
     .peers(['reference', 'status'], ['carrier', 'tracking'])
 )

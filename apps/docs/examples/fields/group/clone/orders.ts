@@ -13,12 +13,13 @@ const address = fields.group(
 const orders = defineResource('orders', [])
 
 orders.view('detail', () =>
-  datalist()
-    .setFields([
-      // [!code highlight]
-      address.configure({ label: 'Shipping address' }),
-    ])
-    .withData({ line1: '12 Market Street', city: 'London' })
+  datalist({
+    line1: '12 Market Street',
+    city: 'London',
+  }).setFields([
+    // [!code highlight]
+    address.configure({ label: 'Shipping address' }),
+  ])
 )
 
 export default orders

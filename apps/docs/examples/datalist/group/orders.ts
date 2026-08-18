@@ -12,23 +12,21 @@ const orders = defineResource('orders', [
 ])
 
 orders.view('detail', () =>
-  datalist()
-    .setFields([
-      ...orders.pick('recipient'),
-      fields
-        // [!code highlight:4]
-        .group(
-          'address',
-          orders.pick('line1', 'city', 'postcode'),
-          { label: 'Shipping address' }
-        ),
-    ])
-    .withData({
-      recipient: 'A. Customer',
-      line1: '12 Market Street',
-      city: 'London',
-      postcode: 'SW1A 1AA',
-    })
+  datalist({
+    recipient: 'A. Customer',
+    line1: '12 Market Street',
+    city: 'London',
+    postcode: 'SW1A 1AA',
+  }).setFields([
+    ...orders.pick('recipient'),
+    fields
+      // [!code highlight:4]
+      .group(
+        'address',
+        orders.pick('line1', 'city', 'postcode'),
+        { label: 'Shipping address' }
+      ),
+  ])
 )
 
 export default orders

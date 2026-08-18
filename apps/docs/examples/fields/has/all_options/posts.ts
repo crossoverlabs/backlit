@@ -7,6 +7,6 @@ export const posts = defineResource('posts', [
 ])
 export const postDetail = posts.view(
   'detail',
-  { params: ['id'] },
+  ['id'],
   () => []
 )

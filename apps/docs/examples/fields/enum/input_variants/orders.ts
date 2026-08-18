@@ -29,19 +29,17 @@ const orders = defineResource('orders', [
 ])
 
 orders.view('detail', () =>
-  datalist()
-    .setFields(
-      orders.pick(
-        'selectStatus',
-        'radioStatus',
-        'checkboxStatus'
-      )
+  datalist({
+    selectStatus: 'pending',
+    radioStatus: 'shipped',
+    checkboxStatus: ['pending', 'shipped'],
+  }).setFields(
+    orders.pick(
+      'selectStatus',
+      'radioStatus',
+      'checkboxStatus'
     )
-    .withData({
-      selectStatus: 'pending',
-      radioStatus: 'shipped',
-      checkboxStatus: ['pending', 'shipped'],
-    })
+  )
 )
 
 export default orders

@@ -7,12 +7,9 @@ const orders = defineResource('orders', [
 ])
 
 orders.view('list', () =>
-  table()
+  table([{ id: 42, customer: 'Acme', status: 'Open' }])
     // [!code highlight]
     .setFields(orders.pick('status', 'id'))
-    .withData([
-      { id: 42, customer: 'Acme', status: 'Open' },
-    ])
 )
 
 export default orders

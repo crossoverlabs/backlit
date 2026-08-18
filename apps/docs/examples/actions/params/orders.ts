@@ -6,7 +6,7 @@ const orders = defineResource('orders', [])
 orders.action(
   'update',
   // [!code highlight]
-  { params: ['id'] },
+  ['id'],
   z.object({ customerName: z.string() }),
   // [!code highlight:2]
   (ctx) =>

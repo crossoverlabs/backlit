@@ -16,20 +16,20 @@ const orders = defineResource('orders', [
   }),
 ])
 
-orders.view('list', () =>
-  table()
-    .setFields(
-      orders.pick('reference', 'total', 'paid', 'placedAt')
-    )
-    // [!code highlight:8]
-    .withData([
+orders.view(
+  'list',
+  () =>
+    table([
       {
         reference: 'ORD-1042',
         total: '149.50',
         paid: 1,
         placedAt: 1_775_987_400_000,
       },
-    ])
+    ]).setFields(
+      orders.pick('reference', 'total', 'paid', 'placedAt')
+    )
+  // [!code highlight:8]
 )
 
 export default orders

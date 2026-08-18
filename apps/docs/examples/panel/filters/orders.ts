@@ -18,7 +18,7 @@ orders.view(
     // [!code highlight:3]
     panel([
       callout('Three orders match the current search.'),
-    ]).setFilters(view.filters)
+    ]).setFilters(view.state.filters)
 )
 
 export default orders

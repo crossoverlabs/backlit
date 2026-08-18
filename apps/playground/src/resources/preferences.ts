@@ -28,7 +28,7 @@ preferences.view("list", (_, view) => {
   ];
 
   return panel([
-    table().setFields(preferences.pick("setting", "value")).withData(rows),
+    table(rows).setFields(preferences.pick("setting", "value")),
   ])
     .setTitle("Settings", { icon: "settings" })
     .setDescription("What this store is configured with");

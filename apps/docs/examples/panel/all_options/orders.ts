@@ -32,7 +32,7 @@ orders.view(
         icon: 'shipping',
         tone: 'success',
       })
-      .setFilters(view.filters)
+      .setFilters(view.state.filters)
       .setFootnote(
         'Carrier updates can take up to one hour.',
         {

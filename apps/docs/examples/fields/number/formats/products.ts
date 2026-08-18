@@ -22,11 +22,9 @@ const products = defineResource('products', [
   }),
   fields.number('convertedPrice', {
     label: 'Converted price',
-    // [!code highlight]
-    displayVariant: {
-      kind: 'currency',
-      currencyKey: 'currencyCode',
-    },
+    // [!code highlight:2]
+    // A currency variant without a code reads it off each value.
+    displayVariant: { kind: 'currency' },
   }),
   fields.number('discount', {
     label: 'Discount',
@@ -36,24 +34,21 @@ const products = defineResource('products', [
 ])
 
 products.view('detail', () =>
-  datalist()
-    .setFields(
-      products.pick(
-        'stock',
-        'weight',
-        'price',
-        'convertedPrice',
-        'discount'
-      )
+  datalist({
+    stock: 128,
+    weight: 1.25,
+    price: 149.5,
+    convertedPrice: { value: 139.5, currency: 'EUR' },
+    discount: 0.15,
+  }).setFields(
+    products.pick(
+      'stock',
+      'weight',
+      'price',
+      'convertedPrice',
+      'discount'
     )
-    .withData({
-      stock: 128,
-      weight: 1.25,
-      price: 149.5,
-      convertedPrice: 139.5,
-      currencyCode: 'EUR',
-      discount: 0.15,
-    })
+  )
 )
 
 export default products

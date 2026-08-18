@@ -8,20 +8,20 @@ import {
 import { customerPicker, customers } from './customers.ts'
 
 const orders = defineResource('orders', [
-  fields.ref('customer', () => customers, 'name', {
+  fields.ref('customer', () => customers, {
     label: 'Customer',
-    // [!code highlight:4]
+    display: 'name',
+    // [!code highlight:3]
     inputVariant: lookupVia(() => customerPicker, {
-      display: ['name'],
-      pick: 'id',
+      identity: 'id',
     }),
   }),
 ])
 
 orders.view('detail', () =>
-  datalist()
-    .setFields(orders.pick('customer'))
-    .withData({ customer: { id: 42, name: 'A. Customer' } })
+  datalist({
+    customer: { id: 42, name: 'A. Customer' },
+  }).setFields(orders.pick('customer'))
 )
 
 export default orders

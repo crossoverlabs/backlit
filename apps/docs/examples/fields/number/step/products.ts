@@ -14,9 +14,9 @@ const products = defineResource('products', [
 ])
 
 products.view('detail', () =>
-  datalist()
-    .setFields(products.pick('quantity'))
-    .withData({ quantity: 25 })
+  datalist({ quantity: 25 }).setFields(
+    products.pick('quantity')
+  )
 )
 
 export default products

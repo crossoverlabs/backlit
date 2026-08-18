@@ -10,9 +10,9 @@ const customers = defineResource('customers', [
 ])
 
 customers.view('detail', () =>
-  datalist()
-    .setFields(customers.pick('active'))
-    .withData({ active: true })
+  datalist({ active: true }).setFields(
+    customers.pick('active')
+  )
 )
 
 export default customers

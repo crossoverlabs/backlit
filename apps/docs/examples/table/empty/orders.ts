@@ -9,13 +9,13 @@ const orders = defineResource('orders', [
   }),
 ])
 
-orders.view('list', () =>
-  table()
-    .setFields(
+orders.view(
+  'list',
+  () =>
+    table([]).setFields(
       orders.pick('reference', 'customer', 'total')
     )
-    // [!code highlight]
-    .withData([])
+  // [!code highlight]
 )
 
 export default orders

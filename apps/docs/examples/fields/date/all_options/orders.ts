@@ -16,9 +16,9 @@ const orders = defineResource('orders', [
 ])
 
 orders.view('detail', () =>
-  datalist()
-    .setFields(orders.pick('deliverBy'))
-    .withData({ deliverBy: '2026-08-14T17:00:00.000Z' })
+  datalist({
+    deliverBy: '2026-08-14T17:00:00.000Z',
+  }).setFields(orders.pick('deliverBy'))
 )
 
 export default orders

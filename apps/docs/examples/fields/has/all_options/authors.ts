@@ -7,13 +7,15 @@ import {
 
 import { postDetail, posts } from './posts.ts'
 
-const postLink = linkTo(postDetail)
-
 const authors = defineResource('authors', [
-  // [!code highlight:10]
-  fields.has('posts', () => posts, 'title', {
-    displayVariant: postLink,
-    inputVariant: postLink,
+  // [!code highlight:11]
+  fields.has('posts', () => posts, {
+    display: fields.text('title').configure({
+      displayVariant: linkTo(
+        () => postDetail,
+        (post: { id: number }) => [post.id]
+      ),
+    }),
     label: 'Posts',
     description: 'Posts written by this author.',
     cardinality: 'many',
@@ -21,14 +23,12 @@ const authors = defineResource('authors', [
 ])
 
 authors.view('detail', () =>
-  datalist()
-    .setFields(authors.pick('posts'))
-    .withData({
-      posts: [
-        { id: 10, title: 'First post' },
-        { id: 11, title: 'Second post' },
-      ],
-    })
+  datalist({
+    posts: [
+      { id: 10, title: 'First post' },
+      { id: 11, title: 'Second post' },
+    ],
+  }).setFields(authors.pick('posts'))
 )
 
 export default authors

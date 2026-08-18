@@ -19,8 +19,8 @@ orders.view('detail', () =>
     { filters: activityFilters },
     (_ctx, currentZone) =>
       section('Activity')
-        .setFilters(currentZone.filters)
-        .setContent([table().setFields([]).withData([])])
+        .setFilters(currentZone.state.filters)
+        .setContent([table([]).setFields([])])
   )
 )
 

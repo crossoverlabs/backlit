@@ -16,9 +16,9 @@ const customers = defineResource('customers', [
 ])
 
 customers.view('detail', () =>
-  datalist()
-    .setFields(customers.pick('verified'))
-    .withData({ verified: true })
+  datalist({ verified: true }).setFields(
+    customers.pick('verified')
+  )
 )
 
 export default customers

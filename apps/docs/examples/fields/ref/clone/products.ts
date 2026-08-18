@@ -7,24 +7,27 @@ import {
 
 import { categories, categoryDetail } from './categories.ts'
 
-const category = fields.ref(
-  'category',
-  () => categories,
-  'name',
-  { label: 'Category' }
-)
+const category = fields.ref('category', () => categories, {
+  label: 'Category',
+  display: 'name',
+})
 
 const products = defineResource('products', [
-  // [!code highlight]
+  // [!code highlight:8]
   category.configure({
-    displayVariant: linkTo(categoryDetail),
+    display: fields.text('name').configure({
+      displayVariant: linkTo(
+        () => categoryDetail,
+        (record: { id: number }) => [record.id]
+      ),
+    }),
   }),
 ])
 
 products.view('detail', () =>
-  datalist()
-    .setFields(products.pick('category'))
-    .withData({ category: { id: 7, name: 'Lighting' } })
+  datalist({
+    category: { id: 7, name: 'Lighting' },
+  }).setFields(products.pick('category'))
 )
 
 export default products

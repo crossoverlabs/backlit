@@ -2,11 +2,7 @@ import { defineResource } from '@backlit/sdk'
 import { z } from 'zod'
 
 const orders = defineResource('orders', [])
-const orderDetail = orders.view(
-  'detail',
-  { params: ['id'] },
-  () => []
-)
+const orderDetail = orders.view('detail', ['id'], () => [])
 
 orders.action(
   'create',

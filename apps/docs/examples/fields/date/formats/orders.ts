@@ -28,21 +28,19 @@ const orders = defineResource('orders', [
 ])
 
 orders.view('detail', () =>
-  datalist()
-    .setFields(
-      orders.pick(
-        'placedDate',
-        'placedAt',
-        'dispatchTime',
-        'updatedAt'
-      )
+  datalist({
+    placedDate: '2026-08-12T09:30:00.000Z',
+    placedAt: '2026-08-12T09:30:00.000Z',
+    dispatchTime: '2026-08-12T16:45:00.000Z',
+    updatedAt: '2026-08-13T09:30:00.000Z',
+  }).setFields(
+    orders.pick(
+      'placedDate',
+      'placedAt',
+      'dispatchTime',
+      'updatedAt'
     )
-    .withData({
-      placedDate: '2026-08-12T09:30:00.000Z',
-      placedAt: '2026-08-12T09:30:00.000Z',
-      dispatchTime: '2026-08-12T16:45:00.000Z',
-      updatedAt: '2026-08-13T09:30:00.000Z',
-    })
+  )
 )
 
 export default orders

@@ -22,12 +22,10 @@ const orders = defineResource('orders', [
 ])
 
 orders.view('detail', () =>
-  datalist()
-    .setFields(orders.pick('reference', 'placedAt'))
-    .withData({
-      reference: 'ORD-1042',
-      placedAt: 1_775_987_400,
-    })
+  datalist({
+    reference: 'ORD-1042',
+    placedAt: 1_775_987_400,
+  }).setFields(orders.pick('reference', 'placedAt'))
 )
 
 export default orders

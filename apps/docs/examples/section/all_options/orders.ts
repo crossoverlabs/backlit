@@ -21,7 +21,7 @@ orders.view(
       .setDescription(
         'Payment and shipment updates for this order.'
       )
-      .setFilters(view.filters)
+      .setFilters(view.state.filters)
       .setContent([
         panel([
           callout('The order left the warehouse at 09:30.'),

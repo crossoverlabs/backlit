@@ -15,12 +15,11 @@ const orders = defineResource('orders', [
 ])
 
 orders.view('detail', () =>
-  datalist()
+  datalist({
+    reference: 'ORD-1042',
+    total: 'not available',
+  })
     .setFields(orders.pick('reference', 'total'))
-    .withData({
-      reference: 'ORD-1042',
-      total: 'not available',
-    })
     // [!code highlight]
     .onDefect((defect) => defects.add(defect))
 )

@@ -13,28 +13,30 @@ import {
 } from './customers.ts'
 
 const orders = defineResource('orders', [
-  // [!code highlight:17]
-  fields.ref('customers', () => customers, 'name', {
-    displayVariant: linkTo(customerDetail),
+  // [!code highlight:15]
+  fields.ref('customers', () => customers, {
+    display: fields.text('name').configure({
+      displayVariant: linkTo(
+        () => customerDetail,
+        (record: { id: number }) => [record.id]
+      ),
+    }),
     label: 'Customers',
     description: 'The customers connected to this order.',
     inputVariant: lookupVia(customerPicker, {
-      display: ['name'],
-      pick: 'id',
+      identity: 'id',
     }),
     cardinality: 'many',
   }),
 ])
 
 orders.view('detail', () =>
-  datalist()
-    .setFields(orders.pick('customers'))
-    .withData({
-      customers: [
-        { id: 42, name: 'A. Customer' },
-        { id: 43, name: 'B. Customer' },
-      ],
-    })
+  datalist({
+    customers: [
+      { id: 42, name: 'A. Customer' },
+      { id: 43, name: 'B. Customer' },
+    ],
+  }).setFields(orders.pick('customers'))
 )
 
 export default orders

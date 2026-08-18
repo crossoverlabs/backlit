@@ -23,12 +23,10 @@ const orders = defineResource('orders', [
 ])
 
 orders.view('detail', () =>
-  datalist()
-    .setFields(orders.pick('textStatus', 'badgeStatus'))
-    .withData({
-      textStatus: 'shipped',
-      badgeStatus: 'shipped',
-    })
+  datalist({
+    textStatus: 'shipped',
+    badgeStatus: 'shipped',
+  }).setFields(orders.pick('textStatus', 'badgeStatus'))
 )
 
 export default orders

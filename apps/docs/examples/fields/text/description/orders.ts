@@ -13,9 +13,9 @@ const orders = defineResource('orders', [
 ])
 
 orders.view('detail', () =>
-  datalist()
-    .setFields(orders.pick('note'))
-    .withData({ note: 'Leave the parcel at reception.' })
+  datalist({
+    note: 'Leave the parcel at reception.',
+  }).setFields(orders.pick('note'))
 )
 
 export default orders

@@ -28,7 +28,7 @@ const categories = defineResource("categories", [
  */
 export const categoryDetail = categories.view(
   "detail",
-  { params: ["id"] },
+  ["id"],
   (ctx, view) => {
     const category = from("categories")
       .where("id", Number(ctx.paramValues.id))
@@ -44,9 +44,8 @@ export const categoryDetail = categories.view(
     view.setTitle(category.name as string);
 
     return panel([
-      datalist()
-        .setFields(categories.pick("name", "slug", "products"))
-        .withData(category),
+      datalist(category)
+        .setFields(categories.pick("name", "slug", "products")),
     ]).setTitle("Category", { icon: "categories" });
   },
 );
@@ -56,9 +55,8 @@ categories.view("list", (_, view) => {
 
   const rows = from("categories").all();
   return panel([
-    table()
-      .setFields(categories.pick("name", "slug", "products"))
-      .withData(rows),
+    table(rows)
+      .setFields(categories.pick("name", "slug", "products")),
   ])
     .setTitle("All categories", { icon: "categories" })
     .setDescription(`${rows.length} in total`);

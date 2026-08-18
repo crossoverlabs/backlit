@@ -14,9 +14,9 @@ const products = defineResource('products', [
 ])
 
 products.view('detail', () =>
-  datalist()
-    .setFields(products.pick('reorderAt'))
-    .withData({ reorderAt: 20 })
+  datalist({ reorderAt: 20 }).setFields(
+    products.pick('reorderAt')
+  )
 )
 
 export default products

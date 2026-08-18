@@ -12,17 +12,18 @@ const orderFilters = defineFilters([
   filters.text('search').setLabel('Search orders'),
 ])
 
-// [!code highlight:17]
+// [!code highlight:18]
 orders.view(
   'detail',
-  { params: ['id'], filters: orderFilters },
+  ['id'],
+  { filters: orderFilters },
   (ctx, view) => {
     view
       .setTitle(`Order ${ctx.paramValues.id}`)
       .setDescription('Order status and totals.')
 
     return section('Summary')
-      .setFilters(view.filters)
+      .setFilters(view.state.filters)
       .setContent([
         zone('total', () =>
           widgets.stat('Total', '$128.00')

@@ -20,9 +20,9 @@ const orders = defineResource('orders', [
 ])
 
 orders.view('detail', () =>
-  datalist()
-    .setFields(orders.pick('status'))
-    .withData({ status: 'pending' })
+  datalist({ status: 'pending' }).setFields(
+    orders.pick('status')
+  )
 )
 
 export default orders

@@ -17,22 +17,20 @@ const orders = defineResource('orders', [
 orders.view('list', () =>
   // [!code highlight:18]
   panel([
-    table()
-      .setFields(
-        orders.pick('reference', 'customer', 'total')
-      )
-      .withData([
-        {
-          reference: 'ORD-1042',
-          customer: 'A. Customer',
-          total: 149.5,
-        },
-        {
-          reference: 'ORD-1043',
-          customer: 'B. Customer',
-          total: 89,
-        },
-      ]),
+    table([
+      {
+        reference: 'ORD-1042',
+        customer: 'A. Customer',
+        total: 149.5,
+      },
+      {
+        reference: 'ORD-1043',
+        customer: 'B. Customer',
+        total: 89,
+      },
+    ]).setFields(
+      orders.pick('reference', 'customer', 'total')
+    ),
   ])
     .setTitle('Recent orders', { icon: 'orders' })
     .setDescription(

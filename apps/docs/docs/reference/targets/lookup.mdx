@@ -4,8 +4,9 @@ description: Let a form input select a value from fetched records.
 ---
 
 A lookup target connects an input to a lookup registered on a resource. The
-lookup declares all fields that it can return. Each target selects the fields
-to display, the value to pick, and optional values to fill in sibling inputs.
+lookup declares the fields its records return, and the picker's rows render
+every one of them. The target names one thing: the identity — the field whose
+value a taken record writes into the input.
 
 ## API
 
@@ -13,36 +14,39 @@ to display, the value to pick, and optional values to fill in sibling inputs.
 lookupVia(
   source: LookupDefinition | (() => LookupDefinition),
   options: {
-    display: string[]
-    pick: string
-    fill?: Record<string, string>
+    identity: string
+    create?: LinkTarget
   }
 ): LookupTarget
 ```
 
-All names in `display`, `pick`, and `fill` must exist in the lookup response.
-TypeScript also checks that the picked field value fits the input field.
+`identity` must name a field the lookup's resolver declares. TypeScript checks
+the name, and checks that the identity field's value fits the input field. The
+value is a scalar, always, because that is what a store holds for a
+relationship.
 
 ## Basic lookup target
 
-`display` selects the fields shown for each candidate. `pick` selects the one
-field value written to the input.
+The picker searches the lookup and shows its declared fields. Taking a record
+writes its `identity` value to the input.
 
 <BacklitExample path="targets/lookup/basic" view="detail" />
 
-## Multiple display fields
+## Create target
 
-Pass multiple names in `display` to give each candidate more context. Their
-order is preserved in the protocol.
+Pass `create` to let the picker offer to make the record it cannot find: one
+complete link target, ordinarily opening a create view in a dialog over the
+form.
 
-<BacklitExample path="targets/lookup/multiple_display" view="detail" />
-
-## Fill sibling inputs
-
-Use `fill` to copy more values from the selected record. Each map key is a
-lookup record field. Each map value is the sibling input name.
-
-<BacklitExample path="targets/lookup/fill" view="detail" />
+```ts
+lookupVia(categoryPicker, {
+  identity: 'name',
+  create: linkTo(categoryCreate, [], {
+    text: 'New category',
+    mode: 'drawer',
+  }),
+})
+```
 
 ## Thunk
 

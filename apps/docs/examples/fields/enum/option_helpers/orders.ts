@@ -23,9 +23,9 @@ orders.view('detail', (_ctx, view) => {
   view.setDescription(
     `${labels.join(' or ')} (${values.join(', ')})`
   )
-  return datalist()
-    .setFields(orders.pick('status'))
-    .withData({ status: 'shipped' })
+  return datalist({ status: 'shipped' }).setFields(
+    orders.pick('status')
+  )
 })
 
 export default orders

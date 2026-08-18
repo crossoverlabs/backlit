@@ -7,24 +7,27 @@ import {
 
 import { postDetail, posts } from './posts.ts'
 
-const relatedPosts = fields.has(
-  'posts',
-  () => posts,
-  'title',
-  { label: 'Posts' }
-)
+const relatedPosts = fields.has('posts', () => posts, {
+  label: 'Posts',
+  display: 'title',
+})
 
 const authors = defineResource('authors', [
-  // [!code highlight]
+  // [!code highlight:8]
   relatedPosts.configure({
-    displayVariant: linkTo(postDetail),
+    display: fields.text('title').configure({
+      displayVariant: linkTo(
+        () => postDetail,
+        (post: { id: number }) => [post.id]
+      ),
+    }),
   }),
 ])
 
 authors.view('detail', () =>
-  datalist()
-    .setFields(authors.pick('posts'))
-    .withData({ posts: [{ id: 10, title: 'First post' }] })
+  datalist({
+    posts: [{ id: 10, title: 'First post' }],
+  }).setFields(authors.pick('posts'))
 )
 
 export default authors

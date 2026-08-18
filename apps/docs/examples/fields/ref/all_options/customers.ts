@@ -7,7 +7,7 @@ export const customers = defineResource('customers', [
 ])
 export const customerDetail = customers.view(
   'detail',
-  { params: ['id'] },
+  ['id'],
   () => []
 )
 export const customerPicker = customers.lookup(

@@ -7,16 +7,17 @@ import {
 import { categories } from './categories.ts'
 
 const products = defineResource('products', [
-  // [!code highlight:6]
-  fields.ref('category', () => categories, 'name', {
+  // [!code highlight:4]
+  fields.ref('category', () => categories, {
     label: 'Category',
+    display: 'name',
   }),
 ])
 
 products.view('detail', () =>
-  datalist()
-    .setFields(products.pick('category'))
-    .withData({ category: 'Lighting' })
+  datalist({ category: 'Lighting' }).setFields(
+    products.pick('category')
+  )
 )
 
 export default products

@@ -17,7 +17,7 @@ orders.view(
     panel([])
       .setTitle('Orders')
       // [!code highlight]
-      .setFilters(view.filters)
+      .setFilters(view.state.filters)
 )
 
 export default orders

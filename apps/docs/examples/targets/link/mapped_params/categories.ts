@@ -7,6 +7,6 @@ export const categories = defineResource('categories', [
 ])
 export const categoryDetail = categories.view(
   'detail',
-  { params: ['category'] },
+  ['category'],
   () => []
 )

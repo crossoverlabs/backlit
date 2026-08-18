@@ -21,7 +21,12 @@ const orders = defineResource('orders', [
 
 orders.view('detail', () =>
   // [!code highlight:17]
-  datalist()
+  datalist({
+    reference: 'ORD-1042',
+    status: 'Shipped',
+    total: '149.50',
+    placedAt: 1_775_987_400,
+  })
     .setFields(
       orders.pick(
         'reference',
@@ -30,12 +35,6 @@ orders.view('detail', () =>
         'placedAt'
       )
     )
-    .withData({
-      reference: 'ORD-1042',
-      status: 'Shipped',
-      total: '149.50',
-      placedAt: 1_775_987_400,
-    })
     .peers(['reference', 'status'], ['total', 'placedAt'])
     .onDefect((defect) => defects.add(defect))
 )

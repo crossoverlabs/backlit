@@ -14,15 +14,14 @@ const orders = defineResource('orders', [
 ])
 
 orders.view('detail', () =>
-  datalist()
+  datalist({
+    reference: 'ORD-1042',
+    status: 'Shipped',
+    placedAt: '2026-08-12T09:30:00.000Z',
+  })
     .setFields(
       orders.pick('reference', 'status', 'placedAt')
     )
-    .withData({
-      reference: 'ORD-1042',
-      status: 'Shipped',
-      placedAt: '2026-08-12T09:30:00.000Z',
-    })
     // [!code highlight]
     .peers(['reference', 'status'])
 )

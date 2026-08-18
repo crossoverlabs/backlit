@@ -108,7 +108,7 @@ const createCustomer = customers.action(
  */
 const updateCustomer = customers.action(
   "update",
-  { params: ["id"] },
+  ["id"],
   z.object({
     name: z.string().min(2),
     email: z.email(),
@@ -202,7 +202,7 @@ const customerList = customers.view("list", (_, view) => {
 
   const rows = from("customers").sort("spent", "desc").all();
   return panel([
-    table()
+    table(rows)
       .setFields(
         customers.pick(
           "name",
@@ -212,8 +212,7 @@ const customerList = customers.view("list", (_, view) => {
           "joinedAt",
           "spent",
         ),
-      )
-      .withData(rows),
+      ),
   ])
     .setTitle("All customers", { icon: "customers" })
     .setDescription(`${rows.length} in total`);

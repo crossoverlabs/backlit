@@ -10,9 +10,9 @@ const orders = defineResource('orders', [
 ])
 
 orders.view('detail', () =>
-  datalist()
-    .setFields(orders.pick('placedAt'))
-    .withData({ placedAt: '2026-08-12T09:30:00.000Z' })
+  datalist({
+    placedAt: '2026-08-12T09:30:00.000Z',
+  }).setFields(orders.pick('placedAt'))
 )
 
 export default orders

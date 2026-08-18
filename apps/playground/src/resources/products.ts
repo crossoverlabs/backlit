@@ -23,8 +23,13 @@ const products = defineResource("products", [
   fields.number("id", { label: "ID" }),
   fields.text("name", { label: "Product" }),
   fields.text("sku", { label: "SKU" }),
-  fields.ref("category", () => categories, "name", {
-    displayVariant: linkTo(() => categoryDetail),
+  fields.ref("category", () => categories, {
+    display: fields.text("name").configure({
+      displayVariant: linkTo(
+        () => categoryDetail,
+        (record: { id: number }) => [record.id],
+      ),
+    }),
     label: "Category",
   }),
   fields.number("price", {
@@ -50,7 +55,7 @@ const products = defineResource("products", [
  */
 export const productDetail = products.view(
   "detail",
-  { params: ["id"] },
+  ["id"],
   (ctx, view) => {
     const product = from("products")
       .where("id", Number(ctx.paramValues.id))
@@ -66,9 +71,8 @@ export const productDetail = products.view(
     view.setTitle(product.name as string).setDescription(product.sku as string);
 
     return panel([
-      datalist()
+      datalist(product)
         .setFields(products.pick("name", "sku", "category", "price", "stock"))
-        .withData(product)
         .peers(["name", "sku"]),
     ]).setTitle("Product", { icon: "products" });
   },
@@ -84,7 +88,7 @@ products.view("list", { filters: catalogueFilters }, (ctx, view) => {
     .setTitle("Products")
     .setDescription("Your catalog — everything available for sale.");
 
-  const { search } = ctx.parseFilters(view.filters);
+  const { search } = ctx.parse(view).filters;
 
   const rows = from("products")
     .sort("updatedAt", "desc")
@@ -97,7 +101,7 @@ products.view("list", { filters: catalogueFilters }, (ctx, view) => {
     );
 
   return panel([
-    table()
+    table(rows)
       .setFields(
         products.pick(
           "name",
@@ -108,12 +112,11 @@ products.view("list", { filters: catalogueFilters }, (ctx, view) => {
           "stock",
           "price",
         ),
-      )
-      .withData(rows),
+      ),
   ])
     .setTitle("Catalogue", { icon: "products" })
     .setDescription(`${rows.length} products`)
-    .setFilters(view.filters);
+    .setFilters(view.state.filters);
 });
 
 export default products;

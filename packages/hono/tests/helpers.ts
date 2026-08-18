@@ -37,17 +37,14 @@ export function makeApp() {
 
   customers.view('list', (_, view) => {
     view.setTitle('Customers')
-    return table()
+    return table([{ id: '1' }])
       .setFields([fields.text('id')])
-      .withData([{ id: '1' }])
       .onDefect(() => {})
   })
 
   const detail = customers.view('detail', ['id'], (ctx, view) => {
     view.setTitle(ctx.paramValues.id)
-    return table()
-      .setFields([fields.text('id')])
-      .withData([])
+    return table([]).setFields([fields.text('id')])
   })
 
   customers.view('overview', () => [zone('stats', () => widgets.stat('Revenue', '$1.2M'))])

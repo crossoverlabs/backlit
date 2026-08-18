@@ -23,12 +23,10 @@ const customers = defineResource('customers', [
 ])
 
 customers.view('detail', () =>
-  datalist()
-    .setFields(customers.pick('primaryChannel', 'channels'))
-    .withData({
-      primaryChannel: 'retail',
-      channels: ['retail', 'wholesale'],
-    })
+  datalist({
+    primaryChannel: 'retail',
+    channels: ['retail', 'wholesale'],
+  }).setFields(customers.pick('primaryChannel', 'channels'))
 )
 
 export default customers

@@ -7,22 +7,21 @@ import {
 import { posts } from './posts.ts'
 
 const authors = defineResource('authors', [
-  fields.has('posts', () => posts, 'title', {
+  fields.has('posts', () => posts, {
     label: 'Posts',
+    display: 'title',
     // [!code highlight]
     description: 'Posts written by this author.',
   }),
 ])
 
 authors.view('detail', () =>
-  datalist()
-    .setFields(authors.pick('posts'))
-    .withData({
-      posts: [
-        { title: 'First post' },
-        { title: 'Second post' },
-      ],
-    })
+  datalist({
+    posts: [
+      { title: 'First post' },
+      { title: 'Second post' },
+    ],
+  }).setFields(authors.pick('posts'))
 )
 
 export default authors

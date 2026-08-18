@@ -11,21 +11,19 @@ const orders = defineResource('orders', [
 ])
 
 orders.view('detail', () =>
-  datalist()
-    .setFields([
-      fields
-        // [!code highlight:4]
-        .group(
-          'address',
-          orders.pick('line1', 'city', 'postcode'),
-          { label: 'Address' }
-        ),
-    ])
-    .withData({
-      line1: '12 Market Street',
-      city: 'London',
-      postcode: 'SW1A 1AA',
-    })
+  datalist({
+    line1: '12 Market Street',
+    city: 'London',
+    postcode: 'SW1A 1AA',
+  }).setFields([
+    fields
+      // [!code highlight:4]
+      .group(
+        'address',
+        orders.pick('line1', 'city', 'postcode'),
+        { label: 'Address' }
+      ),
+  ])
 )
 
 export default orders

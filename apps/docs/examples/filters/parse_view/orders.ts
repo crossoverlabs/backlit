@@ -17,10 +17,10 @@ orders.view(
   { filters: orderFilters },
   (ctx, view) => {
     // [!code highlight]
-    const { search, paid } = ctx.parseFilters(view.filters)
+    const { search, paid } = ctx.parse(view).filters
 
     return section('Orders')
-      .setFilters(view.filters)
+      .setFilters(view.state.filters)
       .setContent([
         callout(
           `Search: ${search ?? 'all'}; paid: ${paid ?? 'all'}`

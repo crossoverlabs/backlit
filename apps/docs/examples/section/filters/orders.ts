@@ -17,7 +17,7 @@ orders.view(
   (_ctx, view) =>
     section('Orders')
       // [!code highlight]
-      .setFilters(view.filters)
+      .setFilters(view.state.filters)
       .setContent([
         callout('Three orders match the current search.'),
       ])

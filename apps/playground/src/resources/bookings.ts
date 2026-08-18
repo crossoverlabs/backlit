@@ -88,11 +88,10 @@ bookings.view("list", (_, view) => {
 
   const rows = from("bookings").sort("startsAt").all();
   return panel([
-    table()
+    table(rows)
       .setFields(
         bookings.pick("summary", "customer", "owner", "startsAt", "status"),
-      )
-      .withData(rows),
+      ),
   ])
     .setTitle("All bookings", { icon: "bookings" })
     .setDescription(`${rows.length} in total`);

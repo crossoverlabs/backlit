@@ -37,12 +37,14 @@ const clock = new Intl.DateTimeFormat("en-US", { timeStyle: "medium" });
 const orders = defineResource("orders", [
   fields.number("id", { label: "ID" }),
   fields.text("reference", { label: "Order" }),
-  fields.ref("customer", () => customers, "name", {
-    displayVariant: linkTo(() => customerDetail),
-    inputVariant: lookupVia(customersLookup, {
-      display: ["name", "email"],
-      pick: "id",
+  fields.ref("customer", () => customers, {
+    display: fields.text("name").configure({
+      displayVariant: linkTo(
+        () => customerDetail,
+        (record: { id: number }) => [record.id],
+      ),
     }),
+    inputVariant: lookupVia(customersLookup, { identity: "id" }),
     label: "Customer",
   }),
   fields.number("items", { label: "Items", displayVariant: "integer" }),
@@ -104,8 +106,13 @@ const lineItemFields = [
   fields.group(
     "item",
     [
-      fields.ref("product", () => products, "name", {
-        displayVariant: linkTo(() => productDetail),
+      fields.ref("product", () => products, {
+        display: fields.text("name").configure({
+          displayVariant: linkTo(
+            () => productDetail,
+            (record: { id: number }) => [record.id],
+          ),
+        }),
       }),
       fields.text("sku"),
     ],
@@ -169,7 +176,7 @@ orders.view("create", (_, view) => {
  */
 const updateOrder = orders.action(
   "update",
-  { params: ["id"] },
+  ["id"],
   z.object({
     customer: z.number(),
     status: z.enum(orders.get("status").getOptionValues()),
@@ -191,7 +198,7 @@ const updateOrder = orders.action(
  * from, and the payload's number is what the schema validates on the way
  * back.
  */
-orders.view("edit", { params: ["id"] }, (ctx, view) => {
+orders.view("edit", ["id"], (ctx, view) => {
   const order = from("orders").where("id", Number(ctx.paramValues.id)).first();
 
   if (!order) {
@@ -231,7 +238,7 @@ const orderList = orders.view("list", (_, view) => {
   const rows = from("orders").sort("placedAt", "desc").all();
 
   return panel([
-    table()
+    table(rows)
       .setFields(
         orders.pick(
           "reference",
@@ -241,8 +248,7 @@ const orderList = orders.view("list", (_, view) => {
           "items",
           "total",
         ),
-      )
-      .withData(rows),
+      ),
   ])
     .setTitle("All orders", { icon: "orders" })
     .setDescription(`${rows.length} in total`);
@@ -293,13 +299,13 @@ orders.view("overview", { filters: overviewFilters }, (ctx, view) => {
 
   return section("Last 30 days")
     .setDescription("Every order placed this period, and what is still open.")
-    .setFilters(view.filters)
+    .setFilters(view.state.filters)
     .setContent([
       zone("figures", () => {
         // The zone consumes the view's filters through the closure: the
         // request carries every namespace at all times, so the root values
         // parse here as readily as in the view's own body.
-        const { placed, bucket, cancelled } = ctx.parseFilters(view.filters);
+        const { placed, bucket, cancelled } = ctx.parse(view).filters;
 
         let rows = from("orders").sort("placedAt").all();
 
@@ -367,7 +373,7 @@ orders.view("overview", { filters: overviewFilters }, (ctx, view) => {
         ]);
       }),
       zone("queue", { filters: queueFilters }, (zoneCtx, queue) => {
-        const { search, status } = zoneCtx.parseFilters(queue.filters);
+        const { search, status } = zoneCtx.parse(queue).filters;
         const wanted = status ?? ["pending", "paid"];
 
         const outstanding = from("orders")
@@ -383,13 +389,12 @@ orders.view("overview", { filters: overviewFilters }, (ctx, view) => {
           );
 
         return panel([
-          table()
-            .setFields(orders.pick("reference", "customer", "status", "total"))
-            .withData(outstanding),
+          table(outstanding)
+            .setFields(orders.pick("reference", "customer", "status", "total")),
         ])
           .setTitle("Fulfilment queue", { icon: "shipping" })
           .setDescription(`${outstanding.length} orders still to ship`)
-          .setFilters(queue.filters);
+          .setFilters(queue.state.filters);
       }),
     ]);
 });
@@ -408,7 +413,7 @@ orders.view("overview", { filters: overviewFilters }, (ctx, view) => {
  */
 export const orderDetail = orders.view(
   "detail",
-  { params: ["id"] },
+  ["id"],
   (ctx, view) => {
     const order = from("orders")
       .where("id", Number(ctx.paramValues.id))
@@ -454,7 +459,7 @@ export const orderDetail = orders.view(
       section()
         .setContent([
           panel([
-            datalist()
+            datalist(order)
               .setFields(
                 orders.pick(
                   "reference",
@@ -463,17 +468,15 @@ export const orderDetail = orders.view(
                   "channel",
                   "note",
                 ),
-              )
-              .withData(order),
+              ),
           ]).setTitle("Order details", { icon: "orders" }),
 
           // The totals summarise the lines above them, so they are the table's
           // footer rather than a list of their own. Each names the field its
           // value sits under; how far the label reaches is worked out from that.
           panel([
-            table()
+            table(lines)
               .setFields(lineItemFields)
-              .withData(lines)
               .withFooter([
                 { label: "Subtotal", values: { lineTotal: order.subtotal } },
                 { label: "Shipping", values: { lineTotal: order.shipping } },
@@ -499,11 +502,10 @@ export const orderDetail = orders.view(
           // Peers share a row and stack their labels; everything else reads left
           // to right. What that looks like is the frontend's call, not this one's.
           panel([
-            datalist()
+            datalist(customer)
               .setFields(
                 customers.pick("name", "email", "orders", "spent", "joinedAt"),
               )
-              .withData(customer)
               .peers(["name", "email"], ["orders", "spent"]),
           ])
             .setTitle("Customer", { icon: "customers" })
@@ -517,7 +519,7 @@ export const orderDetail = orders.view(
             )
               .setTone("warning")
               .setIcon("shipping"),
-            datalist()
+            datalist(order)
               .setFields([
                 ...orders.pick("phone"),
                 fields.group(
@@ -537,8 +539,7 @@ export const orderDetail = orders.view(
                   orders.pick("carrier", "trackingNumber"),
                   { label: "Tracking" },
                 ),
-              ])
-              .withData(order),
+              ]),
           ])
             .setTitle("Shipping", { icon: "shipping" })
             .setDescription("Where this order is going"),

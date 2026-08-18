@@ -15,7 +15,7 @@ orders.view(
   'list',
   { filters: orderFilters },
   (_ctx, view) =>
-    section('Revenue').setFilters(view.filters)
+    section('Revenue').setFilters(view.state.filters)
 )
 
 export default orders

@@ -20,13 +20,11 @@ const customers = defineResource('customers', [
 customers.view('detail', () =>
   // [!code highlight:9]
   panel([
-    datalist()
-      .setFields(customers.pick('name', 'email', 'phone'))
-      .withData({
-        name: 'A. Customer',
-        email: 'customer@example.com',
-        phone: '+1 202 555 0147',
-      }),
+    datalist({
+      name: 'A. Customer',
+      email: 'customer@example.com',
+      phone: '+1 202 555 0147',
+    }).setFields(customers.pick('name', 'email', 'phone')),
   ]).setTitle('Customer details', { icon: 'customers' })
 )
 
