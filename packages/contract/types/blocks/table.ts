@@ -47,13 +47,10 @@ export type TableNode = {
   /**
    * The table's pagination, when its scope registered a paginator
    * ([[0123]]). The address is complete on the node — the same reasoning as
-   * `FiltersNode` — and the control writes under the `p` keyword
-   * ([[0124]]).
-   *
-   * `page` and `perPage` are the resolved values this content was built
-   * from, so the parse rules stay server-only ([[0021]]). They cannot go
-   * stale: a write to the scope's values refetches the zone, and fresh
-   * resolved values arrive with the fresh node.
+   * `FiltersNode` — and the member carries what the URL cannot supply
+   * ([[0141]]): the atom's identity, the page size from its configuration,
+   * and the total from the resolver. The client reads the current page from
+   * the URL, the way filter controls read their values.
    */
   pagination?: {
     /** The resource the view belongs to, the first part of the address. */
@@ -64,10 +61,14 @@ export type TableNode = {
     args?: string[]
     /** The zone whose scope the control writes to. Absent for the view scope. */
     zone?: string
+    /** The atom kind's root keyword the control writes under ([[0124]]). */
+    keyword: string
+    /** Whether a write through this control changes the result set ([[0126]]). */
+    definesResult: boolean
+    /** Whether this control's state is a position inside one result set ([[0126]]). */
+    dependsOnResult: boolean
     /** The field the page number travels under; `page` unless renamed. */
     param: string
-    /** The resolved page this content was built from, one or more. */
-    page: number
     /** How many rows one page shows. */
     perPage: number
     /** How many rows exist in all, when the resolver reported it. */
@@ -76,8 +77,10 @@ export type TableNode = {
 
   /**
    * The table's sorting, when its scope registered a sorter ([[0123]]). The
-   * control writes the JSON:API form under the `s` keyword ([[0125]]):
+   * control writes the JSON:API form under its keyword ([[0125]]):
    * comma-separated columns, `-` for descending, position gives priority.
+   * The client reads the applied sort from the URL ([[0141]]); the declared
+   * columns bound what it accepts.
    */
   sorting?: {
     /** The resource the view belongs to, the first part of the address. */
@@ -88,12 +91,16 @@ export type TableNode = {
     args?: string[]
     /** The zone whose scope the control writes to. Absent for the view scope. */
     zone?: string
+    /** The atom kind's root keyword the control writes under ([[0124]]). */
+    keyword: string
+    /** Whether a write through this control changes the result set ([[0126]]). */
+    definesResult: boolean
+    /** Whether this control's state is a position inside one result set ([[0126]]). */
+    dependsOnResult: boolean
     /** The field the sort value travels under; `by` unless renamed. */
     param: string
     /** The sortable columns, matched against the table's field names. */
     columns: string[]
-    /** The resolved sorts this content was built from, in priority order. */
-    applied: { column: string; direction: 'asc' | 'desc' }[]
   }
 
   data: TableRow[]

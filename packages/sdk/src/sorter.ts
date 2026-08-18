@@ -9,9 +9,19 @@
 
 import type { SearchValues } from '@backlit/contract'
 
-import { KEYWORD, PARSE } from './symbols.ts'
-import { E_INVALID_SORT_COLUMN, E_INVALID_STATE_FIELD_NAME } from './errors.ts'
-import type { SorterState, StateAtomContract } from './types.ts'
+import { FIELD_NAME, KEYWORD, PARSE } from './symbols.ts'
+import {
+  E_DUPLICATE_SORT_COLUMN,
+  E_EMPTY_SORT_COLUMNS,
+  E_INVALID_SORT_COLUMN,
+  E_INVALID_STATE_FIELD_NAME,
+} from './errors.ts'
+import type {
+  ExtractFieldNames,
+  FieldBuilderContract,
+  SorterState,
+  StateAtomContract,
+} from './types.ts'
 
 /**
  * The sorting state atom — what `defineSorter` returns, the way
@@ -24,9 +34,9 @@ import type { SorterState, StateAtomContract } from './types.ts'
  * `s[by]=-created,title` at the view scope, `s[orders][by]=name` under a
  * zone. Position gives priority, and a `-` prefix means descending.
  */
-export class Sorter<Columns extends readonly string[] = readonly string[]>
-  implements StateAtomContract<SorterState<Columns>>
-{
+export class Sorter<
+  Columns extends readonly string[] = readonly string[],
+> implements StateAtomContract<SorterState<Columns>> {
   /** The sorter kind's frozen root keyword ([[0124]]). */
   readonly [KEYWORD] = 's'
 
@@ -43,25 +53,44 @@ export class Sorter<Columns extends readonly string[] = readonly string[]>
   #param: string
 
   /**
-   * Takes the sortable columns and the field name. The field name keeps to
-   * the URL format's alphabet ([[0111]]). A column name must not start with
-   * `-` or contain a comma — the value's own syntax ([[0125]]) reserves
-   * both.
+   * Takes the sortable columns as field declarations and the field name.
+   * A column is the declared field's name, so a sorter cannot name a field
+   * that does not exist. The field name keeps to the URL format's alphabet
+   * ([[0111]]). A column must not start with `-` or contain a comma — the
+   * value's own syntax ([[0125]]) reserves both. The list holds at least
+   * one column, each declared one time.
    */
-  constructor(options: { columns: Columns; param?: string }) {
+  constructor(options: {
+    columns: readonly FieldBuilderContract<string, unknown, never>[]
+    param?: string
+  }) {
     const param = options.param ?? 'by'
 
     if (!/^[A-Za-z0-9_-]+$/.test(param)) {
       throw new E_INVALID_STATE_FIELD_NAME([param])
     }
 
-    for (const column of options.columns) {
+    if (options.columns.length === 0) {
+      throw new E_EMPTY_SORT_COLUMNS([])
+    }
+
+    const columns = new Set<string>()
+
+    for (const field of options.columns) {
+      const column = field[FIELD_NAME]
+
       if (column.startsWith('-') || column.includes(',')) {
         throw new E_INVALID_SORT_COLUMN([column])
       }
+
+      if (columns.has(column)) {
+        throw new E_DUPLICATE_SORT_COLUMN([column])
+      }
+
+      columns.add(column)
     }
 
-    this.#columns = new Set(options.columns)
+    this.#columns = columns
     this.#param = param
   }
 
@@ -71,6 +100,11 @@ export class Sorter<Columns extends readonly string[] = readonly string[]>
    */
   fieldNames(): string[] {
     return [this.#param]
+  }
+
+  /** The field the sort value travels under — what the table node carries. */
+  param(): string {
+    return this.#param
   }
 
   /**
@@ -111,17 +145,18 @@ export class Sorter<Columns extends readonly string[] = readonly string[]>
 }
 
 /**
- * Defines a sorter from its sortable columns, with the sort field renamed
- * when two sorters share one scope ([[0124]]).
+ * Defines a sorter from the field declarations it sorts by, with the sort
+ * field renamed when two sorters share one scope ([[0124]]). The column
+ * names come off the declarations, so a typo or a renamed field is a type
+ * error at the definition, not a header that silently stops sorting.
  *
  * ```ts
- * const sorter = defineSorter({ columns: ['created', 'title'] })
- * const ordersSorter = defineSorter({ columns: ['total'], param: 'orders_by' })
+ * const sorter = defineSorter({ columns: orders.pick('created', 'title') })
+ * const totalSorter = defineSorter({ columns: orders.pick('total'), param: 'orders_by' })
  * ```
  */
-export function defineSorter<const Columns extends readonly string[]>(options: {
-  columns: Columns
-  param?: string
-}): Sorter<Columns> {
-  return new Sorter<Columns>(options)
+export function defineSorter<
+  const Fields extends readonly FieldBuilderContract<string, unknown, never>[],
+>(options: { columns: Fields; param?: string }): Sorter<ExtractFieldNames<Fields>[]> {
+  return new Sorter(options) as Sorter<ExtractFieldNames<Fields>[]>
 }

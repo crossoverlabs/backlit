@@ -265,6 +265,60 @@ export const E_ZONE_STATE_COLLISION = createError<[name: string, keyword: string
 )
 
 /**
+ * Thrown when `defineSorter` receives no columns. A sorter with no sortable
+ * column can parse nothing and decorate no header, so the empty list is an
+ * authoring fault, not a state.
+ */
+export const E_EMPTY_SORT_COLUMNS = createError<[]>(
+  'A sorter needs at least one column.',
+  'E_EMPTY_SORT_COLUMNS'
+)
+
+/**
+ * Thrown when `defineSorter` receives one column name two times. One column
+ * cannot sort two ways, and a silent removal would hide the authoring
+ * fault. Args fill the message: the column name.
+ */
+export const E_DUPLICATE_SORT_COLUMN = createError<[name: string]>(
+  'Duplicate sort column "%s". Declare each column one time.',
+  'E_DUPLICATE_SORT_COLUMN'
+)
+
+/**
+ * Thrown when two atoms of one kind in one scope declare the same field
+ * name ([[0124]]). Both would read and write one URL key, and their
+ * controls would fight over it. The second definition renames through its
+ * options. Args fill the message: the field name, then the keyword.
+ */
+export const E_DUPLICATE_STATE_FIELD = createError<[name: string, keyword: string]>(
+  'Duplicate state field "%s" under the "%s" keyword in one scope. Rename one atom through its options.',
+  'E_DUPLICATE_STATE_FIELD'
+)
+
+/**
+ * Thrown when one table's sorter and paginator write to different scopes.
+ * A sort write then resets only its own boundary's page ([[0126]]), and the
+ * other scope's page stays stale over a reordered result. One scope owns a
+ * table's state pair. Args fill the message: the two scope names, where the
+ * view scope reads "the view".
+ */
+export const E_MIXED_STATE_SCOPES = createError<[sorter: string, paginator: string]>(
+  'The table\'s sorter ("%s") and paginator ("%s") write to different scopes. Register both on one scope.',
+  'E_MIXED_STATE_SCOPES'
+)
+
+/**
+ * Thrown when two atom kinds under one keyword declare different result
+ * flags ([[0124]], [[0126]]). The client resets state by keyword, so one
+ * keyword cannot both define the result and not. An extension kind takes
+ * its own keyword instead. Args fill the message: the keyword.
+ */
+export const E_KEYWORD_CONFLICT = createError<[keyword: string]>(
+  'Two atom kinds under the "%s" keyword declare different result flags. Give each kind its own keyword.',
+  'E_KEYWORD_CONFLICT'
+)
+
+/**
  * Thrown when a middleware stops the pipeline without a response: it did not
  * call `next` and returned nothing ([[0109]]). The request would hang without
  * an answer, and that is an authoring fault rather than an application state.

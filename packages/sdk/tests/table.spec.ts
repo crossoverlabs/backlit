@@ -34,7 +34,9 @@ const ctx = viewContext({ resource: 'orders', name: 'list', params: [] })
 
 test.group('Table | structure', () => {
   test('emit a table node carrying its fields', ({ assert }) => {
-    const node = table([]).setFields([fields.number('id'), fields.text('email')])[TO_NODE](ctx)
+    const node = table([])
+      .setFields([fields.number('id'), fields.text('email')])
+      [TO_NODE](ctx)
 
     assert.equal(node.kind, 'table')
     assert.deepEqual(
@@ -45,7 +47,9 @@ test.group('Table | structure', () => {
   })
 
   test('emit an empty object per row when there are no columns', ({ assert }) => {
-    const node = table([{ a: 1 }, { b: 2 }]).setFields([])[TO_NODE](ctx)
+    const node = table([{ a: 1 }, { b: 2 }])
+      .setFields([])
+      [TO_NODE](ctx)
 
     assert.deepEqual(node.data, [{}, {}])
   })
@@ -128,7 +132,10 @@ test.group('Table | row click', () => {
     )
 
     const rows: { id?: string; name: string }[] = [{ name: 'Acme' }, { id: '7', name: 'Umbrella' }]
-    const node = table(rows).setFields([fields.text('name')]).onRowClick(declining)[TO_NODE](ctx)
+    const node = table(rows)
+      .setFields([fields.text('name')])
+      .onRowClick(declining)
+      [TO_NODE](ctx)
 
     assert.deepEqual(node.data, [
       { name: 'Acme' },
@@ -141,10 +148,14 @@ test.group('Table | row click', () => {
       .setFields([fields.text('name')])
       .onRowClick(ORG_LINK)
       .setRowActions([
-        linkTo(() => ORG_DETAIL, (row: { id: string }) => [row.id], {
-          text: 'Edit org',
-          mode: 'drawer',
-        }),
+        linkTo(
+          () => ORG_DETAIL,
+          (row: { id: string }) => [row.id],
+          {
+            text: 'Edit org',
+            mode: 'drawer',
+          }
+        ),
       ])
       [TO_NODE](ctx)
 
@@ -164,10 +175,14 @@ test.group('Table | row actions', () => {
     const node = table([{ id: '7', name: 'Acme' }])
       .setFields([fields.text('name')])
       .setRowActions([
-        linkTo(() => ORG_DETAIL, (row: { id: string }) => [row.id], {
-          text: 'View org',
-          icon: 'eye',
-        }),
+        linkTo(
+          () => ORG_DETAIL,
+          (row: { id: string }) => [row.id],
+          {
+            text: 'View org',
+            icon: 'eye',
+          }
+        ),
       ])
       [TO_NODE](ctx)
 
@@ -185,7 +200,11 @@ test.group('Table | row actions', () => {
       .setFields([fields.text('name')])
       .onRowClick(ORG_LINK)
       .setRowActions([
-        linkTo(() => ORG_DETAIL, (row: { id: string }) => [row.id], { text: 'View org' }),
+        linkTo(
+          () => ORG_DETAIL,
+          (row: { id: string }) => [row.id],
+          { text: 'View org' }
+        ),
       ])
       [TO_NODE](ctx)
 
@@ -195,7 +214,10 @@ test.group('Table | row actions', () => {
   })
 
   test('resolve per-record presentation through its callback', ({ assert }) => {
-    const node = table([{ id: '1', refunds: 0 }, { id: '2', refunds: 2 }])
+    const node = table([
+      { id: '1', refunds: 0 },
+      { id: '2', refunds: 2 },
+    ])
       .setFields([fields.number('refunds')])
       .setRowActions([
         linkTo(
@@ -220,7 +242,10 @@ test.group('Table | row actions', () => {
     )
 
     const rows: { id?: string; name: string }[] = [{ name: 'Acme' }]
-    const node = table(rows).setFields([fields.text('name')]).setRowActions([declining])[TO_NODE](ctx)
+    const node = table(rows)
+      .setFields([fields.text('name')])
+      .setRowActions([declining])
+      [TO_NODE](ctx)
 
     assert.deepEqual(node.data, [{ name: 'Acme' }])
   })
@@ -230,7 +255,12 @@ test.group('Table | row actions', () => {
 
     const node = table([{ id: '7', name: 'Acme' }])
       .setFields([fields.text('name')])
-      .setRowActions([linkTo(() => ORG_DETAIL, (row: { id: string }) => [row.id])])
+      .setRowActions([
+        linkTo(
+          () => ORG_DETAIL,
+          (row: { id: string }) => [row.id]
+        ),
+      ])
       .onDefect(reporter)
       [TO_NODE](ctx)
 
@@ -436,26 +466,22 @@ test.group('Table | footer', () => {
 })
 
 test.group('Table | state members', () => {
-  test('emit pagination with the address and the resolved values', ({ assert }) => {
+  test('emit pagination with the address, the identity and the total', ({ assert }) => {
     const paginator = definePaginator({ perPage: 50 })
     const owner = view('list', { paginator })
-    const searchCtx = new RequestContext({
-      kind: 'view',
-      resource: 'orders',
-      name: 'list',
-      search: { p: { page: '3' } },
-    })
 
     const node = table([])
       .setFields([fields.number('id')])
       .setPaginator(owner.state.paginator, { total: 120 })
-      [TO_NODE](searchCtx)
+      [TO_NODE](ctx)
 
     assert.deepEqual(node.pagination, {
       resource: 'orders',
       view: 'list',
+      keyword: 'p',
+      definesResult: false,
+      dependsOnResult: true,
       param: 'page',
-      page: 3,
       perPage: 50,
       total: 120,
     })
@@ -474,19 +500,23 @@ test.group('Table | state members', () => {
       resource: 'orders',
       view: 'list',
       zone: 'activity',
+      keyword: 'p',
+      definesResult: false,
+      dependsOnResult: true,
       param: 'customers_page',
-      page: 1,
       perPage: 20,
     })
   })
 
-  test('emit sorting with the declared columns and the applied sorts', ({ assert }) => {
-    const sorter = defineSorter({ columns: ['created', 'title'] })
+  test('emit sorting with the declared columns and no applied state', ({ assert }) => {
+    const sorter = defineSorter({ columns: [fields.date('created'), fields.text('title')] })
     const owner = view('list', { sorter })
     const searchCtx = new RequestContext({
       kind: 'view',
       resource: 'orders',
       name: 'list',
+      // The applied sort is URL state the client reads itself; the member
+      // carries none of it, whatever the request arrived with.
       search: { s: { by: '-created,title' } },
     })
 
@@ -498,18 +528,17 @@ test.group('Table | state members', () => {
     assert.deepEqual(node.sorting, {
       resource: 'orders',
       view: 'list',
+      keyword: 's',
+      definesResult: true,
+      dependsOnResult: false,
       param: 'by',
       columns: ['created', 'title'],
-      applied: [
-        { column: 'created', direction: 'desc' },
-        { column: 'title', direction: 'asc' },
-      ],
     })
   })
 
   test('emit the args the view was addressed with, on both members', ({ assert }) => {
     const paginator = definePaginator({ perPage: 50 })
-    const sorter = defineSorter({ columns: ['created'] })
+    const sorter = defineSorter({ columns: [fields.date('created')] })
     const owner = view('detail', { paginator, sorter })
     const searchCtx = new RequestContext({
       kind: 'view',
@@ -528,24 +557,47 @@ test.group('Table | state members', () => {
       resource: 'orders',
       view: 'detail',
       args: ['42'],
+      keyword: 'p',
+      definesResult: false,
+      dependsOnResult: true,
       param: 'page',
-      page: 1,
       perPage: 50,
     })
     assert.deepEqual(node.sorting, {
       resource: 'orders',
       view: 'detail',
       args: ['42'],
+      keyword: 's',
+      definesResult: true,
+      dependsOnResult: false,
       param: 'by',
       columns: ['created'],
-      applied: [],
     })
   })
 
   test('leave both members off entirely when no binding was placed', ({ assert }) => {
-    const node = table([]).setFields([fields.number('id')])[TO_NODE](ctx)
+    const node = table([])
+      .setFields([fields.number('id')])
+      [TO_NODE](ctx)
 
     assert.notProperty(node, 'pagination')
     assert.notProperty(node, 'sorting')
+  })
+
+  test('refuse a sorter and a paginator with different scopes', ({ assert }) => {
+    const paginator = definePaginator({ perPage: 50 })
+    const sorter = defineSorter({ columns: [fields.date('created')] })
+    const owner = view('list', { paginator })
+    const queue = zone('queue', { sorter }, () => table([]).setFields([]))
+
+    assert.throws(
+      () =>
+        table([])
+          .setFields([fields.number('id')])
+          .setPaginator(owner.state.paginator)
+          .setSorter(queue.state.sorter)
+          [TO_NODE](ctx),
+      'The table\'s sorter ("queue") and paginator ("the view") write to different scopes. Register both on one scope.'
+    )
   })
 })

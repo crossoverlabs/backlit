@@ -76,6 +76,12 @@ export type FiltersNode = {
    * the complete view. Present, a change requests only that zone.
    */
   zone?: string
+  /** The atom kind's root keyword the controls write under ([[0124]]). */
+  keyword: string
+  /** Whether a write through these controls changes the result set ([[0126]]). */
+  definesResult: boolean
+  /** Whether this bar's state is a position inside one result set ([[0126]]). */
+  dependsOnResult: boolean
   /** The declared filters, in the order their controls render. */
   filters: Filter[]
 }

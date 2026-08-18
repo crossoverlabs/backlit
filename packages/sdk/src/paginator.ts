@@ -63,6 +63,16 @@ export class Paginator implements StateAtomContract<PaginatorState> {
     return [this.#param]
   }
 
+  /** The field the page number travels under — what the table node carries. */
+  param(): string {
+    return this.#param
+  }
+
+  /** How many rows one page shows — what the table node carries. */
+  perPage(): number {
+    return this.#perPage
+  }
+
   /**
    * Parses one scope's raw values into the pagination state. The values are
    * transport data, so anything but a whole number of one or more parses to

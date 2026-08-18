@@ -14,6 +14,7 @@ import { zone } from '../src/builders/zone.ts'
 import { table } from '../src/builders/table.ts'
 import { KEYWORD, PARSE } from '../src/symbols.ts'
 import { defineSorter, Sorter } from '../src/sorter.ts'
+import { fields } from '../src/builders/fields/main.ts'
 import { RequestContext } from '../src/request_context.ts'
 
 /** The view these builders are resolved under; no zone reads it here. */
@@ -21,25 +22,33 @@ const request = { kind: 'view' as const, resource: 'orders', name: 'list' }
 
 test.group('Sorter', () => {
   test('reserve the frozen keyword and declare its field', ({ assert }) => {
-    const sorter = defineSorter({ columns: ['created', 'title'] })
+    const sorter = defineSorter({ columns: [fields.date('created'), fields.text('title')] })
 
     assert.instanceOf(sorter, Sorter)
     assert.equal(sorter[KEYWORD], 's')
     assert.deepEqual(sorter.fieldNames(), ['by'])
+    assert.equal(sorter.param(), 'by')
+  })
+
+  test('read the columns off the field declarations', ({ assert }) => {
+    const sorter = defineSorter({ columns: [fields.date('created'), fields.text('title')] })
+
+    assert.deepEqual(sorter.columns(), ['created', 'title'])
   })
 
   test('rename the field, never the keyword', ({ assert }) => {
-    const sorter = defineSorter({ columns: ['total'], param: 'orders_by' })
+    const sorter = defineSorter({ columns: [fields.number('total')], param: 'orders_by' })
 
     assert.equal(sorter[KEYWORD], 's')
     assert.deepEqual(sorter.fieldNames(), ['orders_by'])
+    assert.equal(sorter.param(), 'orders_by')
   })
 
   test('refuse a field name outside the URL alphabet')
     .with(['a[b]', 'a.b', 'a b', ''])
     .run(({ assert }, param) => {
       assert.throws(
-        () => defineSorter({ columns: ['created'], param }),
+        () => defineSorter({ columns: [fields.date('created')], param }),
         `Invalid state field name "${param}". Use letters, digits, "_" and "-" only.`
       )
     })
@@ -48,20 +57,31 @@ test.group('Sorter', () => {
     .with(['-created', 'a,b'])
     .run(({ assert }, column) => {
       assert.throws(
-        () => defineSorter({ columns: [column] }),
+        () => defineSorter({ columns: [fields.text(column)] }),
         `Invalid sort column "${column}". A column must not start with "-" or contain a comma.`
       )
     })
 
+  test('refuse an empty column list', ({ assert }) => {
+    assert.throws(() => defineSorter({ columns: [] }), 'A sorter needs at least one column.')
+  })
+
+  test('refuse a column declared twice', ({ assert }) => {
+    assert.throws(
+      () => defineSorter({ columns: [fields.date('created'), fields.text('created')] }),
+      'Duplicate sort column "created". Declare each column one time.'
+    )
+  })
+
   test('parse one ascending and one descending column', ({ assert }) => {
-    const sorter = defineSorter({ columns: ['created', 'title'] })
+    const sorter = defineSorter({ columns: [fields.date('created'), fields.text('title')] })
 
     assert.deepEqual(sorter[PARSE]({ by: 'created' }), [{ column: 'created', direction: 'asc' }])
     assert.deepEqual(sorter[PARSE]({ by: '-created' }), [{ column: 'created', direction: 'desc' }])
   })
 
   test('keep the priority order of a multi-column value', ({ assert }) => {
-    const sorter = defineSorter({ columns: ['created', 'title'] })
+    const sorter = defineSorter({ columns: [fields.date('created'), fields.text('title')] })
 
     assert.deepEqual(sorter[PARSE]({ by: '-created,title' }), [
       { column: 'created', direction: 'desc' },
@@ -70,7 +90,7 @@ test.group('Sorter', () => {
   })
 
   test('drop an undeclared column and keep the rest', ({ assert }) => {
-    const sorter = defineSorter({ columns: ['created', 'title'] })
+    const sorter = defineSorter({ columns: [fields.date('created'), fields.text('title')] })
 
     assert.deepEqual(sorter[PARSE]({ by: 'bogus,-title' }), [
       { column: 'title', direction: 'desc' },
@@ -78,7 +98,7 @@ test.group('Sorter', () => {
   })
 
   test('keep the first entry of a column that appears twice', ({ assert }) => {
-    const sorter = defineSorter({ columns: ['created'] })
+    const sorter = defineSorter({ columns: [fields.date('created')] })
 
     assert.deepEqual(sorter[PARSE]({ by: '-created,created' }), [
       { column: 'created', direction: 'desc' },
@@ -88,13 +108,13 @@ test.group('Sorter', () => {
   test('parse an empty scope, a repeated key, and an empty entry to unsorted')
     .with([{}, { by: ['created', 'title'] }, { by: '' }, { by: ',' }] as const)
     .run(({ assert }, values) => {
-      const sorter = defineSorter({ columns: ['created', 'title'] })
+      const sorter = defineSorter({ columns: [fields.date('created'), fields.text('title')] })
 
       assert.deepEqual(sorter[PARSE](values as never), [])
     })
 
-  test('narrow the parsed column to the declared list', ({ expectTypeOf }) => {
-    const sorter = defineSorter({ columns: ['created', 'title'] })
+  test('narrow the parsed column to the declared names', ({ expectTypeOf }) => {
+    const sorter = defineSorter({ columns: [fields.date('created'), fields.text('title')] })
 
     expectTypeOf(sorter[PARSE]({})).toEqualTypeOf<
       { column: 'created' | 'title'; direction: 'asc' | 'desc' }[]
@@ -104,7 +124,7 @@ test.group('Sorter', () => {
 
 test.group('Sorter | scopes', () => {
   test('parse the view scope and a zone scope independently', ({ assert }) => {
-    const sorter = defineSorter({ columns: ['created', 'name'] })
+    const sorter = defineSorter({ columns: [fields.date('created'), fields.text('name')] })
     const owner = zone('activity', { sorter }, () => table([]).setFields([]))
     const ctx = new RequestContext({
       ...request,
@@ -118,8 +138,8 @@ test.group('Sorter | scopes', () => {
   })
 
   test('parse two sorters in one scope through their own fields', ({ assert }) => {
-    const orders = defineSorter({ columns: ['created'] })
-    const customers = defineSorter({ columns: ['name'], param: 'customers_by' })
+    const orders = defineSorter({ columns: [fields.date('created')] })
+    const customers = defineSorter({ columns: [fields.text('name')], param: 'customers_by' })
     const ctx = new RequestContext({
       ...request,
       search: { s: { by: '-created', customers_by: 'name' } },

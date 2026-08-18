@@ -10,11 +10,19 @@
 import type { Block, FiltersNode, LinkTarget as LinkTargetNode, ZoneNode } from '@backlit/contract'
 
 import type { RequestContext } from './request_context.ts'
-import { RESOLVE, RESOLVE_FOR, TO_NODE, VALUE_FOR } from './symbols.ts'
+import { KEYWORD, RESOLVE, RESOLVE_FOR, TO_NODE, VALUE_FOR } from './symbols.ts'
 import type { FilterBar } from './filter_bar.ts'
 import type { LinkTarget } from './builders/link_target.ts'
 import { warnOnDefect } from './defect_reporters.ts'
-import type { Linkable, Nodeable, Producer, ReportDefect, Resolvable, StateBinding } from './types.ts'
+import type {
+  Linkable,
+  Nodeable,
+  Producer,
+  ReportDefect,
+  Resolvable,
+  StateAtomContract,
+  StateBinding,
+} from './types.ts'
 
 /**
  * Turns producers into their nodes. A producer with slots is resolved, one
@@ -97,11 +105,29 @@ export function toActionNodes(targets: LinkTarget<Linkable, never>[]): LinkTarge
 }
 
 /**
+ * The block every state control's node carries ([[0141]]): the address the
+ * client writes to and refreshes through, and the atom's identity — its
+ * keyword and its result flags ([[0126]]). The binding supplies what only
+ * the owner knows — the atom and its scope ([[0123]]) — and the context
+ * supplies the address, the same way a zone writes its own: resource, view,
+ * and args at resolve time.
+ */
+export function toStateAddress(binding: StateBinding<StateAtomContract>, ctx: RequestContext) {
+  return {
+    resource: ctx.resource,
+    view: ctx.name,
+    ...(ctx.args.length > 0 && { args: ctx.args }),
+    ...(binding.zone !== undefined && { zone: binding.zone }),
+    keyword: binding.atom[KEYWORD],
+    definesResult: binding.atom.definesResult,
+    dependsOnResult: binding.atom.dependsOnResult,
+  }
+}
+
+/**
  * Builds the filters node from a binding, and is what a panel or section runs
- * for its `filters` slot. The binding supplies what only the owner knows —
- * the atom and its scope ([[0123]]) — and the context supplies the address,
- * the same way a zone writes its own: resource, view, and args at resolve
- * time.
+ * for its `filters` slot. The shared state address and identity come from
+ * `toStateAddress`; the declared filters follow in render order.
  */
 export function toFiltersNode(
   binding: StateBinding<FilterBar>,
@@ -109,10 +135,7 @@ export function toFiltersNode(
 ): FiltersNode {
   return {
     kind: 'filters',
-    resource: ctx.resource,
-    view: ctx.name,
-    ...(ctx.args.length > 0 && { args: ctx.args }),
-    ...(binding.zone !== undefined && { zone: binding.zone }),
+    ...toStateAddress(binding, ctx),
     filters: binding.atom.list().map((filter) => filter[TO_NODE](ctx)),
   } satisfies FiltersNode
 }
