@@ -1,6 +1,7 @@
 # 0126. Reset dependent state through kind flags
 
-- Status: Accepted; the reset rule for [[0123]]'s atoms
+- Status: Accepted; the reset rule for [[0123]]'s atoms; the delivery of
+  the flags amended (2026-08-18)
 - Date: 2026-08-16
 
 ## Context
@@ -65,3 +66,24 @@ The mechanics:
 - The manifest grows the keyword table. Until it does, the client can hold
   the three built-in flags; the table replaces that the moment an
   extension kind ships.
+
+## Amendment (2026-08-18)
+
+The flags do not travel through the manifest, and the client holds no
+built-in set. Each state node carries its atom's identity — the keyword
+and the two flags ([[0141]]) — and the client applies the rule through the
+search params synchronizer:
+
+- Every rendered state control registers itself with the synchronizer for
+  as long as it is mounted: its keyword, its zone, its flags off the node.
+- Every state write goes through the synchronizer, never straight to the
+  host adapter. The provider captures the adapter's write half inside the
+  synchronizer, so no other door exists.
+- On a write from a registrant that defines the result, the synchronizer
+  removes the keyword groups of the registrants that depend on the result
+  in the affected boundary, folded into the same write. One history entry,
+  as before.
+
+The client still never knows a kind by name, and an extension kind
+participates with zero client changes — its node carries its identity like
+every other.

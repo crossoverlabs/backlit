@@ -145,3 +145,6 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0138](0138-author-the-surface-on-the-link-targets-address.md)                  | Author the surface on the link target's address                 |
 | [0139](0139-refresh-the-lookup-instead-of-returning-the-created-record.md)      | Refresh the lookup instead of returning the created record      |
 | [0140](0140-size-blocks-by-their-container-not-the-viewport.md)                 | Size blocks by their container, not the viewport                |
+| [0141](0141-read-applied-state-from-the-url.md)                                 | Read applied state from the URL                                 |
+| [0142](0142-extend-a-multi-column-sort-with-a-shift-click.md)                   | Extend a multi-column sort with a Shift-click                   |
+| [0143](0143-register-a-tables-state-pair-on-one-scope.md)                       | Register a table's state pair on one scope                      |

@@ -1,7 +1,7 @@
 # 0124. Reserve one root keyword per atom kind
 
 - Status: Accepted; changes the URL shape of [[0110]] and [[0111]]; atoms
-  from [[0123]]
+  from [[0123]]; the registry shape amended (2026-08-18)
 - Date: 2026-08-15
 
 ## Context
@@ -55,3 +55,18 @@ The rules:
   without a new root keyword.
 - [[0110]] and [[0111]] need amendment notes: the root no longer holds
   filter names or zone names, and depth grows to three under keywords.
+
+## Amendment (2026-08-18)
+
+There is no separate registry and no boot-time step. The keyword and the
+result flags ([[0126]]) live on the atom itself, and the checks run where
+atoms meet: when a scope registers its atoms, on every request.
+
+- Two atoms under one keyword must agree on their flags. A disagreement is
+  refused — an extension kind that claims `f` with different flags cannot
+  register.
+- The field-name collision this decision describes is enforced: two atoms
+  of one kind in one scope with one field name are refused, in the view
+  scope and inside each zone, and the second definition renames.
+- An extension kind is an atom class with its own keyword. It registers
+  nowhere else.
