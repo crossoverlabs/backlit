@@ -25,7 +25,11 @@ export class GroupFieldBuilder<Name extends string = string>
   #fields: FieldBuilderContract<string, unknown, never>[]
   #options: GroupFieldOptions
 
-  constructor(name: Name, fields: FieldBuilderContract<string, unknown, never>[], options: GroupFieldOptions = {}) {
+  constructor(
+    name: Name,
+    fields: FieldBuilderContract<string, unknown, never>[],
+    options: GroupFieldOptions = {}
+  ) {
     this.#name = name
     this.#fields = fields
     this.#options = options

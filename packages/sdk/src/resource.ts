@@ -41,7 +41,10 @@ import type {
  * It declares the fields the entity has, and holds the views registered on it.
  * It never touches data: fetching belongs to a view's resolver or a zone's.
  */
-export class Resource<Name extends string, Fields extends readonly FieldBuilderContract<string, unknown, never>[]> {
+export class Resource<
+  Name extends string,
+  Fields extends readonly FieldBuilderContract<string, unknown, never>[],
+> {
   /** The resource's name, which is how a request addresses it. */
   #name: Name
 
@@ -55,7 +58,10 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilderC
   #actions: Map<string, ActionDefinition<Name, string, any, ParamNames>>
 
   /** The lookups registered on this resource, keyed by lookup name. */
-  #lookups: Map<string, LookupDefinition<Name, string, readonly FieldBuilderContract<string, unknown, never>[]>>
+  #lookups: Map<
+    string,
+    LookupDefinition<Name, string, readonly FieldBuilderContract<string, unknown, never>[]>
+  >
 
   /**
    * Takes the resource's name and its fields, refusing two fields under one
@@ -316,7 +322,9 @@ export class Resource<Name extends string, Fields extends readonly FieldBuilderC
    */
   getLookup(
     name: string
-  ): LookupDefinition<Name, string, readonly FieldBuilderContract<string, unknown, never>[]> | undefined {
+  ):
+    | LookupDefinition<Name, string, readonly FieldBuilderContract<string, unknown, never>[]>
+    | undefined {
     return this.#lookups.get(name)
   }
 }

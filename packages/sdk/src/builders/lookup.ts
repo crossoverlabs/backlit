@@ -32,7 +32,8 @@ import type {
  * consumer's narrowing compiles against.
  */
 export class LookupBuilder<
-  Fields extends readonly FieldBuilderContract<string, unknown, never>[] = readonly FieldBuilderContract<string, unknown, never>[],
+  Fields extends readonly FieldBuilderContract<string, unknown, never>[] =
+    readonly FieldBuilderContract<string, unknown, never>[],
 > implements Nodeable<LookupNode> {
   /** The records the search query matched, each keyed by field name. */
   #data: Record<string, unknown>[] = []
@@ -61,7 +62,9 @@ export class LookupBuilder<
    * The names come back out in the builder's type, which is what a consumer's
    * identity is checked against.
    */
-  setFields<const F extends readonly FieldBuilderContract<string, unknown, never>[]>(fields: F): LookupBuilder<F> {
+  setFields<const F extends readonly FieldBuilderContract<string, unknown, never>[]>(
+    fields: F
+  ): LookupBuilder<F> {
     this.#fields = [...fields]
     return this as unknown as LookupBuilder<F>
   }
@@ -109,7 +112,13 @@ export class LookupBuilder<
 
       for (const { builder, node } of pairs) {
         const report: ReportDefect = (reason) => {
-          this.#onDefect({ index, field: node.name, kind: node.kind, value: record[node.name], reason })
+          this.#onDefect({
+            index,
+            field: node.name,
+            kind: node.kind,
+            value: record[node.name],
+            reason,
+          })
           return undefined
         }
 

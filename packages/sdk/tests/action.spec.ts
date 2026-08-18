@@ -305,15 +305,10 @@ test.group('Actions | execution', () => {
     const customers = defineResource('customers', [])
     const seen: unknown[] = []
 
-    const update = customers.action(
-      'update',
-      ['id'],
-      stubSchema<{ name: string }>(),
-      (ctx) => {
-        seen.push(ctx.data, ctx.paramValues.id, ctx.args)
-        return ctx.notify('Saved.')
-      }
-    )
+    const update = customers.action('update', ['id'], stubSchema<{ name: string }>(), (ctx) => {
+      seen.push(ctx.data, ctx.paramValues.id, ctx.args)
+      return ctx.notify('Saved.')
+    })
 
     assert.deepEqual(update.params, ['id'])
     assert.deepEqual(await update.attempt(actionContext(update, { name: 'Ada' }, ['42'])), {
@@ -356,12 +351,7 @@ test.group('Actions | execution', () => {
 
   test('build a complete address only when every declared value is given', ({ assert }) => {
     const customers = defineResource('customers', [])
-    const update = customers.action(
-      'update',
-      ['id'],
-      stubSchema<{ name: string }>(),
-      () => {}
-    )
+    const update = customers.action('update', ['id'], stubSchema<{ name: string }>(), () => {})
 
     assert.deepEqual(update.getAddress([42]), {
       resource: 'customers',

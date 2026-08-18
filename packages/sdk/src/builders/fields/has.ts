@@ -89,7 +89,7 @@ export class HasFieldBuilder<Name extends string = string, TargetRow = never>
   }
 
   [TO_NODE](ctx: RequestContext) {
-    const { label, display: _display, ...options } = this.#options
+    const { label, display: omittedDisplay, ...options } = this.#options
 
     return {
       kind: 'has',

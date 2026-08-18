@@ -50,7 +50,9 @@ export class NumberFieldBuilder<Name extends string = string, Row = unknown>
   #options: NumberFieldOptions<Row>
 
   /** The per-record configuration callbacks, in the order they were configured. */
-  #perRecord: ((row: Row) => { displayVariant?: Omit<CurrencyDisplayVariant, 'kind'> } | undefined)[]
+  #perRecord: ((
+    row: Row
+  ) => { displayVariant?: Omit<CurrencyDisplayVariant, 'kind'> } | undefined)[]
 
   declare readonly [FIELD_VALUE]?: number
 
@@ -59,7 +61,9 @@ export class NumberFieldBuilder<Name extends string = string, Row = unknown>
   constructor(
     name: Name,
     options: NumberFieldOptions<Row> = {},
-    perRecord: ((row: Row) => { displayVariant?: Omit<CurrencyDisplayVariant, 'kind'> } | undefined)[] = []
+    perRecord: ((
+      row: Row
+    ) => { displayVariant?: Omit<CurrencyDisplayVariant, 'kind'> } | undefined)[] = []
   ) {
     this.#name = name
     this.#options = options
@@ -93,7 +97,9 @@ export class NumberFieldBuilder<Name extends string = string, Row = unknown>
       return new NumberFieldBuilder(this.#name, { ...this.#options }, [...this.#perRecord, options])
     }
 
-    return new NumberFieldBuilder(this.#name, { ...this.#options, ...options }, [...this.#perRecord])
+    return new NumberFieldBuilder(this.#name, { ...this.#options, ...options }, [
+      ...this.#perRecord,
+    ])
   }
 
   /** Returns an independent copy with the same configuration. */

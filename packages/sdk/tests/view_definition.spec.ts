@@ -18,10 +18,7 @@ import { nodeOfKind, viewContext, zoneContext } from './helpers.ts'
 test.group('Resource views', () => {
   test('register a view on the resource and return it', ({ assert }) => {
     const users = defineResource('users', [fields.number('id')])
-    const list = users.view('list', () =>
-      table([])
-        .setFields([fields.number('id')])
-    )
+    const list = users.view('list', () => table([]).setFields([fields.number('id')]))
 
     assert.instanceOf(list, ViewDefinition)
     assert.equal(list.resource, 'users')
@@ -61,8 +58,7 @@ test.group('Resource views', () => {
     const list = users.view('list', (_, view) => {
       view.setTitle('Users').setDescription('Everyone with an account.')
 
-      return table([])
-        .setFields([fields.number('id')])
+      return table([]).setFields([fields.number('id')])
     })
 
     const response = await list.resolve(viewContext(list))
@@ -79,10 +75,7 @@ test.group('Resource views', () => {
 
   test('omit the title and description when the resolver sets neither', async ({ assert }) => {
     const users = defineResource('users', [fields.number('id')])
-    const list = users.view('list', () =>
-      table([])
-        .setFields([fields.number('id')])
-    )
+    const list = users.view('list', () => table([]).setFields([fields.number('id')]))
 
     const response = await list.resolve(viewContext(list))
 

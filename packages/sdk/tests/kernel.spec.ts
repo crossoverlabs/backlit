@@ -37,10 +37,7 @@ function makeApp(middleware: MiddlewareLoader[] = []) {
       .onDefect(() => {})
   })
 
-  customers.view('detail', ['id'], () =>
-    table([])
-      .setFields([fields.text('id')])
-  )
+  customers.view('detail', ['id'], () => table([]).setFields([fields.text('id')]))
 
   customers.view('overview', () => [zone('stats', () => widgets.stat('Revenue', '$1.2M'))])
 

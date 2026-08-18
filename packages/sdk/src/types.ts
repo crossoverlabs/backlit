@@ -79,7 +79,10 @@ export type ExtractResourceLoader<
  * resource declares.
  */
 export type ExtractResourceFieldNames<Target> =
-  Target extends Resource<string, infer Fields extends readonly FieldBuilderContract<string, unknown, never>[]>
+  Target extends Resource<
+    string,
+    infer Fields extends readonly FieldBuilderContract<string, unknown, never>[]
+  >
     ? ExtractFieldNames<Fields>
     : never
 
@@ -89,15 +92,19 @@ export type ExtractResourceFieldNames<Target> =
  * resource ([[0130]]).
  */
 export type ExtractResourceRecord<Target> =
-  Target extends Resource<string, infer Fields extends readonly FieldBuilderContract<string, unknown, never>[]>
+  Target extends Resource<
+    string,
+    infer Fields extends readonly FieldBuilderContract<string, unknown, never>[]
+  >
     ? ExtractRecordOf<Fields>
     : never
 
 /**
  * A union of the names of the given field builders.
  */
-export type ExtractFieldNames<Fields extends readonly FieldBuilderContract<string, unknown, never>[]> =
-  Fields[number][typeof FIELD_NAME]
+export type ExtractFieldNames<
+  Fields extends readonly FieldBuilderContract<string, unknown, never>[],
+> = Fields[number][typeof FIELD_NAME]
 
 /**
  * One named field builder out of a declared list — `PickFieldBuilders` for a
@@ -124,14 +131,15 @@ export type ExtractFieldByName<
  * // }
  * ```
  */
-export type GetFieldRoleSelectionsFor<Fields extends readonly FieldBuilderContract<string, unknown, never>[]> =
-  Prettify<{
-    [Name in ExtractFieldNames<Fields>]?: GetFieldRolesForKind<
-      ExtractFieldByName<Fields, Name> extends Nodeable<infer Node extends Field>
-        ? Node['kind']
-        : never
-    >
-  }>
+export type GetFieldRoleSelectionsFor<
+  Fields extends readonly FieldBuilderContract<string, unknown, never>[],
+> = Prettify<{
+  [Name in ExtractFieldNames<Fields>]?: GetFieldRolesForKind<
+    ExtractFieldByName<Fields, Name> extends Nodeable<infer Node extends Field>
+      ? Node['kind']
+      : never
+  >
+}>
 
 /**
  * The value a field builder puts on the wire, read off the `Value` the kind
@@ -386,7 +394,6 @@ export type GetArgsFor<Params extends ParamNames> = {
   readonly [K in keyof Params]: string | number
 }
 
-
 /**
  * A view's complete address ([[0094]]): the triple, and its key — the string
  * form `resource/view/…args`, derived on demand and never carried on the
@@ -543,7 +550,9 @@ export interface FieldBuilderContract<
  * of truth for a ref, so a value the schema does not declare is linked
  * where the data is, not here.
  */
-export type ExtractRecordOf<Fields extends readonly FieldBuilderContract<string, unknown, never>[]> = {
+export type ExtractRecordOf<
+  Fields extends readonly FieldBuilderContract<string, unknown, never>[],
+> = {
   [F in Fields[number] as F[typeof FIELD_NAME]]: NonNullable<F[typeof FIELD_VALUE]>
 }
 
@@ -596,10 +605,7 @@ export type ValidLookupResponse =
  * through the context helpers ([[0100]]). The SDK wraps content in the success
  * response, so the resolver never builds one itself.
  */
-export type ViewResolver<
-  Params extends ParamNames = readonly [],
-  Atoms extends StateAtoms = {},
-> = (
+export type ViewResolver<Params extends ParamNames = readonly [], Atoms extends StateAtoms = {}> = (
   ctx: RequestContext<'view' | 'zone', Params>,
   view: ViewBuilder<Atoms>
 ) => AsyncOrSync<OneOrMore<Producer> | Respondable<RedirectResponse | ErrorResponse>>
@@ -620,10 +626,7 @@ export type ViewResolver<
  *
  * Zones cannot be nested, hence a zone resolver cannot resolve a nested zone.
  */
-export type ZoneResolver<
-  Node extends Block,
-  Atoms extends StateAtoms = {},
-> = (
+export type ZoneResolver<Node extends Block, Atoms extends StateAtoms = {}> = (
   ctx: RequestContext<'view' | 'zone'>,
   zone: ZoneBuilder<Node, Atoms>
 ) => AsyncOrSync<OneOrMore<Nodeable<Node> | Resolvable<Node>>>
@@ -633,10 +636,11 @@ export type ZoneResolver<
  * the resolver can return an error response through the context helpers
  * ([[0100]]).
  */
-export type LookupResolver<Fields extends readonly FieldBuilderContract<string, unknown, never>[]> = (
-  ctx: RequestContext<'lookup'>,
-  lookup: LookupBuilder
-) => AsyncOrSync<LookupBuilder<Fields> | Respondable<ErrorResponse>>
+export type LookupResolver<Fields extends readonly FieldBuilderContract<string, unknown, never>[]> =
+  (
+    ctx: RequestContext<'lookup'>,
+    lookup: LookupBuilder
+  ) => AsyncOrSync<LookupBuilder<Fields> | Respondable<ErrorResponse>>
 
 /**
  * Reports that a remapper could not remap a value. It always returns

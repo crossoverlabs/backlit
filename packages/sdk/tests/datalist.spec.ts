@@ -32,15 +32,13 @@ test.group('Datalist | structure', () => {
   })
 
   test('emit an empty record when there are no fields', ({ assert }) => {
-    const node = datalist({ number: 'A-1' })
-.setFields([])[TO_NODE](ctx)
+    const node = datalist({ number: 'A-1' }).setFields([])[TO_NODE](ctx)
 
     assert.deepEqual(node.data, {})
   })
 
   test('emit a node assignable to the contract type', ({ expectTypeOf }) => {
-    expectTypeOf(datalist({})
-.setFields([])[TO_NODE](ctx)).toExtend<DatalistNode>()
+    expectTypeOf(datalist({}).setFields([])[TO_NODE](ctx)).toExtend<DatalistNode>()
   })
 
   test('carry field role selections', ({ assert }) => {

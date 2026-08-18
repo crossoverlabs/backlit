@@ -44,7 +44,10 @@ export function SectionBlock({ node }: { node: SectionNode }): React.ReactElemen
     // the width the section actually has — a drawer, a dialog, a narrow
     // column — rather than to the viewport.
     <section className="@container flex flex-col gap-4">
-      {node.title || node.description || node.actions !== undefined || node.slots.filters !== undefined ? (
+      {node.title ||
+      node.description ||
+      node.actions !== undefined ||
+      node.slots.filters !== undefined ? (
         <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
           {node.title || node.description ? (
             <div className="flex flex-col gap-1">

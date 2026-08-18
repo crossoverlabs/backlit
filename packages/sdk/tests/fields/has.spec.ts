@@ -46,12 +46,15 @@ test.group('Field | has | node', () => {
   })
 
   test('carry direction and display with the required arguments', ({ assert }) => {
-    assert.deepEqual(fields.has('posts', POSTS_HAS.of, { display: 'title' })[TO_NODE](EMIT_CONTEXT), {
-      kind: 'has',
-      name: 'posts',
-      label: '',
-      display: TITLE_NODE,
-    })
+    assert.deepEqual(
+      fields.has('posts', POSTS_HAS.of, { display: 'title' })[TO_NODE](EMIT_CONTEXT),
+      {
+        kind: 'has',
+        name: 'posts',
+        label: '',
+        display: TITLE_NODE,
+      }
+    )
   })
 
   test('omit the cardinality when never set', ({ assert }) => {
@@ -63,7 +66,10 @@ test.group('Field | has | node', () => {
     const node = fields
       .has('posts', POSTS_HAS.of, {
         display: POSTS.get('title').configure({
-          displayVariant: linkTo(() => POST_DETAIL, (post) => [post.id]),
+          displayVariant: linkTo(
+            () => POST_DETAIL,
+            (post) => [post.id]
+          ),
         }),
       })
       [TO_NODE](EMIT_CONTEXT)
@@ -92,7 +98,10 @@ test.group('Field | has | value', () => {
   test('complete a link on the display field itself', ({ assert }) => {
     const posts = fields.has('posts', POSTS_HAS.of, {
       display: POSTS.get('title').configure({
-        displayVariant: linkTo(() => POST_DETAIL, (post) => [post.id]),
+        displayVariant: linkTo(
+          () => POST_DETAIL,
+          (post) => [post.id]
+        ),
       }),
     })
     const node = posts[TO_NODE](EMIT_CONTEXT)

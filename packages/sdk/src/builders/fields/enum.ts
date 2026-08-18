@@ -61,10 +61,14 @@ export class EnumFieldBuilder<
 
   /** Returns a configured copy and leaves this field unchanged ([[0120]]). */
   configure<R = Row>(options: EnumFieldOptions<R>): EnumFieldBuilder<Name, Choices, R> {
-    return new EnumFieldBuilder(this.#name, [...this.#choices] as unknown as Choices, {
-      ...this.#options,
-      ...options,
-    } as EnumFieldOptions<R>)
+    return new EnumFieldBuilder(
+      this.#name,
+      [...this.#choices] as unknown as Choices,
+      {
+        ...this.#options,
+        ...options,
+      } as EnumFieldOptions<R>
+    )
   }
 
   /** Returns the declared option values in their original order. */

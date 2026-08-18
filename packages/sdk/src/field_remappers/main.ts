@@ -102,7 +102,6 @@ export class FieldRemappers {
 
     return fallback(value, field, record, this, report)
   }
-
 }
 
 /** The process-wide field remapper registry used by SDK builders and extensions. */

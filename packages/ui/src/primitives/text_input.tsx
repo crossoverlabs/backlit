@@ -46,10 +46,5 @@ export function TextInput({ field, name }: FieldInputProps<TextField>): React.Re
     return <Textarea {...register(name)} />
   }
 
-  return (
-    <Input
-      type={inputTypeOf(field)}
-      {...register(name)}
-    />
-  )
+  return <Input type={inputTypeOf(field)} {...register(name)} />
 }

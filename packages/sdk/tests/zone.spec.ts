@@ -177,10 +177,7 @@ test.group('Zone | a partial request', () => {
     })
 
     await section('Overview')
-      .setContent([
-        table(rows)
-          .setFields([fields.number('id')]),
-      ])
+      .setContent([table(rows).setFields([fields.number('id')])])
       [RESOLVE_FOR](new RequestContext(request), 'revenue')
 
     assert.isFalse(remapped)
@@ -242,8 +239,7 @@ test.group('Zone | through a view', () => {
         }),
         zone('queue', () => {
           calls.queue += 1
-          return table([])
-            .setFields([fields.number('id')])
+          return table([]).setFields([fields.number('id')])
         }),
       ])
     })

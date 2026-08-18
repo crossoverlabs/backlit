@@ -32,7 +32,8 @@ import type {
  */
 export class DatalistBuilder<
   Row extends Record<string, unknown> = Record<string, unknown>,
-  Fields extends readonly FieldBuilderContract<string, unknown, never>[] = readonly FieldBuilderContract<string, unknown, never>[],
+  Fields extends readonly FieldBuilderContract<string, unknown, never>[] =
+    readonly FieldBuilderContract<string, unknown, never>[],
 > implements Nodeable<DatalistNode> {
   /** The record to show, keyed by field name. */
   #data: Row

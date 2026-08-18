@@ -132,7 +132,7 @@ export class RefFieldBuilder<
   }
 
   [TO_NODE](ctx: RequestContext) {
-    const { label, display: _display, inputVariant, ...options } = this.#options
+    const { label, display: omittedDisplay, inputVariant, ...options } = this.#options
 
     return {
       kind: 'ref',

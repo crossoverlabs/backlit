@@ -155,10 +155,7 @@ test.group('App', () => {
     expectTypeOf,
   }) => {
     const users = defineResource('users', [fields.number('id')])
-    users.view('list', () =>
-      table([])
-        .setFields([fields.number('id')])
-    )
+    users.view('list', () => table([]).setFields([fields.number('id')]))
     const taxRegions = defineResource('taxRegions', [fields.text('code')])
 
     const app = defineApp({

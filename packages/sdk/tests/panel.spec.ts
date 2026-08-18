@@ -77,9 +77,7 @@ test.group('Panel', () => {
   })
 
   test('resolve each thing it holds through its own builder', async ({ assert }) => {
-    const node = await panel([table([]).setFields([])])[RESOLVE](
-      new RequestContext(request)
-    )
+    const node = await panel([table([]).setFields([])])[RESOLVE](new RequestContext(request))
 
     assert.lengthOf(node.slots.content, 1)
     assert.equal(node.slots.content[0]!.kind, 'table')

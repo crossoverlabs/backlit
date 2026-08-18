@@ -55,7 +55,10 @@ test.group('Field | ref | node', () => {
     const node = fields
       .ref('org', ORG_REF.to, {
         display: ORGS.get('name').configure({
-          displayVariant: linkTo(() => ORG_DETAIL, (org) => [org.id]),
+          displayVariant: linkTo(
+            () => ORG_DETAIL,
+            (org) => [org.id]
+          ),
         }),
       })
       [TO_NODE](EMIT_CONTEXT)
@@ -80,7 +83,10 @@ test.group('Field | ref | value', () => {
   test('complete a link on the display field itself', ({ assert }) => {
     const org = fields.ref('org', ORG_REF.to, {
       display: ORGS.get('name').configure({
-        displayVariant: linkTo(() => ORG_DETAIL, (record) => [record.id]),
+        displayVariant: linkTo(
+          () => ORG_DETAIL,
+          (record) => [record.id]
+        ),
       }),
     })
     const node = org[TO_NODE](EMIT_CONTEXT)
@@ -149,8 +155,11 @@ test.group('Field | ref | types', () => {
   })
 
   test('reject an args tuple the target view never declared', () => {
-    // @ts-expect-error the view declares one param, not two
-    linkTo(() => ORG_DETAIL, (org: { id: string }) => [org.id, org.id])
+    linkTo(
+      () => ORG_DETAIL,
+      // @ts-expect-error the view declares one param, not two
+      (org: { id: string }) => [org.id, org.id]
+    )
   })
 
   test('require the args when the view declares params', () => {
