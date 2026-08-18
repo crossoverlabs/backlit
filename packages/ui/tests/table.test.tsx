@@ -30,6 +30,25 @@ function tableNode(extra: Partial<TableNode> = {}): TableNode {
 /** The address every member carries; the zone rides in per test. */
 const address = { resource: 'orders', view: 'list' }
 
+/** The sorting member's fixed half: the address and the sorter's identity. */
+const sorting = {
+  ...address,
+  keyword: 's',
+  definesResult: true,
+  dependsOnResult: false,
+  param: 'by',
+  columns: ['id'],
+}
+
+/** The pagination member's fixed half: the address and the paginator's identity. */
+const pagination = {
+  ...address,
+  keyword: 'p',
+  definesResult: false,
+  dependsOnResult: true,
+  param: 'page',
+}
+
 function renderNode(node: TableNode, adapter = testSearchParams()) {
   const client: BacklitClientContract = {
     getManifest: vi.fn(),
@@ -57,8 +76,6 @@ function renderNode(node: TableNode, adapter = testSearchParams()) {
 }
 
 describe('TableBlock | sorting', () => {
-  const sorting = { ...address, param: 'by', columns: ['id'], applied: [] }
-
   test('cycles a header ascending, descending, cleared', () => {
     const adapter = renderNode(tableNode({ sorting }))
 
@@ -67,22 +84,14 @@ describe('TableBlock | sorting', () => {
   })
 
   test('writes the descending form from an applied ascending sort', () => {
-    const applied = [{ column: 'id', direction: 'asc' as const }]
-    const adapter = renderNode(
-      tableNode({ sorting: { ...sorting, applied } }),
-      testSearchParams({ s: { by: 'id' } })
-    )
+    const adapter = renderNode(tableNode({ sorting }), testSearchParams({ s: { by: 'id' } }))
 
     fireEvent.click(screen.getByRole('button', { name: 'Sort by Id' }))
     expect(adapter.read()).toEqual({ s: { by: '-id' } })
   })
 
   test('removes the key from an applied descending sort', () => {
-    const applied = [{ column: 'id', direction: 'desc' as const }]
-    const adapter = renderNode(
-      tableNode({ sorting: { ...sorting, applied } }),
-      testSearchParams({ s: { by: '-id' } })
-    )
+    const adapter = renderNode(tableNode({ sorting }), testSearchParams({ s: { by: '-id' } }))
 
     fireEvent.click(screen.getByRole('button', { name: 'Sort by Id' }))
     expect(adapter.read()).toEqual({})
@@ -90,7 +99,10 @@ describe('TableBlock | sorting', () => {
 
   test("a sort write removes its boundary's dependent state", () => {
     const adapter = renderNode(
-      tableNode({ sorting: { ...sorting, zone: 'activity' } }),
+      tableNode({
+        sorting: { ...sorting, zone: 'activity' },
+        pagination: { ...pagination, zone: 'activity', perPage: 2 },
+      }),
       testSearchParams({ p: { page: '3', activity: { page: '5' } } })
     )
 
@@ -99,6 +111,47 @@ describe('TableBlock | sorting', () => {
       s: { activity: { by: 'id' } },
       p: { page: '3' },
     })
+  })
+
+  test('a shift-click adds a second column at the end', () => {
+    const adapter = renderNode(
+      tableNode({
+        fields: [
+          { kind: 'number', name: 'id', label: 'Id' },
+          { kind: 'text', name: 'name', label: 'Name' },
+        ],
+        data: [{ id: 1, name: 'a' }],
+        sorting: { ...sorting, columns: ['id', 'name'] },
+      }),
+      testSearchParams({ s: { by: '-id' } })
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by Name' }), { shiftKey: true })
+    expect(adapter.read()).toEqual({ s: { by: '-id,name' } })
+  })
+
+  test('shows a priority number on each header when two columns apply', () => {
+    renderNode(
+      tableNode({
+        fields: [
+          { kind: 'number', name: 'id', label: 'Id' },
+          { kind: 'text', name: 'name', label: 'Name' },
+        ],
+        data: [{ id: 1, name: 'a' }],
+        sorting: { ...sorting, columns: ['id', 'name'] },
+      }),
+      testSearchParams({ s: { by: '-name,id' } })
+    )
+
+    expect(screen.getByRole('button', { name: 'Sort by Name' }).textContent).toContain('1')
+    expect(screen.getByRole('button', { name: 'Sort by Id' }).textContent).toContain('2')
+  })
+
+  test('marks the primary sorted column header for assistive tech', () => {
+    renderNode(tableNode({ sorting }), testSearchParams({ s: { by: '-id' } }))
+
+    const [header] = screen.getAllByRole('columnheader')
+    expect(header!.getAttribute('aria-sort')).toBe('descending')
   })
 
   test('decorates no header when the node carries no sorting', () => {
@@ -111,9 +164,7 @@ describe('TableBlock | sorting', () => {
 describe('TableBlock | pagination', () => {
   test('shows the range and pages forward under the scope', () => {
     const adapter = renderNode(
-      tableNode({
-        pagination: { ...address, zone: 'activity', param: 'page', page: 1, perPage: 2, total: 5 },
-      })
+      tableNode({ pagination: { ...pagination, zone: 'activity', perPage: 2, total: 5 } })
     )
 
     expect(screen.getByText('1–2 of 5')).toBeTruthy()
@@ -127,7 +178,7 @@ describe('TableBlock | pagination', () => {
 
   test('a move back to page one removes the key', () => {
     const adapter = renderNode(
-      tableNode({ pagination: { ...address, param: 'page', page: 2, perPage: 2, total: 5 } }),
+      tableNode({ pagination: { ...pagination, perPage: 2, total: 5 } }),
       testSearchParams({ p: { page: '2' } })
     )
 
@@ -137,7 +188,8 @@ describe('TableBlock | pagination', () => {
 
   test('disables next on the known last page', () => {
     renderNode(
-      tableNode({ pagination: { ...address, param: 'page', page: 3, perPage: 2, total: 5 } })
+      tableNode({ pagination: { ...pagination, perPage: 2, total: 5 } }),
+      testSearchParams({ p: { page: '3' } })
     )
 
     expect(screen.getByText('5–5 of 5')).toBeTruthy()
@@ -145,7 +197,10 @@ describe('TableBlock | pagination', () => {
   })
 
   test('without a total, a short page reads as the last one', () => {
-    renderNode(tableNode({ pagination: { ...address, param: 'page', page: 2, perPage: 5 } }))
+    renderNode(
+      tableNode({ pagination: { ...pagination, perPage: 5 } }),
+      testSearchParams({ p: { page: '2' } })
+    )
 
     expect(screen.getByText('Page 2')).toBeTruthy()
     expect((screen.getByRole('button', { name: /next/i }) as HTMLButtonElement).disabled).toBe(true)

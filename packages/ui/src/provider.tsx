@@ -24,6 +24,7 @@ import type {
 import { BannerStore } from './banner.ts'
 import { E_REQUEST_FAILED } from './errors.ts'
 import { BacklitContext } from './context.ts'
+import { SearchParamsSynchronizer } from './synchronizer.ts'
 import { builtinIcons } from './icons/registry.ts'
 import { builtinBlocks } from './blocks/registry.ts'
 import {
@@ -130,7 +131,7 @@ export function BacklitProvider({
   blocks,
   icons,
   children,
-}: Partial<BacklitContextValue> & {
+}: Omit<Partial<BacklitContextValue>, 'searchParams' | 'synchronizer'> & {
   client: BacklitClientContract
   link: LinkComponent
   navigate: NavigateFunction
@@ -143,6 +144,15 @@ export function BacklitProvider({
 
   useBannerSources(banner ?? bannerStore)
 
+  // The synchronizer is built here, never supplied: the reset rule is
+  // protocol behavior and must be identical under every host ([[0126]]).
+  // It captures the adapter's write half; the context gets the read half,
+  // so every write goes through the synchronizer or not at all.
+  const synchronizer = useMemo(
+    () => new SearchParamsSynchronizer((next) => searchParams.write(next)),
+    [searchParams]
+  )
+
   const value = useMemo<BacklitContextValue>(() => {
     const installed: BacklitClientExtension[] = extensions ?? []
 
@@ -151,7 +161,8 @@ export function BacklitProvider({
       locale,
       link,
       navigate,
-      searchParams,
+      searchParams: { useRead: () => searchParams.useRead() },
+      synchronizer,
       banner: banner ?? bannerStore,
       extensions: installed,
       primitives: layer(
@@ -167,6 +178,7 @@ export function BacklitProvider({
     link,
     navigate,
     searchParams,
+    synchronizer,
     banner,
     bannerStore,
     extensions,

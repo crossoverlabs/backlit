@@ -14,7 +14,12 @@ import type { Response, SearchValues, SuccessResponse, ZoneNode } from '@backlit
 
 import { useBacklit, useDialogClose, useSurface } from './context.ts'
 import { reportExtensionParity } from './utils.ts'
-import type { BannerEntry, SearchParams } from './types.ts'
+import type {
+  BannerEntry,
+  SearchParams,
+  StateControl,
+  SearchParamsSynchronizerContract,
+} from './types.ts'
 
 /**
  * Reads the page's search state through the host's adapter. The URL is the
@@ -25,6 +30,37 @@ export function useSearchParams(): SearchParams {
   const { searchParams } = useBacklit()
 
   return searchParams.useRead()
+}
+
+/**
+ * Registers one state control with the synchronizer for as long as it is
+ * mounted, and returns the synchronizer — the one door for state writes
+ * ([[0126]]). A control passes its node member whole: the member carries
+ * the keyword, the zone and the result flags, and that registration is how
+ * a write from another control knows to reset this one. An `undefined`
+ * control registers nothing — a table without the member still calls the
+ * hook, since a hook cannot be conditional.
+ */
+export function useStateControl(
+  control: StateControl | undefined
+): SearchParamsSynchronizerContract {
+  const { synchronizer } = useBacklit()
+
+  useEffect(() => {
+    if (control === undefined) {
+      return
+    }
+
+    return synchronizer.register(control)
+  }, [
+    synchronizer,
+    control?.keyword,
+    control?.zone,
+    control?.definesResult,
+    control?.dependsOnResult,
+  ])
+
+  return synchronizer
 }
 
 /**

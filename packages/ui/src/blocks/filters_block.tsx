@@ -26,23 +26,23 @@ import {
 import type { Filter, FiltersNode, SearchParams } from '@backlit/contract'
 
 import { useBacklit } from '../context.ts'
-import { useSearchParams } from '../hooks.ts'
 import type { FilterControlComponent } from '../types.ts'
-import { dropDependentState, holdsNothing, setStateValue, stateValueOf } from '../search_state.ts'
+import { useSearchParams, useStateControl } from '../hooks.ts'
+import { holdsNothing, setStateValue, stateValueOf } from '../search_state.ts'
 
-/** Reads one filter's value out of the `f` keyword's group ([[0124]]). */
-function valueOf(search: SearchParams, zone: string | undefined, name: string): string | string[] {
-  return stateValueOf(search, 'f', zone, name)
+/** Reads one filter's value out of the node's keyword group ([[0124]]). */
+function valueOf(search: SearchParams, node: FiltersNode, name: string): string | string[] {
+  return stateValueOf(search, node.keyword, node.zone, name)
 }
 
-/** Writes one filter's value into the `f` keyword's group ([[0124]]). */
+/** Writes one filter's value into the node's keyword group ([[0124]]). */
 function setValue(
   search: SearchParams,
-  zone: string | undefined,
+  node: FiltersNode,
   name: string,
   value: string | string[]
 ): SearchParams {
-  return setStateValue(search, 'f', zone, name, value)
+  return setStateValue(search, node.keyword, node.zone, name, value)
 }
 
 /**
@@ -51,11 +51,11 @@ function setValue(
  * change by one click, and typed text commits on Enter and on blur.
  */
 function InlineFilter({ node, filter }: { node: FiltersNode; filter: Filter }): React.ReactElement {
-  const { searchParams, primitives } = useBacklit()
+  const { synchronizer, primitives } = useBacklit()
   const search = useSearchParams()
   const registry = primitives as Record<string, FilterControlComponent | undefined>
   const Control = registry[`${filter.kind}Filter`] ?? registry.fallbackFilter
-  const urlValue = valueOf(search, node.zone, filter.name)
+  const urlValue = valueOf(search, node, filter.name)
 
   // Typed text needs somewhere to sit between keystroke and commit; the URL
   // stays the store for everything committed. When the URL value changes —
@@ -69,13 +69,11 @@ function InlineFilter({ node, filter }: { node: FiltersNode; filter: Filter }): 
     setDraft(urlValue)
   }
 
-  // A filter change removes the dependent state of its boundary in the
+  // The synchronizer folds the dependent resets of this boundary into the
   // same write ([[0126]]), so the change and the reset are one history
   // entry.
   const write = (value: string | string[]) =>
-    searchParams.write(
-      dropDependentState(setValue(search, node.zone, filter.name, value), node.zone)
-    )
+    synchronizer.write(node, setValue(search, node, filter.name, value))
 
   return (
     <div className="w-64 max-w-full">
@@ -142,11 +140,11 @@ function PopupRow({
  * writes every declared filter — set, changed, or removed — and closes.
  */
 function FiltersPopup({ node }: { node: FiltersNode }): React.ReactElement {
-  const { searchParams } = useBacklit()
+  const { synchronizer } = useBacklit()
   const search = useSearchParams()
 
   const activeCount = node.filters.filter(
-    (filter) => !holdsNothing(valueOf(search, node.zone, filter.name))
+    (filter) => !holdsNothing(valueOf(search, node, filter.name))
   ).length
 
   // The draft exists only while the popup is open; `null` is closed.
@@ -156,7 +154,7 @@ function FiltersPopup({ node }: { node: FiltersNode }): React.ReactElement {
     const seeded: Record<string, string | string[]> = {}
 
     for (const filter of node.filters) {
-      const value = valueOf(search, node.zone, filter.name)
+      const value = valueOf(search, node, filter.name)
       if (!holdsNothing(value)) {
         seeded[filter.name] = value
       }
@@ -169,12 +167,13 @@ function FiltersPopup({ node }: { node: FiltersNode }): React.ReactElement {
     let next = search
 
     for (const filter of node.filters) {
-      next = setValue(next, node.zone, filter.name, draft?.[filter.name] ?? '')
+      next = setValue(next, node, filter.name, draft?.[filter.name] ?? '')
     }
 
-    // Apply removes the dependent state of its boundary in the same write
-    // ([[0126]]), so the changes and the reset are one history entry.
-    searchParams.write(dropDependentState(next, node.zone))
+    // The synchronizer folds the dependent resets of this boundary into
+    // the same write ([[0126]]), so the changes and the reset are one
+    // history entry.
+    synchronizer.write(node, next)
   }
 
   const rows = draft === null ? [] : node.filters.filter((filter) => filter.name in draft)
@@ -255,6 +254,10 @@ function FiltersPopup({ node }: { node: FiltersNode }): React.ReactElement {
  * kind's control comes from the primitives registry, under `<kind>Filter`.
  */
 export function FiltersBlock({ node }: { node: FiltersNode }): React.ReactElement | null {
+  // The bar registers once for all its controls: the node is the control
+  // the synchronizer knows, whichever form draws it ([[0126]]).
+  useStateControl(node)
+
   const [first] = node.filters
 
   if (first !== undefined && node.filters.length === 1) {

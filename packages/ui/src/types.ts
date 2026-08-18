@@ -338,6 +338,48 @@ export type SearchParamsAdapter = {
 }
 
 /**
+ * One rendered state control, as its node member carries it: the keyword it
+ * writes under, the zone whose scope it writes to — absent for the view
+ * scope — and its atom's result flags ([[0126]]). The node members carry
+ * more; a control passes its member whole and the extra fields ride along.
+ */
+export type StateControl = {
+  keyword: string
+  zone?: string
+  definesResult: boolean
+  dependsOnResult: boolean
+}
+
+/**
+ * One applied sort read off the URL ([[0125]]): a column and its
+ * direction. A list of these is in priority order.
+ */
+export type AppliedSort = {
+  column: string
+  direction: 'asc' | 'desc'
+}
+
+/**
+ * Funnels every state write into one final state for the host adapter. It
+ * holds no state of its own — the URL stays the only store — and no control
+ * writes to the adapter directly: the provider captures the adapter's write
+ * half in here, so this is the only door.
+ *
+ * Every rendered state control registers itself — that is how the
+ * synchronizer learns who declares the result and who depends on it. A
+ * write from a control that defines the result removes the state of every
+ * registered control that depends on it in the affected boundary, folded
+ * into the same write, so the change and the reset land in one history
+ * entry ([[0126]]).
+ */
+export interface SearchParamsSynchronizerContract {
+  /** Adds one control to the registry. Returns the removal. */
+  register(control: StateControl): () => void
+  /** Proxies the next state to the host, with the dependent resets folded in. */
+  write(writer: StateControl, next: SearchParams): void
+}
+
+/**
  * The client half of an extension: what it draws, and what it calls itself.
  *
  * It is a plain object rather than something to run, because everything it adds
@@ -407,8 +449,14 @@ export type BacklitContextValue = {
   link: LinkComponent
   /** Goes to a target when Backlit cannot render the host's link. Supplied by the host. */
   navigate: NavigateFunction
-  /** Reads and writes the page's search state. Supplied by the host, or the browser default. */
-  searchParams: SearchParamsAdapter
+  /**
+   * Reads the page's search state — the read half of the host's adapter.
+   * The write half is captured inside the synchronizer, so no reader of
+   * this context can write directly.
+   */
+  searchParams: Pick<SearchParamsAdapter, 'useRead'>
+  /** The one door for state writes, with the dependent resets folded in ([[0126]]). */
+  synchronizer: SearchParamsSynchronizerContract
   /**
    * The extensions installed on this client, in the order they were given.
    *

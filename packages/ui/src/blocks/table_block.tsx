@@ -32,12 +32,12 @@ import {
 import type { Field, FieldRole, TableNode, TargetValue } from '@backlit/contract'
 
 import { useBacklit } from '../context.ts'
-import { useSearchParams } from '../hooks.ts'
 import { TableRowActions } from './table_actions.tsx'
 import { TablePagination } from './table_pagination.tsx'
 import { FieldValue } from '../primitives/field_value.tsx'
-import type { NavigateFunction, TableRowData } from '../types.ts'
-import { dropDependentState, setStateValue } from '../search_state.ts'
+import { useSearchParams, useStateControl } from '../hooks.ts'
+import { appliedSortOf, nextSortValue, setStateValue } from '../search_state.ts'
+import type { AppliedSort, NavigateFunction, TableRowData } from '../types.ts'
 
 /**
  * Builds a complete navigation target from one table row: the row's
@@ -68,37 +68,36 @@ function navigationTarget(
 }
 
 /**
- * The header's sort control for one sortable column. The applied direction
- * comes off the node's resolved values ([[0021]]) — the client never parses
- * the sort string. A click cycles ascending, descending, cleared, and each
- * write replaces the whole sort value in the member's scope, so the applied
- * column is always one.
+ * The header's sort control for one sortable column. The applied sort comes
+ * off the URL ([[0141]]), the way filter controls read their values. A
+ * click cycles ascending, descending, cleared ([[0142]]): a plain click
+ * replaces the whole sort with this column's next step, a Shift-click
+ * cycles the column inside the list. When two or more columns apply, each
+ * sorted header shows its priority number.
  *
- * Sorting defines the result ([[0126]]), so the write also removes the
- * dependent state of its boundary — the page goes back to one in the same
- * history entry.
+ * The write goes through the synchronizer, so the dependent state of the
+ * boundary — the page — goes back to one in the same history entry.
  */
 function SortableHeader({
-  sorting,
   column,
+  applied,
   label,
   alignEnd,
+  onSort,
 }: {
-  sorting: NonNullable<TableNode['sorting']>
   column: string
+  applied: AppliedSort[]
   label: React.ReactNode
   alignEnd: boolean
+  onSort: (column: string, extend: boolean) => void
 }): React.ReactElement {
-  const { searchParams } = useBacklit()
-  const search = useSearchParams()
-
-  const applied = sorting.applied.find((sort) => sort.column === column)
-  const next = applied === undefined ? column : applied.direction === 'asc' ? `-${column}` : ''
+  const at = applied.findIndex((sort) => sort.column === column)
+  const current = at === -1 ? undefined : applied[at]
 
   const Icon =
-    applied === undefined
+    current === undefined
       ? ChevronsUpDownIcon
-      : applied.direction === 'asc'
+      : current.direction === 'asc'
         ? ArrowUpIcon
         : ArrowDownIcon
 
@@ -110,20 +109,13 @@ function SortableHeader({
         alignEnd && 'flex-row-reverse'
       )}
       aria-label={`Sort by ${typeof label === 'string' ? label : column}`}
-      {...(applied !== undefined && {
-        'aria-sort': applied.direction === 'asc' ? 'ascending' : 'descending',
-      })}
-      onClick={() =>
-        searchParams.write(
-          dropDependentState(
-            setStateValue(search, 's', sorting.zone, sorting.param, next),
-            sorting.zone
-          )
-        )
-      }
+      onClick={(event) => onSort(column, event.shiftKey)}
     >
       {label}
-      <Icon className={cn('size-3.5', applied === undefined && 'text-muted-foreground/70')} />
+      <Icon className={cn('size-3.5', current === undefined && 'text-muted-foreground/70')} />
+      {current !== undefined && applied.length >= 2 && (
+        <span className="text-[10px] tabular-nums text-muted-foreground">{at + 1}</span>
+      )}
     </button>
   )
 }
@@ -179,9 +171,7 @@ export function useTableModel(node: TableNode): TableInstance<TableRowData> {
 
     // One trailing column carries the rows' targets ([[0129]]), and only
     // when some row carries any — a table without them stays unchanged.
-    const acting = node.data.some(
-      (row) => Array.isArray(row.$actions) && row.$actions.length > 0
-    )
+    const acting = node.data.some((row) => Array.isArray(row.$actions) && row.$actions.length > 0)
     if (!acting) {
       return fields
     }
@@ -193,8 +183,7 @@ export function useTableModel(node: TableNode): TableInstance<TableRowData> {
         header: '',
         cell: (info) => {
           const values = info.row.original.$actions as
-            | ({ target: number } & TargetValue)[]
-            | undefined
+            ({ target: number } & TargetValue)[] | undefined
           return values === undefined || values.length === 0 ? null : (
             <TableRowActions targets={node.targets ?? []} values={values} />
           )
@@ -230,6 +219,8 @@ export function useTableModel(node: TableNode): TableInstance<TableRowData> {
  */
 export function TableBlock({ node }: { node: TableNode }): React.ReactElement {
   const { navigate } = useBacklit()
+  const search = useSearchParams()
+  const synchronizer = useStateControl(node.sorting)
   const table = useTableModel(node)
   const rows = table.getRowModel().rows
   const columnCount = table.getAllColumns().length
@@ -245,6 +236,39 @@ export function TableBlock({ node }: { node: TableNode }): React.ReactElement {
   // the filters take with an unknown field.
   const sortable = new Set(node.sorting?.columns ?? [])
 
+  // The applied sort, read off the URL ([[0141]]) once for all headers.
+  const applied =
+    node.sorting === undefined
+      ? []
+      : appliedSortOf(
+          search,
+          node.sorting.keyword,
+          node.sorting.zone,
+          node.sorting.param,
+          node.sorting.columns
+        )
+
+  const sort = (column: string, extend: boolean) => {
+    if (node.sorting === undefined) {
+      return
+    }
+
+    const next = nextSortValue(applied, column, extend)
+    synchronizer.write(
+      node.sorting,
+      setStateValue(search, node.sorting.keyword, node.sorting.zone, node.sorting.param, next)
+    )
+  }
+
+  // `aria-sort` belongs on the column header cell, and on one column only
+  // when the sort spans several — the primary column, per the ARIA spec.
+  const ariaSortFor = (column: string): React.AriaAttributes['aria-sort'] =>
+    applied[0]?.column === column
+      ? applied[0].direction === 'asc'
+        ? 'ascending'
+        : 'descending'
+      : undefined
+
   return (
     <>
       <Table>
@@ -254,15 +278,17 @@ export function TableBlock({ node }: { node: TableNode }): React.ReactElement {
               {headerGroup.headers.map((header) => (
                 <TableHead
                   className={alignEnd.has(header.column.id) ? 'text-end' : ''}
+                  aria-sort={ariaSortFor(header.column.id)}
                   key={header.id}
                 >
                   {header.isPlaceholder ? null : node.sorting !== undefined &&
                     sortable.has(header.column.id) ? (
                     <SortableHeader
-                      sorting={node.sorting}
                       column={header.column.id}
+                      applied={applied}
                       label={flexRender(header.column.columnDef.header, header.getContext())}
                       alignEnd={alignEnd.has(header.column.id)}
+                      onSort={sort}
                     />
                   ) : (
                     flexRender(header.column.columnDef.header, header.getContext())

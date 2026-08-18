@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { FiltersNode, PanelNode, SectionNode } from '@backlit/contract'
+import type { FiltersNode, PanelNode, SectionNode, TableNode } from '@backlit/contract'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, test, vi } from 'vitest'
@@ -17,11 +17,15 @@ import { BacklitProvider } from '../src/provider.tsx'
 import type { BacklitClientContract, BlockNode } from '../src/types.ts'
 import { testLink, testNavigate, testSearchParams } from './harness.tsx'
 
+/** The identity half every bar carries: the filter kind's keyword and flags. */
+const identity = { keyword: 'f', definesResult: true, dependsOnResult: false }
+
 /** A bar declaring every built-in kind, addressed to the root namespace. */
 const everyKind: FiltersNode = {
   kind: 'filters',
   resource: 'orders',
   view: 'list',
+  ...identity,
   filters: [
     {
       kind: 'select',
@@ -44,17 +48,39 @@ const oneFilter: FiltersNode = {
   kind: 'filters',
   resource: 'orders',
   view: 'list',
+  ...identity,
   filters: [{ kind: 'text', name: 'search', label: 'Search' }],
 }
 
 /** The inline bar again, owned by a zone rather than the root. */
 const oneZoneFilter: FiltersNode = { ...oneFilter, zone: 'queue' }
 
+/**
+ * A paged table in the same zone: its rendered control is what registers the
+ * dependent state a filter write resets ([[0126]]).
+ */
+const pagedQueueTable: TableNode = {
+  kind: 'table',
+  fields: [],
+  data: [],
+  pagination: {
+    resource: 'orders',
+    view: 'list',
+    zone: 'queue',
+    keyword: 'p',
+    definesResult: false,
+    dependsOnResult: true,
+    param: 'page',
+    perPage: 5,
+  },
+}
+
 /** A bar with one many-cardinality select, which draws inline as a combobox. */
 const manySelect: FiltersNode = {
   kind: 'filters',
   resource: 'orders',
   view: 'list',
+  ...identity,
   filters: [
     {
       kind: 'select',
@@ -69,7 +95,7 @@ const manySelect: FiltersNode = {
   ],
 }
 
-function renderNode(node: BlockNode, adapter = testSearchParams()) {
+function renderNode(node: BlockNode | BlockNode[], adapter = testSearchParams()) {
   const client: BacklitClientContract = {
     getManifest: vi.fn(),
     getView: vi.fn(),
@@ -78,6 +104,7 @@ function renderNode(node: BlockNode, adapter = testSearchParams()) {
     getLookup: vi.fn(),
   }
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const nodes = Array.isArray(node) ? node : [node]
 
   render(
     <QueryClientProvider client={queryClient}>
@@ -87,7 +114,9 @@ function renderNode(node: BlockNode, adapter = testSearchParams()) {
         navigate={testNavigate}
         searchParams={adapter}
       >
-        <BacklitNode node={node} />
+        {nodes.map((entry, index) => (
+          <BacklitNode key={index} node={entry} />
+        ))}
       </BacklitProvider>
     </QueryClientProvider>
   )
@@ -129,9 +158,11 @@ describe('FiltersBlock | one filter, inline', () => {
     expect(adapter.read()).toEqual({ f: { queue: { search: 'boots' } } })
   })
 
-  test('a zone filter write removes that zone\'s dependent state', () => {
+  test("a zone filter write removes that zone's dependent state", () => {
+    // The paged table in the zone is what registers the dependent control;
+    // the bar learns who to reset from the registry, never from a kind name.
     const adapter = renderNode(
-      oneZoneFilter,
+      [oneZoneFilter, pagedQueueTable],
       testSearchParams({ p: { page: '3', queue: { page: '5' } }, s: { queue: { by: 'name' } } })
     )
     const input = screen.getByRole('textbox')

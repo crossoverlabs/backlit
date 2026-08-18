@@ -19,24 +19,24 @@ import {
 } from '@backlit/design-system'
 import type { TableNode } from '@backlit/contract'
 
-import { useBacklit } from '../context.ts'
-import { useSearchParams } from '../hooks.ts'
-import { setStateValue } from '../search_state.ts'
+import { pageOf, setStateValue } from '../search_state.ts'
+import { useSearchParams, useStateControl } from '../hooks.ts'
 
 /**
  * The pagination row under a table: the range read on the left, the previous
  * and next controls on the right.
  *
- * The node's resolved values drive everything shown ([[0021]]): the client
- * never parses the page out of the URL. With a total the range reads
- * "1–50 of 120" and the last page is known; without one the row reads
- * "Page 3" and a short page — fewer rows than one page holds — marks the
- * last page.
+ * The current page comes off the URL ([[0141]]), the way filter controls
+ * read their values; the node supplies what the URL cannot — the page size
+ * and the total. With a total the range reads "1–50 of 120" and the last
+ * page is known; without one the row reads "Page 3" and a short page —
+ * fewer rows than one page holds — marks the last page.
  *
- * A move writes the page under the `p` keyword in the member's scope
- * ([[0124]]). Page one removes the key, so the default state leaves no
- * residue in the URL. Pagination is result-dependent state ([[0126]]): its
- * own write resets nothing.
+ * A move writes the page under the member's keyword and scope ([[0124]]),
+ * through the synchronizer. Page one removes the key, so the default state
+ * leaves no residue in the URL. Pagination is result-dependent state
+ * ([[0126]]): its own write resets nothing, and its registration is what a
+ * sort or filter write resets.
  */
 export function TablePagination({
   pagination,
@@ -45,16 +45,24 @@ export function TablePagination({
   pagination: NonNullable<TableNode['pagination']>
   rowCount: number
 }): React.ReactElement {
-  const { searchParams } = useBacklit()
   const search = useSearchParams()
+  const synchronizer = useStateControl(pagination)
 
-  const { page, perPage, total } = pagination
+  const { perPage, total } = pagination
+  const page = pageOf(search, pagination.keyword, pagination.zone, pagination.param)
   const lastKnown = total !== undefined ? Math.max(1, Math.ceil(total / perPage)) : undefined
   const atEnd = lastKnown !== undefined ? page >= lastKnown : rowCount < perPage
 
   const goTo = (next: number) => {
-    searchParams.write(
-      setStateValue(search, 'p', pagination.zone, pagination.param, next <= 1 ? '' : String(next))
+    synchronizer.write(
+      pagination,
+      setStateValue(
+        search,
+        pagination.keyword,
+        pagination.zone,
+        pagination.param,
+        next <= 1 ? '' : String(next)
+      )
     )
   }
 
