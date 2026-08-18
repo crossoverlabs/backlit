@@ -226,7 +226,7 @@ test.group('Zone | names', () => {
     ctx.reserveStateFields(view('list', { filters: bar }).state)
 
     assert.throws(
-      () => ctx.register('queue', ['f']),
+      () => ctx.register('queue', [defineFilters([filters.text('search')])]),
       'The name "queue" is a zone and a view-scope state field under the "f" keyword. Rename one of the two.'
     )
   })
@@ -352,6 +352,9 @@ test.group('Panel | filters slot', () => {
           kind: 'filters',
           resource: 'orders',
           view: 'list',
+          keyword: 'f',
+          definesResult: true,
+          dependsOnResult: false,
           filters: [
             { kind: 'select', name: 'status', label: 'Status', options: [...STATUSES] },
             { kind: 'text', name: 'search', label: 'Search' },
@@ -377,6 +380,9 @@ test.group('Panel | filters slot', () => {
       resource: 'orders',
       view: 'list',
       zone: 'activity',
+      keyword: 'f',
+      definesResult: true,
+      dependsOnResult: false,
       filters: [{ kind: 'text', name: 'search', label: 'Search' }],
     })
   })
@@ -394,6 +400,9 @@ test.group('Panel | filters slot', () => {
       resource: 'orders',
       view: 'detail',
       args: ['42'],
+      keyword: 'f',
+      definesResult: true,
+      dependsOnResult: false,
       filters: [{ kind: 'text', name: 'search', label: 'Search' }],
     })
   })
@@ -422,6 +431,9 @@ test.group('Section | filters slot', () => {
           kind: 'filters',
           resource: 'orders',
           view: 'list',
+          keyword: 'f',
+          definesResult: true,
+          dependsOnResult: false,
           filters: [{ kind: 'text', name: 'search', label: 'Search' }],
         },
       },

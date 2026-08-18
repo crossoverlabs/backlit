@@ -11,7 +11,7 @@ import type { Block, ZoneNode } from '@backlit/contract'
 
 import { toNodes } from '../utils.ts'
 import { E_INVALID_ZONE_NAME } from '../errors.ts'
-import { KEYWORD, RESOLVE, RESOLVE_FOR } from '../symbols.ts'
+import { RESOLVE, RESOLVE_FOR } from '../symbols.ts'
 import type { RequestContext } from '../request_context.ts'
 import type { ExtractStateBindings, Resolvable, StateAtoms, ZoneResolver } from '../types.ts'
 
@@ -86,20 +86,13 @@ export class ZoneBuilder<
   }
 
   /**
-   * The keywords this zone's atoms use — where the zone's name appears in
-   * the search state, and so the only groups it can collide in ([[0124]]).
-   */
-  #keywords(): string[] {
-    return Object.values(this.#atoms).map((atom) => atom[KEYWORD])
-  }
-
-  /**
    * Runs the callback and wraps what it produced in the zone node. The name is
-   * registered first, so a duplicate is caught whether or not the callback
-   * succeeds.
+   * registered first with the zone's own atoms — the registration checks
+   * their keywords, flags and field names ([[0124]]) — so a duplicate is
+   * caught whether or not the callback succeeds.
    */
   async [RESOLVE](ctx: RequestContext<'view' | 'zone'>): Promise<ZoneNode> {
-    ctx.register(this.name, this.#keywords())
+    ctx.register(this.name, Object.values(this.#atoms))
 
     const produced = await this.#resolve(ctx, this)
     const nodes = Array.isArray(produced) ? produced : [produced]
@@ -138,7 +131,7 @@ export class ZoneBuilder<
     zoneName: string
   ): Promise<ZoneNode | undefined> {
     if (this.name !== zoneName) {
-      ctx.register(this.name, this.#keywords())
+      ctx.register(this.name, Object.values(this.#atoms))
       return undefined
     }
 

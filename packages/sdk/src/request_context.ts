@@ -21,7 +21,9 @@ import {
   E_ACTION_FAILED,
   E_DUPLICATE_ZONE,
   E_MISSING_PARAMS,
+  E_KEYWORD_CONFLICT,
   E_ZONE_STATE_COLLISION,
+  E_DUPLICATE_STATE_FIELD,
 } from './errors.ts'
 
 import { KEYWORD, PARSE } from './symbols.ts'
@@ -32,6 +34,7 @@ import type {
   StateAtoms,
   StateBinding,
   GetParamValuesFor,
+  StateAtomContract,
   ExtractStateBindings,
   RequestContextOptions,
 } from './types.ts'
@@ -115,6 +118,9 @@ export class RequestContext<
   /** The view-scope field names, per keyword, reserved against zone names ([[0124]]). */
   #viewFields = new Map<string, Set<string>>()
 
+  /** The result flags seen per keyword — one keyword, one pair ([[0124]], [[0126]]). */
+  #keywordFlags = new Map<string, { definesResult: boolean; dependsOnResult: boolean }>()
+
   constructor(request: RequestContextOptions<Kind, Params, Data, SearchQuery>) {
     this.kind = request.kind
     this.resource = request.resource
@@ -192,18 +198,53 @@ export class RequestContext<
   }
 
   /**
+   * Records one atom's keyword and its result flags. One keyword carries
+   * one pair of flags ([[0124]], [[0126]]): the client resets state by
+   * keyword, so two kinds under one keyword with different flags cannot
+   * both be right. The first atom seen sets the pair; a later disagreement
+   * is refused.
+   */
+  #recordKeyword(atom: StateAtomContract): void {
+    const keyword = atom[KEYWORD]
+    const flags = this.#keywordFlags.get(keyword)
+
+    if (flags === undefined) {
+      this.#keywordFlags.set(keyword, {
+        definesResult: atom.definesResult,
+        dependsOnResult: atom.dependsOnResult,
+      })
+      return
+    }
+
+    if (
+      flags.definesResult !== atom.definesResult ||
+      flags.dependsOnResult !== atom.dependsOnResult
+    ) {
+      throw new E_KEYWORD_CONFLICT([keyword])
+    }
+  }
+
+  /**
    * Records the view-scope field names, per keyword ([[0124]]). The view
    * definition calls this before composition, from the atoms the view
-   * registered. Inside one keyword's group, view fields and zone names share
-   * a level, so `register` refuses a zone that uses one of these names — on
-   * every request, since every zone registers on every request.
+   * registered. Two atoms of one kind in one scope collide on a shared
+   * field name and the second definition renames through its options.
+   * Inside one keyword's group, view fields and zone names share a level,
+   * so `register` refuses a zone that uses one of these names — on every
+   * request, since every zone registers on every request.
    */
   reserveStateFields(bindings: ExtractStateBindings<StateAtoms>): void {
     for (const binding of Object.values(bindings)) {
       const keyword = binding.atom[KEYWORD]
       const fields = this.#viewFields.get(keyword) ?? new Set()
 
+      this.#recordKeyword(binding.atom)
+
       for (const field of binding.atom.fieldNames()) {
+        if (fields.has(field)) {
+          throw new E_DUPLICATE_STATE_FIELD([field, keyword])
+        }
+
         fields.add(field)
       }
 
@@ -212,16 +253,35 @@ export class RequestContext<
   }
 
   /**
-   * Records a zone name and rejects a duplicate. The keywords are the ones
-   * the zone's own atoms use: the zone's name appears under those groups
-   * and no others, so only there can it collide with a view-scope field
-   * ([[0124]]).
+   * Records a zone name and rejects a duplicate. The atoms are the zone's
+   * own: the zone's name appears under their keywords' groups and no
+   * others, so only there can it collide with a view-scope field
+   * ([[0124]]). The zone's atoms get the same two checks the view's get:
+   * one field name per kind inside the zone, and one pair of result flags
+   * per keyword.
    */
-  register(zone: string, keywords: Iterable<string> = []): void {
-    for (const keyword of keywords) {
+  register(zone: string, atoms: Iterable<StateAtomContract> = []): void {
+    const fieldsByKeyword = new Map<string, Set<string>>()
+
+    for (const atom of atoms) {
+      const keyword = atom[KEYWORD]
+      const fields = fieldsByKeyword.get(keyword) ?? new Set()
+
+      this.#recordKeyword(atom)
+
       if (this.#viewFields.get(keyword)?.has(zone)) {
         throw new E_ZONE_STATE_COLLISION([zone, keyword])
       }
+
+      for (const field of atom.fieldNames()) {
+        if (fields.has(field)) {
+          throw new E_DUPLICATE_STATE_FIELD([field, keyword])
+        }
+
+        fields.add(field)
+      }
+
+      fieldsByKeyword.set(keyword, fields)
     }
 
     if (this.#zones.has(zone)) {
