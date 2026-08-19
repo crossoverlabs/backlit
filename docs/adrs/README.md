@@ -148,3 +148,8 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0141](0141-read-applied-state-from-the-url.md)                                 | Read applied state from the URL                                 |
 | [0142](0142-extend-a-multi-column-sort-with-a-shift-click.md)                   | Extend a multi-column sort with a Shift-click                   |
 | [0143](0143-register-a-tables-state-pair-on-one-scope.md)                       | Register a table's state pair on one scope                      |
+| [0144](0144-write-conditions-as-a-typed-tree-not-expression-strings.md)         | Write conditions as a typed tree, not expression strings        |
+| [0145](0145-conditions-and-submission-read-the-visible-data.md)                 | Conditions and submission read the visible data                 |
+| [0146](0146-mint-form-zones-from-the-form-with-needs-as-trigger-and-projection.md) | Mint form zones from the form, with needs as trigger and projection |
+| [0147](0147-repeat-rows-as-a-client-side-array-with-row-scoped-conditions.md)   | Repeat rows as a client-side array with row-scoped conditions   |
+| [0148](0148-fill-fields-through-lookups-declared-from-either-side.md)           | Fill fields through lookups, declared from either side          |

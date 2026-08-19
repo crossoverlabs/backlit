@@ -1,6 +1,6 @@
 # 0082. Hide with reveal conditions and invalidate with zones
 
-- Status: Accepted
+- Status: Superseded in part — [[0144]] replaces the condition shape, [[0145]] reverses the value-retention rule ("hidden values still submit")
 - Date: 2026-07-30
 
 ## Context
