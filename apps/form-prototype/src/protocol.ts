@@ -4,30 +4,46 @@
  * A local sketch of the form half of the protocol, written only so the frontend
  * has something concrete to render. Nothing here is a decision; it exists to be
  * proved wrong cheaply.
- */
-
-/**
- * A reveal condition: field path -> expected value. The record is an AND, and
- * there is deliberately no way to say OR — needing OR is the signal that the
- * thing belongs in a zone, where the server can run arbitrary logic.
  *
- * An array value means "one of". `true` and any scalar mean equality. A `null`
- * value means "just be truthy".
+ * This revision replaces the path->value condition record with the structured
+ * grammar the design settled on, and lets a condition sit at every level: a
+ * section, a panel, a run of fields, and one field.
  */
-export type Condition = Record<string, unknown>
 
 /**
- * Carried by every block that can sit inside a form, which is all of them. Five
- * kinds needed these two properties before it was worth extracting, and that the
- * count kept rising is the observation — reveal is not a property of any
- * particular block, it is a property of being inside a form.
+ * One comparison. The right side is a literal frozen by the server at render
+ * time, or `ref` — another draft path read live on the client. Never both.
  */
-export type Revealable = {
+export type Comparison =
+  | { path: string; op: 'eq' | 'neq' | 'in' | 'notIn' | 'gt' | 'gte' | 'lt' | 'lte'; value: unknown }
+  | { path: string; op: 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte'; ref: string }
+  | { path: string; op: 'truthy' }
+
+/**
+ * The condition tree. `some` quantifies over an array path: the inner
+ * condition runs against each row, with the row as its root.
+ */
+export type Condition =
+  | Comparison
+  | { all: Condition[] }
+  | { any: Condition[] }
+  | { not: Condition }
+  | { some: { path: string; where: Condition } }
+
+/**
+ * Carried by everything that can sit inside a form — a section, a panel, a run
+ * of fields, one field. The two are independent: a block may hide on one
+ * condition and disable on another. Inside a repeater row, paths are read
+ * against the row.
+ */
+export type Conditioned = {
+  /** Absent means always shown. */
   reveal?: Condition
-  revealNegated?: boolean
+  /** Absent means always enabled. */
+  enable?: Condition
 }
 
-export type TextField = {
+export type TextField = Conditioned & {
   kind: 'text'
   key: string
   label: string
@@ -36,7 +52,7 @@ export type TextField = {
   secret?: boolean
 }
 
-export type BooleanField = {
+export type BooleanField = Conditioned & {
   kind: 'boolean'
   key: string
   label: string
@@ -44,7 +60,7 @@ export type BooleanField = {
   inputHint?: 'checkbox' | 'toggle'
 }
 
-export type EnumField = {
+export type EnumField = Conditioned & {
   kind: 'enum'
   key: string
   label: string
@@ -53,7 +69,7 @@ export type EnumField = {
   inputHint?: 'select' | 'radio'
 }
 
-export type NumberField = {
+export type NumberField = Conditioned & {
   kind: 'number'
   key: string
   label: string
@@ -61,10 +77,21 @@ export type NumberField = {
   format?: 'integer' | 'currency'
 }
 
-export type Field = TextField | BooleanField | EnumField | NumberField
+/**
+ * The counterpart of HTML's hidden input: registered, submitting, readable by
+ * conditions, never drawn. The declared way to put server context in the
+ * draft — every draft key has an owning field, and this is the owner for
+ * values no visible control edits.
+ */
+export type HiddenField = Conditioned & {
+  kind: 'hidden'
+  key: string
+}
+
+export type Field = TextField | BooleanField | EnumField | NumberField | HiddenField
 
 /** A run of fields that submit at their own keys. */
-export type FormFieldsNode = Revealable & {
+export type FormFieldsNode = Conditioned & {
   kind: 'form-fields'
   fields: Field[]
   /** Field keys that read as peers and should share a row. */
@@ -72,7 +99,7 @@ export type FormFieldsNode = Revealable & {
 }
 
 /** A run of fields that submit nested under `key`. */
-export type FormGroupNode = Revealable & {
+export type FormGroupNode = Conditioned & {
   kind: 'form-group'
   key: string
   label: string
@@ -82,28 +109,20 @@ export type FormGroupNode = Revealable & {
 /**
  * A region the server re-produces on demand.
  *
- * `needs` is the whole of the design being tested: it is both the trigger (a
- * change to any of these paths refreshes this zone) and the projection (these
- * paths, and nothing else, are what the refresh request carries).
+ * `needs` is both the trigger (a change to any of these paths refreshes this
+ * zone) and the projection (these paths, and nothing else, are what the
+ * refresh request carries).
  */
-export type FormZoneNode = Revealable & {
+export type FormZoneNode = Conditioned & {
   kind: 'zone'
   id: string
   resource: string
   view: string
   needs: string[]
   /**
-   * The field paths this zone's content writes to.
-   *
-   * Stated rather than worked out by the client. Deriving it means walking the
-   * produced tree and knowing, per block kind, which of its fields are inputs and
-   * which are display — a `datalist` inside a zone has fields that write nothing,
-   * a `panel` holds blocks that do, and a host can register block kinds the client
-   * has never heard of. The producer just built this content and needs no walk to
-   * know what is in it.
-   *
-   * The client uses it for one thing: when a refresh returns without a path the
-   * previous answer had, that value is stale and goes.
+   * The field paths this zone's content writes to. Stated by the producer, not
+   * worked out by the client. Used for one thing: when a refresh returns
+   * without a path the previous answer had, that value is stale and goes.
    */
   produces: string[]
   slots: { content: FormBlock[] }
@@ -111,26 +130,22 @@ export type FormZoneNode = Revealable & {
 
 /**
  * A repeating row of fields, submitting as an array of objects at `key`. Each
- * row's fields are addressed by index — `lines.0.quantity` — so a condition
- * inside a row is written against the row rather than the form.
+ * row's fields are addressed by index — `lines.0.quantity` — and a condition
+ * on a field inside a row is evaluated against that row, not the form.
  */
-export type FormRepeaterNode = Revealable & {
+export type FormRepeaterNode = Conditioned & {
   kind: 'form-repeater'
   key: string
   label: string
   fields: Field[]
   addLabel: string
-  /** A row's own conditionals, keyed by the field they govern. */
-  rowReveal?: Record<string, Condition>
 }
 
 /**
- * Read-only key/value display. It carries its own `data` and renders no inputs,
- * so nothing here is registered, nothing is watched, and nothing reaches the
- * payload — which is the whole point of it being a separate kind from
- * `form-fields` rather than a flag on it.
+ * Read-only key/value display. It carries its own `data` and renders no
+ * inputs, so nothing here is registered and nothing reaches the payload.
  */
-export type DatalistNode = Revealable & {
+export type DatalistNode = Conditioned & {
   kind: 'datalist'
   fields: Field[]
   data: Record<string, unknown>
@@ -150,12 +165,22 @@ export type FormBlock =
   | FormSubmitNode
 
 /** Chrome around a run of blocks. Stands in for the real panel. */
-export type PanelNode = {
+export type PanelNode = Conditioned & {
   kind: 'panel'
   title: string
   description?: string
   slots: { content: FormBlock[] }
 }
+
+/** A page-level band holding blocks and panels. Stands in for the real section. */
+export type SectionNode = Conditioned & {
+  kind: 'section'
+  title: string
+  description?: string
+  slots: { content: (FormBlock | PanelNode)[] }
+}
+
+export type FormContent = FormBlock | PanelNode | SectionNode
 
 export type FormNode = {
   kind: 'form'
@@ -167,5 +192,5 @@ export type FormNode = {
   description?: string
   /** Seed values for the draft, keyed the same way the payload submits. */
   initial: Record<string, unknown>
-  slots: { content: (FormBlock | PanelNode)[] }
+  slots: { content: FormContent[] }
 }

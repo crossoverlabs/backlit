@@ -1,28 +1,30 @@
 /*
  * THROWAWAY PROTOTYPE — the React Hook Form version.
  *
- * Built to answer two questions at once: does a repeater work, and does RHF's
- * `shouldUnregister` give zone invalidation for free.
+ * This revision consumes the structured condition grammar at every level:
+ * section, panel, run of fields, one field — reveal and enable both.
  *
- * `shouldUnregister: true` is deliberately on, even though RHF's own docs say to
- * avoid combining it with `useFieldArray`. That combination is the thing under
- * test, so it is turned on rather than avoided.
+ * `shouldUnregister` is now `false`, reversed from the last revision: a
+ * concealed block unmounts, its values stay in the draft to keep feeding
+ * conditions, and what a hidden field must NOT do — submit — is handled by
+ * projecting the payload through the same condition evaluation at submit
+ * time. Stale zone values are dropped by `produces` bookkeeping instead.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useFieldArray, useForm, useWatch } from 'react-hook-form'
-import type { Control, UseFormRegister } from 'react-hook-form'
+import type { Control, UseFormRegister, UseFormSetValue } from 'react-hook-form'
 
-import { isRevealed, nestPaths } from '../paths.ts'
+import { isMet, nestPaths, projectSubmittable, visibleData } from '../paths.ts'
 import type {
   Condition,
   DatalistNode,
   Field,
   FormBlock,
+  FormContent,
   FormNode,
   FormRepeaterNode,
   FormZoneNode,
-  PanelNode,
 } from '../../protocol.ts'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -33,7 +35,49 @@ type ZoneContent = Record<string, FormBlock[]>
 
 type Wiring = {
   register: UseFormRegister<Draft>
+  setValue: UseFormSetValue<Draft>
   control: Control<Draft>
+  /** Evaluates a condition against the visible data of the current render. */
+  judge: (condition: Condition, scope?: string) => boolean
+}
+
+// ---------------------------------------------------------------------------
+// Conditions
+// ---------------------------------------------------------------------------
+
+/**
+ * The gate every conditioned thing renders through. `judge` evaluates against
+ * the visible data — the masked bag — so a concealed controller takes its
+ * dependents down with it. Concealed unmounts; the store keeps the value as
+ * memory only. Disabled renders greyed inside a disabled fieldset.
+ *
+ * The whole tree re-renders on every draft change (the form watches all
+ * values), so a gate needs no subscription of its own here. The real client
+ * subscribes each gate to the transitive closure of its condition's paths,
+ * which is computable statically because the dependency graph is acyclic.
+ */
+function Gate({
+  wiring,
+  reveal,
+  enable,
+  scope,
+  children,
+}: {
+  wiring: Wiring
+  reveal?: Condition
+  enable?: Condition
+  scope?: string
+  children: React.ReactNode
+}) {
+  if (reveal && !wiring.judge(reveal, scope)) return null
+  if (enable && !wiring.judge(enable, scope)) {
+    return (
+      <fieldset disabled className="disabled-gate">
+        {children}
+      </fieldset>
+    )
+  }
+  return <>{children}</>
 }
 
 // ---------------------------------------------------------------------------
@@ -41,16 +85,16 @@ type Wiring = {
 // ---------------------------------------------------------------------------
 
 /**
- * One input, registered by its full path. Uncontrolled — RHF holds a ref and the
- * initial value comes from the form's `defaultValues`, so nothing is passed here.
- *
- * A number registers with `valueAsNumber` so the store holds a number rather than
- * the string the DOM has. There is no equivalent for a checkbox, which is the gap
- * this is partly here to show.
+ * One input, registered by its full path. Uncontrolled — RHF holds a ref and
+ * the initial value comes from the form's `defaultValues`.
  */
 function FieldInput({ wiring, field, prefix }: { wiring: Wiring; field: Field; prefix: string }) {
   const name = prefix ? `${prefix}.${field.key}` : field.key
   const id = `f-${name}`
+
+  if (field.kind === 'hidden') {
+    return <input id={id} type="hidden" {...wiring.register(name)} />
+  }
 
   if (field.kind === 'boolean') {
     return (
@@ -96,18 +140,55 @@ function FieldInput({ wiring, field, prefix }: { wiring: Wiring; field: Field; p
   )
 }
 
+/**
+ * A field with its own conditions renders through the gate; a plain field
+ * skips it. `scope` makes a repeater row's field read against the row.
+ */
+function GatedField({ wiring, field, prefix, scope }: {
+  wiring: Wiring
+  field: Field
+  prefix: string
+  scope?: string
+}) {
+  const input = <FieldInput wiring={wiring} field={field} prefix={prefix} />
+
+  if (!field.reveal && !field.enable) return input
+  return (
+    <Gate
+      wiring={wiring}
+      {...(field.reveal ? { reveal: field.reveal } : {})}
+      {...(field.enable ? { enable: field.enable } : {})}
+      {...(scope === undefined ? {} : { scope })}
+    >
+      {input}
+    </Gate>
+  )
+}
+
 function FieldRun({
   wiring,
   fields,
   prefix,
+  scope,
   rows,
 }: {
   wiring: Wiring
   fields: Field[]
   prefix: string
+  /** Conditions inside a repeater row read against the row. */
+  scope?: string
   rows?: string[][]
 }) {
   const paired = new Set((rows ?? []).flat())
+  const draw = (field: Field) => (
+    <GatedField
+      key={field.key}
+      wiring={wiring}
+      field={field}
+      prefix={prefix}
+      {...(scope === undefined ? {} : { scope })}
+    />
+  )
 
   return (
     <>
@@ -115,32 +196,22 @@ function FieldRun({
         <div className="row" key={`row-${index}`}>
           {row.map((key) => {
             const field = fields.find((candidate) => candidate.key === key)
-            return field ? (
-              <FieldInput key={key} wiring={wiring} field={field} prefix={prefix} />
-            ) : null
+            return field ? draw(field) : null
           })}
         </div>
       ))}
-      {fields
-        .filter((field) => !paired.has(field.key))
-        .map((field) => (
-          <FieldInput key={field.key} wiring={wiring} field={field} prefix={prefix} />
-        ))}
+      {fields.filter((field) => !paired.has(field.key)).map(draw)}
     </>
   )
 }
 
-/**
- * Read-only key/value rows. No `register`, no `useWatch`, no `name` — so these
- * fields are invisible to the form and cannot reach the payload however they are
- * keyed. Sharing a key with a real input would be a display, not a collision.
- */
+/** Read-only key/value rows. Never registered, never in the payload. */
 function Datalist({ block }: { block: DatalistNode }) {
   return (
     <dl className="datalist">
       {block.fields.map((field) => (
         <div key={field.key}>
-          <dt>{field.label}</dt>
+          <dt>{field.kind === 'hidden' ? field.key : field.label}</dt>
           <dd>{String(block.data[field.key] ?? '—')}</dd>
         </div>
       ))}
@@ -149,45 +220,12 @@ function Datalist({ block }: { block: DatalistNode }) {
 }
 
 // ---------------------------------------------------------------------------
-// Reveal
-// ---------------------------------------------------------------------------
-
-/**
- * Subscribes to just the paths the condition names and hides without unmounting,
- * so a hidden field keeps its value and is still submitted.
- */
-function Reveal({
-  control,
-  condition,
-  negated,
-  scope,
-  children,
-}: {
-  control: Control<Draft>
-  condition: Condition
-  negated?: boolean
-  /** Prefix the condition's paths are relative to — a row, for a repeater. */
-  scope?: string
-  children: React.ReactNode
-}) {
-  const paths = Object.keys(condition).map((path) => (scope ? `${scope}.${path}` : path))
-  const values = useWatch({ control, name: paths })
-
-  const scoped: Record<string, unknown> = {}
-  Object.keys(condition).forEach((path, index) => {
-    scoped[path] = values[index]
-  })
-
-  return <div hidden={!isRevealed(scoped, condition, negated)}>{children}</div>
-}
-
-// ---------------------------------------------------------------------------
 // Repeater
 // ---------------------------------------------------------------------------
 
 /**
- * Rows of fields addressed by index. Each row's conditional is evaluated against
- * that row, which is what `scope` on `Reveal` is for.
+ * Rows of fields addressed by index. A field's condition inside a row is
+ * evaluated against that row — same grammar, the row as the root.
  */
 function Repeater({ wiring, block }: { wiring: Wiring; block: FormRepeaterNode }) {
   const { fields, append, remove } = useFieldArray({ control: wiring.control, name: block.key })
@@ -204,25 +242,12 @@ function Repeater({ wiring, block }: { wiring: Wiring; block: FormRepeaterNode }
         <div className="repeater-row" key={row.id}>
           <span className="row-index">{index + 1}</span>
           <div className="row-body">
-            {block.fields.map((field) => {
-              const condition = block.rowReveal?.[field.key]
-              const input = (
-                <FieldInput wiring={wiring} field={field} prefix={`${block.key}.${index}`} />
-              )
-
-              return condition ? (
-                <Reveal
-                  key={field.key}
-                  control={wiring.control}
-                  condition={condition}
-                  scope={`${block.key}.${index}`}
-                >
-                  {input}
-                </Reveal>
-              ) : (
-                <div key={field.key}>{input}</div>
-              )
-            })}
+            <FieldRun
+              wiring={wiring}
+              fields={block.fields}
+              prefix={`${block.key}.${index}`}
+              scope={`${block.key}.${index}`}
+            />
           </div>
           <button type="button" className="ghost" onClick={() => remove(index)}>
             Remove
@@ -255,6 +280,8 @@ function ZoneRegion({
   const [loading, setLoading] = useState(false)
   const [calls, setCalls] = useState(0)
   const latest = useRef(0)
+  /** What the previous answer produced, to drop what the next one does not. */
+  const produced = useRef<string[]>(zone.produces)
 
   const watched = useWatch({ control: wiring.control, name: zone.needs })
 
@@ -269,16 +296,38 @@ function ZoneRegion({
     return value !== undefined && value !== null && value !== ''
   })
 
-  // `useWatch` returns values keyed by the literal path, so they have to be nested
-  // before they go out — the server declared its needs against a nested shape.
   const body = filled ? JSON.stringify(nestPaths(values)) : ''
 
+  /**
+   * Whether the current run of the effect was caused by a change to the
+   * zone's needs, as opposed to the first run on mount. Only a change makes
+   * the produced values stale — clearing on mount would wipe an edit form's
+   * initial values.
+   */
+  const previousBody = useRef<string | undefined>(undefined)
+
+  const { setValue } = wiring
   useEffect(() => {
     const sequence = ++latest.current
+    const changed = previousBody.current !== undefined && previousBody.current !== body
+    previousBody.current = body
+
+    /*
+     * The cascade-clear rule: the moment a needed path changes, every value
+     * this zone produced is invalid, and clears RIGHT AWAY — before the
+     * refetch answers. Clearing means setting the field's empty value, not
+     * removing the field: the store then pushes the empty value into any
+     * input still mounted, so nothing can donate a stale DOM value back.
+     * (Removal was the earlier, wrong implementation of this rule.)
+     */
+    if (changed) {
+      for (const path of produced.current) setValue(path, '')
+    }
 
     if (body === '') {
       onContent(zone.id, [])
       setLoading(false)
+      if (changed) produced.current = []
       return
     }
 
@@ -293,12 +342,13 @@ function ZoneRegion({
       .then((response) => response.json())
       .then((fresh: FormZoneNode) => {
         if (sequence !== latest.current) return
+        produced.current = fresh.produces
         onContent(zone.id, fresh.slots.content)
       })
       .finally(() => {
         if (sequence === latest.current) setLoading(false)
       })
-  }, [body, zone.id, onContent])
+  }, [body, zone.id, onContent, setValue])
 
   return (
     <div className={`zone${loading ? ' loading' : ''}`}>
@@ -326,28 +376,13 @@ function Blocks({
   onContent,
 }: {
   wiring: Wiring
-  blocks: (FormBlock | PanelNode)[]
+  blocks: FormContent[]
   zones: ZoneContent
   onContent: (id: string, next: FormBlock[]) => void
 }) {
   return (
     <>
       {blocks.map((block, index) => {
-        if (block.kind === 'panel') {
-          return (
-            <section className="panel" key={`panel-${index}`}>
-              <h2>{block.title}</h2>
-              {block.description ? <p className="muted">{block.description}</p> : null}
-              <Blocks
-                wiring={wiring}
-                blocks={block.slots.content}
-                zones={zones}
-                onContent={onContent}
-              />
-            </section>
-          )
-        }
-
         if (block.kind === 'form-submit') {
           return (
             <button className="submit" key={`submit-${index}`} type="submit">
@@ -357,7 +392,29 @@ function Blocks({
         }
 
         const body =
-          block.kind === 'form-fields' ? (
+          block.kind === 'section' ? (
+            <section className="band">
+              <h2>{block.title}</h2>
+              {block.description ? <p className="muted">{block.description}</p> : null}
+              <Blocks
+                wiring={wiring}
+                blocks={block.slots.content}
+                zones={zones}
+                onContent={onContent}
+              />
+            </section>
+          ) : block.kind === 'panel' ? (
+            <section className="panel">
+              <h3>{block.title}</h3>
+              {block.description ? <p className="muted">{block.description}</p> : null}
+              <Blocks
+                wiring={wiring}
+                blocks={block.slots.content}
+                zones={zones}
+                onContent={onContent}
+              />
+            </section>
+          ) : block.kind === 'form-fields' ? (
             <FieldRun
               wiring={wiring}
               fields={block.fields}
@@ -382,15 +439,15 @@ function Blocks({
             />
           )
 
-        return block.reveal ? (
-          <Reveal
+        return block.reveal || block.enable ? (
+          <Gate
             key={index}
-            control={wiring.control}
-            condition={block.reveal}
-            {...(block.revealNegated === undefined ? {} : { negated: block.revealNegated })}
+            wiring={wiring}
+            {...(block.reveal ? { reveal: block.reveal } : {})}
+            {...(block.enable ? { enable: block.enable } : {})}
           >
             {body}
-          </Reveal>
+          </Gate>
         ) : (
           <div key={index}>{body}</div>
         )
@@ -403,27 +460,46 @@ function Blocks({
 // Form
 // ---------------------------------------------------------------------------
 
+/** The tree as it stands right now: zone shells swapped for fetched content. */
+function withZoneContent(blocks: FormContent[], zones: ZoneContent): FormContent[] {
+  return blocks.map((block) => {
+    if (block.kind === 'section' || block.kind === 'panel') {
+      return {
+        ...block,
+        slots: { content: withZoneContent(block.slots.content, zones) },
+      } as FormContent
+    }
+    if (block.kind === 'zone') {
+      return { ...block, slots: { content: zones[block.id] ?? block.slots.content } }
+    }
+    return block
+  })
+}
+
 export function FormRenderer({ node }: { node: FormNode }) {
   const [zones, setZones] = useState<ZoneContent>({})
   const [submitted, setSubmitted] = useState<unknown>(null)
 
-  const { register, control, handleSubmit, watch } = useForm<Draft>({
+  const { register, setValue, control, handleSubmit, watch } = useForm<Draft>({
     defaultValues: node.initial as Draft,
-    // The combination RHF's docs warn against, on purpose.
-    shouldUnregister: true,
+    // Values survive unmounting, but only as memory for a field's return —
+    // logically a concealed value does not exist: conditions and submission
+    // both read the visible data.
+    shouldUnregister: false,
   })
 
   const onContent = useCallback((id: string, next: FormBlock[]) => {
     setZones((current) => ({ ...current, [id]: next }))
   }, [])
 
-  /*
-   * For the panel only, and checked to be exactly that: with this swapped for a
-   * non-subscribing read, unregistering still cleared a zone's fields. What
-   * notices an unmount is each zone's own `useWatch` over its needs, which the
-   * design requires anyway rather than adding for the occasion.
-   */
   const live = watch()
+  const effective = withZoneContent(node.slots.content, zones)
+  // The one dataset conditions read, recomputed per render.
+  const bag = visibleData(effective, live)
+  const judge = (condition: Condition, scope?: string) => isMet(condition, bag, scope)
+  // The same projection submit runs, kept on screen so the draft/payload
+  // difference is visible while interacting.
+  const payload = projectSubmittable(effective, live)
 
   return (
     <div className="wrap">
@@ -437,13 +513,13 @@ export function FormRenderer({ node }: { node: FormNode }) {
           const response = await fetch('/api/orders/place', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(values),
+            body: JSON.stringify(projectSubmittable(effective, values)),
           }).then((r) => r.json())
           setSubmitted(response.received)
         })}
       >
         <Blocks
-          wiring={{ register, control }}
+          wiring={{ register, setValue, control, judge }}
           blocks={node.slots.content}
           zones={zones}
           onContent={onContent}
@@ -451,8 +527,11 @@ export function FormRenderer({ node }: { node: FormNode }) {
       </form>
 
       <aside>
-        <h3>RHF store — what submit would send</h3>
+        <h3>Draft — everything the form holds</h3>
         <pre>{JSON.stringify(live, null, 2)}</pre>
+
+        <h3>Payload — what submit sends</h3>
+        <pre>{JSON.stringify(payload, null, 2)}</pre>
 
         {submitted ? (
           <>

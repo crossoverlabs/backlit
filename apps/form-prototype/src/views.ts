@@ -1,28 +1,13 @@
 /*
  * THROWAWAY PROTOTYPE — a fake producer.
  *
- * Stands in for a real view resolver. The point is not the data, it is the
- * shape of the exchange: the whole form on first load, and one zone re-produced
- * from a projection of the draft.
+ * Stands in for a real view resolver. This revision is the condition probe: a
+ * condition at every level (section, panel, run of fields, one field), the
+ * structured grammar (`ref`, `not`, `some`), enable beside reveal, and
+ * pre-filled initial data that must trigger conditions on first render.
  */
 
-import type { Condition, Field, FormNode, FormZoneNode } from './protocol.ts'
-
-/** A fake registry. The client is never given this — only what a lookup returns. */
-const TAXPAYERS: Record<string, Record<string, unknown>> = {
-  ABCDE1234F: {
-    legalName: 'Harminder Virk',
-    category: 'Individual',
-    jurisdiction: 'Mumbai',
-    status: 'Active',
-  },
-  ZZZZZ9999Z: {
-    legalName: 'Crossover Labs Pvt Ltd',
-    category: 'Company',
-    jurisdiction: 'Bengaluru',
-    status: 'Dormant',
-  },
-}
+import type { Field, FormNode, FormZoneNode } from './protocol.ts'
 
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 
@@ -75,13 +60,6 @@ const CITIES: Record<string, { value: string; label: string }[]> = {
 /** What a country calls its regions. The server knows; the client cannot. */
 const REGION_LABEL: Record<string, string> = { US: 'State', IN: 'State' }
 
-/**
- * The reveal condition repeated on both blocks of the shipping panel. Written
- * out rather than hoisted, so the duplication the design forces is visible in
- * the payload instead of hidden behind a helper.
- */
-const WHEN_SHIPPING = { shipPackage: true }
-
 export function formView(): FormNode {
   return {
     kind: 'form',
@@ -90,72 +68,186 @@ export function formView(): FormNode {
     view: 'create',
     action: 'orders.place',
     title: 'New order',
-    description: 'Probes reveal-on-the-client and re-produce-on-the-server in one screen.',
+    description:
+      'The condition probe: reveal and enable at every level, against pre-filled data.',
+    // `accountType` opens as company on purpose: the company panel must be
+    // there on the first paint, before any interaction.
     initial: {
+      // Server context with no visible control: carried by a hidden field,
+      // so it has an owner like every other draft key.
+      channel: 'summer-campaign',
+      accountType: 'company',
       name: '',
-      email: '',
-      panNumber: '',
+      promoCode: '',
+      legalName: '',
+      taxExempt: false,
+      exemptionId: '',
+      billingName: '',
+      budget: 1000,
+      estimate: 800,
+      justification: '',
       shipPackage: false,
+      deliveryNotes: '',
+      giftMessage: '',
       shipTo: { line1: '', country: '' },
       lines: [{ product: '', quantity: 1, isGift: false, giftNote: '' }],
     },
     slots: {
       content: [
         {
-          kind: 'panel',
+          kind: 'section',
           title: 'Customer',
+          description: 'A panel reveal, a run reveal with not(), and one field-level reveal.',
           slots: {
             content: [
               {
                 kind: 'form-fields',
-                rows: [['name', 'email']],
+                rows: [['accountType', 'name']],
                 fields: [
-                  { kind: 'text', key: 'name', label: 'Full name' },
-                  { kind: 'text', key: 'email', label: 'Email', format: 'email' },
+                  { kind: 'hidden', key: 'channel' },
                   {
+                    // Revealed by the hidden field: server context drives a
+                    // condition without any visible control existing for it.
                     kind: 'text',
-                    key: 'panNumber',
-                    label: 'PAN',
-                    description: 'Try ABCDE1234F or ZZZZZ9999Z. Details are shown, not filled.',
+                    key: 'promoCode',
+                    label: 'Promo code',
+                    description: 'Offered because the hidden channel says summer-campaign.',
+                    reveal: { path: 'channel', op: 'eq', value: 'summer-campaign' },
                   },
+                  {
+                    kind: 'enum',
+                    key: 'accountType',
+                    label: 'Account type',
+                    options: [
+                      { value: 'individual', label: 'Individual' },
+                      { value: 'company', label: 'Company' },
+                    ],
+                  },
+                  { kind: 'text', key: 'name', label: 'Full name' },
                   {
                     kind: 'boolean',
                     key: 'shipPackage',
                     label: 'Ship the package',
-                    description: 'Reveals the shipping details. No request is made.',
+                    description: 'Reveals the shipping section, enables the courier note.',
                     inputHint: 'toggle',
+                  },
+                  {
+                    // Field-level reveal: this one comes and goes while its
+                    // run siblings stay. Its condition reads `taxExempt`,
+                    // which lives inside the company panel — so when that
+                    // panel hides, the kept value must still hold this open.
+                    kind: 'text',
+                    key: 'exemptionId',
+                    label: 'Tax exemption id',
+                    description: 'Shown while "tax exempt" holds, even if that toggle is hidden.',
+                    reveal: { path: 'taxExempt', op: 'truthy' },
                   },
                 ],
               },
-              zoneShell('taxpayer'),
+              {
+                kind: 'panel',
+                title: 'Company details',
+                description: 'Panel-level reveal. Pre-filled data opens this on first render.',
+                reveal: { path: 'accountType', op: 'eq', value: 'company' },
+                slots: {
+                  content: [
+                    {
+                      kind: 'form-fields',
+                      fields: [
+                        { kind: 'text', key: 'legalName', label: 'Legal name' },
+                        {
+                          kind: 'boolean',
+                          key: 'taxExempt',
+                          label: 'Tax exempt',
+                          inputHint: 'toggle',
+                        },
+                      ],
+                    },
+                  ],
+                },
+              },
+              {
+                kind: 'form-fields',
+                // Run-level reveal through `not`: the individual's billing
+                // name shows exactly when the company panel does not.
+                reveal: { not: { path: 'accountType', op: 'eq', value: 'company' } },
+                fields: [{ kind: 'text', key: 'billingName', label: 'Billing name' }],
+              },
             ],
           },
         },
+
         {
-          kind: 'panel',
+          kind: 'section',
+          title: 'Budget',
+          description: 'A run revealed by comparing two fields (ref, not a literal).',
+          slots: {
+            content: [
+              {
+                kind: 'form-fields',
+                rows: [['budget', 'estimate']],
+                fields: [
+                  { kind: 'number', key: 'budget', label: 'Budget', format: 'currency' },
+                  { kind: 'number', key: 'estimate', label: 'Estimate', format: 'currency' },
+                ],
+              },
+              {
+                kind: 'form-fields',
+                reveal: { path: 'estimate', op: 'gt', ref: 'budget' },
+                fields: [
+                  {
+                    kind: 'text',
+                    key: 'justification',
+                    label: 'Why over budget?',
+                    description: 'Revealed by estimate > budget.',
+                  },
+                ],
+              },
+            ],
+          },
+        },
+
+        {
+          kind: 'section',
           title: 'Shipping',
-          description: 'Revealed on the client; its regions come from the server.',
+          description: 'Section-level reveal. Its zones must not fetch while hidden.',
+          reveal: { path: 'shipPackage', op: 'truthy' },
           slots: {
             content: [
               {
                 kind: 'form-group',
                 key: 'shipTo',
                 label: 'Shipping address',
-                reveal: WHEN_SHIPPING,
                 fields: [
                   { kind: 'text', key: 'line1', label: 'Address line 1' },
                   { kind: 'enum', key: 'country', label: 'Country', options: COUNTRIES },
                 ],
               },
-              zoneShell('region', WHEN_SHIPPING),
-              zoneShell('city', WHEN_SHIPPING),
+              zoneShell('region'),
+              zoneShell('city'),
             ],
           },
         },
+
         {
-          kind: 'panel',
+          kind: 'form-fields',
+          // Enable, not reveal: always visible, greyed until shipping is on.
+          // Its value must be kept while disabled and stripped from submit.
+          enable: { path: 'shipPackage', op: 'truthy' },
+          fields: [
+            {
+              kind: 'text',
+              key: 'deliveryNotes',
+              label: 'Note for the courier',
+              description: 'Disabled until the package ships. A disabled value does not submit.',
+            },
+          ],
+        },
+
+        {
+          kind: 'section',
           title: 'Basket',
-          description: 'A repeater, a per-row conditional, and a total the server computes.',
+          description: 'A repeater with a row-scoped field reveal, and some() over the rows.',
           slots: {
             content: [
               {
@@ -167,15 +259,36 @@ export function formView(): FormNode {
                   { kind: 'enum', key: 'product', label: 'Product', options: PRODUCTS },
                   { kind: 'number', key: 'quantity', label: 'Qty', format: 'integer' },
                   { kind: 'boolean', key: 'isGift', label: 'Gift', inputHint: 'checkbox' },
-                  { kind: 'text', key: 'giftNote', label: 'Gift note' },
+                  {
+                    // Row-scoped: this row's own `isGift`, not the form's.
+                    kind: 'text',
+                    key: 'giftNote',
+                    label: 'Gift note',
+                    reveal: { path: 'isGift', op: 'truthy' },
+                  },
                 ],
-                // Against this row's own `isGift`, not the form's.
-                rowReveal: { giftNote: { isGift: true } },
+              },
+              {
+                kind: 'panel',
+                title: 'Gift options',
+                description: 'Revealed while any line is a gift.',
+                reveal: { some: { path: 'lines', where: { path: 'isGift', op: 'truthy' } } },
+                slots: {
+                  content: [
+                    {
+                      kind: 'form-fields',
+                      fields: [
+                        { kind: 'text', key: 'giftMessage', label: 'Message on the card' },
+                      ],
+                    },
+                  ],
+                },
               },
               zoneShell('totals'),
             ],
           },
         },
+
         { kind: 'form-submit', label: 'Place order' },
       ],
     },
@@ -184,29 +297,22 @@ export function formView(): FormNode {
 
 /**
  * The zone as it leaves on the whole-view payload: identity and `needs`, with
- * whatever its callback produced. Reveal sits on the zone too, so a hidden
- * region does not fetch.
+ * whatever its callback produced for an empty draft.
  */
-function zoneShell(id: 'region' | 'city' | 'totals' | 'taxpayer', reveal?: Condition): FormZoneNode {
-  const zone = resolveZone(id, {})!
-  return reveal ? { ...zone, reveal } : zone
+function zoneShell(id: 'region' | 'city' | 'totals'): FormZoneNode {
+  return resolveZone(id, {})!
 }
 
 /**
  * Re-produces one zone from the projection it declared. `draft` holds only the
- * paths in `needs` — the whole point of the exercise.
- */
-/**
- * A zone per level of the cascade. `region` reads the country; `city` reads the
- * country and the state. Neither has to know the other exists — a zone whose
- * needs are not all filled is never called, so `city` simply does not run until
- * a state has been chosen.
+ * paths in `needs` — the whole point of the exercise. A zone per level of the
+ * cascade: `region` reads the country; `city` reads the country and the state.
+ * Neither knows the other exists.
  */
 export function resolveZone(id: string, draft: Record<string, unknown>): FormZoneNode | undefined {
   /*
-   * `produces` is derived here from the fields being emitted, standing in for the
-   * SDK doing it at emit — each form-block builder knows its own keys and bubbles
-   * them to the zone. An author never writes this.
+   * `produces` is derived here from the fields being emitted, standing in for
+   * the SDK doing it at emit. An author never writes this.
    */
   const shell = (fields: Field[], needs: string[]): FormZoneNode => ({
     kind: 'zone',
@@ -237,35 +343,18 @@ export function resolveZone(id: string, draft: Record<string, unknown>): FormZon
     )
   }
 
-  if (id === 'taxpayer') {
-    const pan = readPath(draft, 'panNumber')
-    const record = typeof pan === 'string' ? TAXPAYERS[pan.toUpperCase()] : undefined
+  if (id === 'city') {
+    const country = readPath(draft, 'shipTo.country')
+    const state = readPath(draft, 'shipTo.state')
+    const options =
+      typeof country === 'string' && typeof state === 'string'
+        ? CITIES[`${country}:${state}`]
+        : undefined
 
-    return {
-      kind: 'zone',
-      id: 'taxpayer',
-      resource: 'orders',
-      view: 'create',
-      needs: ['panNumber'],
-      // It writes nothing, so there is nothing to invalidate.
-      produces: [],
-      slots: {
-        content: record
-          ? [
-              {
-                kind: 'datalist',
-                data: record,
-                fields: [
-                  { kind: 'text', key: 'legalName', label: 'Registered name' },
-                  { kind: 'text', key: 'category', label: 'Category' },
-                  { kind: 'text', key: 'jurisdiction', label: 'Jurisdiction' },
-                  { kind: 'text', key: 'status', label: 'Status' },
-                ],
-              },
-            ]
-          : [],
-      },
-    }
+    return shell(
+      options ? [{ kind: 'enum', key: 'shipTo.city', label: 'City', options }] : [],
+      ['shipTo.country', 'shipTo.state']
+    )
   }
 
   if (id === 'totals') {
@@ -307,20 +396,6 @@ export function resolveZone(id: string, draft: Record<string, unknown>): FormZon
         ],
       },
     }
-  }
-
-  if (id === 'city') {
-    const country = readPath(draft, 'shipTo.country')
-    const state = readPath(draft, 'shipTo.state')
-    const options =
-      typeof country === 'string' && typeof state === 'string'
-        ? CITIES[`${country}:${state}`]
-        : undefined
-
-    return shell(
-      options ? [{ kind: 'enum', key: 'shipTo.city', label: 'City', options }] : [],
-      ['shipTo.country', 'shipTo.state']
-    )
   }
 
   return undefined
