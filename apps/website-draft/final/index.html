@@ -1,0 +1,2547 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Backlit is the operating system for your back office. Build internal apps and admin panels on your existing tech stack."
+    />
+    <title>Backlit — The operating system for your back office</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --page: #f4f4ef;
+        --paper: #ffffff;
+        --paper-soft: #e9e9e2;
+        --ink: #151615;
+        --muted: #666962;
+        --line: #d7d8d0;
+        --line-strong: #bfc1b8;
+        --dark: #171817;
+        --dark-soft: #212320;
+        --dark-line: #343732;
+        --dark-muted: #aeb2a9;
+        --success: #cfe6c6;
+        --accent: #e6ff5f;
+        --danger: #a43d32;
+        --radius: 14px;
+        --shadow: 0 18px 50px rgb(25 27 24 / 9%);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        overflow-x: hidden;
+        background: var(--page);
+        color: var(--ink);
+        font-family: "Instrument Sans", sans-serif;
+        font-size: 16px;
+        line-height: 1.6;
+      }
+
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+      }
+
+      button,
+      a {
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      img,
+      svg {
+        display: block;
+        max-width: 100%;
+      }
+
+      :focus-visible {
+        outline: 3px solid color-mix(in srgb, var(--ink) 25%, transparent);
+        outline-offset: 3px;
+      }
+
+      .shell {
+        width: min(1180px, calc(100% - 40px));
+        margin-inline: auto;
+      }
+
+      .site-nav {
+        display: flex;
+        min-height: 76px;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .brand {
+        font-size: 23px;
+        font-weight: 800;
+        letter-spacing: -0.055em;
+      }
+
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        color: #50534e;
+        font-size: 14px;
+      }
+
+      .nav-links a:not(.button):hover {
+        color: var(--ink);
+      }
+
+      .button {
+        display: inline-flex;
+        min-height: 44px;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 16px;
+        border: 1px solid var(--ink);
+        border-radius: 10px;
+        background: var(--ink);
+        color: #ffffff;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 700;
+        transition:
+          transform 160ms ease,
+          background-color 160ms ease,
+          color 160ms ease;
+      }
+
+      .button:hover {
+        transform: translateY(-1px);
+      }
+
+      .button.secondary {
+        border-color: var(--line-strong);
+        background: transparent;
+        color: var(--ink);
+      }
+
+      .button.secondary:hover {
+        background: var(--paper);
+      }
+
+      .hero {
+        padding: 92px 0 72px;
+      }
+
+      .hero-copy {
+        max-width: 920px;
+      }
+
+      h1,
+      h2,
+      h3,
+      p {
+        margin-top: 0;
+      }
+
+      h1,
+      h2,
+      h3 {
+        text-wrap: balance;
+      }
+
+      h1 {
+        max-width: 900px;
+        margin-bottom: 24px;
+        font-size: clamp(48px, 7.2vw, 90px);
+        font-weight: 700;
+        letter-spacing: -0.065em;
+        line-height: 0.98;
+      }
+
+      h2 {
+        max-width: 900px;
+        margin-bottom: 22px;
+        font-size: clamp(38px, 5.6vw, 66px);
+        font-weight: 650;
+        letter-spacing: -0.055em;
+        line-height: 1.02;
+      }
+
+      h3 {
+        margin-bottom: 10px;
+        font-size: clamp(23px, 3vw, 31px);
+        font-weight: 650;
+        letter-spacing: -0.04em;
+        line-height: 1.12;
+      }
+
+      .hero-copy > p,
+      .section-intro > p {
+        max-width: 720px;
+        margin-bottom: 0;
+        color: var(--muted);
+        font-size: clamp(18px, 2vw, 21px);
+      }
+
+      .hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 30px;
+      }
+
+      .ai-demo {
+        margin-top: 54px;
+        overflow: hidden;
+        border-radius: 18px;
+        background: var(--dark);
+        box-shadow: var(--shadow);
+        color: #f4f4ef;
+      }
+
+      .demo-switcher {
+        display: flex;
+        gap: 4px;
+        padding: 12px;
+        border-bottom: 1px solid var(--dark-line);
+      }
+
+      .demo-switcher button,
+      .code-tabs button {
+        min-height: 38px;
+        padding: 8px 12px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--dark-muted);
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .demo-switcher button[aria-selected="true"] {
+        background: #f4f4ef;
+        color: var(--ink);
+      }
+
+      .demo-stage {
+        display: grid;
+        height: 560px;
+        grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+      }
+
+      .agent-pane {
+        display: flex;
+        min-height: 0;
+        flex-direction: column;
+        padding: 28px;
+        border-right: 1px solid var(--dark-line);
+        font-family: "JetBrains Mono", monospace;
+        font-size: 13px;
+        line-height: 1.8;
+      }
+
+      #agent-log {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        scrollbar-width: none;
+      }
+
+      #agent-log::-webkit-scrollbar {
+        display: none;
+      }
+
+      .agent-who {
+        margin: 24px 0 8px;
+        color: var(--dark-muted);
+        font-family: "Instrument Sans", sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+      }
+
+      .agent-who:first-child {
+        margin-top: 0;
+      }
+
+      .agent-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 18px;
+        color: var(--dark-muted);
+      }
+
+      .agent-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+      }
+
+      .agent-status::before {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--success);
+        content: "";
+      }
+
+      .agent-prompt {
+        margin-bottom: 26px;
+        color: #ffffff;
+        font-family: "Instrument Sans", sans-serif;
+        font-size: 16px;
+        font-weight: 500;
+        line-height: 1.5;
+      }
+
+      .agent-step {
+        display: grid;
+        grid-template-columns: 18px 1fr;
+        gap: 9px;
+        padding: 5px 0;
+        color: var(--dark-muted);
+      }
+
+      .agent-step strong {
+        color: var(--success);
+        font-weight: 500;
+      }
+
+      .app-tabs {
+        display: flex;
+        gap: 4px;
+        margin-bottom: 12px;
+        border-bottom: 1px solid #e7e8e3;
+      }
+
+      .app-tab {
+        padding: 6px 10px;
+        border-bottom: 2px solid transparent;
+        color: #777a74;
+        font-size: 10px;
+      }
+
+      .app-tab.active {
+        border-bottom-color: var(--ink);
+        color: var(--ink);
+        font-weight: 700;
+      }
+
+      .mini-stats {
+        display: grid;
+        gap: 10px;
+        margin-bottom: 4px;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .mini-chart {
+        display: flex;
+        height: 130px;
+        align-items: flex-end;
+        gap: 6px;
+        margin-top: 14px;
+      }
+
+      .mini-chart span {
+        flex: 1;
+        border-radius: 4px 4px 0 0;
+        background: #c3cfb8;
+      }
+
+      .reply-box {
+        display: grid;
+        gap: 5px;
+        margin-top: 12px;
+      }
+
+      .update-compose {
+        display: grid;
+        max-width: 420px;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      .rise {
+        animation: rise 0.45s ease both;
+      }
+
+      .product-pane {
+        padding: 20px;
+        background: #e5e6df;
+        color: var(--ink);
+      }
+
+      .app-window {
+        display: grid;
+        height: 100%;
+        min-height: 448px;
+        overflow: hidden;
+        border: 1px solid #cfd1c9;
+        border-radius: 12px;
+        background: var(--paper);
+        grid-template-columns: 150px 1fr;
+      }
+
+      .app-sidebar {
+        padding: 18px 12px;
+        border-right: 1px solid #e1e2dc;
+        background: #f7f7f4;
+      }
+
+      .app-brand {
+        padding: 4px 8px 18px;
+        font-size: 13px;
+        font-weight: 800;
+      }
+
+      .app-nav-item {
+        margin-bottom: 3px;
+        padding: 8px;
+        border-radius: 7px;
+        color: #6b6e68;
+        font-size: 11px;
+      }
+
+      .app-nav-item.active {
+        background: #e7e8e1;
+        color: var(--ink);
+        font-weight: 700;
+      }
+
+      .app-content {
+        min-width: 0;
+        padding: 24px;
+      }
+
+      .app-content-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 18px;
+        margin-bottom: 24px;
+      }
+
+      .app-content h4 {
+        margin: 0 0 2px;
+        font-size: 20px;
+        letter-spacing: -0.035em;
+      }
+
+      .app-content-header p,
+      .path-copy p,
+      .ownership-copy p {
+        color: var(--muted);
+      }
+
+      .app-content-header p {
+        margin: 0;
+        font-size: 11px;
+      }
+
+      .mini-button {
+        flex: 0 0 auto;
+        padding: 7px 9px;
+        border: 0;
+        border-radius: 7px;
+        background: var(--ink);
+        color: #ffffff;
+        font-size: 10px;
+        font-weight: 700;
+      }
+
+      .filters {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+
+      .filter {
+        min-width: 74px;
+        padding: 7px 8px;
+        border: 1px solid #ddded7;
+        border-radius: 7px;
+        color: #777a74;
+        font-size: 9px;
+      }
+
+      .data-table {
+        overflow: hidden;
+        border: 1px solid #e0e1db;
+        border-radius: 9px;
+      }
+
+      .data-row {
+        display: grid;
+        grid-template-columns: 1.35fr 0.9fr 0.8fr 0.7fr;
+        padding: 10px 11px;
+        border-top: 1px solid #e7e8e3;
+        font-size: 9px;
+      }
+
+      .data-row:first-child {
+        border-top: 0;
+        background: #f7f7f4;
+        color: #7c7f78;
+        font-weight: 700;
+      }
+
+      .status {
+        width: max-content;
+        padding: 2px 6px;
+        border-radius: 99px;
+        background: #e6efe2;
+        color: #3f6544;
+        font-size: 8px;
+        font-weight: 700;
+      }
+
+      .status.warning {
+        background: #f1ead7;
+        color: #795d27;
+      }
+
+      .section {
+        padding: 104px 0;
+        border-top: 1px solid var(--line);
+      }
+
+      .vision-quote {
+        max-width: 880px;
+        margin: 0 auto;
+        text-align: center;
+      }
+
+      .vision-quote::before {
+        display: block;
+        margin-bottom: -0.28em;
+        color: var(--line-strong);
+        content: "“";
+        font-size: clamp(70px, 9vw, 120px);
+        font-weight: 700;
+        line-height: 1;
+      }
+
+      .vision-quote h2 {
+        margin-inline: auto;
+        max-width: 860px;
+      }
+
+      .vision-quote p {
+        max-width: 760px;
+        margin: 0 auto;
+        color: var(--muted);
+        font-size: clamp(18px, 2vw, 22px);
+      }
+
+      .vision-attrib {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 13px;
+        margin-top: 34px;
+      }
+
+      .vision-attrib img {
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+      }
+
+      .vision-attrib div {
+        font-size: 15px;
+        line-height: 1.4;
+        text-align: left;
+      }
+
+      .vision-attrib strong {
+        display: block;
+      }
+
+      .vision-attrib span {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .vision-link {
+        display: inline-block;
+        margin-top: 26px;
+        font-size: 17px;
+        font-weight: 700;
+      }
+
+      .vision-link:hover {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+
+      .section-intro {
+        margin-bottom: 52px;
+      }
+
+      .mechanism-layout {
+        display: grid;
+        align-items: start;
+        gap: 0;
+        grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--paper);
+        box-shadow: 0 15px 45px rgb(22 24 21 / 5%);
+      }
+
+      .code-pane {
+        min-width: 0;
+        background: var(--dark);
+        color: #e8e9e4;
+      }
+
+      .code-tabs {
+        display: flex;
+        gap: 3px;
+        padding: 10px;
+        border-bottom: 1px solid var(--dark-line);
+      }
+
+      .code-tabs button[aria-selected="true"] {
+        background: var(--dark-soft);
+        color: #ffffff;
+      }
+
+      .code-file {
+        min-height: 500px;
+        margin: 0;
+        overflow: auto;
+        padding: 28px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 12px;
+        line-height: 1.75;
+        tab-size: 2;
+        white-space: pre;
+      }
+
+      .code-muted {
+        color: #7d8279;
+      }
+
+      .code-keyword {
+        color: #e7d4a8;
+      }
+
+      .code-method {
+        color: #bdd8b8;
+      }
+
+      .code-string {
+        color: #d8b8a8;
+      }
+
+      .render-pane {
+        min-width: 0;
+        min-height: 500px;
+        padding: 28px;
+        background: #ecece6;
+      }
+
+      .render-label {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 14px;
+        color: #71746d;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .render-label span:last-child {
+        font-weight: 400;
+      }
+
+      .render-surface {
+        min-height: 426px;
+        padding: 22px;
+        border: 1px solid #d6d7d0;
+        border-radius: 12px;
+        background: var(--paper);
+      }
+
+      .render-surface .data-row {
+        grid-template-columns: 1fr 0.8fr 0.7fr 0.7fr;
+      }
+
+      .render-form {
+        display: grid;
+        max-width: 420px;
+        gap: 16px;
+      }
+
+      .field-label {
+        display: block;
+        margin-bottom: 5px;
+        font-size: 11px;
+        font-weight: 700;
+      }
+
+      .field-input {
+        width: 100%;
+        padding: 10px 11px;
+        border: 1px solid #d7d8d1;
+        border-radius: 8px;
+        background: #ffffff;
+        color: #70736c;
+        font-size: 11px;
+      }
+
+      .render-action {
+        display: grid;
+        min-height: 330px;
+        place-items: center;
+      }
+
+      .action-dialog {
+        width: min(360px, 100%);
+        padding: 22px;
+        border: 1px solid #d7d8d1;
+        border-radius: 12px;
+        box-shadow: 0 18px 50px rgb(25 27 24 / 12%);
+      }
+
+      .action-dialog p {
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .action-buttons {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 22px;
+      }
+
+      .benefit-lines {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        margin-top: 42px;
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+      }
+
+      .benefit-line {
+        padding: 26px 24px 28px 0;
+      }
+
+      .benefit-line + .benefit-line {
+        padding-left: 24px;
+        border-left: 1px solid var(--line);
+      }
+
+      .benefit-line strong {
+        display: block;
+        margin-bottom: 7px;
+        font-size: 17px;
+        letter-spacing: -0.025em;
+      }
+
+      .benefit-line span {
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .fit-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+      }
+
+      .fit-column {
+        min-width: 0;
+        padding: 32px 30px 34px 0;
+      }
+
+      .fit-column + .fit-column {
+        padding-left: 30px;
+        border-left: 1px solid var(--line);
+      }
+
+      .fit-column p {
+        min-height: 78px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .word-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+      }
+
+      .word-list span {
+        padding: 7px 9px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: color-mix(in srgb, var(--paper) 58%, transparent);
+        font-size: 11px;
+        font-weight: 650;
+      }
+
+      .build-grid {
+        display: grid;
+        gap: 20px;
+        grid-template-columns: 1fr;
+      }
+
+      .build-card {
+        display: grid;
+        min-height: 520px;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--paper);
+        grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      }
+
+      .build-copy {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        padding: clamp(30px, 4.5vw, 56px);
+      }
+
+      .build-copy > p {
+        max-width: 480px;
+        color: var(--muted);
+        font-size: 16px;
+      }
+
+      .build-visual {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        padding: 24px;
+        background: #e5e6df;
+      }
+
+      .build-visual-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
+        color: #71746d;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .build-visual-bar a {
+        font-weight: 700;
+      }
+
+      .build-visual-bar a:hover {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+
+      .build-visual .app-window {
+        flex: 1;
+        min-height: 420px;
+      }
+
+      .build-support-label {
+        display: block;
+        margin: 10px 0 14px;
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      .build-logos {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px 26px;
+      }
+
+      .build-logos span {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: #3c3f3a;
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+        white-space: nowrap;
+      }
+
+      .build-logos img {
+        width: 20px;
+        height: 20px;
+      }
+
+      .build-card .vision-link {
+        margin-top: auto;
+        padding-top: 26px;
+      }
+
+      .example-list {
+        width: 100%;
+        margin-top: 6px;
+        border-top: 1px solid var(--line);
+      }
+
+      .example-list button {
+        display: flex;
+        width: 100%;
+        min-height: 48px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 6px;
+        border: 0;
+        border-bottom: 1px solid var(--line);
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+        font-size: 15px;
+        font-weight: 650;
+        text-align: left;
+      }
+
+      .example-list button:hover {
+        color: var(--ink);
+      }
+
+      .example-list button[aria-selected="true"] {
+        color: var(--ink);
+      }
+
+      .example-list button[aria-selected="true"]::after {
+        content: "→";
+      }
+
+      .build-note {
+        margin: 16px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .screen-stat {
+        padding: 12px;
+        border: 1px solid #e1e2dc;
+        border-radius: 8px;
+        background: #ffffff;
+      }
+
+      .screen-stat span {
+        display: block;
+        color: var(--muted);
+        font-size: 9px;
+      }
+
+      .screen-stat strong {
+        font-size: 18px;
+        letter-spacing: -0.04em;
+      }
+
+      .compare-matrix {
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--paper);
+        box-shadow: 0 15px 45px rgb(22 24 21 / 5%);
+      }
+
+      .cmp-head,
+      .cmp-sum,
+      .cmp-detail-grid {
+        display: grid;
+        grid-template-columns: 180px repeat(3, minmax(0, 1fr)) 44px;
+      }
+
+      .cmp-head > * + *,
+      .cmp-sum > * + *,
+      .cmp-detail-grid > * + * {
+        border-left: 1px solid var(--line);
+      }
+
+      .cmp-head {
+        border-bottom: 1px solid var(--line);
+      }
+
+      .cmp-corner {
+        display: flex;
+        align-items: flex-end;
+        padding: 18px;
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      .cmp-col {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 2px;
+        padding: 16px 18px;
+      }
+
+      .cmp-col strong {
+        font-size: 16px;
+        letter-spacing: -0.02em;
+      }
+
+      .cmp-col span {
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .cmp-col.backlit {
+        background: linear-gradient(180deg, rgb(207 230 198 / 50%), rgb(207 230 198 / 10%));
+      }
+
+      .cmp-acc + .cmp-acc {
+        border-top: 1px solid var(--line);
+      }
+
+      .cmp-sum {
+        width: 100%;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        cursor: pointer;
+        text-align: left;
+      }
+
+      .cmp-sum:hover {
+        background: rgb(21 22 21 / 3%);
+      }
+
+      .cmp-sum-title {
+        display: flex;
+        align-items: center;
+        padding: 16px 18px;
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      .cmp-sum-verdict {
+        display: flex;
+        min-height: 54px;
+        align-items: center;
+        padding: 12px 18px;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .cmp-sum-verdict.win {
+        color: #3f6544;
+      }
+
+      .cmp-sum-verdict.win::before {
+        margin-right: 7px;
+        content: "✓";
+      }
+
+      .cmp-chevron {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--muted);
+        transition: transform 160ms ease;
+      }
+
+      .cmp-sum[aria-expanded="true"] .cmp-chevron {
+        transform: rotate(180deg);
+      }
+
+      .cmp-detail {
+        border-top: 1px dashed var(--line);
+      }
+
+      .cmp-detail[hidden] {
+        display: none;
+      }
+
+      .cmp-vis {
+        display: flex;
+        min-height: 0;
+        min-width: 0;
+        flex-direction: column;
+        justify-content: center;
+        gap: 14px;
+        padding: 20px 18px;
+      }
+
+      .cmp-vis.win {
+        background: linear-gradient(180deg, rgb(207 230 198 / 18%), rgb(207 230 198 / 3%));
+      }
+
+      .cmp-vis-text {
+        margin: 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.6;
+      }
+
+      .builder {
+        display: grid;
+        gap: 50px;
+        grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+      }
+
+      .builder-copy {
+        position: sticky;
+        top: 28px;
+        align-self: start;
+      }
+
+      .builder-copy p {
+        max-width: 520px;
+        color: var(--muted);
+        font-size: 18px;
+      }
+
+      .prompt-builder {
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--paper);
+        box-shadow: 0 18px 50px rgb(25 27 24 / 7%);
+      }
+
+      .builder-step {
+        padding: 28px;
+      }
+
+      .builder-step + .builder-step {
+        border-top: 1px solid var(--line);
+      }
+
+      .builder-step[hidden],
+      .conditional-fields[hidden] {
+        display: none;
+      }
+
+      .builder-step h3 {
+        font-size: 22px;
+      }
+
+      .builder-step p {
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .builder-input,
+      .builder-select,
+      .builder-textarea {
+        width: 100%;
+        min-height: 46px;
+        padding: 11px 12px;
+        border: 1px solid var(--line-strong);
+        border-radius: 9px;
+        background: #ffffff;
+        color: var(--ink);
+      }
+
+      .builder-textarea {
+        min-height: 140px;
+        resize: vertical;
+      }
+
+      .builder-input:focus,
+      .builder-select:focus,
+      .builder-textarea:focus {
+        border-color: var(--ink);
+        outline: 3px solid rgb(21 22 21 / 10%);
+      }
+
+      .builder-label {
+        display: block;
+        margin-bottom: 7px;
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .builder-fields {
+        display: grid;
+        gap: 16px;
+        margin-top: 20px;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .builder-fields .wide {
+        grid-column: 1 / -1;
+      }
+
+      .builder-result {
+        position: relative;
+        margin-top: 16px;
+        padding: 20px;
+        border-radius: 10px;
+        background: var(--dark);
+        color: #e7e9e3;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 12px;
+        line-height: 1.7;
+        white-space: pre-wrap;
+      }
+
+      .builder-result:empty {
+        display: none;
+      }
+
+      .builder-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 9px;
+        margin-top: 18px;
+      }
+
+      .builder-error {
+        margin-top: 10px;
+        color: var(--danger);
+        font-size: 13px;
+      }
+
+      .builder-error:empty {
+        display: none;
+      }
+
+      .footer {
+        display: flex;
+        min-height: 160px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 30px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .footer strong {
+        color: var(--ink);
+        font-size: 20px;
+        letter-spacing: -0.05em;
+      }
+
+      .footer-links {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 18px;
+      }
+
+      @media (max-width: 920px) {
+        .nav-links a:not(.button) {
+          display: none;
+        }
+
+        .demo-stage,
+        .mechanism-layout,
+        .build-card,
+        .builder {
+          grid-template-columns: 1fr;
+        }
+
+        .compare-matrix {
+          overflow-x: auto;
+        }
+
+        .compare-matrix .cmp-head,
+        .compare-matrix .cmp-sum,
+        .compare-matrix .cmp-detail-grid {
+          min-width: 860px;
+        }
+
+        .demo-stage {
+          height: auto;
+        }
+
+        .agent-pane {
+          border-right: 0;
+          border-bottom: 1px solid var(--dark-line);
+        }
+
+        #agent-log {
+          max-height: 280px;
+        }
+
+        .benefit-lines,
+        .fit-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .benefit-line,
+        .fit-column {
+          padding: 22px 0;
+        }
+
+        .benefit-line + .benefit-line,
+        .fit-column + .fit-column {
+          padding-left: 0;
+          border-top: 1px solid var(--line);
+          border-left: 0;
+        }
+
+        .fit-column p {
+          min-height: 0;
+        }
+
+        .builder-copy {
+          position: static;
+        }
+      }
+
+      @media (max-width: 650px) {
+        .shell {
+          width: min(100% - 28px, 1180px);
+        }
+
+        .site-nav {
+          min-height: 66px;
+        }
+
+        .nav-links .button {
+          min-height: 40px;
+          padding: 8px 12px;
+        }
+
+        .hero {
+          padding: 62px 0 50px;
+        }
+
+        .section {
+          padding: 78px 0;
+        }
+
+        .demo-switcher {
+          flex-wrap: wrap;
+        }
+
+        .code-tabs {
+          flex-wrap: wrap;
+        }
+
+        .agent-pane,
+        .app-content,
+        .code-file,
+        .render-pane,
+        .path-visual,
+        .builder-step {
+          padding: 20px;
+        }
+
+        .app-window {
+          min-height: 420px;
+          grid-template-columns: 1fr;
+        }
+
+        .app-sidebar {
+          display: none;
+        }
+
+        .data-row,
+        .render-surface .data-row {
+          grid-template-columns: 1.2fr 0.8fr 0.7fr;
+        }
+
+        .data-row > :nth-child(4) {
+          display: none;
+        }
+
+        .code-file {
+          min-height: 430px;
+          font-size: 10px;
+        }
+
+        .builder-fields {
+          grid-template-columns: 1fr;
+        }
+
+        .footer {
+          align-items: flex-start;
+          flex-direction: column;
+          justify-content: center;
+        }
+
+        .footer-links {
+          justify-content: flex-start;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <nav class="site-nav" aria-label="Primary navigation">
+        <a class="brand" href="index.html" aria-label="Backlit home">backlit</a>
+        <div class="nav-links">
+          <a href="admin-panels.html">Admin Panels</a>
+          <a href="internal-apps.html">Internal Apps</a>
+          <a class="button" href="index.html#prompt-builder">Build your prompt</a>
+        </div>
+      </nav>
+
+      <main>
+        <header class="hero">
+          <div class="hero-copy">
+            <h1>The operating system for your back office</h1>
+            <p>
+              Build internal apps and admin panels on your existing tech stack, then
+              add ready-made modules for support, feedback, newsletters, feature
+              flags, and more.
+            </p>
+            <div class="hero-actions">
+              <a class="button" href="#what-backlit-handles">See what Backlit handles</a>
+              <a class="button secondary" href="demos.html">Open the commerce demo</a>
+            </div>
+          </div>
+
+          <div class="ai-demo" aria-label="An AI coding agent builds a back office step by step">
+            <div class="demo-switcher" role="tablist" aria-label="Build steps">
+              <button
+                type="button"
+                role="tab"
+                aria-selected="true"
+                aria-controls="hero-demo-panel"
+                data-scene="0"
+              >
+                1 · Admin area
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected="false"
+                aria-controls="hero-demo-panel"
+                data-scene="1"
+              >
+                2 · Support
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected="false"
+                aria-controls="hero-demo-panel"
+                data-scene="2"
+              >
+                3 · Product updates
+              </button>
+            </div>
+            <div class="demo-stage" id="hero-demo-panel" role="tabpanel">
+              <div class="agent-pane">
+                <div class="agent-title">
+                  <span>Your coding agent</span>
+                  <span class="agent-status">working in your repository</span>
+                </div>
+                <div id="agent-log"></div>
+              </div>
+              <div class="product-pane">
+                <div class="app-window" id="demo-app"></div>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <section class="section vision">
+          <blockquote class="vision-quote">
+            <h2>We believe the future of operational software is in-house.</h2>
+            <p>
+              Today, running a product means spreading your operations across a
+              growing collection of SaaS platforms and internal tools. Backlit is
+              building the programmable layer that brings those workflows back
+              together — inside your application, on your data and infrastructure.
+            </p>
+            <footer class="vision-attrib">
+              <img src="virk.png" alt="Harminder Virk" />
+              <div>
+                <strong>Harminder Virk</strong>
+                <span>Creator of Backlit and AdonisJS</span>
+              </div>
+            </footer>
+            <a class="vision-link" href="manifesto.html">Read our vision →</a>
+          </blockquote>
+        </section>
+
+        <section class="section" id="what-backlit-handles">
+          <div class="section-intro">
+            <h2>Build interfaces from the server</h2>
+            <p>
+              Most operational UI is a reflection of your data, actions, and
+              permissions. Backlit lets you define those things where they already
+              live — on the server — and turns them into complete interfaces without
+              manually assembling the frontend. Drop down to custom UI whenever the
+              interface actually deserves it.
+            </p>
+          </div>
+
+          <div class="mechanism-layout">
+            <div class="code-pane">
+              <div class="code-tabs" role="tablist" aria-label="Backlit code examples">
+                <button type="button" role="tab" aria-selected="true" data-code-example="table">Table</button>
+                <button type="button" role="tab" aria-selected="false" data-code-example="form">Form</button>
+                <button type="button" role="tab" aria-selected="false" data-code-example="action">Action</button>
+                <button type="button" role="tab" aria-selected="false" data-code-example="custom">Custom page</button>
+              </div>
+              <pre class="code-file" id="code-example" aria-live="polite"><code><span class="code-keyword">orders</span>.<span class="code-method">view</span>(
+  <span class="code-string">"list"</span>,
+  { filters: listFilters, paginator },
+  <span class="code-keyword">async</span> (ctx, view) =&gt; {
+    <span class="code-keyword">const</span> rows = <span class="code-keyword">await</span> loadOrders(ctx)
+
+    <span class="code-keyword">return</span> panel([
+      table(rows)
+        .<span class="code-method">setFields</span>(
+          orders.<span class="code-method">pick</span>(
+            <span class="code-string">"id"</span>,
+            <span class="code-string">"customer"</span>,
+            <span class="code-string">"status"</span>,
+            <span class="code-string">"purchasedAt"</span>,
+            <span class="code-string">"total"</span>,
+          )
+        )
+        .<span class="code-method">setPaginator</span>(
+          view.state.paginator,
+          { total }
+        )
+    ]).<span class="code-method">setFilters</span>(view.state.filters)
+  }
+)</code></pre>
+            </div>
+
+            <div class="render-pane">
+              <div class="render-label">
+                <span>Backlit Web</span>
+                <span id="render-description">Table, filters, pagination, and row behavior</span>
+              </div>
+              <div class="render-surface" id="render-example" aria-live="polite">
+                <div class="app-content-header">
+                  <div>
+                    <h4>Orders</h4>
+                    <p>Every order placed on the marketplace.</p>
+                  </div>
+                </div>
+                <div class="filters">
+                  <span class="filter">Order id</span>
+                  <span class="filter">Status</span>
+                  <span class="filter">Purchased</span>
+                </div>
+                <div class="data-table">
+                  <div class="data-row"><span>Order</span><span>Customer</span><span>Status</span><span>Total</span></div>
+                  <div class="data-row"><span>f7bd-2041</span><span>Porto Alegre</span><span class="status">Delivered</span><span>R$ 248</span></div>
+                  <div class="data-row"><span>42ac-9910</span><span>São Paulo</span><span class="status warning">Shipping</span><span>R$ 481</span></div>
+                  <div class="data-row"><span>19de-7824</span><span>Curitiba</span><span class="status">Delivered</span><span>R$ 126</span></div>
+                  <div class="data-row"><span>9af1-1448</span><span>Recife</span><span class="status warning">Approved</span><span>R$ 309</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="benefit-lines">
+            <div class="benefit-line">
+              <strong>Keep behavior close to the backend</strong>
+              <span>Call existing services, permissions, queries, and domain logic directly.</span>
+            </div>
+            <div class="benefit-line">
+              <strong>Stop rebuilding the same frontend system</strong>
+              <span>Backlit implements the common UI behavior once and keeps it consistent.</span>
+            </div>
+            <div class="benefit-line">
+              <strong>Give coding agents a smaller surface</strong>
+              <span>AI edits focused TypeScript definitions instead of maintaining another frontend architecture.</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-intro">
+            <h2>Keep the stack that already works.</h2>
+            <p>
+              Backlit does not require a specific framework, data layer, or AI provider.
+              First-class integrations make selected paths faster without becoming the
+              limits of the SDK.
+            </p>
+          </div>
+
+          <div class="fit-grid">
+            <div class="fit-column">
+              <h3>Your backend</h3>
+              <p>
+                Use the TypeScript SDK with the application framework and JavaScript
+                runtime that fit your system.
+              </p>
+              <div class="word-list" aria-label="Example frameworks and runtimes">
+                <span>AdonisJS</span><span>NestJS</span><span>Hono</span><span>Express</span>
+                <span>Fastify</span><span>Node.js</span><span>Bun</span><span>Workers</span>
+              </div>
+            </div>
+            <div class="fit-column">
+              <h3>Your data</h3>
+              <p>
+                Read through existing services and repositories, or connect directly to
+                databases, APIs, spreadsheets, and files.
+              </p>
+              <div class="word-list" aria-label="Example data sources">
+                <span>PostgreSQL</span><span>REST APIs</span><span>GraphQL</span>
+                <span>Airtable</span><span>Excel</span><span>CSV</span><span>Your services</span>
+              </div>
+            </div>
+            <div class="fit-column">
+              <h3>Your coding agent</h3>
+              <p>
+                Use the AI subscription you already have. Backlit also remains fully
+                usable without an agent.
+              </p>
+              <div class="word-list" aria-label="Example coding agents">
+                <span>Claude Code</span><span>Codex</span><span>Cursor</span>
+                <span>Other agents</span><span>No AI</span>
+              </div>
+            </div>
+          </div>
+
+        </section>
+
+        <section class="section">
+          <div class="section-intro">
+            <h2>Start from your application or build something new</h2>
+            <p>
+              Use Backlit to add an admin area to an existing product or build a
+              dedicated internal app — all with the same server-first APIs and full
+              access to your application code and data.
+            </p>
+          </div>
+
+          <div class="build-grid">
+            <article class="build-card">
+              <div class="build-copy">
+                <h3>Add an admin to your app</h3>
+                <p>
+                  Turn your existing models, auth, and application logic into a complete
+                  admin area without building a separate frontend from scratch.
+                </p>
+                <span class="build-support-label">First-class support for</span>
+                <div class="build-logos">
+                  <span><img src="logos/adonisjs.svg" alt="" />AdonisJS</span>
+                  <span><img src="logos/nestjs.svg" alt="" />NestJS</span>
+                  <span><img src="logos/prisma.svg" alt="" />Prisma</span>
+                  <span><img src="logos/drizzle.svg" alt="" />Drizzle</span>
+                </div>
+                <a class="vision-link" href="admin-panels.html">Explore admin panels →</a>
+              </div>
+              <div class="build-visual">
+                <div class="build-visual-bar">
+                  <span>your-app.com/admin</span>
+                </div>
+                <div class="app-window">
+                  <aside class="app-sidebar">
+                    <div class="app-brand">Acme</div>
+                    <div class="app-nav-item">Overview</div>
+                    <div class="app-nav-item active">Orders</div>
+                    <div class="app-nav-item">Customers</div>
+                    <div class="app-nav-item">Products</div>
+                    <div class="app-nav-item">Settings</div>
+                  </aside>
+                  <div class="app-content">
+                    <div class="app-content-header">
+                      <div>
+                        <h4>Orders</h4>
+                        <p>Every order placed on the store.</p>
+                      </div>
+                      <button class="mini-button" type="button">Export</button>
+                    </div>
+                    <div class="filters">
+                      <span class="filter">Search orders</span>
+                      <span class="filter">Status</span>
+                      <span class="filter">Purchased</span>
+                    </div>
+                    <div class="data-table">
+                      <div class="data-row"><span>Order</span><span>Customer</span><span>Status</span><span>Total</span></div>
+                      <div class="data-row"><span>f7bd-2041</span><span>Linear Labs</span><span class="status">Delivered</span><span>$248</span></div>
+                      <div class="data-row"><span>42ac-9910</span><span>Northwind</span><span class="status warning">Shipping</span><span>$481</span></div>
+                      <div class="data-row"><span>19de-7824</span><span>Arc Studio</span><span class="status">Delivered</span><span>$126</span></div>
+                      <div class="data-row"><span>9af1-1448</span><span>Helio</span><span class="status warning">Approved</span><span>$309</span></div>
+                      <div class="data-row"><span>0db7-6021</span><span>Mapline</span><span class="status">Delivered</span><span>$574</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <article class="build-card">
+              <div class="build-copy">
+                <h3>Build internal software</h3>
+                <p>
+                  Create custom operational apps for the workflows your business needs,
+                  connected to the data your team already uses.
+                </p>
+                <div class="example-list" role="tablist" aria-label="Internal app examples">
+                  <button type="button" role="tab" aria-selected="true" data-example="customers">Customer operations</button>
+                  <button type="button" role="tab" aria-selected="false" data-example="orders">Order management</button>
+                  <button type="button" role="tab" aria-selected="false" data-example="approvals">Approval workflows</button>
+                  <button type="button" role="tab" aria-selected="false" data-example="support">Support operations</button>
+                  <button type="button" role="tab" aria-selected="false" data-example="dashboards">Internal dashboards</button>
+                </div>
+                <p class="build-note">Select an example to try it live or view the source.</p>
+              </div>
+              <div class="build-visual">
+                <div class="build-visual-bar">
+                  <span id="example-title">Customer operations</span>
+                  <span><a href="demos.html">Try live</a> · <a href="demos.html">Source</a></span>
+                </div>
+                <div class="app-window" id="example-preview" aria-live="polite"></div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="section compare">
+          <div class="section-intro">
+            <h2>Let’s rethink how operational apps are built</h2>
+            <p>
+              Today, teams either move operational software into an external platform
+              for speed, giving up control and taking on growing costs, or build it
+              from scratch and end up owning a much larger application surface —
+              backend APIs, frontend state, components, permissions, and all the glue
+              in between. Backlit is a third approach.
+            </p>
+          </div>
+
+          <div class="compare-matrix">
+            <div class="cmp-head">
+              <div class="cmp-corner">Compare</div>
+              <div class="cmp-col backlit">
+                <strong>Backlit</strong>
+                <span>Server-first, in your app</span>
+              </div>
+              <div class="cmp-col">
+                <strong>From scratch</strong>
+                <span>Full custom code</span>
+              </div>
+              <div class="cmp-col">
+                <strong>External platform</strong>
+                <span>Retool / Appsmith-style</span>
+              </div>
+              <div></div>
+            </div>
+
+            <div class="cmp-acc">
+              <button class="cmp-sum" type="button" aria-expanded="true" aria-controls="cmp-d-speed">
+                <span class="cmp-sum-title">Speed</span>
+                <span class="cmp-sum-verdict win">Describe the interface</span>
+                <span class="cmp-sum-verdict">Build every layer</span>
+                <span class="cmp-sum-verdict">Assemble it visually</span>
+                <span class="cmp-chevron" aria-hidden="true">▾</span>
+              </button>
+              <div class="cmp-detail" id="cmp-d-speed">
+                <div class="cmp-detail-grid">
+                  <div></div>
+                  <div class="cmp-vis win">
+                    <p class="cmp-vis-text">
+                      Use high-level server APIs for resources, actions, forms, and
+                      workflows. Backlit assembles the operational UI.
+                    </p>
+                  </div>
+                  <div class="cmp-vis">
+                    <p class="cmp-vis-text">
+                      Create the backend endpoints, frontend components, state,
+                      interactions, and all the glue between them.
+                    </p>
+                  </div>
+                  <div class="cmp-vis">
+                    <p class="cmp-vis-text">
+                      Place components, configure properties, connect data, bind
+                      events, and add scripts as the interface grows.
+                    </p>
+                  </div>
+                  <div></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="cmp-acc">
+              <button class="cmp-sum" type="button" aria-expanded="false" aria-controls="cmp-d-custom">
+                <span class="cmp-sum-title">Customization ceiling</span>
+                <span class="cmp-sum-verdict">Extend or take over</span>
+                <span class="cmp-sum-verdict win">Complete freedom</span>
+                <span class="cmp-sum-verdict">Work within the platform</span>
+                <span class="cmp-chevron" aria-hidden="true">▾</span>
+              </button>
+              <div class="cmp-detail" id="cmp-d-custom" hidden>
+                <div class="cmp-detail-grid">
+                  <div></div>
+                  <div class="cmp-vis">
+                    <p class="cmp-vis-text">
+                      Build extensions for common customizations, or take over entire
+                      screens with custom frontend code. Server-side logic remains
+                      completely yours.
+                    </p>
+                  </div>
+                  <div class="cmp-vis win">
+                    <p class="cmp-vis-text">
+                      Every part of the application is yours to design, change, and
+                      replace without working within another abstraction.
+                    </p>
+                  </div>
+                  <div class="cmp-vis">
+                    <p class="cmp-vis-text">
+                      Customize through the components, scripts, extension points, and
+                      APIs the platform makes available.
+                    </p>
+                  </div>
+                  <div></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="cmp-acc">
+              <button class="cmp-sum" type="button" aria-expanded="false" aria-controls="cmp-d-workflow">
+                <span class="cmp-sum-title">Engineering workflow</span>
+                <span class="cmp-sum-verdict win">Fits your existing workflow</span>
+                <span class="cmp-sum-verdict win">Entirely your workflow</span>
+                <span class="cmp-sum-verdict">Work inside the platform</span>
+                <span class="cmp-chevron" aria-hidden="true">▾</span>
+              </button>
+              <div class="cmp-detail" id="cmp-d-workflow" hidden>
+                <div class="cmp-detail-grid">
+                  <div></div>
+                  <div class="cmp-vis win">
+                    <p class="cmp-vis-text">
+                      Keep Backlit in your repository and use the same Git, reviews,
+                      testing, CI, and deployment workflow as the rest of your
+                      application.
+                    </p>
+                  </div>
+                  <div class="cmp-vis win">
+                    <p class="cmp-vis-text">
+                      Build, review, test, and deploy everything through the
+                      engineering practices and tooling your team already uses.
+                    </p>
+                  </div>
+                  <div class="cmp-vis">
+                    <p class="cmp-vis-text">
+                      A significant part of the application is created, configured,
+                      reviewed, and published through the platform’s own development
+                      environment.
+                    </p>
+                  </div>
+                  <div></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="cmp-acc">
+              <button class="cmp-sum" type="button" aria-expanded="false" aria-controls="cmp-d-boundary">
+                <span class="cmp-sum-title">Data &amp; security boundary</span>
+                <span class="cmp-sum-verdict win">Keep data inside your application</span>
+                <span class="cmp-sum-verdict win">Keep everything in-house</span>
+                <span class="cmp-sum-verdict">Add another trust boundary</span>
+                <span class="cmp-chevron" aria-hidden="true">▾</span>
+              </button>
+              <div class="cmp-detail" id="cmp-d-boundary" hidden>
+                <div class="cmp-detail-grid">
+                  <div></div>
+                  <div class="cmp-vis win">
+                    <p class="cmp-vis-text">
+                      Backlit works directly with your existing database, auth, and
+                      application code without introducing another system that needs
+                      access to them.
+                    </p>
+                  </div>
+                  <div class="cmp-vis win">
+                    <p class="cmp-vis-text">
+                      Your operational interface talks directly to the systems and
+                      data you already control.
+                    </p>
+                  </div>
+                  <div class="cmp-vis">
+                    <p class="cmp-vis-text">
+                      You typically need to expose data through database credentials,
+                      APIs, webhooks, or synchronization with the external platform.
+                    </p>
+                  </div>
+                  <div></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="cmp-acc">
+              <button class="cmp-sum" type="button" aria-expanded="false" aria-controls="cmp-d-live">
+                <span class="cmp-sum-title">Going live</span>
+                <span class="cmp-sum-verdict">Ships with your application</span>
+                <span class="cmp-sum-verdict">You own deployment</span>
+                <span class="cmp-sum-verdict win">Deploy instantly</span>
+                <span class="cmp-chevron" aria-hidden="true">▾</span>
+              </button>
+              <div class="cmp-detail" id="cmp-d-live" hidden>
+                <div class="cmp-detail-grid">
+                  <div></div>
+                  <div class="cmp-vis">
+                    <p class="cmp-vis-text">
+                      If your application is already deployed, Backlit goes live with
+                      it. For a new standalone app, you still need to set up hosting
+                      and deployment.
+                    </p>
+                  </div>
+                  <div class="cmp-vis">
+                    <p class="cmp-vis-text">
+                      Set up the infrastructure, build pipeline, hosting, and
+                      deployment process alongside the application itself.
+                    </p>
+                  </div>
+                  <div class="cmp-vis win">
+                    <p class="cmp-vis-text">
+                      The platform already provides the runtime and hosting, so you
+                      can publish the application as soon as it is ready.
+                    </p>
+                  </div>
+                  <div></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="cmp-acc">
+              <button class="cmp-sum" type="button" aria-expanded="false" aria-controls="cmp-d-cost">
+                <span class="cmp-sum-title">Cost</span>
+                <span class="cmp-sum-verdict win">Predictable per application</span>
+                <span class="cmp-sum-verdict">Spend engineering capacity</span>
+                <span class="cmp-sum-verdict">Cost grows with usage</span>
+                <span class="cmp-chevron" aria-hidden="true">▾</span>
+              </button>
+              <div class="cmp-detail" id="cmp-d-cost" hidden>
+                <div class="cmp-detail-grid">
+                  <div></div>
+                  <div class="cmp-vis win">
+                    <p class="cmp-vis-text">
+                      Pay for the production application, not for every internal user,
+                      builder, record, or interaction.
+                    </p>
+                  </div>
+                  <div class="cmp-vis">
+                    <p class="cmp-vis-text">
+                      Avoid a software license, but commit engineering time to
+                      building, maintaining, and evolving software that isn’t your
+                      core product.
+                    </p>
+                  </div>
+                  <div class="cmp-vis">
+                    <p class="cmp-vis-text">
+                      Pricing often increases with builders, internal users, usage, or
+                      access to higher-tier platform features.
+                    </p>
+                  </div>
+                  <div></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="cmp-acc">
+              <button class="cmp-sum" type="button" aria-expanded="false" aria-controls="cmp-d-ai">
+                <span class="cmp-sum-title">AI workflow</span>
+                <span class="cmp-sum-verdict win">Compact, typed context</span>
+                <span class="cmp-sum-verdict">More surface for AI to manage</span>
+                <span class="cmp-sum-verdict">AI behind another platform</span>
+                <span class="cmp-chevron" aria-hidden="true">▾</span>
+              </button>
+              <div class="cmp-detail" id="cmp-d-ai" hidden>
+                <div class="cmp-detail-grid">
+                  <div></div>
+                  <div class="cmp-vis win">
+                    <p class="cmp-vis-text">
+                      Use your existing coding agents and subscriptions against a
+                      small, type-safe API surface that keeps prompts, changes, and
+                      token usage focused.
+                    </p>
+                  </div>
+                  <div class="cmp-vis">
+                    <p class="cmp-vis-text">
+                      Existing coding agents work just as well, but larger backend and
+                      frontend codebases consume more context and often need extra
+                      guardrails for consistent code and UI.
+                    </p>
+                  </div>
+                  <div class="cmp-vis">
+                    <p class="cmp-vis-text">
+                      Rely on the platform’s own AI harness, context, and credit-based
+                      usage while making more of your development workflow dependent
+                      on that vendor.
+                    </p>
+                  </div>
+                  <div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" id="prompt-builder">
+          <div class="builder">
+            <div class="builder-copy">
+              <h2>What do you want to build?</h2>
+              <p>
+                Describe the job in plain language. The builder will identify a starting
+                path, ask for the missing context, and prepare a prompt for your coding
+                agent.
+              </p>
+            </div>
+
+            <form class="prompt-builder" id="backlit-prompt-builder" novalidate>
+              <div class="builder-step">
+                <label class="builder-label" for="build-description">Describe the application</label>
+                <textarea
+                  class="builder-textarea"
+                  id="build-description"
+                  name="description"
+                  placeholder="Add an admin panel to our existing NestJS application. Reuse our Prisma models, authentication, and billing services."
+                  required
+                ></textarea>
+                <div class="builder-actions">
+                  <button class="button" type="button" id="classify-intent">Continue</button>
+                </div>
+                <p class="builder-error" id="intent-error" role="alert"></p>
+              </div>
+
+              <div class="builder-step" id="context-step" hidden>
+                <h3 id="detected-path">Add Backlit to an existing application</h3>
+                <p id="detected-explanation">
+                  Add the stack details that will help your coding agent make the correct
+                  changes.
+                </p>
+
+                <div class="conditional-fields" id="admin-fields">
+                  <div class="builder-fields">
+                    <div>
+                      <label class="builder-label" for="framework">Framework</label>
+                      <select class="builder-select" id="framework" name="framework">
+                        <option>AdonisJS</option>
+                        <option selected>NestJS</option>
+                        <option>Hono</option>
+                        <option>Express</option>
+                        <option>Fastify</option>
+                        <option>Other TypeScript framework</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="builder-label" for="data-layer">Data layer</label>
+                      <input class="builder-input" id="data-layer" name="dataLayer" placeholder="Prisma, Lucid, Drizzle, repositories…" />
+                    </div>
+                    <div class="wide">
+                      <label class="builder-label" for="auth-system">Authentication and permissions</label>
+                      <input class="builder-input" id="auth-system" name="authSystem" placeholder="Existing guards, policies, Better Auth…" />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="conditional-fields" id="internal-fields" hidden>
+                  <div class="builder-fields">
+                    <div>
+                      <label class="builder-label" for="users">Who will use it?</label>
+                      <input class="builder-input" id="users" name="users" placeholder="Support, finance, operations…" />
+                    </div>
+                    <div>
+                      <label class="builder-label" for="sources">Data sources</label>
+                      <input class="builder-input" id="sources" name="sources" placeholder="PostgreSQL, API, Airtable, Excel…" />
+                    </div>
+                    <div class="wide">
+                      <label class="builder-label" for="workflows">Important workflows</label>
+                      <input class="builder-input" id="workflows" name="workflows" placeholder="Approvals, refunds, moderation, reports…" />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="builder-actions">
+                  <button class="button" type="submit">Build my prompt</button>
+                  <button class="button secondary" type="button" id="change-path">Change path</button>
+                </div>
+              </div>
+
+              <div class="builder-step" id="result-step" hidden>
+                <h3>Your Backlit prompt</h3>
+                <p>Review it, add private application context if needed, and copy it into your coding agent.</p>
+                <div class="builder-result" id="prompt-result"></div>
+                <div class="builder-actions">
+                  <button class="button" type="button" id="copy-prompt">Copy prompt</button>
+                  <button class="button secondary" type="button" id="start-over">Start over</button>
+                </div>
+                <p class="builder-error" id="copy-status" aria-live="polite"></p>
+              </div>
+            </form>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <div>
+          <strong>backlit</strong><br />
+          The operating system for your back office.
+        </div>
+        <div class="footer-links">
+          <a href="index.html">Home</a>
+          <a href="admin-panels.html">Admin Panels</a>
+          <a href="internal-apps.html">Internal Apps</a>
+        </div>
+      </footer>
+    </div>
+
+    <script>
+      const demoScenes = [
+        {
+          message:
+            "Build me an admin area in this project via which I can view customers and list new signups in a separate tab",
+          steps: [
+            "Inspected the project and installed Backlit",
+            "Created the customers resource and its views",
+            "Split customers and new signups into tabs",
+            "Admin ready at /admin",
+          ],
+          app: `<aside class="app-sidebar"><div class="app-brand">Acme</div><div class="app-nav-item active">Customers</div></aside><div class="app-content"><div class="app-content-header"><div><h4>Customers</h4><p>Every account in your product.</p></div><button class="mini-button" type="button">Export</button></div><div class="app-tabs"><span class="app-tab active">Customers</span><span class="app-tab">New signups</span></div><div class="data-table"><div class="data-row"><span>Customer</span><span>Plan</span><span>Status</span><span>Since</span></div><div class="data-row"><span>Linear Labs</span><span>Business</span><span class="status">Active</span><span>Mar 2024</span></div><div class="data-row"><span>Northwind</span><span>Pro</span><span class="status">Active</span><span>Jan 2025</span></div><div class="data-row"><span>Arc Studio</span><span>Business</span><span class="status warning">Trial</span><span>Aug 2026</span></div><div class="data-row"><span>Helio</span><span>Starter</span><span class="status">Active</span><span>Jun 2026</span></div><div class="data-row"><span>Mapline</span><span>Pro</span><span class="status warning">Trial</span><span>Aug 2026</span></div></div></div>`,
+        },
+        {
+          message:
+            "I need a way for users to send me support queries that I can respond to from here. The queries will come directly from the app",
+          steps: [
+            "Installed the Backlit support module",
+            "Added the endpoint your app posts queries to",
+            "Support inbox is live in the admin",
+          ],
+          app: `<aside class="app-sidebar"><div class="app-brand">Acme</div><div class="app-nav-item">Customers</div><div class="app-nav-item active">Support</div></aside><div class="app-content"><div class="app-content-header"><div><h4>Support</h4><p>Queries sent from inside your app.</p></div><button class="mini-button" type="button">Reply</button></div><div class="data-table"><div class="data-row"><span>From</span><span>Query</span><span>Status</span><span>Age</span></div><div class="data-row"><span>Maya · Helio</span><span>CSV export fails</span><span class="status warning">Open</span><span>12m</span></div><div class="data-row"><span>Tom · Arc Studio</span><span>Upgrade to Business</span><span class="status warning">Open</span><span>1h</span></div><div class="data-row"><span>Ana · Mapline</span><span>Invite teammates</span><span class="status">Replied</span><span>3h</span></div></div><div class="reply-box"><span class="field-label">Reply to Maya</span><span class="field-input">Thanks for the report — a fix ships today.</span></div></div>`,
+        },
+        {
+          message:
+            "I need a way to send product updates. I am already using Resend, so plug that in for product updates too",
+          steps: [
+            "Installed the Backlit newsletters module",
+            "Connected your existing Resend account",
+            "Product updates are ready to send",
+          ],
+          app: `<aside class="app-sidebar"><div class="app-brand">Acme</div><div class="app-nav-item">Customers</div><div class="app-nav-item">Support</div><div class="app-nav-item active">Product updates</div></aside><div class="app-content"><div class="app-content-header"><div><h4>Product updates</h4><p>Sent through your Resend account.</p></div><button class="mini-button" type="button">Send with Resend</button></div><div class="update-compose"><label><span class="field-label">Subject</span><span class="field-input">August product update — faster imports</span></label><label><span class="field-label">To</span><span class="field-input">All customers · 1,284</span></label></div><div class="data-table"><div class="data-row"><span>Sent update</span><span>Delivered</span><span>Opened</span><span></span></div><div class="data-row"><span>July product update</span><span>1,248</span><span>62%</span><span class="status">Sent</span></div><div class="data-row"><span>New dashboard</span><span>1,190</span><span>58%</span><span class="status">Sent</span></div></div></div>`,
+        },
+      ];
+
+      const codeExamples = {
+        table: {
+          description: "Table, filters, pagination, and row behavior",
+          code: `<span class="code-keyword">orders</span>.<span class="code-method">view</span>(
+  <span class="code-string">"list"</span>,
+  { filters: listFilters, paginator },
+  <span class="code-keyword">async</span> (ctx, view) =&gt; {
+    <span class="code-keyword">const</span> rows = <span class="code-keyword">await</span> loadOrders(ctx)
+
+    <span class="code-keyword">return</span> panel([
+      table(rows)
+        .<span class="code-method">setFields</span>(
+          orders.<span class="code-method">pick</span>(
+            <span class="code-string">"id"</span>,
+            <span class="code-string">"customer"</span>,
+            <span class="code-string">"status"</span>,
+            <span class="code-string">"purchasedAt"</span>,
+            <span class="code-string">"total"</span>,
+          )
+        )
+        .<span class="code-method">setPaginator</span>(
+          view.state.paginator,
+          { total }
+        )
+    ]).<span class="code-method">setFilters</span>(view.state.filters)
+  }
+)`,
+          render: `<div class="app-content-header"><div><h4>Orders</h4><p>Every order placed on the marketplace.</p></div></div><div class="filters"><span class="filter">Order id</span><span class="filter">Status</span><span class="filter">Purchased</span></div><div class="data-table"><div class="data-row"><span>Order</span><span>Customer</span><span>Status</span><span>Total</span></div><div class="data-row"><span>f7bd-2041</span><span>Porto Alegre</span><span class="status">Delivered</span><span>R$ 248</span></div><div class="data-row"><span>42ac-9910</span><span>São Paulo</span><span class="status warning">Shipping</span><span>R$ 481</span></div><div class="data-row"><span>19de-7824</span><span>Curitiba</span><span class="status">Delivered</span><span>R$ 126</span></div><div class="data-row"><span>9af1-1448</span><span>Recife</span><span class="status warning">Approved</span><span>R$ 309</span></div></div>`,
+        },
+        form: {
+          description: "Fields, validation, submission, and success behavior",
+          code: `<span class="code-keyword">const</span> createCategory = categories.<span class="code-method">action</span>(
+  <span class="code-string">"create"</span>,
+  z.object({
+    name: z.string().min(2),
+    nameEn: z.string().min(2),
+  }),
+  <span class="code-keyword">async</span> (ctx) =&gt; {
+    <span class="code-keyword">await</span> db.insert(categories).values(ctx.data)
+    <span class="code-keyword">return</span> ctx.<span class="code-method">notify</span>({
+      text: <span class="code-string">"Category was added."</span>,
+      tone: <span class="code-string">"success"</span>,
+    })
+  }
+)
+
+<span class="code-keyword">const</span> formBuilder = <span class="code-method">form</span>(createCategory)
+
+<span class="code-keyword">return</span> formBuilder
+  .<span class="code-method">setContent</span>([
+    formBuilder.<span class="code-method">fields</span>(<span class="code-string">"nameEn"</span>, <span class="code-string">"name"</span>)
+  ])
+  .<span class="code-method">setSubmitAction</span>({
+    label: <span class="code-string">"Create category"</span>
+  })`,
+          render: `<div class="app-content-header"><div><h4>New category</h4><p>Add a category to the catalog.</p></div></div><div class="render-form"><label><span class="field-label">Category</span><span class="field-input">Home and garden</span></label><label><span class="field-label">Key</span><span class="field-input">home_and_garden</span></label><div><button class="mini-button" type="button">Create category</button></div></div>`,
+        },
+        action: {
+          description: "Confirmation, execution, errors, and notifications",
+          code: `<span class="code-keyword">const</span> refundOrder = orders.<span class="code-method">action</span>(
+  <span class="code-string">"refund"</span>,
+  refundInput,
+  <span class="code-keyword">async</span> (ctx) =&gt; {
+    <span class="code-keyword">await</span> billing.<span class="code-method">refund</span>(
+      ctx.paramValues.id,
+      ctx.data.amount,
+    )
+
+    <span class="code-keyword">return</span> ctx.<span class="code-method">notify</span>({
+      text: <span class="code-string">"Refund submitted."</span>,
+      tone: <span class="code-string">"success"</span>,
+    })
+  }
+)
+
+refundOrder
+  .<span class="code-method">setLabel</span>(<span class="code-string">"Refund order"</span>)
+  .<span class="code-method">setConfirmation</span>({
+    title: <span class="code-string">"Submit this refund?"</span>
+  })`,
+          render: `<div class="render-action"><div class="action-dialog"><h4>Submit this refund?</h4><p>This will call the existing billing service and record the result on the order.</p><label><span class="field-label">Amount</span><span class="field-input">R$ 248.00</span></label><div class="action-buttons"><button class="button secondary" type="button">Cancel</button><button class="button" type="button">Submit refund</button></div></div></div>`,
+        },
+        custom: {
+          description: "A complete React page beside your Backlit views",
+          code: `<span class="code-muted">// admin/pages/revenue.tsx — plain React</span>
+
+<span class="code-keyword">export default function</span> <span class="code-method">RevenuePage</span>() {
+  <span class="code-keyword">const</span> { data } = <span class="code-method">useQuery</span>(revenueReport)
+
+  <span class="code-keyword">return</span> (
+    &lt;<span class="code-method">Page</span> title=<span class="code-string">"Revenue"</span>&gt;
+      &lt;<span class="code-method">StatGrid</span>&gt;
+        &lt;<span class="code-method">Stat</span>
+          label=<span class="code-string">"MRR"</span>
+          value={data.mrr}
+        /&gt;
+        &lt;<span class="code-method">Stat</span>
+          label=<span class="code-string">"Churn"</span>
+          value={data.churn}
+        /&gt;
+      &lt;/<span class="code-method">StatGrid</span>&gt;
+      &lt;<span class="code-method">RevenueChart</span> points={data.series} /&gt;
+    &lt;/<span class="code-method">Page</span>&gt;
+  )
+}`,
+          render: `<div class="app-content-header"><div><h4>Revenue</h4><p>A custom React page in the same app.</p></div></div><div class="mini-stats"><div class="screen-stat"><span>MRR</span><strong>$48,200</strong></div><div class="screen-stat"><span>Churn</span><strong>2.1%</strong></div></div><div class="mini-chart" aria-hidden="true"><span style="height:32%"></span><span style="height:41%"></span><span style="height:38%"></span><span style="height:52%"></span><span style="height:47%"></span><span style="height:60%"></span><span style="height:66%"></span><span style="height:61%"></span><span style="height:74%"></span><span style="height:82%"></span><span style="height:78%"></span><span style="height:92%"></span></div>`,
+        },
+      };
+
+      const sceneButtons = [...document.querySelectorAll("[data-scene]")];
+      const agentLog = document.querySelector("#agent-log");
+      const demoApp = document.querySelector("#demo-app");
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let demoRunToken = 0;
+
+      const demoSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+      function markScene(index) {
+        sceneButtons.forEach((button, position) => {
+          button.setAttribute("aria-selected", position === index ? "true" : "false");
+        });
+      }
+
+      function appendLogEntry(className, html) {
+        const entry = document.createElement("div");
+        entry.className = `${className} rise`;
+        entry.innerHTML = html;
+        agentLog.append(entry);
+        agentLog.scrollTop = agentLog.scrollHeight;
+      }
+
+      function appendMessage(text) {
+        appendLogEntry("agent-who", "You");
+        appendLogEntry("agent-prompt", text);
+      }
+
+      function appendStep(text) {
+        appendLogEntry("agent-step", `<strong>✓</strong><span>${text}</span>`);
+      }
+
+      function showApp(index) {
+        demoApp.innerHTML = demoScenes[index].app;
+        demoApp.classList.remove("rise");
+        void demoApp.offsetWidth;
+        demoApp.classList.add("rise");
+      }
+
+      function renderScenesInstantly(upTo) {
+        agentLog.innerHTML = "";
+        for (let index = 0; index <= upTo; index++) {
+          appendMessage(demoScenes[index].message);
+          demoScenes[index].steps.forEach(appendStep);
+        }
+        showApp(upTo);
+        markScene(upTo);
+      }
+
+      async function playDemo() {
+        const token = ++demoRunToken;
+
+        while (token === demoRunToken) {
+          agentLog.innerHTML = "";
+
+          for (let index = 0; index < demoScenes.length; index++) {
+            if (token !== demoRunToken) return;
+            markScene(index);
+            appendMessage(demoScenes[index].message);
+            await demoSleep(1400);
+
+            for (const step of demoScenes[index].steps) {
+              if (token !== demoRunToken) return;
+              appendStep(step);
+              await demoSleep(650);
+            }
+
+            if (token !== demoRunToken) return;
+            showApp(index);
+            await demoSleep(3400);
+          }
+
+          await demoSleep(2200);
+        }
+      }
+
+      sceneButtons.forEach((button, index) => {
+        button.addEventListener("click", () => {
+          demoRunToken++;
+          renderScenesInstantly(index);
+        });
+      });
+
+      if (reducedMotion) {
+        renderScenesInstantly(demoScenes.length - 1);
+      } else {
+        playDemo();
+      }
+
+      document.querySelectorAll("[data-code-example]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const example = codeExamples[button.dataset.codeExample];
+
+          document.querySelectorAll("[data-code-example]").forEach((candidate) => {
+            candidate.setAttribute(
+              "aria-selected",
+              candidate === button ? "true" : "false",
+            );
+          });
+
+          document.querySelector("#code-example code").innerHTML = example.code;
+          document.querySelector("#render-description").textContent = example.description;
+          document.querySelector("#render-example").innerHTML = example.render;
+        });
+      });
+
+      const buildExamples = {
+        customers: {
+          title: "Customer operations",
+          app: `<aside class="app-sidebar"><div class="app-brand">Customer Ops</div><div class="app-nav-item active">Customers</div><div class="app-nav-item">Segments</div><div class="app-nav-item">Activity</div></aside><div class="app-content"><div class="app-content-header"><div><h4>Customers</h4><p>Accounts across every plan.</p></div><button class="mini-button" type="button">Export</button></div><div class="data-table"><div class="data-row"><span>Customer</span><span>Plan</span><span>MRR</span><span>Status</span></div><div class="data-row"><span>Linear Labs</span><span>Business</span><span>$790</span><span class="status">Active</span></div><div class="data-row"><span>Northwind</span><span>Pro</span><span>$290</span><span class="status">Active</span></div><div class="data-row"><span>Arc Studio</span><span>Business</span><span>$790</span><span class="status warning">Trial</span></div><div class="data-row"><span>Helio</span><span>Starter</span><span>$49</span><span class="status warning">Past due</span></div></div></div>`,
+        },
+        orders: {
+          title: "Order management",
+          app: `<aside class="app-sidebar"><div class="app-brand">Order Desk</div><div class="app-nav-item active">Orders</div><div class="app-nav-item">Returns</div><div class="app-nav-item">Shipments</div></aside><div class="app-content"><div class="app-content-header"><div><h4>Orders</h4><p>Awaiting fulfillment.</p></div><button class="mini-button" type="button">Fulfill selected</button></div><div class="data-table"><div class="data-row"><span>Order</span><span>Items</span><span>Destination</span><span>Status</span></div><div class="data-row"><span>f7bd-2041</span><span>3</span><span>Berlin</span><span class="status warning">Picking</span></div><div class="data-row"><span>42ac-9910</span><span>1</span><span>Austin</span><span class="status warning">Packed</span></div><div class="data-row"><span>19de-7824</span><span>5</span><span>Lisbon</span><span class="status">Shipped</span></div><div class="data-row"><span>9af1-1448</span><span>2</span><span>Oslo</span><span class="status">Shipped</span></div></div></div>`,
+        },
+        approvals: {
+          title: "Approval workflows",
+          app: `<aside class="app-sidebar"><div class="app-brand">Approvals</div><div class="app-nav-item active">Pending</div><div class="app-nav-item">Policies</div><div class="app-nav-item">History</div></aside><div class="app-content"><div class="app-content-header"><div><h4>Pending approvals</h4><p>Requests waiting on you.</p></div></div><div class="data-table"><div class="data-row"><span>Request</span><span>From</span><span>Amount</span><span></span></div><div class="data-row"><span>Refund over limit</span><span>Maya</span><span>$1,240</span><span><button class="mini-button" type="button">Approve</button></span></div><div class="data-row"><span>Vendor payout</span><span>Tom</span><span>$3,800</span><span><button class="mini-button" type="button">Approve</button></span></div><div class="data-row"><span>Plan downgrade</span><span>Ana</span><span>—</span><span><button class="mini-button" type="button">Approve</button></span></div></div></div>`,
+        },
+        support: {
+          title: "Support operations",
+          app: `<aside class="app-sidebar"><div class="app-brand">Support</div><div class="app-nav-item active">Inbox</div><div class="app-nav-item">Customers</div><div class="app-nav-item">Macros</div></aside><div class="app-content"><div class="app-content-header"><div><h4>Inbox</h4><p>Queries sent from inside the app.</p></div><button class="mini-button" type="button">Reply</button></div><div class="data-table"><div class="data-row"><span>From</span><span>Query</span><span>Status</span><span>Age</span></div><div class="data-row"><span>Maya · Helio</span><span>CSV export fails</span><span class="status warning">Open</span><span>12m</span></div><div class="data-row"><span>Tom · Arc Studio</span><span>Upgrade to Business</span><span class="status warning">Open</span><span>1h</span></div><div class="data-row"><span>Ana · Mapline</span><span>Invite teammates</span><span class="status">Replied</span><span>3h</span></div></div><div class="reply-box"><span class="field-label">Reply to Maya</span><span class="field-input">Thanks for the report — a fix ships today.</span></div></div>`,
+        },
+        dashboards: {
+          title: "Internal dashboards",
+          app: `<aside class="app-sidebar"><div class="app-brand">Metrics</div><div class="app-nav-item active">Overview</div><div class="app-nav-item">Revenue</div><div class="app-nav-item">Reports</div></aside><div class="app-content"><div class="app-content-header"><div><h4>Overview</h4><p>This month at a glance.</p></div></div><div class="mini-stats"><div class="screen-stat"><span>Revenue</span><strong>$48,200</strong></div><div class="screen-stat"><span>Active customers</span><strong>1,284</strong></div></div><div class="field-label" style="margin-top:14px">Signups by week</div><div class="mini-chart" aria-hidden="true"><span style="height:34%"></span><span style="height:46%"></span><span style="height:41%"></span><span style="height:57%"></span><span style="height:52%"></span><span style="height:66%"></span><span style="height:74%"></span><span style="height:69%"></span><span style="height:81%"></span><span style="height:92%"></span></div></div>`,
+        },
+      };
+
+      const exampleButtons = [...document.querySelectorAll("[data-example]")];
+      const examplePreview = document.querySelector("#example-preview");
+      const exampleTitle = document.querySelector("#example-title");
+
+      function showExample(key) {
+        exampleButtons.forEach((button) => {
+          button.setAttribute("aria-selected", button.dataset.example === key ? "true" : "false");
+        });
+        examplePreview.innerHTML = buildExamples[key].app;
+        exampleTitle.textContent = buildExamples[key].title;
+      }
+
+      exampleButtons.forEach((button) => {
+        button.addEventListener("click", () => showExample(button.dataset.example));
+      });
+
+      showExample("customers");
+
+      const compareButtons = [...document.querySelectorAll(".cmp-sum")];
+
+      compareButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+          const wasExpanded = button.getAttribute("aria-expanded") === "true";
+
+          compareButtons.forEach((candidate) => {
+            candidate.setAttribute("aria-expanded", "false");
+            document.getElementById(candidate.getAttribute("aria-controls")).hidden = true;
+          });
+
+          if (!wasExpanded) {
+            button.setAttribute("aria-expanded", "true");
+            document.getElementById(button.getAttribute("aria-controls")).hidden = false;
+          }
+        });
+      });
+
+      const builderForm = document.querySelector("#backlit-prompt-builder");
+      const descriptionInput = document.querySelector("#build-description");
+      const contextStep = document.querySelector("#context-step");
+      const resultStep = document.querySelector("#result-step");
+      const adminFields = document.querySelector("#admin-fields");
+      const internalFields = document.querySelector("#internal-fields");
+      const detectedPath = document.querySelector("#detected-path");
+      const detectedExplanation = document.querySelector("#detected-explanation");
+      const intentError = document.querySelector("#intent-error");
+      let currentPath = "admin";
+
+      function detectPath(description) {
+        const adminSignals = [
+          "existing",
+          "admin panel",
+          "backend",
+          "adonis",
+          "nestjs",
+          "nest.js",
+          "add backlit",
+          "embed",
+          "our app",
+          "current app",
+        ];
+
+        return adminSignals.some((signal) => description.toLowerCase().includes(signal))
+          ? "admin"
+          : "internal";
+      }
+
+      function showDetectedPath(path) {
+        currentPath = path;
+        contextStep.hidden = false;
+        resultStep.hidden = true;
+        adminFields.hidden = path !== "admin";
+        internalFields.hidden = path !== "internal";
+
+        if (path === "admin") {
+          detectedPath.textContent = "Add Backlit to an existing application";
+          detectedExplanation.textContent =
+            "Add the stack details that will help your coding agent make the correct changes.";
+        } else {
+          detectedPath.textContent = "Create a standalone Backlit application";
+          detectedExplanation.textContent =
+            "Add the users, data sources, and workflows that should shape the first application draft.";
+        }
+
+        contextStep.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+
+      document.querySelector("#classify-intent").addEventListener("click", () => {
+        const description = descriptionInput.value.trim();
+
+        if (description.length < 18) {
+          intentError.textContent = "Add a little more detail about the application or workflow.";
+          descriptionInput.focus();
+          return;
+        }
+
+        intentError.textContent = "";
+        showDetectedPath(detectPath(description));
+      });
+
+      document.querySelector("#change-path").addEventListener("click", () => {
+        showDetectedPath(currentPath === "admin" ? "internal" : "admin");
+      });
+
+      builderForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+
+        const description = descriptionInput.value.trim();
+        const prompt =
+          currentPath === "admin"
+            ? `Add Backlit to this existing application.\n\nApplication requirements:\n${description}\n\nFramework: ${document.querySelector("#framework").value}\nData layer: ${document.querySelector("#data-layer").value || "Inspect the existing application"}\nAuthentication and permissions: ${document.querySelector("#auth-system").value || "Reuse the existing application setup"}\n\nInspect the repository before making changes. Reuse existing services, authorization, validation, and data access. Define the required Backlit resources, views, forms, filters, and actions. Keep business behavior in the existing application code. Then mount Backlit Web inside the application and report every file you changed.`
+            : `Create a standalone Backlit application.\n\nApplication requirements:\n${description}\n\nUsers: ${document.querySelector("#users").value || "Determine from the requirements"}\nData sources: ${document.querySelector("#sources").value || "Determine from the requirements"}\nImportant workflows: ${document.querySelector("#workflows").value || "Determine from the requirements"}\n\nUse the Backlit standalone starter with Hono, Drizzle, and Better Auth unless the requirements demand another stack. Define the required resources, views, forms, filters, and actions. Connect to the listed data sources without moving their data into another platform. Then report the application structure and every file you created.`;
+
+        document.querySelector("#prompt-result").textContent = prompt;
+        resultStep.hidden = false;
+        resultStep.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+
+      document.querySelector("#copy-prompt").addEventListener("click", async () => {
+        const copyStatus = document.querySelector("#copy-status");
+        const prompt = document.querySelector("#prompt-result").textContent;
+
+        try {
+          await navigator.clipboard.writeText(prompt);
+          copyStatus.style.color = "#3f6544";
+          copyStatus.textContent = "Prompt copied.";
+        } catch {
+          copyStatus.style.color = "var(--danger)";
+          copyStatus.textContent = "Copy failed. Select the prompt text and copy it manually.";
+        }
+      });
+
+      document.querySelector("#start-over").addEventListener("click", () => {
+        builderForm.reset();
+        contextStep.hidden = true;
+        resultStep.hidden = true;
+        intentError.textContent = "";
+        document.querySelector("#copy-status").textContent = "";
+        descriptionInput.focus();
+      });
+    </script>
+  </body>
+</html>

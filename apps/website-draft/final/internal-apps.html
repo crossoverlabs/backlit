@@ -1,0 +1,1892 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Build internal apps quickly, without building them on an external platform. A faster path from requirement to production, with every application under your ownership and control."
+    />
+    <title>Backlit — Build internal apps without platform lock-in</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;family=Caveat:wght@600;700&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="site.css" />
+    <style>
+      .apps-demo {
+        overflow: hidden;
+        margin-top: 54px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--paper);
+        box-shadow: 0 15px 45px rgb(22 24 21 / 5%);
+      }
+
+      .apps-tabs {
+        display: flex;
+        overflow-x: auto;
+        gap: 4px;
+        padding: 10px;
+        border-bottom: 1px solid var(--line);
+        background: #f7f7f4;
+      }
+
+      .apps-tabs button {
+        flex: 0 0 auto;
+        min-height: 40px;
+        padding: 9px 14px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 650;
+      }
+
+      .apps-tabs button:hover {
+        color: var(--ink);
+      }
+
+      .apps-tabs button[aria-selected="true"] {
+        background: var(--ink);
+        color: #ffffff;
+      }
+
+      .apps-stage {
+        padding: 22px;
+        background: #e5e6df;
+      }
+
+      .apps-stage .app-window {
+        min-height: 460px;
+      }
+
+      .io-split {
+        display: grid;
+        gap: 14px;
+        grid-template-columns: minmax(0, 1fr) 220px;
+      }
+
+      .io-card {
+        padding: 12px;
+        border: 1px solid #e1e2dc;
+        border-radius: 9px;
+        background: #ffffff;
+        font-size: 10px;
+      }
+
+      .io-card b {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 11px;
+      }
+
+      .io-card span {
+        display: block;
+        padding: 4px 0;
+        border-top: 1px solid #eef0ea;
+        color: var(--muted);
+      }
+
+      .io-states {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+
+      .io-comment {
+        margin-bottom: 12px;
+        padding: 10px 12px;
+        border: 1px solid #e0e1db;
+        border-radius: 9px;
+        background: #f7f7f4;
+        font-size: 10px;
+      }
+
+      .io-comment b {
+        font-size: 10px;
+      }
+
+      .io-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 12px;
+      }
+
+      .io-reject {
+        padding: 7px 9px;
+        border: 1px solid #ddded7;
+        border-radius: 7px;
+        background: #ffffff;
+        color: var(--danger);
+        font-size: 10px;
+        font-weight: 700;
+      }
+
+      .journey {
+        display: grid;
+        gap: 20px;
+      }
+
+      .journey-step {
+        display: grid;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--paper);
+        grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+      }
+
+      .journey-copy {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        padding: clamp(28px, 4vw, 50px);
+      }
+
+      .journey-num {
+        margin-bottom: 14px;
+        color: var(--line-strong);
+        font-family: "JetBrains Mono", monospace;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+      }
+
+      .journey-copy h3 {
+        font-size: clamp(24px, 3vw, 32px);
+      }
+
+      .journey-copy p {
+        max-width: 440px;
+        margin-bottom: 0;
+        color: var(--muted);
+        font-size: 16px;
+      }
+
+      .journey-visual {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        justify-content: center;
+        gap: 16px;
+        padding: clamp(24px, 3vw, 40px);
+        border-left: 1px solid var(--line);
+        background: #f7f7f4;
+      }
+
+      .src-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .src-tile {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 12px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: #ffffff;
+        font-size: 12.5px;
+        font-weight: 650;
+        white-space: nowrap;
+      }
+
+      .src-tile img {
+        width: 17px;
+        height: 17px;
+      }
+
+      .src-tile.any {
+        border-style: dashed;
+        background: transparent;
+        color: var(--muted);
+      }
+
+      .src-flow {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .src-flow .stack-arrow {
+        padding: 0;
+      }
+
+      .journey-visual.dark {
+        border-left-color: var(--dark-line);
+        background: var(--dark);
+      }
+
+      .build-code {
+        min-height: 230px;
+        margin: 0;
+        color: #e8e9e4;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 14px;
+        line-height: 1.9;
+        white-space: pre-wrap;
+      }
+
+      .term-caret {
+        display: inline-block;
+        width: 8px;
+        height: 16px;
+        margin-left: 3px;
+        background: #cfe6c6;
+        vertical-align: middle;
+        animation: caret-blink 1s steps(1) infinite;
+      }
+
+      @keyframes caret-blink {
+        50% {
+          opacity: 0;
+        }
+      }
+
+      .flow {
+        width: 100%;
+        max-width: 560px;
+        margin: 0 auto;
+      }
+
+      .flow-trigger {
+        display: flex;
+        width: max-content;
+        align-items: center;
+        gap: 9px;
+        margin: 0 auto;
+        padding: 13px 20px;
+        border-radius: 11px;
+        background: var(--dark);
+        box-shadow: 0 10px 26px rgb(25 27 24 / 16%);
+        color: #ffffff;
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      .flow-trigger i {
+        color: var(--accent);
+        font-style: normal;
+      }
+
+      .flow-connect {
+        display: block;
+        width: 100%;
+        height: 64px;
+      }
+
+      .flow-connect path {
+        fill: none;
+        stroke: var(--line-strong);
+        stroke-dasharray: 5 6;
+        stroke-width: 1.6;
+        animation: flow-dash 1.4s linear infinite;
+      }
+
+      @keyframes flow-dash {
+        to {
+          stroke-dashoffset: -22;
+        }
+      }
+
+      .flow-cards {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .flow-card {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        align-items: center;
+        gap: 7px;
+        padding: 16px 12px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: #ffffff;
+        text-align: center;
+      }
+
+      .flow-card img {
+        width: 21px;
+        height: 21px;
+      }
+
+      .flow-card b {
+        font-size: 12.5px;
+        letter-spacing: -0.01em;
+      }
+
+      .flow-card span {
+        color: var(--muted);
+        font-size: 11px;
+      }
+
+      .acl-switcher {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .acl-switcher > span {
+        margin-right: 4px;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+
+      .acl-chip {
+        min-height: 38px;
+        padding: 8px 13px;
+        border: 1px solid var(--line-strong);
+        border-radius: 99px;
+        background: transparent;
+        color: var(--ink);
+        cursor: pointer;
+        font-size: 12.5px;
+        font-weight: 700;
+      }
+
+      .acl-chip[aria-selected="true"] {
+        border-color: var(--ink);
+        background: var(--ink);
+        color: #ffffff;
+      }
+
+      .acl-window {
+        display: grid;
+        overflow: hidden;
+        border: 1px solid #cfd1c9;
+        border-radius: 12px;
+        background: var(--paper);
+        grid-template-columns: 140px 1fr;
+      }
+
+      .acl-side {
+        display: grid;
+        align-content: start;
+        gap: 14px;
+        padding: 18px 14px;
+        border-right: 1px solid #e1e2dc;
+        background: #f7f7f4;
+      }
+
+      .acl-main {
+        padding: 20px;
+      }
+
+      .acl-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        margin-bottom: 18px;
+      }
+
+      .sk {
+        height: 9px;
+        border-radius: 99px;
+        background: #e3e4dd;
+      }
+
+      .sk.w40 {
+        width: 40%;
+      }
+
+      .sk.w55 {
+        width: 55%;
+      }
+
+      .sk.w70 {
+        width: 70%;
+      }
+
+      .sk.w90 {
+        width: 90%;
+      }
+
+      .acl-nav-real {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 2px 0;
+        font-size: 11.5px;
+        font-weight: 700;
+      }
+
+      .acl-nav-real img {
+        width: 13px;
+        height: 13px;
+      }
+
+      .acl-nav-real.locked {
+        color: var(--muted);
+        font-weight: 600;
+      }
+
+      @keyframes acl-ico-fade {
+        from {
+          opacity: 0;
+          transform: scale(0.7);
+        }
+
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      .acl-ico-swap {
+        animation: acl-ico-fade 320ms ease;
+      }
+
+      .acl-table {
+        overflow: hidden;
+        border: 1px solid #e0e1db;
+        border-radius: 9px;
+      }
+
+      .acl-row {
+        display: grid;
+        align-items: center;
+        gap: 10px;
+        padding: 11px 12px;
+        border-top: 1px solid #e7e8e3;
+        grid-template-columns: 1.3fr 0.9fr 70px;
+      }
+
+      .acl-row:first-child {
+        border-top: 0;
+        background: #f7f7f4;
+      }
+
+      .acl-row:first-child .acl-val {
+        color: #7c7f78;
+        font-size: 9px;
+        font-weight: 700;
+      }
+
+      .acl-val {
+        font-size: 10.5px;
+        font-weight: 650;
+        text-align: right;
+        transition: color 200ms ease;
+      }
+
+      .acl-val.masked {
+        color: var(--line-strong);
+        letter-spacing: 0.12em;
+      }
+
+      .acl-action {
+        flex: 0 0 auto;
+        padding: 8px 11px;
+        border: 0;
+        border-radius: 7px;
+        background: var(--ink);
+        color: #ffffff;
+        font-size: 10.5px;
+        font-weight: 700;
+        transition:
+          background-color 200ms ease,
+          color 200ms ease;
+      }
+
+      .acl-action.approval {
+        background: #f1ead7;
+        color: #795d27;
+      }
+
+      .acl-action.locked {
+        background: var(--paper-soft);
+        color: var(--muted);
+      }
+
+
+      .sso-card {
+        width: min(300px, 100%);
+        margin: 0 auto;
+        text-align: center;
+      }
+
+      .sso-brand {
+        margin-bottom: 4px;
+        font-size: 17px;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+      }
+
+      .sso-sub {
+        margin: 0 0 24px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .sso-button {
+        display: flex;
+        width: 100%;
+        min-height: 46px;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 11px 14px;
+        border: 1px solid var(--line-strong);
+        border-radius: 10px;
+        background: #ffffff;
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      .sso-button img {
+        width: 18px;
+        height: 18px;
+      }
+
+      .sso-note {
+        margin: 18px 0 0;
+        color: var(--muted);
+        font-size: 11.5px;
+      }
+
+      .audit-log {
+        width: min(480px, 100%);
+        margin: 0 auto;
+        -webkit-mask-image: linear-gradient(to bottom, #000000 40%, transparent 98%);
+        mask-image: linear-gradient(to bottom, #000000 40%, transparent 98%);
+      }
+
+      .audit-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 13px 4px;
+        border-top: 1px solid var(--line);
+        font-size: 12.5px;
+        line-height: 1.5;
+      }
+
+      .audit-row:first-child {
+        border-top: 0;
+      }
+
+      .audit-avatar {
+        display: flex;
+        flex: 0 0 auto;
+        width: 28px;
+        height: 28px;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        background: #ffffff;
+        color: #5f625b;
+        font-size: 10px;
+        font-weight: 800;
+      }
+
+      .audit-body {
+        flex: 1;
+        color: #4a4d47;
+      }
+
+      .audit-body b {
+        color: var(--ink);
+      }
+
+      .audit-time {
+        flex: 0 0 auto;
+        color: var(--muted);
+        font-size: 11px;
+        white-space: nowrap;
+      }
+
+      .perimeter {
+        position: relative;
+        width: min(440px, 100%);
+        margin: 0 auto;
+        padding: 34px 28px 26px;
+        border: 1.5px dashed var(--line-strong);
+        border-radius: 18px;
+      }
+
+      .perimeter-tag {
+        position: absolute;
+        top: -9px;
+        left: 22px;
+        padding: 0 9px;
+        background: #f7f7f4;
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+      }
+
+      .peri-app {
+        width: min(230px, 100%);
+        overflow: hidden;
+        margin: 0 auto;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: #ffffff;
+        box-shadow: 0 10px 26px rgb(25 27 24 / 7%);
+      }
+
+      .peri-app-bar {
+        display: flex;
+        gap: 4px;
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--line);
+        background: #fbfbf9;
+      }
+
+      .peri-app-bar i {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--line-strong);
+      }
+
+      .peri-app-body {
+        display: grid;
+        gap: 8px;
+        padding: 13px;
+      }
+
+      .peri-cmd {
+        margin: 12px 0 0;
+        color: var(--muted);
+        font-family: "JetBrains Mono", monospace;
+        font-size: 11px;
+        text-align: center;
+      }
+
+      .peri-link {
+        width: 1px;
+        height: 22px;
+        margin: 10px auto;
+        background: var(--line-strong);
+      }
+
+      .peri-tiles {
+        display: grid;
+        gap: 10px;
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .peri-tile {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 7px;
+        padding: 13px 8px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: #ffffff;
+        font-size: 11.5px;
+        font-weight: 650;
+        text-align: center;
+      }
+
+      .peri-tile img {
+        width: 17px;
+        height: 17px;
+      }
+
+      .peri-targets {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 9px 22px;
+        margin-top: 20px;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 650;
+      }
+
+      .peri-targets span {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+      }
+
+      .peri-targets img {
+        width: 15px;
+        height: 15px;
+        opacity: 0.75;
+      }
+
+      .soc {
+        position: relative;
+        max-width: 920px;
+        margin: 0 auto;
+        padding: clamp(36px, 5vw, 66px) clamp(22px, 5vw, 70px);
+        border: 2.5px solid #2b2d29;
+        border-radius: 16px 255px 18px 245px / 255px 18px 235px 16px;
+        background: #fffdf8;
+        box-shadow: 0 26px 60px rgb(25 27 24 / 9%);
+      }
+
+      .soc h2 {
+        max-width: 640px;
+        margin: 0 auto 30px;
+        font-size: clamp(34px, 4.4vw, 52px);
+      }
+
+      .soc p {
+        max-width: 640px;
+        margin: 0 auto 22px;
+        color: #43463f;
+        font-size: 17.5px;
+        line-height: 1.75;
+      }
+
+      .soc p.strong {
+        color: #2b2d29;
+        font-family: "Caveat", cursive;
+        font-size: 27px;
+        font-weight: 700;
+        transform: rotate(-1deg);
+      }
+
+      .soc p.kicker {
+        margin: 36px auto 0;
+        color: #2b2d29;
+        font-family: "Caveat", cursive;
+        font-size: 30px;
+        font-weight: 700;
+        line-height: 1.3;
+      }
+
+      .scribble {
+        padding-bottom: 9px;
+        background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 9" preserveAspectRatio="none"><path d="M3 6 Q 22 2 42 5 T 80 4 T 117 5" fill="none" stroke="%232b2d29" stroke-width="3" stroke-linecap="round"/></svg>') repeat-x left bottom / 120px 9px;
+      }
+
+      .soc-diagrams {
+        position: relative;
+        display: grid;
+        gap: 18px;
+        margin: 44px 0;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .soc-card {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        padding: 26px;
+        border: 2.5px solid #2b2d29;
+        border-radius: 18px 245px 16px 255px / 255px 14px 235px 18px;
+        background: var(--paper);
+      }
+
+      .soc-card-title {
+        margin-bottom: 18px;
+        color: #2b2d29;
+        font-family: "Caveat", cursive;
+        font-size: 24px;
+        font-weight: 700;
+        line-height: 1.1;
+        text-align: center;
+      }
+
+      .soc-node {
+        padding: 12px 14px;
+        border: 2px solid #2b2d29;
+        border-radius: 225px 14px 245px 12px / 12px 235px 14px 225px;
+        background: #ffffff;
+        font-family: "Caveat", cursive;
+        font-size: 21px;
+        font-weight: 700;
+        line-height: 1.1;
+        text-align: center;
+      }
+
+      .soc-node small {
+        display: block;
+        margin-top: 2px;
+        color: #6b6e66;
+        font-size: 15px;
+        font-weight: 600;
+      }
+
+      .soc-node.vendor {
+        background: #f6e3b0;
+      }
+
+      .soc-node.vendor small {
+        color: #7a5c22;
+      }
+
+      .soc-arrow {
+        padding: 4px 0;
+        color: #2b2d29;
+        font-family: "Caveat", cursive;
+        font-size: 26px;
+        text-align: center;
+      }
+
+      .soc-peri {
+        position: relative;
+        padding: 26px 16px 16px;
+        border: 2.5px dashed #2b2d29;
+        border-radius: 245px 18px 225px 20px / 18px 255px 16px 235px;
+      }
+
+      .soc-peri-tag {
+        position: absolute;
+        top: -14px;
+        left: 18px;
+        padding: 0 8px;
+        background: var(--paper);
+        color: #2b2d29;
+        font-family: "Caveat", cursive;
+        font-size: 19px;
+        font-weight: 700;
+      }
+
+      .soc-outside {
+        margin-top: auto;
+        padding-top: 18px;
+        color: #6b6e66;
+        font-family: "Caveat", cursive;
+        font-size: 18px;
+        font-weight: 600;
+        text-align: center;
+      }
+
+      .soc-outside b {
+        display: inline-block;
+        margin-right: 8px;
+        padding: 3px 14px;
+        border: 2px solid #2b2d29;
+        border-radius: 235px 16px 255px 14px / 14px 245px 12px 235px;
+        color: #2b2d29;
+        font-size: 18px;
+      }
+
+      @media (max-width: 920px) {
+        .soc-diagrams {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .soc .pb-star {
+        position: absolute;
+        z-index: 2;
+        top: -52px;
+        right: -44px;
+      }
+
+      .soc .pb-shield {
+        position: absolute;
+        z-index: 2;
+        top: -46px;
+        left: -36px;
+      }
+
+      .soc .pb-stamp {
+        position: absolute;
+        z-index: 2;
+        right: -34px;
+        bottom: -48px;
+      }
+
+      .soc-diagrams .pb-leader {
+        position: absolute;
+        z-index: 2;
+        top: -22px;
+        right: -14px;
+      }
+
+      .soc-diagrams .pb-eco {
+        position: absolute;
+        z-index: 2;
+        right: -18px;
+        bottom: -44px;
+      }
+
+      @media (max-width: 650px) {
+        .pbadge {
+          transform: scale(0.78);
+        }
+
+        .soc .pb-shield {
+          display: none;
+        }
+      }
+
+      .pbadge {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: #2b2d29;
+        font-family: "Caveat", cursive;
+        font-weight: 700;
+        line-height: 1.1;
+        text-align: center;
+      }
+
+      .pbadge small {
+        margin-top: 3px;
+        font-size: 15px;
+        font-weight: 600;
+        opacity: 0.7;
+      }
+
+      .pb-shield {
+        padding: 14px 22px 16px;
+        border: 2.5px solid #2b2d29;
+        border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+        background: #e7ecf4;
+        font-size: 24px;
+        transform: rotate(-3deg);
+      }
+
+      .pb-star {
+        position: relative;
+        display: grid;
+        width: 168px;
+        height: 168px;
+        padding: 40px;
+        place-items: center;
+        background: #2b2d29;
+        clip-path: polygon(100% 49%, 87% 61%, 94% 76%, 77% 76%, 76% 94%, 60% 86%, 49% 100%, 41% 88%, 24% 94%, 24% 77%, 6% 76%, 14% 59%, 0% 51%, 13% 41%, 7% 24%, 24% 24%, 26% 6%, 41% 14%, 51% 0%, 61% 14%, 74% 7%, 77% 24%, 93% 26%, 86% 41%);
+        transform: rotate(7deg);
+      }
+
+      .pb-star::before {
+        position: absolute;
+        inset: 3px;
+        background: #f0c94f;
+        clip-path: polygon(100% 49%, 87% 61%, 94% 76%, 77% 76%, 76% 94%, 60% 86%, 49% 100%, 41% 88%, 24% 94%, 24% 77%, 6% 76%, 14% 59%, 0% 51%, 13% 41%, 7% 24%, 24% 24%, 26% 6%, 41% 14%, 51% 0%, 61% 14%, 74% 7%, 77% 24%, 93% 26%, 86% 41%);
+        content: "";
+      }
+
+      .pb-star > * {
+        position: relative;
+        z-index: 1;
+      }
+
+      .pb-star b {
+        font-size: 22px;
+        line-height: 1.05;
+      }
+
+      .pb-leader {
+        padding: 12px 20px 14px;
+        border: 2.5px solid #2b2d29;
+        border-radius: 18px 225px 16px 255px / 245px 16px 235px 14px;
+        background: #ffffff;
+        transform: rotate(3deg);
+      }
+
+      .pb-leader b {
+        color: #c0392b;
+        font-size: 26px;
+      }
+
+      .pb-eco {
+        padding: 10px 22px 12px;
+        border: 2.5px solid #2b2d29;
+        border-radius: 225px 18px 245px 16px / 16px 235px 14px 255px;
+        background: #dcead7;
+        font-size: 20px;
+        transform: rotate(-2deg);
+      }
+
+      .pb-stamp {
+        width: 150px;
+        height: 150px;
+        padding: 24px;
+        border: 2.5px solid #8a4a3a;
+        border-radius: 48% 52% 47% 53% / 52% 48% 54% 46%;
+        box-shadow: inset 0 0 0 4px transparent, inset 0 0 0 6px #8a4a3a;
+        color: #8a4a3a;
+        font-size: 19px;
+        opacity: 0.9;
+        transform: rotate(-7deg);
+      }
+
+      .pb-stamp small {
+        color: #8a4a3a;
+      }
+
+      .aiera-grid {
+        display: grid;
+        gap: 20px;
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .aiera-card {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        padding: clamp(24px, 3vw, 34px);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--paper);
+      }
+
+      .aiera-card h3 {
+        font-size: 21px;
+      }
+
+      .aiera-card > p {
+        flex: 1;
+        margin-bottom: 22px;
+        color: var(--muted);
+        font-size: 15px;
+      }
+
+      .aiera-tools {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .receipt {
+        padding: 16px 18px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: #f7f7f4;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 12px;
+      }
+
+      .receipt-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 5px 0;
+        color: #4a4d47;
+      }
+
+      .receipt-row.total {
+        margin-top: 6px;
+        padding-top: 10px;
+        border-top: 1px dashed var(--line-strong);
+      }
+
+      .receipt-row.dead {
+        color: var(--muted);
+        text-decoration: line-through;
+      }
+
+      .receipt-note {
+        margin: 4px 0 0;
+        color: #3f6544;
+        font-size: 11px;
+        text-align: right;
+      }
+
+      .policy {
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: #f7f7f4;
+      }
+
+      .policy-title {
+        padding: 11px 15px;
+        border-bottom: 1px solid var(--line);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .policy-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 15px;
+        border-top: 1px solid #e7e8e3;
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .policy-row:first-of-type {
+        border-top: 0;
+      }
+
+      .policy-row span {
+        color: #3f6544;
+        font-weight: 700;
+      }
+
+      .policy-row.new {
+        background: #e6efe2;
+      }
+
+      .closing {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
+
+      .closing h2 {
+        margin-inline: auto;
+      }
+
+      .closing > p {
+        max-width: 640px;
+        margin: 0 auto;
+        color: var(--muted);
+        font-size: clamp(18px, 2vw, 21px);
+      }
+
+      .closing .hero-actions {
+        justify-content: center;
+      }
+
+      .closing p.closing-note {
+        margin: 24px 0 0;
+        color: var(--muted);
+        font-size: 13.5px;
+      }
+
+      .closing-note a:hover {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+
+      .stack-arrow {
+        padding: 10px 0;
+        color: var(--line-strong);
+        font-size: 20px;
+        text-align: center;
+      }
+
+      .stack-app {
+        margin: 0 auto;
+        padding: 14px 28px;
+        border-radius: 12px;
+        background: var(--dark);
+        color: #ffffff;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+
+
+      @media (max-width: 920px) {
+        .io-split {
+          grid-template-columns: 1fr;
+        }
+
+        .journey-step {
+          grid-template-columns: 1fr;
+        }
+
+        .journey-visual {
+          border-top: 1px solid var(--line);
+          border-left: 0;
+        }
+
+        .aiera-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 650px) {
+        .flow-connect {
+          display: none;
+        }
+
+        .flow-cards {
+          margin-top: 16px;
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <nav class="site-nav" aria-label="Primary navigation">
+        <a class="brand" href="index.html" aria-label="Backlit home">backlit</a>
+        <div class="nav-links">
+          <a href="admin-panels.html">Admin Panels</a>
+          <a href="internal-apps.html">Internal Apps</a>
+          <a class="button" href="index.html#prompt-builder">Build your prompt</a>
+        </div>
+      </nav>
+
+      <main>
+        <header class="hero">
+          <div class="hero-copy">
+            <h1>Build internal apps quickly, without an external platform</h1>
+            <p>
+              Give your engineering team a faster path from requirement to production
+              with the AI tools they already use, while keeping every application
+              under your ownership and control.
+            </p>
+          </div>
+
+          <div class="apps-demo">
+            <div class="apps-tabs" role="tablist" aria-label="Internal app examples">
+              <button type="button" role="tab" aria-selected="true" data-iapp="orders">Order operations</button>
+              <button type="button" role="tab" aria-selected="false" data-iapp="support">Support workspace</button>
+              <button type="button" role="tab" aria-selected="false" data-iapp="approvals">Approval workflow</button>
+              <button type="button" role="tab" aria-selected="false" data-iapp="inventory">Inventory operations</button>
+            </div>
+            <div class="apps-stage">
+              <div class="app-window" id="iapp-preview" aria-live="polite"></div>
+            </div>
+          </div>
+        </header>
+
+        <section class="section" id="anywhere">
+          <div class="section-intro">
+            <h2>Everything you need to build serious internal apps</h2>
+            <p>
+              Backlit gives teams the common capabilities internal software
+              repeatedly needs, so they can move from idea to production faster
+              without rebuilding the same foundations for every application.
+            </p>
+          </div>
+
+          <div class="journey">
+            <article class="journey-step">
+              <div class="journey-copy">
+                <span class="journey-num">01</span>
+                <h3>Connect</h3>
+                <p>
+                  Bring the systems your business already depends on into the same
+                  application, without waiting for Backlit to provide a
+                  platform-specific connector.
+                </p>
+              </div>
+              <div class="journey-visual">
+                <div class="src-grid">
+                  <span class="src-tile"><img src="logos/postgresql.svg" alt="" />PostgreSQL</span>
+                  <span class="src-tile"><img src="logos/mysql.svg" alt="" />MySQL</span>
+                  <span class="src-tile"><img src="logos/mongodb.svg" alt="" />MongoDB</span>
+                  <span class="src-tile"><img src="logos/snowflake.svg" alt="" />Snowflake</span>
+                  <span class="src-tile"><img src="logos/googlesheets.svg" alt="" />Google Sheets</span>
+                  <span class="src-tile"><img src="logos/airtable.svg" alt="" />Airtable</span>
+                  <span class="src-tile"><img src="logos/stripe.svg" alt="" />Stripe</span>
+                  <span class="src-tile"><img src="logos/shopify.svg" alt="" />Shopify</span>
+                  <span class="src-tile"><img src="logos/hubspot.svg" alt="" />HubSpot</span>
+                  <span class="src-tile"><img src="logos/zendesk.svg" alt="" />Zendesk</span>
+                  <span class="src-tile"><img src="logos/intercom.svg" alt="" />Intercom</span>
+                  <span class="src-tile"><img src="logos/notion.svg" alt="" />Notion</span>
+                  <span class="src-tile any">+ Anything with an API</span>
+                </div>
+                <div class="src-flow">
+                  <div class="stack-arrow" aria-hidden="true">↓</div>
+                  <div class="stack-app">Your internal app</div>
+                </div>
+              </div>
+            </article>
+
+            <article class="journey-step">
+              <div class="journey-copy">
+                <span class="journey-num">02</span>
+                <h3>Build</h3>
+                <p>
+                  Create complete internal interfaces quickly without dragging
+                  components around a visual builder or rebuilding the same frontend
+                  patterns from scratch.
+                </p>
+              </div>
+              <div class="journey-visual dark">
+                <pre class="build-code"><code id="build-code"></code><span class="term-caret" aria-hidden="true"></span></pre>
+              </div>
+            </article>
+
+            <article class="journey-step">
+              <div class="journey-copy">
+                <span class="journey-num">03</span>
+                <h3>Automate</h3>
+                <p>
+                  Automate repetitive operational work by triggering the next steps
+                  when something happens — update external systems, send
+                  notifications, run background jobs, or schedule follow-up work
+                  without someone doing it manually.
+                </p>
+              </div>
+              <div class="journey-visual">
+                <div class="flow">
+                  <div class="flow-trigger"><i aria-hidden="true">⚡</i>Issue refund</div>
+                  <svg class="flow-connect" viewBox="0 0 600 64" preserveAspectRatio="none" aria-hidden="true">
+                    <path d="M300 0 V18 Q300 26 292 26 H108 Q100 26 100 34 V64" />
+                    <path d="M300 0 V64" />
+                    <path d="M300 0 V18 Q300 26 308 26 H492 Q500 26 500 34 V64" />
+                  </svg>
+                  <div class="flow-cards">
+                    <div class="flow-card">
+                      <img src="logos/slack.svg" alt="" />
+                      <b>Message posted</b>
+                      <span>#refunds on Slack</span>
+                    </div>
+                    <div class="flow-card">
+                      <img src="logos/stripe.svg" alt="" />
+                      <b>Refund created</b>
+                      <span>Stripe · re_29kD41</span>
+                    </div>
+                    <div class="flow-card">
+                      <img src="logos/mail.svg" alt="" />
+                      <b>Customer notified</b>
+                      <span>Email to maya@helio.co</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <article class="journey-step">
+              <div class="journey-copy">
+                <span class="journey-num">04</span>
+                <h3>Access control</h3>
+                <p>
+                  Control who can see sensitive information, which parts of the app
+                  each team can access, and who is allowed to take high-impact
+                  actions as the application grows across the organization.
+                </p>
+              </div>
+              <div class="journey-visual">
+                <div class="acl-switcher" role="tablist" aria-label="View the app as a role">
+                  <span>Viewing as</span>
+                  <button type="button" class="acl-chip" role="tab" aria-selected="true" data-role="support">Support agent</button>
+                  <button type="button" class="acl-chip" role="tab" aria-selected="false" data-role="ops">Operations</button>
+                  <button type="button" class="acl-chip" role="tab" aria-selected="false" data-role="finance">Finance admin</button>
+                </div>
+                <div class="acl-window">
+                  <aside class="acl-side" aria-hidden="true">
+                    <div class="sk w70"></div>
+                    <div class="sk w90"></div>
+                    <div class="sk w55"></div>
+                    <div class="acl-nav-real locked" id="acl-nav">
+                      <img id="acl-nav-ico" src="logos/lock.svg" alt="" />
+                      <span>Payouts</span>
+                    </div>
+                    <div class="sk w70"></div>
+                  </aside>
+                  <div class="acl-main">
+                    <div class="acl-head">
+                      <div class="sk w40" style="width: 130px"></div>
+                      <button class="acl-action locked" type="button" id="acl-action">🔒 Issue refund</button>
+                    </div>
+                    <div class="acl-table">
+                      <div class="acl-row"><div class="sk w55"></div><div class="sk w40"></div><span class="acl-val">MRR</span></div>
+                      <div class="acl-row"><div class="sk w70"></div><div class="sk w40"></div><span class="acl-val masked" data-value="$790">••••</span></div>
+                      <div class="acl-row"><div class="sk w55"></div><div class="sk w55"></div><span class="acl-val masked" data-value="$290">••••</span></div>
+                      <div class="acl-row"><div class="sk w90"></div><div class="sk w40"></div><span class="acl-val masked" data-value="$1,240">••••</span></div>
+                      <div class="acl-row"><div class="sk w70"></div><div class="sk w55"></div><span class="acl-val masked" data-value="$49">••••</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <article class="journey-step">
+              <div class="journey-copy">
+                <span class="journey-num">05</span>
+                <h3>SSO</h3>
+                <p>
+                  Let employees sign in with the identity provider your company
+                  already uses, so you don’t have to manage a separate set of
+                  usernames and passwords for every internal app.
+                </p>
+              </div>
+              <div class="journey-visual">
+                <div class="sso-card">
+                  <div class="sso-brand">Acme Operations</div>
+                  <p class="sso-sub">Sign in to continue</p>
+                  <div class="sso-button">
+                    <img src="logos/okta.svg" alt="" />
+                    Continue with Okta
+                  </div>
+                  <p class="sso-note">Managed by your identity provider. No separate passwords.</p>
+                </div>
+              </div>
+            </article>
+
+            <article class="journey-step">
+              <div class="journey-copy">
+                <span class="journey-num">06</span>
+                <h3>Audit logs</h3>
+                <p>
+                  Keep a clear record of sensitive actions and important changes, so
+                  teams can review what happened, who did it, and when.
+                </p>
+              </div>
+              <div class="journey-visual">
+                <div class="audit-log" aria-hidden="true">
+                  <div class="audit-row">
+                    <span class="audit-avatar">MC</span>
+                    <span class="audit-body"><b>Maya Chen</b> issued a refund of $1,240 on order f7bd-2041</span>
+                    <span class="audit-time">2 min ago</span>
+                  </div>
+                  <div class="audit-row">
+                    <span class="audit-avatar">AT</span>
+                    <span class="audit-body"><b>Ana Torres</b> changed tom@acme.co’s role to Operations</span>
+                    <span class="audit-time">14 min ago</span>
+                  </div>
+                  <div class="audit-row">
+                    <span class="audit-avatar">TK</span>
+                    <span class="audit-body"><b>Tom Keller</b> exported customers.csv · 1,284 rows</span>
+                    <span class="audit-time">1 h ago</span>
+                  </div>
+                  <div class="audit-row">
+                    <span class="audit-avatar">MC</span>
+                    <span class="audit-body"><b>Maya Chen</b> approved a payout to Oakline Co.</span>
+                    <span class="audit-time">3 h ago</span>
+                  </div>
+                  <div class="audit-row">
+                    <span class="audit-avatar">AT</span>
+                    <span class="audit-body"><b>Ana Torres</b> signed in via Okta SSO</span>
+                    <span class="audit-time">Yesterday</span>
+                  </div>
+                  <div class="audit-row">
+                    <span class="audit-avatar">TK</span>
+                    <span class="audit-body"><b>Tom Keller</b> updated the refund approval policy</span>
+                    <span class="audit-time">Yesterday</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <article class="journey-step">
+              <div class="journey-copy">
+                <span class="journey-num">07</span>
+                <h3>Deploy</h3>
+                <p>
+                  Run each internal app inside infrastructure your organization
+                  controls, so production traffic, credentials, and business data
+                  stay within the operating boundary your team chooses.
+                </p>
+              </div>
+              <div class="journey-visual">
+                <div>
+                  <div class="perimeter">
+                    <span class="perimeter-tag">Your infrastructure</span>
+                    <div class="peri-app" aria-hidden="true">
+                      <div class="peri-app-bar"><i></i><i></i><i></i></div>
+                      <div class="peri-app-body">
+                        <div class="sk w55"></div>
+                        <div class="sk w90"></div>
+                        <div class="sk w70"></div>
+                      </div>
+                    </div>
+                    <p class="peri-cmd">$ node build/server.js</p>
+                    <div class="peri-link" aria-hidden="true"></div>
+                    <div class="peri-tiles">
+                      <div class="peri-tile"><img src="logos/db.svg" alt="" />Database</div>
+                      <div class="peri-tile"><img src="logos/key.svg" alt="" />Credentials</div>
+                      <div class="peri-tile"><img src="logos/folder.svg" alt="" />Business data</div>
+                    </div>
+                  </div>
+                  <div class="peri-targets">
+                    <span><img src="logos/kubernetes.svg" alt="" />Kubernetes</span>
+                    <span><img src="logos/docker.svg" alt="" />Docker</span>
+                    <span><img src="logos/cloudflare.svg" alt="" />Cloudflare</span>
+                    <span>Your VPC</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="section" id="security">
+          <div class="soc">
+            <div class="pbadge pb-star" aria-hidden="true">
+              <b>0 credentials stored!*</b>
+              <small>*ever</small>
+            </div>
+            <div class="pbadge pb-shield" aria-hidden="true">
+              SOC 2: not applicable*
+              <small>*see diagram below</small>
+            </div>
+            <div class="pbadge pb-stamp" aria-hidden="true">
+              certified:
+              <b>not in your data path</b>
+              <small>by your own network team</small>
+            </div>
+
+            <h2>Looking for our <span class="scribble">SOC 2 report?</span></h2>
+            <p>
+              That’s a fair question. Most internal-app platforms spend a lot of time
+              talking about SOC 2, encryption, private networking, IP allowlists,
+              data residency, and how securely they store your database credentials.
+            </p>
+            <p class="strong">They have to.</p>
+            <p>
+              Their platform sits between your internal application and the systems
+              it needs to access. So at some point, you have to decide whether you’re
+              comfortable giving that vendor network access, credentials, and a place
+              in the path of your production data.
+            </p>
+            <p class="strong">Backlit has a very different architecture.</p>
+            <p>
+              There is no Backlit cloud running your internal apps. Your application
+              runs on your infrastructure, talks directly to your databases and
+              internal services, and keeps its credentials there.
+            </p>
+            <p>
+              Backlit doesn’t need to proxy those requests or become another system
+              your security team has to open the network for.
+            </p>
+
+            <div class="soc-diagrams">
+              <div class="pbadge pb-leader" aria-hidden="true">
+                <b>Leader*</b>
+                <small>*in apps we don’t host · Spring 2026</small>
+              </div>
+              <div class="pbadge pb-eco" aria-hidden="true">
+                🍃 carbon-neutral hosting*
+                <small>*we host nothing</small>
+              </div>
+              <div class="soc-card">
+                <div class="soc-card-title">Hosted internal-app platform</div>
+                <div class="soc-node">
+                  Your private systems &amp; data sources
+                  <small>Postgres · APIs · SaaS · internal services</small>
+                </div>
+                <div class="soc-arrow" aria-hidden="true">↓</div>
+                <div class="soc-node vendor">
+                  External platform
+                  <small>holds credentials · makes requests · runs the app</small>
+                </div>
+                <div class="soc-arrow" aria-hidden="true">↓</div>
+                <div class="soc-node">Your internal application</div>
+              </div>
+
+              <div class="soc-card">
+                <div class="soc-card-title">Backlit</div>
+                <div class="soc-peri">
+                  <span class="soc-peri-tag">Your infrastructure</span>
+                  <div class="soc-node">
+                    Your private systems &amp; data sources
+                    <small>Postgres · APIs · SaaS · internal services</small>
+                  </div>
+                  <div class="soc-arrow" aria-hidden="true">↓</div>
+                  <div class="soc-node">Your Backlit application</div>
+                </div>
+                <div class="soc-outside">
+                  <b>Backlit</b>not in the production data path
+                </div>
+              </div>
+            </div>
+
+            <p>
+              This doesn’t make security or compliance disappear. You still need to
+              secure the software you run.
+            </p>
+            <p>
+              It does mean there is one less company you need to trust with
+              privileged access to your operational systems.
+            </p>
+            <p class="kicker">
+              The safest customer data for us to handle is the data we
+              <span class="scribble">never receive.</span>
+            </p>
+          </div>
+        </section>
+
+        <section class="section" id="ai">
+          <div class="section-intro">
+            <h2>Built for the AI era</h2>
+            <p>
+              Backlit works with the coding agents and model providers your
+              engineering team already uses, so you don’t have to adopt a proprietary
+              AI system just to build internal software.
+            </p>
+          </div>
+
+          <div class="aiera-grid">
+            <article class="aiera-card">
+              <h3>Keep using the AI tools you already have</h3>
+              <p>
+                Build with Claude Code, Codex, Cursor, or whatever your team already
+                prefers instead of learning and adopting another AI environment.
+              </p>
+              <div class="aiera-tools">
+                <span class="src-tile"><img src="logos/claude.svg" alt="" />Claude Code</span>
+                <span class="src-tile"><img src="logos/openai.svg" alt="" />Codex</span>
+                <span class="src-tile"><img src="logos/cursor.svg" alt="" />Cursor</span>
+                <span class="src-tile any">Your team’s pick</span>
+              </div>
+            </article>
+
+            <article class="aiera-card">
+              <h3>Keep AI costs where they already are</h3>
+              <p>
+                Backlit doesn’t introduce its own AI credits or generation pricing.
+                Keep using the subscriptions and model spend your team already has.
+              </p>
+              <div class="receipt" aria-hidden="true">
+                <div class="receipt-row"><span>Claude Team</span><span>$150/mo</span></div>
+                <div class="receipt-row"><span>Cursor Business</span><span>$40/mo</span></div>
+                <div class="receipt-row total dead"><span>Backlit AI credits</span><span>$0</span></div>
+                <p class="receipt-note">not a line item — doesn’t exist</p>
+              </div>
+            </article>
+
+            <article class="aiera-card">
+              <h3>Keep AI governance in one place</h3>
+              <p>
+                If your organization already controls which AI tools, accounts,
+                models, and data-handling policies engineers can use, Backlit fits
+                into that existing setup instead of creating another AI system to
+                review and govern.
+              </p>
+              <div class="policy" aria-hidden="true">
+                <div class="policy-title">AI usage policy</div>
+                <div class="policy-row">Approved agents &amp; accounts<span>✓</span></div>
+                <div class="policy-row">Model providers<span>✓</span></div>
+                <div class="policy-row">Data-handling rules<span>✓</span></div>
+                <div class="policy-row new">New entries for Backlit<span>none</span></div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="closing">
+            <h2>Build your next internal app with Backlit</h2>
+            <p>
+              Move from idea to production without putting another application
+              platform between your team and the systems your business depends on.
+            </p>
+            <div class="hero-actions">
+              <a class="button" href="docs.html">Get started</a>
+              <a class="button secondary" href="docs.html">Explore the docs</a>
+            </div>
+            <p class="closing-note">
+              <a href="pricing.html">Predictable per-application pricing</a>, with no
+              per-user or AI-credit expansion.
+            </p>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <div>
+          <strong>backlit</strong><br />
+          The operating system for your back office.
+        </div>
+        <div class="footer-links">
+          <a href="index.html">Home</a>
+          <a href="admin-panels.html">Admin Panels</a>
+          <a href="internal-apps.html">Internal Apps</a>
+        </div>
+      </footer>
+    </div>
+
+    <script>
+      const internalApps = {
+        orders: `<aside class="app-sidebar"><div class="app-brand">Order Ops</div><div class="app-nav-item active">Orders</div><div class="app-nav-item">Customers</div><div class="app-nav-item">Fulfillment</div><div class="app-nav-item">Refunds</div></aside><div class="app-content"><div class="app-content-header"><div><h4>Orders</h4><p>Awaiting fulfillment and refunds.</p></div><button class="mini-button" type="button">Fulfill selected</button></div><div class="filters"><span class="filter">Search orders</span><span class="filter applied">Status: Open</span><span class="filter">Market</span></div><div class="data-table"><div class="data-row"><span>Order</span><span>Customer</span><span>Fulfillment</span><span>Total</span></div><div class="data-row"><span>f7bd-2041</span><span>Linear Labs</span><span class="status warning">Picking</span><span>$248</span></div><div class="data-row"><span>42ac-9910</span><span>Northwind</span><span class="status warning">Packed</span><span>$481</span></div><div class="data-row"><span>19de-7824</span><span>Arc Studio</span><span class="status">Shipped</span><span>$126</span></div><div class="data-row"><span>9af1-1448</span><span>Helio</span><span class="status warning">Refund requested</span><span>$309</span></div><div class="data-row"><span>0db7-6021</span><span>Mapline</span><span class="status">Shipped</span><span>$574</span></div></div></div>`,
+        support: `<aside class="app-sidebar"><div class="app-brand">Support</div><div class="app-nav-item active">Inbox</div><div class="app-nav-item">Assigned to me</div><div class="app-nav-item">Archive</div></aside><div class="app-content"><div class="app-content-header"><div><h4>Inbox</h4><p>Open conversations across the product.</p></div><button class="mini-button" type="button">Assign</button></div><div class="io-split"><div><div class="data-table"><div class="data-row"><span>From</span><span>Subject</span><span>Status</span><span>Assignee</span></div><div class="data-row"><span>Maya · Helio</span><span>CSV export fails</span><span class="status warning">Open</span><span>—</span></div><div class="data-row"><span>Tom · Arc Studio</span><span>Upgrade to Business</span><span class="status warning">Open</span><span>Ana</span></div><div class="data-row"><span>Priya · Mapline</span><span>Invite teammates</span><span class="status">Replied</span><span>Ana</span></div></div><div class="reply-box"><span class="field-label">Reply to Maya</span><span class="field-input">Thanks for the report — a fix ships today.</span></div></div><div class="io-card"><b>Maya Chen · Helio</b><span>Pro plan · $290 MRR</span><span>Customer since Mar 2025</span><span>12 orders · 2 refunds</span><span>Last seen 2 hours ago</span></div></div></div>`,
+        approvals: `<aside class="app-sidebar"><div class="app-brand">Approvals</div><div class="app-nav-item active">Requests</div><div class="app-nav-item">Policies</div><div class="app-nav-item">History</div></aside><div class="app-content"><div class="app-content-header"><div><h4>Refund over limit</h4><p>Requested by Maya · $1,240 · order f7bd-2041</p></div></div><div class="io-states"><span class="filter applied">Pending review</span><span class="filter">Changes requested</span><span class="filter">Approved</span></div><div class="io-comment"><b>Tom</b> · Receipts attached. The amount matches the original order and the customer is within the return window.</div><div class="reply-box"><span class="field-label">Add a comment</span><span class="field-input">Looks good to me…</span></div><div class="io-actions"><button class="mini-button" type="button">Approve refund</button><button class="io-reject" type="button">Reject</button></div></div>`,
+        inventory: `<aside class="app-sidebar"><div class="app-brand">Inventory</div><div class="app-nav-item active">Products</div><div class="app-nav-item">Stock</div><div class="app-nav-item">Suppliers</div><div class="app-nav-item">Adjustments</div></aside><div class="app-content"><div class="app-content-header"><div><h4>Products</h4><p>Stock levels and recent movement.</p></div><button class="mini-button" type="button">Adjust stock</button></div><div class="data-table"><div class="data-row"><span>Product</span><span>Supplier</span><span>In stock</span><span>Movement</span></div><div class="data-row"><span>Walnut desk organizer</span><span>Oakline Co.</span><span>412</span><span class="status">+120</span></div><div class="data-row"><span>Felt cable tray</span><span>Northfibre</span><span>88</span><span class="status warning">−38</span></div><div class="data-row"><span>Brass pen stand</span><span>Oakline Co.</span><span>12</span><span class="status warning">Low stock</span></div><div class="data-row"><span>Linen mouse pad</span><span>Northfibre</span><span>230</span><span class="status">+64</span></div></div></div>`,
+      };
+
+      const iappButtons = [...document.querySelectorAll("[data-iapp]")];
+      const iappPreview = document.querySelector("#iapp-preview");
+
+      function showInternalApp(key) {
+        iappButtons.forEach((button) => {
+          button.setAttribute("aria-selected", button.dataset.iapp === key ? "true" : "false");
+        });
+        iappPreview.innerHTML = internalApps[key];
+      }
+
+      iappButtons.forEach((button) => {
+        button.addEventListener("click", () => showInternalApp(button.dataset.iapp));
+      });
+
+      showInternalApp("orders");
+
+      const buildSnippets = [
+        `table(orders)
+  .columns("id", "customer", "total")
+  .sortable("total")
+  .paginate(25)`,
+        `form(createCustomer)
+  .fields("name", "email", "plan")
+  .submit("Create customer")`,
+        `filters({
+  status: enum("Open", "Closed"),
+  createdAt: dateRange(),
+  search: text(),
+})`,
+        `chart.bar(revenueByMonth)
+  .title("Revenue")
+  .stacked()`,
+      ];
+
+      const buildCode = document.querySelector("#build-code");
+      const buildReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      const buildSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+      async function playBuildCode() {
+        let index = 0;
+
+        while (true) {
+          const snippet = buildSnippets[index];
+
+          for (let length = 1; length <= snippet.length; length++) {
+            buildCode.textContent = snippet.slice(0, length);
+            await buildSleep(26);
+          }
+
+          await buildSleep(2300);
+
+          for (let length = snippet.length - 1; length >= 0; length--) {
+            buildCode.textContent = snippet.slice(0, length);
+            await buildSleep(9);
+          }
+
+          await buildSleep(350);
+          index = (index + 1) % buildSnippets.length;
+        }
+      }
+
+      if (buildReducedMotion) {
+        buildCode.textContent = buildSnippets.join("\n\n");
+      } else {
+        playBuildCode();
+      }
+
+      const aclRoles = {
+        support: { mrr: false, payouts: false, action: "locked" },
+        ops: { mrr: true, payouts: false, action: "approval" },
+        finance: { mrr: true, payouts: true, action: "allowed" },
+      };
+
+      const aclOrder = ["support", "ops", "finance"];
+      const aclChips = [...document.querySelectorAll("[data-role]")];
+      const aclNav = document.querySelector("#acl-nav");
+      const aclAction = document.querySelector("#acl-action");
+      const aclValues = [...document.querySelectorAll(".acl-val[data-value]")];
+      let aclTimer = null;
+
+      const aclNavIcon = document.querySelector("#acl-nav-ico");
+      const morphScramble = "•$0123456789";
+
+      function morphText(element, next) {
+        const prev = element.textContent;
+        if (prev === next) return;
+
+        clearInterval(element._morphTimer);
+
+        if (buildReducedMotion) {
+          element.textContent = next;
+          return;
+        }
+
+        const maxLength = Math.max(prev.length, next.length);
+        const start = performance.now();
+        const duration = 380;
+
+        element._morphTimer = setInterval(() => {
+          const progress = Math.min(1, (performance.now() - start) / duration);
+
+          if (progress >= 1) {
+            element.textContent = next;
+            clearInterval(element._morphTimer);
+            return;
+          }
+
+          const resolved = Math.floor(progress * next.length);
+          const remaining = Math.max(0, Math.round(maxLength * (1 - progress)) - resolved);
+          let output = next.slice(0, resolved);
+
+          for (let i = 0; i < remaining; i++) {
+            output += morphScramble[Math.floor(Math.random() * morphScramble.length)];
+          }
+
+          element.textContent = output;
+        }, 28);
+      }
+
+      function applyRole(key, animate = true) {
+        const role = aclRoles[key];
+
+        aclChips.forEach((chip) => {
+          chip.setAttribute("aria-selected", chip.dataset.role === key ? "true" : "false");
+        });
+
+        aclValues.forEach((cell) => {
+          const nextValue = role.mrr ? cell.dataset.value : "••••";
+          cell.classList.toggle("masked", !role.mrr);
+          if (animate) morphText(cell, nextValue);
+          else cell.textContent = nextValue;
+        });
+
+        const wasLocked = aclNav.classList.contains("locked");
+        if (wasLocked === role.payouts) {
+          aclNav.classList.toggle("locked", !role.payouts);
+          aclNavIcon.src = role.payouts ? "logos/wallet.svg" : "logos/lock.svg";
+          if (animate) {
+            aclNavIcon.classList.remove("acl-ico-swap");
+            void aclNavIcon.offsetWidth;
+            aclNavIcon.classList.add("acl-ico-swap");
+          }
+        }
+
+        let nextAction = "🔒 Issue refund";
+        let nextClass = "acl-action locked";
+
+        if (role.action === "allowed") {
+          nextAction = "Issue refund";
+          nextClass = "acl-action";
+        } else if (role.action === "approval") {
+          nextAction = "🔒 Requires approval";
+          nextClass = "acl-action approval";
+        }
+
+        if (aclAction.textContent !== nextAction) {
+          aclAction.className = nextClass;
+          if (animate) morphText(aclAction, nextAction);
+          else aclAction.textContent = nextAction;
+        }
+      }
+
+      aclChips.forEach((chip) => {
+        chip.addEventListener("click", () => {
+          if (aclTimer) {
+            clearInterval(aclTimer);
+            aclTimer = null;
+          }
+          applyRole(chip.dataset.role);
+        });
+      });
+
+      applyRole("support", false);
+
+      if (!buildReducedMotion) {
+        let aclIndex = 0;
+        aclTimer = setInterval(() => {
+          aclIndex = (aclIndex + 1) % aclOrder.length;
+          applyRole(aclOrder[aclIndex]);
+        }, 3000);
+      }
+    </script>
+  </body>
+</html>

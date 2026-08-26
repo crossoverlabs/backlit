@@ -1,0 +1,4 @@
+interface:
+  display_name: "Website Copy Writing"
+  short_description: "Write candid, rigorous technical website copy"
+  default_prompt: "Use $write-website-copy to develop website copy for my product."

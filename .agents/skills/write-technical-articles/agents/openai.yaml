@@ -1,0 +1,4 @@
+interface:
+  display_name: "Technical Article Writing"
+  short_description: "Develop rigorous, substantial technical articles"
+  default_prompt: "Use $write-technical-articles to develop a substantial technical article from my idea."

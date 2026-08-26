@@ -1,0 +1,1136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Build an admin panel with your existing tech stack. Backlit turns your models, business logic, and permissions into complete admin interfaces."
+    />
+    <title>Backlit — Build an admin panel with your existing tech stack</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="site.css" />
+    <style>
+      .catalog {
+        display: grid;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--paper);
+        box-shadow: 0 15px 45px rgb(22 24 21 / 5%);
+        grid-template-columns: 240px minmax(0, 1fr);
+      }
+
+      .catalog-nav {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 14px;
+        border-right: 1px solid var(--line);
+        background: #f7f7f4;
+      }
+
+      .catalog-nav button {
+        min-height: 40px;
+        padding: 9px 12px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 600;
+        text-align: left;
+      }
+
+      .catalog-nav button:hover {
+        color: var(--ink);
+      }
+
+      .catalog-nav button[aria-selected="true"] {
+        background: var(--paper-soft);
+        color: var(--ink);
+      }
+
+      .catalog-stage {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      }
+
+      .catalog-stage .code-file,
+      .catalog-stage .render-pane {
+        min-height: 470px;
+      }
+
+      .beyond-grid {
+        display: grid;
+        align-items: stretch;
+        grid-template-columns: 1fr 44px 1fr 44px 1fr;
+      }
+
+      .beyond-card {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        padding: clamp(24px, 3vw, 38px);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--paper);
+      }
+
+      .beyond-level {
+        margin-bottom: 16px;
+        color: var(--line-strong);
+        font-family: "JetBrains Mono", monospace;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+      }
+
+      .beyond-card h3 {
+        font-size: 22px;
+      }
+
+      .beyond-card p {
+        flex: 1;
+        margin-bottom: 0;
+        color: var(--muted);
+        font-size: 15px;
+      }
+
+      .beyond-sig {
+        overflow-x: auto;
+        margin-top: 22px;
+        padding: 11px 13px;
+        border-radius: 8px;
+        background: var(--dark);
+        color: #cfd3ca;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 12px;
+        white-space: nowrap;
+      }
+
+      .beyond-sig .code-muted {
+        color: #7d8279;
+      }
+
+      .beyond-arrow {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--line-strong);
+        font-size: 24px;
+      }
+
+      .theme-switcher {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 24px;
+      }
+
+      .theme-chip {
+        min-height: 42px;
+        padding: 9px 16px;
+        border: 1px solid var(--line-strong);
+        border-radius: 99px;
+        background: transparent;
+        color: var(--ink);
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .theme-chip[aria-selected="true"] {
+        border-color: var(--ink);
+        background: var(--ink);
+        color: #ffffff;
+      }
+
+      .theme-note {
+        margin: 16px 0 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .theme-stage {
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+      }
+
+      .t-window {
+        display: grid;
+        background: var(--t-page);
+        color: var(--t-ink);
+        grid-template-columns: var(--t-sidew, 190px) 1fr;
+        transition:
+          background-color 240ms ease,
+          color 240ms ease;
+      }
+
+      [data-theme="default"] {
+        --t-page: #f4f4ef;
+        --t-side: #f7f7f4;
+        --t-surface: #ffffff;
+        --t-ink: #171817;
+        --t-muted: #6f726b;
+        --t-line: #e0e1db;
+        --t-accent: #3f6544;
+        --t-accent-soft: #e6efe2;
+        --t-radius: 12px;
+        --t-radius-sm: 8px;
+        --t-pad: 11px;
+        --t-fs: 11px;
+        --t-sidew: 190px;
+        --t-ico-glyph: "●";
+      }
+
+      [data-theme="minimal"] {
+        --t-page: #ffffff;
+        --t-side: #ffffff;
+        --t-surface: #ffffff;
+        --t-ink: #1c1c1a;
+        --t-muted: #8f928a;
+        --t-line: #ebebe8;
+        --t-accent: #1c1c1a;
+        --t-accent-soft: #f1f1ee;
+        --t-radius: 4px;
+        --t-radius-sm: 4px;
+        --t-pad: 13px;
+        --t-fs: 11px;
+        --t-sidew: 180px;
+        --t-ico: none;
+        --t-flag-e: none;
+        --t-flag-c: inline-flex;
+      }
+
+      [data-theme="dense"] {
+        --t-page: #f5f6f3;
+        --t-side: #ebede7;
+        --t-surface: #ffffff;
+        --t-ink: #1b1d1a;
+        --t-muted: #73766f;
+        --t-line: #dcded6;
+        --t-accent: #2d5aa0;
+        --t-accent-soft: #e2eaf6;
+        --t-radius: 6px;
+        --t-radius-sm: 4px;
+        --t-pad: 6px;
+        --t-fs: 10px;
+        --t-sidew: 150px;
+        --t-ico-glyph: "▪";
+        --t-flag-e: none;
+        --t-flag-c: inline-flex;
+      }
+
+      [data-theme="branded"] {
+        --t-page: #f7f6fc;
+        --t-side: #4f46e5;
+        --t-side-ink: #ffffff;
+        --t-side-muted: rgb(255 255 255 / 68%);
+        --t-side-line: rgb(255 255 255 / 18%);
+        --t-nav-active: rgb(255 255 255 / 16%);
+        --t-surface: #ffffff;
+        --t-ink: #181726;
+        --t-muted: #6d6b80;
+        --t-line: #e5e3f1;
+        --t-accent: #4f46e5;
+        --t-accent-soft: #e9e6fb;
+        --t-radius: 16px;
+        --t-radius-sm: 10px;
+        --t-pad: 11px;
+        --t-fs: 11px;
+        --t-sidew: 190px;
+        --t-ico-glyph: "◆";
+      }
+
+      [data-theme="dark"] {
+        --t-page: #141614;
+        --t-side: #181b18;
+        --t-surface: #1d201d;
+        --t-ink: #f0f2ec;
+        --t-muted: #9ca29a;
+        --t-line: #2b2f2b;
+        --t-accent: #a3e635;
+        --t-accent-soft: #26301c;
+        --t-radius: 12px;
+        --t-radius-sm: 8px;
+        --t-pad: 11px;
+        --t-fs: 11px;
+        --t-sidew: 190px;
+        --t-ico-glyph: "●";
+      }
+
+      .t-side {
+        padding: 18px 14px;
+        border-right: 1px solid var(--t-side-line, var(--t-line));
+        background: var(--t-side);
+        color: var(--t-side-ink, var(--t-ink));
+      }
+
+      .t-brand {
+        padding: 4px 8px 18px;
+        font-size: 13px;
+        font-weight: 800;
+      }
+
+      .t-nav-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 3px;
+        padding: calc(var(--t-pad) - 2px) 10px;
+        border-radius: var(--t-radius-sm);
+        color: var(--t-side-muted, var(--t-muted));
+        font-size: 12px;
+      }
+
+      .t-nav-item.active {
+        background: var(--t-nav-active, var(--t-accent-soft));
+        color: var(--t-side-ink, var(--t-ink));
+        font-weight: 700;
+      }
+
+      .t-ico {
+        display: var(--t-ico, inline-block);
+        font-size: 8px;
+        line-height: 1;
+      }
+
+      .t-ico::before {
+        content: var(--t-ico-glyph, "●");
+      }
+
+      .t-content {
+        min-width: 0;
+        padding: calc(var(--t-pad) + 14px);
+      }
+
+      .t-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        margin-bottom: calc(var(--t-pad) + 6px);
+      }
+
+      .t-head h4 {
+        margin: 0;
+        font-size: 19px;
+        letter-spacing: -0.03em;
+      }
+
+      .t-head p {
+        margin: 2px 0 0;
+        color: var(--t-muted);
+        font-size: 11px;
+      }
+
+      .t-button {
+        padding: calc(var(--t-pad) - 3px) 12px;
+        border: 0;
+        border-radius: var(--t-radius-sm);
+        background: var(--t-accent);
+        color: var(--t-page);
+        font-size: 11px;
+        font-weight: 800;
+      }
+
+      .t-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: calc(var(--t-pad) + 2px);
+      }
+
+      .t-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: calc(var(--t-pad) - 5px) 9px;
+        border: 1px solid var(--t-line);
+        border-radius: 99px;
+        background: var(--t-surface);
+        color: var(--t-muted);
+        font-size: 10px;
+        font-weight: 650;
+      }
+
+      .t-chip.on {
+        border-color: var(--t-accent);
+        background: var(--t-accent-soft);
+        color: var(--t-accent);
+      }
+
+      .t-flag-emoji {
+        display: var(--t-flag-e, inline);
+      }
+
+      .t-flag-code {
+        display: var(--t-flag-c, none);
+        padding: 1px 4px;
+        border-radius: 3px;
+        background: var(--t-accent-soft);
+        color: var(--t-accent);
+        font-size: 8px;
+        font-weight: 800;
+      }
+
+      .t-table {
+        overflow: hidden;
+        border: 1px solid var(--t-line);
+        border-radius: var(--t-radius);
+        background: var(--t-surface);
+      }
+
+      .t-row {
+        display: grid;
+        padding: var(--t-pad) 12px;
+        border-top: 1px solid var(--t-line);
+        font-size: var(--t-fs);
+        grid-template-columns: 1.1fr 1fr 0.9fr 0.7fr;
+      }
+
+      .t-row:first-child {
+        border-top: 0;
+        color: var(--t-muted);
+        font-weight: 700;
+      }
+
+      .t-badge {
+        width: max-content;
+        padding: 2px 7px;
+        border-radius: 99px;
+        background: var(--t-accent-soft);
+        color: var(--t-accent);
+        font-size: 9px;
+        font-weight: 800;
+      }
+
+      .theme-facets {
+        display: grid;
+        gap: 26px 34px;
+        margin-top: 38px;
+        grid-template-columns: repeat(4, 1fr);
+      }
+
+      .theme-facets h3 {
+        margin-bottom: 6px;
+        font-size: 18px;
+      }
+
+      .theme-facets p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .structure {
+        display: grid;
+        align-items: center;
+        gap: 56px;
+        grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+      }
+
+      .structure-copy p {
+        max-width: 520px;
+        color: var(--muted);
+        font-size: 18px;
+      }
+
+      .file-tree {
+        margin: 0;
+        overflow: auto;
+        padding: 30px 34px;
+        border-radius: 18px;
+        background: var(--dark);
+        box-shadow: var(--shadow);
+        color: #c9ccc4;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 13px;
+        line-height: 2.1;
+        white-space: pre;
+      }
+
+      .file-tree b {
+        color: #ffffff;
+        font-weight: 500;
+      }
+
+      .file-tree .hl {
+        color: #cfe6c6;
+      }
+
+      .file-tree .dim {
+        color: #70746c;
+      }
+
+      .ai-grid {
+        display: grid;
+        gap: 20px;
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .ai-card {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        padding: clamp(24px, 3vw, 34px);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--paper);
+      }
+
+      .ai-card h3 {
+        font-size: 21px;
+      }
+
+      .ai-card p {
+        flex: 1;
+        margin-bottom: 0;
+        color: var(--muted);
+        font-size: 15px;
+      }
+
+      .ai-artifact {
+        overflow-x: auto;
+        margin-top: 22px;
+        padding: 16px;
+        border-radius: 10px;
+        background: var(--dark);
+        color: #d9dcd3;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 12px;
+        line-height: 1.8;
+      }
+
+      .ai-err-token {
+        text-decoration: underline wavy #ff8f88;
+        text-underline-offset: 4px;
+      }
+
+      .ai-err {
+        margin-top: 10px;
+        padding: 9px 11px;
+        border-left: 2px solid #ff8f88;
+        background: rgb(255 143 136 / 8%);
+        color: #f0b7b3;
+        font-size: 11px;
+        line-height: 1.55;
+      }
+
+      .ai-err b {
+        color: #cfe6c6;
+        font-weight: 600;
+      }
+
+      .ai-file {
+        display: flex;
+        justify-content: space-between;
+        gap: 14px;
+        color: var(--dark-muted);
+      }
+
+      .ai-file span:first-child {
+        color: #d9dcd3;
+      }
+
+      .ai-total {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid var(--dark-line);
+        color: #cfe6c6;
+        font-weight: 600;
+      }
+
+      .ai-blocks {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 12px;
+      }
+
+      .ai-blocks span {
+        padding: 5px 9px;
+        border: 1px solid #3c4b39;
+        border-radius: 7px;
+        background: rgb(207 230 198 / 10%);
+        color: #cfe6c6;
+        font-size: 11px;
+        font-weight: 600;
+      }
+
+      @media (max-width: 920px) {
+        .catalog {
+          grid-template-columns: 1fr;
+        }
+
+        .catalog-nav {
+          flex-direction: row;
+          overflow-x: auto;
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+        }
+
+        .catalog-nav button {
+          flex: 0 0 auto;
+        }
+
+        .catalog-stage {
+          grid-template-columns: 1fr;
+        }
+
+        .structure {
+          gap: 34px;
+          grid-template-columns: 1fr;
+        }
+
+        .ai-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .beyond-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .beyond-arrow {
+          padding: 10px 0;
+          transform: rotate(90deg);
+        }
+
+        .theme-facets {
+          grid-template-columns: 1fr 1fr;
+        }
+
+        .t-window {
+          grid-template-columns: 1fr;
+        }
+
+        .t-side {
+          display: flex;
+          gap: 6px;
+          overflow-x: auto;
+          border-right: 0;
+          border-bottom: 1px solid var(--t-line);
+        }
+
+        .t-brand {
+          padding: 6px 8px;
+        }
+
+        .t-nav-item {
+          flex: 0 0 auto;
+          margin-bottom: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <nav class="site-nav" aria-label="Primary navigation">
+        <a class="brand" href="index.html" aria-label="Backlit home">backlit</a>
+        <div class="nav-links">
+          <a href="admin-panels.html">Admin Panels</a>
+          <a href="internal-apps.html">Internal Apps</a>
+          <a class="button" href="index.html#prompt-builder">Build your prompt</a>
+        </div>
+      </nav>
+
+      <main>
+        <header class="hero">
+          <div class="hero-copy">
+            <h1>Build an admin panel with your existing tech stack</h1>
+            <p>
+              Use server-first APIs to turn your models, business logic, and
+              permissions into complete admin interfaces — without building the
+              repetitive frontend. When a workflow needs richer interaction or a
+              bespoke UI, you can step into the frontend and build it directly.
+            </p>
+            <div class="hero-actions">
+              <a class="button" href="docs.html">Get started</a>
+              <a class="button secondary" href="demos.html">View live demo</a>
+            </div>
+          </div>
+
+          <div class="logo-wall">
+            <p class="logo-wall-caption">Works with</p>
+            <div class="logo-row" aria-label="Supported frameworks, ORMs, and auth libraries">
+              <span class="logo-item"><img src="logos/drizzle.svg" alt="" />Drizzle</span>
+              <span class="logo-item"><img src="logos/adonisjs.svg" alt="" />AdonisJS</span>
+              <span class="logo-item"><img src="logos/nestjs.svg" alt="" />NestJS</span>
+              <span class="logo-item"><img src="logos/fastify.svg" alt="" />Fastify</span>
+              <span class="logo-item"><img src="logos/hono.svg" alt="" />Hono</span>
+              <span class="logo-item"><img src="logos/prisma.svg" alt="" />Prisma</span>
+              <span class="logo-item"><img src="logos/betterauth.svg" alt="" />Better Auth</span>
+            </div>
+          </div>
+        </header>
+
+        <section class="section" id="catalog">
+          <div class="section-intro">
+            <h2>Compose every page from type-safe building blocks</h2>
+            <p>
+              Backlit doesn’t turn your models into a fixed CRUD interface. You
+              describe each page explicitly — what it shows, which blocks it uses,
+              how they’re arranged, and how users can interact with them — through a
+              small, type-safe API.
+            </p>
+          </div>
+
+          <div class="catalog">
+            <nav class="catalog-nav" role="tablist" aria-label="Admin vocabulary catalog">
+              <button type="button" role="tab" aria-selected="true" data-catalog="resources">Resources</button>
+              <button type="button" role="tab" aria-selected="false" data-catalog="views">Views</button>
+              <button type="button" role="tab" aria-selected="false" data-catalog="filters">Filters and search</button>
+              <button type="button" role="tab" aria-selected="false" data-catalog="tables">Tables, sorting and pagination</button>
+              <button type="button" role="tab" aria-selected="false" data-catalog="detail">Detail view</button>
+              <button type="button" role="tab" aria-selected="false" data-catalog="forms">Forms</button>
+              <button type="button" role="tab" aria-selected="false" data-catalog="actions">Actions and validations</button>
+              <button type="button" role="tab" aria-selected="false" data-catalog="widgets">Widgets and charts</button>
+            </nav>
+            <div class="catalog-stage">
+              <div class="code-pane">
+                <pre class="code-file"><code id="catalog-code"></code></pre>
+              </div>
+              <div class="render-pane">
+                <div class="render-label">
+                  <span>Backlit Web</span>
+                  <span id="catalog-description"></span>
+                </div>
+                <div class="render-surface" id="catalog-render" aria-live="polite"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" id="beyond">
+          <div class="section-intro">
+            <h2>Go beyond the built-ins</h2>
+            <p>
+              Backlit’s catalog is the starting point, not the boundary. Configure
+              how your admin is structured, extend Backlit with your own building
+              blocks, or take over individual screens with custom frontend code.
+            </p>
+          </div>
+
+          <div class="beyond-grid">
+            <article class="beyond-card">
+              <span class="beyond-level">01</span>
+              <h3>Configure the application</h3>
+              <p>
+                Define sidebars, nested navigation, multiple admin areas, page
+                layouts, visibility, and how the overall interface is organized.
+              </p>
+              <div class="beyond-sig">app.setNavigation([…])</div>
+            </article>
+            <div class="beyond-arrow" aria-hidden="true">→</div>
+            <article class="beyond-card">
+              <span class="beyond-level">02</span>
+              <h3>Extend Backlit</h3>
+              <p>
+                Package custom fields, filters, views, actions, or components as
+                first-class Backlit extensions, then reuse them just like the
+                built-ins.
+              </p>
+              <div class="beyond-sig">defineExtension("kanban")</div>
+            </article>
+            <div class="beyond-arrow" aria-hidden="true">→</div>
+            <article class="beyond-card">
+              <span class="beyond-level">03</span>
+              <h3>Take over the frontend</h3>
+              <p>
+                For highly interactive or bespoke screens, render the page directly
+                with React JSX while keeping the rest of the admin in Backlit.
+              </p>
+              <div class="beyond-sig">return &lt;FulfillmentBoard /&gt; <span class="code-muted">// plain React</span></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="section" id="theming">
+          <div class="section-intro">
+            <h2>Make it unmistakably yours</h2>
+            <p>
+              Backlit’s default UI is only a starting point. Shape the entire admin
+              with design tokens, custom classes, icon packs, and flag packs until it
+              feels native to your product.
+            </p>
+          </div>
+
+          <div class="theme-switcher" role="tablist" aria-label="Theme switcher">
+            <button type="button" class="theme-chip" role="tab" aria-selected="true" data-theme-choice="default">Default</button>
+            <button type="button" class="theme-chip" role="tab" aria-selected="false" data-theme-choice="minimal">Minimal</button>
+            <button type="button" class="theme-chip" role="tab" aria-selected="false" data-theme-choice="dense">Dense</button>
+            <button type="button" class="theme-chip" role="tab" aria-selected="false" data-theme-choice="branded">Branded</button>
+            <button type="button" class="theme-chip" role="tab" aria-selected="false" data-theme-choice="dark">Dark</button>
+          </div>
+
+          <div class="theme-stage" id="theme-stage" data-theme="default">
+            <div class="t-window">
+              <aside class="t-side">
+                <div class="t-brand">Acme</div>
+                <div class="t-nav-item active"><span class="t-ico" aria-hidden="true"></span>Orders</div>
+                <div class="t-nav-item"><span class="t-ico" aria-hidden="true"></span>Customers</div>
+                <div class="t-nav-item"><span class="t-ico" aria-hidden="true"></span>Support</div>
+                <div class="t-nav-item"><span class="t-ico" aria-hidden="true"></span>Product updates</div>
+              </aside>
+              <div class="t-content">
+                <div class="t-head">
+                  <div>
+                    <h4>Orders</h4>
+                    <p>Every order placed on the store.</p>
+                  </div>
+                  <button class="t-button" type="button">Export</button>
+                </div>
+                <div class="t-chips">
+                  <span class="t-chip on"><span class="t-flag-emoji">🇺🇸</span><span class="t-flag-code">US</span>United States</span>
+                  <span class="t-chip"><span class="t-flag-emoji">🇧🇷</span><span class="t-flag-code">BR</span>Brazil</span>
+                  <span class="t-chip"><span class="t-flag-emoji">🇩🇪</span><span class="t-flag-code">DE</span>Germany</span>
+                </div>
+                <div class="t-table">
+                  <div class="t-row"><span>Order</span><span>Customer</span><span>Market</span><span>Status</span></div>
+                  <div class="t-row"><span>f7bd-2041</span><span>Linear Labs</span><span><span class="t-flag-emoji">🇺🇸</span><span class="t-flag-code">US</span></span><span class="t-badge">Delivered</span></div>
+                  <div class="t-row"><span>42ac-9910</span><span>Northwind</span><span><span class="t-flag-emoji">🇩🇪</span><span class="t-flag-code">DE</span></span><span class="t-badge">Shipping</span></div>
+                  <div class="t-row"><span>19de-7824</span><span>Arc Studio</span><span><span class="t-flag-emoji">🇧🇷</span><span class="t-flag-code">BR</span></span><span class="t-badge">Delivered</span></div>
+                  <div class="t-row"><span>9af1-1448</span><span>Helio</span><span><span class="t-flag-emoji">🇫🇷</span><span class="t-flag-code">FR</span></span><span class="t-badge">Approved</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="theme-facets">
+            <div>
+              <h3>Design tokens</h3>
+              <p>Colors, radius, spacing, surfaces, typography.</p>
+            </div>
+            <div>
+              <h3>CSS classes</h3>
+              <p>Style individual Backlit sections and elements directly.</p>
+            </div>
+            <div>
+              <h3>Icon packs</h3>
+              <p>Use the icon system your product already uses.</p>
+            </div>
+            <div>
+              <h3>Flag packs</h3>
+              <p>Swap the built-in country and locale visuals.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" id="structure">
+          <div class="structure">
+            <div class="structure-copy">
+              <h2>The whole admin is one folder</h2>
+              <p>
+                No second repository, no builder state, no separate deployment. The
+                admin lives beside the code it manages — reviewed in pull requests,
+                covered by your tests, deployed with your app.
+              </p>
+            </div>
+            <pre class="file-tree">your-app/
+├── app/
+│   ├── <b>models/</b>
+│   └── <b>services/</b>
+├── <span class="hl">admin/</span>
+│   ├── <span class="hl">app.ts</span>            <span class="dim">← navigation and settings</span>
+│   ├── <span class="hl">resources/</span>
+│   │   ├── <span class="hl">orders.ts</span>     <span class="dim">← views, filters, actions</span>
+│   │   ├── <span class="hl">users.ts</span>
+│   │   └── <span class="hl">products.ts</span>
+│   └── <span class="hl">theme.ts</span>
+└── package.json</pre>
+          </div>
+        </section>
+
+        <section class="section" id="ai">
+          <div class="section-intro">
+            <h2>Built for the AI era</h2>
+            <p>
+              Backlit is deliberately designed as a compact, structured layer that
+              coding agents can reason about reliably.
+            </p>
+          </div>
+
+          <div class="ai-grid">
+            <article class="ai-card">
+              <h3>Type-safe contracts</h3>
+              <p>
+                Agents get compiler feedback on fields, actions, options, and
+                configuration instead of guessing valid APIs.
+              </p>
+              <div class="ai-artifact">
+                <div>orders.<span class="code-method">pick</span>(<span class="code-string">"id"</span>, <span class="code-string ai-err-token">"totl"</span>)</div>
+                <div class="ai-err">
+                  Argument '"totl"' is not assignable.<br />
+                  Did you mean <b>"total"</b>?
+                </div>
+              </div>
+            </article>
+
+            <article class="ai-card">
+              <h3>Smaller context</h3>
+              <p>
+                A complete admin is expressed through a small number of Backlit
+                files, reducing the code an agent needs to load and reason about.
+              </p>
+              <div class="ai-artifact">
+                <div class="ai-file"><span>admin/app.ts</span><span>41 lines</span></div>
+                <div class="ai-file"><span>admin/resources/orders.ts</span><span>112 lines</span></div>
+                <div class="ai-file"><span>admin/resources/users.ts</span><span>76 lines</span></div>
+                <div class="ai-total"><span>The entire admin</span><span>~230 lines</span></div>
+              </div>
+            </article>
+
+            <article class="ai-card">
+              <h3>Predictable composition</h3>
+              <p>
+                Agents work with defined building blocks and schemas instead of
+                generating arbitrary frontend structure for every change.
+              </p>
+              <div class="ai-artifact">
+                <div>orders.<span class="code-method">view</span>(<span class="code-string">"list"</span>) <span class="code-muted">resolves to</span></div>
+                <div class="ai-blocks">
+                  <span>Panel</span>
+                  <span>Filters</span>
+                  <span>Table</span>
+                  <span>Pagination</span>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <div>
+          <strong>backlit</strong><br />
+          The operating system for your back office.
+        </div>
+        <div class="footer-links">
+          <a href="index.html">Home</a>
+          <a href="admin-panels.html">Admin Panels</a>
+          <a href="internal-apps.html">Internal Apps</a>
+        </div>
+      </footer>
+    </div>
+
+    <script>
+      const catalog = {
+        resources: {
+          description: "A resource becomes navigation, URLs, and views",
+          code: `<span class="code-keyword">const</span> orders = app.<span class="code-method">resource</span>(<span class="code-string">"orders"</span>)
+
+orders.<span class="code-method">setFields</span>({
+  id: field.<span class="code-method">id</span>(),
+  customer: field.<span class="code-method">relation</span>(<span class="code-string">"customers"</span>),
+  status: field.<span class="code-method">enum</span>([<span class="code-string">"Pending"</span>, <span class="code-string">"Paid"</span>, <span class="code-string">"Shipped"</span>]),
+  total: field.<span class="code-method">money</span>(<span class="code-string">"USD"</span>),
+  purchasedAt: field.<span class="code-method">datetime</span>(),
+})
+
+app.<span class="code-method">setNavigation</span>([
+  <span class="code-method">navItem</span>(orders).<span class="code-method">setIcon</span>(<span class="code-string">"package"</span>),
+  <span class="code-method">navItem</span>(users).<span class="code-method">setIcon</span>(<span class="code-string">"user"</span>),
+  <span class="code-method">navItem</span>(products).<span class="code-method">setIcon</span>(<span class="code-string">"box"</span>),
+])`,
+          render: `<div style="margin:-22px"><div class="app-window" style="border:0;border-radius:0;min-height:426px"><aside class="app-sidebar"><div class="app-brand">Acme</div><div class="app-nav-item active">Orders</div><div class="app-nav-item">Users</div><div class="app-nav-item">Products</div></aside><div class="app-content"><div class="app-content-header"><div><h4>Orders</h4><p>Every order placed on the store.</p></div></div><div class="data-table"><div class="data-row"><span>Order</span><span>Customer</span><span>Status</span><span>Total</span></div><div class="data-row"><span>f7bd-2041</span><span>Linear Labs</span><span class="status">Shipped</span><span>$248</span></div><div class="data-row"><span>42ac-9910</span><span>Northwind</span><span class="status warning">Pending</span><span>$481</span></div><div class="data-row"><span>19de-7824</span><span>Arc Studio</span><span class="status">Paid</span><span>$126</span></div></div></div></div></div>`,
+        },
+        views: {
+          description: "One resource, as many views as the job needs",
+          code: `orders.<span class="code-method">view</span>(<span class="code-string">"list"</span>, { filters, paginator },
+  <span class="code-keyword">async</span> (ctx, view) =&gt; {
+    <span class="code-keyword">const</span> rows = <span class="code-keyword">await</span> <span class="code-method">loadOrders</span>(ctx)
+
+    <span class="code-keyword">return</span> <span class="code-method">panel</span>([
+      <span class="code-method">table</span>(rows).<span class="code-method">setFields</span>(
+        orders.<span class="code-method">pick</span>(<span class="code-string">"id"</span>, <span class="code-string">"customer"</span>, <span class="code-string">"status"</span>, <span class="code-string">"total"</span>)
+      ),
+    ]).<span class="code-method">setFilters</span>(view.state.filters)
+  }
+)
+
+orders.<span class="code-method">view</span>(<span class="code-string">"show"</span>, <span class="code-keyword">async</span> (ctx) =&gt; {
+  <span class="code-keyword">const</span> order = <span class="code-keyword">await</span> <span class="code-method">findOrder</span>(ctx.paramValues.id)
+
+  <span class="code-keyword">return</span> <span class="code-method">panel</span>([
+    <span class="code-method">details</span>(order),
+    <span class="code-method">timeline</span>(order.events),
+  ])
+})`,
+          render: `<div class="app-content-header"><div><h4>Orders</h4><p>Every order placed on the store.</p></div><button class="mini-button" type="button">New order</button></div><div class="filters"><span class="filter">Search orders</span><span class="filter">Status</span><span class="filter">Purchased</span></div><div class="data-table"><div class="data-row"><span>Order</span><span>Customer</span><span>Status</span><span>Total</span></div><div class="data-row"><span>f7bd-2041</span><span>Linear Labs</span><span class="status">Shipped</span><span>$248</span></div><div class="data-row"><span>42ac-9910</span><span>Northwind</span><span class="status warning">Pending</span><span>$481</span></div><div class="data-row"><span>19de-7824</span><span>Arc Studio</span><span class="status">Paid</span><span>$126</span></div><div class="data-row"><span>9af1-1448</span><span>Helio</span><span class="status">Paid</span><span>$309</span></div></div>`,
+        },
+        filters: {
+          description: "Declared once — state, URLs, and UI handled",
+          code: `<span class="code-keyword">const</span> listFilters = orders.<span class="code-method">filters</span>({
+  search: filter.<span class="code-method">search</span>([<span class="code-string">"id"</span>, <span class="code-string">"customer.name"</span>]),
+  status: filter.<span class="code-method">enum</span>([<span class="code-string">"Pending"</span>, <span class="code-string">"Paid"</span>, <span class="code-string">"Shipped"</span>]),
+  purchasedAt: filter.<span class="code-method">dateRange</span>(),
+})
+
+orders.<span class="code-method">view</span>(<span class="code-string">"list"</span>,
+  { filters: listFilters, paginator },
+  <span class="code-keyword">async</span> (ctx, view) =&gt; {
+    <span class="code-keyword">const</span> rows = <span class="code-keyword">await</span> <span class="code-method">loadOrders</span>(
+      ctx,
+      view.state.filters,
+    )
+
+    <span class="code-keyword">return</span> <span class="code-method">panel</span>([<span class="code-method">table</span>(rows)])
+      .<span class="code-method">setFilters</span>(view.state.filters)
+  }
+)`,
+          render: `<div class="app-content-header"><div><h4>Orders</h4><p>Filtered by status and search.</p></div></div><div class="filters"><span class="filter applied">Search: "north"</span><span class="filter applied">Status: Paid</span><span class="filter">Purchased</span></div><div class="data-table"><div class="data-row"><span>Order</span><span>Customer</span><span>Status</span><span>Total</span></div><div class="data-row"><span>42ac-9910</span><span>Northwind</span><span class="status">Paid</span><span>$481</span></div><div class="data-row"><span>77fe-1203</span><span>Northwind</span><span class="status">Paid</span><span>$92</span></div><div class="data-row"><span>b1d8-4471</span><span>North Labs</span><span class="status">Paid</span><span>$730</span></div></div>`,
+        },
+        tables: {
+          description: "Sorting, pagination, and row links without client code",
+          code: `<span class="code-method">table</span>(rows)
+  .<span class="code-method">setFields</span>(
+    orders.<span class="code-method">pick</span>(<span class="code-string">"id"</span>, <span class="code-string">"customer"</span>, <span class="code-string">"status"</span>, <span class="code-string">"total"</span>)
+  )
+  .<span class="code-method">setSortable</span>(<span class="code-string">"total"</span>, <span class="code-string">"purchasedAt"</span>)
+  .<span class="code-method">setRowLink</span>((row) =&gt;
+    orders.<span class="code-method">url</span>(<span class="code-string">"show"</span>, row.id)
+  )
+  .<span class="code-method">setPaginator</span>(view.state.paginator, {
+    total: 4812,
+  })`,
+          render: `<div class="app-content-header"><div><h4>Orders</h4><p>Sorted by total, descending.</p></div></div><div class="data-table"><div class="data-row"><span>Order</span><span>Customer</span><span>Status</span><span>Total ↓</span></div><div class="data-row"><span>b1d8-4471</span><span>North Labs</span><span class="status">Paid</span><span>$730</span></div><div class="data-row"><span>0db7-6021</span><span>Mapline</span><span class="status">Shipped</span><span>$574</span></div><div class="data-row"><span>42ac-9910</span><span>Northwind</span><span class="status">Paid</span><span>$481</span></div><div class="data-row"><span>9af1-1448</span><span>Helio</span><span class="status warning">Pending</span><span>$309</span></div></div><div class="data-footer"><span>1–25 of 4,812</span><span>‹&nbsp;&nbsp;1&nbsp;&nbsp;2&nbsp;&nbsp;3&nbsp;&nbsp;›</span></div>`,
+        },
+        detail: {
+          description: "Field groups and related records",
+          code: `orders.<span class="code-method">view</span>(<span class="code-string">"show"</span>, <span class="code-keyword">async</span> (ctx) =&gt; {
+  <span class="code-keyword">const</span> order = <span class="code-keyword">await</span> <span class="code-method">findOrder</span>(ctx.paramValues.id)
+
+  <span class="code-keyword">return</span> <span class="code-method">panel</span>([
+    <span class="code-method">header</span>(order.id).<span class="code-method">setBadge</span>(order.status),
+    <span class="code-method">details</span>(order).<span class="code-method">setFields</span>(
+      orders.<span class="code-method">pick</span>(
+        <span class="code-string">"customer"</span>,
+        <span class="code-string">"total"</span>,
+        <span class="code-string">"purchasedAt"</span>,
+      )
+    ),
+    <span class="code-method">related</span>(order.payments)
+      .<span class="code-method">setTitle</span>(<span class="code-string">"Payments"</span>),
+  ])
+})`,
+          render: `<div class="app-content-header"><div><h4>f7bd-2041 <span class="status" style="vertical-align:middle">Delivered</span></h4><p>Placed by Linear Labs.</p></div><button class="mini-button" type="button">Refund order</button></div><div class="detail-rows"><div><span>Customer</span><span>Linear Labs</span></div><div><span>Total</span><span>$248.00</span></div><div><span>Purchased</span><span>Aug 12, 2026 · 14:32</span></div></div><div style="margin-top:14px"><div class="field-label">Payments</div><div class="data-table"><div class="data-row"><span>Payment</span><span>Method</span><span>Status</span><span>Amount</span></div><div class="data-row"><span>pay_8812</span><span>Visa · 4242</span><span class="status">Captured</span><span>$248</span></div></div></div>`,
+        },
+        forms: {
+          description: "Validation and submission from one schema",
+          code: `<span class="code-keyword">const</span> createProduct = products.<span class="code-method">action</span>(
+  <span class="code-string">"create"</span>,
+  z.object({
+    name: z.string().min(2),
+    price: z.number().positive(),
+    category: z.enum(categories),
+  }),
+  <span class="code-keyword">async</span> (ctx) =&gt; {
+    <span class="code-keyword">await</span> db.insert(products).values(ctx.data)
+
+    <span class="code-keyword">return</span> ctx.<span class="code-method">notify</span>({
+      text: <span class="code-string">"Product added."</span>,
+      tone: <span class="code-string">"success"</span>,
+    })
+  }
+)
+
+<span class="code-keyword">const</span> builder = <span class="code-method">form</span>(createProduct)
+
+<span class="code-keyword">return</span> builder
+  .<span class="code-method">setContent</span>([builder.<span class="code-method">fields</span>(<span class="code-string">"name"</span>, <span class="code-string">"price"</span>, <span class="code-string">"category"</span>)])
+  .<span class="code-method">setSubmitAction</span>({ label: <span class="code-string">"Create product"</span> })`,
+          render: `<div class="app-content-header"><div><h4>New product</h4><p>Add a product to the catalog.</p></div></div><div class="render-form"><label><span class="field-label">Name</span><span class="field-input">Walnut desk organizer</span></label><label><span class="field-label">Price</span><span class="field-input">$ 39.00</span></label><label><span class="field-label">Category</span><span class="field-input">Home and office</span></label><div><button class="mini-button" type="button">Create product</button></div></div>`,
+        },
+        actions: {
+          description: "Your services run it; your permissions gate it",
+          code: `<span class="code-keyword">const</span> refund = orders.<span class="code-method">action</span>(
+  <span class="code-string">"refund"</span>,
+  z.object({ amount: z.number().positive() }),
+  <span class="code-keyword">async</span> (ctx) =&gt; {
+    <span class="code-keyword">const</span> order = <span class="code-keyword">await</span> <span class="code-method">findOrder</span>(ctx.paramValues.id)
+
+    <span class="code-keyword">await</span> billing.<span class="code-method">refund</span>(order, ctx.data.amount)
+
+    <span class="code-keyword">return</span> ctx.<span class="code-method">notify</span>({
+      text: <span class="code-string">"Refund submitted."</span>,
+      tone: <span class="code-string">"success"</span>,
+    })
+  }
+)
+
+refund
+  .<span class="code-method">setLabel</span>(<span class="code-string">"Refund order"</span>)
+  .<span class="code-method">setAuthorize</span>(({ user, order }) =&gt;
+    user.<span class="code-method">can</span>(<span class="code-string">"refund"</span>, order)
+  )
+  .<span class="code-method">setConfirmation</span>({ title: <span class="code-string">"Submit this refund?"</span> })`,
+          render: `<div class="render-action"><div class="action-dialog"><h4>Submit this refund?</h4><p>Runs billing.refund() and records the result on the order. Only users allowed by your policy see this action.</p><label><span class="field-label">Amount</span><span class="field-input">$248.00</span></label><div class="action-buttons"><button class="button secondary" type="button">Cancel</button><button class="button" type="button">Submit refund</button></div></div></div>`,
+        },
+        widgets: {
+          description: "Metrics and charts as first-class blocks",
+          code: `overview.<span class="code-method">view</span>(<span class="code-string">"dashboard"</span>, <span class="code-keyword">async</span> () =&gt; {
+  <span class="code-keyword">const</span> { revenue, orders, refundRate } =
+    <span class="code-keyword">await</span> <span class="code-method">loadMetrics</span>()
+
+  <span class="code-keyword">return</span> <span class="code-method">panel</span>([
+    <span class="code-method">stats</span>([
+      <span class="code-method">stat</span>(<span class="code-string">"Revenue"</span>).<span class="code-method">setValue</span>(fmt.<span class="code-method">money</span>(revenue)),
+      <span class="code-method">stat</span>(<span class="code-string">"Orders"</span>).<span class="code-method">setValue</span>(orders),
+      <span class="code-method">stat</span>(<span class="code-string">"Refund rate"</span>).<span class="code-method">setValue</span>(
+        fmt.<span class="code-method">percent</span>(refundRate)
+      ),
+    ]),
+    chart.<span class="code-method">bar</span>(salesByWeek)
+      .<span class="code-method">setTitle</span>(<span class="code-string">"Sales by week"</span>),
+  ])
+})`,
+          render: `<div class="app-content-header"><div><h4>Overview</h4><p>This month at a glance.</p></div></div><div class="mini-stats"><div class="screen-stat"><span>Revenue</span><strong>$48,200</strong></div><div class="screen-stat"><span>Orders</span><strong>1,284</strong></div><div class="screen-stat"><span>Refund rate</span><strong>2.1%</strong></div></div><div class="field-label" style="margin-top:14px">Sales by week</div><div class="mini-chart" aria-hidden="true"><span style="height:34%"></span><span style="height:46%"></span><span style="height:41%"></span><span style="height:57%"></span><span style="height:52%"></span><span style="height:66%"></span><span style="height:74%"></span><span style="height:69%"></span><span style="height:81%"></span><span style="height:92%"></span></div>`,
+        },
+      };
+
+      const catalogButtons = [...document.querySelectorAll("[data-catalog]")];
+      const catalogCode = document.querySelector("#catalog-code");
+      const catalogRender = document.querySelector("#catalog-render");
+      const catalogDescription = document.querySelector("#catalog-description");
+
+      function showCatalogItem(key) {
+        const item = catalog[key];
+
+        catalogButtons.forEach((button) => {
+          button.setAttribute("aria-selected", button.dataset.catalog === key ? "true" : "false");
+        });
+
+        catalogCode.innerHTML = item.code;
+        catalogRender.innerHTML = item.render;
+        catalogDescription.textContent = item.description;
+      }
+
+      catalogButtons.forEach((button) => {
+        button.addEventListener("click", () => showCatalogItem(button.dataset.catalog));
+      });
+
+      showCatalogItem("resources");
+
+      const themeButtons = [...document.querySelectorAll("[data-theme-choice]")];
+      const themeStage = document.querySelector("#theme-stage");
+
+      themeButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+          themeButtons.forEach((candidate) => {
+            candidate.setAttribute("aria-selected", candidate === button ? "true" : "false");
+          });
+          themeStage.dataset.theme = button.dataset.themeChoice;
+        });
+      });
+    </script>
+  </body>
+</html>
