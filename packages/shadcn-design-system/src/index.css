@@ -1,0 +1,351 @@
+/* =========================================================================
+   THEME: "Taupe Terminal" — mission-control / monitoring dashboard
+   -------------------------------------------------------------------------
+   All theming is done in this file. No component file is changed.
+   Component hooks are the stable `cn-*` classes from `getVariantClasses()`.
+
+   To go back to the stock theme:
+       cp src/themes/index.default.css src/index.css
+   ========================================================================= */
+
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/jetbrains-mono";
+
+@custom-variant dark (&:is(.dark *));
+@custom-variant not-dark (&:not(.dark *));
+
+@theme inline {
+    /* ---- type: one monospace family for the whole product ---- */
+    --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --font-sans: var(--font-mono);
+    --font-heading: var(--font-mono);
+
+    /* ---- taupe ramp: warm grey-brown with a faint olive cast ---- */
+    --color-taupe-50: oklch(0.980 0.004 100);
+    --color-taupe-100: oklch(0.955 0.006 100);
+    --color-taupe-200: oklch(0.918 0.008 100);
+    --color-taupe-300: oklch(0.868 0.009 100);
+    --color-taupe-400: oklch(0.720 0.012 100);
+    --color-taupe-500: oklch(0.590 0.012 100);
+    --color-taupe-600: oklch(0.470 0.011 100);
+    --color-taupe-700: oklch(0.345 0.010 100);
+    --color-taupe-800: oklch(0.255 0.009 100);
+    --color-taupe-900: oklch(0.196 0.008 100);
+    --color-taupe-950: oklch(0.152 0.007 100);
+
+    /* ---- khaki: the single brand hue, taken from the same warm family ---- */
+    --color-khaki-400: oklch(0.860 0.110 105);
+    --color-khaki-500: oklch(0.815 0.118 106);
+    --color-khaki-600: oklch(0.740 0.120 106);
+    --color-khaki-700: oklch(0.660 0.115 108);
+
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-success: var(--success);
+    --color-success-foreground: var(--success-foreground);
+    --color-info: var(--info);
+    --color-info-foreground: var(--info-foreground);
+    --color-warning: var(--warning);
+    --color-warning-foreground: var(--warning-foreground);
+    --color-invert: var(--invert);
+    --color-invert-foreground: var(--invert-foreground);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* ------------------------------ LIGHT: day shift ------------------------------ */
+:root {
+    --background: var(--color-taupe-100);
+    --foreground: oklch(0.230 0.010 100);
+    --card: oklch(0.990 0.003 100);
+    --card-foreground: oklch(0.230 0.010 100);
+    --popover: oklch(0.990 0.003 100);
+    --popover-foreground: oklch(0.230 0.010 100);
+    --primary: var(--color-khaki-600);
+    --primary-foreground: oklch(0.235 0.020 100);
+    --secondary: var(--color-taupe-200);
+    --secondary-foreground: oklch(0.280 0.010 100);
+    --muted: var(--color-taupe-200);
+    --muted-foreground: var(--color-taupe-600);
+    --accent: var(--color-khaki-600);
+    --accent-foreground: oklch(0.235 0.020 100);
+    --destructive: oklch(0.560 0.200 20);
+    --destructive-foreground: oklch(0.470 0.180 20);
+    --border: var(--color-taupe-300);
+    --input: var(--color-taupe-300);
+    --ring: var(--color-khaki-700);
+    --radius: 0rem;
+
+    --chart-1: var(--color-khaki-700);
+    --chart-2: oklch(0.560 0.130 150);
+    --chart-3: oklch(0.540 0.110 240);
+    --chart-4: oklch(0.580 0.130 40);
+    --chart-5: var(--color-taupe-500);
+
+    --sidebar: var(--color-taupe-200);
+    --sidebar-foreground: oklch(0.300 0.010 100);
+    --sidebar-primary: color-mix(in oklab, var(--color-taupe-900) 8%, transparent);
+    --sidebar-primary-foreground: oklch(0.230 0.010 100);
+    --sidebar-accent: color-mix(in oklab, var(--color-taupe-900) 7%, transparent);
+    --sidebar-accent-foreground: oklch(0.200 0.010 100);
+    --sidebar-border: var(--color-taupe-300);
+    --sidebar-ring: var(--color-khaki-700);
+
+    --success: oklch(0.560 0.130 150);
+    --success-foreground: oklch(0.420 0.110 150);
+    --info: oklch(0.540 0.110 240);
+    --info-foreground: oklch(0.410 0.100 240);
+    --warning: oklch(0.720 0.135 82);
+    --warning-foreground: oklch(0.450 0.100 70);
+    --invert: oklch(0.230 0.010 100);
+    --invert-foreground: var(--color-taupe-50);
+
+    --scrollbar-thumb: var(--color-taupe-400);
+}
+
+/* ------------------------------ DARK: night ops ------------------------------ */
+.dark {
+    --background: var(--color-taupe-950);
+    --foreground: oklch(0.930 0.006 100);
+    --card: var(--color-taupe-900);
+    --card-foreground: oklch(0.930 0.006 100);
+    --popover: oklch(0.225 0.009 100);
+    --popover-foreground: oklch(0.930 0.006 100);
+    --primary: var(--color-khaki-500);
+    --primary-foreground: oklch(0.205 0.020 100);
+    --secondary: var(--color-taupe-800);
+    --secondary-foreground: oklch(0.930 0.006 100);
+    --muted: oklch(0.245 0.009 100);
+    --muted-foreground: oklch(0.640 0.012 100);
+    --accent: var(--color-khaki-500);
+    --accent-foreground: oklch(0.205 0.020 100);
+    --destructive: oklch(0.660 0.190 18);
+    --destructive-foreground: oklch(0.745 0.170 18);
+    --border: color-mix(in oklab, oklch(0.90 0.02 100) 10%, transparent);
+    --input: color-mix(in oklab, oklch(0.90 0.02 100) 15%, transparent);
+    --ring: var(--color-khaki-600);
+    --radius: 0rem;
+
+    --chart-1: var(--color-khaki-500);
+    --chart-2: oklch(0.760 0.140 150);
+    --chart-3: oklch(0.700 0.110 235);
+    --chart-4: oklch(0.700 0.130 40);
+    --chart-5: var(--color-taupe-500);
+
+    --sidebar: var(--color-taupe-900);
+    --sidebar-foreground: oklch(0.855 0.008 100);
+    --sidebar-primary: color-mix(in oklab, oklch(0.90 0.02 100) 8%, transparent);
+    --sidebar-primary-foreground: oklch(0.960 0.005 100);
+    --sidebar-accent: color-mix(in oklab, oklch(0.90 0.02 100) 8%, transparent);
+    --sidebar-accent-foreground: oklch(0.965 0.005 100);
+    --sidebar-border: color-mix(in oklab, oklch(0.90 0.02 100) 9%, transparent);
+    --sidebar-ring: var(--color-khaki-600);
+
+    --success: oklch(0.780 0.150 150);
+    --success-foreground: oklch(0.830 0.140 150);
+    --info: oklch(0.700 0.110 235);
+    --info-foreground: oklch(0.780 0.100 235);
+    --warning: oklch(0.820 0.140 88);
+    --warning-foreground: oklch(0.870 0.130 90);
+    --invert: var(--color-taupe-800);
+    --invert-foreground: oklch(0.960 0.005 100);
+
+    --scrollbar-thumb: oklch(0.320 0.010 100);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    }
+  body {
+    @apply bg-background text-foreground;
+    }
+  html {
+    @apply font-sans antialiased;
+    }
+}
+
+/* =========================================================================
+   Theme polish — unlayered on purpose so it wins over utility classes.
+   Monospace type needs a tighter scale and tighter tracking than the
+   sans default, so sizes are re-tuned per component. Layout is untouched.
+   ========================================================================= */
+
+body {
+    font-variant-numeric: tabular-nums;
+}
+
+::selection {
+    background-color: color-mix(in oklab, var(--accent) 30%, transparent);
+}
+
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+/* --- titles: mono is wide, pull it back in --- */
+.cn-card-title,
+.cn-dialog-title,
+.cn-alert-dialog-title,
+.cn-sheet-title,
+.cn-popover-title,
+.cn-empty-title,
+.cn-alert-title,
+.cn-timeline-title,
+.cn-field-legend {
+    letter-spacing: -0.02em;
+}
+
+.cn-card-description,
+.cn-dialog-description,
+.cn-alert-dialog-description,
+.cn-sheet-description,
+.cn-popover-description,
+.cn-empty-description,
+.cn-field-description,
+.cn-timeline-date {
+    font-size: 0.75rem;
+    letter-spacing: -0.01em;
+}
+
+/* --- controls --- */
+.cn-button,
+.cn-pagination-link,
+.cn-tabs-trigger,
+.cn-breadcrumb-list,
+.cn-sidebar-menu-button,
+.cn-sidebar-menu-sub-button,
+.cn-dropdown-menu-item,
+.cn-select-item,
+.cn-combobox-item,
+.cn-label,
+.cn-field-label,
+.cn-input,
+.cn-textarea,
+.cn-select-trigger,
+.cn-combobox-input {
+    letter-spacing: -0.01em;
+}
+
+.cn-sidebar-menu-button,
+.cn-sidebar-menu-sub-button,
+.cn-tabs-trigger,
+.cn-breadcrumb-list {
+    font-size: 0.8125rem;
+}
+
+/* --- quiet section labels --- */
+.cn-sidebar-group-label,
+.cn-dropdown-menu-label,
+.cn-select-label,
+.cn-combobox-label {
+    font-size: 0.6875rem;
+    letter-spacing: 0.01em;
+    color: var(--muted-foreground);
+}
+
+/* --- data table: roomier rows, quiet header --- */
+.cn-table {
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+}
+
+.cn-table-head {
+    height: 2.5rem;
+    padding-inline: 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--muted-foreground);
+}
+
+.cn-table-cell {
+    padding-block: 0.625rem;
+    padding-inline: 0.75rem;
+}
+
+/* --- pills: sentence case, mono, tabular --- */
+.cn-badge {
+    font-size: 0.6875rem;
+    letter-spacing: -0.01em;
+    padding-inline: 0.5rem;
+}
+
+/* Default pills are metadata, not calls to action — keep the khaki for buttons. */
+.cn-badge-variant-default {
+    background-color: color-mix(in oklab, var(--foreground) 9%, transparent);
+    color: var(--foreground);
+    border-color: var(--border);
+}
+
+.cn-sidebar-menu-badge {
+    font-size: 0.6875rem;
+}
+
+/* --- sharp edges: `--radius: 0` flattens the scale, but components and the
+       shadcn base stylesheet also hard-code `rounded-full` and pixel radii,
+       so every corner is squared off here. --- */
+*,
+*::before,
+*::after {
+    border-radius: 0 !important;
+}
+
+/* The radio stays round, otherwise it is a checkbox. */
+.cn-radio-group-item,
+.cn-radio-group-indicator,
+.cn-radio-group-indicator > * {
+    border-radius: 9999px !important;
+}
+
+/* --- surfaces: hairline lift instead of soft shadows --- */
+.dark .cn-card,
+.dark .cn-popover-content,
+.dark .cn-dropdown-menu-content,
+.dark .cn-select-content,
+.dark .cn-combobox-content,
+.dark .cn-dialog-content,
+.dark .cn-alert-dialog-content,
+.dark .cn-sheet-content {
+    box-shadow:
+        inset 0 1px 0 0 color-mix(in oklab, oklch(1 0 0) 4%, transparent),
+        0 1px 2px 0 oklch(0 0 0 / 0.5);
+}
