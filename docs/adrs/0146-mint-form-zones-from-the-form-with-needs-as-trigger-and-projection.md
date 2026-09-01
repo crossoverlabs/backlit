@@ -12,8 +12,8 @@ pricing), and multi-field read-only answers (a registry lookup card).
 Dependent option lists do not need this machinery — a field whose options
 follow another value keeps its structure, and gets its own mechanism.
 [[0081]] designed `needs` for zones; the form side was unbuilt. A zone's
-input is the draft, and a draft cannot ride a URL, so a form partial is a
-different request shape from the URL-state partial of [[0023]].
+input is current form data, and this data cannot ride a URL, so a form
+partial is a different request shape from the URL-state partial of [[0023]].
 
 ## Decision
 
@@ -47,12 +47,12 @@ keeps its whole job; the rename makes every zone name its owner.
 
 - The author writes `needs` and a resolver. Projection, produces, and
   staleness are machinery.
-- A stale dependent value is unrepresentable: cleared at the change,
-  and the payload projection ([[0145]]) never includes what the fresh
-  content does not own.
+- A stale dependent value is unrepresentable: it is cleared at the change.
+  If the fresh content does not include its control, the DOM payload does
+  not include it ([[0145]]).
 - Private inputs stay private: the totals zone receives a projection and
   returns finished display; prices never reach the client.
 - Chained zones need no knowledge of each other. Country to region to
   city works as two independent zones whose needs overlap.
-- The draft-carrying partial is a new request shape beside the URL
+- The current-form-data partial is a new request shape beside the URL
   partial, and hosts must route both.

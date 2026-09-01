@@ -1,6 +1,6 @@
 # 0144. Write conditions as a typed tree, not expression strings
 
-- Status: Accepted; replaces the condition shape of [[0082]]
+- Status: Accepted in part; replaces the condition shape of [[0082]], while [[0149]] replaces this ADR's protocol shape and SDK sketch
 - Date: 2026-08-19
 
 ## Context
@@ -32,7 +32,8 @@ type Condition =
 ```
 
 The right side of a comparison has two sources and no more: a literal the
-server froze at render time, or `ref` — another draft path the client reads.
+server froze at render time, or `ref` — another current-form-data path the
+client reads.
 The client never computes a right side. A condition that needs computation
 belongs in a zone.
 

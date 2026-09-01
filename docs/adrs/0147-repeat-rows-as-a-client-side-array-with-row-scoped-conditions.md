@@ -24,12 +24,12 @@ Rows submit as an array of objects at the repeater's key. Values address
 by index — `lines.0.quantity` — which the action's dotted error paths
 already speak ([[0083]]).
 
-A condition on anything inside a row reads paths against the row, with
-the row as root ([[0144]]). The visible data masks per row ([[0145]]): a
-concealed row field keeps its value as memory and leaves that row's
-payload. From outside, `some` quantifies over the rows.
+A condition on anything inside a row reads current form data against the
+row, with the row as root ([[0144]]). A concealed row field keeps its value
+in current form data and leaves the DOM payload ([[0145]]). From outside,
+`some` quantifies over the rows.
 
-Adding and removing rows is a client edit of the draft. No request is
+Adding and removing rows is a client edit of current form data. No request is
 made. The client carries a row's values and produced content with the
 row, not with its index, so removal re-indexes without mixing rows.
 

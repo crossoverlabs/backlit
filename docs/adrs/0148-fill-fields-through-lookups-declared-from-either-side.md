@@ -15,7 +15,7 @@ already ask lookups on demand ([[0099]]); the mechanism generalizes.
 
 ## Decision
 
-One mechanism: a lookup edge. `needs` names the draft paths that
+One mechanism: a lookup edge. `needs` names the current-form-data paths that
 parameterize the lookup and trigger it. The answer either fills an
 option input's options through a `value`/`label` mapping, or writes
 lookup fields into fields' values.
