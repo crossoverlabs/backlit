@@ -118,6 +118,39 @@ These decisions are accepted. A checked item is implemented.
 - [ ] Add four AdonisJS route mounts.
 - [ ] Make the conformance tests a shared suite that every adapter runs.
 
+## Lookups with params: ADR 0154
+
+### Contract
+
+- [x] Reduce `LookupTarget` to the address and the args.
+- [x] Add `SearchInputVariant` and `OptionsInputVariant` with `value` and `label`.
+- [x] List both variants on the enum and ref input variants.
+
+### SDK
+
+- [x] Declare params on `resource.lookup` and fill them before the resolver runs.
+- [x] Add `lookupVia` and `optionsVia` with the args tuple.
+- [x] Throw `E_LOOKUP_ARG_WITHOUT_FIELD` at resolve from the form, the group, and the
+      repeater.
+- [x] Accept a lookup variant on the enum field.
+
+### Web renderer
+
+- [x] Send the args as the lookup address tail.
+- [x] Read the args beside the input and clear the input when one changes.
+- [x] Draw the closed list for the options variant.
+
+### Hosts
+
+- [x] Decode the lookup args tail in `@backlit/hono`.
+
+### Not in this record
+
+- `autofillsVia`: a field's value fills other fields through a lookup.
+- A lookup-driven enum whose list is too large for the node.
+- The hidden field kind ([[0145]], [[0152]]).
+- Form zones ([[0146]]).
+
 ## Deferred work
 
 - Zone `needs`, `produces`, `projection`, and `reveal` behavior

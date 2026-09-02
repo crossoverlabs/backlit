@@ -9,13 +9,17 @@
 
 import type { Prettify } from '@poppinss/types'
 
-import type { LookupTarget } from '../targets.ts'
 import type { Field } from './main.ts'
 import type { Cardinality, FieldBase } from './base.ts'
 import type { GetFieldRoleOptionsFor } from './roles.ts'
+import type { OptionsInputVariant, SearchInputVariant } from './lookup_variants.ts'
 
+/**
+ * A ref edits through a lookup, searched or listed ([[0099]], [[0154]]).
+ */
 export interface RefInputVariants {
-  lookup: LookupTarget
+  search: SearchInputVariant
+  options: OptionsInputVariant
 }
 
 export type RefInputVariant = RefInputVariants[keyof RefInputVariants]

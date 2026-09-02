@@ -10,14 +10,19 @@
 import type {
   EnumDisplayVariant,
   EnumField,
+  EnumInputVariant,
   EnumOption,
   FieldRole,
   LinkTargetAddress,
+  OptionsInputVariant as OptionsInputVariantNode,
+  SearchInputVariant as SearchInputVariantNode,
 } from '@backlit/contract'
 import type { Prettify } from '@poppinss/types'
 
 import { LinkTarget } from '../link_target.ts'
 import type { ConditionBuilder } from '../condition.ts'
+import { SearchInputVariant } from '../search_input_variant.ts'
+import { OptionsInputVariant } from '../options_input_variant.ts'
 import type { RequestContext } from '../../request_context.ts'
 import { remappers } from '../../field_remappers/main.ts'
 import type {
@@ -31,14 +36,20 @@ import { FIELD_NAME, FIELD_ROW, FIELD_VALUE, TO_NODE, VALUE_FOR } from '../../sy
 
 /**
  * The configuration accepted by an enum field. The variants come from
- * the contract, with one swap: a link is authored as its builder — the
- * address node is the wire's half, and a hand-written one does not
- * typecheck.
+ * the contract, with one swap each: a link is authored as its builder, and
+ * a lookup variant as the builder `lookupVia` or `optionsVia` mints
+ * ([[0154]]) — the node is the wire's half, and a hand-written one does
+ * not typecheck. `Value` is what the field's options hold, which a lookup
+ * variant's `value` field must also hold.
  */
-export type EnumFieldOptions<Row = unknown> = Prettify<
+export type EnumFieldOptions<Row = unknown, Value = string> = Prettify<
   ConditionableOptions<
-    Partial<Omit<EnumField, 'kind' | 'name' | 'options' | 'displayVariant'>> & {
+    Partial<Omit<EnumField, 'kind' | 'name' | 'options' | 'displayVariant' | 'inputVariant'>> & {
       displayVariant?: Exclude<EnumDisplayVariant, LinkTargetAddress> | LinkTarget<Linkable, Row>
+      inputVariant?:
+        | Exclude<EnumInputVariant, SearchInputVariantNode | OptionsInputVariantNode>
+        | SearchInputVariant<Value>
+        | OptionsInputVariant<Value>
     }
   >
 >
@@ -53,13 +64,17 @@ export class EnumFieldBuilder<
 {
   #name: Name
   #choices: Choices
-  #options: EnumFieldOptions<Row>
+  #options: EnumFieldOptions<Row, Choices[number]['value']>
 
   declare readonly [FIELD_VALUE]?: Choices[number]['value']
 
   declare readonly [FIELD_ROW]?: (row: Row) => void
 
-  constructor(name: Name, choices: Choices, options: EnumFieldOptions<Row> = {}) {
+  constructor(
+    name: Name,
+    choices: Choices,
+    options: EnumFieldOptions<Row, Choices[number]['value']> = {}
+  ) {
     this.#name = name
     this.#choices = choices
     this.#options = options
@@ -78,14 +93,16 @@ export class EnumFieldBuilder<
   }
 
   /** Returns a configured copy and leaves this field unchanged ([[0120]]). */
-  configure<R = Row>(options: EnumFieldOptions<R>): EnumFieldBuilder<Name, Choices, R> {
+  configure<R = Row>(
+    options: EnumFieldOptions<R, Choices[number]['value']>
+  ): EnumFieldBuilder<Name, Choices, R> {
     return new EnumFieldBuilder(
       this.#name,
       [...this.#choices] as unknown as Choices,
       {
         ...this.#options,
         ...options,
-      } as EnumFieldOptions<R>
+      } as EnumFieldOptions<R, Choices[number]['value']>
     )
   }
 
@@ -113,7 +130,7 @@ export class EnumFieldBuilder<
   }
 
   [TO_NODE](ctx?: RequestContext) {
-    const { label, displayVariant, reveal, enable, ...options } = this.#options
+    const { label, displayVariant, inputVariant, reveal, enable, ...options } = this.#options
 
     return {
       kind: 'enum',
@@ -125,6 +142,15 @@ export class EnumFieldBuilder<
         ? {
             displayVariant:
               displayVariant instanceof LinkTarget ? displayVariant[TO_NODE]() : displayVariant,
+          }
+        : {}),
+      ...(inputVariant !== undefined
+        ? {
+            inputVariant:
+              inputVariant instanceof SearchInputVariant ||
+              inputVariant instanceof OptionsInputVariant
+                ? inputVariant[TO_NODE]()
+                : inputVariant,
           }
         : {}),
       ...(reveal !== undefined && { reveal: reveal[TO_NODE](ctx as RequestContext) }),

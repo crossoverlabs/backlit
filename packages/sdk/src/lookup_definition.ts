@@ -10,23 +10,33 @@
 import { TO_NODE, TO_RESPONSE } from './symbols.ts'
 import type { RequestContext } from './request_context.ts'
 import { LookupBuilder } from './builders/lookup.ts'
-import type { FieldBuilderContract, LookupResolver, ValidLookupResponse } from './types.ts'
+import type {
+  FieldBuilderContract,
+  LookupResolver,
+  ParamNames,
+  ValidLookupResponse,
+} from './types.ts'
 
 /**
- * A lookup registered on a resource ([[0099]]): how the resource's records
- * are offered as options for another input. It only knows how they
- * are searched — which fields a consumer shows, what taking a record writes,
- * and where, are each consumer's own narrowing, carried on its variant.
+ * A lookup registered on a resource ([[0099]]): records offered as options
+ * for an input. It only knows how the records are found — which fields a
+ * consumer shows, what taking a record writes, and where, are each
+ * consumer's own narrowing, carried on its variant.
  *
- * The resource name, the lookup name and the declared fields are type
- * parameters, so a consumer's narrowing is checked against what the resolver
- * declares. Break a reference cycle by writing the type out:
+ * A lookup can declare params ([[0154]]), the same as a view: the names, in
+ * the order the address tail carries their values. A consumer supplies the
+ * args from the form. A lookup that declares none is complete on its own.
+ *
+ * The resource name, the lookup name, the declared fields and the params
+ * are type parameters, so a consumer's narrowing is checked against what the
+ * resolver declares. Break a reference cycle by writing the type out:
  * `LookupDefinition<'customers', 'picker', Fields>`.
  */
 export class LookupDefinition<
   Resource extends string,
   Name extends string,
   Fields extends readonly FieldBuilderContract<string, unknown, never>[],
+  Params extends ParamNames = readonly [],
 > {
   /** The resource this lookup belongs to. */
   readonly resource: Resource
@@ -34,29 +44,41 @@ export class LookupDefinition<
   /** The lookup's name, unique within its resource. */
   readonly name: Name
 
+  /** The params this lookup declares ([[0154]]), in address order. */
+  readonly params: Params
+
   /** Runs on each request to build the lookup response. */
-  #resolver: LookupResolver<Fields>
+  #resolver: LookupResolver<Fields, Params>
 
   /**
-   * Takes the resource this lookup belongs to, the lookup's name, and its
-   * resolver.
+   * Takes the resource this lookup belongs to, the lookup's name, its
+   * declared params, and its resolver.
    */
-  constructor(resource: Resource, name: Name, resolver: LookupResolver<Fields>) {
+  constructor(
+    resource: Resource,
+    name: Name,
+    params: Params,
+    resolver: LookupResolver<Fields, Params>
+  ) {
     this.resource = resource
     this.name = name
+    this.params = params
     this.#resolver = resolver
   }
 
   /**
    * Resolves one query with the context the kernel created ([[0109]]), which
-   * holds the search query. It creates the builder, passes it to the resolver
-   * with the context, and emits what came back filled. The builder the
-   * resolver returns is the one it was handed — the return is what makes the
-   * declared fields readable from the definition's type. The response is a
-   * success response that contains the lookup node ([[0100]]). An error
-   * response the resolver returned passes through unchanged.
+   * holds the search query and the args. The declared params are filled from
+   * the args first, the same as a view. It then creates the builder, passes it
+   * to the resolver with the context, and emits what came back filled. The
+   * builder the resolver returns is the one it was handed — the return is
+   * what makes the declared fields readable from the definition's type. The
+   * response is a success response that contains the lookup node ([[0100]]).
+   * An error response the resolver returned passes through unchanged.
    */
-  async resolve(ctx: RequestContext<'lookup'>): Promise<ValidLookupResponse> {
+  async resolve(ctx: RequestContext<'lookup', Params>): Promise<ValidLookupResponse> {
+    ctx.fillParams(this.params)
+
     const builder = new LookupBuilder()
     const returned = await this.#resolver(ctx, builder)
 

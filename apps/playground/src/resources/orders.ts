@@ -9,6 +9,7 @@ import {
   filters,
   linkTo,
   lookupVia,
+  optionsVia,
   panel,
   section,
   table,
@@ -19,6 +20,9 @@ import {
 import { from } from "../data/query.ts";
 import customers, { customerDetail, customersLookup } from "./customers.ts";
 import products, { productDetail } from "./products.ts";
+import countries, { countriesLookup } from "./countries.ts";
+import states, { statesLookup } from "./states.ts";
+import cities, { citiesLookup } from "./cities.ts";
 
 const money = new Intl.NumberFormat("en-US", {
   style: "currency",
@@ -44,7 +48,7 @@ const orders = defineResource("orders", [
         (record: { id: number }) => [record.id],
       ),
     }),
-    inputVariant: lookupVia(customersLookup, { identity: "id" }),
+    inputVariant: lookupVia(customersLookup, { value: "id", label: "name" }),
     label: "Customer",
   }),
   fields.number("items", { label: "Items", displayVariant: "integer" }),
@@ -149,9 +153,10 @@ const placeOrder = orders.action(
     shipping: z
       .object({
         line1: z.string(),
-        city: z.string(),
         postcode: z.string(),
         country: z.enum(["US", "CA", "GB"]),
+        state: z.string().optional(),
+        city: z.string().optional(),
       })
       .optional(),
     customsNote: z.string().optional(),
@@ -205,6 +210,37 @@ orders.view("create", (_, view) => {
     );
 
   const formBuilder = form(placeOrder);
+
+  /*
+   * Country, state and city are refs into reference-data resources, each a
+   * closed list over its lookup ([[0154]]). The state's arg is the country
+   * builder and the city's is the state builder: the client reads each
+   * beside the input, inside the shipping group, and clears the dependent
+   * pick when the arg changes.
+   */
+  const country = fields.ref("country", () => countries, {
+    label: "Country",
+    display: "name",
+    inputVariant: optionsVia(countriesLookup, { value: "code", label: "name" }),
+  });
+  const state = fields.ref("state", () => states, {
+    label: "State",
+    display: "name",
+    description: "Loaded for the selected country.",
+    inputVariant: optionsVia(statesLookup, [country], {
+      value: "code",
+      label: "name",
+    }),
+  });
+  const city = fields.ref("city", () => cities, {
+    label: "City",
+    display: "name",
+    description: "Loaded for the selected state.",
+    inputVariant: optionsVia(citiesLookup, [state], {
+      value: "code",
+      label: "name",
+    }),
+  });
 
   /*
    * Every condition the form uses, in one place. Each reads current form
@@ -299,17 +335,10 @@ orders.view("create", (_, view) => {
               "shipping",
               [
                 fields.text("line1", { label: "Address line 1" }),
-                fields.text("city", { label: "City" }),
                 fields.text("postcode", { label: "Postcode" }),
-                fields.enum(
-                  "country",
-                  [
-                    { value: "US", label: "United States" },
-                    { value: "CA", label: "Canada" },
-                    { value: "GB", label: "United Kingdom" },
-                  ],
-                  { label: "Country" },
-                ),
+                country,
+                state,
+                city,
               ],
               { label: "Shipping address" },
             )

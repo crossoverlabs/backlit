@@ -352,3 +352,17 @@ export const E_CONDITION_PATH_WITHOUT_FIELD = createError<[path: string, found: 
     'Place a field for it, or a hidden field for a value the person never edits.',
   'E_CONDITION_PATH_WITHOUT_FIELD'
 )
+
+/**
+ * Thrown at resolve when a lookup arg names a field that is not on the same
+ * record as the input ([[0154]]): the form at the top, the group inside a
+ * group, the row inside a repeater. The client reads the arg from a control
+ * on that record, so a name with no control there never fills and the
+ * lookup is never asked. That is an authoring mistake, so it fails loud.
+ * Args fill the message: the field the arg names, then the input's name.
+ */
+export const E_LOOKUP_ARG_WITHOUT_FIELD = createError<[arg: string, input: string]>(
+  'The lookup arg "%s" of "%s" has no field on the same record. ' +
+    'An arg is read from a control beside the input: place the field there.',
+  'E_LOOKUP_ARG_WITHOUT_FIELD'
+)

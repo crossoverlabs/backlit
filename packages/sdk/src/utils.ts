@@ -7,13 +7,20 @@
  * file that was distributed with this source code.
  */
 
-import type { Block, FiltersNode, LinkTarget as LinkTargetNode, ZoneNode } from '@backlit/contract'
+import type {
+  Block,
+  Field,
+  FiltersNode,
+  LinkTarget as LinkTargetNode,
+  ZoneNode,
+} from '@backlit/contract'
 
 import type { RequestContext } from './request_context.ts'
 import { KEYWORD, RESOLVE, RESOLVE_FOR, TO_NODE, VALUE_FOR } from './symbols.ts'
 import type { FilterBar } from './filter_bar.ts'
 import type { LinkTarget } from './builders/link_target.ts'
 import { warnOnDefect } from './defect_reporters.ts'
+import { E_LOOKUP_ARG_WITHOUT_FIELD } from './errors.ts'
 import type {
   Linkable,
   Nodeable,
@@ -102,6 +109,29 @@ export function toActionNodes(targets: LinkTarget<Linkable, never>[]): LinkTarge
       return value === undefined ? undefined : { ...node, ...value }
     })
     .filter((entry): entry is LinkTargetNode => entry !== undefined)
+}
+
+/**
+ * Checks the lookup args of the fields one record scope emitted ([[0154]]):
+ * the form at the top, a group, or a repeater row. A path arg is read on the
+ * client from a control on the same record, so each must name a field the
+ * scope holds — `has` answers for the scope. A field with no lookup variant,
+ * or with a variant that takes no args, has nothing to check. Throws
+ * `E_LOOKUP_ARG_WITHOUT_FIELD` for the first arg that names no field.
+ */
+export function assertLookupArgs(fields: Field[], has: (name: string) => boolean): void {
+  for (const field of fields) {
+    const variant = 'inputVariant' in field ? field.inputVariant : undefined
+    if (typeof variant !== 'object' || variant === null || !('lookup' in variant)) {
+      continue
+    }
+
+    for (const arg of variant.lookup.args ?? []) {
+      if ('path' in arg && !has(arg.path)) {
+        throw new E_LOOKUP_ARG_WITHOUT_FIELD([arg.path, field.name])
+      }
+    }
+  }
 }
 
 /**

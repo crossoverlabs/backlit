@@ -10,8 +10,9 @@
 import type { Cardinality, FieldRole, RefField } from '@backlit/contract'
 import type { Prettify } from '@poppinss/types'
 
-import { type LookupTarget } from '../lookup_target.ts'
 import type { ConditionBuilder } from '../condition.ts'
+import { SearchInputVariant } from '../search_input_variant.ts'
+import { OptionsInputVariant } from '../options_input_variant.ts'
 import { E_MISSING_RELATION_DISPLAY } from '../../errors.ts'
 import { FIELD_NAME, FIELD_VALUE, TO_NODE, VALUE_FOR } from '../../symbols.ts'
 import type { RequestContext } from '../../request_context.ts'
@@ -39,17 +40,20 @@ export type RefFieldOptions<
        * resource is the source of truth for a ref ([[0130]]).
        */
       display?: Names | FieldBuilderContract<string, unknown, TargetRow>
-      inputVariant?: LookupTarget<Value>
+      /** How the relationship edits: a picker with a search, or a closed list ([[0154]]). */
+      inputVariant?: SearchInputVariant<Value> | OptionsInputVariant<Value>
     }
   >
 >
 
 /** Gets the lookup value selected by a ref configuration. */
 export type GetRefFieldValueFor<Options, Fallback = never> = Options extends {
-  inputVariant: LookupTarget<infer Value>
+  inputVariant: SearchInputVariant<infer Value>
 }
   ? Value
-  : Fallback
+  : Options extends { inputVariant: OptionsInputVariant<infer Value> }
+    ? Value
+    : Fallback
 
 /** Gets the cardinality selected by a ref configuration. */
 export type GetRefFieldCardinalityFor<
@@ -204,11 +208,12 @@ export class RefFieldBuilder<
     }
 
     if (options.role === 'input') {
-      const lookup = this.#options.inputVariant
+      const variant = this.#options.inputVariant
+      const variantNode = node.inputVariant
       const values: unknown[] = []
 
       for (const member of members) {
-        if (lookup === undefined || node.inputVariant === undefined) {
+        if (variant === undefined || variantNode === undefined) {
           if (typeof member !== 'string' && typeof member !== 'number') {
             return report(`a ref without a lookup only passes stored scalars, got ${typeof member}`)
           }
@@ -217,9 +222,14 @@ export class RefFieldBuilder<
           continue
         }
 
-        const value = lookup[VALUE_FOR](member, node.inputVariant, report, {
-          labelKey: node.display.name,
-        })
+        // The node was emitted from this same builder in `TO_NODE`, so the
+        // two always agree; the last branch only completes the narrowing.
+        const value =
+          variant instanceof SearchInputVariant && variantNode.kind === 'search'
+            ? variant[VALUE_FOR](member, variantNode, report)
+            : variant instanceof OptionsInputVariant && variantNode.kind === 'options'
+              ? variant[VALUE_FOR](member, variantNode, report)
+              : report('the input variant and its node disagree')
 
         if (value === undefined) {
           return undefined

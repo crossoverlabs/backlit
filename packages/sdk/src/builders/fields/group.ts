@@ -11,6 +11,7 @@ import type { FieldRole, GroupField } from '@backlit/contract'
 import type { Prettify } from '@poppinss/types'
 
 import type { ConditionBuilder } from '../condition.ts'
+import { assertLookupArgs } from '../../utils.ts'
 import type {
   FieldBuilderContract,
   Nodeable,
@@ -79,15 +80,21 @@ export class GroupFieldBuilder<Name extends string = string>
     return new GroupFieldBuilder(this.#name, [...this.#fields], { ...this.#options })
   }
 
+  /**
+   * Builds the group node. The group is the record scope for a member's
+   * lookup arg ([[0154]]), so each arg must name a member.
+   */
   [TO_NODE](ctx: RequestContext) {
     const { reveal, enable, ...options } = this.#options
+    const fields = this.#fields.map((field) => field[TO_NODE](ctx))
+    assertLookupArgs(fields, (name) => this[FIELD_FOR](name) !== undefined)
 
     return {
       kind: 'group',
       name: this.#name,
       ...options,
       label: this.#options.label ?? '',
-      fields: this.#fields.map((field) => field[TO_NODE](ctx)),
+      fields,
       ...(reveal !== undefined && { reveal: reveal[TO_NODE](ctx) }),
       ...(enable !== undefined && { enable: enable[TO_NODE](ctx) }),
     } satisfies GroupField

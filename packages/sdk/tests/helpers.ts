@@ -64,15 +64,20 @@ export function actionContext<Params extends ParamNames>(
   })
 }
 
-/** Builds the context the kernel creates for one lookup request ([[0109]]). */
+/**
+ * Builds the context the kernel creates for one lookup request ([[0109]]),
+ * with the args for the lookup's params when it declares any ([[0154]]).
+ */
 export function lookupContext(
   definition: { resource: string; name: string },
-  searchQuery: string = ''
+  searchQuery: string = '',
+  args: string[] = []
 ): RequestContext<'lookup'> {
   return new RequestContext<'lookup'>({
     kind: 'lookup',
     resource: definition.resource,
     name: definition.name,
+    args,
     searchQuery,
   })
 }

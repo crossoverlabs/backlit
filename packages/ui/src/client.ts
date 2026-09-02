@@ -152,13 +152,15 @@ export function createClient(config: BacklitClientConfig): BacklitClientContract
       })
     },
 
-    async getLookup(resource, lookup, searchQuery, options) {
+    async getLookup(resource, lookup, searchQuery, args, options) {
       // The lookup sits under a segment of its own for the reason an action
       // does: its name is never read as a view's on the same resource's URL.
-      // The search query is the complete request state, so it is in the URL,
+      // The args are the address tail, the same as a view's ([[0154]]). The
+      // search query is the rest of the request state, so it is in the URL,
       // sent even when empty, since an empty ask is a picker opened before
-      // typing and the resolver returns a response for it too.
-      const url = `${base}/${resource}/lookups/${lookup}?searchQuery=${encodeURIComponent(searchQuery)}`
+      // typing or a closed list, and the resolver returns a response for it
+      // too.
+      const url = `${base}/${resource}/lookups/${lookup}${tail(args)}?searchQuery=${encodeURIComponent(searchQuery)}`
       const response = await request(url, initOf(options))
 
       return response as (SuccessResponse & { node: LookupNode }) | ErrorResponse

@@ -25,7 +25,7 @@ defineResource(name: string, fields: FieldBuilderContract[]): Resource
 | `getView`   | `name`                           | Returns a registered view or `undefined`.   |
 | `action`    | `name`, options, schema, handler | Registers and returns an action definition. |
 | `getAction` | `name`                           | Returns a registered action or `undefined`. |
-| `lookup`    | `name`, resolver                 | Registers and returns a lookup definition.  |
+| `lookup`    | `name`, options, resolver        | Registers and returns a lookup definition.  |
 | `getLookup` | `name`                           | Returns a registered lookup or `undefined`. |
 
 Field, view, action, and lookup names must be unique in their own group on one
@@ -95,6 +95,24 @@ The action schema can use any Standard Schema validator.
 Calling `lookup` registers the definition. Use `getLookup` to find it by name.
 
 <BacklitExample path="resources/lookups" view="overview" />
+
+A lookup can declare params, the same as a view. The resolver reads their
+values from `ctx.paramValues`. The search query stays on the context and can be
+empty.
+
+```ts
+const statePicker = states.lookup(
+  'byCountry',
+  { params: ['country'] },
+  (ctx, lookup) =>
+    lookup
+      .setFields(states.pick('code', 'name'))
+      .withData(statesOf(ctx.paramValues.country))
+)
+```
+
+See [Lookup target](/reference/targets/lookup) for how an input supplies the
+args.
 
 ## All members
 

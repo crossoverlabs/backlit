@@ -1,0 +1,11 @@
+[
+  { "code": "CA", "name": "California", "country": "US" },
+  { "code": "NY", "name": "New York", "country": "US" },
+  { "code": "TX", "name": "Texas", "country": "US" },
+  { "code": "BC", "name": "British Columbia", "country": "CA" },
+  { "code": "ON", "name": "Ontario", "country": "CA" },
+  { "code": "QC", "name": "Quebec", "country": "CA" },
+  { "code": "ENG", "name": "England", "country": "GB" },
+  { "code": "SCT", "name": "Scotland", "country": "GB" },
+  { "code": "WLS", "name": "Wales", "country": "GB" }
+]

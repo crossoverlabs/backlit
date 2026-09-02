@@ -43,7 +43,8 @@ const categories = defineResource("categories", [
 /**
  * The picker a product's category is edited through. It matches the readable
  * name and serves it first, with the stored key as supporting detail — the
- * key is what a taken record writes, so the consumer's identity is `name`.
+ * key is what a taken record writes, so the consumer's `value` is `name` and
+ * its `label` is `nameEn`.
  */
 export const categoryPicker = categories.lookup(
   "picker",

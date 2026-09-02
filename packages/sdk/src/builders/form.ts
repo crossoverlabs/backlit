@@ -17,7 +17,7 @@ import { ConditionComposer, type ConditionBuilder, type Ref } from './condition.
 import { GroupFieldBuilder } from './fields/group.ts'
 import type { RequestContext } from '../request_context.ts'
 import type { ActionDefinition } from '../action_definition.ts'
-import { toNodes, toZoneNode } from '../utils.ts'
+import { assertLookupArgs, toNodes, toZoneNode } from '../utils.ts'
 import { warnOnDefect } from '../defect_reporters.ts'
 import type { DataPath, GetValueAtPath, PredicateFor } from '../types/conditions.ts'
 import type {
@@ -121,11 +121,21 @@ export class FormBuilder<
     }
   }
 
-  /** Remaps initial data through the fields that reached the form. */
-  #remapInitialData = (
+  /**
+   * Takes the fields one block emitted at the top of the form: checks their
+   * lookup args against the form's fields ([[0154]]), and remaps the initial
+   * data through them. The form is the record scope here, so an arg may
+   * name a field any block placed, not only one in this run.
+   */
+  #onFields = (
     fields: { builder: FieldBuilderContract<string, unknown, never>; node: Field }[],
     roles: Partial<Record<string, FieldRole>>
   ) => {
+    assertLookupArgs(
+      fields.map(({ node }) => node),
+      (name) => this.#fields.has(name)
+    )
+
     const input = this.#initialDataBeingRemapped
     if (input === undefined) {
       return
@@ -230,7 +240,7 @@ export class FormBuilder<
       this.#fields.set(field[FIELD_NAME], field)
     }
 
-    return new FormFieldsBuilder<Fields>([...picked], this.#remapInitialData)
+    return new FormFieldsBuilder<Fields>([...picked], this.#onFields)
   }
 
   /**

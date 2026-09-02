@@ -49,6 +49,12 @@ function makeApp(middleware: MiddlewareLoader[] = []) {
     lookup.setFields(customers.pick('id', 'name')).withData([{ id: '1', name: 'Ada' }])
   )
 
+  customers.lookup('byCountry', { params: ['country'] }, (ctx, lookup) =>
+    lookup
+      .setFields(customers.pick('id', 'name'))
+      .withData([{ id: ctx.paramValues.country, name: ctx.searchQuery }])
+  )
+
   const app = defineApp({
     middleware,
     areas: {
@@ -87,10 +93,26 @@ test.group('Kernel | address', () => {
     assert.deepEqual(await app.handleAction('customers', 'missing', {}), actionMiss)
     assert.deepEqual(await app.handleAction('customers', 'create', {}, ['7']), actionMiss)
 
-    assert.deepEqual(await app.handleLookup('customers', 'missing', ''), {
-      kind: 'error',
-      status: 404,
-      code: 'E_LOOKUP_NOT_FOUND',
+    const lookupMiss = { kind: 'error', status: 404, code: 'E_LOOKUP_NOT_FOUND' }
+
+    assert.deepEqual(await app.handleLookup('customers', 'missing', ''), lookupMiss)
+
+    // The same arity rule as a view ([[0154]]): an args tail on a lookup
+    // without params, and a bare address on a lookup that declares one.
+    assert.deepEqual(await app.handleLookup('customers', 'picker', '', ['CA']), lookupMiss)
+    assert.deepEqual(await app.handleLookup('customers', 'byCountry', ''), lookupMiss)
+
+    assert.deepEqual(await app.handleLookup('customers', 'byCountry', 'ada', ['CA']), {
+      kind: 'success',
+      status: 200,
+      node: {
+        kind: 'lookup',
+        fields: [
+          { kind: 'text', name: 'id', label: '' },
+          { kind: 'text', name: 'name', label: '' },
+        ],
+        data: [{ id: 'CA', name: 'ada' }],
+      },
     })
 
     assert.deepEqual(await app.renderZone('customers', 'overview', 'missing'), {

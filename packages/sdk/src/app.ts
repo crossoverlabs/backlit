@@ -157,9 +157,15 @@ export class App<AreaResources extends Record<string, Record<string, ResourceLoa
     return this.#kernel.handleAction(resource, action, payload, args, transport)
   }
 
-  /** Serves one lookup request through the kernel ([[0109]]). */
-  handleLookup(resource: string, lookup: string, searchQuery: string, transport?: Transport) {
-    return this.#kernel.handleLookup(resource, lookup, searchQuery, transport)
+  /** Serves one lookup request through the kernel ([[0109]], [[0154]]). */
+  handleLookup(
+    resource: string,
+    lookup: string,
+    searchQuery: string,
+    args?: string[],
+    transport?: Transport
+  ) {
+    return this.#kernel.handleLookup(resource, lookup, searchQuery, args, transport)
   }
 
   /**

@@ -13,7 +13,7 @@ import {
 } from './customers.ts'
 
 const orders = defineResource('orders', [
-  // [!code highlight:15]
+  // [!code highlight:16]
   fields.ref('customers', () => customers, {
     display: fields.text('name').configure({
       displayVariant: linkTo(
@@ -24,7 +24,8 @@ const orders = defineResource('orders', [
     label: 'Customers',
     description: 'The customers connected to this order.',
     inputVariant: lookupVia(customerPicker, {
-      identity: 'id',
+      value: 'id',
+      label: 'name',
     }),
     cardinality: 'many',
   }),

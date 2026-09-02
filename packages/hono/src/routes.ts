@@ -102,20 +102,26 @@ export function backlitRoutes(app: App<any>): Hono {
     return c.json(response, response.status)
   })
 
-  // One lookup, requested with a search query ([[0099]]). It sits under a
-  // segment of its own for the reason an action does: its name can never be
-  // read as a view's. This route must register before the view route — both
-  // are GETs, and to the view pattern `/customers/lookups/picker` reads as a
-  // view named "lookups".
+  // One lookup, requested with a search query and the args for its params
+  // ([[0099]], [[0154]]). It sits under a segment of its own for the reason
+  // an action does: its name can never be read as a view's. This route must
+  // register before the view route — both are GETs, and to the view pattern
+  // `/customers/lookups/picker` reads as a view named "lookups".
   //
-  // The search query is the complete request state, so it is in the URL. An
-  // absent one is the empty ask — a picker opened before typing — and the
-  // resolver returns a response for it too.
-  routes.get('/:resource/lookups/:lookup', async (c) => {
+  // The args are the address tail, the same as a view's. The search query
+  // is in the query string. An absent one is the empty ask — a picker opened
+  // before typing, or a closed list — and the resolver returns a response
+  // for it too.
+  routes.get('/:resource/lookups/:lookup/:tail{.*}?', async (c) => {
     const { resource, lookup } = c.req.param()
-    const response = await app.handleLookup(resource, lookup, c.req.query('searchQuery') ?? '', {
-      request: toHttpRequest(c),
-    })
+    const args = tailOf(c, [resource, 'lookups', lookup])
+    const response = await app.handleLookup(
+      resource,
+      lookup,
+      c.req.query('searchQuery') ?? '',
+      args,
+      { request: toHttpRequest(c) }
+    )
     return c.json(response, response.status)
   })
 

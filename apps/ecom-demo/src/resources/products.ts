@@ -222,7 +222,8 @@ function productFormPanel(formBuilder: FormBuilder<z.input<typeof productInput>>
         products.get("name"),
         products.get("category").configure({
           inputVariant: lookupVia(() => categoryPicker, {
-            identity: "name",
+            value: "name",
+            label: "nameEn",
             create: linkTo(() => categoryCreate, [], {
               text: "New category",
               mode: "drawer",

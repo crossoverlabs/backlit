@@ -18,6 +18,7 @@ import type { GroupField } from './group.ts'
 
 export * from './base.ts'
 export * from './roles.ts'
+export * from './lookup_variants.ts'
 export * from './text.ts'
 export * from './number.ts'
 export * from './boolean.ts'

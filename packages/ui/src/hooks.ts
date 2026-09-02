@@ -13,6 +13,7 @@ import { useDebounced, useToastManager } from '@backlit/design-system'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
   Condition,
+  LookupTarget,
   Response,
   SearchValues,
   SuccessResponse,
@@ -318,9 +319,62 @@ export function useZoneRefresh() {
 }
 
 /**
- * Fetches one lookup response for what the person has typed ([[0099]]). The
- * target is the address from the input variant. The search query is debounced here, so
- * callers pass the input's live text and nothing else.
+ * Reads the args a lookup target takes off the form ([[0154]]). A path arg
+ * names a field on the same record as the input, so it is read under the
+ * input's own prefix: `country` beside `state`, `shipping.country` beside
+ * `shipping.state`, `lines.2.country` beside `lines.2.state`. A literal is
+ * sent as it is. Every value becomes a string, the way a view arg does.
+ *
+ * The result is `undefined` until every path arg holds a value: a lookup
+ * with an unfilled arg is not asked. The read is settled the way a search
+ * query is, so a person typing into a text arg does not fire a request per
+ * keystroke.
+ */
+export function useLookupArgs(name: string, target: LookupTarget): string[] | undefined {
+  const { control } = useFormContext()
+  const prefix = name.slice(0, name.lastIndexOf('.') + 1)
+  const args = target.args ?? []
+  const paths = useMemo(
+    () => args.flatMap((arg) => ('path' in arg ? [`${prefix}${arg.path}`] : [])),
+    // The args are fixed per node, so the paths only change with the prefix.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [prefix, target]
+  )
+  const values = useWatch({ control, name: paths })
+  const settled = useDebounced(values, 250)
+
+  return useMemo(() => {
+    let at = 0
+    const resolved: string[] = []
+
+    for (const arg of args) {
+      if ('value' in arg) {
+        resolved.push(String(arg.value))
+        continue
+      }
+
+      const value = settled[at]
+      at += 1
+
+      if (value === undefined || value === null || value === '') {
+        return undefined
+      }
+
+      resolved.push(String(value))
+    }
+
+    return resolved
+    // The args are fixed per node; only the watched values move.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settled, target])
+}
+
+/**
+ * Fetches one lookup response for what the person has typed and the args the
+ * lookup's params take ([[0099]], [[0154]]). The target is the address from
+ * the input variant. The search query is debounced here, so callers pass the
+ * input's live text and nothing else. The args are part of the key, so a
+ * change to one is a new request.
  *
  * The previous response stays up while the next one loads, so the list never
  * flashes empty between keystrokes. An empty search query is valid — a picker
@@ -330,18 +384,19 @@ export function useZoneRefresh() {
 export function useLookup(
   target: { resource: string; name: string },
   searchQuery: string,
-  options?: { enabled?: boolean }
+  options?: { args?: string[] | undefined; enabled?: boolean }
 ) {
   const { client } = useBacklit()
   const settled = useDebounced(searchQuery, 250)
   const mode = useSurface()
+  const args = options?.args ?? []
 
   return useQuery({
-    queryKey: ['backlit', 'lookup', target.resource, target.name, settled],
+    queryKey: ['backlit', 'lookup', target.resource, target.name, args, settled],
     queryFn: () =>
       mode === 'page'
-        ? client.getLookup(target.resource, target.name, settled)
-        : client.getLookup(target.resource, target.name, settled, { mode }),
+        ? client.getLookup(target.resource, target.name, settled, args)
+        : client.getLookup(target.resource, target.name, settled, args, { mode }),
     placeholderData: keepPreviousData,
     enabled: options?.enabled ?? true,
   })

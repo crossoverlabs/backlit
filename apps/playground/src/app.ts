@@ -24,6 +24,9 @@ export const app = defineApp({
         orders: () => import('./resources/orders.ts'),
         customers: () => import('./resources/customers.ts'),
         bookings: () => import('./resources/bookings.ts'),
+        countries: () => import('./resources/countries.ts'),
+        states: () => import('./resources/states.ts'),
+        cities: () => import('./resources/cities.ts'),
       },
       navigation: [
         { label: 'Overview', resource: 'orders', view: 'overview', icon: 'insights' },

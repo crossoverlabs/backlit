@@ -67,6 +67,14 @@ export function makeApp() {
     lookup.setFields(customers.pick('id', 'name')).withData([{ id: '1', name: 'Ada' }])
   )
 
+  // A lookup with a param echoes its value as the id, so a spec can read back
+  // what the address tail delivered ([[0154]]).
+  customers.lookup('byCountry', { params: ['country'] }, (ctx, lookup) =>
+    lookup
+      .setFields(customers.pick('id', 'name'))
+      .withData([{ id: ctx.paramValues.country, name: ctx.searchQuery }])
+  )
+
   return defineApp({
     areas: {
       main: {

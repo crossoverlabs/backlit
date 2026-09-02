@@ -1,0 +1,20 @@
+[
+  { "code": "los-angeles", "name": "Los Angeles", "state": "CA" },
+  { "code": "san-francisco", "name": "San Francisco", "state": "CA" },
+  { "code": "new-york-city", "name": "New York City", "state": "NY" },
+  { "code": "buffalo", "name": "Buffalo", "state": "NY" },
+  { "code": "austin", "name": "Austin", "state": "TX" },
+  { "code": "houston", "name": "Houston", "state": "TX" },
+  { "code": "vancouver", "name": "Vancouver", "state": "BC" },
+  { "code": "victoria", "name": "Victoria", "state": "BC" },
+  { "code": "toronto", "name": "Toronto", "state": "ON" },
+  { "code": "ottawa", "name": "Ottawa", "state": "ON" },
+  { "code": "montreal", "name": "Montreal", "state": "QC" },
+  { "code": "quebec-city", "name": "Quebec City", "state": "QC" },
+  { "code": "london", "name": "London", "state": "ENG" },
+  { "code": "manchester", "name": "Manchester", "state": "ENG" },
+  { "code": "edinburgh", "name": "Edinburgh", "state": "SCT" },
+  { "code": "glasgow", "name": "Glasgow", "state": "SCT" },
+  { "code": "cardiff", "name": "Cardiff", "state": "WLS" },
+  { "code": "swansea", "name": "Swansea", "state": "WLS" }
+]

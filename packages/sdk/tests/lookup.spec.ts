@@ -13,12 +13,13 @@ import { EMIT_CONTEXT, lookupContext, stubSchema } from './helpers.ts'
 import { defineResource } from '../src/resource.ts'
 import { RequestContext } from '../src/request_context.ts'
 import { form } from '../src/builders/form.ts'
-import { E_DUPLICATE_LOOKUP } from '../src/errors.ts'
+import { E_DUPLICATE_LOOKUP, E_LOOKUP_ARG_WITHOUT_FIELD } from '../src/errors.ts'
 import { RESOLVE, TO_NODE } from '../src/symbols.ts'
 import { fields } from '../src/builders/fields/main.ts'
 import { type FormFieldsBuilder } from '../src/builders/form_fields.ts'
 import { type RefFieldBuilder } from '../src/builders/fields/ref.ts'
-import { type LookupTarget, lookupVia } from '../src/builders/lookup_target.ts'
+import { lookupVia, type SearchInputVariant } from '../src/builders/search_input_variant.ts'
+import { optionsVia, type OptionsInputVariant } from '../src/builders/options_input_variant.ts'
 
 /**
  * The resource most specs below share: the one whose records are offered.
@@ -142,6 +143,40 @@ test.group('LookupDefinition | resolve', () => {
       code: 'E_SEARCH_UNAVAILABLE',
     })
   })
+
+  test('declare params and read their values from the args', async ({ assert, expectTypeOf }) => {
+    const customers = customersResource()
+    const byCountry = customers.lookup('byCountry', { params: ['country'] }, (ctx, lookup) => {
+      expectTypeOf(ctx.paramValues).toEqualTypeOf<{ readonly country: string }>()
+
+      return lookup
+        .setFields(customers.pick('id', 'name'))
+        .withData([{ id: ctx.paramValues.country, name: ctx.searchQuery }])
+    })
+
+    assert.deepEqual(byCountry.params, ['country'])
+    expectTypeOf(byCountry.params).toEqualTypeOf<readonly ['country']>()
+
+    assert.deepEqual(await byCountry.resolve(lookupContext(byCountry, 'ada', ['CA'])), {
+      kind: 'success',
+      status: 200,
+      node: {
+        kind: 'lookup',
+        fields: [
+          { kind: 'text', name: 'id', label: '' },
+          { kind: 'text', name: 'name', label: '' },
+        ],
+        data: [{ id: 'CA', name: 'ada' }],
+      },
+    })
+  })
+
+  test('a lookup without params declares an empty tuple', ({ assert, expectTypeOf }) => {
+    const { picker } = customersWithPicker()
+
+    assert.deepEqual(picker.params, [])
+    expectTypeOf(picker.params).toEqualTypeOf<readonly []>()
+  })
 })
 
 test.group('lookupVia', () => {
@@ -150,7 +185,7 @@ test.group('lookupVia', () => {
 
     const customer = fields.ref('customer', () => customers, {
       display: 'name',
-      inputVariant: lookupVia(picker, { identity: 'id' }),
+      inputVariant: lookupVia(picker, { value: 'id', label: 'name' }),
     })
 
     assert.deepEqual(customer[TO_NODE](EMIT_CONTEXT), {
@@ -159,10 +194,10 @@ test.group('lookupVia', () => {
       label: '',
       display: { kind: 'text', name: 'name', label: '' },
       inputVariant: {
-        kind: 'lookup',
-        resource: 'customers',
-        name: 'picker',
-        identity: 'id',
+        kind: 'search',
+        lookup: { kind: 'lookup', resource: 'customers', name: 'picker' },
+        value: 'id',
+        label: 'name',
       },
     })
   })
@@ -172,35 +207,46 @@ test.group('lookupVia', () => {
 
     const customer = fields.ref('customer', () => customers, {
       display: 'name',
-      inputVariant: lookupVia(() => picker, { identity: 'id' }),
+      inputVariant: lookupVia(() => picker, { value: 'id', label: 'name' }),
     })
 
     assert.deepEqual(customer[TO_NODE](EMIT_CONTEXT).inputVariant, {
-      kind: 'lookup',
-      resource: 'customers',
-      name: 'picker',
-      identity: 'id',
+      kind: 'search',
+      lookup: { kind: 'lookup', resource: 'customers', name: 'picker' },
+      value: 'id',
+      label: 'name',
     })
   })
 
-  test("the identity passes its field's value through", ({ expectTypeOf }) => {
+  test('the value field passes its declared value through', ({ expectTypeOf }) => {
     const { picker } = customersWithPicker()
 
-    expectTypeOf(lookupVia(picker, { identity: 'id' })).toEqualTypeOf<LookupTarget<string>>()
+    expectTypeOf(lookupVia(picker, { value: 'id', label: 'name' })).toEqualTypeOf<
+      SearchInputVariant<string>
+    >()
   })
 
-  test('an identity is one name — a list cannot be spelled', () => {
+  test('the value is one name — a list cannot be spelled', () => {
     const { picker } = customersWithPicker()
 
-    // @ts-expect-error an identity names one field
-    lookupVia(picker, { identity: ['id', 'name'] })
+    // @ts-expect-error the value names one field
+    lookupVia(picker, { value: ['id', 'name'], label: 'name' })
   })
 
   test('reject names the lookup does not declare', () => {
     const { picker } = customersWithPicker()
 
     // @ts-expect-error 'email' is not among the lookup's declared fields
-    lookupVia(picker, { identity: 'email' })
+    lookupVia(picker, { value: 'email', label: 'name' })
+    // @ts-expect-error 'email' is not among the lookup's declared fields
+    lookupVia(picker, { value: 'id', label: 'email' })
+  })
+
+  test('the label is required', () => {
+    const { picker } = customersWithPicker()
+
+    // @ts-expect-error the closed input needs a label field
+    lookupVia(picker, { value: 'id' })
   })
 
   test('a text input takes no lookup', () => {
@@ -208,16 +254,16 @@ test.group('lookupVia', () => {
 
     fields.text('postCode', {
       // @ts-expect-error the text kind declares no lookup variant
-      inputVariant: lookupVia(picker, { identity: 'id' }),
+      inputVariant: lookupVia(picker, { value: 'id', label: 'name' }),
     })
   })
 
-  test('cardinality many wraps what the identity writes', ({ expectTypeOf }) => {
+  test('cardinality many wraps what the value writes', ({ expectTypeOf }) => {
     const { customers, picker } = customersWithPicker()
 
     const tags = fields.ref('customer', () => customers, {
       display: 'name',
-      inputVariant: lookupVia(picker, { identity: 'id' }),
+      inputVariant: lookupVia(picker, { value: 'id', label: 'name' }),
       cardinality: 'many',
     })
 
@@ -225,13 +271,153 @@ test.group('lookupVia', () => {
   })
 })
 
+test.group('optionsVia', () => {
+  test('ride the enum node as its input variant', ({ assert }) => {
+    const { picker } = customersWithPicker()
+
+    const customer = fields.enum('customer', [{ value: 'cus_1', label: 'Acaia' }], {
+      inputVariant: optionsVia(picker, { value: 'id', label: 'name' }),
+    })
+
+    assert.deepEqual(customer[TO_NODE](EMIT_CONTEXT), {
+      kind: 'enum',
+      name: 'customer',
+      label: '',
+      options: [{ value: 'cus_1', label: 'Acaia' }],
+      inputVariant: {
+        kind: 'options',
+        lookup: { kind: 'lookup', resource: 'customers', name: 'picker' },
+        value: 'id',
+        label: 'name',
+      },
+    })
+  })
+
+  test('ride the ref node as its input variant', ({ assert, expectTypeOf }) => {
+    const { customers, picker } = customersWithPicker()
+
+    const variant = optionsVia(picker, { value: 'id', label: 'name' })
+    expectTypeOf(variant).toEqualTypeOf<OptionsInputVariant<string>>()
+
+    const customer = fields.ref('customer', () => customers, {
+      display: 'name',
+      inputVariant: variant,
+    })
+    expectTypeOf(customer).toEqualTypeOf<RefFieldBuilder<'customer', string, 'one'>>()
+
+    assert.deepEqual(customer[TO_NODE](EMIT_CONTEXT).inputVariant, {
+      kind: 'options',
+      lookup: { kind: 'lookup', resource: 'customers', name: 'picker' },
+      value: 'id',
+      label: 'name',
+    })
+  })
+
+  test('a static enum variant still passes as it is', ({ assert }) => {
+    const status = fields.enum('status', [{ value: 'open', label: 'Open' }], {
+      inputVariant: 'radio',
+    })
+
+    assert.equal(status[TO_NODE](EMIT_CONTEXT).inputVariant, 'radio')
+  })
+})
+
+test.group('Lookup args', () => {
+  /** A states lookup with a country param, and a country field to feed it. */
+  function statesWithCountry() {
+    const states = defineResource('states', [fields.text('code'), fields.text('name')])
+    const byCountry = states.lookup('byCountry', { params: ['country'] }, (_, lookup) =>
+      lookup.setFields(states.pick('code', 'name')).withData([])
+    )
+    const country = fields.text('country')
+
+    return { states, byCountry, country }
+  }
+
+  test('emit a field builder arg as a path and a literal as a value', ({ assert }) => {
+    const { states, byCountry, country } = statesWithCountry()
+
+    const state = fields.ref('state', () => states, {
+      display: 'name',
+      inputVariant: optionsVia(byCountry, [country], { value: 'code', label: 'name' }),
+    })
+
+    assert.deepEqual(state[TO_NODE](EMIT_CONTEXT).inputVariant, {
+      kind: 'options',
+      lookup: {
+        kind: 'lookup',
+        resource: 'states',
+        name: 'byCountry',
+        args: [{ path: 'country' }],
+      },
+      value: 'code',
+      label: 'name',
+    })
+
+    const fixed = fields.ref('state', () => states, {
+      display: 'name',
+      inputVariant: lookupVia(byCountry, ['US'], { value: 'code', label: 'name' }),
+    })
+
+    assert.deepEqual(fixed[TO_NODE](EMIT_CONTEXT).inputVariant, {
+      kind: 'search',
+      lookup: {
+        kind: 'lookup',
+        resource: 'states',
+        name: 'byCountry',
+        args: [{ value: 'US' }],
+      },
+      value: 'code',
+      label: 'name',
+    })
+  })
+
+  test('the args tuple must match the declared params', () => {
+    const { byCountry, country } = statesWithCountry()
+    const { picker } = customersWithPicker()
+
+    // @ts-expect-error a lookup with a param takes its arg
+    optionsVia(byCountry, { value: 'code', label: 'name' })
+    // @ts-expect-error one param, two args
+    optionsVia(byCountry, [country, country], { value: 'code', label: 'name' })
+    // @ts-expect-error a lookup without params takes no args
+    lookupVia(picker, [country], { value: 'id', label: 'name' })
+  })
+
+  test('throw at resolve when a path arg names no field on the same record', async ({ assert }) => {
+    const { states, byCountry, country } = statesWithCountry()
+    const state = fields.ref('state', () => states, {
+      display: 'name',
+      inputVariant: optionsVia(byCountry, [country], { value: 'code', label: 'name' }),
+    })
+    const orders = defineResource('orders', [country, state])
+    const place = orders.action('place', stubSchema<{ country: string; state: string }>(), () => {})
+
+    const complete = form(place)
+    complete.setContent([complete.fields(...orders.pick('country', 'state'))])
+    await complete[RESOLVE](
+      new RequestContext({ kind: 'view' as const, resource: 'orders', name: 'create' })
+    )
+
+    const incomplete = form(place)
+    incomplete.setContent([incomplete.fields(...orders.pick('state'))])
+    await assert.rejects(
+      () =>
+        incomplete[RESOLVE](
+          new RequestContext({ kind: 'view' as const, resource: 'orders', name: 'create' })
+        ),
+      E_LOOKUP_ARG_WITHOUT_FIELD
+    )
+  })
+})
+
 test.group('Form | the value binding', () => {
-  test('an identity whose value matches the input compiles', ({ expectTypeOf }) => {
+  test('a value whose type matches the input compiles', ({ expectTypeOf }) => {
     const { customers, picker } = customersWithPicker()
     const orders = defineResource('orders', [
       fields.ref('customer', () => customers, {
         display: 'name',
-        inputVariant: lookupVia(picker, { identity: 'id' }),
+        inputVariant: lookupVia(picker, { value: 'id', label: 'name' }),
       }),
       fields.number('total'),
     ])
@@ -245,12 +431,12 @@ test.group('Form | the value binding', () => {
     ).toExtend<FormFieldsBuilder>()
   })
 
-  test('an identity whose value the input does not accept is refused', () => {
+  test('a value whose type the input does not accept is refused', () => {
     const { customers, picker } = customersWithPicker()
     const orders = defineResource('orders', [
       fields.ref('customer', () => customers, {
         display: 'name',
-        inputVariant: lookupVia(picker, { identity: 'id' }),
+        inputVariant: lookupVia(picker, { value: 'id', label: 'name' }),
       }),
     ])
 
@@ -258,7 +444,7 @@ test.group('Form | the value binding', () => {
     const place = orders.action('place', schema, () => {})
     const formBuilder = form(place)
 
-    // @ts-expect-error the identity writes a string, the action wants an object
+    // @ts-expect-error the value field writes a string, the action wants an object
     formBuilder.fields(...orders.pick('customer'))
   })
 
@@ -294,7 +480,7 @@ test.group('Form | initial values of a looked-up ref', () => {
     const { customers, picker } = customersWithPicker()
     const customer = fields.ref('customer', () => customers, {
       display: 'name',
-      inputVariant: lookupVia(picker, { identity: 'id' }),
+      inputVariant: lookupVia(picker, { value: 'id', label: 'name' }),
     })
 
     const orders = defineResource('orders', [

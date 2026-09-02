@@ -417,6 +417,17 @@ export type GetArgsFor<Params extends ParamNames> = {
 }
 
 /**
+ * The args tuple a lookup input variant takes: one arg for each param the
+ * lookup declares, in declared order ([[0154]]). A field builder is read on
+ * the client as the value of the field with that name on the same record as
+ * the input. A literal is sent as it is.
+ */
+export type GetLookupArgsFor<Params extends ParamNames> = {
+  readonly [K in keyof Params]:
+    FieldBuilderContract<string, unknown, never> | string | number | boolean
+}
+
+/**
  * A view's complete address ([[0094]]): the triple, and its key — the string
  * form `resource/view/…args`, derived on demand and never carried on the
  * wire.
@@ -658,11 +669,13 @@ export type ZoneResolver<Node extends Block, Atoms extends StateAtoms = {}> = (
  * the resolver can return an error response through the context helpers
  * ([[0100]]).
  */
-export type LookupResolver<Fields extends readonly FieldBuilderContract<string, unknown, never>[]> =
-  (
-    ctx: RequestContext<'lookup'>,
-    lookup: LookupBuilder
-  ) => AsyncOrSync<LookupBuilder<Fields> | Respondable<ErrorResponse>>
+export type LookupResolver<
+  Fields extends readonly FieldBuilderContract<string, unknown, never>[],
+  Params extends ParamNames = readonly [],
+> = (
+  ctx: RequestContext<'lookup', Params>,
+  lookup: LookupBuilder
+) => AsyncOrSync<LookupBuilder<Fields> | Respondable<ErrorResponse>>
 
 /**
  * Reports that a remapper could not remap a value. It always returns

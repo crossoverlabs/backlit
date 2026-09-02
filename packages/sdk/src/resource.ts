@@ -60,7 +60,12 @@ export class Resource<
   /** The lookups registered on this resource, keyed by lookup name. */
   #lookups: Map<
     string,
-    LookupDefinition<Name, string, readonly FieldBuilderContract<string, unknown, never>[]>
+    LookupDefinition<
+      Name,
+      string,
+      readonly FieldBuilderContract<string, unknown, never>[],
+      ParamNames
+    >
   >
 
   /**
@@ -298,6 +303,18 @@ export class Resource<
    *     .withData(await search(ctx.searchQuery))
    * })
    * ```
+   *
+   * A lookup that declares params ([[0154]]) reads their values from
+   * `ctx.paramValues`, the same as a view. A consumer supplies the args from
+   * the form:
+   *
+   * ```ts
+   * const statesLookup = states.lookup('picker', { params: ['country'] }, (ctx, lookup) => {
+   *   return lookup
+   *     .setFields(states.pick('code', 'name'))
+   *     .withData(statesOf(ctx.paramValues.country))
+   * })
+   * ```
    */
   lookup<
     LookupName extends string,
@@ -305,12 +322,31 @@ export class Resource<
   >(
     name: LookupName,
     resolver: LookupResolver<LookupFields>
-  ): LookupDefinition<Name, LookupName, LookupFields> {
+  ): LookupDefinition<Name, LookupName, LookupFields>
+  lookup<
+    LookupName extends string,
+    const LookupFields extends readonly FieldBuilderContract<string, unknown, never>[],
+    const Params extends ParamNames,
+  >(
+    name: LookupName,
+    options: { params: Params },
+    resolver: LookupResolver<LookupFields, Params>
+  ): LookupDefinition<Name, LookupName, LookupFields, Params>
+  lookup(
+    name: string,
+    optionsOrResolver: { params: ParamNames } | LookupResolver<any, ParamNames>,
+    maybeResolver?: LookupResolver<any, ParamNames>
+  ): LookupDefinition<Name, string, any, ParamNames> {
     if (this.#lookups.has(name)) {
       throw new E_DUPLICATE_LOOKUP([name, this.#name])
     }
 
-    const definition = new LookupDefinition(this.#name, name, resolver)
+    const [params, resolver] =
+      typeof optionsOrResolver === 'function'
+        ? [[] as ParamNames, optionsOrResolver]
+        : [optionsOrResolver.params, maybeResolver!]
+
+    const definition = new LookupDefinition(this.#name, name, params, resolver)
     this.#lookups.set(name, definition)
     return definition
   }
@@ -319,11 +355,19 @@ export class Resource<
    * Returns the lookup registered under this name, or `undefined` when there
    * is none. A request naming a lookup that does not exist is a not-found, so
    * this returns rather than throws.
+   *
+   * The definition carries its declared params, which is all a host needs: it
+   * judges the address's arity against them before anything runs ([[0154]]).
    */
   getLookup(
     name: string
   ):
-    | LookupDefinition<Name, string, readonly FieldBuilderContract<string, unknown, never>[]>
+    | LookupDefinition<
+        Name,
+        string,
+        readonly FieldBuilderContract<string, unknown, never>[],
+        ParamNames
+      >
     | undefined {
     return this.#lookups.get(name)
   }

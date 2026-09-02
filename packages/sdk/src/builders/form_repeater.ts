@@ -10,6 +10,7 @@
 import type { Condition, Field, FieldRole, FormRepeaterNode } from '@backlit/contract'
 
 import type { ConditionBuilder } from './condition.ts'
+import { assertLookupArgs } from '../utils.ts'
 import { GroupFieldBuilder } from './fields/group.ts'
 import type { RequestContext } from '../request_context.ts'
 import { FIELD_FOR, FIELD_NAME, TO_NODE } from '../symbols.ts'
@@ -164,10 +165,16 @@ export class FormRepeaterBuilder<
 
   /**
    * Builds the repeater node and reports the row fields so the form remaps
-   * each initial row through them. Anything never set is left off entirely.
+   * each initial row through them. The row is the record scope for a lookup
+   * arg ([[0154]]), so each arg must name a row field. Anything never set is
+   * left off entirely.
    */
   [TO_NODE](ctx: RequestContext): FormRepeaterNode {
     const pairs = this.#fields.map((builder) => ({ builder, node: builder[TO_NODE](ctx) }))
+    assertLookupArgs(
+      pairs.map(({ node }) => node),
+      (name) => this[FIELD_FOR](name) !== undefined
+    )
     this.#onRows?.(this.#name, pairs, this.#roles)
 
     return {

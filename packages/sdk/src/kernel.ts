@@ -254,19 +254,24 @@ export class Kernel {
   }
 
   /**
-   * Serves one lookup request ([[0109]]). Lookups declare no params, so the
-   * address is the resource and the name alone.
+   * Serves one lookup request ([[0109]]). The address is the resource, the
+   * name, and the args for the params the lookup declares ([[0154]]); a
+   * lookup whose params the args do not cover, or a lookup that declares
+   * none and is addressed with some, does not exist at that arity, the same
+   * as a view.
    */
   async handleLookup(
     resource: string,
     lookup: string,
     searchQuery: string,
+    args: string[] = [],
     transport?: Transport
   ): Promise<ValidLookupResponse> {
     const ctx = new RequestContext<'lookup'>({
       kind: 'lookup',
       resource,
       name: lookup,
+      args,
       searchQuery,
     })
 
@@ -277,7 +282,7 @@ export class Kernel {
       }
 
       const definition = loaded.getLookup(lookup)
-      if (definition === undefined) {
+      if (definition === undefined || definition.params.length !== args.length) {
         return notFound('E_LOOKUP_NOT_FOUND')
       }
 

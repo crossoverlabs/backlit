@@ -120,6 +120,8 @@ test.group('backlitRoutes', () => {
       [post(routes, '/customers/actions/missing', '{}'), 'E_ACTION_NOT_FOUND'],
       [post(routes, '/customers/actions/create/7', '{}'), 'E_ACTION_NOT_FOUND'],
       [routes.request('/customers/lookups/missing'), 'E_LOOKUP_NOT_FOUND'],
+      [routes.request('/customers/lookups/picker/CA'), 'E_LOOKUP_NOT_FOUND'],
+      [routes.request('/customers/lookups/byCountry'), 'E_LOOKUP_NOT_FOUND'],
     ]
 
     for (const [request, code] of cases) {
@@ -148,6 +150,27 @@ test.group('backlitRoutes', () => {
     const opened = await routes.request('/customers/lookups/picker')
     assert.equal(opened.status, 200)
     assert.deepEqual(await opened.json(), { kind: 'success', status: 200, node })
+  })
+
+  test('serve a lookup with params, and decode the args tail', async ({ assert }) => {
+    const routes = backlitRoutes(makeApp())
+
+    // The lookup echoes its param as the id and the search query as the name,
+    // so both halves of the address read back ([[0154]]).
+    const response = await routes.request('/customers/lookups/byCountry/a%2Fb?searchQuery=ada')
+    assert.equal(response.status, 200)
+    assert.deepEqual(await response.json(), {
+      kind: 'success',
+      status: 200,
+      node: {
+        kind: 'lookup',
+        fields: [
+          { kind: 'text', name: 'id', label: '' },
+          { kind: 'text', name: 'name', label: '' },
+        ],
+        data: [{ id: 'a/b', name: 'ada' }],
+      },
+    })
   })
 
   test('mount under any prefix the host chooses', async ({ assert }) => {

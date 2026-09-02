@@ -559,16 +559,20 @@ export interface BacklitClientContract {
     options?: RequestOptions
   ): Promise<Response>
   /**
-   * Fetches one lookup response for a search query ([[0099]]). The response
-   * is a success response that contains the lookup node ([[0100]]), or an
-   * error response — a missing lookup is `E_LOOKUP_NOT_FOUND` with status
-   * `404` ([[0107]]). The search query is in the URL. An empty string is
-   * valid when a picker opens before the user enters text.
+   * Fetches one lookup response for a search query and the args for the
+   * lookup's params ([[0099]], [[0154]]). The response is a success response
+   * that contains the lookup node ([[0100]]), or an error response — a
+   * missing lookup, or one addressed at the wrong arity, is
+   * `E_LOOKUP_NOT_FOUND` with status `404` ([[0107]]). The args are the
+   * address tail and the search query is in the query string. An empty
+   * search query is valid: a picker opened before the user enters text, or a
+   * closed list.
    */
   getLookup(
     resource: string,
     lookup: string,
     searchQuery: string,
+    args?: string[],
     options?: RequestOptions
   ): Promise<(SuccessResponse & { node: LookupNode }) | ErrorResponse>
 }

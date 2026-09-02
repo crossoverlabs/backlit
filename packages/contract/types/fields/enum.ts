@@ -13,6 +13,7 @@ import type { Tone } from '../tone.ts'
 import type { LinkTargetAddress } from '../targets.ts'
 import type { Cardinality, FieldBase } from './base.ts'
 import type { GetFieldRoleOptionsFor } from './roles.ts'
+import type { OptionsInputVariant, SearchInputVariant } from './lookup_variants.ts'
 
 export interface EnumDisplayVariants {
   badge: 'badge'
@@ -23,10 +24,16 @@ export interface EnumDisplayVariants {
 
 export type EnumDisplayVariant = EnumDisplayVariants[keyof EnumDisplayVariants]
 
+/**
+ * The static variants draw the options on the node. The lookup variants
+ * fetch them ([[0154]]); the options on the node then serve display alone.
+ */
 export interface EnumInputVariants {
   select: 'select'
   radio: 'radio'
   checkboxes: 'checkboxes'
+  search: SearchInputVariant
+  options: OptionsInputVariant
 }
 
 export type EnumInputVariant = EnumInputVariants[keyof EnumInputVariants]

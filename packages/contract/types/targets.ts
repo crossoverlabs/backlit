@@ -7,6 +7,8 @@
  * file that was distributed with this source code.
  */
 
+import type { ConditionOperand } from './conditions.ts'
+
 /**
  * The surface a target opens in. Absent reads as `page`: the view replaces
  * the current one. `modal` and `drawer` open the view over the current one,
@@ -101,21 +103,19 @@ export type Target = LinkTarget | SubmitTarget | HrefTarget
 export type TargetValue = LinkTargetValue | SubmitTargetValue | HrefTargetValue
 
 /**
- * A lookup target for a relationship input: the lookup it asks, and the
- * field whose value denotes a taken record — the value the input holds
- * and the store keeps. The picker's rows render every field the lookup
- * declares, so nothing else rides here.
+ * A lookup target for an input ([[0099]], [[0154]]): the lookup it asks and
+ * the args for the lookup's params. `args` has one entry for each param the
+ * lookup declares, in param order. A path is read on the same record as the
+ * input, in current form data; a value is sent as it is.
  *
- * `create` is where the picker offers to make the record it cannot find:
- * one complete link target ([[0128]]), ordinarily opening the related
- * resource's create view in a dialog over the form being filled.
+ * The target does not know which control uses it or what the control reads
+ * from the answer. The input variant that holds it does ([[0154]]).
  */
 export type LookupTarget = {
   kind: 'lookup'
   resource: string
   name: string
-  identity: string
-  create?: LinkTarget
+  args?: ConditionOperand[]
 }
 
 /** An action target for a form submission. */

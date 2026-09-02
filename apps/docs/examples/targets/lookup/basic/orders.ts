@@ -11,9 +11,10 @@ const orders = defineResource('orders', [
   fields.ref('customer', () => customers, {
     label: 'Customer',
     display: 'name',
-    // [!code highlight:3]
+    // [!code highlight:4]
     inputVariant: lookupVia(customerPicker, {
-      identity: 'id',
+      value: 'id',
+      label: 'name',
     }),
   }),
 ])
