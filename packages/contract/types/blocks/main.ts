@@ -14,7 +14,7 @@ import type { CalloutNode } from './callout.ts'
 import type { SectionNode } from './section.ts'
 import type { DatalistNode } from './datalist.ts'
 import type { WidgetGroupNode } from './widget_group.ts'
-import type { FormFieldsNode, FormNode } from './form.ts'
+import type { FormFieldsNode, FormNode, FormRepeaterNode } from './form.ts'
 
 /**
  * The registry of block kinds, keyed by each kind's `kind` discriminant. `Block`
@@ -40,6 +40,7 @@ export interface Blocks extends Widgets {
   'panel': PanelNode
   'form': FormNode
   'form-fields': FormFieldsNode
+  'form-repeater': FormRepeaterNode
   'callout': CalloutNode
   'section': SectionNode
   'datalist': DatalistNode

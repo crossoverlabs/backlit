@@ -10,8 +10,9 @@
 import type { StandardSchemaV1 } from '@standard-schema/spec'
 import type { Field, FieldRole, FormNode, ZoneNode } from '@backlit/contract'
 
-import { FIELD_FOR, FIELD_NAME, RESOLVE, RESOLVE_FOR, VALUE_FOR } from '../symbols.ts'
+import { FIELD_FOR, FIELD_NAME, REPEATER_FOR, RESOLVE, RESOLVE_FOR, VALUE_FOR } from '../symbols.ts'
 import { FormFieldsBuilder } from './form_fields.ts'
+import { FormRepeaterBuilder } from './form_repeater.ts'
 import { ConditionComposer, type ConditionBuilder, type Ref } from './condition.ts'
 import { GroupFieldBuilder } from './fields/group.ts'
 import type { RequestContext } from '../request_context.ts'
@@ -28,6 +29,8 @@ import type {
   ReportDefect,
   Resolvable,
   GetFieldBuildersFor,
+  ExtractRepeaterKeys,
+  ExtractRepeaterRow,
 } from '../types.ts'
 
 /**
@@ -68,6 +71,9 @@ export class FormBuilder<
   /** The field builders registered through this form. */
   #fields: Map<string, FieldBuilderContract<string, unknown, never>> = new Map()
 
+  /** The repeaters registered through this form, by the key their rows submit under. */
+  #repeaters: Map<string, FormRepeaterBuilder> = new Map()
+
   /** What the submit control says. */
   #submit: FormNode['submit']
 
@@ -80,6 +86,41 @@ export class FormBuilder<
   /** Authors conditions against the action input carried by this form. */
   #conditionsComposer: ConditionComposer<SchemaInput>
 
+  /**
+   * Remaps one record in place through the fields that read it: each field's
+   * key converts to the field's wire shape, and a key that cannot convert is
+   * reported and left off. `at` names the key in a defect — the key itself
+   * at the top of the form, `lines.2.quantity` inside a repeater row.
+   */
+  #remapRecord(
+    record: Record<string, unknown>,
+    fields: { builder: FieldBuilderContract<string, unknown, never>; node: Field }[],
+    roles: Partial<Record<string, FieldRole>>,
+    at: (name: string) => string
+  ): void {
+    for (const { builder, node } of fields) {
+      if (!Object.hasOwn(record, node.name)) {
+        continue
+      }
+
+      const raw = record[node.name]
+      const report: ReportDefect = (reason) => {
+        this.#onDefect({ field: at(node.name), kind: node.kind, value: raw, reason })
+        return undefined
+      }
+
+      const value = builder[VALUE_FOR](record as never, node, report, {
+        role: roles[node.name] ?? 'input',
+      } as never)
+
+      if (value === undefined) {
+        delete record[node.name]
+      } else {
+        record[node.name] = value
+      }
+    }
+  }
+
   /** Remaps initial data through the fields that reached the form. */
   #remapInitialData = (
     fields: { builder: FieldBuilderContract<string, unknown, never>; node: Field }[],
@@ -90,27 +131,40 @@ export class FormBuilder<
       return
     }
 
-    for (const { builder, node } of fields) {
-      if (!Object.hasOwn(input, node.name)) {
-        continue
-      }
+    this.#remapRecord(input, fields, roles, (name) => name)
+  }
 
-      const raw = input[node.name]
-      const report: ReportDefect = (reason) => {
-        this.#onDefect({ field: node.name, kind: node.kind, value: raw, reason })
-        return undefined
-      }
-
-      const value = builder[VALUE_FOR](input as never, node, report, {
-        role: roles[node.name] ?? 'input',
-      } as never)
-
-      if (value === undefined) {
-        delete input[node.name]
-      } else {
-        input[node.name] = value
-      }
+  /**
+   * Remaps the initial rows of one repeater: each row is a record the row
+   * fields read, converted the way a top-level record is. A value at the key
+   * that is not an array cannot seed rows, so it is reported and left off.
+   */
+  #remapInitialRows = (
+    name: string,
+    fields: { builder: FieldBuilderContract<string, unknown, never>; node: Field }[],
+    roles: Partial<Record<string, FieldRole>>
+  ) => {
+    const input = this.#initialDataBeingRemapped
+    if (input === undefined || !Object.hasOwn(input, name)) {
+      return
     }
+
+    const raw = input[name]
+    if (!Array.isArray(raw)) {
+      this.#onDefect({
+        field: name,
+        value: raw,
+        reason: 'the initial value of a repeater must be an array of rows',
+      })
+      delete input[name]
+      return
+    }
+
+    input[name] = raw.map((row, index) => {
+      const record = { ...(row as Record<string, unknown>) }
+      this.#remapRecord(record, fields, roles, (field) => `${name}.${index}.${field}`)
+      return record
+    })
   }
 
   /**
@@ -126,9 +180,22 @@ export class FormBuilder<
     )
   }
 
-  /** Gives a condition the field builder at its selected path when available. */
+  /**
+   * Gives a condition the field builder at its selected path when available.
+   * A path into a repeater — `lines.0.quantity` — resolves through the row
+   * template; the index is any row, since every row is the same template.
+   */
   [FIELD_FOR](path: string): FieldBuilderContract<string, unknown, never> | undefined {
     const [name, ...rest] = path.split('.')
+
+    const repeater = this.#repeaters.get(name!)
+    if (repeater !== undefined) {
+      const [index, ...inner] = rest
+      return index !== undefined && /^\d+$/.test(index) && inner.length > 0
+        ? repeater[FIELD_FOR](inner.join('.'))
+        : undefined
+    }
+
     let field = this.#fields.get(name!)
 
     if (field !== undefined && rest.length > 0) {
@@ -136,6 +203,11 @@ export class FormBuilder<
     }
 
     return field
+  }
+
+  /** Gives a condition the repeater registered at a form key when there is one. */
+  [REPEATER_FOR](name: string): FormRepeaterBuilder | undefined {
+    return this.#repeaters.get(name)
   }
 
   /**
@@ -159,6 +231,45 @@ export class FormBuilder<
     }
 
     return new FormFieldsBuilder<Fields>([...picked], this.#remapInitialData)
+  }
+
+  /**
+   * Defines a run of fields repeated once per row, submitting as an array of
+   * objects at `name` ([[0147]]), and returns the block to place anywhere in
+   * the form's content.
+   *
+   * Only a key holding an array of objects compiles, and the row fields are
+   * checked against that array's element type the way `fields()` checks
+   * against the input. The fields arrive with the key because a row is one
+   * run of fields and nothing else. The callback form hands over the row's
+   * condition composer, whose paths are relative to the row, so a field in
+   * the row can read the row it is in:
+   *
+   * ```ts
+   * form.repeater('lines', (row) => [
+   *   fields.number('quantity'),
+   *   fields.boolean('isGift'),
+   *   fields.text('giftNote').revealWhen(row.when('isGift').equals(true)),
+   * ])
+   * ```
+   */
+  repeater<
+    const Key extends ExtractRepeaterKeys<SchemaInput>,
+    const Fields extends readonly GetFieldBuildersFor<ExtractRepeaterRow<SchemaInput, Key>>[],
+  >(
+    name: Key,
+    fields: Fields | ((row: ConditionComposer<ExtractRepeaterRow<SchemaInput, Key>>) => Fields)
+  ): FormRepeaterBuilder<Fields> {
+    const row = new ConditionComposer<ExtractRepeaterRow<SchemaInput, Key>>(
+      this,
+      (defect) => this.#onDefect(defect),
+      `${name}.0`
+    )
+    const picked = typeof fields === 'function' ? fields(row) : fields
+    const repeater = new FormRepeaterBuilder<Fields>(name, [...picked], this.#remapInitialRows)
+
+    this.#repeaters.set(name, repeater)
+    return repeater
   }
 
   /** Starts a predicate with one typed current-form-data path. */

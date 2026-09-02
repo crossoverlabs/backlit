@@ -24,6 +24,9 @@ export const FIELD_NAME = Symbol.for('fieldName')
 /** Finds the field builder at a data path. */
 export const FIELD_FOR = Symbol.for('fieldFor')
 
+/** Finds the repeater builder registered at a form key. */
+export const REPEATER_FOR = Symbol.for('repeaterFor')
+
 /**
  * Carries the value a field's kind puts on the wire, at the type level only.
  * Nothing is ever assigned under it — it exists so the kind declares its

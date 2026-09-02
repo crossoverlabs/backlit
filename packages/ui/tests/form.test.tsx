@@ -7,7 +7,13 @@
  * file that was distributed with this source code.
  */
 
-import type { Condition, FormFieldsNode, FormNode, Response } from '@backlit/contract'
+import type {
+  Condition,
+  FormFieldsNode,
+  FormNode,
+  FormRepeaterNode,
+  Response,
+} from '@backlit/contract'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { Mock } from 'vitest'
 import { describe, expect, test, vi } from 'vitest'
@@ -712,5 +718,172 @@ describe('FormBlock | conditions', () => {
 
     type('Estimate', '1200')
     expect(screen.getByLabelText('Approval')).toBeInTheDocument()
+  })
+})
+
+describe('FormBlock | repeater', () => {
+  function repeaterNode(node: Partial<FormRepeaterNode> = {}): FormRepeaterNode {
+    return {
+      kind: 'form-repeater',
+      name: 'lines',
+      fields: [
+        { kind: 'text', name: 'sku', label: 'SKU' },
+        { kind: 'number', name: 'quantity', label: 'Quantity' },
+      ],
+      rowTitle: 'Line',
+      add: { label: 'Add line' },
+      remove: { label: 'Remove' },
+      ...node,
+    }
+  }
+
+  function renderRepeater(node: FormRepeaterNode, initial?: Record<string, unknown>) {
+    const runAction = vi.fn().mockResolvedValue({ kind: 'success', status: 200 })
+    renderNode(
+      formNode({ slots: { content: [node] }, ...(initial !== undefined && { initial }) }),
+      { runAction }
+    )
+    return runAction
+  }
+
+  function type(label: string, value: string) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value } })
+  }
+
+  async function submitted(runAction: Mock): Promise<unknown> {
+    fireEvent.click(screen.getByRole('button', { name: 'Submit' }))
+    await waitFor(() => expect(runAction).toHaveBeenCalled())
+    return runAction.mock.lastCall?.[2]
+  }
+
+  test('opens with the initial rows, each control under its row path', () => {
+    renderRepeater(repeaterNode(), {
+      lines: [
+        { sku: 'A-1', quantity: 2 },
+        { sku: 'B-2', quantity: 1 },
+      ],
+    })
+
+    const skus = screen.getAllByLabelText('SKU')
+    expect(skus.map((control) => control.getAttribute('name'))).toEqual([
+      'lines.0.sku',
+      'lines.1.sku',
+    ])
+    expect(skus[0]).toHaveValue('A-1')
+    expect(screen.getByText('Line 1')).toBeInTheDocument()
+    expect(screen.getByText('Line 2')).toBeInTheDocument()
+  })
+
+  test('opens with the minimum number of empty rows when the initial values hold none', () => {
+    renderRepeater(repeaterNode({ limits: { min: 2 } }))
+
+    expect(screen.getAllByLabelText('SKU')).toHaveLength(2)
+    expect(screen.getByRole('button', { name: 'Remove Line 1' })).toBeDisabled()
+  })
+
+  test('adds a row up to the maximum and removes one down to the minimum', () => {
+    renderRepeater(repeaterNode({ limits: { min: 1, max: 2 } }))
+
+    const add = screen.getByRole('button', { name: 'Add line' })
+    expect(screen.getAllByLabelText('SKU')).toHaveLength(1)
+
+    fireEvent.click(add)
+    expect(screen.getAllByLabelText('SKU')).toHaveLength(2)
+    expect(add).toBeDisabled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Line 2' }))
+    expect(screen.getAllByLabelText('SKU')).toHaveLength(1)
+    expect(add).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Remove Line 1' })).toBeDisabled()
+  })
+
+  test('submits the rows as an array and closes the gap a removed row leaves', async () => {
+    const runAction = renderRepeater(repeaterNode(), {
+      lines: [
+        { sku: 'A-1', quantity: 2 },
+        { sku: 'B-2', quantity: 1 },
+      ],
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Line 1' }))
+    fireEvent.change(screen.getByLabelText('Quantity'), { target: { value: '5' } })
+
+    expect(await submitted(runAction)).toEqual({ lines: [{ sku: 'B-2', quantity: 5 }] })
+  })
+
+  test('evaluates a row condition against that row only', () => {
+    renderRepeater(
+      repeaterNode({
+        fields: [
+          { kind: 'text', name: 'kind', label: 'Kind' },
+          {
+            kind: 'text',
+            name: 'note',
+            label: 'Gift note',
+            reveal: {
+              kind: 'condition-predicate',
+              path: 'kind',
+              op: 'eq',
+              right: { value: 'gift' },
+            },
+          },
+        ],
+      }),
+      { lines: [{ kind: 'gift' }, { kind: 'plain' }] }
+    )
+
+    expect(screen.getAllByLabelText('Gift note')).toHaveLength(1)
+    expect(screen.getByLabelText('Gift note')).toHaveAttribute('name', 'lines.0.note')
+
+    fireEvent.change(screen.getAllByLabelText('Kind')[1]!, { target: { value: 'gift' } })
+    expect(screen.getAllByLabelText('Gift note')).toHaveLength(2)
+  })
+
+  test('places an error on the row control its path names, and one at the key under the rows', async () => {
+    const runAction = vi.fn().mockResolvedValue({
+      kind: 'error',
+      status: 422,
+      errors: [
+        { path: 'lines.1.quantity', message: 'Must be at least 1.' },
+        { path: 'lines', message: 'Add at least three lines.' },
+      ],
+    })
+    renderNode(
+      formNode({
+        slots: { content: [repeaterNode()] },
+        initial: { lines: [{ sku: 'A-1' }, { sku: 'B-2' }] },
+      }),
+      { runAction }
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Submit' }))
+
+    await waitFor(() => expect(screen.getByText('Must be at least 1.')).toBeInTheDocument())
+    expect(screen.getAllByLabelText('Quantity')[1]).toBeInvalid()
+    expect(screen.getByText('Add at least three lines.')).toBeInTheDocument()
+  })
+
+  test('renders nothing while its reveal condition fails', () => {
+    renderNode(
+      formNode({
+        slots: {
+          content: [
+            fieldsNode({ fields: [{ kind: 'text', name: 'kind', label: 'Kind' }] }),
+            repeaterNode({
+              reveal: {
+                kind: 'condition-predicate',
+                path: 'kind',
+                op: 'eq',
+                right: { value: 'bulk' },
+              },
+            }),
+          ],
+        },
+      })
+    )
+
+    expect(screen.queryByRole('button', { name: 'Add line' })).not.toBeInTheDocument()
+    type('Kind', 'bulk')
+    expect(screen.getByRole('button', { name: 'Add line' })).toBeInTheDocument()
   })
 })

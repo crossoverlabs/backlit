@@ -275,25 +275,23 @@ export function evaluateCondition(condition: Condition, read: (path: string) => 
 }
 
 /**
- * Collects the form paths a condition reads, so a gate can subscribe to
- * exactly those. A quantifier contributes its array path only: a change to
- * any member is a change to the array. `scope` prefixes every path, which is
- * how a condition inside a repeater row reads against the row.
+ * Collects the paths a condition reads, so a subscriber can watch exactly
+ * those. A quantifier contributes its array path only: a change to any
+ * member is a change to the array.
  */
-export function collectConditionPaths(condition: Condition, scope?: string): string[] {
-  const scoped = (path: string) => (scope === undefined ? path : `${scope}.${path}`)
+export function collectConditionPaths(condition: Condition): string[] {
   const paths = new Set<string>()
 
   const visit = (member: Condition) => {
     switch (member.kind) {
       case 'condition-predicate':
-        paths.add(scoped(member.path))
+        paths.add(member.path)
         if ('right' in member && 'path' in member.right) {
-          paths.add(scoped(member.right.path))
+          paths.add(member.right.path)
         }
         return
       case 'condition-quantifier':
-        paths.add(scoped(member.path))
+        paths.add(member.path)
         return
       case 'condition-group':
         member.conditions.forEach(visit)

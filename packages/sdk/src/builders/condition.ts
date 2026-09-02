@@ -13,7 +13,7 @@ import type { FormBuilder } from './form.ts'
 import { HasFieldBuilder } from './fields/has.ts'
 import type { RequestContext } from '../request_context.ts'
 import { E_CONDITION_PATH_WITHOUT_FIELD } from '../errors.ts'
-import { FIELD_FOR, FIELD_NAME, TO_NODE, VALUE_FOR } from '../symbols.ts'
+import { FIELD_FOR, FIELD_NAME, REPEATER_FOR, TO_NODE, VALUE_FOR } from '../symbols.ts'
 import type { DefectReporter, FieldBuilderContract, ReportDefect } from '../types.ts'
 import type { DataPath, GetValueAtPath, PredicateFor } from '../types/conditions.ts'
 
@@ -89,17 +89,10 @@ class PredicateBuilder<Scope> {
    * control writes there, so a path with no field, or with a `has` field,
    * which draws no control, is one the condition could never read. The check
    * runs when the condition converts, which is at resolve, once every block
-   * has registered its fields.
-   *
-   * Inside a quantifier the paths are relative to a row of an array the form
-   * holds no field for. The repeater that will own those rows owns their
-   * check; until then a row path returns no builder and is not checked.
+   * has registered its fields. Inside a quantifier the path is a row path,
+   * which the form resolves through the repeater's row template.
    */
-  #fieldFor(path: string): FieldBuilderContract<string, unknown, never> | undefined {
-    if (this.#scope !== undefined) {
-      return undefined
-    }
-
+  #fieldFor(path: string): FieldBuilderContract<string, unknown, never> {
     const field = this.#form[FIELD_FOR](path)
     if (field === undefined) {
       throw new E_CONDITION_PATH_WITHOUT_FIELD([path, 'has no field in the form'])
@@ -174,7 +167,7 @@ class PredicateBuilder<Scope> {
 
       // A length operand is a canonical number and never goes through the
       // left field's remapper.
-      if (field !== undefined && !op.startsWith('length-')) {
+      if (!op.startsWith('length-')) {
         node.right = { value: this.#literalFor(field, op, right, ctx) }
       }
 
@@ -326,27 +319,31 @@ class PredicateBuilder<Scope> {
   }
 
   /**
-   * The array path is not checked against the form's fields: an array of rows
-   * is a repeater block, not a field, and the repeater owns that check when it
-   * exists ([[0147]]).
+   * A quantifier reads the rows of a repeater ([[0147]]), so its array path
+   * must be a repeater key of the form, and the child condition's paths are
+   * checked against that repeater's row template. Both checks run at resolve,
+   * like a predicate's.
    */
   #quantifier<Row extends object>(
     op: 'some' | 'every',
     condition: (row: ConditionComposer<Row>) => ConditionBuilder<Row>
   ) {
-    const row = new ConditionComposer<Row>(
-      this.#form,
-      this.#onDefect,
-      `${this.#formPath(this.#path)}.0`
-    )
+    const arrayPath = this.#formPath(this.#path)
+    const row = new ConditionComposer<Row>(this.#form, this.#onDefect, `${arrayPath}.0`)
     const child = condition(row)
 
-    return new DeferredConditionBuilder<Scope>((ctx) => ({
-      kind: 'condition-quantifier',
-      path: this.#path,
-      op,
-      condition: child[TO_NODE](ctx),
-    }))
+    return new DeferredConditionBuilder<Scope>((ctx) => {
+      if (this.#form[REPEATER_FOR](arrayPath) === undefined) {
+        throw new E_CONDITION_PATH_WITHOUT_FIELD([arrayPath, 'has no repeater in the form'])
+      }
+
+      return {
+        kind: 'condition-quantifier',
+        path: this.#path,
+        op,
+        condition: child[TO_NODE](ctx),
+      }
+    })
   }
 }
 

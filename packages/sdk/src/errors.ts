@@ -341,13 +341,14 @@ export const E_MISSING_RELATION_DISPLAY = createError<[name: string]>(
 
 /**
  * Thrown at resolve when a condition reads a path that no control in the form
- * writes ([[0152]]). A condition reads the form's store, and only a control
- * puts a value there, so the condition could never hold. That is an authoring
- * mistake, not bad data, so it fails loud. Args fill the message: the path,
- * then what was found there.
+ * writes ([[0152]]): a path with no field, a `has` field, or a quantifier over
+ * a key with no repeater. A condition reads the form's store, and only a
+ * control puts a value there, so the condition could never hold. That is an
+ * authoring mistake, not bad data, so it fails loud. Args fill the message:
+ * the path, then what was found there.
  */
 export const E_CONDITION_PATH_WITHOUT_FIELD = createError<[path: string, found: string]>(
-  'The condition path "%s" %s. A condition reads only a path that has a control in the ' +
-    'form. Place a field for it, or a hidden field for a value the person never edits.',
+  'The condition path "%s" %s. A condition reads only what a control in the form writes. ' +
+    'Place a field for it, or a hidden field for a value the person never edits.',
   'E_CONDITION_PATH_WITHOUT_FIELD'
 )

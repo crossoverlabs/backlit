@@ -276,12 +276,4 @@ describe('collectConditionPaths', () => {
     )
     expect(collectConditionPaths(condition)).toEqual(['estimate', 'budget', 'status', 'lines'])
   })
-
-  test('prefixes every path with the scope', () => {
-    const condition = predicate('quantity', 'gt', { path: 'minimum' })
-    expect(collectConditionPaths(condition, 'lines.0')).toEqual([
-      'lines.0.quantity',
-      'lines.0.minimum',
-    ])
-  })
 })

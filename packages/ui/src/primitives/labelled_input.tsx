@@ -30,14 +30,16 @@ function ConditionallyEnabledInput({
   role,
   condition,
   disabled,
+  row,
 }: {
   field: FieldNode
   name: string
   role: FieldRole
   condition: Condition
   disabled: boolean
+  row: string | undefined
 }): React.ReactElement {
-  const enabled = useCondition(condition)
+  const enabled = useCondition(condition, row)
 
   return <FieldInput field={field} name={name} role={role} disabled={disabled || !enabled} />
 }
@@ -62,11 +64,13 @@ function LabelledControl({
   name,
   role,
   disabled,
+  row,
 }: {
   field: FieldNode
   name: string
   role: FieldRole
   disabled: boolean
+  row: string | undefined
 }): React.ReactElement {
   const { errors } = useFormState({ name })
   const error = get(errors, name) as FieldErrorState | undefined
@@ -82,6 +86,7 @@ function LabelledControl({
           role={role}
           condition={field.enable}
           disabled={disabled}
+          row={row}
         />
       ) : (
         <FieldInput field={field} name={name} role={role} disabled={disabled} />
@@ -104,24 +109,34 @@ function LabelledControl({
  * top of a form, a dotted path inside a group. The role defaults to the input
  * role, which is what a group's members always use. `disabled` is what a
  * parent imposes — a disabled group on its members — and combines with the
- * field's own enable condition.
+ * field's own enable condition. `row` is the form path of the repeater row
+ * the field is in, when it is in one: the field's conditions then evaluate
+ * against that row ([[0147]]).
  */
 export function LabelledInput({
   field,
   name,
   role = 'input',
   disabled = false,
+  row,
 }: {
   field: FieldNode
   name: string
   role?: FieldRole
   disabled?: boolean
+  row?: string
 }): React.ReactElement {
-  const control = <LabelledControl field={field} name={name} role={role} disabled={disabled} />
+  const control = (
+    <LabelledControl field={field} name={name} role={role} disabled={disabled} row={row} />
+  )
 
   if (field.reveal === undefined) {
     return control
   }
 
-  return <Revealed condition={field.reveal}>{control}</Revealed>
+  return (
+    <Revealed condition={field.reveal} {...(row !== undefined && { row })}>
+      {control}
+    </Revealed>
+  )
 }

@@ -76,6 +76,11 @@ function orderForm() {
       fields.enum('blockedTags', [tag('priority'), tag('express')], { cardinality: 'many' }),
     ] as never[])
   )
+  form.repeater('lines', [
+    fields.number('quantity'),
+    fields.boolean('isGift'),
+    fields.text('productId'),
+  ])
 
   return form
 }
@@ -324,9 +329,9 @@ test.group('Conditions | field check', () => {
 
     await assert.rejects(
       () => form[RESOLVE](ctx()),
-      'The condition path "status" has no field in the form. A condition reads only a path ' +
-        'that has a control in the form. Place a field for it, or a hidden field for a value ' +
-        'the person never edits.'
+      'The condition path "status" has no field in the form. A condition reads only what a ' +
+        'control in the form writes. Place a field for it, or a hidden field for a value the ' +
+        'person never edits.'
     )
   })
 
@@ -367,20 +372,29 @@ test.group('Conditions | field check', () => {
     )
   })
 
-  test('leave quantifier and row paths to the repeater', ({ assert }) => {
+  test('check a quantifier against a repeater and its row template', ({ assert }) => {
     const form = eventForm()
+    const someLine = form
+      .when('lines')
+      .some((row) => row.when('quantity').isGreaterThan(row.ref('quantity')))
 
-    assert.deepEqual(
-      form
-        .when('lines')
-        .some((row) => row.when('quantity').isGreaterThan(row.ref('quantity')))
-        [TO_NODE](),
-      {
-        kind: 'condition-quantifier',
-        path: 'lines',
-        op: 'some',
-        condition: predicate('quantity', 'gt', { path: 'quantity' }),
-      }
+    assert.throws(() => someLine[TO_NODE](), /"lines" has no repeater in the form/)
+
+    form.repeater('lines', [fields.number('quantity')])
+
+    assert.deepEqual(someLine[TO_NODE](), {
+      kind: 'condition-quantifier',
+      path: 'lines',
+      op: 'some',
+      condition: predicate('quantity', 'gt', { path: 'quantity' }),
+    })
+    assert.throws(
+      () =>
+        form
+          .when('lines')
+          .every((row) => row.when('quantity').isAtLeast(row.ref('minimum' as never)))
+          [TO_NODE](),
+      /"lines.0.minimum" has no field in the form/
     )
   })
 })

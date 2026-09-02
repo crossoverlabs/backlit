@@ -21,15 +21,19 @@ import { useCondition } from '../hooks.ts'
  *
  * It must render inside a form. The condition reads the nearest form's
  * store, and a block that carries one outside a form is a protocol defect.
+ * Inside a repeater row, `row` is the row's form path and the condition
+ * evaluates against that row ([[0147]]).
  */
 export function Revealed({
   condition,
+  row,
   children,
 }: {
   condition: Condition
+  row?: string
   children: React.ReactNode
 }): React.ReactNode {
-  const revealed = useCondition(condition)
+  const revealed = useCondition(condition, row)
 
   return revealed ? children : null
 }

@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import { useFormContext, useWatch } from 'react-hook-form'
+import { get, useFormContext, useWatch } from 'react-hook-form'
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { useDebounced, useToastManager } from '@backlit/design-system'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -469,21 +469,29 @@ export function useBanner(): BannerEntry[] {
 
 /**
  * Evaluates a condition ([[0149]]) against the nearest form's store and keeps
- * the result current. It subscribes to the paths the condition reads and to
- * nothing else, and `compute` turns each change into the Boolean, so the
+ * the result current. `compute` turns each change into the Boolean, so the
  * caller re-renders only when the result changes ([[0152]]).
+ *
+ * At the top of a form it subscribes to the paths the condition reads and to
+ * nothing else. Inside a repeater row — `row` is the row's form path,
+ * `lines.2` — it subscribes to the row object and evaluates the condition
+ * against that object, since a row condition's paths are relative to the row
+ * ([[0147]]). Either way the reader hands the evaluator the values as the
+ * store holds them.
  *
  * The store is react-hook-form's: a concealed control has left it and reads
  * as `undefined`, and a value with no control never entered it.
  */
-export function useCondition(condition: Condition): boolean {
+export function useCondition(condition: Condition, row?: string): boolean {
   const { control } = useFormContext()
   const paths = useMemo(() => collectConditionPaths(condition), [condition])
 
   return useWatch({
     control,
-    name: paths,
+    name: row === undefined ? paths : [row],
     compute: (values: unknown[]) =>
-      evaluateCondition(condition, (path) => values[paths.indexOf(path)]),
+      row === undefined
+        ? evaluateCondition(condition, (path) => values[paths.indexOf(path)])
+        : evaluateCondition(condition, (path) => get(values[0], path) as unknown),
   })
 }

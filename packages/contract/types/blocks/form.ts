@@ -117,3 +117,52 @@ export type FormFieldsNode = Revealed & {
    */
   peers?: string[][]
 }
+
+/**
+ * One run of fields repeated as many times as the person needs, submitting as
+ * an array of objects at the repeater's key ([[0147]]) — the line items of an
+ * order, the contacts of an account. Each row is the same run: the template
+ * travels once and the renderer draws it once per row.
+ *
+ * Rows are client data. Adding and removing one is a client edit of current
+ * form data and makes no request. The row count is not on the node: it comes
+ * from the form's initial values, or from `limits.min` when they hold none.
+ *
+ * A condition on a field inside the row reads that row, with the row as root.
+ * From outside, a quantifier reads across the rows. A row cannot read a
+ * form-level path.
+ */
+export type FormRepeaterNode = Revealed & {
+  kind: 'form-repeater'
+  /** The key the rows submit under — the array in the action's input. */
+  name: string
+  /** The row template: the fields of one row, in the order they are drawn. */
+  fields: Field[]
+  /** Role selections keyed by field name. Fields left out use the input role. */
+  roles?: Partial<Record<string, FieldRole>>
+  /** Sets of field names that sit side by side within a row. */
+  peers?: string[][]
+  /** What the control that adds a row says; the renderer falls back to its own. */
+  add?: {
+    label: string
+  }
+  /** What the control that removes a row says; the renderer falls back to its own. */
+  remove?: {
+    label: string
+  }
+  /**
+   * What names a row — "Line", drawn as "Line 1", "Line 2". A repeater without
+   * one numbers its rows and nothing more.
+   */
+  rowTitle?: string
+  /**
+   * How many rows the person can hold. `min` rows open empty when the initial
+   * values hold none, and the remove control stops at `min`; the add control
+   * stops at `max`. Both are client affordances: the action's schema is what
+   * validates the count.
+   */
+  limits?: {
+    min?: number
+    max?: number
+  }
+}

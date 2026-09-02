@@ -8,7 +8,7 @@
  */
 
 import type React from 'react'
-import type { Field as FieldNode, FormFieldsNode } from '@backlit/contract'
+import type { Field as FieldNode, FieldRole, FormFieldsNode } from '@backlit/contract'
 
 import { LabelledInput } from '../primitives/labelled_input.tsx'
 
@@ -52,18 +52,28 @@ function toPeerSets(fields: FieldNode[], sets: string[][]): FieldNode[][] {
 }
 
 /**
- * Renders fields that submit flat ([[0080]]): one labelled control per field,
- * in the order they arrived, with declared peers sharing a line when there is
- * room. Each field's own conditions are applied by the labelled input.
- *
- * How it is bounded and titled is the panel's business — fields that want
- * either are put in one, the same as anything else.
+ * Draws a run of fields: one labelled control per field, in the order they
+ * arrived, with declared peers sharing a line when there is room. It is the
+ * layout a field block and a repeater row share. In a row, `row` is the row's
+ * form path: each control registers under it, and each field's conditions
+ * evaluate against the row ([[0147]]).
  */
-export function FormFieldsBlock({ node }: { node: FormFieldsNode }): React.ReactElement {
-  const sets = toPeerSets(node.fields, node.peers ?? [])
+export function FormFieldsLayout({
+  fields,
+  peers = [],
+  roles = {},
+  row,
+}: {
+  fields: FieldNode[]
+  peers?: string[][]
+  roles?: Partial<Record<string, FieldRole>>
+  row?: string
+}): React.ReactElement {
+  const sets = toPeerSets(fields, peers)
+  const nameOf = (field: FieldNode) => (row === undefined ? field.name : `${row}.${field.name}`)
 
   return (
-    <div className="@container flex flex-col gap-4 px-5 py-4">
+    <>
       {sets.map((run, index) => {
         const [only] = run
 
@@ -72,8 +82,9 @@ export function FormFieldsBlock({ node }: { node: FormFieldsNode }): React.React
             <LabelledInput
               key={only.name}
               field={only}
-              name={only.name}
-              role={node.roles?.[only.name] ?? 'input'}
+              name={nameOf(only)}
+              role={roles[only.name] ?? 'input'}
+              {...(row !== undefined && { row })}
             />
           )
         }
@@ -90,13 +101,34 @@ export function FormFieldsBlock({ node }: { node: FormFieldsNode }): React.React
               <LabelledInput
                 key={field.name}
                 field={field}
-                name={field.name}
-                role={node.roles?.[field.name] ?? 'input'}
+                name={nameOf(field)}
+                role={roles[field.name] ?? 'input'}
+                {...(row !== undefined && { row })}
               />
             ))}
           </div>
         )
       })}
+    </>
+  )
+}
+
+/**
+ * Renders fields that submit flat ([[0080]]): each control registers under the
+ * field's own name. Each field's own conditions are applied by the labelled
+ * input.
+ *
+ * How it is bounded and titled is the panel's business — fields that want
+ * either are put in one, the same as anything else.
+ */
+export function FormFieldsBlock({ node }: { node: FormFieldsNode }): React.ReactElement {
+  return (
+    <div className="@container flex flex-col gap-4 px-5 py-4">
+      <FormFieldsLayout
+        fields={node.fields}
+        {...(node.peers !== undefined && { peers: node.peers })}
+        {...(node.roles !== undefined && { roles: node.roles })}
+      />
     </div>
   )
 }

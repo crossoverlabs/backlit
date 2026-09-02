@@ -232,6 +232,21 @@ export type GetFieldBuildersFor<Input> = {
 export type FormInitialData<Input> = { [Key in keyof Input]?: unknown }
 
 /**
+ * The keys of an action input that a repeater can bind to: those holding an
+ * array of objects ([[0147]]). An optional or nullable array still counts —
+ * an edit form may open with no rows at all.
+ */
+export type ExtractRepeaterKeys<Input> = {
+  [Key in Extract<keyof Input, string>]: NonNullable<Input[Key]> extends readonly object[]
+    ? Key
+    : never
+}[Extract<keyof Input, string>]
+
+/** The row type of one repeater key: the element of the array at that key. */
+export type ExtractRepeaterRow<Input, Key extends keyof Input> =
+  NonNullable<Input[Key]> extends readonly (infer Row extends object)[] ? Row : never
+
+/**
  * A filter builder. Every filter is a builder without slots, so it converts
  * to its node directly, and it carries its own name and parsed value at the
  * type level, the way a field builder does.

@@ -157,3 +157,4 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0150](0150-author-form-conditions-from-typed-paths.md)                            | Author form conditions from typed paths                               |
 | [0151](0151-keep-type-helpers-independent-of-backlit.md)                           | Keep type helpers independent of Backlit                              |
 | [0152](0152-keep-shouldunregister-true-and-let-react-hook-form-own-the-payload.md) | Keep `shouldUnregister: true` and let react-hook-form own the payload |
+| [0153](0153-repeat-one-run-of-fields-with-the-key-and-limits-on-the-block.md)      | Repeat one run of fields, with the key and limits on the block        |

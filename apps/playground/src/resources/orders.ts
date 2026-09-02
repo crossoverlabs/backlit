@@ -169,6 +169,17 @@ const placeOrder = orders.action(
     isGift: z.boolean().optional(),
     giftMessage: z.string().optional(),
     note: z.string().optional(),
+    lines: z
+      .array(
+        z.object({
+          sku: z.string().min(1),
+          quantity: z.number().min(1),
+          isGift: z.boolean().optional(),
+          giftNote: z.string().optional(),
+        }),
+      )
+      .min(1),
+    giftWrap: z.boolean().optional(),
   }),
   // Nowhere to write yet — the data set is a JSON file — so a payload that
   // validates lands back on the list. The notification lists the keys that
@@ -215,6 +226,26 @@ orders.view("create", (_, view) => {
     .when("deposit")
     .isLessThan(formBuilder.ref("subtotal"));
   const isGift = formBuilder.when("isGift").equals(true);
+  const hasGiftLine = formBuilder
+    .when("lines")
+    .some((row) => row.when("isGift").equals(true));
+
+  // The row template. Its conditions read the row: `row.when("isGift")` is
+  // this line's flag, not another line's ([[0147]]).
+  const lines = formBuilder
+    .repeater("lines", (row) => [
+      fields.text("sku", { label: "SKU" }),
+      fields.number("quantity", { label: "Quantity" }),
+      fields.boolean("isGift", { label: "This line is a gift" }),
+      fields
+        .text("giftNote", { label: "Gift note", inputVariant: "textarea" })
+        .revealWhen(row.when("isGift").equals(true)),
+    ])
+    .peers(["sku", "quantity"])
+    .setRowTitle("Line")
+    .setAddAction({ label: "Add line" })
+    .setRemoveAction({ label: "Remove" })
+    .setLimits({ min: 1, max: 10 });
 
   const customerSection = section("Customer").setContent([
     panel([
@@ -239,6 +270,14 @@ orders.view("create", (_, view) => {
         )
         .peers(["customer", "channel"]),
     ]).setTitle("Who is ordering", { icon: "customers" }),
+  ]);
+
+  const itemsSection = section("Items").setContent([
+    panel([lines])
+      .setTitle("Line items", { icon: "products" })
+      .setDescription(
+        "At least one line. Mark a line as a gift to add a note to it.",
+      ),
   ]);
 
   const deliverySection = section("Delivery")
@@ -365,6 +404,12 @@ orders.view("create", (_, view) => {
   const extrasSection = section("Extras").setContent([
     panel([
       formBuilder.fields(
+        fields
+          .boolean("giftWrap", {
+            label: "Gift-wrap the order",
+            description: "Offered when any line is a gift.",
+          })
+          .revealWhen(hasGiftLine),
         fields.boolean("isGift", { label: "This is a gift" }),
         fields
           .text("giftMessage", {
@@ -383,6 +428,7 @@ orders.view("create", (_, view) => {
   return formBuilder
     .setContent([
       customerSection,
+      itemsSection,
       deliverySection,
       paymentSection,
       extrasSection,
