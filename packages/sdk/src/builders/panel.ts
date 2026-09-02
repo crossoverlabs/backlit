@@ -66,9 +66,6 @@ export class PanelBuilder implements Resolvable<PanelNode> {
   /** The condition that reveals this panel inside a form. */
   #reveal: Nodeable<Condition> | undefined
 
-  /** The condition that enables this panel inside a form. */
-  #enable: Nodeable<Condition> | undefined
-
   /**
    * Takes what the panel holds, since a panel with nothing in it draws an empty
    * box.
@@ -139,15 +136,12 @@ export class PanelBuilder implements Resolvable<PanelNode> {
     return this
   }
 
-  /** Sets the reveal condition, replacing the previous one. */
+  /**
+   * Sets the reveal condition, replacing the previous one. A panel has no
+   * enable condition: only a field can be disabled ([[0152]]).
+   */
   revealWhen<Scope>(condition: ConditionBuilder<Scope>) {
     this.#reveal = condition
-    return this
-  }
-
-  /** Sets the enable condition, replacing the previous one. */
-  enableWhen<Scope>(condition: ConditionBuilder<Scope>) {
-    this.#enable = condition
     return this
   }
 
@@ -171,7 +165,6 @@ export class PanelBuilder implements Resolvable<PanelNode> {
       ...(this.#footnoteIcon !== undefined && { footnoteIcon: this.#footnoteIcon }),
       ...(actions.length > 0 && { actions }),
       ...(this.#reveal !== undefined && { reveal: this.#reveal[TO_NODE](ctx) }),
-      ...(this.#enable !== undefined && { enable: this.#enable[TO_NODE](ctx) }),
       slots: {
         content: await toNodes(this.#content, ctx),
         ...(this.#filters !== undefined && { filters: toFiltersNode(this.#filters, ctx) }),

@@ -8,7 +8,7 @@
  */
 
 import type { Tone } from '../tone.ts'
-import type { Conditioned } from '../conditions.ts'
+import type { Revealed } from '../conditions.ts'
 import type { ZoneNode } from '../zone.ts'
 import type { LinkTarget } from '../targets.ts'
 import type { FiltersNode } from '../filters/main.ts'
@@ -28,7 +28,7 @@ import type { Block } from './main.ts'
  * optional companion icon, and where they sit is the renderer's decision. A
  * panel bounding something already obvious carries none of it.
  */
-export type PanelNode = Conditioned & {
+export type PanelNode = Revealed & {
   kind: 'panel'
   /** What names the panel. */
   title?: string

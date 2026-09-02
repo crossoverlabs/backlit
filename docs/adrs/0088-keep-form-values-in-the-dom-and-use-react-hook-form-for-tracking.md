@@ -1,6 +1,6 @@
 # 0088. Keep form values in the DOM and use react-hook-form for tracking
 
-- Status: Accepted
+- Status: Accepted; the CSS-hiding rule for reveal is superseded by [[0152]]
 - Date: 2026-08-03
 
 ## Context

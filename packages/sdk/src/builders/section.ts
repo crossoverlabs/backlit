@@ -51,9 +51,6 @@ export class SectionBuilder implements Resolvable<SectionNode> {
   /** The condition that reveals this section inside a form. */
   #reveal: Nodeable<Condition> | undefined
 
-  /** The condition that enables this section inside a form. */
-  #enable: Nodeable<Condition> | undefined
-
   /**
    * Takes the section's heading, if it has one.
    */
@@ -113,15 +110,12 @@ export class SectionBuilder implements Resolvable<SectionNode> {
     return this
   }
 
-  /** Sets the reveal condition, replacing the previous one. */
+  /**
+   * Sets the reveal condition, replacing the previous one. A section has no
+   * enable condition: only a field can be disabled ([[0152]]).
+   */
   revealWhen<Scope>(condition: ConditionBuilder<Scope>) {
     this.#reveal = condition
-    return this
-  }
-
-  /** Sets the enable condition, replacing the previous one. */
-  enableWhen<Scope>(condition: ConditionBuilder<Scope>) {
-    this.#enable = condition
     return this
   }
 
@@ -139,7 +133,6 @@ export class SectionBuilder implements Resolvable<SectionNode> {
       ...(this.#description !== undefined && { description: this.#description }),
       ...(actions.length > 0 && { actions }),
       ...(this.#reveal !== undefined && { reveal: this.#reveal[TO_NODE](ctx) }),
-      ...(this.#enable !== undefined && { enable: this.#enable[TO_NODE](ctx) }),
       slots: {
         content: await toNodes(this.#content, ctx),
         ...(this.#aside.length > 0 && { aside: await toNodes(this.#aside, ctx) }),

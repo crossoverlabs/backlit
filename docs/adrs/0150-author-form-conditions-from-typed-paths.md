@@ -1,6 +1,6 @@
 # 0150. Author form conditions from typed paths
 
-- Status: Accepted
+- Status: Accepted; its condition-only paths and its enable attachment to panels, sections and field runs are superseded by [[0152]]
 - Date: 2026-09-01
 
 ## Context

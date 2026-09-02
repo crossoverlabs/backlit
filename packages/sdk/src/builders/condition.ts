@@ -10,7 +10,9 @@
 import type { Condition, ConditionPredicate } from '@backlit/contract'
 
 import type { FormBuilder } from './form.ts'
+import { HasFieldBuilder } from './fields/has.ts'
 import type { RequestContext } from '../request_context.ts'
+import { E_CONDITION_PATH_WITHOUT_FIELD } from '../errors.ts'
 import { FIELD_FOR, FIELD_NAME, TO_NODE, VALUE_FOR } from '../symbols.ts'
 import type { DefectReporter, FieldBuilderContract, ReportDefect } from '../types.ts'
 import type { DataPath, GetValueAtPath, PredicateFor } from '../types/conditions.ts'
@@ -41,19 +43,6 @@ class DeferredConditionBuilder<Scope> extends ConditionBuilder<Scope> {
   }
 }
 
-class StoredConditionBuilder<Scope> extends ConditionBuilder<Scope> {
-  #condition: Condition
-
-  constructor(condition: Condition) {
-    super()
-    this.#condition = condition
-  }
-
-  override [TO_NODE](): Condition {
-    return this.#condition
-  }
-}
-
 /** A branded right-side current-data path. */
 export class Ref<Scope, Value> {
   readonly path: string
@@ -68,15 +57,58 @@ export class Ref<Scope, Value> {
 
 class PredicateBuilder<Scope> {
   #form: FormBuilder<any>
+
+  /** The left path as the protocol carries it: relative to the row inside a quantifier. */
   #path: string
-  #fieldPath: string
+
+  /** The form path of the row this predicate reads against, inside a quantifier. */
+  #scope: string | undefined
+
   #onDefect: DefectReporter
 
-  constructor(form: FormBuilder<any>, path: string, fieldPath: string, onDefect: DefectReporter) {
+  constructor(
+    form: FormBuilder<any>,
+    path: string,
+    scope: string | undefined,
+    onDefect: DefectReporter
+  ) {
     this.#form = form
     this.#path = path
-    this.#fieldPath = fieldPath
+    this.#scope = scope
     this.#onDefect = onDefect
+  }
+
+  /** The complete form path of a path written in this predicate's scope. */
+  #formPath(path: string): string {
+    return this.#scope === undefined ? path : `${this.#scope}.${path}`
+  }
+
+  /**
+   * The field builder a condition path reads through, or an error when there
+   * is none ([[0152]]): a condition reads the form's store, and only a
+   * control writes there, so a path with no field, or with a `has` field,
+   * which draws no control, is one the condition could never read. The check
+   * runs when the condition converts, which is at resolve, once every block
+   * has registered its fields.
+   *
+   * Inside a quantifier the paths are relative to a row of an array the form
+   * holds no field for. The repeater that will own those rows owns their
+   * check; until then a row path returns no builder and is not checked.
+   */
+  #fieldFor(path: string): FieldBuilderContract<string, unknown, never> | undefined {
+    if (this.#scope !== undefined) {
+      return undefined
+    }
+
+    const field = this.#form[FIELD_FOR](path)
+    if (field === undefined) {
+      throw new E_CONDITION_PATH_WITHOUT_FIELD([path, 'has no field in the form'])
+    }
+    if (field instanceof HasFieldBuilder) {
+      throw new E_CONDITION_PATH_WITHOUT_FIELD([path, 'is a has field, which draws no control'])
+    }
+
+    return field
   }
 
   #valueFor(
@@ -90,7 +122,7 @@ class PredicateBuilder<Scope> {
 
     const report: ReportDefect = (reason) => {
       failed = true
-      this.#onDefect({ field: this.#fieldPath, kind: node.kind, value, reason })
+      this.#onDefect({ field: this.#formPath(this.#path), kind: node.kind, value, reason })
       return undefined
     }
 
@@ -121,7 +153,10 @@ class PredicateBuilder<Scope> {
 
   #right(op: RightOperation, right: unknown): ConditionBuilder<Scope> {
     return new DeferredConditionBuilder((ctx) => {
+      const field = this.#fieldFor(this.#formPath(this.#path))
+
       if (right instanceof Ref) {
+        this.#fieldFor(this.#formPath(right.path))
         return {
           kind: 'condition-predicate',
           path: this.#path,
@@ -137,11 +172,10 @@ class PredicateBuilder<Scope> {
         right: { value: right },
       }
 
-      if (!op.startsWith('length-')) {
-        const field = this.#form[FIELD_FOR](this.#fieldPath)
-        if (field !== undefined) {
-          node.right = { value: this.#literalFor(field, op, right, ctx) }
-        }
+      // A length operand is a canonical number and never goes through the
+      // left field's remapper.
+      if (field !== undefined && !op.startsWith('length-')) {
+        node.right = { value: this.#literalFor(field, op, right, ctx) }
       }
 
       return node
@@ -149,7 +183,10 @@ class PredicateBuilder<Scope> {
   }
 
   #state(op: StateOperation): ConditionBuilder<Scope> {
-    return new StoredConditionBuilder({ kind: 'condition-predicate', path: this.#path, op })
+    return new DeferredConditionBuilder(() => {
+      this.#fieldFor(this.#formPath(this.#path))
+      return { kind: 'condition-predicate', path: this.#path, op }
+    })
   }
 
   equals(right: unknown) {
@@ -288,11 +325,20 @@ class PredicateBuilder<Scope> {
     }))
   }
 
+  /**
+   * The array path is not checked against the form's fields: an array of rows
+   * is a repeater block, not a field, and the repeater owns that check when it
+   * exists ([[0147]]).
+   */
   #quantifier<Row extends object>(
     op: 'some' | 'every',
     condition: (row: ConditionComposer<Row>) => ConditionBuilder<Row>
   ) {
-    const row = new ConditionComposer<Row>(this.#form, this.#onDefect, `${this.#fieldPath}.0`)
+    const row = new ConditionComposer<Row>(
+      this.#form,
+      this.#onDefect,
+      `${this.#formPath(this.#path)}.0`
+    )
     const child = condition(row)
 
     return new DeferredConditionBuilder<Scope>((ctx) => ({
@@ -308,22 +354,25 @@ class PredicateBuilder<Scope> {
 export class ConditionComposer<Scope extends object> {
   #form: FormBuilder<any>
   #onDefect: DefectReporter
-  #fieldPath: string | undefined
 
-  constructor(form: FormBuilder<any>, onDefect: DefectReporter, fieldPath?: string) {
+  /** The form path of the row this composer authors against, inside a quantifier. */
+  #scope: string | undefined
+
+  constructor(form: FormBuilder<any>, onDefect: DefectReporter, scope?: string) {
     this.#form = form
     this.#onDefect = onDefect
-    this.#fieldPath = fieldPath
+    this.#scope = scope
   }
 
   when<const Path extends DataPath<Scope>>(
     path: Path
   ): PredicateFor<Scope, GetValueAtPath<Scope, Path>> {
-    const fieldPath = this.#fieldPath === undefined ? path : `${this.#fieldPath}.${path}`
-    return new PredicateBuilder<Scope>(this.#form, path, fieldPath, this.#onDefect) as PredicateFor<
-      Scope,
-      GetValueAtPath<Scope, Path>
-    >
+    return new PredicateBuilder<Scope>(
+      this.#form,
+      path,
+      this.#scope,
+      this.#onDefect
+    ) as PredicateFor<Scope, GetValueAtPath<Scope, Path>>
   }
 
   ref<const Path extends DataPath<Scope>>(

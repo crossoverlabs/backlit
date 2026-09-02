@@ -153,7 +153,7 @@ function CreateEntry({
  * At cardinality one the option's label is the closed input's text; at many
  * the options show as chips and the value is the array of their values.
  */
-export function RefInput({ field, name }: FieldInputProps<RefField>): React.ReactNode {
+export function RefInput({ field, name, disabled }: FieldInputProps<RefField>): React.ReactNode {
   const variant = field.inputVariant
 
   if (variant === undefined || variant.kind !== 'lookup') {
@@ -166,7 +166,7 @@ export function RefInput({ field, name }: FieldInputProps<RefField>): React.Reac
     return null
   }
 
-  return <RefPicker field={field} name={name} variant={variant} />
+  return <RefPicker field={field} name={name} variant={variant} disabled={disabled} />
 }
 
 /**
@@ -177,10 +177,12 @@ function RefPicker({
   field,
   name,
   variant,
+  disabled,
 }: {
   field: RefField
   name: string
   variant: LookupTarget
+  disabled: boolean
 }): React.ReactElement {
   const { control } = useFormContext()
   const initial = useFormInitial()
@@ -261,9 +263,11 @@ function RefPicker({
       <Controller
         control={control}
         name={name}
+        disabled={disabled}
         render={({ field: wiring }) => (
           <Combobox
             multiple
+            disabled={wiring.disabled}
             items={records}
             filter={null}
             open={open}
@@ -302,6 +306,7 @@ function RefPicker({
     <Controller
       control={control}
       name={name}
+      disabled={disabled}
       render={({ field: wiring }) => {
         const holding = wiring.value !== undefined && wiring.value !== null && chosen.length === 0
         const placeholder =
@@ -311,6 +316,7 @@ function RefPicker({
 
         return (
           <Combobox
+            disabled={wiring.disabled}
             items={records}
             filter={null}
             open={open}

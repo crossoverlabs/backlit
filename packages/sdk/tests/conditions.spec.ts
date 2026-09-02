@@ -17,6 +17,8 @@ import { fields } from '../src/builders/fields/main.ts'
 import { zone } from '../src/builders/zone.ts'
 import { widgets } from '../src/builders/widgets/main.ts'
 import { RequestContext } from '../src/request_context.ts'
+import { defineResource } from '../src/resource.ts'
+import { E_CONDITION_PATH_WITHOUT_FIELD } from '../src/errors.ts'
 import { RESOLVE, TO_NODE } from '../src/symbols.ts'
 import type { DataPath, GetValueAtPath } from '../src/types/conditions.ts'
 
@@ -48,8 +50,34 @@ type OrderInput = {
 
 const ctx = () => new RequestContext({ kind: 'view' as const, resource: 'orders', name: 'create' })
 
+/**
+ * A form with a field for every scalar path the tests read: a condition path
+ * must have a control in the form ([[0152]]). The scalar arrays have no field
+ * kind of their own yet, so their builders register untyped.
+ */
 function orderForm() {
-  return new FormBuilder<OrderInput>('orders', 'place')
+  const form = new FormBuilder<OrderInput>('orders', 'place')
+  const tag = <const Value extends string>(value: Value) => ({ value, label: value })
+
+  form.fields(
+    fields.group('account', [fields.enum('type', [tag('person'), tag('company')])]),
+    fields.enum('status', [tag('draft'), tag('placed'), tag('cancelled')]),
+    fields.text('title'),
+    fields.text('requiredSuffix'),
+    fields.number('estimate'),
+    fields.number('budget'),
+    fields.number('maximumTagCount'),
+    fields.boolean('shipPackage'),
+    fields.text('channel'),
+    ...([
+      fields.enum('tags', [tag('priority'), tag('express'), tag('blocked')], {
+        cardinality: 'many',
+      }),
+      fields.enum('blockedTags', [tag('priority'), tag('express')], { cardinality: 'many' }),
+    ] as never[])
+  )
+
+  return form
 }
 
 test.group('Conditions | protocol', () => {
@@ -237,7 +265,12 @@ test.group('Conditions | remapping', () => {
           form.when('channel').equals('partner')
         )
       ),
-      form.fields(startsAt.revealWhen(form.when('endsAt').equals('2026-09-01')), endsAt, schedule),
+      form.fields(
+        startsAt.revealWhen(form.when('endsAt').equals('2026-09-01')),
+        endsAt,
+        schedule,
+        fields.text('channel')
+      ),
     ])
 
     const node = await form[RESOLVE](ctx())
@@ -264,6 +297,91 @@ test.group('Conditions | remapping', () => {
         predicate('channel', 'eq', { value: 'partner' }),
       ],
     })
+  })
+})
+
+test.group('Conditions | field check', () => {
+  type Input = {
+    status: string
+    note: string
+    estimate: number
+    budget: number
+    lines: { quantity: number }[]
+    posts: { title: string }[]
+  }
+
+  const POSTS = defineResource('posts', [fields.text('id'), fields.text('title')])
+
+  function eventForm() {
+    return new FormBuilder<Input>('events', 'schedule')
+  }
+
+  test('reject a left path with no field at resolve', async ({ assert }) => {
+    const form = eventForm()
+    form.setContent([
+      form.fields(fields.text('note').revealWhen(form.when('status').equals('placed'))),
+    ])
+
+    await assert.rejects(
+      () => form[RESOLVE](ctx()),
+      'The condition path "status" has no field in the form. A condition reads only a path ' +
+        'that has a control in the form. Place a field for it, or a hidden field for a value ' +
+        'the person never edits.'
+    )
+  })
+
+  test('reject a value-state path and a ref path with no field', ({ assert }) => {
+    const form = eventForm()
+    form.fields(fields.number('estimate'))
+
+    assert.throws(() => form.when('status').isFilled()[TO_NODE](), E_CONDITION_PATH_WITHOUT_FIELD)
+    assert.throws(
+      () => form.when('estimate').isLessThan(form.ref('budget'))[TO_NODE](),
+      E_CONDITION_PATH_WITHOUT_FIELD
+    )
+  })
+
+  test('reject a has field, which draws no control', ({ assert }) => {
+    const form = eventForm()
+    form.fields(fields.has('posts', () => POSTS, { display: 'title' }))
+
+    assert.throws(
+      () => form.when('posts').isFilled()[TO_NODE](),
+      /"posts" is a has field, which draws no control/
+    )
+  })
+
+  test('accept a field placed after the condition was authored', async ({ assert }) => {
+    const form = eventForm()
+    const condition = form.when('status').equals('placed')
+
+    form.setContent([
+      panel([]).revealWhen(condition),
+      form.fields(fields.text('status'), fields.text('note').revealWhen(condition)),
+    ])
+
+    const node = await form[RESOLVE](ctx())
+    assert.deepEqual(
+      node.slots.content[0]?.kind === 'panel' ? node.slots.content[0].reveal : undefined,
+      predicate('status', 'eq', { value: 'placed' })
+    )
+  })
+
+  test('leave quantifier and row paths to the repeater', ({ assert }) => {
+    const form = eventForm()
+
+    assert.deepEqual(
+      form
+        .when('lines')
+        .some((row) => row.when('quantity').isGreaterThan(row.ref('quantity')))
+        [TO_NODE](),
+      {
+        kind: 'condition-quantifier',
+        path: 'lines',
+        op: 'some',
+        condition: predicate('quantity', 'gt', { path: 'quantity' }),
+      }
+    )
   })
 })
 
@@ -314,18 +432,19 @@ test.group('Conditions | attachments', () => {
     const first = form.when('status').equals('draft')
     const second = form.when('status').equals('placed')
     const enabled = form.when('shipPackage').equals(true)
+    const blockEnabled = form.when('estimate').isFilled()
     const declared = fields.text('title')
     const conditioned = declared.revealWhen(first).enableWhen(enabled).revealWhen(second)
 
     expectTypeOf(conditioned).toEqualTypeOf<typeof declared>()
 
-    const run = form.fields(conditioned).revealWhen(first).revealWhen(second).enableWhen(enabled)
-    const box = panel([run]).revealWhen(first).revealWhen(second).enableWhen(enabled)
-    const band = section('Order')
-      .setContent([box])
+    const block = form
+      .fields(conditioned, fields.text('channel'))
       .revealWhen(first)
       .revealWhen(second)
-      .enableWhen(enabled)
+      .enableWhen(blockEnabled)
+    const box = panel([block]).revealWhen(first).revealWhen(second)
+    const band = section('Order').setContent([box]).revealWhen(first).revealWhen(second)
     form.setContent([band])
 
     assert.notProperty(declared[TO_NODE](), 'reveal')
@@ -339,7 +458,7 @@ test.group('Conditions | attachments', () => {
     }
 
     assert.deepEqual(sectionNode.reveal, second[TO_NODE]())
-    assert.deepEqual(sectionNode.enable, enabled[TO_NODE]())
+    assert.notProperty(sectionNode, 'enable')
 
     const panelNode = sectionNode.slots.content[0]
     assert.equal(panelNode?.kind, 'panel')
@@ -348,18 +467,22 @@ test.group('Conditions | attachments', () => {
     }
 
     assert.deepEqual(panelNode.reveal, second[TO_NODE]())
-    assert.deepEqual(panelNode.enable, enabled[TO_NODE]())
+    assert.notProperty(panelNode, 'enable')
 
-    const runNode = panelNode.slots.content[0]
-    assert.equal(runNode?.kind, 'form-fields')
-    if (runNode?.kind !== 'form-fields') {
+    const blockNode = panelNode.slots.content[0]
+    assert.equal(blockNode?.kind, 'form-fields')
+    if (blockNode?.kind !== 'form-fields') {
       return
     }
 
-    assert.deepEqual(runNode.reveal, second[TO_NODE]())
-    assert.deepEqual(runNode.enable, enabled[TO_NODE]())
-    assert.deepEqual(runNode.fields[0]?.reveal, second[TO_NODE]())
-    assert.deepEqual(runNode.fields[0]?.enable, enabled[TO_NODE]())
+    // The block's enable condition reaches each field that has none of its
+    // own; a field's own condition wins.
+    assert.deepEqual(blockNode.reveal, second[TO_NODE]())
+    assert.notProperty(blockNode, 'enable')
+    assert.deepEqual(blockNode.fields[0]?.reveal, second[TO_NODE]())
+    assert.deepEqual(blockNode.fields[0]?.enable, enabled[TO_NODE]())
+    assert.notProperty(blockNode.fields[1], 'reveal')
+    assert.deepEqual(blockNode.fields[1]?.enable, blockEnabled[TO_NODE]())
   })
 })
 

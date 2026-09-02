@@ -62,8 +62,15 @@ export type ConditionQuantifier = {
 /** The complete recursive condition protocol family ([[0149]]). */
 export type Condition = ConditionPredicate | ConditionGroup | ConditionQuantifier
 
-/** Optional presentation conditions carried by eligible in-form nodes ([[0150]]). */
-export type Conditioned = {
+/** The reveal condition a block or field inside a form can carry ([[0150]]). */
+export type Revealed = {
   reveal?: Condition
+}
+
+/** The enable condition a field can carry ([[0152]]). Only a field can be disabled. */
+export type Enabled = {
   enable?: Condition
 }
+
+/** Both conditions, carried by a field. */
+export type Conditioned = Revealed & Enabled

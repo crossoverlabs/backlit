@@ -134,38 +134,269 @@ const lineItemFields = [
  * is what the picker writes: the lookup's `id` field is a number field, the
  * hint picks it, and the form's binding holds that claim against this schema
  * — spell it `z.string()` and the create view below stops compiling.
+ *
+ * Every key behind a reveal or enable condition is optional ([[0145]]): a
+ * concealed control is not in the DOM and a disabled one is not a successful
+ * control, so neither reaches the payload.
  */
 const placeOrder = orders.action(
   "create",
   z.object({
     customer: z.number(),
+    channel: z.enum(["online", "phone", "in-store"]),
+    phone: z.string().optional(),
+    delivery: z.enum(["ship", "pickup"]),
+    shipping: z
+      .object({
+        line1: z.string(),
+        city: z.string(),
+        postcode: z.string(),
+        country: z.enum(["US", "CA", "GB"]),
+      })
+      .optional(),
+    customsNote: z.string().optional(),
+    shippingMethod: z.enum(["standard", "express"]).optional(),
+    sameAsShipping: z.boolean().optional(),
+    billingLine1: z.string().optional(),
+    billingCity: z.string().optional(),
+    billingPostcode: z.string().optional(),
+    subtotal: z.number(),
+    discount: z.number().optional(),
+    insurance: z.boolean().optional(),
+    paymentTerms: z.enum(["full", "deposit"]),
+    deposit: z.number().optional(),
+    payNow: z.boolean().optional(),
+    isGift: z.boolean().optional(),
+    giftMessage: z.string().optional(),
     note: z.string().optional(),
   }),
   // Nowhere to write yet — the data set is a JSON file — so a payload that
-  // validates lands back on the list, and the notification carries the proof
-  // the picked id arrived.
+  // validates lands back on the list. The notification lists the keys that
+  // arrived, which is how the effect of each condition on the payload shows.
   async (ctx) =>
     ctx.redirectTo(orderList).notify({
-      text: `Order placed for customer #${ctx.data.customer}.`,
+      text: `Order placed for customer #${ctx.data.customer} with ${Object.keys(ctx.data).join(", ")}.`,
       tone: "success",
     }),
 );
 
+/**
+ * The order form, built to exercise every form of condition ([[0149]],
+ * [[0150]], [[0152]]): a field, a group, a panel and a section that reveal;
+ * a field and a whole block of fields that disable; a nested path, an `all`
+ * group, and a comparison of two controls through a path operand.
+ */
 orders.view("create", (_, view) => {
   view
     .setTitle("New order")
-    .setDescription("Pick the customer, add a note for the courier.");
+    .setDescription(
+      "Pick a customer to open the delivery section. Ship it to see the address, and switch the country away from the US for a customs note.",
+    );
 
   const formBuilder = form(placeOrder);
 
-  return formBuilder
+  /*
+   * Every condition the form uses, in one place. Each reads current form
+   * data by a path the action input types; the composition below only
+   * attaches them.
+   */
+  const hasCustomer = formBuilder.when("customer").isFilled();
+  const byPhone = formBuilder.when("channel").equals("phone");
+  const ships = formBuilder.when("delivery").equals("ship");
+  const outsideUs = formBuilder.when("shipping.country").isOneOf(["CA", "GB"]);
+  const billsElsewhere = formBuilder.when("sameAsShipping").equals(false);
+  const discountable = formBuilder.when("subtotal").isAtLeast(100);
+  const insurable = formBuilder.all(
+    ships,
+    formBuilder.when("subtotal").isGreaterThan(500),
+  );
+  const paysDeposit = formBuilder.when("paymentTerms").equals("deposit");
+  const depositBelowSubtotal = formBuilder
+    .when("deposit")
+    .isLessThan(formBuilder.ref("subtotal"));
+  const isGift = formBuilder.when("isGift").equals(true);
+
+  const customerSection = section("Customer").setContent([
+    panel([
+      formBuilder
+        .fields(
+          ...orders.pick("customer"),
+          fields.enum(
+            "channel",
+            [
+              { value: "online", label: "Online store" },
+              { value: "phone", label: "Phone" },
+              { value: "in-store", label: "In store" },
+            ],
+            { label: "Channel" },
+          ),
+          fields
+            .text("phone", {
+              label: "Callback number",
+              description: "Only asked for phone orders.",
+            })
+            .revealWhen(byPhone),
+        )
+        .peers(["customer", "channel"]),
+    ]).setTitle("Who is ordering", { icon: "customers" }),
+  ]);
+
+  const deliverySection = section("Delivery")
+    .setDescription("Opens once a customer is picked.")
+    .revealWhen(hasCustomer)
     .setContent([
-      panel([formBuilder.fields(...orders.pick("customer", "note"))]).setTitle(
-        "Order",
-        { icon: "orders" },
+      panel([
+        formBuilder.fields(
+          fields.enum(
+            "delivery",
+            [
+              { value: "ship", label: "Ship to an address" },
+              { value: "pickup", label: "Collect in store" },
+            ],
+            { label: "Delivery" },
+          ),
+          fields
+            .group(
+              "shipping",
+              [
+                fields.text("line1", { label: "Address line 1" }),
+                fields.text("city", { label: "City" }),
+                fields.text("postcode", { label: "Postcode" }),
+                fields.enum(
+                  "country",
+                  [
+                    { value: "US", label: "United States" },
+                    { value: "CA", label: "Canada" },
+                    { value: "GB", label: "United Kingdom" },
+                  ],
+                  { label: "Country" },
+                ),
+              ],
+              { label: "Shipping address" },
+            )
+            .revealWhen(ships),
+          fields
+            .text("customsNote", {
+              label: "Customs note",
+              description: "Shown for a shipping address outside the US.",
+              inputVariant: "textarea",
+            })
+            .revealWhen(outsideUs),
+          fields
+            .enum(
+              "shippingMethod",
+              [
+                { value: "standard", label: "Standard" },
+                { value: "express", label: "Express" },
+              ],
+              { label: "Shipping method" },
+            )
+            .revealWhen(ships),
+        ),
+      ]).setTitle("Shipping", { icon: "orders" }),
+      panel([
+        formBuilder.fields(
+          fields.boolean("sameAsShipping", {
+            label: "Billing address is the shipping address",
+            inputVariant: "toggle",
+          }),
+        ),
+        // The block's enable condition reaches each field in it: the three
+        // billing fields stay on screen and turn off together.
+        formBuilder
+          .fields(
+            fields.text("billingLine1", { label: "Address line 1" }),
+            fields.text("billingCity", { label: "City" }),
+            fields.text("billingPostcode", { label: "Postcode" }),
+          )
+          .peers(["billingCity", "billingPostcode"])
+          .enableWhen(billsElsewhere),
+      ])
+        .setTitle("Billing")
+        .setDescription(
+          "Disabled while it is the same as the shipping address.",
+        )
+        .revealWhen(ships),
+    ]);
+
+  const paymentSection = section("Payment").setContent([
+    panel([
+      formBuilder
+        .fields(
+          fields.number("subtotal", { label: "Subtotal" }),
+          fields
+            .number("discount", {
+              label: "Discount",
+              description: "Available on orders of 100 or more.",
+            })
+            .enableWhen(discountable),
+          fields
+            .boolean("insurance", {
+              label: "Insure the shipment",
+              description: "Offered for shipped orders over 500.",
+            })
+            .revealWhen(insurable),
+          fields.enum(
+            "paymentTerms",
+            [
+              { value: "full", label: "Pay in full" },
+              { value: "deposit", label: "Pay a deposit" },
+            ],
+            { label: "Payment terms" },
+          ),
+        )
+        .peers(["subtotal", "discount"]),
+    ]).setTitle("Amounts", { icon: "insights" }),
+    panel([
+      formBuilder.fields(
+        fields.number("deposit", { label: "Deposit" }),
+        fields
+          .boolean("payNow", {
+            label: "Take the deposit now",
+            description: "Only while the deposit is below the subtotal.",
+          })
+          .enableWhen(depositBelowSubtotal),
       ),
     ])
-    .setSubmitAction({ label: "Place order" });
+      .setTitle("Deposit")
+      .revealWhen(paysDeposit),
+  ]);
+
+  const extrasSection = section("Extras").setContent([
+    panel([
+      formBuilder.fields(
+        fields.boolean("isGift", { label: "This is a gift" }),
+        fields
+          .text("giftMessage", {
+            label: "Gift message",
+            inputVariant: "textarea",
+          })
+          .revealWhen(isGift),
+        orders.get("note").configure({
+          label: "Note for the courier",
+          inputVariant: "textarea",
+        }),
+      ),
+    ]).setTitle("Notes"),
+  ]);
+
+  return formBuilder
+    .setContent([
+      customerSection,
+      deliverySection,
+      paymentSection,
+      extrasSection,
+    ])
+    .withInitialData({
+      channel: "online",
+      delivery: "ship",
+      sameAsShipping: true,
+      subtotal: 0,
+      paymentTerms: "full",
+      isGift: false,
+    })
+    .setSubmitAction({ label: "Place order" })
+    .setClearAction({ label: "Start over" });
 });
 
 /**
@@ -238,17 +469,16 @@ const orderList = orders.view("list", (_, view) => {
   const rows = from("orders").sort("placedAt", "desc").all();
 
   return panel([
-    table(rows)
-      .setFields(
-        orders.pick(
-          "reference",
-          "customer",
-          "status",
-          "placedAt",
-          "items",
-          "total",
-        ),
+    table(rows).setFields(
+      orders.pick(
+        "reference",
+        "customer",
+        "status",
+        "placedAt",
+        "items",
+        "total",
       ),
+    ),
   ])
     .setTitle("All orders", { icon: "orders" })
     .setDescription(`${rows.length} in total`);
@@ -389,8 +619,9 @@ orders.view("overview", { filters: overviewFilters }, (ctx, view) => {
           );
 
         return panel([
-          table(outstanding)
-            .setFields(orders.pick("reference", "customer", "status", "total")),
+          table(outstanding).setFields(
+            orders.pick("reference", "customer", "status", "total"),
+          ),
         ])
           .setTitle("Fulfilment queue", { icon: "shipping" })
           .setDescription(`${outstanding.length} orders still to ship`)
@@ -411,141 +642,122 @@ orders.view("overview", { filters: overviewFilters }, (ctx, view) => {
  * nothing owns state that changes what is fetched, so there is not a zone on
  * the page — a record that is read and not filtered reloads as one thing.
  */
-export const orderDetail = orders.view(
-  "detail",
-  ["id"],
-  (ctx, view) => {
-    const order = from("orders")
-      .where("id", Number(ctx.paramValues.id))
-      .first();
+export const orderDetail = orders.view("detail", ["id"], (ctx, view) => {
+  const order = from("orders").where("id", Number(ctx.paramValues.id)).first();
 
-    if (!order) {
-      view.setTitle("Order not found");
-      return callout(`No order with id ${ctx.paramValues.id}.`).setTone(
-        "warning",
-      );
-    }
+  if (!order) {
+    view.setTitle("Order not found");
+    return callout(`No order with id ${ctx.paramValues.id}.`).setTone(
+      "warning",
+    );
+  }
 
-    const lines = order.lines as Record<string, unknown>[];
-    const customerId = (order.customer as { id: number }).id;
-    const customer = from("customers").where("id", customerId).first()!;
+  const lines = order.lines as Record<string, unknown>[];
+  const customerId = (order.customer as { id: number }).id;
+  const customer = from("customers").where("id", customerId).first()!;
 
-    view
-      .setTitle(`Order ${order.reference}`)
-      .setDescription(
-        `Placed ${new Date(order.placedAt as string).toDateString()}`,
-      );
+  view
+    .setTitle(`Order ${order.reference}`)
+    .setDescription(
+      `Placed ${new Date(order.placedAt as string).toDateString()}`,
+    );
 
-    return [
-      // A band that reads as one without being named. The figures are one strip,
-      // not four cards, because the set is the bounded thing here.
-      section().setContent([
-        widgets.group([
-          widgets
-            .stat("Order total", money.format(order.total as number))
-            .setIcon("payments"),
-          widgets.stat("Items", String(order.items)).setIcon("orders"),
-          widgets
-            .stat("Status", String(order.status))
-            .setIcon("activity")
-            .setTone(order.status === "cancelled" ? "danger" : "success"),
-          widgets.stat("Channel", String(order.channel)).setIcon("insights"),
-        ]),
+  return [
+    // A band that reads as one without being named. The figures are one strip,
+    // not four cards, because the set is the bounded thing here.
+    section().setContent([
+      widgets.group([
+        widgets
+          .stat("Order total", money.format(order.total as number))
+          .setIcon("payments"),
+        widgets.stat("Items", String(order.items)).setIcon("orders"),
+        widgets
+          .stat("Status", String(order.status))
+          .setIcon("activity")
+          .setTone(order.status === "cancelled" ? "danger" : "success"),
+        widgets.stat("Channel", String(order.channel)).setIcon("insights"),
       ]),
+    ]),
 
-      // The order's own contents run down the band; who it is for and where it is
-      // going sit beside it. Whether that ends up as two columns is decided by
-      // whatever draws it.
-      section()
-        .setContent([
-          panel([
-            datalist(order)
-              .setFields(
-                orders.pick(
-                  "reference",
-                  "placedAt",
-                  "status",
-                  "channel",
-                  "note",
-                ),
-              ),
-          ]).setTitle("Order details", { icon: "orders" }),
+    // The order's own contents run down the band; who it is for and where it is
+    // going sit beside it. Whether that ends up as two columns is decided by
+    // whatever draws it.
+    section()
+      .setContent([
+        panel([
+          datalist(order).setFields(
+            orders.pick("reference", "placedAt", "status", "channel", "note"),
+          ),
+        ]).setTitle("Order details", { icon: "orders" }),
 
-          // The totals summarise the lines above them, so they are the table's
-          // footer rather than a list of their own. Each names the field its
-          // value sits under; how far the label reaches is worked out from that.
-          panel([
-            table(lines)
-              .setFields(lineItemFields)
-              .withFooter([
-                { label: "Subtotal", values: { lineTotal: order.subtotal } },
-                { label: "Shipping", values: { lineTotal: order.shipping } },
-                { label: "Tax", values: { lineTotal: order.tax } },
-                {
-                  label: "Total",
-                  values: { quantity: order.items, lineTotal: order.total },
-                },
-              ]),
-          ])
-            .setTitle("Items")
-            .setDescription(`${lines.length} lines on this order.`)
-            .setFootnote(
-              "Totals exclude any refunds issued after fulfilment.",
+        // The totals summarise the lines above them, so they are the table's
+        // footer rather than a list of their own. Each names the field its
+        // value sits under; how far the label reaches is worked out from that.
+        panel([
+          table(lines)
+            .setFields(lineItemFields)
+            .withFooter([
+              { label: "Subtotal", values: { lineTotal: order.subtotal } },
+              { label: "Shipping", values: { lineTotal: order.shipping } },
+              { label: "Tax", values: { lineTotal: order.tax } },
               {
-                icon: "activity",
+                label: "Total",
+                values: { quantity: order.items, lineTotal: order.total },
               },
-            ),
+            ]),
         ])
-        .setAside([
-          // The customer's own fields, bound to the customer record inside an
-          // orders view. A field is not tied to the resource that declared it.
-          // Peers share a row and stack their labels; everything else reads left
-          // to right. What that looks like is the frontend's call, not this one's.
-          panel([
-            datalist(customer)
-              .setFields(
-                customers.pick("name", "email", "orders", "spent", "joinedAt"),
-              )
-              .peers(["name", "email"], ["orders", "spent"]),
-          ])
-            .setTitle("Customer", { icon: "customers" })
-            .setBadge(String(order.status), {
-              tone: order.status === "cancelled" ? "danger" : "success",
-            }),
-
-          panel([
-            callout(
-              "This order has already shipped. Changing the address will not reroute it.",
+          .setTitle("Items")
+          .setDescription(`${lines.length} lines on this order.`)
+          .setFootnote("Totals exclude any refunds issued after fulfilment.", {
+            icon: "activity",
+          }),
+      ])
+      .setAside([
+        // The customer's own fields, bound to the customer record inside an
+        // orders view. A field is not tied to the resource that declared it.
+        // Peers share a row and stack their labels; everything else reads left
+        // to right. What that looks like is the frontend's call, not this one's.
+        panel([
+          datalist(customer)
+            .setFields(
+              customers.pick("name", "email", "orders", "spent", "joinedAt"),
             )
-              .setTone("warning")
-              .setIcon("shipping"),
-            datalist(order)
-              .setFields([
-                ...orders.pick("phone"),
-                fields.group(
-                  "shipTo",
-                  orders.pick(
-                    "shipLine1",
-                    "shipLine2",
-                    "shipCity",
-                    "shipPostcode",
-                    "shipCountry",
-                  ),
-                  { label: "Shipping address" },
-                ),
-                ...orders.pick("shippingMethod"),
-                fields.group(
-                  "tracking",
-                  orders.pick("carrier", "trackingNumber"),
-                  { label: "Tracking" },
-                ),
-              ]),
-          ])
-            .setTitle("Shipping", { icon: "shipping" })
-            .setDescription("Where this order is going"),
-        ]),
-    ];
-  },
-);
+            .peers(["name", "email"], ["orders", "spent"]),
+        ])
+          .setTitle("Customer", { icon: "customers" })
+          .setBadge(String(order.status), {
+            tone: order.status === "cancelled" ? "danger" : "success",
+          }),
+
+        panel([
+          callout(
+            "This order has already shipped. Changing the address will not reroute it.",
+          )
+            .setTone("warning")
+            .setIcon("shipping"),
+          datalist(order).setFields([
+            ...orders.pick("phone"),
+            fields.group(
+              "shipTo",
+              orders.pick(
+                "shipLine1",
+                "shipLine2",
+                "shipCity",
+                "shipPostcode",
+                "shipCountry",
+              ),
+              { label: "Shipping address" },
+            ),
+            ...orders.pick("shippingMethod"),
+            fields.group("tracking", orders.pick("carrier", "trackingNumber"), {
+              label: "Tracking",
+            }),
+          ]),
+        ])
+          .setTitle("Shipping", { icon: "shipping" })
+          .setDescription("Where this order is going"),
+      ]),
+  ];
+});
 
 export default orders;

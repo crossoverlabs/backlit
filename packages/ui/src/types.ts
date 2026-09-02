@@ -72,6 +72,14 @@ export type FieldInputProps<F extends Field = Field> = {
    * keyed the way the action expects it.
    */
   name: string
+  /**
+   * Whether the control is disabled: the result of the field's enable
+   * condition ([[0152]]), or of a disabled parent. The control passes it to
+   * react-hook-form, which disables the element, keeps the value in the store
+   * and leaves it out of the payload. It is always given, so a control
+   * forwards it and never decides a default of its own.
+   */
+  disabled: boolean
 }
 
 /**

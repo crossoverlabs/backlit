@@ -44,10 +44,10 @@ export class FormFieldsBuilder<
   /** The role selected for each field that does not use the input role. */
   #roles: Partial<Record<string, FieldRole>> = {}
 
-  /** The condition that reveals this complete field run. */
+  /** The condition that reveals this complete block. */
   #reveal: Nodeable<Condition> | undefined
 
-  /** The condition that enables this complete field run. */
+  /** The condition copied to each field that has no enable condition of its own. */
   #enable: Nodeable<Condition> | undefined
 
   /** Reports the fields this block adds to the form tree. */
@@ -107,7 +107,12 @@ export class FormFieldsBuilder<
     return this
   }
 
-  /** Sets the enable condition, replacing the previous one. */
+  /**
+   * Sets one enable condition for every field in this block, replacing the
+   * previous one. Only a field can be disabled ([[0152]]), so the block does
+   * not carry the condition: at emit it is copied to each field that has no
+   * enable condition of its own. A field's own condition wins.
+   */
   enableWhen<Scope>(condition: ConditionBuilder<Scope>) {
     this.#enable = condition
     return this
@@ -118,7 +123,14 @@ export class FormFieldsBuilder<
    * peers are left off entirely when none were declared.
    */
   [TO_NODE](ctx: RequestContext): FormFieldsNode {
-    const pairs = this.#fields.map((builder) => ({ builder, node: builder[TO_NODE](ctx) }))
+    const enable = this.#enable?.[TO_NODE](ctx)
+    const pairs = this.#fields.map((builder) => {
+      const node = builder[TO_NODE](ctx)
+      return {
+        builder,
+        node: enable !== undefined && node.enable === undefined ? { ...node, enable } : node,
+      }
+    })
     this.#onFields?.(pairs, this.#roles)
 
     return {
@@ -127,7 +139,6 @@ export class FormFieldsBuilder<
       ...(Object.keys(this.#roles).length > 0 && { roles: this.#roles }),
       ...(this.#peers.length > 0 && { peers: this.#peers }),
       ...(this.#reveal !== undefined && { reveal: this.#reveal[TO_NODE](ctx) }),
-      ...(this.#enable !== undefined && { enable: this.#enable[TO_NODE](ctx) }),
     } satisfies FormFieldsNode
   }
 }

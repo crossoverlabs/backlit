@@ -1,6 +1,6 @@
 # 0145. Conditions read current form data; submission reads the DOM
 
-- Status: Accepted; supersedes the value-retention rule of [[0082]]
+- Status: Accepted; supersedes the value-retention rule of [[0082]]; its retention, condition-only and DOM-read rules are superseded by [[0152]]
 - Date: 2026-08-19
 
 ## Context

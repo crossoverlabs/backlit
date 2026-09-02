@@ -29,10 +29,12 @@ export function FieldInput({
   field,
   name,
   role = 'input',
+  disabled,
 }: {
   field: Field
   name: string
   role?: FieldRole
+  disabled?: boolean
 }): React.ReactElement {
   const { primitives } = useBacklit()
   const roleName = `${field.kind}${role.charAt(0).toUpperCase()}${role.slice(1)}`
@@ -55,5 +57,5 @@ export function FieldInput({
     (primitives as Record<string, unknown>)[inputName] ??
     primitives.fallbackInput) as FieldInputComponent
 
-  return <Primitive field={field} name={name} />
+  return <Primitive field={field} name={name} disabled={disabled ?? false} />
 }

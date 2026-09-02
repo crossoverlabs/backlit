@@ -7,13 +7,21 @@
  * file that was distributed with this source code.
  */
 
-import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
+import { useFormContext, useWatch } from 'react-hook-form'
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { useDebounced, useToastManager } from '@backlit/design-system'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { Response, SearchValues, SuccessResponse, ZoneNode } from '@backlit/contract'
+import type {
+  Condition,
+  Response,
+  SearchValues,
+  SuccessResponse,
+  ZoneNode,
+} from '@backlit/contract'
 
 import { useBacklit, useDialogClose, useSurface } from './context.ts'
 import { reportExtensionParity } from './utils.ts'
+import { collectConditionPaths, evaluateCondition } from './conditions.ts'
 import type {
   BannerEntry,
   SearchParams,
@@ -457,4 +465,25 @@ export function useBanner(): BannerEntry[] {
     useCallback((listener) => banner.subscribe(listener), [banner]),
     () => banner.list()
   )
+}
+
+/**
+ * Evaluates a condition ([[0149]]) against the nearest form's store and keeps
+ * the result current. It subscribes to the paths the condition reads and to
+ * nothing else, and `compute` turns each change into the Boolean, so the
+ * caller re-renders only when the result changes ([[0152]]).
+ *
+ * The store is react-hook-form's: a concealed control has left it and reads
+ * as `undefined`, and a value with no control never entered it.
+ */
+export function useCondition(condition: Condition): boolean {
+  const { control } = useFormContext()
+  const paths = useMemo(() => collectConditionPaths(condition), [condition])
+
+  return useWatch({
+    control,
+    name: paths,
+    compute: (values: unknown[]) =>
+      evaluateCondition(condition, (path) => values[paths.indexOf(path)]),
+  })
 }

@@ -338,3 +338,16 @@ export const E_MISSING_RELATION_DISPLAY = createError<[name: string]>(
   'The relation "%s" declares no display. Name a field of the target resource.',
   'E_MISSING_RELATION_DISPLAY'
 )
+
+/**
+ * Thrown at resolve when a condition reads a path that no control in the form
+ * writes ([[0152]]). A condition reads the form's store, and only a control
+ * puts a value there, so the condition could never hold. That is an authoring
+ * mistake, not bad data, so it fails loud. Args fill the message: the path,
+ * then what was found there.
+ */
+export const E_CONDITION_PATH_WITHOUT_FIELD = createError<[path: string, found: string]>(
+  'The condition path "%s" %s. A condition reads only a path that has a control in the ' +
+    'form. Place a field for it, or a hidden field for a value the person never edits.',
+  'E_CONDITION_PATH_WITHOUT_FIELD'
+)

@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { FormFieldsNode, FormNode, Response } from '@backlit/contract'
+import type { Condition, FormFieldsNode, FormNode, Response } from '@backlit/contract'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { Mock } from 'vitest'
 import { describe, expect, test, vi } from 'vitest'
@@ -513,5 +513,204 @@ describe('FormBlock | submission', () => {
 
     await waitFor(() => expect(screen.getByRole('button', { name: 'Submit' })).toBeEnabled())
     expect(navigate).not.toHaveBeenCalled()
+  })
+})
+
+describe('FormBlock | conditions', () => {
+  /** `kind` equals the literal: the driver every test below types into. */
+  function kindIs(value: string): Condition {
+    return { kind: 'condition-predicate', path: 'kind', op: 'eq', right: { value } }
+  }
+
+  const kind: FormFieldsNode['fields'][number] = { kind: 'text', name: 'kind', label: 'Kind' }
+
+  function renderForm(content: FormNode['slots']['content'], initial?: Record<string, unknown>) {
+    const runAction = vi.fn().mockResolvedValue({ kind: 'success', status: 200 })
+    renderNode(formNode({ slots: { content }, ...(initial !== undefined && { initial }) }), {
+      runAction,
+    })
+    return runAction
+  }
+
+  function type(label: string, value: string) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value } })
+  }
+
+  async function submitted(runAction: Mock): Promise<unknown> {
+    fireEvent.click(screen.getByRole('button', { name: 'Submit' }))
+    await waitFor(() => expect(runAction).toHaveBeenCalled())
+    const payload: unknown = runAction.mock.lastCall?.[2]
+    runAction.mockClear()
+    return payload
+  }
+
+  test('shows a field while its reveal condition holds and leaves it out of the payload otherwise', async () => {
+    const runAction = renderForm([
+      fieldsNode({
+        fields: [kind, { kind: 'text', name: 'taxId', label: 'Tax ID', reveal: kindIs('company') }],
+      }),
+    ])
+
+    expect(screen.queryByLabelText('Tax ID')).not.toBeInTheDocument()
+    expect(await submitted(runAction)).toEqual({ kind: '' })
+
+    type('Kind', 'company')
+    type('Tax ID', 'GB123')
+    expect(await submitted(runAction)).toEqual({ kind: 'company', taxId: 'GB123' })
+
+    type('Kind', 'person')
+    expect(screen.queryByLabelText('Tax ID')).not.toBeInTheDocument()
+    expect(await submitted(runAction)).toEqual({ kind: 'person' })
+  })
+
+  test('seeds a returning field from the initial values, not from the edit made before it left', () => {
+    renderForm(
+      [
+        fieldsNode({
+          fields: [
+            kind,
+            { kind: 'text', name: 'taxId', label: 'Tax ID', reveal: kindIs('company') },
+          ],
+        }),
+      ],
+      { kind: 'company', taxId: 'GB123' }
+    )
+
+    type('Tax ID', 'GB999')
+    type('Kind', 'person')
+    type('Kind', 'company')
+
+    expect(screen.getByLabelText('Tax ID')).toHaveValue('GB123')
+  })
+
+  test('shows a block while its reveal condition holds', () => {
+    renderForm([
+      fieldsNode({ fields: [kind] }),
+      {
+        kind: 'panel',
+        title: 'Company details',
+        reveal: kindIs('company'),
+        slots: {
+          content: [fieldsNode({ fields: [{ kind: 'text', name: 'taxId', label: 'Tax ID' }] })],
+        },
+      },
+    ])
+
+    expect(screen.queryByText('Company details')).not.toBeInTheDocument()
+
+    type('Kind', 'company')
+    expect(screen.getByText('Company details')).toBeInTheDocument()
+    expect(screen.getByLabelText('Tax ID')).toBeInTheDocument()
+
+    type('Kind', 'person')
+    expect(screen.queryByText('Company details')).not.toBeInTheDocument()
+  })
+
+  test('conceals a dependent on its own when the field it reads is concealed', () => {
+    renderForm(
+      [
+        fieldsNode({
+          fields: [
+            kind,
+            { kind: 'text', name: 'country', label: 'Country', reveal: kindIs('company') },
+            {
+              kind: 'text',
+              name: 'customs',
+              label: 'Customs note',
+              reveal: {
+                kind: 'condition-predicate',
+                path: 'country',
+                op: 'eq',
+                right: { value: 'US' },
+              },
+            },
+          ],
+        }),
+      ],
+      { kind: 'company', country: 'US' }
+    )
+
+    expect(screen.getByLabelText('Customs note')).toBeInTheDocument()
+
+    // Concealing the country removes its value from the store, so the note
+    // that reads it reads nothing and conceals too ([[0152]]).
+    type('Kind', 'person')
+    expect(screen.queryByLabelText('Country')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Customs note')).not.toBeInTheDocument()
+  })
+
+  test('disables a field while its enable condition fails and leaves it out of the payload', async () => {
+    const runAction = renderForm(
+      [
+        fieldsNode({
+          fields: [kind, { kind: 'text', name: 'note', label: 'Note', enable: kindIs('company') }],
+        }),
+      ],
+      { note: 'Deliver to reception' }
+    )
+
+    expect(screen.getByLabelText('Note')).toBeDisabled()
+    expect(screen.getByLabelText('Note')).toHaveValue('Deliver to reception')
+    expect(await submitted(runAction)).toEqual({ kind: '' })
+
+    type('Kind', 'company')
+    expect(screen.getByLabelText('Note')).toBeEnabled()
+    expect(await submitted(runAction)).toEqual({ kind: 'company', note: 'Deliver to reception' })
+  })
+
+  test('disables every member of a disabled group', () => {
+    renderForm([
+      fieldsNode({
+        fields: [
+          kind,
+          {
+            kind: 'group',
+            name: 'address',
+            label: 'Address',
+            enable: kindIs('company'),
+            fields: [
+              { kind: 'text', name: 'line1', label: 'Line 1' },
+              { kind: 'text', name: 'postcode', label: 'Postcode' },
+            ],
+          },
+        ],
+      }),
+    ])
+
+    expect(screen.getByLabelText('Line 1')).toBeDisabled()
+    expect(screen.getByLabelText('Postcode')).toBeDisabled()
+
+    type('Kind', 'company')
+    expect(screen.getByLabelText('Line 1')).toBeEnabled()
+    expect(screen.getByLabelText('Postcode')).toBeEnabled()
+  })
+
+  test('compares two number controls as numbers through a path operand', () => {
+    renderForm([
+      fieldsNode({
+        fields: [
+          { kind: 'number', name: 'estimate', label: 'Estimate' },
+          { kind: 'number', name: 'budget', label: 'Budget' },
+          {
+            kind: 'text',
+            name: 'approval',
+            label: 'Approval',
+            reveal: {
+              kind: 'condition-predicate',
+              path: 'estimate',
+              op: 'gt',
+              right: { path: 'budget' },
+            },
+          },
+        ],
+      }),
+    ])
+
+    type('Estimate', '900')
+    type('Budget', '1000')
+    expect(screen.queryByLabelText('Approval')).not.toBeInTheDocument()
+
+    type('Estimate', '1200')
+    expect(screen.getByLabelText('Approval')).toBeInTheDocument()
   })
 })

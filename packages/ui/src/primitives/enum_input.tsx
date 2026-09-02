@@ -26,15 +26,21 @@ import type { FieldInputProps } from '../types.ts'
  * ref the way a text input does — it goes through the form's controller,
  * which is the same wiring with the value handed over explicitly.
  */
-export function EnumInput({ field, name }: FieldInputProps<EnumField>): React.ReactElement {
+export function EnumInput({
+  field,
+  name,
+  disabled,
+}: FieldInputProps<EnumField>): React.ReactElement {
   const { control } = useFormContext()
 
   return (
     <Controller
       control={control}
       name={name}
+      disabled={disabled}
       render={({ field: wiring }) => (
         <Select
+          disabled={wiring.disabled}
           items={field.options.map((option) => ({ value: option.value, label: option.label }))}
           value={typeof wiring.value === 'string' ? wiring.value : null}
           onValueChange={(value) => wiring.onChange(value)}

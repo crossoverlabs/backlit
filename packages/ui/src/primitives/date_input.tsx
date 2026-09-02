@@ -15,7 +15,11 @@ import { Input } from '@backlit/design-system'
 import type { FieldInputProps } from '../types.ts'
 
 /** Edits an ISO date with a native picker, or with a plain input when requested. */
-export function DateInput({ field, name }: FieldInputProps<DateField>): React.ReactElement {
+export function DateInput({
+  field,
+  name,
+  disabled,
+}: FieldInputProps<DateField>): React.ReactElement {
   const { control } = useFormContext()
 
   if (field.inputVariant !== 'picker') {
@@ -23,8 +27,10 @@ export function DateInput({ field, name }: FieldInputProps<DateField>): React.Re
       <Controller
         control={control}
         name={name}
+        disabled={disabled}
         render={({ field: wiring }) => (
           <Input
+            disabled={wiring.disabled}
             name={wiring.name}
             onBlur={wiring.onBlur}
             onChange={(event) => wiring.onChange(event.target.value)}
@@ -48,6 +54,7 @@ export function DateInput({ field, name }: FieldInputProps<DateField>): React.Re
     <Controller
       control={control}
       name={name}
+      disabled={disabled}
       render={({ field: wiring }) => {
         const date = typeof wiring.value === 'string' ? new Date(wiring.value) : undefined
         const valid = date !== undefined && !Number.isNaN(date.getTime())
@@ -61,6 +68,7 @@ export function DateInput({ field, name }: FieldInputProps<DateField>): React.Re
 
         return (
           <Input
+            disabled={wiring.disabled}
             name={wiring.name}
             onBlur={wiring.onBlur}
             onChange={(event) => {

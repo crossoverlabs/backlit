@@ -11,7 +11,7 @@ import type { Field } from '../fields/main.ts'
 import type { FieldRole } from '../fields/roles.ts'
 import type { ZoneNode } from '../zone.ts'
 import type { ActionTarget } from '../targets.ts'
-import type { Conditioned } from '../conditions.ts'
+import type { Revealed } from '../conditions.ts'
 import type { Block } from './main.ts'
 
 /**
@@ -103,7 +103,7 @@ export type FormNode = {
  * who wants the keys flat declares them as fields of their own instead of
  * reaching for a group.
  */
-export type FormFieldsNode = Conditioned & {
+export type FormFieldsNode = Revealed & {
   kind: 'form-fields'
   /** The fields, in the order they are drawn. */
   fields: Field[]

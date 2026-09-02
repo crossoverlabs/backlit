@@ -38,13 +38,19 @@ function inputTypeOf(field: TextField): string {
  *
  * The controls are uncontrolled: they register their path with the form, the
  * form's initial values seed them, and the DOM owns them from then on.
+ * `disabled` goes to the form with the registration, so the form leaves the
+ * value out of the payload ([[0152]]).
  */
-export function TextInput({ field, name }: FieldInputProps<TextField>): React.ReactElement {
+export function TextInput({
+  field,
+  name,
+  disabled,
+}: FieldInputProps<TextField>): React.ReactElement {
   const { register } = useFormContext()
 
   if (field.inputVariant === 'textarea') {
-    return <Textarea {...register(name)} />
+    return <Textarea {...register(name, { disabled })} />
   }
 
-  return <Input type={inputTypeOf(field)} {...register(name)} />
+  return <Input type={inputTypeOf(field)} {...register(name, { disabled })} />
 }
