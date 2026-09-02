@@ -10,12 +10,15 @@
 import type { StandardSchemaV1 } from '@standard-schema/spec'
 import type { Field, FieldRole, FormNode, ZoneNode } from '@backlit/contract'
 
-import { RESOLVE, RESOLVE_FOR, VALUE_FOR } from '../symbols.ts'
+import { FIELD_FOR, FIELD_NAME, RESOLVE, RESOLVE_FOR, VALUE_FOR } from '../symbols.ts'
 import { FormFieldsBuilder } from './form_fields.ts'
+import { ConditionComposer, type ConditionBuilder, type Ref } from './condition.ts'
+import { GroupFieldBuilder } from './fields/group.ts'
 import type { RequestContext } from '../request_context.ts'
 import type { ActionDefinition } from '../action_definition.ts'
 import { toNodes, toZoneNode } from '../utils.ts'
 import { warnOnDefect } from '../defect_reporters.ts'
+import type { DataPath, GetValueAtPath, PredicateFor } from '../types/conditions.ts'
 import type {
   DefectReporter,
   ParamNames,
@@ -56,16 +59,14 @@ export class FormBuilder<
   /** What the form holds, in the order it renders. */
   #content: Producer[] = []
 
-  /** The values the form opens with, raw until emit. */
+  /** The values the form opens with, raw until resolve. */
   #initialData: Record<string, unknown> | undefined
 
-  /**
-   * The working copy of the initial data during one resolve. Holding a value
-   * arms `#remapInitialData`: the resolve copies `#initialData` here on the way
-   * in and clears it on the way out. A field block that emits outside a form
-   * resolve, or when the form has no initial data, has nothing to remap.
-   */
+  /** The working copy of the initial data during one resolve. */
   #initialDataBeingRemapped: Record<string, unknown> | undefined
+
+  /** The field builders registered through this form. */
+  #fields: Map<string, FieldBuilderContract<string, unknown, never>> = new Map()
 
   /** What the submit control says. */
   #submit: FormNode['submit']
@@ -76,19 +77,10 @@ export class FormBuilder<
   /** Where an initial value that could not be converted gets reported. */
   #onDefect: DefectReporter = warnOnDefect
 
-  /**
-   * Remaps the slice of the initial data a field block just emitted. It is
-   * handed to every block `fields()` mints and runs as the block emits, so
-   * the fields the initial data is remapped against are exactly the fields that
-   * reached the tree — held nowhere, found by no walk ([[0084]]). Each call
-   * folds into the accumulator, so any number of blocks may report during one
-   * resolve; keys a call's fields do not cover pass through untouched, because
-   * they can hold server values that have no field.
-   *
-   * Each covered value converts through its builder's `VALUE_FOR` with the
-   * input role or the role selected for it ([[0131]]). A value that could
-   * not be converted is left off and reported.
-   */
+  /** Authors conditions against the action input carried by this form. */
+  #conditionsComposer: ConditionComposer<SchemaInput>
+
+  /** Remaps initial data through the fields that reached the form. */
   #remapInitialData = (
     fields: { builder: FieldBuilderContract<string, unknown, never>; node: Field }[],
     roles: Partial<Record<string, FieldRole>>
@@ -109,8 +101,9 @@ export class FormBuilder<
         return undefined
       }
 
-      const role = roles[node.name] ?? 'input'
-      const value = builder[VALUE_FOR](input as never, node, report, { role } as never)
+      const value = builder[VALUE_FOR](input as never, node, report, {
+        role: roles[node.name] ?? 'input',
+      } as never)
 
       if (value === undefined) {
         delete input[node.name]
@@ -128,6 +121,21 @@ export class FormBuilder<
   constructor(resource: string, action: string) {
     this.#resource = resource
     this.#action = action
+    this.#conditionsComposer = new ConditionComposer<SchemaInput>(this, (defect) =>
+      this.#onDefect(defect)
+    )
+  }
+
+  /** Gives a condition the field builder at its selected path when available. */
+  [FIELD_FOR](path: string): FieldBuilderContract<string, unknown, never> | undefined {
+    const [name, ...rest] = path.split('.')
+    let field = this.#fields.get(name!)
+
+    if (field !== undefined && rest.length > 0) {
+      field = field instanceof GroupFieldBuilder ? field[FIELD_FOR](rest.join('.')) : undefined
+    }
+
+    return field
   }
 
   /**
@@ -146,7 +154,49 @@ export class FormBuilder<
   fields<const Fields extends readonly GetFieldBuildersFor<SchemaInput>[]>(
     ...picked: Fields
   ): FormFieldsBuilder<Fields> {
-    return new FormFieldsBuilder([...picked], this.#remapInitialData)
+    for (const field of picked) {
+      this.#fields.set(field[FIELD_NAME], field)
+    }
+
+    return new FormFieldsBuilder<Fields>([...picked], this.#remapInitialData)
+  }
+
+  /** Starts a predicate with one typed current-form-data path. */
+  when<const Path extends DataPath<SchemaInput>>(
+    path: Path
+  ): PredicateFor<SchemaInput, GetValueAtPath<SchemaInput, Path>> {
+    return this.#conditionsComposer.when(path)
+  }
+
+  /** Creates a typed right-side current-form-data path operand. */
+  ref<const Path extends DataPath<SchemaInput>>(
+    path: Path
+  ): Ref<SchemaInput, NonNullable<GetValueAtPath<SchemaInput, Path>>> {
+    return this.#conditionsComposer.ref(path)
+  }
+
+  /** Creates a recursive all group with at least one condition. */
+  all(
+    first: ConditionBuilder<SchemaInput>,
+    ...rest: ConditionBuilder<SchemaInput>[]
+  ): ConditionBuilder<SchemaInput> {
+    return this.#conditionsComposer.all(first, ...rest)
+  }
+
+  /** Creates a recursive any group with at least one condition. */
+  any(
+    first: ConditionBuilder<SchemaInput>,
+    ...rest: ConditionBuilder<SchemaInput>[]
+  ): ConditionBuilder<SchemaInput> {
+    return this.#conditionsComposer.any(first, ...rest)
+  }
+
+  /** Creates a recursive none group with at least one condition. */
+  none(
+    first: ConditionBuilder<SchemaInput>,
+    ...rest: ConditionBuilder<SchemaInput>[]
+  ): ConditionBuilder<SchemaInput> {
+    return this.#conditionsComposer.none(first, ...rest)
   }
 
   /**
@@ -164,7 +214,7 @@ export class FormBuilder<
    *
    * The keys are checked against the action's input; the values are not —
    * they arrive raw from whatever fetched them and are remapped to each
-   * field's wire shape at emit, through the same remapping every
+   * field's wire shape during resolve, through the same remapping every
    * data-carrying block runs ([[0084]]).
    */
   withInitialData(values: FormInitialData<SchemaInput>) {

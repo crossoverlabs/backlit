@@ -18,8 +18,16 @@ import type {
 import type { Prettify } from '@poppinss/types'
 
 import { LinkTarget } from '../link_target.ts'
+import type { ConditionBuilder } from '../condition.ts'
+import type { RequestContext } from '../../request_context.ts'
 import { remappers } from '../../field_remappers/main.ts'
-import type { FieldBuilderContract, Linkable, Nodeable, ReportDefect } from '../../types.ts'
+import type {
+  FieldBuilderContract,
+  Linkable,
+  Nodeable,
+  ReportDefect,
+  ConditionableOptions,
+} from '../../types.ts'
 import { FIELD_NAME, FIELD_ROW, FIELD_VALUE, TO_NODE, VALUE_FOR } from '../../symbols.ts'
 
 /**
@@ -29,9 +37,11 @@ import { FIELD_NAME, FIELD_ROW, FIELD_VALUE, TO_NODE, VALUE_FOR } from '../../sy
  * typecheck.
  */
 export type NumberFieldOptions<Row = unknown> = Prettify<
-  Partial<Omit<NumberField, 'kind' | 'name' | 'displayVariant'>> & {
-    displayVariant?: Exclude<NumberDisplayVariant, LinkTargetAddress> | LinkTarget<Linkable, Row>
-  }
+  ConditionableOptions<
+    Partial<Omit<NumberField, 'kind' | 'name' | 'displayVariant'>> & {
+      displayVariant?: Exclude<NumberDisplayVariant, LinkTargetAddress> | LinkTarget<Linkable, Row>
+    }
+  >
 >
 
 /**
@@ -74,6 +84,14 @@ export class NumberFieldBuilder<Name extends string = string, Row = unknown>
     return this.#name
   }
 
+  revealWhen<Scope>(condition: ConditionBuilder<Scope>) {
+    return this.configure({ reveal: condition })
+  }
+
+  enableWhen<Scope>(condition: ConditionBuilder<Scope>) {
+    return this.configure({ enable: condition })
+  }
+
   /**
    * Returns a configured copy and leaves this field unchanged ([[0120]]).
    *
@@ -107,8 +125,8 @@ export class NumberFieldBuilder<Name extends string = string, Row = unknown>
     return new NumberFieldBuilder(this.#name, { ...this.#options }, [...this.#perRecord])
   }
 
-  [TO_NODE]() {
-    const { label, displayVariant, ...options } = this.#options
+  [TO_NODE](ctx?: RequestContext) {
+    const { label, displayVariant, reveal, enable, ...options } = this.#options
 
     return {
       kind: 'number',
@@ -121,6 +139,8 @@ export class NumberFieldBuilder<Name extends string = string, Row = unknown>
               displayVariant instanceof LinkTarget ? displayVariant[TO_NODE]() : displayVariant,
           }
         : {}),
+      ...(reveal !== undefined && { reveal: reveal[TO_NODE](ctx as RequestContext) }),
+      ...(enable !== undefined && { enable: enable[TO_NODE](ctx as RequestContext) }),
     } satisfies NumberField
   }
 

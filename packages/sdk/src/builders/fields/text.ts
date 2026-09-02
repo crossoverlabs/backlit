@@ -11,8 +11,16 @@ import type { FieldRole, LinkTargetAddress, TextDisplayVariant, TextField } from
 import type { Prettify } from '@poppinss/types'
 
 import { LinkTarget } from '../link_target.ts'
+import type { ConditionBuilder } from '../condition.ts'
+import type { RequestContext } from '../../request_context.ts'
 import { remappers } from '../../field_remappers/main.ts'
-import type { FieldBuilderContract, Linkable, Nodeable, ReportDefect } from '../../types.ts'
+import type {
+  FieldBuilderContract,
+  Linkable,
+  Nodeable,
+  ReportDefect,
+  ConditionableOptions,
+} from '../../types.ts'
 import { FIELD_NAME, FIELD_ROW, FIELD_VALUE, TO_NODE, VALUE_FOR } from '../../symbols.ts'
 
 /**
@@ -22,10 +30,12 @@ import { FIELD_NAME, FIELD_ROW, FIELD_VALUE, TO_NODE, VALUE_FOR } from '../../sy
  * typecheck.
  */
 export type TextFieldOptions<Row = unknown> = Prettify<
-  Partial<Omit<TextField, 'kind' | 'name' | 'displayVariant' | 'inputVariant'>> & {
-    displayVariant?: Exclude<TextDisplayVariant, LinkTargetAddress> | LinkTarget<Linkable, Row>
-    inputVariant?: 'input' | 'textarea'
-  }
+  ConditionableOptions<
+    Partial<Omit<TextField, 'kind' | 'name' | 'displayVariant' | 'inputVariant'>> & {
+      displayVariant?: Exclude<TextDisplayVariant, LinkTargetAddress> | LinkTarget<Linkable, Row>
+      inputVariant?: 'input' | 'textarea'
+    }
+  >
 >
 
 /** Builds a text field: a value shown as text. */
@@ -48,6 +58,14 @@ export class TextFieldBuilder<Name extends string = string, Row = unknown>
     return this.#name
   }
 
+  revealWhen<Scope>(condition: ConditionBuilder<Scope>) {
+    return this.configure({ reveal: condition })
+  }
+
+  enableWhen<Scope>(condition: ConditionBuilder<Scope>) {
+    return this.configure({ enable: condition })
+  }
+
   /** Returns a configured copy and leaves this field unchanged ([[0120]]). */
   configure<R = Row>(options: TextFieldOptions<R>): TextFieldBuilder<Name, R> {
     return new TextFieldBuilder(this.#name, {
@@ -61,8 +79,8 @@ export class TextFieldBuilder<Name extends string = string, Row = unknown>
     return new TextFieldBuilder(this.#name, { ...this.#options })
   }
 
-  [TO_NODE]() {
-    const { label, displayVariant, inputVariant, ...options } = this.#options
+  [TO_NODE](ctx?: RequestContext) {
+    const { label, displayVariant, inputVariant, reveal, enable, ...options } = this.#options
 
     return {
       kind: 'text',
@@ -76,6 +94,8 @@ export class TextFieldBuilder<Name extends string = string, Row = unknown>
           }
         : {}),
       ...(inputVariant !== undefined ? { inputVariant } : {}),
+      ...(reveal !== undefined && { reveal: reveal[TO_NODE](ctx as RequestContext) }),
+      ...(enable !== undefined && { enable: enable[TO_NODE](ctx as RequestContext) }),
     } satisfies TextField
   }
 

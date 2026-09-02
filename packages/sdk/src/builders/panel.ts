@@ -7,14 +7,15 @@
  * file that was distributed with this source code.
  */
 
-import type { PanelNode, Tone, ZoneNode } from '@backlit/contract'
+import type { Condition, PanelNode, Tone, ZoneNode } from '@backlit/contract'
 
-import { RESOLVE, RESOLVE_FOR } from '../symbols.ts'
+import { RESOLVE, RESOLVE_FOR, TO_NODE } from '../symbols.ts'
+import type { ConditionBuilder } from './condition.ts'
 import type { FilterBar } from '../filter_bar.ts'
 import type { LinkTarget } from './link_target.ts'
 import type { RequestContext } from '../request_context.ts'
 import { toActionNodes, toFiltersNode, toNodes, toZoneNode } from '../utils.ts'
-import type { Linkable, Producer, Resolvable, StateBinding } from '../types.ts'
+import type { Linkable, Nodeable, Producer, Resolvable, StateBinding } from '../types.ts'
 
 /**
  * Builds the panel node: one bounded thing on a page, holding anything a page
@@ -61,6 +62,12 @@ export class PanelBuilder implements Resolvable<PanelNode> {
 
   /** The binding whose filters this panel shows, when one was placed. */
   #filters: StateBinding<FilterBar> | undefined
+
+  /** The condition that reveals this panel inside a form. */
+  #reveal: Nodeable<Condition> | undefined
+
+  /** The condition that enables this panel inside a form. */
+  #enable: Nodeable<Condition> | undefined
 
   /**
    * Takes what the panel holds, since a panel with nothing in it draws an empty
@@ -132,6 +139,18 @@ export class PanelBuilder implements Resolvable<PanelNode> {
     return this
   }
 
+  /** Sets the reveal condition, replacing the previous one. */
+  revealWhen<Scope>(condition: ConditionBuilder<Scope>) {
+    this.#reveal = condition
+    return this
+  }
+
+  /** Sets the enable condition, replacing the previous one. */
+  enableWhen<Scope>(condition: ConditionBuilder<Scope>) {
+    this.#enable = condition
+    return this
+  }
+
   /**
    * Builds the panel node. Anything never set is left off entirely. Each
    * action resolves to one complete target through `toActionNodes`.
@@ -151,6 +170,8 @@ export class PanelBuilder implements Resolvable<PanelNode> {
       ...(this.#footnote !== undefined && { footnote: this.#footnote }),
       ...(this.#footnoteIcon !== undefined && { footnoteIcon: this.#footnoteIcon }),
       ...(actions.length > 0 && { actions }),
+      ...(this.#reveal !== undefined && { reveal: this.#reveal[TO_NODE](ctx) }),
+      ...(this.#enable !== undefined && { enable: this.#enable[TO_NODE](ctx) }),
       slots: {
         content: await toNodes(this.#content, ctx),
         ...(this.#filters !== undefined && { filters: toFiltersNode(this.#filters, ctx) }),

@@ -12,7 +12,9 @@ import type { StandardSchemaV1 } from '@standard-schema/spec'
 import type { AsyncOrSync, LazyImport, OneOrMore, Prettify } from '@poppinss/types'
 import type {
   Block,
+  Condition,
   Field,
+  Conditioned,
   FieldRole,
   GetFieldKindsForRole,
   GetFieldRolesForKind,
@@ -148,6 +150,11 @@ export type GetFieldRoleSelectionsFor<
  */
 export type ExtractFieldValue<F> =
   F extends FieldBuilderContract<string, infer Value> ? Value : never
+
+/** Replaces protocol conditions with condition builders in SDK options. */
+export type ConditionableOptions<Options = {}> = Omit<Options, keyof Conditioned> & {
+  [Key in keyof Conditioned]?: Nodeable<Condition>
+}
 
 /**
  * Picks field builders out by name, in the order the names are given. It maps

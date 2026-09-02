@@ -11,10 +11,17 @@ import type { Cardinality, FieldRole, RefField } from '@backlit/contract'
 import type { Prettify } from '@poppinss/types'
 
 import { type LookupTarget } from '../lookup_target.ts'
+import type { ConditionBuilder } from '../condition.ts'
 import { E_MISSING_RELATION_DISPLAY } from '../../errors.ts'
 import { FIELD_NAME, FIELD_VALUE, TO_NODE, VALUE_FOR } from '../../symbols.ts'
 import type { RequestContext } from '../../request_context.ts'
-import type { CardinalityValue, FieldBuilderContract, Nodeable, ReportDefect } from '../../types.ts'
+import type {
+  CardinalityValue,
+  FieldBuilderContract,
+  Nodeable,
+  ReportDefect,
+  ConditionableOptions,
+} from '../../types.ts'
 
 /** The configuration accepted by a ref field. */
 export type RefFieldOptions<
@@ -22,17 +29,19 @@ export type RefFieldOptions<
   TargetRow = never,
   Names extends string = string,
 > = Prettify<
-  Partial<Omit<RefField, 'kind' | 'name' | 'display' | 'inputVariant'>> & {
-    /**
-     * How the relationship displays: a field of the target resource,
-     * named or given as a configured instance — a group of them
-     * included. The named field renders the related record by its own
-     * kind, and its callbacks read the target's record — the related
-     * resource is the source of truth for a ref ([[0130]]).
-     */
-    display?: Names | FieldBuilderContract<string, unknown, TargetRow>
-    inputVariant?: LookupTarget<Value>
-  }
+  ConditionableOptions<
+    Partial<Omit<RefField, 'kind' | 'name' | 'display' | 'inputVariant'>> & {
+      /**
+       * How the relationship displays: a field of the target resource,
+       * named or given as a configured instance — a group of them
+       * included. The named field renders the related record by its own
+       * kind, and its callbacks read the target's record — the related
+       * resource is the source of truth for a ref ([[0130]]).
+       */
+      display?: Names | FieldBuilderContract<string, unknown, TargetRow>
+      inputVariant?: LookupTarget<Value>
+    }
+  >
 >
 
 /** Gets the lookup value selected by a ref configuration. */
@@ -79,6 +88,14 @@ export class RefFieldBuilder<
 
   get [FIELD_NAME](): Name {
     return this.#name
+  }
+
+  revealWhen<Scope>(condition: ConditionBuilder<Scope>) {
+    return this.configure({ reveal: condition })
+  }
+
+  enableWhen<Scope>(condition: ConditionBuilder<Scope>) {
+    return this.configure({ enable: condition })
   }
 
   /**
@@ -132,7 +149,14 @@ export class RefFieldBuilder<
   }
 
   [TO_NODE](ctx: RequestContext) {
-    const { label, display: omittedDisplay, inputVariant, ...options } = this.#options
+    const {
+      label,
+      display: omittedDisplay,
+      inputVariant,
+      reveal,
+      enable,
+      ...options
+    } = this.#options
 
     return {
       kind: 'ref',
@@ -141,6 +165,8 @@ export class RefFieldBuilder<
       label: label ?? '',
       display: this.#display()[TO_NODE](ctx),
       ...(inputVariant !== undefined ? { inputVariant: inputVariant[TO_NODE]() } : {}),
+      ...(reveal !== undefined && { reveal: reveal[TO_NODE](ctx) }),
+      ...(enable !== undefined && { enable: enable[TO_NODE](ctx) }),
     } satisfies RefField
   }
 

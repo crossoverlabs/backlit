@@ -645,6 +645,9 @@ importers:
       '@backlit/contract':
         specifier: workspace:*
         version: link:../contract
+      '@backlit/types-helpers':
+        specifier: workspace:*
+        version: link:../types-helpers
       '@poppinss/exception':
         specifier: 'catalog:'
         version: 1.2.3
@@ -709,6 +712,39 @@ importers:
       prettier:
         specifier: 'catalog:'
         version: 3.9.5
+
+  packages/types-helpers:
+    devDependencies:
+      '@adonisjs/prettier-config':
+        specifier: ^1.5.0
+        version: 1.5.0(prettier@3.9.5)
+      '@backlit/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@backlit/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      '@japa/expect-type':
+        specifier: 'catalog:'
+        version: 2.0.4(@japa/runner@5.3.0)
+      '@japa/runner':
+        specifier: 'catalog:'
+        version: 5.3.0
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.1.1
+      eslint:
+        specifier: 'catalog:'
+        version: 10.7.0(jiti@2.7.0)
+      prettier:
+        specifier: 'catalog:'
+        version: 3.9.5
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.22.7(oxc-resolver@11.24.2)(tsx@4.23.12)(typescript@6.0.3)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
 
   packages/ui:
     dependencies:

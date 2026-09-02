@@ -10,22 +10,30 @@
 import type { FieldRole, HasField } from '@backlit/contract'
 import type { Prettify } from '@poppinss/types'
 
+import type { ConditionBuilder } from '../condition.ts'
 import { E_MISSING_RELATION_DISPLAY } from '../../errors.ts'
 import { FIELD_NAME, TO_NODE, VALUE_FOR } from '../../symbols.ts'
 import type { RequestContext } from '../../request_context.ts'
-import type { FieldBuilderContract, Nodeable, ReportDefect } from '../../types.ts'
+import type {
+  FieldBuilderContract,
+  Nodeable,
+  ReportDefect,
+  ConditionableOptions,
+} from '../../types.ts'
 
 /** The configuration accepted by a has field. */
 export type HasFieldOptions<TargetRow = never, Names extends string = string> = Prettify<
-  Partial<Omit<HasField, 'kind' | 'name' | 'display'>> & {
-    /**
-     * How the relationship displays: a field of the target resource,
-     * named or given as a configured instance — a group of them
-     * included. The named field renders each related record by its own
-     * kind, and its callbacks read the target's record ([[0130]]).
-     */
-    display?: Names | FieldBuilderContract<string, unknown, TargetRow>
-  }
+  ConditionableOptions<
+    Partial<Omit<HasField, 'kind' | 'name' | 'display'>> & {
+      /**
+       * How the relationship displays: a field of the target resource,
+       * named or given as a configured instance — a group of them
+       * included. The named field renders each related record by its own
+       * kind, and its callbacks read the target's record ([[0130]]).
+       */
+      display?: Names | FieldBuilderContract<string, unknown, TargetRow>
+    }
+  >
 >
 
 /**
@@ -51,6 +59,14 @@ export class HasFieldBuilder<Name extends string = string, TargetRow = never>
 
   get [FIELD_NAME](): Name {
     return this.#name
+  }
+
+  revealWhen<Scope>(condition: ConditionBuilder<Scope>) {
+    return this.configure({ reveal: condition })
+  }
+
+  enableWhen<Scope>(condition: ConditionBuilder<Scope>) {
+    return this.configure({ enable: condition })
   }
 
   /**
@@ -89,7 +105,7 @@ export class HasFieldBuilder<Name extends string = string, TargetRow = never>
   }
 
   [TO_NODE](ctx: RequestContext) {
-    const { label, display: omittedDisplay, ...options } = this.#options
+    const { label, display: omittedDisplay, reveal, enable, ...options } = this.#options
 
     return {
       kind: 'has',
@@ -97,6 +113,8 @@ export class HasFieldBuilder<Name extends string = string, TargetRow = never>
       ...options,
       label: label ?? '',
       display: this.#display()[TO_NODE](ctx),
+      ...(reveal !== undefined && { reveal: reveal[TO_NODE](ctx) }),
+      ...(enable !== undefined && { enable: enable[TO_NODE](ctx) }),
     } satisfies HasField
   }
 

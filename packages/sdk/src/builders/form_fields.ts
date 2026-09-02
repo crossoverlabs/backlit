@@ -7,8 +7,9 @@
  * file that was distributed with this source code.
  */
 
-import type { Field, FieldRole, FormFieldsNode } from '@backlit/contract'
+import type { Condition, Field, FieldRole, FormFieldsNode } from '@backlit/contract'
 
+import type { ConditionBuilder } from './condition.ts'
 import type { RequestContext } from '../request_context.ts'
 import { TO_NODE } from '../symbols.ts'
 import type {
@@ -43,15 +44,14 @@ export class FormFieldsBuilder<
   /** The role selected for each field that does not use the input role. */
   #roles: Partial<Record<string, FieldRole>> = {}
 
-  /**
-   * Told the fields this block emitted, at the moment it emits them — each
-   * builder with the node it built, so the listener can convert values
-   * through the builder ([[0131]]). The form that minted this block listens
-   * here to remap its initial values against exactly what reached the tree —
-   * a block that never emits never reports, so the two cannot disagree. The
-   * block itself knows nothing about what the listener does.
-   */
-  #onEmit:
+  /** The condition that reveals this complete field run. */
+  #reveal: Nodeable<Condition> | undefined
+
+  /** The condition that enables this complete field run. */
+  #enable: Nodeable<Condition> | undefined
+
+  /** Reports the fields this block adds to the form tree. */
+  #onFields:
     | ((
         fields: { builder: FieldBuilderContract<string, unknown, never>; node: Field }[],
         roles: Partial<Record<string, FieldRole>>
@@ -59,19 +59,18 @@ export class FormFieldsBuilder<
     | undefined
 
   /**
-   * Takes the fields this block holds, and optionally whoever wants to know
-   * when they are emitted. There is nothing to add later — a block is its
-   * fields, and a second run of fields is a second block.
+   * Takes the fields this block holds and an optional field listener. There is
+   * nothing to add later. A second run of fields is a second block.
    */
   constructor(
     fields: FieldBuilderContract<ExtractFieldNames<Fields>>[],
-    onEmit?: (
+    onFields?: (
       fields: { builder: FieldBuilderContract<string, unknown, never>; node: Field }[],
       roles: Partial<Record<string, FieldRole>>
     ) => void
   ) {
     this.#fields = fields
-    this.#onEmit = onEmit
+    this.#onFields = onFields
   }
 
   /**
@@ -102,20 +101,33 @@ export class FormFieldsBuilder<
     return this
   }
 
+  /** Sets the reveal condition, replacing the previous one. */
+  revealWhen<Scope>(condition: ConditionBuilder<Scope>) {
+    this.#reveal = condition
+    return this
+  }
+
+  /** Sets the enable condition, replacing the previous one. */
+  enableWhen<Scope>(condition: ConditionBuilder<Scope>) {
+    this.#enable = condition
+    return this
+  }
+
   /**
-   * Builds the form-fields node, reporting the emitted fields — builder and
-   * node together — before handing the node back. The peers are left off
-   * entirely when none were declared.
+   * Builds the form-fields node and reports each builder with its node. The
+   * peers are left off entirely when none were declared.
    */
   [TO_NODE](ctx: RequestContext): FormFieldsNode {
     const pairs = this.#fields.map((builder) => ({ builder, node: builder[TO_NODE](ctx) }))
-    this.#onEmit?.(pairs, this.#roles)
+    this.#onFields?.(pairs, this.#roles)
 
     return {
       kind: 'form-fields',
       fields: pairs.map(({ node }) => node),
       ...(Object.keys(this.#roles).length > 0 && { roles: this.#roles }),
       ...(this.#peers.length > 0 && { peers: this.#peers }),
+      ...(this.#reveal !== undefined && { reveal: this.#reveal[TO_NODE](ctx) }),
+      ...(this.#enable !== undefined && { enable: this.#enable[TO_NODE](ctx) }),
     } satisfies FormFieldsNode
   }
 }

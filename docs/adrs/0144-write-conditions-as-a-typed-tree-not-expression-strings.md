@@ -1,6 +1,6 @@
 # 0144. Write conditions as a typed tree, not expression strings
 
-- Status: Accepted in part; replaces the condition shape of [[0082]], while [[0149]] replaces this ADR's protocol shape and SDK sketch
+- Status: Accepted in part; replaces the condition shape of [[0082]], while [[0149]] replaces this ADR's protocol shape and [[0150]] replaces its SDK sketch
 - Date: 2026-08-19
 
 ## Context

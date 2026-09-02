@@ -131,8 +131,8 @@ group with `gte` and `lte` predicates. A literal `containsAny` can emit an
 which the client reads at evaluation time.
 
 `reveal` and `enable` hold a `Condition`. They remain independent optional
-properties on each in-form node. The SDK authoring surface that creates and
-attaches these nodes is designed separately from this wire contract.
+properties on eligible in-form nodes. [[0150]] defines the SDK authoring
+surface and excludes direct condition attachment from zones.
 
 Conditions are presentation. They do not define validation, authorization,
 arithmetic, date arithmetic, server lookups, asynchronous checks, or form UI
@@ -149,5 +149,5 @@ not add protocol or SDK options.
 - Direct inverse operations keep common negative predicates as one node.
 - `none` provides general negation without a separate top-level kind.
 - Quantifiers make row scope explicit in the protocol.
-- The next design step can focus on SDK names and type inference without
-  changing the wire tree.
+- [[0150]] can define SDK names and type inference without changing the wire
+  tree.

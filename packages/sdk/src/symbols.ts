@@ -21,6 +21,9 @@ export const VALUE_FOR = Symbol.for('valueFor')
 /** Carries a field's own name, so a resource can look the field up by it. */
 export const FIELD_NAME = Symbol.for('fieldName')
 
+/** Finds the field builder at a data path. */
+export const FIELD_FOR = Symbol.for('fieldFor')
+
 /**
  * Carries the value a field's kind puts on the wire, at the type level only.
  * Nothing is ever assigned under it — it exists so the kind declares its

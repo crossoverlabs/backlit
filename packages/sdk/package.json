@@ -35,6 +35,7 @@
   },
   "dependencies": {
     "@backlit/contract": "workspace:*",
+    "@backlit/types-helpers": "workspace:*",
     "@poppinss/exception": "catalog:",
     "@poppinss/macroable": "catalog:",
     "@poppinss/middleware": "catalog:",

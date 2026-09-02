@@ -1,0 +1,42 @@
+{
+  "name": "@backlit/types-helpers",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared TypeScript type helpers for Backlit packages",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25.0.0"
+  },
+  "files": [
+    "dist",
+    "license-type-fest"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/main.d.ts",
+      "default": "./dist/main.js"
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write .",
+    "lint": "eslint .",
+    "test": "node bin/test.ts"
+  },
+  "prettier": "@adonisjs/prettier-config",
+  "devDependencies": {
+    "@adonisjs/prettier-config": "^1.5.0",
+    "@backlit/eslint-config": "workspace:*",
+    "@backlit/tsconfig": "workspace:*",
+    "@japa/expect-type": "catalog:",
+    "@japa/runner": "catalog:",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "prettier": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:"
+  }
+}

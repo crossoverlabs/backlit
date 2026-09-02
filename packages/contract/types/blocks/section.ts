@@ -10,6 +10,7 @@
 import type { ZoneNode } from '../zone.ts'
 import type { LinkTarget } from '../targets.ts'
 import type { FiltersNode } from '../filters/main.ts'
+import type { Conditioned } from '../conditions.ts'
 import type { Block } from './main.ts'
 
 /**
@@ -25,7 +26,7 @@ import type { Block } from './main.ts'
  * refresh boundary by owning state that changes what is fetched, which it never
  * does on its own.
  */
-export type SectionNode = {
+export type SectionNode = Conditioned & {
   kind: 'section'
   /**
    * The section's title. A section that reads as one without being named — the

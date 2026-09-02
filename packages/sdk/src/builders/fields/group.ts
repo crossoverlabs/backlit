@@ -10,12 +10,20 @@
 import type { FieldRole, GroupField } from '@backlit/contract'
 import type { Prettify } from '@poppinss/types'
 
-import type { FieldBuilderContract, Nodeable, ReportDefect } from '../../types.ts'
-import { FIELD_NAME, TO_NODE, VALUE_FOR } from '../../symbols.ts'
+import type { ConditionBuilder } from '../condition.ts'
+import type {
+  FieldBuilderContract,
+  Nodeable,
+  ReportDefect,
+  ConditionableOptions,
+} from '../../types.ts'
+import { FIELD_FOR, FIELD_NAME, TO_NODE, VALUE_FOR } from '../../symbols.ts'
 import type { RequestContext } from '../../request_context.ts'
 
 /** The configuration accepted by a group field. */
-export type GroupFieldOptions = Prettify<Partial<Omit<GroupField, 'kind' | 'name' | 'fields'>>>
+export type GroupFieldOptions = Prettify<
+  ConditionableOptions<Partial<Omit<GroupField, 'kind' | 'name' | 'fields'>>>
+>
 
 /** Builds several fields as one property of a record. */
 export class GroupFieldBuilder<Name extends string = string>
@@ -39,6 +47,26 @@ export class GroupFieldBuilder<Name extends string = string>
     return this.#name
   }
 
+  /** Finds one nested field builder by its path inside this group. */
+  [FIELD_FOR](path: string): FieldBuilderContract<string, unknown, never> | undefined {
+    const [name, ...rest] = path.split('.')
+    const field = this.#fields.find((candidate) => candidate[FIELD_NAME] === name)
+
+    if (field === undefined || rest.length === 0) {
+      return field
+    }
+
+    return field instanceof GroupFieldBuilder ? field[FIELD_FOR](rest.join('.')) : undefined
+  }
+
+  revealWhen<Scope>(condition: ConditionBuilder<Scope>) {
+    return this.configure({ reveal: condition })
+  }
+
+  enableWhen<Scope>(condition: ConditionBuilder<Scope>) {
+    return this.configure({ enable: condition })
+  }
+
   /** Returns a configured copy and leaves this field unchanged. */
   configure(options: GroupFieldOptions): GroupFieldBuilder<Name> {
     const cloned = this.clone()
@@ -52,12 +80,16 @@ export class GroupFieldBuilder<Name extends string = string>
   }
 
   [TO_NODE](ctx: RequestContext) {
+    const { reveal, enable, ...options } = this.#options
+
     return {
       kind: 'group',
       name: this.#name,
-      ...this.#options,
+      ...options,
       label: this.#options.label ?? '',
       fields: this.#fields.map((field) => field[TO_NODE](ctx)),
+      ...(reveal !== undefined && { reveal: reveal[TO_NODE](ctx) }),
+      ...(enable !== undefined && { enable: enable[TO_NODE](ctx) }),
     } satisfies GroupField
   }
 

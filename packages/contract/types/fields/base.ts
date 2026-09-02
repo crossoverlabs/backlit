@@ -7,9 +7,11 @@
  * file that was distributed with this source code.
  */
 
+import type { Conditioned } from '../conditions.ts'
+
 export type Cardinality = 'one' | 'many'
 
-export type FieldBase = {
+export type FieldBase = Conditioned & {
   /** The field's name — the key its value travels under in data and initial values. */
   name: string
   label: string
