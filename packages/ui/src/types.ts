@@ -274,6 +274,7 @@ export type LinkComponent = React.ComponentType<{
    * args read off its related record.
    */
   args?: string[]
+  mode?: TargetMode
   children?: React.ReactNode
   className?: string
 }>

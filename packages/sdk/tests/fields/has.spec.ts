@@ -66,7 +66,7 @@ test.group('Field | has | node', () => {
     const node = fields
       .has('posts', POSTS_HAS.of, {
         display: POSTS.get('title').configure({
-          displayVariant: linkTo(
+          link: linkTo(
             () => POST_DETAIL,
             (post) => [post.id]
           ),
@@ -76,7 +76,7 @@ test.group('Field | has | node', () => {
 
     assert.deepEqual(node.display, {
       ...TITLE_NODE,
-      displayVariant: { kind: 'link', resource: 'posts', view: 'detail' },
+      link: { kind: 'link', resource: 'posts', view: 'detail' },
     })
   })
 })
@@ -98,7 +98,7 @@ test.group('Field | has | value', () => {
   test('complete a link on the display field itself', ({ assert }) => {
     const posts = fields.has('posts', POSTS_HAS.of, {
       display: POSTS.get('title').configure({
-        displayVariant: linkTo(
+        link: linkTo(
           () => POST_DETAIL,
           (post) => [post.id]
         ),

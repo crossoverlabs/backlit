@@ -13,6 +13,7 @@ import { useDebounced, useToastManager } from '@backlit/design-system'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
   Condition,
+  FormActionAddress,
   LookupTarget,
   Response,
   SearchValues,
@@ -504,6 +505,26 @@ export function useActionResponse() {
       })
     },
     [navigate, closeDialog, surface, toast, queryClient]
+  )
+}
+
+/** Runs one action request and applies the response to the current surface. */
+export function useActionSubmission() {
+  const { client } = useBacklit()
+  const mode = useSurface()
+  const applyResponse = useActionResponse()
+
+  return useCallback(
+    async (target: FormActionAddress, payload: Record<string, unknown>): Promise<Response> => {
+      const response =
+        mode === 'page'
+          ? await client.runAction(target.resource, target.action, payload, target.args)
+          : await client.runAction(target.resource, target.action, payload, target.args, { mode })
+
+      applyResponse(response)
+      return response
+    },
+    [applyResponse, client, mode]
   )
 }
 

@@ -10,7 +10,6 @@
 import type { Prettify } from '@poppinss/types'
 
 import type { Tone } from '../tone.ts'
-import type { LinkTargetAddress } from '../targets.ts'
 import type { Cardinality, FieldBase } from './base.ts'
 import type { GetFieldRoleOptionsFor } from './roles.ts'
 import type { OptionsInputVariant, SearchInputVariant } from './lookup_variants.ts'
@@ -18,8 +17,6 @@ import type { OptionsInputVariant, SearchInputVariant } from './lookup_variants.
 export interface EnumDisplayVariants {
   badge: 'badge'
   text: 'text'
-  /** Renders the option as a link, read the way a text link is ([[0129]]). */
-  link: LinkTargetAddress
 }
 
 export type EnumDisplayVariant = EnumDisplayVariants[keyof EnumDisplayVariants]

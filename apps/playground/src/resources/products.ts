@@ -25,7 +25,7 @@ const products = defineResource("products", [
   fields.text("sku", { label: "SKU" }),
   fields.ref("category", () => categories, {
     display: fields.text("name").configure({
-      displayVariant: linkTo(
+      link: linkTo(
         () => categoryDetail,
         (record: { id: number }) => [record.id],
       ),

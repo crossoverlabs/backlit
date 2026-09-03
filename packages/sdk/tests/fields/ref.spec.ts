@@ -55,7 +55,7 @@ test.group('Field | ref | node', () => {
     const node = fields
       .ref('org', ORG_REF.to, {
         display: ORGS.get('name').configure({
-          displayVariant: linkTo(
+          link: linkTo(
             () => ORG_DETAIL,
             (org) => [org.id]
           ),
@@ -65,7 +65,7 @@ test.group('Field | ref | node', () => {
 
     assert.deepEqual(node.display, {
       ...NAME_NODE,
-      displayVariant: { kind: 'link', resource: 'orgs', view: 'detail' },
+      link: { kind: 'link', resource: 'orgs', view: 'detail' },
     })
   })
 })
@@ -83,7 +83,7 @@ test.group('Field | ref | value', () => {
   test('complete a link on the display field itself', ({ assert }) => {
     const org = fields.ref('org', ORG_REF.to, {
       display: ORGS.get('name').configure({
-        displayVariant: linkTo(
+        link: linkTo(
           () => ORG_DETAIL,
           (record) => [record.id]
         ),

@@ -142,8 +142,8 @@ export class Resource<
    */
   group(
     fields: FieldBuilderContract<string, unknown, ExtractRecordOf<Fields>>[]
-  ): GroupFieldBuilder<''> {
-    return new GroupFieldBuilder('', fields)
+  ): GroupFieldBuilder<'', ExtractRecordOf<Fields>> {
+    return new GroupFieldBuilder<'', ExtractRecordOf<Fields>>('', fields)
   }
 
   /**

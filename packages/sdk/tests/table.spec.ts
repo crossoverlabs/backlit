@@ -18,6 +18,7 @@ import { defineSorter } from '../src/sorter.ts'
 import { definePaginator } from '../src/paginator.ts'
 import { fields } from '../src/builders/fields/main.ts'
 import { linkTo } from '../src/builders/link_target.ts'
+import { visitTo } from '../src/builders/visit_target.ts'
 import { RequestContext } from '../src/request_context.ts'
 import {
   captureConsoleWarn,
@@ -28,7 +29,12 @@ import {
   ORG_LINK_NODE,
   viewContext,
 } from './helpers.ts'
-import { E_FOOTER_LABEL_HAS_NO_ROOM, E_UNKNOWN_FOOTER_FIELD } from '../src/errors.ts'
+import {
+  E_FOOTER_LABEL_HAS_NO_ROOM,
+  E_TARGET_ARG_UNDEFINED,
+  E_VIEW_TARGET_ARGS_MISMATCH,
+  E_UNKNOWN_FOOTER_FIELD,
+} from '../src/errors.ts'
 
 const ctx = viewContext({ resource: 'orders', name: 'list', params: [] })
 
@@ -125,22 +131,41 @@ test.group('Table | row click', () => {
     assert.deepEqual(node.data, [{ name: 'Acme', $click: { target: 0, args: ['7'] } }])
   })
 
-  test('leave the click off a row the target declined', ({ assert }) => {
-    const declining = linkTo(
-      () => ORG_DETAIL,
-      (row: { id?: string }) => (row.id === undefined ? undefined : [row.id])
+  test('throws when an active link does not resolve its declared args', ({ assert }) => {
+    const missingArgs = (() => undefined) as unknown as (row: { id: string }) => readonly [string]
+
+    assert.throws(
+      () =>
+        table([{ id: '7', name: 'Acme' }])
+          .setFields([fields.text('name')])
+          .onRowClick(linkTo(() => ORG_DETAIL, missingArgs))
+          [TO_NODE](ctx),
+      E_VIEW_TARGET_ARGS_MISMATCH
     )
+  })
 
-    const rows: { id?: string; name: string }[] = [{ name: 'Acme' }, { id: '7', name: 'Umbrella' }]
-    const node = table(rows)
-      .setFields([fields.text('name')])
-      .onRowClick(declining)
-      [TO_NODE](ctx)
+  test('does not accept an args callback that can return undefined', () => {
+    linkTo(
+      () => ORG_DETAIL,
+      // @ts-expect-error A link args callback must always return its complete tuple.
+      (_row: { id?: string }) => undefined
+    )
+  })
 
-    assert.deepEqual(node.data, [
-      { name: 'Acme' },
-      { name: 'Umbrella', $click: { target: 0, args: ['7'] } },
-    ])
+  test('throws when one link arg resolves to undefined', ({ assert }) => {
+    const undefinedArgs = (() => [undefined]) as unknown as (row: {
+      id?: string
+    }) => readonly [string]
+    const rows: { id?: string; name: string }[] = [{ name: 'Acme' }]
+
+    assert.throws(
+      () =>
+        table(rows)
+          .setFields([fields.text('name')])
+          .onRowClick(linkTo(() => ORG_DETAIL, undefinedArgs))
+          [TO_NODE](ctx),
+      E_TARGET_ARG_UNDEFINED
+    )
   })
 
   test('split registry members by the surface they open in', ({ assert }) => {
@@ -148,19 +173,18 @@ test.group('Table | row click', () => {
       .setFields([fields.text('name')])
       .onRowClick(ORG_LINK)
       .setRowActions([
-        linkTo(
-          () => ORG_DETAIL,
-          (row: { id: string }) => [row.id],
-          {
-            text: 'Edit org',
-            mode: 'drawer',
-          }
-        ),
+        visitTo(ORG_DETAIL, (row: { id: string }) => [row.id], {
+          text: 'Edit org',
+          mode: 'drawer',
+        }),
       ])
       [TO_NODE](ctx)
 
     // The same view opened as a page and as a drawer are two identities.
-    assert.deepEqual(node.targets, [ORG_LINK_NODE, { ...ORG_LINK_NODE, mode: 'drawer' }])
+    assert.deepEqual(node.targets, [
+      ORG_LINK_NODE,
+      { ...ORG_LINK_NODE, kind: 'visit', mode: 'drawer' },
+    ])
   })
 
   test('leave the registry off when no target was declared', ({ assert }) => {
@@ -171,22 +195,23 @@ test.group('Table | row click', () => {
 })
 
 test.group('Table | row actions', () => {
+  test('does not accept a view thunk for a visit control', () => {
+    // @ts-expect-error visitTo is called inside a view resolver and takes the view directly.
+    visitTo(() => ORG_DETAIL, ['7'], { text: 'View org' })
+  })
+
   test('emit the row targets in declared order with their per-record halves', ({ assert }) => {
     const node = table([{ id: '7', name: 'Acme' }])
       .setFields([fields.text('name')])
       .setRowActions([
-        linkTo(
-          () => ORG_DETAIL,
-          (row: { id: string }) => [row.id],
-          {
-            text: 'View org',
-            icon: 'eye',
-          }
-        ),
+        visitTo(ORG_DETAIL, (row: { id: string }) => [row.id], {
+          text: 'View org',
+          icon: 'eye',
+        }),
       ])
       [TO_NODE](ctx)
 
-    assert.deepEqual(node.targets, [ORG_LINK_NODE])
+    assert.deepEqual(node.targets, [{ ...ORG_LINK_NODE, kind: 'visit' }])
     assert.deepEqual(node.data, [
       {
         name: 'Acme',
@@ -195,22 +220,16 @@ test.group('Table | row actions', () => {
     ])
   })
 
-  test('share one registry member between the click and an action', ({ assert }) => {
+  test('separate a link attachment from a visit control in the registry', ({ assert }) => {
     const node = table([{ id: '7', name: 'Acme' }])
       .setFields([fields.text('name')])
       .onRowClick(ORG_LINK)
-      .setRowActions([
-        linkTo(
-          () => ORG_DETAIL,
-          (row: { id: string }) => [row.id],
-          { text: 'View org' }
-        ),
-      ])
+      .setRowActions([visitTo(ORG_DETAIL, (row: { id: string }) => [row.id], { text: 'View org' })])
       [TO_NODE](ctx)
 
-    assert.deepEqual(node.targets, [ORG_LINK_NODE])
+    assert.deepEqual(node.targets, [ORG_LINK_NODE, { ...ORG_LINK_NODE, kind: 'visit' }])
     assert.deepEqual(node.data[0]!.$click, { target: 0, args: ['7'] })
-    assert.deepEqual(node.data[0]!.$actions, [{ target: 0, args: ['7'], text: 'View org' }])
+    assert.deepEqual(node.data[0]!.$actions, [{ target: 1, args: ['7'], text: 'View org' }])
   })
 
   test('resolve per-record presentation through its callback', ({ assert }) => {
@@ -220,8 +239,8 @@ test.group('Table | row actions', () => {
     ])
       .setFields([fields.number('refunds')])
       .setRowActions([
-        linkTo(
-          () => ORG_DETAIL,
+        visitTo(
+          ORG_DETAIL,
           (row: { id: string; refunds: number }) => [row.id],
           (row) => ({
             text: row.refunds > 0 ? 'Refund again' : 'Refund',
@@ -234,19 +253,24 @@ test.group('Table | row actions', () => {
     assert.deepEqual(node.data[1]!.$actions, [{ target: 0, args: ['2'], text: 'Refund again' }])
   })
 
-  test('leave a declined action absent, not null', ({ assert }) => {
-    const declining = linkTo(
-      () => ORG_DETAIL,
-      (row: { id?: string }) => (row.id === undefined ? undefined : [row.id]),
-      { text: 'View org' }
+  test('leave a skipped action absent, not null', ({ assert }) => {
+    let argsCalls = 0
+    const conditional = visitTo(
+      ORG_DETAIL,
+      (row: { id?: string }) => {
+        argsCalls++
+        return [row.id!]
+      },
+      (row) => ({ text: 'View org', skip: row.id === undefined })
     )
 
     const rows: { id?: string; name: string }[] = [{ name: 'Acme' }]
     const node = table(rows)
       .setFields([fields.text('name')])
-      .setRowActions([declining])
+      .setRowActions([conditional])
       [TO_NODE](ctx)
 
+    assert.equal(argsCalls, 0)
     assert.deepEqual(node.data, [{ name: 'Acme' }])
   })
 
@@ -255,18 +279,26 @@ test.group('Table | row actions', () => {
 
     const node = table([{ id: '7', name: 'Acme' }])
       .setFields([fields.text('name')])
-      .setRowActions([
-        linkTo(
-          () => ORG_DETAIL,
-          (row: { id: string }) => [row.id]
-        ),
-      ])
+      .setRowActions([visitTo(ORG_DETAIL, (row: { id: string }) => [row.id])])
       .onDefect(reporter)
       [TO_NODE](ctx)
 
     assert.deepEqual(node.data, [{ name: 'Acme' }])
     assert.lengthOf(defects, 1)
     assert.include(defects[0]!.reason, 'no text and no icon')
+  })
+
+  test('validate visit args before reporting missing presentation', ({ assert }) => {
+    const missingArgs = (() => undefined) as unknown as (row: { id: string }) => readonly [string]
+
+    assert.throws(
+      () =>
+        table([{ id: '7' }])
+          .setFields([fields.text('id')])
+          .setRowActions([visitTo(ORG_DETAIL, missingArgs)])
+          [TO_NODE](ctx),
+      E_VIEW_TARGET_ARGS_MISMATCH
+    )
   })
 })
 
@@ -275,7 +307,7 @@ test.group('Table | field links', () => {
     const node = table([{ id: '7', name: 'Acme' }])
       .setFields([
         fields.text('name').configure({
-          displayVariant: linkTo(
+          link: linkTo(
             () => ORG_DETAIL,
             (row: { id: string }) => [row.id]
           ),
@@ -284,8 +316,54 @@ test.group('Table | field links', () => {
       [TO_NODE](ctx)
 
     assert.notProperty(node, 'targets')
-    assert.deepEqual(nodeOfField(node.fields[0], 'text').displayVariant, ORG_LINK_NODE)
+    assert.deepEqual(nodeOfField(node.fields[0], 'text').link, ORG_LINK_NODE)
     assert.deepEqual(node.data, [{ name: { value: 'Acme', args: ['7'] } }])
+  })
+
+  test('keeps the display variant inside the link', ({ assert }) => {
+    const node = table([{ id: '7', status: 'active' }])
+      .setFields([
+        fields
+          .enum('status', [{ value: 'active', label: 'Active', tone: 'success' }], {
+            displayVariant: 'badge',
+          })
+          .configure({
+            link: linkTo(
+              () => ORG_DETAIL,
+              (row: { id: string }) => [row.id]
+            ),
+          }),
+      ])
+      [TO_NODE](ctx)
+
+    const field = nodeOfField(node.fields[0], 'enum')
+    assert.equal(field.displayVariant, 'badge')
+    assert.deepEqual(field.link, ORG_LINK_NODE)
+    assert.deepEqual(node.data, [{ status: { value: 'active', args: ['7'] } }])
+  })
+
+  test('can link a complete group display', ({ assert }) => {
+    const node = table([{ id: '7', city: 'London', country: 'UK' }])
+      .setFields([
+        fields.group('place', [fields.text('city'), fields.text('country')]).configure({
+          link: linkTo(
+            () => ORG_DETAIL,
+            (row: { id: string }) => [row.id]
+          ),
+        }),
+      ])
+      [TO_NODE](ctx)
+
+    const field = nodeOfField(node.fields[0], 'group')
+    assert.deepEqual(field.link, ORG_LINK_NODE)
+    assert.deepEqual(node.data, [
+      {
+        place: {
+          value: { city: 'London', country: 'UK' },
+          args: ['7'],
+        },
+      },
+    ])
   })
 })
 
@@ -364,6 +442,22 @@ test.group('Table | types', () => {
 
     // @ts-expect-error the field reads a record these rows cannot supply
     table([{ price: 1, currency: 'BRL' }]).setFields([price])
+  })
+
+  test('separate navigation attachments from standalone visit controls', () => {
+    linkTo(
+      () => ORG_DETAIL,
+      ['7'],
+      // @ts-expect-error A link attachment does not own control presentation.
+      { text: 'View org' }
+    )
+
+    table([{ id: '7', name: 'Acme' }])
+      .setFields([fields.text('name')])
+      .setRowActions([
+        // @ts-expect-error A row action must define a standalone control.
+        linkTo(() => ORG_DETAIL, ['7']),
+      ])
   })
 })
 

@@ -9,7 +9,7 @@
 
 export * from './registry.ts'
 export * from './zone_block.tsx'
-export * from './form_block.tsx'
+export { FormBlock } from './form_block.tsx'
 export * from './stat_block.tsx'
 export * from './table_block.tsx'
 export * from './panel_block.tsx'

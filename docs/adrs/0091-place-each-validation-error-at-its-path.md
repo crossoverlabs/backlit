@@ -1,6 +1,7 @@
 # 0091. Place each validation error at its path
 
-- Status: Accepted; terminology updated by the glossary
+- Status: Accepted; terminology updated by the glossary; fieldless action
+  errors are amended by [[0156]]
 - Date: 2026-08-03
 
 ## Context
@@ -17,7 +18,12 @@ Put errors without paths at the start of the form. Store them under numbered roo
 
 Show a field error in place of its supporting description. Mark the field wrapper as invalid for visual and assistive-technology state.
 
-Do not keep a second renderer error store. react-hook-form clears its errors on the next submission.
+Do not keep a second renderer error store for an RHF-backed form.
+react-hook-form clears its errors on the next submission.
+
+A fieldless `submitTo` action has no controls and no RHF instance. Its action
+control keeps form-level response errors and clears them on the next
+submission ([[0156]]).
 
 Put error rendering in the common labeled field wrapper so all input blocks use it.
 

@@ -38,7 +38,7 @@ export const orders = defineResource("orders", [
   fields.ref("customer", () => customers, {
     label: "Customer",
     display: fields.text("label").configure({
-      displayVariant: linkTo(
+      link: linkTo(
         () => customerDetail,
         (customer) => [customer.id],
       ),

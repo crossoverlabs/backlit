@@ -15,8 +15,8 @@ import type {
   Cardinality,
   Field,
   FieldRole,
-  LinkTarget,
   SearchInputVariant,
+  VisitTarget,
 } from '@backlit/contract'
 import {
   Button,
@@ -99,7 +99,7 @@ function CreateEntry({
   target,
   onNavigate,
 }: {
-  target: LinkTarget
+  target: VisitTarget
   onNavigate: () => void
 }): React.ReactElement {
   const { navigate, icons } = useBacklit()

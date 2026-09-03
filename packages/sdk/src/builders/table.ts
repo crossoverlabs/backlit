@@ -7,7 +7,14 @@
  * file that was distributed with this source code.
  */
 
-import type { Field, FieldRole, TableNode, TableRow, Target, TargetValue } from '@backlit/contract'
+import type {
+  ActionTargetValue,
+  Field,
+  FieldRole,
+  TableNode,
+  TableRow,
+  TargetDefinition,
+} from '@backlit/contract'
 
 import { TO_NODE, VALUE_FOR } from '../symbols.ts'
 import type { Sorter } from '../sorter.ts'
@@ -31,6 +38,7 @@ import type {
   ReportDefect,
   StateBinding,
   TableFooterRow,
+  TargetBuilderContract,
 } from '../types.ts'
 
 /**
@@ -45,10 +53,9 @@ import type {
  * builder's type, so a footer naming a field the table does not have is
  * caught while the code is written rather than when the page is opened.
  *
- * Targets — the row click and the row actions — are declared once. Each
- * one's node is hoisted into the `targets` registry, one member per
- * distinct identity, and its per-record half is read per row through
- * `VALUE_FOR` ([[0129]]).
+ * A row click attaches navigation to the row. Row actions define their own
+ * controls. Their stable nodes share the `targets` registry, and each
+ * per-record half stays on its row ([[0155]], [[0157]]).
  */
 export class TableBuilder<
   Row extends Record<string, unknown> = Record<string, unknown>,
@@ -74,7 +81,7 @@ export class TableBuilder<
   #rowClick: LinkTarget<Linkable, Row> | undefined
 
   /** The row's targets, in the order they render, when the table declares any. */
-  #rowActions: LinkTarget<Linkable, Row>[] = []
+  #rowActions: TargetBuilderContract<Row>[] = []
 
   /** The paginator binding this table pages through, when one was placed. */
   #paginator: StateBinding<Paginator> | undefined
@@ -137,8 +144,8 @@ export class TableBuilder<
   }
 
   /**
-   * Sets where a clicked row leads. The target is declared once; its
-   * members given as functions are read off each row at emit ([[0129]]).
+   * Sets where a clicked row leads. The link decorates the row and reads
+   * its args from each row at emit ([[0157]]).
    */
   onRowClick(target: LinkTarget<Linkable, Row>) {
     this.#rowClick = target
@@ -146,12 +153,12 @@ export class TableBuilder<
   }
 
   /**
-   * Sets the row's targets, in the order they render. Each is declared
-   * once; its members given as functions are read off each row at emit
-   * ([[0129]]). This replaces the targets, so calling it twice keeps
-   * only the second list.
+   * Sets the row's standalone controls in the order they render. Each is
+   * declared once; its row members are read from each row at emit
+   * ([[0155]]). This replaces the controls, so calling it twice keeps only
+   * the second list.
    */
-  setRowActions(targets: LinkTarget<Linkable, Row>[]) {
+  setRowActions(targets: TargetBuilderContract<Row>[]) {
     this.#rowActions = [...targets]
     return this
   }
@@ -227,11 +234,10 @@ export class TableBuilder<
     const pairs = this.#fields.map((builder) => ({ builder, node: builder[TO_NODE](ctx) }))
     const fields = pairs.map(({ node }) => node)
 
-    const registry: Target[] = []
+    const registry: TargetDefinition[] = []
     const indexes = new Map<string, number>()
-    const hoist = (target: LinkTarget<Linkable, Row>) => {
-      const node = target[TO_NODE]()
-      const key = `${node.kind}/${node.resource}/${node.view}/${node.mode ?? 'page'}`
+    const register = (node: TargetDefinition) => {
+      const key = JSON.stringify(node)
 
       let index = indexes.get(key)
       if (index === undefined) {
@@ -239,33 +245,52 @@ export class TableBuilder<
         indexes.set(key, index)
       }
 
-      return { node, index }
+      return index
     }
-
-    const click = this.#rowClick === undefined ? undefined : hoist(this.#rowClick)
-    const actions = this.#rowActions.map((target) => ({ target, ...hoist(target) }))
+    const clickNode = this.#rowClick?.[TO_NODE]()
+    const click =
+      clickNode === undefined ? undefined : { node: clickNode, index: register(clickNode) }
+    const actions = this.#rowActions.map((target) => {
+      let targetNode: TargetDefinition | undefined
+      return { target, node: () => (targetNode ??= target[TO_NODE](ctx)) }
+    })
 
     const data = this.#data.map((row, index) => {
       const remappedRow: TableRow = this.#valuesFor(row, pairs, index)
 
+      const onDefect: DefectReporter = (defect) => {
+        this.#onDefect({ ...defect, index })
+      }
       const report: ReportDefect = (reason) => {
-        this.#onDefect({ index, reason })
+        onDefect({ reason })
         return undefined
       }
 
       if (click !== undefined) {
-        const value = this.#rowClick![VALUE_FOR](row, click.node, report)
-        if (value !== undefined) {
-          remappedRow.$click = { target: click.index, ...value }
-        }
+        const value = this.#rowClick!.valueFor(row)
+        remappedRow.$click = { target: click.index, ...value }
       }
 
       const values = actions
-        .map(({ target, node, index: at }) => {
-          const value = target[VALUE_FOR](row, node, report, { requireLabel: true })
-          return value === undefined ? undefined : { target: at, ...value }
+        .map(({ target, node }): NonNullable<TableRow['$actions']>[number] | undefined => {
+          const value = target[VALUE_FOR](row, report, {
+            ctx,
+            onDefect,
+            requireLabel: true,
+            repeated: true,
+          })
+          if (value === undefined) {
+            return undefined
+          }
+
+          if ('disabled' in value && value.disabled === true) {
+            return value as ActionTargetValue & { disabled: true }
+          }
+
+          const at = register(node())
+          return { target: at, ...value }
         })
-        .filter((value): value is { target: number } & TargetValue => value !== undefined)
+        .filter((value): value is NonNullable<TableRow['$actions']>[number] => value !== undefined)
       if (values.length > 0) {
         remappedRow.$actions = values
       }

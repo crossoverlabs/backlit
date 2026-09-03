@@ -30,6 +30,11 @@ export function FormAlert({ errors }: { errors: FieldErrors['root'] }): React.Re
     .map((error) => (typeof error === 'object' && error !== null ? error.message : undefined))
     .filter((message): message is string => typeof message === 'string' && message !== '')
 
+  return <ValidationAlert messages={messages} />
+}
+
+/** Draws validation messages that do not belong to an input control. */
+export function ValidationAlert({ messages }: { messages: string[] }): React.ReactElement | null {
   if (messages.length === 0) {
     return null
   }

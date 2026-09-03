@@ -10,15 +10,18 @@
 import type { Cardinality, FieldRole, RefField } from '@backlit/contract'
 import type { Prettify } from '@poppinss/types'
 
+import type { LinkTarget } from '../link_target.ts'
+import { completeFieldLink } from './field_link.ts'
 import type { ConditionBuilder } from '../condition.ts'
 import { SearchInputVariant } from '../search_input_variant.ts'
 import { OptionsInputVariant } from '../options_input_variant.ts'
 import { E_MISSING_RELATION_DISPLAY } from '../../errors.ts'
-import { FIELD_NAME, FIELD_VALUE, TO_NODE, VALUE_FOR } from '../../symbols.ts'
+import { FIELD_NAME, FIELD_ROW, FIELD_VALUE, TO_NODE, VALUE_FOR } from '../../symbols.ts'
 import type { RequestContext } from '../../request_context.ts'
 import type {
   CardinalityValue,
   FieldBuilderContract,
+  Linkable,
   Nodeable,
   ReportDefect,
   ConditionableOptions,
@@ -29,9 +32,11 @@ export type RefFieldOptions<
   Value = unknown,
   TargetRow = never,
   Names extends string = string,
+  Row = unknown,
 > = Prettify<
   ConditionableOptions<
-    Partial<Omit<RefField, 'kind' | 'name' | 'display' | 'inputVariant'>> & {
+    Partial<Omit<RefField, 'kind' | 'name' | 'display' | 'link' | 'inputVariant'>> & {
+      link?: LinkTarget<Linkable, Row>
       /**
        * How the relationship displays: a field of the target resource,
        * named or given as a configured instance — a group of them
@@ -75,16 +80,22 @@ export class RefFieldBuilder<
   Value = never,
   Card extends Cardinality = 'one',
   TargetRow = never,
+  Row = unknown,
 >
-  implements Nodeable<RefField>, FieldBuilderContract<Name, CardinalityValue<Value, Card>>
+  implements Nodeable<RefField>, FieldBuilderContract<Name, CardinalityValue<Value, Card>, Row>
 {
   #name: Name
   #to: () => unknown
-  #options: RefFieldOptions
+  #options: RefFieldOptions<unknown, TargetRow, string, Row>
 
   declare readonly [FIELD_VALUE]?: CardinalityValue<Value, Card>
+  declare readonly [FIELD_ROW]?: (row: Row) => void
 
-  constructor(name: Name, to: () => unknown, options: RefFieldOptions = {}) {
+  constructor(
+    name: Name,
+    to: () => unknown,
+    options: RefFieldOptions<unknown, TargetRow, string, Row> = {}
+  ) {
     this.#name = name
     this.#to = to
     this.#options = options
@@ -107,29 +118,40 @@ export class RefFieldBuilder<
    * ([[0120]]). A display given here reads the target's record, the
    * same context the factory gives ([[0130]]).
    */
-  configure<const Options extends RefFieldOptions<unknown, TargetRow>>(
+  configure<
+    R = Row,
+    const Options extends RefFieldOptions<unknown, TargetRow, string, R> = RefFieldOptions<
+      unknown,
+      TargetRow,
+      string,
+      R
+    >,
+  >(
     options: Options
   ): RefFieldBuilder<
     Name,
     GetRefFieldValueFor<Options, Value>,
     GetRefFieldCardinalityFor<Options, Card>,
-    TargetRow
+    TargetRow,
+    R
   > {
-    const cloned = this.clone()
-    cloned.#options = { ...cloned.#options, ...options }
-    return cloned as unknown as RefFieldBuilder<
+    return new RefFieldBuilder(this.#name, this.#to, {
+      ...this.#options,
+      ...options,
+    } as RefFieldOptions<unknown, TargetRow, string, R>) as unknown as RefFieldBuilder<
       Name,
       GetRefFieldValueFor<Options, Value>,
       GetRefFieldCardinalityFor<Options, Card>,
-      TargetRow
+      TargetRow,
+      R
     >
   }
 
   /** Returns an independent copy with the same declaration and configuration. */
-  clone(): RefFieldBuilder<Name, Value, Card, TargetRow> {
+  clone(): RefFieldBuilder<Name, Value, Card, TargetRow, Row> {
     return new RefFieldBuilder(this.#name, this.#to, {
       ...this.#options,
-    }) as RefFieldBuilder<Name, Value, Card, TargetRow>
+    }) as RefFieldBuilder<Name, Value, Card, TargetRow, Row>
   }
 
   /**
@@ -156,6 +178,7 @@ export class RefFieldBuilder<
     const {
       label,
       display: omittedDisplay,
+      link,
       inputVariant,
       reveal,
       enable,
@@ -168,7 +191,15 @@ export class RefFieldBuilder<
       ...options,
       label: label ?? '',
       display: this.#display()[TO_NODE](ctx),
-      ...(inputVariant !== undefined ? { inputVariant: inputVariant[TO_NODE]() } : {}),
+      ...(link !== undefined && { link: link[TO_NODE]() }),
+      ...(inputVariant !== undefined
+        ? {
+            inputVariant:
+              inputVariant instanceof SearchInputVariant
+                ? inputVariant[TO_NODE](ctx)
+                : inputVariant[TO_NODE](),
+          }
+        : {}),
       ...(reveal !== undefined && { reveal: reveal[TO_NODE](ctx) }),
       ...(enable !== undefined && { enable: enable[TO_NODE](ctx) }),
     } satisfies RefField
@@ -260,6 +291,11 @@ export class RefFieldBuilder<
       values.push(value)
     }
 
-    return many ? values : values[0]
+    return completeFieldLink(
+      this.#options.link,
+      row as Row,
+      many ? values : values[0],
+      options.role
+    )
   }
 }

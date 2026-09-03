@@ -26,7 +26,7 @@ const reviews = defineResource('reviews', [
   fields.ref('order', () => orders, {
     label: 'Order',
     display: fields.text('id').configure({
-      displayVariant: linkTo(() => orderDetail, (order: { id: string }) => [order.id]),
+      link: linkTo(() => orderDetail, (order: { id: string }) => [order.id]),
     }),
   }),
   fields.number('score', { label: 'Score', displayVariant: 'integer' }),

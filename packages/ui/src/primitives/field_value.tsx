@@ -16,18 +16,9 @@ import type { FieldPrimitiveComponent } from '../types.ts'
 /** Missing role and kind pairs already reported by this client. */
 const warnedPrimitives = new Set<string>()
 
-/**
- * Whether the field's display variant is a link address. The decision
- * comes from the node, never from the value's shape ([[0132]]).
- */
+/** Reads the navigation address attached to a display field. */
 function linkAddress(field: Field): LinkTargetAddress | undefined {
-  const variant = 'displayVariant' in field ? field.displayVariant : undefined
-
-  if (typeof variant === 'object' && variant !== null && variant.kind === 'link') {
-    return variant
-  }
-
-  return undefined
+  return 'link' in field ? field.link : undefined
 }
 
 /**
@@ -68,11 +59,8 @@ export function FieldValue({
     (primitives as Record<string, unknown>)[displayName] ??
     primitives.fallbackDisplay) as FieldPrimitiveComponent
 
-  // A link variant completes on the field ([[0130]]): the node carries
-  // the address, the value carries the field's own value with the link's
-  // per-record members beside it. The field value renders by its kind
-  // and the link wraps it; a value with no complete args draws plain,
-  // since a link to nowhere is worse than none.
+  // The field first renders its complete display variant. Its link then
+  // wraps that result without changing how the value itself is shown.
   const address = role === 'display' ? linkAddress(field) : undefined
   if (address !== undefined && typeof value === 'object' && value !== null) {
     const link = value as { value?: unknown } & LinkTargetValue
@@ -111,6 +99,7 @@ function LinkedValue({
       resource={address.resource}
       view={address.view}
       {...(args.length > 0 && { args })}
+      {...(address.mode !== undefined && { mode: address.mode })}
       className="text-blue-700 underline"
     >
       {children}

@@ -3,26 +3,26 @@ title: Link target
 description: Display a related value as a link to another Backlit view.
 ---
 
-A link target points to a view that declares one or more parameters. A Ref or
-Has field uses the target as a display variant. The renderer reads argument values
-from each related record and creates the link.
+A link target attaches navigation to a field value or a table row. It does not
+own the content that it decorates. A field can keep any display variant and also
+have a link.
 
 ## API
 
 ```ts
 linkTo(
   view: Linkable | (() => Linkable),
-  options?: { params?: Record<string, string> }
+  args?: unknown[] | ((row) => unknown[]),
+  options?: { mode?: 'page' | 'modal' | 'drawer' }
 ): LinkTarget
 ```
 
-The target view must declare parameters. The protocol contains the resource,
-view, and `argsKeys` in parameter order.
+`args` must match the target view parameters in length and order. A view with no
+parameters does not need args. Missing args are an authoring error.
 
 ## Basic link target
 
-Pass the target view directly. By default, each view parameter reads a related
-record key with the same name.
+Pass the target view and read its args from the record that the field uses.
 
 <BacklitExample path="targets/link/basic" view="detail" />
 
@@ -33,9 +33,11 @@ the view when it creates the protocol node, after both modules are initialized.
 
 <BacklitExample path="targets/link/thunk" view="detail" />
 
-## Parameter mapping
+## Args from the record
 
-Use `params` when a view parameter and related record key have different names.
-The map key is the declared parameter. The map value is the record key.
+Use an args callback when the target view needs values from the current record.
 
 <BacklitExample path="targets/link/mapped_params" view="detail" />
+
+Use `visitTo` instead when the target must define a standalone control with its
+own text, icon, tooltip, or `skip` state.

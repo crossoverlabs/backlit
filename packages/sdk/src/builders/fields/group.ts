@@ -10,34 +10,41 @@
 import type { FieldRole, GroupField } from '@backlit/contract'
 import type { Prettify } from '@poppinss/types'
 
+import type { LinkTarget } from '../link_target.ts'
+import { completeFieldLink } from './field_link.ts'
 import type { ConditionBuilder } from '../condition.ts'
 import { assertLookupArgs } from '../../utils.ts'
 import type {
   FieldBuilderContract,
+  Linkable,
   Nodeable,
   ReportDefect,
   ConditionableOptions,
 } from '../../types.ts'
-import { FIELD_FOR, FIELD_NAME, TO_NODE, VALUE_FOR } from '../../symbols.ts'
+import { FIELD_FOR, FIELD_NAME, FIELD_ROW, TO_NODE, VALUE_FOR } from '../../symbols.ts'
 import type { RequestContext } from '../../request_context.ts'
 
 /** The configuration accepted by a group field. */
-export type GroupFieldOptions = Prettify<
-  ConditionableOptions<Partial<Omit<GroupField, 'kind' | 'name' | 'fields'>>>
+export type GroupFieldOptions<Row = unknown> = Prettify<
+  ConditionableOptions<Partial<Omit<GroupField, 'kind' | 'name' | 'fields' | 'link'>>> & {
+    link?: LinkTarget<Linkable, Row>
+  }
 >
 
 /** Builds several fields as one property of a record. */
-export class GroupFieldBuilder<Name extends string = string>
-  implements Nodeable<GroupField>, FieldBuilderContract<Name>
+export class GroupFieldBuilder<Name extends string = string, Row = unknown>
+  implements Nodeable<GroupField>, FieldBuilderContract<Name, never, Row>
 {
   #name: Name
   #fields: FieldBuilderContract<string, unknown, never>[]
-  #options: GroupFieldOptions
+  #options: GroupFieldOptions<Row>
+
+  declare readonly [FIELD_ROW]?: (row: Row) => void
 
   constructor(
     name: Name,
     fields: FieldBuilderContract<string, unknown, never>[],
-    options: GroupFieldOptions = {}
+    options: GroupFieldOptions<Row> = {}
   ) {
     this.#name = name
     this.#fields = fields
@@ -69,14 +76,15 @@ export class GroupFieldBuilder<Name extends string = string>
   }
 
   /** Returns a configured copy and leaves this field unchanged. */
-  configure(options: GroupFieldOptions): GroupFieldBuilder<Name> {
-    const cloned = this.clone()
-    cloned.#options = { ...cloned.#options, ...options }
-    return cloned
+  configure<R = Row>(options: GroupFieldOptions<R>): GroupFieldBuilder<Name, R> {
+    return new GroupFieldBuilder(this.#name, [...this.#fields], {
+      ...this.#options,
+      ...options,
+    } as GroupFieldOptions<R>)
   }
 
   /** Returns an independent copy with the same fields and configuration. */
-  clone(): GroupFieldBuilder<Name> {
+  clone(): GroupFieldBuilder<Name, Row> {
     return new GroupFieldBuilder(this.#name, [...this.#fields], { ...this.#options })
   }
 
@@ -85,7 +93,7 @@ export class GroupFieldBuilder<Name extends string = string>
    * lookup arg ([[0154]]), so each arg must name a member.
    */
   [TO_NODE](ctx: RequestContext) {
-    const { reveal, enable, ...options } = this.#options
+    const { link, reveal, enable, ...options } = this.#options
     const fields = this.#fields.map((field) => field[TO_NODE](ctx))
     assertLookupArgs(fields, (name) => this[FIELD_FOR](name) !== undefined)
 
@@ -95,6 +103,7 @@ export class GroupFieldBuilder<Name extends string = string>
       ...options,
       label: this.#options.label ?? '',
       fields,
+      ...(link !== undefined && { link: link[TO_NODE]() }),
       ...(reveal !== undefined && { reveal: reveal[TO_NODE](ctx) }),
       ...(enable !== undefined && { enable: enable[TO_NODE](ctx) }),
     } satisfies GroupField
@@ -134,7 +143,7 @@ export class GroupFieldBuilder<Name extends string = string>
       }
     })
 
-    return value
+    return completeFieldLink(this.#options.link, row as Row, value, options.role)
   }
 
   /**

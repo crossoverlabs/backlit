@@ -89,26 +89,26 @@ two fields it reads:
 
 ```ts
 type LookupTarget = {
-  kind: 'lookup'
-  resource: string
-  name: string
-  args?: ConditionOperand[]
-}
+  kind: "lookup";
+  resource: string;
+  name: string;
+  args?: ConditionOperand[];
+};
 
 type SearchInputVariant = {
-  kind: 'search'
-  lookup: LookupTarget
-  value: string
-  label: string
-  create?: LinkTarget
-}
+  kind: "search";
+  lookup: LookupTarget;
+  value: string;
+  label: string;
+  create?: VisitTarget;
+};
 
 type OptionsInputVariant = {
-  kind: 'options'
-  lookup: LookupTarget
-  value: string
-  label: string
-}
+  kind: "options";
+  lookup: LookupTarget;
+  value: string;
+  label: string;
+};
 ```
 
 `create` is on the search variant. It is picker behavior ([[0139]]).

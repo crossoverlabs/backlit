@@ -68,9 +68,9 @@ the value left out.
 - No sentinel vocabulary exists. Absence on the node is the complete
   signal, and it is unambiguous because the emitter is a machine.
 - Authoring types live in the SDK; wire types live in the contract. The
-  one member they swap is a builder for a node — a link variant is
-  authored as its `linkTo` builder and emitted as its address
-  ([[0130]]) — so a hand-written node never typechecks as authoring.
+  one member they swap is a builder for a node — a field link is authored
+  as its `linkTo` builder and emitted as its address ([[0130]], [[0157]]) —
+  so a hand-written node never typechecks as authoring.
 - Any extension variant gets the same mechanism without new rules:
   declare parameters, accept static and per-record configuration through
   `configure`, register the type pair.

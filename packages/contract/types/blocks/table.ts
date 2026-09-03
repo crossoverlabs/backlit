@@ -9,7 +9,14 @@
 
 import type { Field } from '../fields/main.ts'
 import type { FieldRole } from '../fields/roles.ts'
-import type { Target, TargetValue } from '../targets.ts'
+import type {
+  ActionTargetValue,
+  HrefTargetValue,
+  LinkTargetValue,
+  TargetDefinition,
+  TargetPresentation,
+  VisitTargetValue,
+} from '../targets.ts'
 
 /**
  * One row of a table's data: the declared fields' values under their
@@ -20,9 +27,14 @@ import type { Target, TargetValue } from '../targets.ts'
  */
 export type TableRow = Record<string, unknown> & {
   /** Where the row leads when it is clicked. A row without one draws as a plain row. */
-  $click?: { target: number } & TargetValue
+  $click?: { target: number } & LinkTargetValue
   /** The row's targets in render order. A skipped target is absent, not null. */
-  $actions?: ({ target: number } & TargetValue)[]
+  $actions?: (
+    | (TargetPresentation & { target?: never; disabled: true })
+    | ({ target: number } & (
+        VisitTargetValue | HrefTargetValue | (ActionTargetValue & { disabled?: false })
+      ))
+  )[]
 }
 
 export type TableNode = {
@@ -42,7 +54,7 @@ export type TableNode = {
    * rows reference a member by index and merge into it at render. Absent
    * when no row produced a target.
    */
-  targets?: Target[]
+  targets?: TargetDefinition[]
 
   /**
    * The table's pagination, when its scope registered a paginator

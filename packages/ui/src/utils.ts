@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { ManifestExtension } from '@backlit/contract'
+import type { CurrencyDisplayVariantValue, ManifestExtension } from '@backlit/contract'
 
 import type { BacklitClientExtension, SelectedOption } from './types.ts'
 
@@ -27,6 +27,21 @@ export function isSelectedOption(value: unknown): value is SelectedOption {
     'value' in value &&
     'label' in value
   )
+}
+
+/** Whether a number value carries its per-record currency code. */
+export function isCurrencyDisplayValue(value: unknown): value is CurrencyDisplayVariantValue {
+  if (
+    typeof value !== 'object' ||
+    value === null ||
+    Array.isArray(value) ||
+    !('value' in value) ||
+    !('currency' in value)
+  ) {
+    return false
+  }
+
+  return typeof value.value === 'number' && typeof value.currency === 'string'
 }
 
 /** The disagreements already reported, so each one is printed once. */

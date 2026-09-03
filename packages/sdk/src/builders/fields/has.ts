@@ -10,21 +10,29 @@
 import type { FieldRole, HasField } from '@backlit/contract'
 import type { Prettify } from '@poppinss/types'
 
+import type { LinkTarget } from '../link_target.ts'
+import { completeFieldLink } from './field_link.ts'
 import type { ConditionBuilder } from '../condition.ts'
 import { E_MISSING_RELATION_DISPLAY } from '../../errors.ts'
-import { FIELD_NAME, TO_NODE, VALUE_FOR } from '../../symbols.ts'
+import { FIELD_NAME, FIELD_ROW, TO_NODE, VALUE_FOR } from '../../symbols.ts'
 import type { RequestContext } from '../../request_context.ts'
 import type {
   FieldBuilderContract,
+  Linkable,
   Nodeable,
   ReportDefect,
   ConditionableOptions,
 } from '../../types.ts'
 
 /** The configuration accepted by a has field. */
-export type HasFieldOptions<TargetRow = never, Names extends string = string> = Prettify<
+export type HasFieldOptions<
+  TargetRow = never,
+  Names extends string = string,
+  Row = unknown,
+> = Prettify<
   ConditionableOptions<
-    Partial<Omit<HasField, 'kind' | 'name' | 'display'>> & {
+    Partial<Omit<HasField, 'kind' | 'name' | 'display' | 'link'>> & {
+      link?: LinkTarget<Linkable, Row>
       /**
        * How the relationship displays: a field of the target resource,
        * named or given as a configured instance — a group of them
@@ -44,14 +52,20 @@ export type HasFieldOptions<TargetRow = never, Names extends string = string> = 
  * names and that field produces the value. The direction forces the one
  * difference — a set of records is never one input.
  */
-export class HasFieldBuilder<Name extends string = string, TargetRow = never>
-  implements Nodeable<HasField>, FieldBuilderContract<Name>
+export class HasFieldBuilder<Name extends string = string, TargetRow = never, Row = unknown>
+  implements Nodeable<HasField>, FieldBuilderContract<Name, never, Row>
 {
   #name: Name
   #of: () => unknown
-  #options: HasFieldOptions
+  #options: HasFieldOptions<TargetRow, string, Row>
 
-  constructor(name: Name, of: () => unknown, options: HasFieldOptions = {}) {
+  declare readonly [FIELD_ROW]?: (row: Row) => void
+
+  constructor(
+    name: Name,
+    of: () => unknown,
+    options: HasFieldOptions<TargetRow, string, Row> = {}
+  ) {
     this.#name = name
     this.#of = of
     this.#options = options
@@ -74,14 +88,17 @@ export class HasFieldBuilder<Name extends string = string, TargetRow = never>
    * ([[0120]]). A display given here reads the target's record, the
    * same context the factory gives ([[0130]]).
    */
-  configure(options: HasFieldOptions<TargetRow>): HasFieldBuilder<Name, TargetRow> {
-    const cloned = this.clone()
-    cloned.#options = { ...cloned.#options, ...options }
-    return cloned
+  configure<R = Row>(
+    options: HasFieldOptions<TargetRow, string, R>
+  ): HasFieldBuilder<Name, TargetRow, R> {
+    return new HasFieldBuilder(this.#name, this.#of, {
+      ...this.#options,
+      ...options,
+    } as HasFieldOptions<TargetRow, string, R>)
   }
 
   /** Returns an independent copy with the same declaration and configuration. */
-  clone(): HasFieldBuilder<Name, TargetRow> {
+  clone(): HasFieldBuilder<Name, TargetRow, Row> {
     return new HasFieldBuilder(this.#name, this.#of, { ...this.#options })
   }
 
@@ -105,7 +122,7 @@ export class HasFieldBuilder<Name extends string = string, TargetRow = never>
   }
 
   [TO_NODE](ctx: RequestContext) {
-    const { label, display: omittedDisplay, reveal, enable, ...options } = this.#options
+    const { label, display: omittedDisplay, link, reveal, enable, ...options } = this.#options
 
     return {
       kind: 'has',
@@ -113,6 +130,7 @@ export class HasFieldBuilder<Name extends string = string, TargetRow = never>
       ...options,
       label: label ?? '',
       display: this.#display()[TO_NODE](ctx),
+      ...(link !== undefined && { link: link[TO_NODE]() }),
       ...(reveal !== undefined && { reveal: reveal[TO_NODE](ctx) }),
       ...(enable !== undefined && { enable: enable[TO_NODE](ctx) }),
     } satisfies HasField
@@ -164,6 +182,6 @@ export class HasFieldBuilder<Name extends string = string, TargetRow = never>
       values.push(value)
     }
 
-    return values
+    return completeFieldLink(this.#options.link, row as Row, values, options.role)
   }
 }

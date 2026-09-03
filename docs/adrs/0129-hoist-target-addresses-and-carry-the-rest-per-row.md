@@ -1,6 +1,6 @@
 # 0129. Hoist target addresses and carry the rest per row
 
-- Status: Accepted; the wire shape for [[0128]] entries
+- Status: Superseded by [[0155]] (2026-09-03)
 - Date: 2026-08-17
 
 ## Context

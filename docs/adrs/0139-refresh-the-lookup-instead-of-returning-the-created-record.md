@@ -6,8 +6,8 @@
 ## Context
 
 A picker must offer to make the record it cannot find. The seam is
-settled: the lookup variant carries `create`, one complete link target
-([[0128]]) that ordinarily opens the related resource's create view in
+settled: the lookup variant carries `create`, one complete visit target
+([[0157]]) that ordinarily opens the related resource's create view in
 a dialog over the form being filled ([[0137]]).
 
 What remained open is how the created record reaches the picker. Two

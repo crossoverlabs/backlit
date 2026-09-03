@@ -11,13 +11,13 @@ import type {
   CurrencyDisplayVariant,
   CurrencyDisplayVariantValue,
   FieldRole,
-  LinkTargetAddress,
   NumberDisplayVariant,
   NumberField,
 } from '@backlit/contract'
 import type { Prettify } from '@poppinss/types'
 
-import { LinkTarget } from '../link_target.ts'
+import type { LinkTarget } from '../link_target.ts'
+import { completeFieldLink } from './field_link.ts'
 import type { ConditionBuilder } from '../condition.ts'
 import type { RequestContext } from '../../request_context.ts'
 import { remappers } from '../../field_remappers/main.ts'
@@ -31,15 +31,14 @@ import type {
 import { FIELD_NAME, FIELD_ROW, FIELD_VALUE, TO_NODE, VALUE_FOR } from '../../symbols.ts'
 
 /**
- * The configuration accepted by a number field. The variants come from
- * the contract, with one swap: a link is authored as its builder — the
- * address node is the wire's half, and a hand-written one does not
- * typecheck.
+ * The configuration accepted by a number field. A link is separate from
+ * its display and is authored through the `linkTo` builder.
  */
 export type NumberFieldOptions<Row = unknown> = Prettify<
   ConditionableOptions<
-    Partial<Omit<NumberField, 'kind' | 'name' | 'displayVariant'>> & {
-      displayVariant?: Exclude<NumberDisplayVariant, LinkTargetAddress> | LinkTarget<Linkable, Row>
+    Partial<Omit<NumberField, 'kind' | 'name' | 'link' | 'displayVariant'>> & {
+      link?: LinkTarget<Linkable, Row>
+      displayVariant?: NumberDisplayVariant
     }
   >
 >
@@ -126,19 +125,15 @@ export class NumberFieldBuilder<Name extends string = string, Row = unknown>
   }
 
   [TO_NODE](ctx?: RequestContext) {
-    const { label, displayVariant, reveal, enable, ...options } = this.#options
+    const { label, link, displayVariant, reveal, enable, ...options } = this.#options
 
     return {
       kind: 'number',
       name: this.#name,
       ...options,
       label: label ?? '',
-      ...(displayVariant !== undefined
-        ? {
-            displayVariant:
-              displayVariant instanceof LinkTarget ? displayVariant[TO_NODE]() : displayVariant,
-          }
-        : {}),
+      ...(link !== undefined && { link: link[TO_NODE]() }),
+      ...(displayVariant !== undefined && { displayVariant }),
       ...(reveal !== undefined && { reveal: reveal[TO_NODE](ctx as RequestContext) }),
       ...(enable !== undefined && { enable: enable[TO_NODE](ctx as RequestContext) }),
     } satisfies NumberField
@@ -149,7 +144,8 @@ export class NumberFieldBuilder<Name extends string = string, Row = unknown>
    * remapper registry, assembled with the variant parameters the
    * configured callbacks resolved ([[0131]], [[0132]]). A currency code
    * resolved per record rides beside the amount; a static code stays on
-   * the node and the value stays a plain number.
+   * the node and the value stays a plain number. A field link wraps the
+   * complete currency value after these steps.
    */
   [VALUE_FOR](
     row: Row,
@@ -179,21 +175,13 @@ export class NumberFieldBuilder<Name extends string = string, Row = unknown>
     const amount = converted as number
     const variant = this.#options.displayVariant
 
-    // A link completes on the field itself ([[0132]]): the node carries
-    // the address, the value carries the amount with the link's
-    // per-record members beside it — no registry is involved.
-    if (variant instanceof LinkTarget) {
-      const link = variant[VALUE_FOR](row, variant[TO_NODE](), report)
-      return link === undefined ? amount : { value: amount, ...link }
-    }
-
     let code: string | undefined
     for (const perRecord of this.#perRecord) {
       code = perRecord(row)?.displayVariant?.currency ?? code
     }
 
     if (code === undefined) {
-      return amount
+      return completeFieldLink(this.#options.link, row, amount, options.role)
     }
 
     if (typeof variant !== 'object' || variant.kind !== 'currency') {
@@ -204,6 +192,11 @@ export class NumberFieldBuilder<Name extends string = string, Row = unknown>
       return report('expected an ISO 4217 currency code with three uppercase letters')
     }
 
-    return { value: amount, currency: code } satisfies CurrencyDisplayVariantValue
+    return completeFieldLink(
+      this.#options.link,
+      row,
+      { value: amount, currency: code } satisfies CurrencyDisplayVariantValue,
+      options.role
+    )
   }
 }

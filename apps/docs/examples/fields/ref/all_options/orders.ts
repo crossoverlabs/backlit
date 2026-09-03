@@ -16,7 +16,7 @@ const orders = defineResource('orders', [
   // [!code highlight:16]
   fields.ref('customers', () => customers, {
     display: fields.text('name').configure({
-      displayVariant: linkTo(
+      link: linkTo(
         () => customerDetail,
         (record: { id: number }) => [record.id]
       ),

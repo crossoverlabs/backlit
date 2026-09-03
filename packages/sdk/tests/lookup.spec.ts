@@ -20,6 +20,7 @@ import { type FormFieldsBuilder } from '../src/builders/form_fields.ts'
 import { type RefFieldBuilder } from '../src/builders/fields/ref.ts'
 import { lookupVia, type SearchInputVariant } from '../src/builders/search_input_variant.ts'
 import { optionsVia, type OptionsInputVariant } from '../src/builders/options_input_variant.ts'
+import type { ExtractResourceRecord } from '../src/types.ts'
 
 /**
  * The resource most specs below share: the one whose records are offered.
@@ -267,7 +268,9 @@ test.group('lookupVia', () => {
       cardinality: 'many',
     })
 
-    expectTypeOf(tags).toEqualTypeOf<RefFieldBuilder<'customer', string, 'many'>>()
+    expectTypeOf(tags).toEqualTypeOf<
+      RefFieldBuilder<'customer', string, 'many', ExtractResourceRecord<typeof customers>>
+    >()
   })
 })
 
@@ -303,7 +306,9 @@ test.group('optionsVia', () => {
       display: 'name',
       inputVariant: variant,
     })
-    expectTypeOf(customer).toEqualTypeOf<RefFieldBuilder<'customer', string, 'one'>>()
+    expectTypeOf(customer).toEqualTypeOf<
+      RefFieldBuilder<'customer', string, 'one', ExtractResourceRecord<typeof customers>>
+    >()
 
     assert.deepEqual(customer[TO_NODE](EMIT_CONTEXT).inputVariant, {
       kind: 'options',

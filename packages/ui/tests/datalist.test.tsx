@@ -66,6 +66,28 @@ describe('TableBlock | row click', () => {
     })
   })
 
+  test('preserves the surface on the row target', () => {
+    const navigate = vi.fn()
+    const { container } = renderNode(
+      {
+        kind: 'table',
+        fields: [{ kind: 'text', name: 'number', label: 'Order' }],
+        targets: [{ kind: 'link', resource: 'orders', view: 'detail', mode: 'drawer' }],
+        data: [{ number: 'A-1042', $click: { target: 0, args: [42] } }],
+      },
+      navigate
+    )
+
+    fireEvent.click(container.querySelector('tbody tr')!)
+
+    expect(navigate).toHaveBeenCalledWith({
+      resource: 'orders',
+      view: 'detail',
+      args: ['42'],
+      mode: 'drawer',
+    })
+  })
+
   test('navigates to the row target when Enter is pressed on the row', () => {
     const navigate = vi.fn()
     const { container } = renderNode(
@@ -101,7 +123,7 @@ describe('TableBlock | row click', () => {
       {
         kind: 'table',
         fields: [{ kind: 'text', name: 'number', label: 'Order' }],
-        targets: [{ kind: 'link', resource: 'customers', view: 'detail' }],
+        targets: [{ kind: 'visit', resource: 'customers', view: 'detail' }],
         data: [
           {
             number: 'A-1042',
@@ -143,7 +165,7 @@ describe('TableBlock | row click', () => {
               kind: 'text',
               name: 'name',
               label: '',
-              displayVariant: { kind: 'link', resource: 'customers', view: 'detail' },
+              link: { kind: 'link', resource: 'customers', view: 'detail' },
             },
           },
         ],
@@ -256,6 +278,26 @@ describe('DatalistBlock', () => {
     )
 
     expect(screen.getByText('Paid')).toBeInTheDocument()
+  })
+
+  test('links a badge without changing its display variant', () => {
+    renderNode(
+      propertiesNode({
+        fields: [
+          {
+            kind: 'enum',
+            name: 'status',
+            label: 'Status',
+            displayVariant: 'badge',
+            link: { kind: 'link', resource: 'orders', view: 'detail' },
+            options: [{ value: 'paid', label: 'Paid', tone: 'success' }],
+          },
+        ],
+        data: { status: { value: 'paid', args: [42] } },
+      })
+    )
+
+    expect(screen.getByRole('link', { name: 'Paid' })).toHaveAttribute('href', '/orders/detail/42')
   })
 
   test('keeps a row with no value and marks it as empty', () => {

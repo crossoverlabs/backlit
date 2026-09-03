@@ -14,8 +14,11 @@ import { panel } from '../src/builders/panel.ts'
 import { defineResource } from '../src/resource.ts'
 import { RequestContext } from '../src/request_context.ts'
 import { form } from '../src/builders/form.ts'
+import { submitTo } from '../src/builders/action_target.ts'
+import { table } from '../src/builders/table.ts'
 import { RESOLVE, TO_NODE } from '../src/symbols.ts'
 import { fields } from '../src/builders/fields/main.ts'
+import { E_NESTED_FORM } from '../src/errors.ts'
 import { captureDefects, ROLE_OPTIONS, stubSchema } from './helpers.ts'
 
 /**
@@ -372,5 +375,33 @@ test.group('Form | the schema binding', () => {
     formBuilder.fields(...orders.pick('taxId', 'notes')).peers(['taxId', 'role'])
 
     assert.isTrue(true)
+  })
+})
+
+test.group('Form | nesting', () => {
+  test('reject a form inside a form', async ({ assert }) => {
+    const { place } = makeOrder()
+    const outer = form(place).setContent([form(place)])
+
+    await assert.rejects(() => outer[RESOLVE](ctx()), E_NESTED_FORM)
+  })
+
+  test('allow action targets inside a form', async ({ assert }) => {
+    const { orders, place } = makeOrder()
+    const outer = form(place).setContent([
+      panel([]).setActions([submitTo(place, undefined, { text: 'Place order' })]),
+      table([{ quantity: 2 }])
+        .setFields(orders.pick('quantity'))
+        .setRowActions([submitTo(place, undefined, { text: 'Place order' })]),
+    ])
+
+    const node = await outer[RESOLVE](ctx())
+    const panelNode = node.slots.content[0]!
+    const tableNode = node.slots.content[1]!
+
+    assert.equal(panelNode.kind, 'panel')
+    assert.equal(panelNode.kind === 'panel' ? panelNode.actions?.[0]?.kind : undefined, 'action')
+    assert.equal(tableNode.kind, 'table')
+    assert.equal(tableNode.kind === 'table' ? tableNode.targets?.[0]?.kind : undefined, 'action')
   })
 })

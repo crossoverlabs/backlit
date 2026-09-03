@@ -1,7 +1,7 @@
 # 0128. Model row targets as link, submit, and href entries
 
-- Status: Accepted for link entries; the submit and href shapes are
-  recorded as first shapes and reopened for design before they are built
+- Status: Superseded for link entries by [[0157]] and for submit entries by
+  [[0156]]; the href structure remains open
 - Date: 2026-08-17
 
 ## Context
@@ -23,7 +23,8 @@ reinvent it.
 
 ## Decision
 
-Three entry builders, each named for the target it addresses:
+The original decision used three entry builders, each named for the target it
+addresses:
 
 - `linkTo(view, args, presentation?)` — leads to a view. GET, no side
   effect. `args` is a positional tuple that must match the view's
@@ -34,6 +35,10 @@ Three entry builders, each named for the target it addresses:
   is destructive. The entry has no visible fields; the payload is an
   empty object, validated by the action's schema.
 - `href(url, presentation?)` — leaves the application. A plain anchor.
+
+[[0157]] later separates a navigation attachment from a standalone visit
+control. `linkTo` now decorates existing content. `visitTo` now creates the
+standalone entry described here.
 
 `presentation` holds `text`, `icon`, `tooltip`, and `destructive`.
 

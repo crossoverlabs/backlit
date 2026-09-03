@@ -8,6 +8,7 @@
  */
 
 import type { Conditioned } from '../conditions.ts'
+import type { LinkTargetAddress } from '../targets.ts'
 
 export type Cardinality = 'one' | 'many'
 
@@ -21,4 +22,6 @@ export type FieldBase = Conditioned & {
    * being restated at each one.
    */
   description?: string
+  /** Navigation attached to the field's complete display value. */
+  link?: LinkTargetAddress
 }

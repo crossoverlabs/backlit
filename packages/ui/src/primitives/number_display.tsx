@@ -13,6 +13,7 @@ import type { CurrencyDisplayVariant, NumberField } from '@backlit/contract'
 
 import { useBacklit } from '../context.ts'
 import type { FieldPrimitiveProps } from '../types.ts'
+import { isCurrencyDisplayValue } from '../utils.ts'
 
 /** Whether a number variant selects the built-in currency display. */
 function isCurrencyVariant(value: unknown): value is CurrencyDisplayVariant {
@@ -22,24 +23,6 @@ function isCurrencyVariant(value: unknown): value is CurrencyDisplayVariant {
     !Array.isArray(value) &&
     (value as CurrencyDisplayVariant).kind === 'currency'
   )
-}
-
-/** Whether the wire value contains the amount and its resolved currency code. */
-function isCurrencyDisplayValue(value: unknown): value is {
-  value: number
-  currency: string
-} {
-  if (
-    typeof value !== 'object' ||
-    value === null ||
-    Array.isArray(value) ||
-    !('value' in value) ||
-    !('currency' in value)
-  ) {
-    return false
-  }
-
-  return typeof value.value === 'number' && typeof value.currency === 'string'
 }
 
 /**

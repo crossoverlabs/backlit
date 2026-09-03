@@ -8,9 +8,25 @@
  */
 
 import type { StandardSchemaV1 } from '@standard-schema/spec'
-import type { Field, FieldRole, FormNode, ZoneNode } from '@backlit/contract'
+import type {
+  Block,
+  Field,
+  FieldRole,
+  FormFieldsNode,
+  FormNode,
+  FormRepeaterNode,
+  ZoneNode,
+} from '@backlit/contract'
 
-import { FIELD_FOR, FIELD_NAME, REPEATER_FOR, RESOLVE, RESOLVE_FOR, VALUE_FOR } from '../symbols.ts'
+import {
+  FIELD_FOR,
+  FIELD_NAME,
+  REPEATER_FOR,
+  RESOLVE,
+  RESOLVE_FOR,
+  TO_NODE,
+  VALUE_FOR,
+} from '../symbols.ts'
 import { FormFieldsBuilder } from './form_fields.ts'
 import { FormRepeaterBuilder } from './form_repeater.ts'
 import { ConditionComposer, type ConditionBuilder, type Ref } from './condition.ts'
@@ -18,6 +34,7 @@ import { GroupFieldBuilder } from './fields/group.ts'
 import type { RequestContext } from '../request_context.ts'
 import type { ActionDefinition } from '../action_definition.ts'
 import { assertLookupArgs, toNodes, toZoneNode } from '../utils.ts'
+import { E_NESTED_FORM } from '../errors.ts'
 import { warnOnDefect } from '../defect_reporters.ts'
 import type { DataPath, GetValueAtPath, PredicateFor } from '../types/conditions.ts'
 import type {
@@ -32,6 +49,38 @@ import type {
   ExtractRepeaterKeys,
   ExtractRepeaterRow,
 } from '../types.ts'
+
+type ResolvedFields = {
+  fields: { builder: FieldBuilderContract<string, unknown, never>; node: Field }[]
+  roles: Partial<Record<string, FieldRole>>
+}
+
+type ResolvedRepeater = ResolvedFields & { name: string }
+
+/** Refuses a form tree that contains another regular form. */
+function assertNoNestedForms(nodes: (Block | ZoneNode)[]): void {
+  for (const node of nodes) {
+    if (node.kind === 'form') {
+      throw new E_NESTED_FORM()
+    }
+
+    if (node.kind === 'zone' || node.kind === 'panel' || node.kind === 'section') {
+      assertNoNestedForms(node.slots.content)
+    }
+
+    if (node.kind === 'section' && node.slots.aside !== undefined) {
+      assertNoNestedForms(node.slots.aside)
+    }
+
+    if (node.kind === 'widget-group') {
+      for (const child of node.slots.content) {
+        if (child.kind === 'zone') {
+          assertNoNestedForms(child.slots.content)
+        }
+      }
+    }
+  }
+}
 
 /**
  * Builds the form node: the block a payload is scoped to ([[0080]]).
@@ -65,8 +114,11 @@ export class FormBuilder<
   /** The values the form opens with, raw until resolve. */
   #initialData: Record<string, unknown> | undefined
 
-  /** The working copy of the initial data during one resolve. */
-  #initialDataBeingRemapped: Record<string, unknown> | undefined
+  /** The mounted field blocks collected during one content resolution. */
+  #fieldBlocksBeingCollected: ResolvedFields[] | undefined
+
+  /** The mounted repeaters collected during one content resolution. */
+  #repeatersBeingCollected: ResolvedRepeater[] | undefined
 
   /** The field builders registered through this form. */
   #fields: Map<string, FieldBuilderContract<string, unknown, never>> = new Map()
@@ -122,26 +174,10 @@ export class FormBuilder<
   }
 
   /**
-   * Takes the fields one block emitted at the top of the form: checks their
-   * lookup args against the form's fields ([[0154]]), and remaps the initial
-   * data through them. The form is the record scope here, so an arg may
-   * name a field any block placed, not only one in this run.
+   * Collects one mounted field block during form content resolution.
    */
-  #onFields = (
-    fields: { builder: FieldBuilderContract<string, unknown, never>; node: Field }[],
-    roles: Partial<Record<string, FieldRole>>
-  ) => {
-    assertLookupArgs(
-      fields.map(({ node }) => node),
-      (name) => this.#fields.has(name)
-    )
-
-    const input = this.#initialDataBeingRemapped
-    if (input === undefined) {
-      return
-    }
-
-    this.#remapRecord(input, fields, roles, (name) => name)
+  #onFields = (fields: ResolvedFields['fields'], roles: ResolvedFields['roles']) => {
+    this.#fieldBlocksBeingCollected?.push({ fields, roles })
   }
 
   /**
@@ -149,32 +185,41 @@ export class FormBuilder<
    * fields read, converted the way a top-level record is. A value at the key
    * that is not an array cannot seed rows, so it is reported and left off.
    */
-  #remapInitialRows = (
-    name: string,
-    fields: { builder: FieldBuilderContract<string, unknown, never>; node: Field }[],
-    roles: Partial<Record<string, FieldRole>>
-  ) => {
-    const input = this.#initialDataBeingRemapped
-    if (input === undefined || !Object.hasOwn(input, name)) {
+  #remapInitialRows(input: Record<string, unknown>, repeater: ResolvedRepeater): void {
+    if (!Object.hasOwn(input, repeater.name)) {
       return
     }
 
-    const raw = input[name]
+    const raw = input[repeater.name]
     if (!Array.isArray(raw)) {
       this.#onDefect({
-        field: name,
+        field: repeater.name,
         value: raw,
         reason: 'the initial value of a repeater must be an array of rows',
       })
-      delete input[name]
+      delete input[repeater.name]
       return
     }
 
-    input[name] = raw.map((row, index) => {
+    input[repeater.name] = raw.map((row, index) => {
       const record = { ...(row as Record<string, unknown>) }
-      this.#remapRecord(record, fields, roles, (field) => `${name}.${index}.${field}`)
+      this.#remapRecord(
+        record,
+        repeater.fields,
+        repeater.roles,
+        (field) => `${repeater.name}.${index}.${field}`
+      )
       return record
     })
+  }
+
+  /** Collects one mounted repeater for form serialization. */
+  #onRows = (
+    name: string,
+    fields: ResolvedRepeater['fields'],
+    roles: ResolvedRepeater['roles']
+  ) => {
+    this.#repeatersBeingCollected?.push({ name, fields, roles })
   }
 
   /**
@@ -276,7 +321,7 @@ export class FormBuilder<
       `${name}.0`
     )
     const picked = typeof fields === 'function' ? fields(row) : fields
-    const repeater = new FormRepeaterBuilder<Fields>(name, [...picked], this.#remapInitialRows)
+    const repeater = new FormRepeaterBuilder<Fields>(name, [...picked], this.#onRows)
 
     this.#repeaters.set(name, repeater)
     return repeater
@@ -373,39 +418,98 @@ export class FormBuilder<
     return this
   }
 
-  /**
-   * Builds the form node. Resolving the content is what remaps the initial
-   * values: each field block reports its fields as it emits, and the slice of
-   * the initial values those fields cover converts right there. Anything
-   * never set is left off the node entirely.
-   */
-  async [RESOLVE](ctx: RequestContext<'view' | 'zone'>): Promise<FormNode> {
-    this.#initialDataBeingRemapped =
-      this.#initialData === undefined ? undefined : { ...this.#initialData }
+  /** Serializes a form target and initial data through the given field blocks. */
+  serialize(
+    ctx: RequestContext,
+    blocks: readonly FormFieldsBuilder[],
+    initialData: Record<string, unknown> | undefined
+  ): {
+    target: FormNode['target']
+    fields: FormFieldsNode[]
+    initial?: Record<string, unknown>
+  } {
+    const resolved: ResolvedFields[] = []
+    this.#fieldBlocksBeingCollected = resolved
 
-    const content = await toNodes(this.#content, ctx)
+    let fields: FormFieldsNode[]
+    try {
+      fields = blocks.map((block) => block[TO_NODE](ctx))
+    } finally {
+      this.#fieldBlocksBeingCollected = undefined
+    }
 
-    const initial = this.#initialDataBeingRemapped
-    this.#initialDataBeingRemapped = undefined
+    return this.#serialize(ctx, fields, resolved, [], initialData)
+  }
+
+  /** Applies the form target and initial-value rules to resolved field data. */
+  #serialize<Fields extends (FormFieldsNode | FormRepeaterNode)[]>(
+    ctx: RequestContext,
+    fields: Fields,
+    fieldBlocks: ResolvedFields[],
+    repeaters: ResolvedRepeater[],
+    initialData: Record<string, unknown> | undefined
+  ): {
+    target: FormNode['target']
+    fields: Fields
+    initial?: Record<string, unknown>
+  } {
+    const initial = initialData === undefined ? undefined : { ...initialData }
+
+    for (const block of fieldBlocks) {
+      assertLookupArgs(
+        block.fields.map(({ node }) => node),
+        (name) => this.#fields.has(name)
+      )
+      if (initial !== undefined) {
+        this.#remapRecord(initial, block.fields, block.roles, (name) => name)
+      }
+    }
+
+    if (initial !== undefined) {
+      for (const repeater of repeaters) {
+        this.#remapInitialRows(initial, repeater)
+      }
+    }
 
     return {
-      kind: 'form',
-      // The args a form's action is addressed with are the args its page
-      // was addressed with, so they are taken from the request rather than
-      // set by the author ([[0094]]). A form in a view without params carries
-      // none, and its action is invoked without any.
       target: {
         resource: this.#resource,
         action: this.#action,
         ...(ctx.args.length > 0 && { args: ctx.args }),
       },
+      fields,
       ...(initial !== undefined && { initial }),
+    }
+  }
+
+  /**
+   * Builds the form node. Content resolution collects all mounted field
+   * blocks. The form serializer then validates them and remaps initial data.
+   */
+  async [RESOLVE](ctx: RequestContext<'view' | 'zone'>): Promise<FormNode> {
+    const fieldBlocks: ResolvedFields[] = []
+    const repeaters: ResolvedRepeater[] = []
+    this.#fieldBlocksBeingCollected = fieldBlocks
+    this.#repeatersBeingCollected = repeaters
+
+    let content: FormNode['slots']['content']
+    try {
+      content = await toNodes(this.#content, ctx)
+    } finally {
+      this.#fieldBlocksBeingCollected = undefined
+      this.#repeatersBeingCollected = undefined
+    }
+    assertNoNestedForms(content)
+
+    const serialized = this.#serialize(ctx, [], fieldBlocks, repeaters, this.#initialData)
+    return {
+      kind: 'form',
+      target: serialized.target,
+      ...(serialized.initial !== undefined && { initial: serialized.initial }),
       ...(this.#submit !== undefined && { submit: this.#submit }),
       ...(this.#clear !== undefined && { clear: this.#clear }),
-      slots: {
-        content,
-      },
-    } satisfies FormNode
+      slots: { content },
+    }
   }
 
   /**
@@ -416,7 +520,11 @@ export class FormBuilder<
     ctx: RequestContext<'view' | 'zone'>,
     zone: string
   ): Promise<ZoneNode | undefined> {
-    return toZoneNode(this.#content, ctx, zone)
+    const node = await toZoneNode(this.#content, ctx, zone)
+    if (node !== undefined) {
+      assertNoNestedForms(node.slots.content)
+    }
+    return node
   }
 }
 

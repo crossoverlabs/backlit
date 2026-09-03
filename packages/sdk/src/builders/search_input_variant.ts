@@ -11,9 +11,10 @@ import type { SearchInputVariant as SearchInputVariantNode } from '@backlit/cont
 
 import { toActionNodes } from '../utils.ts'
 import { TO_NODE, VALUE_FOR } from '../symbols.ts'
-import type { LinkTarget } from './link_target.ts'
+import type { VisitTarget } from './visit_target.ts'
 import { LookupTarget, toSelectedOption } from './lookup_target.ts'
 import type { LookupDefinition } from '../lookup_definition.ts'
+import type { RequestContext } from '../request_context.ts'
 import type {
   ExtractFieldNames,
   ExtractFieldByName,
@@ -52,7 +53,7 @@ export class SearchInputVariant<Value = unknown> implements Nodeable<SearchInput
   #label: string
 
   /** Where the picker offers to make the record it cannot find, when it does. */
-  #create: LinkTarget<Linkable, never> | undefined
+  #create: VisitTarget<Linkable, never> | undefined
 
   /*
    * Puts the claim on the instance so two variants differ by what taking a
@@ -65,7 +66,7 @@ export class SearchInputVariant<Value = unknown> implements Nodeable<SearchInput
     target: LookupTarget,
     value: string,
     label: string,
-    create?: LinkTarget<Linkable, never>
+    create?: VisitTarget<Linkable, never>
   ) {
     this.target = target
     this.#value = value
@@ -73,8 +74,8 @@ export class SearchInputVariant<Value = unknown> implements Nodeable<SearchInput
     this.#create = create
   }
 
-  [TO_NODE](): SearchInputVariantNode {
-    const [create] = this.#create === undefined ? [] : toActionNodes([this.#create])
+  [TO_NODE](ctx: RequestContext): SearchInputVariantNode {
+    const [create] = this.#create === undefined ? [] : toActionNodes([this.#create], ctx)
 
     return {
       kind: 'search',
@@ -129,11 +130,11 @@ export function lookupVia<
           label: ExtractFieldNames<Fields>
           /**
            * Where the picker offers to make the record it cannot find: one
-           * complete link target, every member authored as a value —
-           * `linkTo(categoryCreate, [], { text: 'New category', mode: 'modal' })`
+           * complete visit target, every member authored as a value —
+           * `visitTo(categoryCreate, [], { text: 'New category', mode: 'modal' })`
            * — ordinarily opening a create view in a dialog over the form.
            */
-          create?: LinkTarget<Linkable, never>
+          create?: VisitTarget<Linkable, never>
         },
       ]
     : [
@@ -141,7 +142,7 @@ export function lookupVia<
         options: {
           value: Value
           label: ExtractFieldNames<Fields>
-          create?: LinkTarget<Linkable, never>
+          create?: VisitTarget<Linkable, never>
         },
       ]
 ): SearchInputVariant<ExtractFieldValue<ExtractFieldByName<Fields, Value>>> {

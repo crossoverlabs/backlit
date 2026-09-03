@@ -31,7 +31,7 @@ const LINKED_NAME: Field = {
   kind: 'text',
   name: 'name',
   label: '',
-  displayVariant: CUSTOMER_LINK,
+  link: CUSTOMER_LINK,
 }
 
 /** The same display field with nothing linking it. */

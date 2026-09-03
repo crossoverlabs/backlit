@@ -126,6 +126,9 @@ export const E_ACTION_FAILED = createError<[action: string]>(
   'E_ACTION_FAILED'
 )
 
+/** Thrown when a regular form contains another regular form. */
+export const E_NESTED_FORM = createError('A form cannot contain another form.', 'E_NESTED_FORM')
+
 /**
  * Thrown when a resource is loaded by a name the app never registered. This is
  * where a request's address is turned into something real, so an unknown name is
@@ -149,6 +152,21 @@ export const E_MISSING_PARAMS = createError<[resource: string, name: string]>(
   '"%s/%s" declares params and was invoked without them.',
   'E_MISSING_PARAMS'
 )
+
+/** Thrown when an action target does not supply the action's declared args. */
+export const E_ACTION_TARGET_ARGS_MISMATCH = createError<
+  [resource: string, action: string, expected: number, received: number]
+>('Action target "%s/%s" needs %s args, but received %s.', 'E_ACTION_TARGET_ARGS_MISMATCH')
+
+/** Thrown when a link or visit target does not supply the view's declared args. */
+export const E_VIEW_TARGET_ARGS_MISMATCH = createError<
+  [resource: string, view: string, expected: number, received: number]
+>('View target "%s/%s" needs %s args, but received %s.', 'E_VIEW_TARGET_ARGS_MISMATCH')
+
+/** Thrown when a target arg resolves to undefined. */
+export const E_TARGET_ARG_UNDEFINED = createError<
+  [resource: string, target: string, position: number]
+>('Target "%s/%s" received undefined for arg %s.', 'E_TARGET_ARG_UNDEFINED')
 
 /**
  * Thrown when two zones in one view share a name. A name is how a refresh asks

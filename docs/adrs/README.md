@@ -159,3 +159,6 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0152](0152-keep-shouldunregister-true-and-let-react-hook-form-own-the-payload.md) | Keep `shouldUnregister: true` and let react-hook-form own the payload |
 | [0153](0153-repeat-one-run-of-fields-with-the-key-and-limits-on-the-block.md)      | Repeat one run of fields, with the key and limits on the block        |
 | [0154](0154-serve-options-through-lookups-with-params-on-enum-and-ref.md)          | Serve options through lookups with params, on enum and ref            |
+| [0155](0155-build-target-registry-entries-from-stable-fields.md)                   | Build target registry entries from stable fields                      |
+| [0156](0156-use-submitto-for-small-action-forms.md)                                | Use `submitTo` for small action forms                                 |
+| [0157](0157-separate-navigation-attachments-from-visit-controls.md)                | Separate navigation attachments from visit controls                   |

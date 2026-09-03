@@ -8,6 +8,7 @@
  */
 
 import type { ConditionOperand } from './conditions.ts'
+import type { FormNode } from './blocks/form.ts'
 
 /**
  * The surface a target opens in. Absent reads as `page`: the view replaces
@@ -16,58 +17,80 @@ import type { ConditionOperand } from './conditions.ts'
  */
 export type TargetMode = 'page' | 'modal' | 'drawer'
 
-/** The fixed half of a link target: the view it leads to ([[0128]]). */
-export type LinkTargetAddress = {
-  kind: 'link'
+/** The address fields shared by links and standalone visit controls. */
+export type ViewTargetAddress = {
   resource: string
   view: string
   mode?: TargetMode
 }
 
-/**
- * The members of a link target that may differ per record ([[0129]]).
- * `args` addresses the view's params in declared order; absent means the
- * view declares none.
- */
+/** A navigation address attached to existing content ([[0128]]). */
+export type LinkTargetAddress = ViewTargetAddress & {
+  kind: 'link'
+}
+
+/** A navigation address owned by a standalone control ([[0157]]). */
+export type VisitTargetAddress = ViewTargetAddress & {
+  kind: 'visit'
+}
+
+export type TargetPresentation = {
+  text?: string
+  icon?: string
+  tooltip?: string
+}
+
+/** The values that complete a navigation address for one record. */
 export type LinkTargetValue = {
   args?: unknown[]
-  text?: string
-  icon?: string
-  tooltip?: string
+}
+
+/** A complete navigation attachment. It does not own presentation. */
+export type LinkTarget = LinkTargetAddress & LinkTargetValue
+
+/** The values of a standalone visit control. */
+export type VisitTargetValue = TargetPresentation & LinkTargetValue
+
+/** A complete standalone visit control. */
+export type VisitTarget = VisitTargetAddress & VisitTargetValue
+
+/** The dialog that asks for confirmation or a small fixed set of values. */
+export type ActionDialog = {
+  title: string
+  description?: string
 }
 
 /**
- * A link target: the protocol node ([[0128]]). A node's `targets`
- * registry holds one per distinct static half — the address plus every
- * member authored as one value for all records. The members that differ
- * per record ride the records as `TargetValue`s and merge in at render
- * ([[0129]]).
+ * The fixed half of an action target ([[0155]], [[0156]]). The form is
+ * complete: it owns the action address and the fixed fields that it submits.
  */
-export type LinkTarget = LinkTargetAddress & Partial<LinkTargetValue>
-
-/** The fixed half of a submit target: the action it submits to ([[0128]]). */
-export type SubmitTargetAddress = {
-  kind: 'submit'
-  resource: string
-  action: string
+export type ActionTargetDefinition = {
+  kind: 'action'
+  form: FormNode
 }
 
-/**
- * The members of a submit target that may differ per record ([[0129]]).
- * `args` addresses the action's params in declared order; absent means
- * the action declares none. `destructive` asks the renderer to confirm
- * before it submits.
- */
-export type SubmitTargetValue = {
-  args?: unknown[]
-  text?: string
-  icon?: string
-  tooltip?: string
-  destructive?: boolean
+/** The form members that can differ for one action placement or table row. */
+export type ActionFormValue = {
+  target?: {
+    args: string[]
+  }
+  initial?: Record<string, unknown>
+  submit?: FormNode['submit']
 }
 
-/** A submit target: the protocol node ([[0128]]), read as a link target's is. */
-export type SubmitTarget = SubmitTargetAddress & Partial<SubmitTargetValue>
+/** The members of an action target that can differ per table row ([[0155]]). */
+export type ActionTargetValue = TargetPresentation &
+  (
+    | { disabled: true; dialog?: never; form?: never }
+    | { disabled?: false; dialog?: ActionDialog; form?: ActionFormValue }
+  )
+
+/** A complete action target outside a record collection ([[0156]]). */
+export type ActionTarget = TargetPresentation &
+  (
+    | { kind: 'action'; disabled: true; form?: never; dialog?: never }
+    | { kind: 'action'; disabled?: false; form: FormNode; dialog?: ActionDialog }
+  )
 
 /**
  * The fixed half of an href target ([[0128]]): outside the application,
@@ -89,18 +112,22 @@ export type HrefTargetValue = {
 export type HrefTarget = HrefTargetAddress & Partial<HrefTargetValue>
 
 /**
- * One member of a node's `targets` registry ([[0129]]). The values on
+ * One member of a node's `targets` registry ([[0155]]). The values on
  * the records reference a member by index — the registry is the one
  * dispatch point, so no value carries an address inline.
  */
-export type Target = LinkTarget | SubmitTarget | HrefTarget
+export type TargetDefinition =
+  LinkTargetAddress | VisitTargetAddress | ActionTargetDefinition | HrefTargetAddress
+
+/** A complete target outside a record collection. */
+export type Target = VisitTarget | ActionTarget | HrefTarget
 
 /**
  * The per-record half of any target kind ([[0129]]). Where a record
  * carries one — in `$actions` or `$click` — the `target` index into the
  * node's registry rides beside it.
  */
-export type TargetValue = LinkTargetValue | SubmitTargetValue | HrefTargetValue
+export type TargetValue = VisitTargetValue | ActionTargetValue | HrefTargetValue
 
 /**
  * A lookup target for an input ([[0099]], [[0154]]): the lookup it asks and
@@ -118,8 +145,8 @@ export type LookupTarget = {
   args?: ConditionOperand[]
 }
 
-/** An action target for a form submission. */
-export type ActionTarget = {
+/** The action address carried by a form. */
+export type FormActionAddress = {
   resource: string
   action: string
   args?: string[]

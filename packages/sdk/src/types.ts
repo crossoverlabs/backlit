@@ -32,6 +32,8 @@ import type {
   Response as ProtocolResponse,
   SuccessResponse,
   TargetMode,
+  TargetDefinition,
+  TargetValue,
   ViewNode,
 } from '@backlit/contract'
 
@@ -218,8 +220,8 @@ export type GetParamValuesFor<Names extends ParamNames> = { readonly [K in Names
  * value — spelled `never` — fits any key, since it promises nothing to
  * disagree with.
  */
-export type GetFieldBuildersFor<Input> = {
-  [Name in Extract<keyof Input, string>]: FieldBuilderContract<Name, Input[Name]>
+export type GetFieldBuildersFor<Input, Row = unknown> = {
+  [Name in Extract<keyof Input, string>]: FieldBuilderContract<Name, Input[Name], Row>
 }[Extract<keyof Input, string>]
 
 /**
@@ -408,8 +410,23 @@ export type RequestContextOptions<
  */
 export type Linkable = ViewDefinition<string, string, ParamNames>
 
+/** A target builder that can resolve its members against one record. */
+export interface TargetBuilderContract<Row> {
+  [TO_NODE](ctx: RequestContext): TargetDefinition
+  [VALUE_FOR](
+    record: Row,
+    report: ReportDefect,
+    options: {
+      ctx: RequestContext
+      onDefect: DefectReporter
+      requireLabel?: boolean
+      repeated?: boolean
+    }
+  ): TargetValue | undefined
+}
+
 /**
- * The args tuple a link or submit target takes: one value for each param
+ * The args tuple a link or action target takes: one value for each param
  * the target declares, in declared order ([[0130]]).
  */
 export type GetArgsFor<Params extends ParamNames> = {

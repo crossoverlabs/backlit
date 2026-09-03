@@ -7,15 +7,15 @@
  * file that was distributed with this source code.
  */
 
-import type { LinkTarget as LinkTargetNode, LinkTargetValue, TargetMode } from '@backlit/contract'
+import type { LinkTargetAddress, LinkTargetValue, TargetMode } from '@backlit/contract'
 
-import { TO_NODE, VALUE_FOR } from '../symbols.ts'
-import type { GetArgsFor, Linkable, Nodeable, ReportDefect } from '../types.ts'
+import { TO_NODE } from '../symbols.ts'
+import type { GetArgsFor, Linkable } from '../types.ts'
+import { ViewTargetReference } from './view_target_reference.ts'
 
 /**
- * Where a link leads, as authored — minted by `linkTo` and accepted by
- * everything that places a link: row clicks, row actions, relation
- * display variants.
+ * Where existing content leads when it is activated. It is minted by
+ * `linkTo` and attached to a field or a table row.
  *
  * It is a class rather than a shape so a hand-written object does not
  * typecheck — the factory is where the args tuple is checked against the
@@ -23,140 +23,58 @@ import type { GetArgsFor, Linkable, Nodeable, ReportDefect } from '../types.ts'
  * gate. The generic keeps the view it targets, so anything downstream
  * still knows the view's declared params.
  *
- * A target is one node whose members travel with the data ([[0129]]).
- * The host block asks for each half: the node once through `TO_NODE` —
- * the stable identifiers, hoisted into its `targets` registry — and
- * `VALUE_FOR` per record, with the registry index the node landed on.
- * A member authored as a value holds for all records; a member authored
- * as a function is read per record ([[0127]]); both travel with the
- * data, since the node carries identity and nothing else.
+ * The address is stable and the args can be read per record. The link
+ * owns no control presentation and cannot remove its parent content.
  */
-export class LinkTarget<
-  View extends Linkable = Linkable,
-  Row = unknown,
-> implements Nodeable<LinkTargetNode> {
-  /** The view this link leads to, read at emit. */
-  #source: () => View
-
-  /** The args as authored: a tuple for all records, or a function of the record. */
-  #args:
-    | GetArgsFor<View['params']>
-    | ((record: Row) => GetArgsFor<View['params']> | undefined)
-    | undefined
-
-  /** What the link shows, as authored: members for all records, or a function of the record. */
-  #presentation:
-    | Omit<LinkTargetValue, 'args'>
-    | ((record: Row) => Omit<LinkTargetValue, 'args'> | undefined)
-    | undefined
-
-  /**
-   * The surface the link opens in. It is part of the target's identity
-   * rather than its presentation, so it is split off at intake and travels
-   * on the node — which is also why only the value form can author it: the
-   * node is built once, for all records.
-   */
-  #mode: TargetMode | undefined
+export class LinkTarget<View extends Linkable = Linkable, Row = unknown> {
+  #reference: ViewTargetReference<View, Row>
 
   constructor(
     source: () => View,
-    args?: GetArgsFor<View['params']> | ((record: Row) => GetArgsFor<View['params']> | undefined),
-    presentation?:
-      | (Omit<LinkTargetValue, 'args'> & { mode?: TargetMode })
-      | ((record: Row) => Omit<LinkTargetValue, 'args'> | undefined)
+    args?: GetArgsFor<View['params']> | ((record: Row) => GetArgsFor<View['params']>),
+    options: { mode?: TargetMode } = {}
   ) {
-    this.#source = source
-    this.#args = args
-
-    if (typeof presentation === 'object') {
-      const { mode, ...shown } = presentation
-      this.#mode = mode
-      this.#presentation = shown
-    } else {
-      this.#presentation = presentation
-    }
+    this.#reference = new ViewTargetReference(source, args, options)
   }
 
   /**
    * Builds the target node: the stable identifiers and nothing else
-   * ([[0129]]). Two placements naming the same view share one registry
+   * ([[0129]]). Two link placements naming the same view share one registry
    * member, each carrying its own members with its data. The thunk is
    * read here, at emit, rather than where the target was declared — two
    * resources pointing at each other are an import cycle, and by the
    * time a node is built both modules have finished evaluating.
    */
-  [TO_NODE](): LinkTargetNode {
-    const view = this.#source()
-
+  [TO_NODE](): LinkTargetAddress {
     return {
       kind: 'link',
-      resource: view.resource,
-      view: view.name,
-      // `page` is the default reading of an absent mode, so it never travels.
-      ...(this.#mode !== undefined && this.#mode !== 'page' && { mode: this.#mode }),
+      ...this.#reference.address(),
     }
   }
 
   /**
-   * Builds the per-record half for one record ([[0129]]). Returns
-   * undefined when the args function declined the record — the target
-   * does not exist for that record ([[0133]]). The value carries no
-   * registry index; the consumer that hoisted the node stamps it.
-   *
-   * `requireLabel` states that this position renders an entry, which
-   * needs text or an icon to show; a target resolving with neither is
-   * reported through `report` and dropped. A row click passes false —
-   * the row itself is the control.
+   * Completes the address for one record. Missing args are an authoring
+   * error. A link does not have a skipped state.
    */
-  [VALUE_FOR](
-    record: Row,
-    _node: LinkTargetNode,
-    report: ReportDefect,
-    options: { requireLabel?: boolean } = {}
-  ): LinkTargetValue | undefined {
-    let args: GetArgsFor<View['params']> | undefined
-
-    if (typeof this.#args === 'function') {
-      args = this.#args(record)
-      if (args === undefined) {
-        return undefined
-      }
-    } else {
-      args = this.#args
-    }
-
-    const presentation =
-      typeof this.#presentation === 'function' ? this.#presentation(record) : this.#presentation
-
-    if (options.requireLabel === true) {
-      if (presentation?.text === undefined && presentation?.icon === undefined) {
-        return report('the link resolved with no text and no icon to show')
-      }
-    }
-
-    return {
-      ...(args !== undefined && args.length > 0 && { args: [...args] }),
-      ...presentation,
-    }
+  valueFor(record: Row): LinkTargetValue {
+    return this.#reference.valueFor(record)
   }
 }
 
 /**
- * Makes a link target: the view it leads to, the args that address it,
- * and what it shows.
+ * Makes a navigation attachment for existing content.
  *
  * A function is taken as readily as the view, for the import-cycle case;
  * the thunk is read at emit either way. The args tuple must match the
  * view's declared params in length and order ([[0130]]); a view with no
- * params takes none. Args and presentation given as functions are read
- * per record, with the record the host block holds ([[0127]]); given as
- * values, they hold for all records. Either way they travel with the
- * data — the target node carries the identifiers alone ([[0129]]).
+ * params takes none. Args given as a function are read per record, with
+ * the record the host block holds ([[0127]]); args given as a value hold
+ * for all records. The optional mode is stable and stays with the address.
  *
  * ```ts
  * linkTo(orderDetail, [row.id])
  * linkTo(() => sellerDetail, (seller) => [seller.id])
- * linkTo(customerDetail, [row.customerId], { text: 'View customer', icon: 'eye' })
+ * linkTo(customerDetail, [row.customerId], { mode: 'drawer' })
  * ```
  */
 export function linkTo<View extends Linkable, Row = unknown>(
@@ -167,18 +85,12 @@ export function linkTo<View extends Linkable, Row = unknown>(
   // resolve.
   ...rest: View['params'] extends readonly []
     ? [
-        args?:
-          GetArgsFor<View['params']> | ((record: Row) => GetArgsFor<View['params']> | undefined),
-        presentation?:
-          | (Omit<LinkTargetValue, 'args'> & { mode?: TargetMode })
-          | ((record: Row) => Omit<LinkTargetValue, 'args'> | undefined),
+        args?: GetArgsFor<View['params']> | ((record: Row) => GetArgsFor<View['params']>),
+        options?: { mode?: TargetMode },
       ]
     : [
-        args:
-          GetArgsFor<View['params']> | ((record: Row) => GetArgsFor<View['params']> | undefined),
-        presentation?:
-          | (Omit<LinkTargetValue, 'args'> & { mode?: TargetMode })
-          | ((record: Row) => Omit<LinkTargetValue, 'args'> | undefined),
+        args: GetArgsFor<View['params']> | ((record: Row) => GetArgsFor<View['params']>),
+        options?: { mode?: TargetMode },
       ]
 ): LinkTarget<View, Row> {
   const read = typeof view === 'function' ? view : () => view

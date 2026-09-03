@@ -29,7 +29,13 @@ import {
   TableHeader,
   TableRow,
 } from '@backlit/design-system'
-import type { Field, FieldRole, TableNode, TargetValue } from '@backlit/contract'
+import type {
+  Field,
+  FieldRole,
+  LinkTargetValue,
+  TableNode,
+  TableRow as TableRowNode,
+} from '@backlit/contract'
 
 import { useBacklit } from '../context.ts'
 import { TableRowActions } from './table_actions.tsx'
@@ -48,7 +54,7 @@ function navigationTarget(
   targets: TableNode['targets'],
   record: TableRowData
 ): Parameters<NavigateFunction>[0] | undefined {
-  const click = record.$click as ({ target: number } & TargetValue) | undefined
+  const click = record.$click as ({ target: number } & LinkTargetValue) | undefined
   if (click === undefined || targets === undefined) {
     return undefined
   }
@@ -64,6 +70,7 @@ function navigationTarget(
     resource: address.resource,
     view: address.view,
     ...(args.length > 0 && { args }),
+    ...(address.mode !== undefined && { mode: address.mode }),
   }
 }
 
@@ -182,10 +189,9 @@ export function useTableModel(node: TableNode): TableInstance<TableRowData> {
         id: '$actions',
         header: '',
         cell: (info) => {
-          const values = info.row.original.$actions as
-            ({ target: number } & TargetValue)[] | undefined
+          const values = info.row.original.$actions as TableRowNode['$actions']
           return values === undefined || values.length === 0 ? null : (
-            <TableRowActions targets={node.targets ?? []} values={values} />
+            <TableRowActions row={info.row.original} targets={node.targets ?? []} values={values} />
           )
         },
       },

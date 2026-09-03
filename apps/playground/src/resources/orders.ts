@@ -12,6 +12,7 @@ import {
   optionsVia,
   panel,
   section,
+  submitTo,
   table,
   widgets,
   zone,
@@ -43,7 +44,7 @@ const orders = defineResource("orders", [
   fields.text("reference", { label: "Order" }),
   fields.ref("customer", () => customers, {
     display: fields.text("name").configure({
-      displayVariant: linkTo(
+      link: linkTo(
         () => customerDetail,
         (record: { id: number }) => [record.id],
       ),
@@ -112,7 +113,7 @@ const lineItemFields = [
     [
       fields.ref("product", () => products, {
         display: fields.text("name").configure({
-          displayVariant: linkTo(
+          link: linkTo(
             () => productDetail,
             (record: { id: number }) => [record.id],
           ),
@@ -497,6 +498,43 @@ const updateOrder = orders.action(
     }),
 );
 
+const markOrderPaid = orders.action(
+  "markPaid",
+  ["id"],
+  z.object({}),
+  async (ctx) =>
+    ctx.refresh().notify({
+      text: `Marked order #${ctx.paramValues.id} as paid.`,
+      tone: "success",
+    }),
+);
+
+const cancelOrder = orders.action("cancel", ["id"], z.object({}), async (ctx) =>
+  ctx.refresh().notify({
+    text: `Cancelled order #${ctx.paramValues.id}.`,
+    tone: "success",
+  }),
+);
+
+const changeOrderStatus = orders.action(
+  "changeStatus",
+  ["id"],
+  z.object({
+    status: z.enum(orders.get("status").getOptionValues()),
+  }),
+  async (ctx) =>
+    ctx.refresh().notify({
+      text: `Changed order #${ctx.paramValues.id} to ${ctx.data.status}.`,
+      tone: "success",
+    }),
+);
+
+type OrderActionRow = Record<string, unknown> & {
+  id: number;
+  reference: string;
+  status: string;
+};
+
 /**
  * One order, opened for editing ([[0099]]'s proof in one screen). The
  * initial values hand the remapper the customer as the related record it
@@ -541,19 +579,60 @@ const orderList = orders.view("list", (_, view) => {
     .setTitle("Orders")
     .setDescription("Every order placed, and where it is in fulfilment.");
 
-  const rows = from("orders").sort("placedAt", "desc").all();
+  const rows = from("orders")
+    .sort("placedAt", "desc")
+    .all() as OrderActionRow[];
 
   return panel([
-    table(rows).setFields(
-      orders.pick(
-        "reference",
-        "customer",
-        "status",
-        "placedAt",
-        "items",
-        "total",
-      ),
-    ),
+    table(rows)
+      .setFields([
+        ...orders.pick("reference", "customer"),
+        orders.get("status").configure({
+          link: linkTo(
+            () => orderDetail,
+            (row: OrderActionRow) => [row.id],
+          ),
+        }),
+        ...orders.pick("placedAt", "items", "total"),
+      ])
+      .onRowClick(
+        linkTo(
+          () => orderDetail,
+          (row) => [row.id],
+        ),
+      )
+      .setRowActions([
+        submitTo(
+          markOrderPaid,
+          (row: OrderActionRow) => [row.id],
+          (row) => ({
+            text: "Mark as paid",
+            tooltip: `Mark ${row.reference} as paid`,
+            skip: row.status !== "pending",
+          }),
+        ),
+        submitTo(
+          cancelOrder,
+          (row: OrderActionRow) => [row.id],
+          (row) => ({
+            text: "Cancel order",
+            disabled: row.status !== "pending" && row.status !== "paid",
+          }),
+        ).setDialog((row) => ({
+          title: `Cancel ${row.reference}?`,
+          description: "This action cannot be undone.",
+          submitLabel: "Cancel order",
+        })),
+        submitTo(changeOrderStatus, (row: OrderActionRow) => [row.id], {
+          text: "Change status",
+        })
+          .setDialog((row) => ({
+            title: `Change the status of ${row.reference}`,
+            description: "Select the new order status.",
+            submitLabel: "Save status",
+          }))
+          .setFields(orders.pick("status")),
+      ]),
   ])
     .setTitle("All orders", { icon: "orders" })
     .setDescription(`${rows.length} in total`);
@@ -763,7 +842,38 @@ export const orderDetail = orders.view("detail", ["id"], (ctx, view) => {
           datalist(order).setFields(
             orders.pick("reference", "placedAt", "status", "channel", "note"),
           ),
-        ]).setTitle("Order details", { icon: "orders" }),
+        ])
+          .setTitle("Order details", { icon: "orders" })
+          .setActions([
+            ...(order.status === "pending"
+              ? [
+                  submitTo(markOrderPaid, [order.id as number], {
+                    text: "Mark as paid",
+                  }),
+                ]
+              : []),
+            ...(order.status === "pending" || order.status === "paid"
+              ? [
+                  submitTo(cancelOrder, [order.id as number], {
+                    text: "Cancel order",
+                  }).setDialog({
+                    title: `Cancel ${order.reference}?`,
+                    description: "This action cannot be undone.",
+                    submitLabel: "Cancel order",
+                  }),
+                ]
+              : []),
+            submitTo(changeOrderStatus, [order.id as number], {
+              text: "Change status",
+            })
+              .withInitialData({ status: order.status })
+              .setDialog({
+                title: `Change the status of ${order.reference}`,
+                description: "Select the new order status.",
+                submitLabel: "Save status",
+              })
+              .setFields(orders.pick("status")),
+          ]),
 
         // The totals summarise the lines above them, so they are the table's
         // footer rather than a list of their own. Each names the field its

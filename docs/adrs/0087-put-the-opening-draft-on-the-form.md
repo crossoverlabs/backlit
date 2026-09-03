@@ -1,6 +1,7 @@
 # 0087. Put the opening draft on the form
 
-- Status: Accepted
+- Status: Accepted; its claim that an initial key without a field submits is
+  superseded by [[0152]]
 - Date: 2026-08-03
 
 ## Context

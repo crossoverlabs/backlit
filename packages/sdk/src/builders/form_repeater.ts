@@ -163,12 +163,7 @@ export class FormRepeaterBuilder<
     return this
   }
 
-  /**
-   * Builds the repeater node and reports the row fields so the form remaps
-   * each initial row through them. The row is the record scope for a lookup
-   * arg ([[0154]]), so each arg must name a row field. Anything never set is
-   * left off entirely.
-   */
+  /** Builds the repeater node and reports its row fields to its form. */
   [TO_NODE](ctx: RequestContext): FormRepeaterNode {
     const pairs = this.#fields.map((builder) => ({ builder, node: builder[TO_NODE](ctx) }))
     assertLookupArgs(
@@ -180,7 +175,7 @@ export class FormRepeaterBuilder<
     return {
       kind: 'form-repeater',
       name: this.#name,
-      fields: pairs.map(({ node }) => node),
+      fields: pairs.map(({ node: field }) => field),
       ...(Object.keys(this.#roles).length > 0 && { roles: this.#roles }),
       ...(this.#peers.length > 0 && { peers: this.#peers }),
       ...(this.#add !== undefined && { add: this.#add }),

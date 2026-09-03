@@ -1,6 +1,8 @@
 # 0152. Keep `shouldUnregister: true` and let react-hook-form own the payload
 
-- Status: Accepted; supersedes the CSS-hiding rule of [[0088]], the retention and condition-only rules of [[0145]] and [[0150]], and the enable attachment list of [[0150]]
+- Status: Accepted; supersedes the CSS-hiding rule of [[0088]], the retention
+  and condition-only rules of [[0145]] and [[0150]], and the enable attachment
+  list of [[0150]]; the RHF ownership scope is amended by [[0156]]
 - Date: 2026-09-02
 
 ## Context
@@ -31,8 +33,12 @@ its only gain is that an edit survives conceal-and-return.
 
 ## Decision
 
-The form keeps `shouldUnregister: true`. React-hook-form decides the payload: a
-control that is in the DOM submits, a control that left the DOM does not.
+Each RHF-backed form keeps `shouldUnregister: true`. This includes a regular
+form and a `submitTo` dialog with fields. React-hook-form decides its payload:
+a control that is in the DOM submits, and a control that left the DOM does not.
+
+A fieldless `submitTo` action creates no RHF instance or HTML form. It submits
+an empty object through the common action path ([[0156]]).
 
 Reveal unmounts. A concealed node renders nothing. Its values leave the store
 and the payload. When the node returns, its controls seed from `initial` again.
@@ -60,7 +66,7 @@ re-renders only when its result changes.
 
 ## Consequences
 
-- No renderer code tracks which controls submit.
+- No renderer code tracks which controls submit from an RHF-backed form.
 - An edit made before a field was concealed does not survive its return.
 - [[0088]]: reveal no longer uses CSS hiding. Its `shouldUnregister: true`
   rule stands.

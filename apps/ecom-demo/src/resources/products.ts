@@ -5,6 +5,7 @@ import {
   panel,
   table,
   linkTo,
+  visitTo,
   widgets,
   fields,
   filters,
@@ -49,7 +50,7 @@ const products = defineResource("products", [
     // the categories schema — `name` is the key, since the related
     // resource is the source of truth for a ref ([[0130]]).
     display: fields.text("nameEn").configure({
-      displayVariant: linkTo(() => categoryDetail, (category) => [category.name]),
+      link: linkTo(() => categoryDetail, (category) => [category.name]),
     }),
   }),
   fields.number("photosQty", { label: "Photos", displayVariant: "integer" }),
@@ -74,7 +75,7 @@ const products = defineResource("products", [
 export const productLink = fields.ref("product", () => products, {
   label: "Product",
   display: fields.text("name").configure({
-    displayVariant: linkTo(
+    link: linkTo(
       () => productDetail,
       (product: { id: string }) => [product.id],
     ),
@@ -191,7 +192,7 @@ products.view(
     .setTitle("Catalog", { icon: "products" })
     .setDescription(`${total} products`)
     .setActions([
-      linkTo(() => productCreate, [], { text: "New product", mode: "drawer" }),
+      visitTo(productCreate, [], { text: "New product", mode: "drawer" }),
     ])
     .setFilters(view.state.filters);
   },
@@ -224,7 +225,7 @@ function productFormPanel(formBuilder: FormBuilder<z.input<typeof productInput>>
           inputVariant: lookupVia(() => categoryPicker, {
             value: "name",
             label: "nameEn",
-            create: linkTo(() => categoryCreate, [], {
+            create: visitTo(categoryCreate, [], {
               text: "New category",
               mode: "drawer",
             }),
@@ -405,7 +406,7 @@ export const productDetail: ViewDefinition<
       ])
         .setTitle("Details", { icon: "products" })
         .setActions([
-          linkTo(() => productEdit, [product.id], { text: "Edit product" }),
+          visitTo(productEdit, [product.id], { text: "Edit product" }),
         ]),
     ];
   },

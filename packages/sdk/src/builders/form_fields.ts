@@ -118,10 +118,7 @@ export class FormFieldsBuilder<
     return this
   }
 
-  /**
-   * Builds the form-fields node and reports each builder with its node. The
-   * peers are left off entirely when none were declared.
-   */
+  /** Builds the form-fields node and reports its fields to its form. */
   [TO_NODE](ctx: RequestContext): FormFieldsNode {
     const enable = this.#enable?.[TO_NODE](ctx)
     const pairs = this.#fields.map((builder) => {
@@ -135,7 +132,7 @@ export class FormFieldsBuilder<
 
     return {
       kind: 'form-fields',
-      fields: pairs.map(({ node }) => node),
+      fields: pairs.map(({ node: field }) => field),
       ...(Object.keys(this.#roles).length > 0 && { roles: this.#roles }),
       ...(this.#peers.length > 0 && { peers: this.#peers }),
       ...(this.#reveal !== undefined && { reveal: this.#reveal[TO_NODE](ctx) }),

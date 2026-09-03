@@ -8,25 +8,39 @@
  */
 
 import type React from 'react'
-import type { LinkTarget } from '@backlit/contract'
+import type { Target, VisitTarget } from '@backlit/contract'
 import { Button } from '@backlit/design-system'
 
 import { useBacklit } from '../context.ts'
+import { ActionTargetButton } from './action_target.tsx'
 
 /**
  * Renders a block's action bar: the panel's or section's `actions`, each one
- * a complete link target ([[0128]]) drawn as a button that navigates. The
+ * a complete visit or action target ([[0156]], [[0157]]). The
  * entries arrive resolved — address and presentation together — so nothing
  * is assembled here.
  */
-export function BlockActions({ actions }: { actions: LinkTarget[] }): React.ReactNode {
+export function BlockActions({ actions }: { actions: Target[] }): React.ReactNode {
   const { navigate, icons } = useBacklit()
 
   return (
     <div className="flex items-center gap-2">
       {actions.map((entry, index) => {
-        const Icon = entry.icon === undefined ? undefined : icons[entry.icon]
-        const args = (entry.args ?? []).map(String)
+        if (entry.kind === 'action') {
+          return (
+            // The entries are fixed per response and can share their text.
+            // eslint-disable-next-line @eslint-react/no-array-index-key
+            <ActionTargetButton key={index} target={entry} />
+          )
+        }
+
+        if (entry.kind !== 'visit') {
+          return null
+        }
+
+        const visit: VisitTarget = entry
+        const Icon = visit.icon === undefined ? undefined : icons[visit.icon]
+        const args = (visit.args ?? []).map(String)
 
         return (
           <Button
@@ -36,18 +50,18 @@ export function BlockActions({ actions }: { actions: LinkTarget[] }): React.Reac
             key={index}
             variant="outline"
             size="sm"
-            {...(entry.tooltip !== undefined && { title: entry.tooltip })}
+            {...(visit.tooltip !== undefined && { title: visit.tooltip })}
             onClick={() =>
               navigate({
-                resource: entry.resource,
-                view: entry.view,
+                resource: visit.resource,
+                view: visit.view,
                 ...(args.length > 0 && { args }),
-                ...(entry.mode !== undefined && { mode: entry.mode }),
+                ...(visit.mode !== undefined && { mode: visit.mode }),
               })
             }
           >
             {Icon === undefined ? null : <Icon className="size-4" />}
-            {entry.text}
+            {visit.text}
           </Button>
         )
       })}

@@ -8,7 +8,7 @@
  */
 
 import type { ZoneNode } from '../zone.ts'
-import type { LinkTarget } from '../targets.ts'
+import type { Target } from '../targets.ts'
 import type { FiltersNode } from '../filters/main.ts'
 import type { Revealed } from '../conditions.ts'
 import type { Block } from './main.ts'
@@ -39,7 +39,7 @@ export type SectionNode = Revealed & {
    * no records, so each entry is one complete target — the address with its
    * members resolved ([[0128]]) — and each carries text or an icon to show.
    */
-  actions?: LinkTarget[]
+  actions?: Target[]
   slots: {
     /** The section's content, drawn in the order it was given. */
     content: (Block | ZoneNode)[]

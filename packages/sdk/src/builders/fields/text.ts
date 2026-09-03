@@ -7,10 +7,11 @@
  * file that was distributed with this source code.
  */
 
-import type { FieldRole, LinkTargetAddress, TextDisplayVariant, TextField } from '@backlit/contract'
+import type { FieldRole, TextDisplayVariant, TextField } from '@backlit/contract'
 import type { Prettify } from '@poppinss/types'
 
-import { LinkTarget } from '../link_target.ts'
+import type { LinkTarget } from '../link_target.ts'
+import { completeFieldLink } from './field_link.ts'
 import type { ConditionBuilder } from '../condition.ts'
 import type { RequestContext } from '../../request_context.ts'
 import { remappers } from '../../field_remappers/main.ts'
@@ -24,15 +25,14 @@ import type {
 import { FIELD_NAME, FIELD_ROW, FIELD_VALUE, TO_NODE, VALUE_FOR } from '../../symbols.ts'
 
 /**
- * The configuration accepted by a text field. The variants come from the
- * contract, with one swap for the display role: a link is authored as its
- * builder — the node is the wire's half, and a hand-written one does not
- * typecheck.
+ * The configuration accepted by a text field. A link is separate from
+ * its display and is authored through the `linkTo` builder.
  */
 export type TextFieldOptions<Row = unknown> = Prettify<
   ConditionableOptions<
-    Partial<Omit<TextField, 'kind' | 'name' | 'displayVariant' | 'inputVariant'>> & {
-      displayVariant?: Exclude<TextDisplayVariant, LinkTargetAddress> | LinkTarget<Linkable, Row>
+    Partial<Omit<TextField, 'kind' | 'name' | 'link' | 'displayVariant' | 'inputVariant'>> & {
+      link?: LinkTarget<Linkable, Row>
+      displayVariant?: TextDisplayVariant
       inputVariant?: 'input' | 'textarea'
     }
   >
@@ -80,19 +80,15 @@ export class TextFieldBuilder<Name extends string = string, Row = unknown>
   }
 
   [TO_NODE](ctx?: RequestContext) {
-    const { label, displayVariant, inputVariant, reveal, enable, ...options } = this.#options
+    const { label, link, displayVariant, inputVariant, reveal, enable, ...options } = this.#options
 
     return {
       kind: 'text',
       name: this.#name,
       label: label ?? '',
       ...options,
-      ...(displayVariant !== undefined
-        ? {
-            displayVariant:
-              typeof displayVariant === 'string' ? displayVariant : displayVariant[TO_NODE](),
-          }
-        : {}),
+      ...(link !== undefined && { link: link[TO_NODE]() }),
+      ...(displayVariant !== undefined && { displayVariant }),
       ...(inputVariant !== undefined ? { inputVariant } : {}),
       ...(reveal !== undefined && { reveal: reveal[TO_NODE](ctx as RequestContext) }),
       ...(enable !== undefined && { enable: enable[TO_NODE](ctx as RequestContext) }),
@@ -101,7 +97,7 @@ export class TextFieldBuilder<Name extends string = string, Row = unknown>
 
   /**
    * Builds the value for one record: the raw value converted through the
-   * remapper registry ([[0131]]). A link variant completes on the field
+   * remapper registry ([[0131]]). A field link completes on the field
    * itself ([[0132]]): the node carries the address, and the value
    * carries the converted text with the link's per-record members beside
    * it — no registry is involved.
@@ -127,16 +123,6 @@ export class TextFieldBuilder<Name extends string = string, Row = unknown>
       report
     )
 
-    const variant = this.#options.displayVariant
-    if (converted === undefined || converted === null || !(variant instanceof LinkTarget)) {
-      return converted
-    }
-
-    const link = variant[VALUE_FOR](row, variant[TO_NODE](), report)
-    if (link === undefined) {
-      return converted
-    }
-
-    return { value: converted, ...link }
+    return completeFieldLink(this.#options.link, row, converted, options.role)
   }
 }

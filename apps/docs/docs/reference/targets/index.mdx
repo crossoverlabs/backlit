@@ -1,15 +1,21 @@
 ---
 title: Targets
-description: Connect field values to another Backlit view or lookup.
+description: Attach navigation, define controls, submit actions, or load lookup data.
 ---
 
-A target identifies another Backlit endpoint and tells a field how to use it.
-Targets carry typed references while you author the application. The protocol
-contains only the endpoint address and the record keys that it needs.
+A target identifies another Backlit endpoint. `linkTo` attaches navigation to
+existing content. `visitTo` defines a standalone navigation control. Lookup
+targets load records for form inputs. `submitTo` defines a small action form.
 
 <CardGroup cols={2}>
   <Card title="Link target" href="/reference/targets/link" icon="link">
-    Display a related value as a link to another view.
+    Make a field value or table row lead to another view.
+  </Card>
+  <Card title="Visit target" href="/reference/targets/visit" icon="external-link">
+    Define a standalone control that opens another view.
+  </Card>
+  <Card title="Action target" href="/reference/targets/action" icon="play">
+    Submit directly or use a dialog for confirmation and fixed fields.
   </Card>
   <Card title="Lookup target" href="/reference/targets/lookup" icon="search">
     Let a form input select a value from fetched records.

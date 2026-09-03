@@ -8,27 +8,32 @@
  */
 
 import type {
+  ActionTargetValue,
   Block,
   Field,
   FiltersNode,
-  LinkTarget as LinkTargetNode,
+  Target,
+  TargetDefinition,
+  TargetValue,
+  VisitTarget as VisitTargetNode,
   ZoneNode,
 } from '@backlit/contract'
 
 import type { RequestContext } from './request_context.ts'
 import { KEYWORD, RESOLVE, RESOLVE_FOR, TO_NODE, VALUE_FOR } from './symbols.ts'
 import type { FilterBar } from './filter_bar.ts'
-import type { LinkTarget } from './builders/link_target.ts'
 import { warnOnDefect } from './defect_reporters.ts'
+import type { VisitTarget } from './builders/visit_target.ts'
 import { E_LOOKUP_ARG_WITHOUT_FIELD } from './errors.ts'
 import type {
-  Linkable,
   Nodeable,
+  Linkable,
   Producer,
   ReportDefect,
   Resolvable,
   StateAtomContract,
   StateBinding,
+  TargetBuilderContract,
 } from './types.ts'
 
 /**
@@ -96,19 +101,75 @@ export async function toZoneNode(
  * each entry is the address with its members merged in ([[0128]]). An entry
  * resolving with no text and no icon is reported and left off.
  */
-export function toActionNodes(targets: LinkTarget<Linkable, never>[]): LinkTargetNode[] {
+export function toActionNodes(
+  targets: VisitTarget<Linkable, never>[],
+  ctx: RequestContext
+): VisitTargetNode[]
+export function toActionNodes(
+  targets: TargetBuilderContract<never>[],
+  ctx: RequestContext
+): Target[]
+export function toActionNodes(
+  targets: TargetBuilderContract<never>[],
+  ctx: RequestContext
+): Target[] {
+  const onDefect = warnOnDefect
   const report: ReportDefect = (reason) => {
-    warnOnDefect({ reason })
+    onDefect({ reason })
     return undefined
   }
 
   return targets
     .map((target) => {
-      const node = target[TO_NODE]()
-      const value = target[VALUE_FOR](undefined as never, node, report, { requireLabel: true })
-      return value === undefined ? undefined : { ...node, ...value }
+      let targetNode: TargetDefinition | undefined
+      const node = () => (targetNode ??= target[TO_NODE](ctx))
+      const value = target[VALUE_FOR](undefined as never, report, {
+        ctx,
+        onDefect,
+        requireLabel: true,
+      })
+      return value === undefined ? undefined : completeTarget(node, value)
     })
-    .filter((entry): entry is LinkTargetNode => entry !== undefined)
+    .filter((entry): entry is Target => entry !== undefined)
+}
+
+/** Merges one stable target definition with its placement-specific members. */
+function completeTarget(node: () => TargetDefinition, value: TargetValue): Target {
+  const actionValue = value as ActionTargetValue
+  if (actionValue.disabled === true) {
+    return {
+      kind: 'action',
+      ...(actionValue.text !== undefined && { text: actionValue.text }),
+      ...(actionValue.icon !== undefined && { icon: actionValue.icon }),
+      ...(actionValue.tooltip !== undefined && { tooltip: actionValue.tooltip }),
+      disabled: true,
+    }
+  }
+
+  const definition = node()
+  if (definition.kind !== 'action') {
+    return { ...definition, ...value } as Target
+  }
+
+  const { form: formValue, ...members } = actionValue
+
+  return {
+    ...definition,
+    ...members,
+    form: {
+      kind: 'form',
+      target: {
+        ...definition.form.target,
+        ...formValue?.target,
+      },
+      ...(definition.form.initial !== undefined && { initial: definition.form.initial }),
+      ...(definition.form.submit !== undefined && { submit: definition.form.submit }),
+      ...(definition.form.clear !== undefined && { clear: definition.form.clear }),
+      slots: definition.form.slots,
+      ...(formValue?.initial !== undefined && { initial: formValue.initial }),
+      ...(formValue?.submit !== undefined && { submit: formValue.submit }),
+    },
+  }
 }
 
 /**

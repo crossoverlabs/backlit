@@ -1,7 +1,8 @@
 # 0097. Declare relation direction and display data
 
-- Status: Accepted; supersedes [[0005]] and changes [[0006]], [[0084]], and [[0093]]
-  relation rules; amended by [[0119]]
+- Status: Superseded in part by [[0130]] and [[0157]]; supersedes [[0005]]
+  and changes [[0006]], [[0084]], and [[0093]] relation rules; amended by
+  [[0119]]
 - Date: 2026-08-04
 
 ## Context

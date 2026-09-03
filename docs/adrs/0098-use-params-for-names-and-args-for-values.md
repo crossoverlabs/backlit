@@ -1,6 +1,7 @@
 # 0098. Use params for names and args for values
 
-- Status: Accepted; renames the value part of [[0094]]
+- Status: Accepted; renames the value part of [[0094]]; target argument
+  authoring is amended by [[0127]], [[0155]], and [[0157]]
 - Date: 2026-08-05
 
 ## Context
@@ -19,7 +20,9 @@ view("detail", { params: ["id"] }, resolver);
 
 `paramValues` remains the typed map from declared parameter names to argument values.
 
-A relation link target uses `argsKeys`. These are record keys that provide argument values in declared parameter order.
+A target receives argument values directly. At a repeated placement, an args
+callback can build the ordered tuple from the current record. No `argsKeys`
+property exists.
 
 ## Consequences
 

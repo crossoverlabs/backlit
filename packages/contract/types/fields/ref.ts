@@ -29,7 +29,7 @@ export type RefInputVariant = RefInputVariants[keyof RefInputVariants]
  * field declaration. The relationship displays through fields of the
  * target resource: `display` nests the field it reads the related record
  * through — one field, or a group of them — and that field renders by
- * its own kind, link variants included. The values arrive resolved, so
+ * its own kind, with an optional link included. The values arrive resolved, so
  * no key crosses the wire.
  */
 export type RefField = Prettify<

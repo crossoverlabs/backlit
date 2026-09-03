@@ -4,8 +4,8 @@ description: Display records that the current record points to.
 ---
 
 A Ref field represents a forward relation, such as an order that points to a
-customer. The declaration identifies the target resource and the key used as
-display text.
+customer. The declaration identifies the target resource and the field that
+displays each related record.
 
 ## API
 
@@ -13,37 +13,35 @@ display text.
 fields.ref(
   name,
   () => resource,
-  displayKey,
-  options?: RefFieldOptions
+  options: RefFieldOptions & { display: string | FieldBuilder }
 )
 ```
 
-| Option           | Input          | Result                                    |
-| ---------------- | -------------- | ----------------------------------------- |
-| `label`          | `string`       | Sets the text shown for the field.        |
-| `description`    | `string`       | Adds supporting text for the label.       |
-| `displayVariant` | `LinkTarget`   | Displays each related value as a link.    |
-| `inputVariant`   | `LookupTarget` | Selects a related value through a lookup. |
-| `cardinality`    | `one`, `many`  | Selects one related value or an array.    |
+| Option         | Input                   | Result                                    |
+| -------------- | ----------------------- | ----------------------------------------- |
+| `display`      | `string`, field builder | Displays through a target resource field. |
+| `label`        | `string`                | Sets the text shown for the field.        |
+| `description`  | `string`                | Adds supporting text for the label.       |
+| `inputVariant` | lookup input variant    | Selects a related value through a lookup. |
+| `cardinality`  | `one`, `many`           | Selects one related value or an array.    |
 
 `configure(options)` returns a configured clone. `clone()` returns an
 independent copy with the same target declaration and options. `configure`
-cannot change the target resource or display key because that would define a
+cannot change the target resource or display because that would define a
 different relation.
 
-The target resource function is a type-safe authoring reference. The protocol sends the
-display key and any target variants that the renderer needs.
+The target resource function is a type-safe authoring reference. The protocol
+sends the complete display field.
 
 ## Basic Ref field
 
-Without a target variant, the raw value can be ready display text.
+The related record is read through its declared display field.
 
 <BacklitExample path="fields/ref/basic" view="detail" />
 
 ## Related record
 
-You can pass the related record. The SDK keeps the display key and removes
-undeclared keys before it sends the data.
+Pass the related record. The display field reads and converts its value.
 
 <BacklitExample path="fields/ref/record" view="detail" />
 
@@ -51,10 +49,10 @@ undeclared keys before it sends the data.
 
 <BacklitExample path="fields/ref/description" view="detail" />
 
-## Display link variant
+## Display link
 
-Use a link target as the display variant. The related record must also
-contain every key used for the target view arguments.
+Configure the display field with `link`. The related record must contain every
+value that its field and link args callback use.
 
 <BacklitExample path="fields/ref/display_link" view="detail" />
 

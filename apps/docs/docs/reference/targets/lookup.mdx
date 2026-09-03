@@ -22,7 +22,7 @@ lookupVia(
   options: {
     value: string
     label: string
-    create?: LinkTarget
+    create?: VisitTarget
   }
 ): SearchInputVariant
 
@@ -64,14 +64,14 @@ state.
 ## Create target
 
 Pass `create` to `lookupVia` to let the picker offer to make the record it
-cannot find: one complete link target, ordinarily opening a create view in a
+cannot find: one complete visit target, ordinarily opening a create view in a
 dialog over the form.
 
 ```ts
 lookupVia(categoryPicker, {
   value: 'name',
   label: 'name',
-  create: linkTo(categoryCreate, [], {
+  create: visitTo(categoryCreate, [], {
     text: 'New category',
     mode: 'drawer',
   }),

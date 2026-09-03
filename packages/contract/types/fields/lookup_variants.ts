@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { LinkTarget, LookupTarget } from '../targets.ts'
+import type { LookupTarget, VisitTarget } from '../targets.ts'
 
 /**
  * An input that searches a lookup ([[0099]], [[0154]]): a picker that sends
@@ -17,7 +17,7 @@ import type { LinkTarget, LookupTarget } from '../targets.ts'
  * shows for it. Both name fields the lookup declares.
  *
  * `create` is where the picker offers to make the record it cannot find:
- * one complete link target ([[0128]]), ordinarily opening a create view in
+ * one complete visit target ([[0157]]), ordinarily opening a create view in
  * a dialog over the form being filled ([[0139]]).
  */
 export type SearchInputVariant = {
@@ -25,7 +25,7 @@ export type SearchInputVariant = {
   lookup: LookupTarget
   value: string
   label: string
-  create?: LinkTarget
+  create?: VisitTarget
 }
 
 /**

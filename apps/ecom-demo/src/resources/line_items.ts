@@ -14,7 +14,7 @@ const lineItems = defineResource("line_items", [
   fields.ref("order", () => orders, {
     label: "Order",
     display: fields.text("id").configure({
-      displayVariant: linkTo(() => orderDetail, (order: { id: string }) => [order.id]),
+      link: linkTo(() => orderDetail, (order: { id: string }) => [order.id]),
     }),
   }),
   fields.number("itemNo", { label: "#", displayVariant: "integer" }),
@@ -22,7 +22,7 @@ const lineItems = defineResource("line_items", [
   fields.ref("seller", () => sellers, {
     label: "Seller",
     display: fields.text("label").configure({
-      displayVariant: linkTo(() => sellerDetail, (seller: { id: string }) => [seller.id]),
+      link: linkTo(() => sellerDetail, (seller: { id: string }) => [seller.id]),
     }),
   }),
   fields.date("shipBy", { label: "Ship by", displayVariant: "date" }),

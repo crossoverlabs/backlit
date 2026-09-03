@@ -16,7 +16,7 @@ const authors = defineResource('authors', [
   // [!code highlight:8]
   relatedPosts.configure({
     display: fields.text('title').configure({
-      displayVariant: linkTo(
+      link: linkTo(
         () => postDetail,
         (post: { id: number }) => [post.id]
       ),

@@ -11,7 +11,7 @@ const authors = defineResource('authors', [
   fields.has('posts', () => posts, {
     // [!code highlight:6]
     display: fields.text('title').configure({
-      displayVariant: linkTo(
+      link: linkTo(
         () => postDetail,
         (post: { id: number }) => [post.id]
       ),

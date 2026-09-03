@@ -1,6 +1,6 @@
 # 0127. Provide runtime values where the data is available
 
-- Status: Accepted; the source rule for [[0129]], [[0130]], [[0131]], and [[0132]]
+- Status: Accepted; the source rule for [[0130]], [[0131]], [[0132]], and [[0155]]
 - Date: 2026-08-17
 
 ## Context
@@ -58,7 +58,7 @@ the only possible reference to it.
   syntax that reaches it.
 - Values from several sources need no mapping layer. Args that mix a
   parent id from resolver scope with a row id are one expression.
-- The wire carries resolved values. The registry split ([[0129]]) and the
+- The wire carries resolved values. The registry split ([[0155]]) and the
   value split ([[0132]]) describe where they land.
 - `remapLinkTarget` and the `argsKeys` wire property go away. The
   currency variant union collapses to one property ([[0132]]).

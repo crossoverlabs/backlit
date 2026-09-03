@@ -12,10 +12,15 @@ import type { Condition, PanelNode, Tone, ZoneNode } from '@backlit/contract'
 import { RESOLVE, RESOLVE_FOR, TO_NODE } from '../symbols.ts'
 import type { ConditionBuilder } from './condition.ts'
 import type { FilterBar } from '../filter_bar.ts'
-import type { LinkTarget } from './link_target.ts'
 import type { RequestContext } from '../request_context.ts'
 import { toActionNodes, toFiltersNode, toNodes, toZoneNode } from '../utils.ts'
-import type { Linkable, Nodeable, Producer, Resolvable, StateBinding } from '../types.ts'
+import type {
+  Nodeable,
+  Producer,
+  Resolvable,
+  StateBinding,
+  TargetBuilderContract,
+} from '../types.ts'
 
 /**
  * Builds the panel node: one bounded thing on a page, holding anything a page
@@ -58,7 +63,7 @@ export class PanelBuilder implements Resolvable<PanelNode> {
   #content: Producer[] = []
 
   /** The panel's action bar entries, in the order they render. */
-  #actions: LinkTarget<Linkable, never>[] = []
+  #actions: TargetBuilderContract<never>[] = []
 
   /** The binding whose filters this panel shows, when one was placed. */
   #filters: StateBinding<FilterBar> | undefined
@@ -116,11 +121,11 @@ export class PanelBuilder implements Resolvable<PanelNode> {
   /**
    * Sets the panel's action bar, in the order the entries render. The panel
    * has no records, so every member of a target is authored as a value —
-   * `linkTo(productEdit, [id], { text: 'Edit' })` — and each entry needs
+   * `visitTo(productEdit, [id], { text: 'Edit' })` — and each entry needs
    * text or an icon to show. This replaces the actions, so calling it twice
    * keeps only the second list.
    */
-  setActions(targets: LinkTarget<Linkable, never>[]) {
+  setActions(targets: TargetBuilderContract<never>[]) {
     this.#actions = targets
     return this
   }
@@ -150,7 +155,7 @@ export class PanelBuilder implements Resolvable<PanelNode> {
    * action resolves to one complete target through `toActionNodes`.
    */
   async [RESOLVE](ctx: RequestContext<'view' | 'zone'>): Promise<PanelNode> {
-    const actions = toActionNodes(this.#actions)
+    const actions = toActionNodes(this.#actions, ctx)
 
     return {
       kind: 'panel',

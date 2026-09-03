@@ -13,25 +13,28 @@ import { FormProvider, useForm } from 'react-hook-form'
 import type { FormNode, ValidationError } from '@backlit/contract'
 
 import { BacklitNode } from '../node.tsx'
-import { isSelectedOption } from '../utils.ts'
-import { useActionResponse } from '../hooks.ts'
+import { isCurrencyDisplayValue, isSelectedOption } from '../utils.ts'
+import { useActionSubmission } from '../hooks.ts'
 import { FormAlert } from '../elements/form_alert.tsx'
-import { FormInitialContext, useBacklit, useSurface } from '../context.ts'
+import { FormInitialContext } from '../context.ts'
 
 /**
- * The form state the controls open with: the node's initial values with
- * every selected option collapsed to its value half — one, or each member
- * of an array of them. The label half is display material and never enters
- * form state; the control that owns it reads it back through
- * `FormInitialContext`. It is the split a native select has always made:
- * value into the form, text onto the control — done here, before the form
- * exists, because that is the one moment react-hook-form takes values
- * without a fight.
+ * The form state the controls open with: the node's initial values with each
+ * display wrapper collapsed to its input value. This includes a selected
+ * option, an array of selected options, and a number with a per-record
+ * currency. Display data stays in `FormInitialContext`; only the input value
+ * enters form state. This happens before the form exists because that is when
+ * react-hook-form accepts default values.
  */
 function toDefaultValues(initial: Record<string, unknown>): Record<string, unknown> {
   const values: Record<string, unknown> = { ...initial }
 
   for (const [name, value] of Object.entries(values)) {
+    if (isCurrencyDisplayValue(value)) {
+      values[name] = value.value
+      continue
+    }
+
     if (isSelectedOption(value)) {
       values[name] = value.value
       continue
@@ -69,10 +72,24 @@ function toDefaultValues(initial: Record<string, unknown>): Record<string, unkno
  * node only carries their wording. Clearing puts the controls back to the
  * initial values on the client; nothing travels.
  */
-export function FormBlock({ node }: { node: FormNode }): React.ReactElement {
-  const { client } = useBacklit()
-  const mode = useSurface()
-  const applyResponse = useActionResponse()
+type FormRootState = {
+  alert: React.ReactNode
+  content: React.ReactNode
+  isSubmitting: boolean
+  reset: () => void
+}
+
+/** Runs one protocol form and lets its placement draw the form content and controls. */
+export function FormRoot({
+  node,
+  className,
+  children,
+}: {
+  node: FormNode
+  className?: string
+  children: (state: FormRootState) => React.ReactNode
+}): React.ReactElement {
+  const submit = useActionSubmission()
   const form = useForm({
     shouldUnregister: true,
     ...(node.initial !== undefined && { defaultValues: toDefaultValues(node.initial) }),
@@ -112,57 +129,57 @@ export function FormBlock({ node }: { node: FormNode }): React.ReactElement {
     <FormProvider {...form}>
       <FormInitialContext value={node.initial}>
         <form
-          className="flex flex-col gap-4"
+          className={className}
           noValidate
           onSubmit={form.handleSubmit(async (payload) => {
             // The payload is what the controls hold; the args the action is
             // addressed with are not among them, so they travel in the address
             // rather than the body ([[0094]]).
-            const response =
-              mode === 'page'
-                ? await client.runAction(
-                    node.target.resource,
-                    node.target.action,
-                    payload,
-                    node.target.args
-                  )
-                : await client.runAction(
-                    node.target.resource,
-                    node.target.action,
-                    payload,
-                    node.target.args,
-                    { mode }
-                  )
+            const response = await submit(node.target, payload)
 
             if (response.kind === 'error') {
               place(response.errors ?? [])
               return
             }
-
-            applyResponse(response)
           })}
         >
-          <FormAlert errors={errors.root} />
-
-          {node.slots.content.map((child, index) => {
-            // A form's content is fixed per response and blocks carry no id, so
-            // the index is a stable key here.
-            // eslint-disable-next-line @eslint-react/no-array-index-key
-            return <BacklitNode key={index} node={child} />
+          {children({
+            alert: <FormAlert errors={errors.root} />,
+            content: node.slots.content.map((child, index) => {
+              // A form's content is fixed per response and blocks carry no id, so
+              // the index is a stable key here.
+              // eslint-disable-next-line @eslint-react/no-array-index-key
+              return <BacklitNode key={index} node={child} />
+            }),
+            isSubmitting,
+            reset: form.reset,
           })}
-
-          <div className="flex items-center justify-end gap-2">
-            {node.clear !== undefined && (
-              <Button type="button" variant="outline" onClick={() => form.reset()}>
-                {node.clear.label}
-              </Button>
-            )}
-            <Button disabled={isSubmitting} type="submit">
-              {node.submit?.label ?? 'Submit'}
-            </Button>
-          </div>
         </form>
       </FormInitialContext>
     </FormProvider>
+  )
+}
+
+/** Renders a form block with the standard page layout and controls. */
+export function FormBlock({ node }: { node: FormNode }): React.ReactElement {
+  return (
+    <FormRoot node={node} className="flex flex-col gap-4">
+      {({ alert, content, isSubmitting, reset }) => (
+        <>
+          {alert}
+          {content}
+          <div className="flex items-center justify-end gap-2">
+            {node.clear !== undefined && (
+              <Button type="button" variant="outline" onClick={() => reset()}>
+                {node.clear.label}
+              </Button>
+            )}
+            <Button loading={isSubmitting} type="submit">
+              {node.submit?.label ?? 'Submit'}
+            </Button>
+          </div>
+        </>
+      )}
+    </FormRoot>
   )
 }

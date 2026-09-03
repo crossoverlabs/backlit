@@ -10,7 +10,7 @@
 import type { Field } from '../fields/main.ts'
 import type { FieldRole } from '../fields/roles.ts'
 import type { ZoneNode } from '../zone.ts'
-import type { ActionTarget } from '../targets.ts'
+import type { FormActionAddress } from '../targets.ts'
 import type { Revealed } from '../conditions.ts'
 import type { Block } from './main.ts'
 
@@ -40,7 +40,7 @@ export type FormNode = {
    * what the host builds a URL from ([[0004]]), and a string a renderer has
    * to split is a string a renderer can split wrongly.
    */
-  target: ActionTarget
+  target: FormActionAddress
   /**
    * The initial values the form opens with, keyed the way the payload is
    * shaped. An edit form seeds them from the record it edits; a create form

@@ -1,6 +1,6 @@
 # 0130. Display relationships through fields of the target resource
 
-- Status: Accepted; applies [[0127]] to relations and links
+- Status: Accepted; link placement changed by [[0157]]
 - Date: 2026-08-17
 
 ## Context
@@ -33,7 +33,10 @@ fields.ref("org", () => orgs, { display: "name" });
 
 fields.ref("org", () => orgs, {
   display: orgs.get("name").configure({
-    displayVariant: linkTo(() => orgDetail, (org) => [org.id]),
+    link: linkTo(
+      () => orgDetail,
+      (org) => [org.id],
+    ),
   }),
 });
 
@@ -50,28 +53,33 @@ it; the wire node nests the display field's node under `display`.
 The relation delegates and never converts: each related record is handed
 to the display field's `VALUE_FOR` ([[0131]]), and that field produces
 the value the way it does anywhere else — its own conversion, its own
-variant. A relation reshapes and never reformats, so `ref` and `has`
-have no remappers at all. One related record gives one value; a `many`
-relation gives one per member; a member that is not a record is a
+variant and link. A relation reshapes and never reformats, so `ref` and
+`has` have no remappers at all. One related record gives one value; a
+`many` relation gives one per member; a member that is not a record is a
 defect.
 
-A link is a display variant of any field kind, not a relation concern:
+A link is an interaction on a field, not a display variant or a relation
+concern ([[0157]]):
 
 ```ts
 fields.text("airline").configure({
-  displayVariant: linkTo(() => airlineDetail, (row) => [row.airlineId]),
+  link: linkTo(
+    () => airlineDetail,
+    (row) => [row.airlineId],
+  ),
 });
 ```
 
-`linkTo(view, args, presentation?)` takes its args explicitly, as a
+`linkTo(view, args, options?)` takes its args explicitly, as a
 tuple for all records or a function of the record the field reads from
 ([[0127]]); the tuple is checked against the view's declared params, and
 the args are required exactly when the view declares params — a view
 with no params takes none, and a view with params linked without them
-does not compile. A link variant completes on the field
-itself: the node carries the address, the value carries the field's own
-value with the link's per-record members beside it. No registry is
-involved ([[0129]]).
+does not compile. A field link completes on the field itself: the node
+carries the address, and the value carries the field's complete display
+value with the link args beside it. No registry is involved ([[0155]]).
+The renderer first renders the display variant and then wraps the result
+in the link. Thus, a badge, currency, or other display can also be a link.
 
 The function's record parameter is typed from the target resource's
 declared fields where the variant names one through its thunk; on a

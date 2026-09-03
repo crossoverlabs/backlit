@@ -4,8 +4,8 @@ description: Display records that point back to the current record.
 ---
 
 A Has field represents a reverse relation, such as the posts that point back to
-an author. The declaration identifies the related resource and the key used as
-display text.
+an author. The declaration identifies the related resource and the field that
+displays each related record.
 
 ## API
 
@@ -13,22 +13,20 @@ display text.
 fields.has(
   name,
   () => resource,
-  displayKey,
-  options?: HasFieldOptions
+  options: HasFieldOptions & { display: string | FieldBuilder }
 )
 ```
 
-| Option           | Input         | Result                                      |
-| ---------------- | ------------- | ------------------------------------------- |
-| `label`          | `string`      | Sets the text shown for the field.          |
-| `description`    | `string`      | Adds supporting text for the label.         |
-| `displayVariant` | `LinkTarget`  | Displays each related value as a link.      |
-| `inputVariant`   | `LinkTarget`  | Displays links when the field is in a form. |
-| `cardinality`    | `one`, `many` | Declares one or many reverse relations.     |
+| Option        | Input                   | Result                                     |
+| ------------- | ----------------------- | ------------------------------------------ |
+| `display`     | `string`, field builder | Displays through a target resource field. |
+| `label`       | `string`                | Sets the text shown for the field.         |
+| `description` | `string`                | Adds supporting text for the label.        |
+| `cardinality` | `one`, `many`           | Declares one or many reverse relations.    |
 
 `configure(options)` returns a configured clone. `clone()` returns an
 independent copy with the same relation declaration and options. `configure`
-cannot change the target resource or display key because that would define a
+cannot change the target resource or display because that would define a
 different relation.
 
 A Has field does not use a lookup target. A reverse relation is shown in a form
@@ -36,8 +34,7 @@ but is not edited as one input.
 
 ## Basic Has field
 
-Pass the related records as an array. The SDK keeps only the record keys needed
-for display and targets.
+Pass the related records as an array. The display field reads each record.
 
 <BacklitExample path="fields/has/basic" view="detail" />
 
@@ -45,9 +42,10 @@ for display and targets.
 
 <BacklitExample path="fields/has/description" view="detail" />
 
-## Display link variant
+## Display link
 
-Use a link target to make every related record link to its target view.
+Configure the display field with `link` to make every related record link to
+its target view.
 
 <BacklitExample path="fields/has/display_link" view="detail" />
 
@@ -60,14 +58,14 @@ supplied as a related record set.
 
 ## Clone
 
-Use `configure` to add a link variant for one context without changing the
+Use `configure` to add a link for one context without changing the
 shared field.
 
 <BacklitExample path="fields/has/clone" view="detail" />
 
 ## All options
 
-A Has field can use display and input links, metadata, and many cardinality
+A Has field can use a linked display field, metadata, and many cardinality
 together.
 
 <BacklitExample path="fields/has/all_options" view="detail" />
