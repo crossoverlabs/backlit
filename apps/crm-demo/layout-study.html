@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Backlit layout study</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: ui-sans-serif, system-ui, sans-serif;
+        background: #090909;
+        color: #f4f4f4;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 40px;
+      }
+
+      main {
+        display: grid;
+        gap: 32px;
+        width: min(100%, 1488px);
+        margin-inline: auto;
+      }
+
+      .toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .toolbar-actions {
+        display: flex;
+        gap: 12px;
+      }
+
+      .control {
+        display: grid;
+        min-width: 56px;
+        min-height: 48px;
+        place-items: center;
+        padding-inline: 16px;
+        border: 1px solid #444;
+        background: #171717;
+        color: #d8d8d8;
+      }
+
+      .boundary {
+        position: relative;
+        min-width: 0;
+        padding: 22px 8px 8px;
+        border: 2px dotted #777;
+      }
+
+      .boundary > .label {
+        position: absolute;
+        inset-block-start: -10px;
+        inset-inline-start: 12px;
+        padding-inline: 6px;
+        background: #090909;
+        color: #aaa;
+        font-size: 12px;
+      }
+
+      .group {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(28rem, 100%), 1fr));
+        align-items: start;
+        gap: 32px;
+      }
+
+      .panel {
+        display: grid;
+        min-width: 0;
+        place-items: center;
+        border: 1px solid #4a4a4a;
+        background: #181818;
+        color: #ddd;
+        font-size: 14px;
+      }
+
+      .top-panel {
+        min-height: 320px;
+      }
+
+      .status-panel {
+        min-height: 176px;
+      }
+
+      .bottom-panel {
+        min-height: 300px;
+      }
+
+      .section-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(20rem, 1fr);
+        align-items: start;
+        gap: 32px;
+      }
+
+      .region {
+        padding-block-start: 22px;
+      }
+
+      @media (max-width: 860px) {
+        body {
+          padding: 24px;
+        }
+
+        .section-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="toolbar">
+        <div class="control">Back</div>
+        <div class="toolbar-actions">
+          <div class="control">Print</div>
+          <div class="control">Edit</div>
+        </div>
+      </div>
+
+      <div class="boundary group">
+        <span class="label">Group</span>
+        <div class="panel top-panel">Order information</div>
+        <div class="panel top-panel">Order summary</div>
+      </div>
+
+      <div class="panel status-panel">Delivery status</div>
+
+      <div class="boundary">
+        <span class="label">Section</span>
+        <div class="section-grid">
+          <div class="boundary region">
+            <span class="label">Main</span>
+            <div class="panel bottom-panel">Order items</div>
+          </div>
+          <div class="boundary region">
+            <span class="label">Aside</span>
+            <div class="panel bottom-panel">Customer details</div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

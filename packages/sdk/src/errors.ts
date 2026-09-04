@@ -207,6 +207,25 @@ export const E_FOOTER_LABEL_HAS_NO_ROOM = createError<[label: string, field: str
 )
 
 /**
+ * Thrown at emit when a list has no title. The title is the one position a
+ * row must fill ([[0159]]): it is the main line and the row link.
+ */
+export const E_LIST_WITHOUT_TITLE = createError(
+  'A list must have a title. Pass at least one field as `title` to setFields().',
+  'E_LIST_WITHOUT_TITLE'
+)
+
+/**
+ * Thrown at emit when a list position holds more fields than it draws
+ * ([[0159]]). Leading and trailing hold one field or a stacked pair; meta
+ * holds up to four. Args fill the message: the position, then its limit.
+ */
+export const E_LIST_POSITION_OVERFULL = createError<[position: string, limit: number]>(
+  'List position "%s" holds more than %d fields.',
+  'E_LIST_POSITION_OVERFULL'
+)
+
+/**
  * Thrown when two filters in one declaration share a name. A filter's name is
  * its key in the owning namespace, so two filters claiming one name would
  * overwrite each other. It throws where `defineFilters` runs — once, at

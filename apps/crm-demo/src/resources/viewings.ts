@@ -2,7 +2,7 @@ import { z } from 'zod'
 import {
   form,
   panel,
-  table,
+  list,
   fields,
   filters,
   callout,
@@ -317,11 +317,16 @@ export const viewingList = viewings.view(
     })
 
     return panel([
-      table(rows)
-        .setFields(
-          viewings.pick('scheduledAt', 'property', 'contact', 'agent', 'status', 'interestLevel')
-        )
-        .setSorter(view.state.sorter)
+      list(rows)
+        .setFields({
+          leading: [
+            viewings.get('scheduledAt').configure({ displayVariant: 'date' }),
+            viewings.get('scheduledAt').configure({ displayVariant: 'time' }),
+          ],
+          title: [viewings.get('property'), viewings.get('contact')],
+          description: [viewings.get('agent'), viewings.get('interestLevel')],
+          trailing: viewings.get('status'),
+        })
         .setPaginator(view.state.paginator, { total })
         .onRowClick(
           linkTo(

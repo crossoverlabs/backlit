@@ -3,10 +3,12 @@ import {
   form,
   panel,
   table,
+  list,
   fields,
   filters,
   callout,
   linkTo,
+  section,
   visitTo,
   submitTo,
   datalist,
@@ -511,55 +513,66 @@ export const leadDetail: ViewDefinition<'leads', 'detail', readonly ['id']> = le
       : { rows: [], total: 0 }
     const timeline = await services.timeline.forSubject({ leadId: lead.id }, 30)
 
-    return [
-      panel([
-        datalist(lead).setFields([
-          ...leads.pick('contact', 'intent', 'status', 'source', 'assignedAgent', 'createdAt'),
-          ...(seeking
-            ? leads.pick('propertyType', 'bedroomsMin', 'budgetMin', 'budgetMax', 'preferredAreas')
-            : leads.pick('property')),
-          ...leads.pick('message'),
-          ...(lead.status === 'unqualified' ? leads.pick('unqualifiedReason') : []),
-        ]),
-      ])
-        .setTitle('Requirement', { icon: 'customers' })
-        .setActions([visitTo(leadEdit, [lead.id], { text: 'Edit' }), ...leadActions(lead)]),
-
-      ...(seeking
-        ? [
-            panel([
-              table(matches.rows)
-                .setFields(
-                  properties.pick('reference', 'title', 'area', 'bedrooms', 'price', 'listingAgent')
+    return section()
+      .setContent([
+        panel([
+          datalist(lead).setFields([
+            ...leads.pick('contact', 'intent', 'status', 'source', 'assignedAgent', 'createdAt'),
+            ...(seeking
+              ? leads.pick(
+                  'propertyType',
+                  'bedroomsMin',
+                  'budgetMin',
+                  'budgetMax',
+                  'preferredAreas'
                 )
-                .setRowActions([
-                  submitTo(convertLead, (row: { id: string }) => [lead.id, row.id], {
-                    text: 'Open a deal',
-                    skip: lead.status === 'converted',
-                  }).setDialog((row: { reference: string; title: string }) => ({
-                    title: `Open a deal on ${row.reference}?`,
-                    description: `${lead.contact.name} will be the ${lead.intent === 'buy' ? 'buyer' : 'tenant'} of ${row.title}.`,
-                    submitLabel: 'Open deal',
-                  })),
-                  visitTo(viewingScheduleFor, (row: { id: string }) => [row.id, lead.contactId], {
-                    text: 'Schedule viewing',
-                    mode: 'drawer',
-                  }),
-                ]),
-            ])
-              .setTitle('Matching listings', { icon: 'products' })
-              .setDescription(
-                matches.total === 0
-                  ? 'No active listing fits this requirement yet.'
-                  : `${matches.total} active listings fit the requirement.`
-              ),
-          ]
-        : []),
+              : leads.pick('property')),
+            ...leads.pick('message'),
+            ...(lead.status === 'unqualified' ? leads.pick('unqualifiedReason') : []),
+          ]),
+        ])
+          .setTitle('Requirement', { icon: 'customers' })
+          .setActions([visitTo(leadEdit, [lead.id], { text: 'Edit' }), ...leadActions(lead)]),
 
-      panel([table(timeline).setFields(timelineFields)])
-        .setTitle('Timeline', { icon: 'activity' })
-        .setDescription(`${timeline.length} entries`),
-    ]
+        ...(seeking
+          ? [
+              panel([
+                list(matches.rows)
+                  .setFields({
+                    title: properties.get('title'),
+                    description: [properties.get('area'), properties.get('bedrooms')],
+                    meta: [properties.get('listingAgent'), properties.get('reference')],
+                    trailing: properties.get('price'),
+                  })
+                  .setRowActions([
+                    submitTo(convertLead, (row: { id: string }) => [lead.id, row.id], {
+                      text: 'Open a deal',
+                      skip: lead.status === 'converted',
+                    }).setDialog((row: { reference: string; title: string }) => ({
+                      title: `Open a deal on ${row.reference}?`,
+                      description: `${lead.contact.name} will be the ${lead.intent === 'buy' ? 'buyer' : 'tenant'} of ${row.title}.`,
+                      submitLabel: 'Open deal',
+                    })),
+                    visitTo(viewingScheduleFor, (row: { id: string }) => [row.id, lead.contactId], {
+                      text: 'Schedule viewing',
+                      mode: 'drawer',
+                    }),
+                  ]),
+              ])
+                .setTitle('Matching listings', { icon: 'products' })
+                .setDescription(
+                  matches.total === 0
+                    ? 'No active listing fits this requirement yet.'
+                    : `${matches.total} active listings fit the requirement.`
+                ),
+            ]
+          : []),
+      ])
+      .setAside([
+        panel([table(timeline).setFields(timelineFields)])
+          .setTitle('Timeline', { icon: 'activity' })
+          .setDescription(`${timeline.length} entries`),
+      ])
   }
 )
 

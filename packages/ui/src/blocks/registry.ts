@@ -10,6 +10,7 @@
 import { StatBlock } from './stat_block.tsx'
 import { FormBlock } from './form_block.tsx'
 import { TableBlock } from './table_block.tsx'
+import { ListBlock } from './list_block.tsx'
 import { ZoneBlock } from './zone_block.tsx'
 import { PanelBlock } from './panel_block.tsx'
 import { FiltersBlock } from './filters_block.tsx'
@@ -18,6 +19,7 @@ import { FormRepeaterBlock } from './form_repeater_block.tsx'
 import { CalloutBlock } from './callout_block.tsx'
 import { SectionBlock } from './section_block.tsx'
 import { DatalistBlock } from './datalist_block.tsx'
+import { GroupBlock } from './group_block.tsx'
 import { WidgetGroupBlock } from './widget_group_block.tsx'
 import type { BlockNode, BlockRegistry } from '../types.ts'
 
@@ -52,11 +54,13 @@ export const builtinBlocks: BlockRegistry = {
   'stat': StatBlock,
   'form': FormBlock,
   'table': TableBlock,
+  'list': ListBlock,
   'panel': PanelBlock,
   'filters': FiltersBlock,
   'callout': CalloutBlock,
   'section': SectionBlock,
   'datalist': DatalistBlock,
+  'group': GroupBlock,
   'form-fields': FormFieldsBlock,
   'form-repeater': FormRepeaterBlock,
   'widget-group': WidgetGroupBlock,

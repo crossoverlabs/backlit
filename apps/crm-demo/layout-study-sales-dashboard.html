@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Backlit sales dashboard layout study</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: ui-sans-serif, system-ui, sans-serif;
+        background: #090909;
+        color: #f4f4f4;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 40px;
+      }
+
+      main {
+        display: grid;
+        gap: 28px;
+        width: min(100%, 1480px);
+        margin-inline: auto;
+      }
+
+      .toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 24px;
+      }
+
+      .toolbar-actions {
+        display: flex;
+        gap: 12px;
+      }
+
+      .control {
+        display: grid;
+        min-height: 40px;
+        place-items: center;
+        padding-inline: 16px;
+        border: 1px solid #444;
+        background: #171717;
+        color: #d8d8d8;
+        font-size: 13px;
+      }
+
+      .boundary {
+        position: relative;
+        min-width: 0;
+        padding: 22px 8px 8px;
+        border: 2px dotted #777;
+      }
+
+      .boundary > .label {
+        position: absolute;
+        inset-block-start: -10px;
+        inset-inline-start: 12px;
+        z-index: 1;
+        padding-inline: 6px;
+        background: #090909;
+        color: #aaa;
+        font-size: 12px;
+      }
+
+      .group {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(var(--item-min), 100%), 1fr));
+        align-items: start;
+        gap: 20px;
+      }
+
+      .top-group {
+        --item-min: 34rem;
+      }
+
+      .metric-group {
+        --item-min: 14rem;
+      }
+
+      .section-grid {
+        display: grid;
+        grid-template-columns: minmax(18rem, 1fr) minmax(0, 2fr);
+        grid-template-areas: "aside main";
+        align-items: start;
+        gap: 20px;
+      }
+
+      .aside {
+        grid-area: aside;
+      }
+
+      .main {
+        grid-area: main;
+      }
+
+      .region {
+        padding-block-start: 22px;
+      }
+
+      .box {
+        display: grid;
+        min-width: 0;
+        place-items: center;
+        border: 1px solid #4a4a4a;
+        background: #181818;
+        color: #ddd;
+        font-size: 14px;
+        text-align: center;
+      }
+
+      .revenue-panel {
+        min-height: 430px;
+      }
+
+      .metric {
+        min-height: 190px;
+      }
+
+      .bottom-panel {
+        min-height: 650px;
+      }
+
+      @media (max-width: 860px) {
+        body {
+          padding: 24px;
+        }
+
+        .toolbar {
+          align-items: flex-start;
+          flex-direction: column;
+          gap: 16px;
+        }
+
+        .section-grid {
+          grid-template-columns: 1fr;
+          grid-template-areas:
+            "main"
+            "aside";
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="toolbar">
+        <h1>Sales dashboard</h1>
+        <div class="toolbar-actions">
+          <div class="control">Date range</div>
+          <div class="control">Download</div>
+        </div>
+      </div>
+
+      <div class="boundary group top-group">
+        <span class="label">Group</span>
+        <div class="box revenue-panel">Revenue chart</div>
+
+        <div class="boundary group metric-group">
+          <span class="label">Group</span>
+          <div class="box metric">Total balance</div>
+          <div class="box metric">Total income</div>
+          <div class="box metric">Total expense</div>
+          <div class="box metric">Total sales tax</div>
+        </div>
+      </div>
+
+      <div class="boundary">
+        <span class="label">Section</span>
+        <div class="section-grid">
+          <div class="boundary region aside">
+            <span class="label">Aside</span>
+            <div class="box bottom-panel">Best-selling products</div>
+          </div>
+
+          <div class="boundary region main">
+            <span class="label">Main</span>
+            <div class="box bottom-panel">Track order status and table</div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

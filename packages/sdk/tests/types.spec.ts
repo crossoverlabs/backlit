@@ -11,6 +11,7 @@ import { test } from '@japa/runner'
 import type {
   Block,
   Blocks,
+  GroupNode,
   SectionNode,
   StatWidget,
   TableNode,
@@ -21,6 +22,7 @@ import type {
 } from '@backlit/contract'
 
 import { table } from '../src/builders/table.ts'
+import { group } from '../src/builders/group.ts'
 import { section } from '../src/builders/section.ts'
 import { RESOLVE, RESOLVE_FOR, TO_NODE } from '../src/symbols.ts'
 import { widgets } from '../src/builders/widgets/factory.ts'
@@ -48,6 +50,7 @@ test.group('Types | the block family', () => {
 
   test('carry containers and blocks in the same union', ({ expectTypeOf }) => {
     expectTypeOf<TableNode>().toExtend<Block>()
+    expectTypeOf<GroupNode>().toExtend<Block>()
     expectTypeOf<SectionNode>().toExtend<Block>()
     expectTypeOf<WidgetGroupNode>().toExtend<Block>()
   })
@@ -68,6 +71,7 @@ test.group('Types | slots', () => {
   })
 
   test('leave a section and a view open to any block', ({ expectTypeOf }) => {
+    expectTypeOf<GroupNode['slots']['content']>().toEqualTypeOf<(Block | ZoneNode)[]>()
     expectTypeOf<SectionNode['slots']['content']>().toEqualTypeOf<(Block | ZoneNode)[]>()
     expectTypeOf<ViewNode['slots']['content']>().toEqualTypeOf<(Block | ZoneNode)[]>()
   })
@@ -110,6 +114,15 @@ test.group('Types | composition', () => {
     ])
   })
 
+  test('accept different block kinds and nesting in a generic group', ({ expectTypeOf }) => {
+    expectTypeOf(group).toBeCallableWith([
+      widgets.stat('Orders', '1,204'),
+      table([]).setFields([]),
+      section('Revenue'),
+      group([]),
+    ])
+  })
+
   test('take a section with no heading, for a band that reads as one', ({ expectTypeOf }) => {
     expectTypeOf(section).toBeCallableWith()
   })
@@ -123,6 +136,7 @@ test.group('Types | composition', () => {
 test.group('Types | the resolve seam', () => {
   test('make a container Resolvable and a leaf Nodeable', ({ expectTypeOf }) => {
     expectTypeOf(section('Revenue')).toExtend<Resolvable<SectionNode>>()
+    expectTypeOf(group([])).toExtend<Resolvable<GroupNode>>()
     expectTypeOf(widgets.group([])).toExtend<Resolvable<WidgetGroupNode>>()
     expectTypeOf(widgets.stat('Orders', '1,204')).toExtend<Nodeable<StatWidget>>()
   })
@@ -134,6 +148,7 @@ test.group('Types | the resolve seam', () => {
 
   test('return the node each builder is for', ({ expectTypeOf }) => {
     expectTypeOf(section('Revenue')[RESOLVE]).returns.resolves.toEqualTypeOf<SectionNode>()
+    expectTypeOf(group([])[RESOLVE]).returns.resolves.toEqualTypeOf<GroupNode>()
     expectTypeOf(widgets.group([])[RESOLVE]).returns.resolves.toEqualTypeOf<WidgetGroupNode>()
     expectTypeOf(widgets.stat('Orders', '1,204')[TO_NODE]).returns.toExtend<StatWidget>()
   })

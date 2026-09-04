@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Backlit AI analytics layout study</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: ui-sans-serif, system-ui, sans-serif;
+        background: #090909;
+        color: #f4f4f4;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 40px;
+      }
+
+      main {
+        display: grid;
+        gap: 28px;
+        width: min(100%, 1320px);
+        margin-inline: auto;
+      }
+
+      .toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .toolbar-start,
+      .toolbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 24px;
+      }
+
+      .control {
+        display: grid;
+        min-height: 40px;
+        place-items: center;
+        padding-inline: 16px;
+        border: 1px solid #444;
+        background: #171717;
+        color: #d8d8d8;
+        font-size: 13px;
+      }
+
+      .boundary {
+        position: relative;
+        min-width: 0;
+        padding: 22px 8px 8px;
+        border: 2px dotted #777;
+      }
+
+      .boundary > .label {
+        position: absolute;
+        inset-block-start: -10px;
+        inset-inline-start: 12px;
+        padding-inline: 6px;
+        background: #090909;
+        color: #aaa;
+        font-size: 12px;
+      }
+
+      .group {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(var(--item-min), 100%), 1fr));
+        align-items: start;
+        gap: 20px;
+      }
+
+      .metrics {
+        --item-min: 15rem;
+      }
+
+      .three-panels {
+        --item-min: 20rem;
+      }
+
+      .box {
+        display: grid;
+        min-width: 0;
+        place-items: center;
+        border: 1px solid #4a4a4a;
+        background: #181818;
+        color: #ddd;
+        font-size: 14px;
+        text-align: center;
+      }
+
+      .metric {
+        min-height: 136px;
+      }
+
+      .wide-chart {
+        min-height: 360px;
+      }
+
+      .chart-panel {
+        min-height: 300px;
+      }
+
+      .comparison-panel {
+        min-height: 360px;
+      }
+
+      .table {
+        min-height: 320px;
+      }
+
+      @media (max-width: 720px) {
+        body {
+          padding: 24px;
+        }
+
+        .toolbar {
+          align-items: flex-start;
+          flex-direction: column;
+          gap: 16px;
+        }
+
+        .toolbar-start {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="toolbar">
+        <div class="toolbar-start">
+          <h1>AI analytics</h1>
+          <div class="control">Period</div>
+        </div>
+        <div class="toolbar-actions">
+          <div class="control">Download report</div>
+        </div>
+      </div>
+
+      <div class="boundary group metrics">
+        <span class="label">Group</span>
+        <div class="box metric">Volume</div>
+        <div class="box metric">Activity</div>
+        <div class="box metric">Cost</div>
+        <div class="box metric">Efficiency</div>
+      </div>
+
+      <div class="box wide-chart">Daily token consumption</div>
+
+      <div class="boundary group three-panels">
+        <span class="label">Group</span>
+        <div class="box chart-panel">Additional tokens</div>
+        <div class="box chart-panel">Usage by model</div>
+        <div class="box chart-panel">Requests</div>
+      </div>
+
+      <div class="boundary group three-panels">
+        <span class="label">Group</span>
+        <div class="box comparison-panel">Cost breakdown</div>
+        <div class="box comparison-panel">Token usage</div>
+        <div class="box comparison-panel">Model usage comparison</div>
+      </div>
+
+      <div class="box table">Member usage table</div>
+    </main>
+  </body>
+</html>

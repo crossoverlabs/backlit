@@ -2,10 +2,12 @@ import { z } from 'zod'
 import {
   panel,
   table,
+  list,
   fields,
   filters,
   callout,
   linkTo,
+  section,
   visitTo,
   submitTo,
   datalist,
@@ -53,20 +55,21 @@ const deals = defineResource('deals', [
   fields.date('createdAt', { label: 'Opened', displayVariant: 'relative' }),
 ])
 
-const offerFields = [
-  fields.enum('side', offerSide.options, { label: 'From', displayVariant: 'badge' }),
-  fields.number('amount', { label: 'Amount', displayVariant: inr }),
-  fields.enum('status', offerStatus.options, { label: 'Status', displayVariant: 'badge' }),
-  fields.date('submittedAt', { label: 'Made', displayVariant: 'datetime' }),
-  fields.date('expiresAt', { label: 'Valid until', displayVariant: 'date' }),
-  fields.text('conditions', { label: 'Conditions' }),
-]
+const offerFields = {
+  title: fields.enum('side', offerSide.options, { label: 'From' }),
+  description: fields.text('conditions', { label: 'Conditions' }),
+  meta: [fields.date('submittedAt', { label: 'Made', displayVariant: 'datetime' })],
+  trailing: [
+    fields.number('amount', { label: 'Amount', displayVariant: inr }),
+    fields.enum('status', offerStatus.options, { label: 'Status', displayVariant: 'badge' }),
+  ],
+}
 
-const partyFields = [
-  fields.enum('role', partyRole.options, { label: 'Role', displayVariant: 'badge' }),
-  fields.ref('contact', () => contacts, { label: 'Contact', display: 'name' }),
-  fields.text('phone', { label: 'Phone', displayVariant: 'phone' }),
-]
+const partyFields = {
+  title: fields.ref('contact', () => contacts, { label: 'Contact', display: 'name' }),
+  description: fields.text('phone', { label: 'Phone', displayVariant: 'phone' }),
+  trailing: fields.enum('role', partyRole.options, { label: 'Role', displayVariant: 'badge' }),
+}
 
 const timelineFields = [
   fields.date('at', { label: 'When', displayVariant: 'datetime' }),
@@ -357,46 +360,50 @@ export const dealDetail: ViewDefinition<'deals', 'detail', readonly ['id']> = de
     const timeline = await services.timeline.forSubject({ dealId: deal.id }, 30)
     const closed = deal.stage === 'closed_won' || deal.stage === 'closed_lost'
 
-    return [
-      panel([
-        datalist(deal).setFields([
-          ...deals.pick('reference', 'property', 'contact', 'agent', 'stage'),
-          ...deals.pick('agreedPrice', 'commissionRate', 'commissionAmount'),
-          ...(closed ? deals.pick('closedOn') : deals.pick('expectedCloseOn')),
-          ...(deal.stage === 'closed_lost' ? deals.pick('lostReason', 'lostNote') : []),
-          ...deals.pick('stageChangedAt', 'createdAt'),
-        ]),
+    return section()
+      .setContent([
+        panel([
+          datalist(deal).setFields([
+            ...deals.pick('reference', 'property', 'contact', 'agent', 'stage'),
+            ...deals.pick('agreedPrice', 'commissionRate', 'commissionAmount'),
+            ...(closed ? deals.pick('closedOn') : deals.pick('expectedCloseOn')),
+            ...(deal.stage === 'closed_lost' ? deals.pick('lostReason', 'lostNote') : []),
+            ...deals.pick('stageChangedAt', 'createdAt'),
+          ]),
+        ])
+          .setTitle('Deal', { icon: 'workflows' })
+          .setActions([
+            visitTo(viewingScheduleFor, [deal.propertyId, deal.contactId], {
+              text: 'Schedule viewing',
+              mode: 'drawer',
+              skip: closed,
+            }),
+            ...dealActions(deal),
+          ]),
+
+        panel([table(timeline).setFields(timelineFields)])
+          .setTitle('Timeline', { icon: 'activity' })
+          .setDescription(`${timeline.length} entries`),
       ])
-        .setTitle('Deal', { icon: 'workflows' })
-        .setActions([
-          visitTo(viewingScheduleFor, [deal.propertyId, deal.contactId], {
-            text: 'Schedule viewing',
-            mode: 'drawer',
-            skip: closed,
-          }),
-          ...dealActions(deal),
-        ]),
+      .setAside([
+        panel([
+          list(deal.parties.map((party) => ({ ...party, phone: party.contact.phone })))
+            .setFields(partyFields)
+            .setDensity('compact'),
+        ]).setTitle('Parties', { icon: 'customers' }),
 
-      panel([
-        table(deal.offers)
-          .setFields(offerFields)
-          .setRowActions(closed ? [] : offerActions(deal.id)),
+        panel([
+          list(deal.offers)
+            .setFields(offerFields)
+            .setRowActions(closed ? [] : offerActions(deal.id)),
+        ])
+          .setTitle('Offers', { icon: 'payments' })
+          .setDescription(
+            deal.offers.length === 0
+              ? 'No offer yet.'
+              : `${deal.offers.length} offers, newest first.`
+          ),
       ])
-        .setTitle('Offers', { icon: 'payments' })
-        .setDescription(
-          deal.offers.length === 0 ? 'No offer yet.' : `${deal.offers.length} offers, newest first.`
-        ),
-
-      panel([
-        table(deal.parties.map((party) => ({ ...party, phone: party.contact.phone }))).setFields(
-          partyFields
-        ),
-      ]).setTitle('Parties', { icon: 'customers' }),
-
-      panel([table(timeline).setFields(timelineFields)])
-        .setTitle('Timeline', { icon: 'activity' })
-        .setDescription(`${timeline.length} entries`),
-    ]
   }
 )
 

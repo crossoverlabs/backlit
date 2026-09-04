@@ -2,7 +2,7 @@ import { z } from 'zod'
 import {
   form,
   panel,
-  table,
+  list,
   fields,
   filters,
   visitTo,
@@ -220,9 +220,12 @@ export const taskList: ViewDefinition<'tasks', 'list', readonly []> = tasks.view
     })
 
     return panel([
-      table(rows.map(toTaskRow))
-        .setFields(tasks.pick('title', 'subjectLabel', 'dueAt', 'priority', 'status', 'assignee'))
-        .setSorter(view.state.sorter)
+      list(rows.map(toTaskRow))
+        .setFields({
+          title: tasks.get('title'),
+          description: [tasks.get('subjectLabel'), tasks.get('priority'), tasks.get('assignee')],
+          trailing: [tasks.get('dueAt').configure({ displayVariant: 'relative' }), tasks.get('status')],
+        })
         .setPaginator(view.state.paginator, { total })
         .setRowActions(taskActions()),
     ])

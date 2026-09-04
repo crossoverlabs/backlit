@@ -64,7 +64,12 @@ function assertNoNestedForms(nodes: (Block | ZoneNode)[]): void {
       throw new E_NESTED_FORM()
     }
 
-    if (node.kind === 'zone' || node.kind === 'panel' || node.kind === 'section') {
+    if (
+      node.kind === 'zone' ||
+      node.kind === 'panel' ||
+      node.kind === 'section' ||
+      node.kind === 'group'
+    ) {
       assertNoNestedForms(node.slots.content)
     }
 

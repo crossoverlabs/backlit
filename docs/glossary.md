@@ -193,7 +193,13 @@ A node that an author can add to a content slot. Examples are table, form, and p
 
 ### Container block
 
-A block that has a slot. Panel, section, form, and widget group are container blocks.
+A block that has a slot. Group, panel, section, form, and widget group are container
+blocks.
+
+### Group
+
+A chrome-free container for blocks that belong together. The renderer arranges its
+children from the width available to the group.
 
 ### Widget
 

@@ -102,8 +102,8 @@ remapper. A host can also register a global remapper for a data-source requireme
 A block is content that an author adds to a slot. A container block has one or more
 slots. Widgets are small data blocks that can be in a widget group.
 
-Backlit includes table, panel, section, datalist, callout, form, form-fields, widget
-group, and stat blocks.
+Backlit includes table, panel, section, group, datalist, callout, form, form-fields,
+widget group, and stat blocks.
 
 Blocks declare fields with `fields`. The `peers` property identifies fields that share
 one line. Block metadata is flat and can include title, description, badge, footnote,

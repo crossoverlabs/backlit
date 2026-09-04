@@ -50,6 +50,10 @@ closed, record the ADR and remove the workaround from the demo.
 | 36  | Page refresh after an action moves the scroll | every row action on a long page             | none                                                      | should   | open                |
 | 37  | Calendar picker names days and months in English | every date picker                        | none; the day picker locale is not derived from the Intl locale | should | open              |
 | 38  | Business calendar for closed days and holidays | viewing time, task due                     | none; the picker offers every day                         | later    | open                |
+| 39  | Sort control on a list block                  | viewings list, tasks list                   | the list shows the resolver's default order               | should   | open                |
+| 40  | Secondary action on a list row                | task done toggle                            | Done and Reopen sit in the row actions menu               | should   | open                |
+| 41  | Label before a value on a list line           | offer valid until, task due                 | the value is left off the list; the detail page has it    | should   | open                |
+| 42  | Unit after a number                           | viewing duration, bedrooms, area            | the value is left off the list                            | should   | open                |
 
 Entry 18 is deferred by the launch roadmap. It does not move before the first release.
 

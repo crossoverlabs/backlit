@@ -11,6 +11,7 @@ import { test } from '@japa/runner'
 import type { FormFieldsNode, FormNode } from '@backlit/contract'
 
 import { panel } from '../src/builders/panel.ts'
+import { group } from '../src/builders/group.ts'
 import { defineResource } from '../src/resource.ts'
 import { RequestContext } from '../src/request_context.ts'
 import { form } from '../src/builders/form.ts'
@@ -382,6 +383,13 @@ test.group('Form | nesting', () => {
   test('reject a form inside a form', async ({ assert }) => {
     const { place } = makeOrder()
     const outer = form(place).setContent([form(place)])
+
+    await assert.rejects(() => outer[RESOLVE](ctx()), E_NESTED_FORM)
+  })
+
+  test('reject a form nested through a group', async ({ assert }) => {
+    const { place } = makeOrder()
+    const outer = form(place).setContent([group([form(place)])])
 
     await assert.rejects(() => outer[RESOLVE](ctx()), E_NESTED_FORM)
   })

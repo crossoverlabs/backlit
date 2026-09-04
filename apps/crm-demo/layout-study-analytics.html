@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Backlit analytics layout study</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: ui-sans-serif, system-ui, sans-serif;
+        background: #090909;
+        color: #f4f4f4;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 40px;
+      }
+
+      main {
+        display: grid;
+        gap: 28px;
+        width: min(100%, 1320px);
+        margin-inline: auto;
+      }
+
+      .toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 24px;
+      }
+
+      .toolbar-actions {
+        display: flex;
+        gap: 12px;
+      }
+
+      .control {
+        display: grid;
+        min-height: 40px;
+        place-items: center;
+        padding-inline: 16px;
+        border: 1px solid #444;
+        background: #171717;
+        color: #d8d8d8;
+        font-size: 13px;
+      }
+
+      .boundary {
+        position: relative;
+        min-width: 0;
+        padding: 22px 8px 8px;
+        border: 2px dotted #777;
+      }
+
+      .boundary > .label {
+        position: absolute;
+        inset-block-start: -10px;
+        inset-inline-start: 12px;
+        padding-inline: 6px;
+        background: #090909;
+        color: #aaa;
+        font-size: 12px;
+      }
+
+      .group {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(var(--item-min), 100%), 1fr));
+        align-items: start;
+        gap: 20px;
+      }
+
+      .metrics {
+        --item-min: 15rem;
+      }
+
+      .three-panels {
+        --item-min: 20rem;
+      }
+
+      .section-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(20rem, 1fr);
+        align-items: start;
+        gap: 20px;
+      }
+
+      .region {
+        padding-block-start: 22px;
+      }
+
+      .box {
+        display: grid;
+        min-width: 0;
+        place-items: center;
+        border: 1px solid #4a4a4a;
+        background: #181818;
+        color: #ddd;
+        font-size: 14px;
+        text-align: center;
+      }
+
+      .metric {
+        min-height: 112px;
+      }
+
+      .hero-panel {
+        min-height: 440px;
+      }
+
+      .short-panel {
+        min-height: 220px;
+      }
+
+      .tall-panel {
+        min-height: 360px;
+      }
+
+      @media (max-width: 860px) {
+        body {
+          padding: 24px;
+        }
+
+        .toolbar {
+          align-items: flex-start;
+          flex-direction: column;
+          gap: 16px;
+        }
+
+        .section-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="toolbar">
+        <h1>Website analytics</h1>
+        <div class="toolbar-actions">
+          <div class="control">Date range</div>
+          <div class="control">Download</div>
+        </div>
+      </div>
+
+      <div class="boundary group metrics">
+        <span class="label">Group</span>
+        <div class="box metric">Daily active users</div>
+        <div class="box metric">Weekly sessions</div>
+        <div class="box metric">Duration</div>
+        <div class="box metric">Conversion rate</div>
+      </div>
+
+      <div class="boundary">
+        <span class="label">Section</span>
+        <div class="section-grid">
+          <div class="boundary region">
+            <span class="label">Main</span>
+            <div class="box hero-panel">Earning reports</div>
+          </div>
+          <div class="boundary region">
+            <span class="label">Aside</span>
+            <div class="box hero-panel">Tickets</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="boundary group three-panels">
+        <span class="label">Group</span>
+        <div class="box short-panel">Website analytics</div>
+        <div class="box short-panel">Average daily sales</div>
+        <div class="box short-panel">Sales overview</div>
+      </div>
+
+      <div class="boundary group three-panels">
+        <span class="label">Group</span>
+        <div class="box tall-panel">Sales by countries</div>
+        <div class="box tall-panel">Total earning</div>
+        <div class="box tall-panel">Monthly campaign state</div>
+      </div>
+    </main>
+  </body>
+</html>
