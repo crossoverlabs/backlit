@@ -32,6 +32,7 @@ import type {
 export function BacklitApp({
   baseUrl,
   locale,
+  timeZone,
   link,
   navigate,
   searchParams,
@@ -55,6 +56,7 @@ export function BacklitApp({
       <BacklitProvider
         client={client}
         locale={locale}
+        timeZone={timeZone}
         link={link}
         navigate={navigate}
         searchParams={searchParams}

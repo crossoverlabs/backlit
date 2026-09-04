@@ -9,6 +9,17 @@
 
 import type { FieldRemapper } from '../../types.ts'
 
+const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/
+const TIME_PATTERN = /^(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/
+
+/**
+ * Converts a raw value to the wire format of the field's precision
+ * ([[0158]]). A `day` is `YYYY-MM-DD`: a string passes through as it
+ * is, and a `Date` or an epoch number gives its UTC calendar day. A
+ * `datetime` is an ISO string with `Z`. A `time` is `HH:mm`: only a
+ * string is accepted, because a `Date` has no wall clock time without
+ * a zone. The server never applies a zone.
+ */
 export const remapDisplayDate: FieldRemapper<'display', 'date'> = (
   value,
   field,
@@ -24,27 +35,49 @@ export const remapDisplayDate: FieldRemapper<'display', 'date'> = (
     return null
   }
 
-  if (value instanceof Date) {
-    return Number.isNaN(value.getTime()) ? report('got an invalid Date') : value.toISOString()
+  const precision = field.precision ?? 'datetime'
+
+  if (precision === 'time') {
+    if (typeof value !== 'string') {
+      return report(`expected a HH:mm time string, got ${typeof value}`)
+    }
+
+    const match = TIME_PATTERN.exec(value)
+    return match === null
+      ? report(`expected a HH:mm time, got ${JSON.stringify(value)}`)
+      : `${match[1]}:${match[2]}`
   }
 
-  if (typeof value === 'number') {
+  if (precision === 'day' && typeof value === 'string') {
+    return DAY_PATTERN.test(value)
+      ? value
+      : report(`expected a YYYY-MM-DD day, got ${JSON.stringify(value)}`)
+  }
+
+  let date: Date
+
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) {
+      return report('got an invalid Date')
+    }
+    date = value
+  } else if (typeof value === 'number') {
     if (!Number.isFinite(value)) {
       return report('expected an epoch timestamp, got a non-finite number')
     }
 
-    const fromEpoch = new Date(value)
-    return Number.isNaN(fromEpoch.getTime())
-      ? report('epoch timestamp is out of range')
-      : fromEpoch.toISOString()
+    date = new Date(value)
+    if (Number.isNaN(date.getTime())) {
+      return report('epoch timestamp is out of range')
+    }
+  } else if (typeof value === 'string') {
+    date = new Date(value)
+    if (Number.isNaN(date.getTime())) {
+      return report(`expected a parseable date, got ${JSON.stringify(value)}`)
+    }
+  } else {
+    return report(`expected a date, got ${typeof value}`)
   }
 
-  if (typeof value === 'string') {
-    const parsed = new Date(value)
-    return Number.isNaN(parsed.getTime())
-      ? report(`expected a parseable date, got ${JSON.stringify(value)}`)
-      : parsed.toISOString()
-  }
-
-  return report(`expected a date, got ${typeof value}`)
+  return precision === 'day' ? date.toISOString().slice(0, 10) : date.toISOString()
 }

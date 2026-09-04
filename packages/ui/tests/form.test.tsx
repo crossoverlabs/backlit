@@ -288,7 +288,7 @@ describe('FormBlock', () => {
     expect(screen.getByRole('switch', { name: 'Featured' })).not.toBeChecked()
   })
 
-  test('draws a native picker for a date picker variant', () => {
+  test('draws the native input for the input variant, in the field zone', () => {
     renderNode(
       formNode({
         initial: { startsAt: '2026-08-14T09:30:00.000Z' },
@@ -300,8 +300,8 @@ describe('FormBlock', () => {
                   kind: 'date',
                   name: 'startsAt',
                   label: 'Starts at',
-                  displayVariant: 'datetime',
-                  inputVariant: 'picker',
+                  inputVariant: 'input',
+                  timeZone: 'Asia/Kolkata',
                 },
               ],
             }),
@@ -311,7 +311,87 @@ describe('FormBlock', () => {
     )
 
     expect(screen.getByLabelText('Starts at')).toHaveAttribute('type', 'datetime-local')
-    expect(screen.getByLabelText('Starts at')).toHaveValue('2026-08-14T09:30')
+    expect(screen.getByLabelText('Starts at')).toHaveValue('2026-08-14T15:00')
+  })
+
+  test('draws a native date input for a day field', () => {
+    renderNode(
+      formNode({
+        initial: { closedOn: '2026-08-14' },
+        slots: {
+          content: [
+            fieldsNode({
+              fields: [
+                {
+                  kind: 'date',
+                  name: 'closedOn',
+                  label: 'Closed on',
+                  precision: 'day',
+                  inputVariant: 'input',
+                },
+              ],
+            }),
+          ],
+        },
+      })
+    )
+
+    expect(screen.getByLabelText('Closed on')).toHaveAttribute('type', 'date')
+    expect(screen.getByLabelText('Closed on')).toHaveValue('2026-08-14')
+  })
+
+  test('draws a time input for a time field', () => {
+    renderNode(
+      formNode({
+        initial: { opensAt: '09:30' },
+        slots: {
+          content: [
+            fieldsNode({
+              fields: [
+                {
+                  kind: 'date',
+                  name: 'opensAt',
+                  label: 'Opens at',
+                  precision: 'time',
+                  minuteStep: 15,
+                },
+              ],
+            }),
+          ],
+        },
+      })
+    )
+
+    expect(screen.getByLabelText('Opens at')).toHaveAttribute('type', 'time')
+    expect(screen.getByLabelText('Opens at')).toHaveAttribute('step', '900')
+    expect(screen.getByLabelText('Opens at')).toHaveValue('09:30')
+  })
+
+  test('draws the picker as a read-only input that shows the value in the field zone', () => {
+    renderNode(
+      formNode({
+        initial: { startsAt: '2026-08-14T09:30:00.000Z' },
+        slots: {
+          content: [
+            fieldsNode({
+              fields: [
+                { kind: 'date', name: 'startsAt', label: 'Starts at', timeZone: 'Asia/Kolkata' },
+              ],
+            }),
+          ],
+        },
+      })
+    )
+
+    const trigger = screen.getByLabelText('Starts at')
+    expect(trigger).toHaveAttribute('readonly')
+    expect(trigger).toHaveValue(
+      new Intl.DateTimeFormat(undefined, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+        timeZone: 'Asia/Kolkata',
+      }).format(new Date('2026-08-14T09:30:00.000Z'))
+    )
   })
 
   test('draws has relations as read-only values through the display field', () => {

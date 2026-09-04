@@ -261,6 +261,75 @@ describe('DatalistBlock', () => {
     expect(screen.getByText(expected)).toBeInTheDocument()
   })
 
+  test('shows a datetime in the field zone and names the zone when it is not the viewer zone', () => {
+    renderNode(
+      propertiesNode({
+        fields: [
+          {
+            kind: 'date',
+            name: 'placedAt',
+            label: 'Placed at',
+            displayVariant: 'datetime',
+            timeZone: 'Asia/Kolkata',
+          },
+        ],
+        data: { placedAt: '2026-08-14T05:30:00.000Z' },
+      }),
+      testNavigate,
+      'en-US'
+    )
+
+    expect(screen.getByText('Aug 14, 2026, 11:00 AM GMT+5:30')).toBeInTheDocument()
+  })
+
+  test('shows a day as the calendar date it names, in every zone', () => {
+    renderNode(
+      propertiesNode({
+        fields: [{ kind: 'date', name: 'closedOn', label: 'Closed on', precision: 'day' }],
+        data: { closedOn: '2026-08-14' },
+      }),
+      testNavigate,
+      'en-US'
+    )
+
+    expect(screen.getByText('Aug 14, 2026')).toBeInTheDocument()
+  })
+
+  test('shows a time as the wall clock it names', () => {
+    renderNode(
+      propertiesNode({
+        fields: [{ kind: 'date', name: 'opensAt', label: 'Opens at', precision: 'time' }],
+        data: { opensAt: '09:30' },
+      }),
+      testNavigate,
+      'en-US'
+    )
+
+    expect(screen.getByText('9:30 AM')).toBeInTheDocument()
+  })
+
+  test('shows a relative phrase inside seven days and a medium date outside', () => {
+    const soon = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString()
+    const later = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+
+    renderNode(
+      propertiesNode({
+        fields: [
+          { kind: 'date', name: 'soon', label: 'Soon', displayVariant: 'relative' },
+          { kind: 'date', name: 'later', label: 'Later', displayVariant: 'relative' },
+        ],
+        data: { soon, later: later.toISOString() },
+      }),
+      testNavigate,
+      'en-US'
+    )
+
+    expect(screen.getByText('in 2 days')).toBeInTheDocument()
+    expect(
+      screen.getByText(new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(later))
+    ).toBeInTheDocument()
+  })
+
   test('draws a field through the component registered for its kind', () => {
     renderNode(
       propertiesNode({

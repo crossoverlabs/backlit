@@ -452,6 +452,12 @@ export type BacklitContextValue = {
   client: BacklitClientContract
   /** The current user's locale. An absent value uses the JavaScript runtime locale. */
   locale: string | undefined
+  /**
+   * The IANA zone that `datetime` values show and edit in ([[0158]]). An
+   * absent value uses the browser zone. A field with its own `timeZone`
+   * ignores this one.
+   */
+  timeZone: string | undefined
   /** The ambient conditions the shell's banner renders ([[0108]]). */
   banner: BannerStoreContract
   /** Renders a link to a view. Supplied by the host. */

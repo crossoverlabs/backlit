@@ -122,6 +122,7 @@ function useBannerSources(banner: BannerStoreContract): void {
 export function BacklitProvider({
   client,
   locale,
+  timeZone,
   link,
   navigate,
   searchParams,
@@ -159,6 +160,7 @@ export function BacklitProvider({
     return {
       client,
       locale,
+      timeZone,
       link,
       navigate,
       searchParams: { useRead: () => searchParams.useRead() },
@@ -175,6 +177,7 @@ export function BacklitProvider({
   }, [
     client,
     locale,
+    timeZone,
     link,
     navigate,
     searchParams,

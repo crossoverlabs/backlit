@@ -20,6 +20,11 @@ test.group('Field | date | node', () => {
         label: 'Created',
         displayVariant: 'relative',
         inputVariant: 'picker',
+        precision: 'datetime',
+        timeZone: 'Asia/Kolkata',
+        min: '2026-01-01T00:00:00.000Z',
+        max: '2026-12-31T00:00:00.000Z',
+        minuteStep: 15,
       })
       [TO_NODE]()
 
@@ -29,6 +34,11 @@ test.group('Field | date | node', () => {
       label: 'Created',
       displayVariant: 'relative',
       inputVariant: 'picker',
+      precision: 'datetime',
+      timeZone: 'Asia/Kolkata',
+      min: '2026-01-01T00:00:00.000Z',
+      max: '2026-12-31T00:00:00.000Z',
+      minuteStep: 15,
     })
   })
 

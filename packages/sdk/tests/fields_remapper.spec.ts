@@ -136,6 +136,54 @@ test.group('Remapper | date', () => {
   })
 })
 
+test.group('Remapper | date | day', () => {
+  const dayNode = fields.date('d', { precision: 'day' })[TO_NODE]()
+
+  test('pass a YYYY-MM-DD string through unchanged', ({ assert }) => {
+    assert.equal(remap(displayRemappers.date, '2026-07-17', dayNode).result, '2026-07-17')
+  })
+
+  test('take the UTC calendar day of a Date and an epoch number', ({ assert }) => {
+    const when = new Date('2026-07-17T23:30:00.000Z')
+    assert.equal(remap(displayRemappers.date, when, dayNode).result, '2026-07-17')
+    assert.equal(remap(displayRemappers.date, when.getTime(), dayNode).result, '2026-07-17')
+  })
+
+  test('treat null and undefined as empty', ({ assert }) => {
+    assert.isNull(remap(displayRemappers.date, null, dayNode).result)
+    assert.isNull(remap(displayRemappers.date, undefined, dayNode).result)
+  })
+
+  test('defect on a datetime string and an invalid Date', ({ assert }) => {
+    assert.include(
+      remap(displayRemappers.date, '2026-07-17T00:00:00.000Z', dayNode).reason,
+      'YYYY-MM-DD'
+    )
+    assert.include(remap(displayRemappers.date, new Date('nope'), dayNode).reason, 'invalid Date')
+  })
+})
+
+test.group('Remapper | date | time', () => {
+  const timeNode = fields.date('d', { precision: 'time' })[TO_NODE]()
+
+  test('pass a HH:mm string through and drop seconds', ({ assert }) => {
+    assert.equal(remap(displayRemappers.date, '09:30', timeNode).result, '09:30')
+    assert.equal(remap(displayRemappers.date, '09:30:15', timeNode).result, '09:30')
+    assert.equal(remap(displayRemappers.date, '09:30:15.250', timeNode).result, '09:30')
+  })
+
+  test('treat null and undefined as empty', ({ assert }) => {
+    assert.isNull(remap(displayRemappers.date, null, timeNode).result)
+    assert.isNull(remap(displayRemappers.date, undefined, timeNode).result)
+  })
+
+  test('defect on a Date, a number and a string that is not a time', ({ assert }) => {
+    assert.include(remap(displayRemappers.date, new Date(), timeNode).reason, 'HH:mm')
+    assert.include(remap(displayRemappers.date, 930, timeNode).reason, 'number')
+    assert.include(remap(displayRemappers.date, '9:30', timeNode).reason, '9:30')
+  })
+})
+
 test.group('Remapper | enum | one', () => {
   test('pass a known member through', ({ assert }) => {
     assert.equal(remap(displayRemappers.enum, 'admin', enumOne).result, 'admin')

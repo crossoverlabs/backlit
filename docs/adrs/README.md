@@ -162,3 +162,4 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0155](0155-build-target-registry-entries-from-stable-fields.md)                   | Build target registry entries from stable fields                      |
 | [0156](0156-use-submitto-for-small-action-forms.md)                                | Use `submitTo` for small action forms                                 |
 | [0157](0157-separate-navigation-attachments-from-visit-controls.md)                | Separate navigation attachments from visit controls                   |
+| [0158](0158-give-the-date-field-a-precision-and-a-time-zone.md)                    | Give the date field a precision and a time zone                       |
