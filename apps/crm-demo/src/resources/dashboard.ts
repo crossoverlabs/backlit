@@ -1,0 +1,135 @@
+import { panel, table, fields, linkTo, widgets, visitTo, defineResource } from '@backlit/sdk'
+
+import agents from './agents.ts'
+import { rupees } from './support.ts'
+import tasks, { taskActions, toTaskRow, taskList } from './tasks.ts'
+import viewings, { viewingList, viewingDetail, viewingActions } from './viewings.ts'
+import { services, repositories } from '../container.ts'
+import { dealStage, leadSource, activityKind } from '../enums/main.ts'
+
+/**
+ * The agent's morning. The dashboard is a resource with one view and no
+ * table of its own; every number comes from the dashboard service.
+ */
+const dashboard = defineResource('dashboard', [])
+
+const stageFields = [
+  fields.enum('stage', dealStage.options, { label: 'Stage', displayVariant: 'badge' }),
+  fields.number('count', { label: 'Deals', displayVariant: 'integer' }),
+  fields.number('value', {
+    label: 'Value',
+    displayVariant: { kind: 'currency', currency: 'INR' },
+  }),
+]
+
+const sourceFields = [
+  fields.enum('source', leadSource.options, { label: 'Source' }),
+  fields.number('count', { label: 'Leads', displayVariant: 'integer' }),
+]
+
+const activityFields = [
+  fields.date('occurredAt', { label: 'When', displayVariant: 'relative' }),
+  fields.enum('kind', activityKind.options, { label: 'Kind', displayVariant: 'badge' }),
+  fields.text('summary', { label: 'Entry' }),
+  fields.ref('agent', () => agents, { label: 'By', display: 'name' }),
+]
+
+dashboard.view('home', async (ctx, view) => {
+  view.setTitle('Dashboard').setDescription(`Good day, ${ctx.agent.name}.`)
+
+  const startOfToday = new Date()
+  startOfToday.setHours(0, 0, 0, 0)
+  const startOfTomorrow = new Date(startOfToday)
+  startOfTomorrow.setDate(startOfTomorrow.getDate() + 1)
+
+  const summary = await services.dashboard.summary(ctx.agent.id)
+  const viewingsToday = await repositories.viewings.list({
+    where: {
+      agentId: ctx.agent.id,
+      status: ['scheduled'],
+      from: startOfToday,
+      to: startOfTomorrow,
+    },
+    sort: [{ column: 'scheduledAt', direction: 'asc' }],
+    page: 1,
+    perPage: 20,
+  })
+  const overdue = await repositories.tasks.list({
+    where: { assigneeId: ctx.agent.id, overdue: true },
+    sort: [{ column: 'dueAt', direction: 'asc' }],
+    page: 1,
+    perPage: 10,
+  })
+  const recent = await repositories.activities.list({
+    where: {},
+    sort: [],
+    page: 1,
+    perPage: 10,
+  })
+
+  return [
+    panel([
+      widgets.group([
+        widgets
+          .stat('Active listings', String(summary.activeListings))
+          .setIcon('products')
+          .setDescription(`${summary.underOffer} under offer`),
+        widgets
+          .stat('New leads', String(summary.newLeadsLast7Days))
+          .setIcon('customers')
+          .setDescription('Last 7 days'),
+        widgets.stat('Viewings today', String(summary.viewingsToday)).setIcon('bookings'),
+        widgets
+          .stat('Overdue tasks', String(summary.overdueTasks))
+          .setIcon('availability')
+          .setTone(summary.overdueTasks > 0 ? 'warning' : 'success'),
+        widgets
+          .stat('Won this month', String(summary.wonThisMonth.count))
+          .setIcon('revenue')
+          .setDescription(`${rupees.format(summary.wonThisMonth.commission)} commission`),
+      ]),
+    ]).setTitle('Today', { icon: 'insights' }),
+
+    panel([
+      table(viewingsToday.rows)
+        .setFields(viewings.pick('scheduledAt', 'property', 'contact', 'status'))
+        .onRowClick(
+          linkTo(
+            () => viewingDetail,
+            (row) => [row.id]
+          )
+        )
+        .setRowActions(viewingActions()),
+    ])
+      .setTitle('My viewings today', { icon: 'bookings' })
+      .setDescription(
+        viewingsToday.total === 0 ? 'Nothing booked for today.' : `${viewingsToday.total} to run.`
+      )
+      .setActions([visitTo(viewingList, [], { text: 'All viewings' })]),
+
+    panel([
+      table(overdue.rows.map(toTaskRow))
+        .setFields(tasks.pick('title', 'subjectLabel', 'dueAt', 'priority'))
+        .setRowActions(taskActions()),
+    ])
+      .setTitle('My overdue tasks', { icon: 'availability' })
+      .setDescription(
+        overdue.total === 0 ? 'Nothing overdue.' : `${overdue.total} past due, oldest first.`
+      )
+      .setActions([visitTo(taskList, [], { text: 'All tasks' })]),
+
+    panel([table(summary.pipeline).setFields(stageFields)])
+      .setTitle('My pipeline', { icon: 'workflows' })
+      .setDescription('Open deals by stage. A chart comes later.'),
+
+    panel([table(summary.leadSourcesLast30Days).setFields(sourceFields)])
+      .setTitle('Lead sources', { icon: 'conversion' })
+      .setDescription('Last 30 days, agency wide.'),
+
+    panel([table(recent.rows).setFields(activityFields)])
+      .setTitle('Recent activity', { icon: 'activity' })
+      .setDescription('Across the agency.'),
+  ]
+})
+
+export default dashboard
