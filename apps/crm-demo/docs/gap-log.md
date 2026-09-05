@@ -10,50 +10,50 @@ This log lists the Backlit affordances the CRM demo needs and does not have. The
 Each entry records the workaround the demo uses until the gap is closed. When a gap is
 closed, record the ADR and remove the workaround from the demo.
 
-| #   | Missing affordance                            | Needed by                                   | Workaround                                                | Priority | Status              |
-| --- | --------------------------------------------- | ------------------------------------------- | --------------------------------------------------------- | -------- | ------------------- |
-| 1   | Current user on the context                   | assignment defaults, my tasks, agent switch | middleware reads a cookie                                 | must     | workaround in place |
-| 2   | Lookup-backed filter                          | filter by agent, area, contact, tag         | select filter with options loaded at start                | must     | open                |
-| 3   | Number range filter                           | price, budget, bedrooms                     | two text filters                                          | must     | open                |
-| 4   | Datetime input                                | viewing time, task due                      | none                                                      | must     | closed by ADR 0158  |
-| 5   | Table empty state                             | every list                                  | callout above the table                                   | must     | open                |
-| 6   | Locale for number and currency display        | INR digit grouping                          | format on the server as text                              | must     | open                |
-| 7   | Tabs block                                    | contact, property, deal detail              | stacked panels                                            | should   | open                |
-| 8   | Timeline block                                | activity feed                               | table                                                     | should   | open                |
-| 9   | Chart widgets: bar, donut, line               | dashboard, reports                          | stat widgets and tables                                   | should   | open                |
-| 10  | Inline row toggle and select                  | task done, deal stage on a row              | fieldless `submitTo` action                               | should   | open                |
-| 11  | Week and day calendar                         | viewings                                    | calendar extension month view                             | should   | open                |
-| 12  | File and image field kind with upload         | photos, documents                           | seeded URLs, no upload                                    | later    | open                |
-| 13  | Image display and gallery                     | property cover, gallery                     | URL as text                                               | later    | open                |
-| 14  | Card grid list variant                        | properties                                  | table                                                     | later    | open                |
-| 15  | Map block and lat-lng picker                  | property address                            | number inputs                                             | later    | open                |
-| 16  | Kanban board                                  | deals                                       | table by stage                                            | later    | open                |
-| 17  | Stage stepper display                         | deal detail                                 | enum badge                                                | later    | open                |
-| 18  | Bulk selection and actions                    | assign leads, tag contacts                  | one row at a time                                         | later    | open                |
-| 19  | Grouped rows                                  | tasks by due bucket                         | three tables                                              | later    | open                |
-| 20  | Rich text                                     | description, notes                          | textarea                                                  | later    | open                |
-| 21  | Global search                                 | shell                                       | per-list search                                           | later    | open                |
-| 22  | Download response and CSV export              | reports                                     | none                                                      | later    | open                |
-| 23  | Multi-step form                               | property create                             | sections in one form                                      | later    | open                |
-| 24  | Avatar display                                | agents, contacts                            | text                                                      | later    | open                |
-| 25  | Status badge in the view header               | detail pages                                | badge in a datalist                                       | later    | open                |
-| 26  | Manifest route runs no middleware             | sign-in                                     | the host guards `/manifest` itself                        | must     | workaround in place |
-| 27  | Shell slot for a user menu and sign out       | sign-out, agent switch                      | a `/logout` route typed in the address bar                | should   | workaround in place |
-| 28  | Client hook for a 401 response                | session expiry                              | the app layout re-checks the session on each navigation   | should   | workaround in place |
-| 29  | Enum radio and checkboxes inputs              | intent, call outcome, amenities             | the renderer draws a select for every static enum         | should   | open                |
-| 30  | Currency display without decimals             | every rupee amount                          | none; amounts show `.00`                                  | should   | open                |
-| 31  | Date input defaults to a plain text box       | closed on, valid until                      | none                                                      | should   | closed by ADR 0158  |
-| 32  | Day picker writes a full timestamp            | every date-only field                       | none                                                      | should   | closed by ADR 0158  |
-| 33  | Datetime picker edits in UTC                  | viewing time, task due                      | none                                                      | must     | closed by ADR 0158  |
-| 34  | A form always posts its view's args           | a prefilled form in a view with params      | a second action that declares the view's params           | should   | workaround in place |
-| 35  | Row action initial data loses to the row      | interest level on complete                  | none; the select starts empty on a row action             | should   | open                |
-| 36  | Page refresh after an action moves the scroll | every row action on a long page             | none                                                      | should   | open                |
-| 37  | Calendar picker names days and months in English | every date picker                        | none; the day picker locale is not derived from the Intl locale | should | open              |
-| 38  | Business calendar for closed days and holidays | viewing time, task due                     | none; the picker offers every day                         | later    | open                |
-| 39  | Sort control on a list block                  | viewings list, tasks list                   | the list shows the resolver's default order               | should   | open                |
-| 40  | Secondary action on a list row                | task done toggle                            | Done and Reopen sit in the row actions menu               | should   | open                |
-| 41  | Label before a value on a list line           | offer valid until, task due                 | the value is left off the list; the detail page has it    | should   | open                |
-| 42  | Unit after a number                           | viewing duration, bedrooms, area            | the value is left off the list                            | should   | open                |
+| #   | Missing affordance                               | Needed by                                   | Workaround                                                      | Priority | Status              |
+| --- | ------------------------------------------------ | ------------------------------------------- | --------------------------------------------------------------- | -------- | ------------------- |
+| 1   | Current user on the context                      | assignment defaults, my tasks, agent switch | middleware reads a cookie                                       | must     | workaround in place |
+| 2   | Lookup-backed filter                             | filter by agent, area, contact, tag         | select filter with options loaded at start                      | must     | open                |
+| 3   | Number range filter                              | price, budget, bedrooms                     | two text filters                                                | must     | open                |
+| 4   | Datetime input                                   | viewing time, task due                      | none                                                            | must     | closed by ADR 0158  |
+| 5   | Table empty state                                | every list                                  | callout above the table                                         | must     | open                |
+| 6   | Locale for number and currency display           | INR digit grouping                          | format on the server as text                                    | must     | open                |
+| 7   | Tabs block                                       | contact, property, deal detail              | stacked panels                                                  | should   | open                |
+| 8   | Timeline block                                   | activity feed                               | none                                                            | should   | closed by ADR 0163  |
+| 9   | Chart widgets: bar, donut, line                  | dashboard, reports                          | stat widgets and tables                                         | should   | open                |
+| 10  | Inline row toggle and select                     | task done, deal stage on a row              | fieldless `submitTo` action                                     | should   | open                |
+| 11  | Week and day calendar                            | viewings                                    | calendar extension month view                                   | should   | open                |
+| 12  | File and image field kind with upload            | photos, documents                           | seeded URLs, no upload                                          | later    | open                |
+| 13  | Image display and gallery                        | property cover, gallery                     | URL as text                                                     | later    | open                |
+| 14  | Card grid list variant                           | properties                                  | table                                                           | later    | open                |
+| 15  | Map block and lat-lng picker                     | property address                            | number inputs                                                   | later    | open                |
+| 16  | Kanban board                                     | deals                                       | table by stage                                                  | later    | open                |
+| 17  | Stage stepper display                            | deal detail                                 | enum badge                                                      | later    | open                |
+| 18  | Bulk selection and actions                       | assign leads, tag contacts                  | one row at a time                                               | later    | open                |
+| 19  | Grouped rows                                     | tasks by due bucket                         | three tables                                                    | later    | open                |
+| 20  | Rich text                                        | description, notes                          | textarea                                                        | later    | open                |
+| 21  | Global search                                    | shell                                       | per-list search                                                 | later    | open                |
+| 22  | Download response and CSV export                 | reports                                     | none                                                            | later    | open                |
+| 23  | Multi-step form                                  | property create                             | sections in one form                                            | later    | open                |
+| 24  | Avatar display                                   | agents, contacts                            | text                                                            | later    | open                |
+| 25  | Status badge in the view header                  | detail pages                                | badge in a datalist                                             | later    | open                |
+| 26  | Manifest route runs no middleware                | sign-in                                     | the host guards `/manifest` itself                              | must     | workaround in place |
+| 27  | Shell slot for a user menu and sign out          | sign-out, agent switch                      | a `/logout` route typed in the address bar                      | should   | workaround in place |
+| 28  | Client hook for a 401 response                   | session expiry                              | the app layout re-checks the session on each navigation         | should   | workaround in place |
+| 29  | Enum radio and checkboxes inputs                 | intent, call outcome, amenities             | the renderer draws a select for every static enum               | should   | open                |
+| 30  | Currency display without decimals                | every rupee amount                          | none; amounts show `.00`                                        | should   | open                |
+| 31  | Date input defaults to a plain text box          | closed on, valid until                      | none                                                            | should   | closed by ADR 0158  |
+| 32  | Day picker writes a full timestamp               | every date-only field                       | none                                                            | should   | closed by ADR 0158  |
+| 33  | Datetime picker edits in UTC                     | viewing time, task due                      | none                                                            | must     | closed by ADR 0158  |
+| 34  | A form always posts its view's args              | a prefilled form in a view with params      | a second action that declares the view's params                 | should   | workaround in place |
+| 35  | Row action initial data loses to the row         | interest level on complete                  | none; the select starts empty on a row action                   | should   | open                |
+| 36  | Page refresh after an action moves the scroll    | every row action on a long page             | none                                                            | should   | open                |
+| 37  | Calendar picker names days and months in English | every date picker                           | none; the day picker locale is not derived from the Intl locale | should   | open                |
+| 38  | Business calendar for closed days and holidays   | viewing time, task due                      | none; the picker offers every day                               | later    | open                |
+| 39  | Sort control on a list block                     | viewings list, tasks list                   | the list shows the resolver's default order                     | should   | open                |
+| 40  | Secondary action on a list row                   | task done toggle                            | Done and Reopen sit in the row actions menu                     | should   | open                |
+| 41  | Label before a value on a list line              | offer valid until, task due                 | the value is left off the list; the detail page has it          | should   | open                |
+| 42  | Unit after a number                              | viewing duration, bedrooms, area            | the value is left off the list                                  | should   | open                |
 
 Entry 18 is deferred by the launch roadmap. It does not move before the first release.
 

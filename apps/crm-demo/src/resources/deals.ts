@@ -11,6 +11,7 @@ import {
   visitTo,
   submitTo,
   datalist,
+  timeline,
   optionsVia,
   defineSorter,
   defineFilters,
@@ -26,7 +27,7 @@ import { rupees, rejectWith } from './support.ts'
 import { viewingScheduleFor } from './viewings.ts'
 import lostReasons, { lostReasonsLookup } from './lost_reasons.ts'
 import { services, repositories } from '../container.ts'
-import { dealStage, offerSide, partyRole, offerStatus } from '../enums/main.ts'
+import { dealStage, offerSide, partyRole, offerStatus, timelineEntryKind } from '../enums/main.ts'
 import type { DealRow, OfferRecord } from '../types.ts'
 
 const inr = { kind: 'currency', currency: 'INR' } as const
@@ -71,12 +72,14 @@ const partyFields = {
   trailing: fields.enum('role', partyRole.options, { label: 'Role', displayVariant: 'badge' }),
 }
 
-const timelineFields = [
-  fields.date('at', { label: 'When', displayVariant: 'datetime' }),
-  fields.text('title', { label: 'Entry' }),
-  fields.text('body', { label: 'Details' }),
-  fields.ref('agent', () => agents, { label: 'By', display: 'name' }),
-]
+/* The timeline rows are service output, not a resource; these fields describe them. */
+const timelineFields = {
+  marker: fields.enum('kind', timelineEntryKind.options),
+  time: fields.date('at', { label: 'When', displayVariant: 'relative' }),
+  title: fields.text('title', { label: 'Entry' }),
+  description: fields.ref('agent', () => agents, { label: 'By', display: 'name' }),
+  body: fields.text('body', { label: 'Details' }),
+}
 
 const agentOptions = (await repositories.agents.options()).map((agent) => ({
   value: agent.id,
@@ -357,7 +360,7 @@ export const dealDetail: ViewDefinition<'deals', 'detail', readonly ['id']> = de
         `${dealStage.label(deal.stage)} · ${deal.contact.name} · listed at ${rupees.format(deal.property.price)}`
       )
 
-    const timeline = await services.timeline.forSubject({ dealId: deal.id }, 30)
+    const entries = await services.timeline.forSubject({ dealId: deal.id }, 30)
     const closed = deal.stage === 'closed_won' || deal.stage === 'closed_lost'
 
     return section()
@@ -381,9 +384,9 @@ export const dealDetail: ViewDefinition<'deals', 'detail', readonly ['id']> = de
             ...dealActions(deal),
           ]),
 
-        panel([table(timeline).setFields(timelineFields)])
+        panel([timeline(entries).setFields(timelineFields)])
           .setTitle('Timeline', { icon: 'activity' })
-          .setDescription(`${timeline.length} entries`),
+          .setDescription(`${entries.length} entries`),
       ])
       .setAside([
         panel([

@@ -7,6 +7,7 @@ import {
   section,
   widgets,
   visitTo,
+  timeline,
   defineResource,
 } from '@backlit/sdk'
 
@@ -37,12 +38,16 @@ const sourceFields = [
   fields.number('count', { label: 'Leads', displayVariant: 'integer' }),
 ]
 
-const activityFields = [
-  fields.date('occurredAt', { label: 'When', displayVariant: 'relative' }),
-  fields.enum('kind', activityKind.options, { label: 'Kind', displayVariant: 'badge' }),
-  fields.text('summary', { label: 'Entry' }),
-  fields.ref('agent', () => agents, { label: 'By', display: 'name' }),
-]
+/* Compact, so each activity is one line: the kind on the rail, the entry, who and when. */
+const activityFields = {
+  marker: fields.enum('kind', activityKind.options, { label: 'Kind' }),
+  time: fields.date('occurredAt', { label: 'When', displayVariant: 'relative' }),
+  title: fields.text('summary', { label: 'Entry' }),
+  meta: [
+    fields.ref('agent', () => agents, { label: 'By', display: 'name' }),
+    fields.text('outcome', { label: 'Outcome' }),
+  ],
+}
 
 dashboard.view('home', async (ctx, view) => {
   view.setTitle('Dashboard').setDescription(`Good day, ${ctx.agent.name}.`)
@@ -143,7 +148,7 @@ dashboard.view('home', async (ctx, view) => {
           )
           .setActions([visitTo(taskList, [], { text: 'All tasks' })]),
 
-        panel([table(recent.rows).setFields(activityFields)])
+        panel([timeline(recent.rows).setFields(activityFields).setDensity('compact')])
           .setTitle('Recent activity', { icon: 'activity' })
           .setDescription('Across the agency.'),
       ])

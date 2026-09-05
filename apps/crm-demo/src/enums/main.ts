@@ -164,6 +164,14 @@ export const notificationKind = defineEnum('notification_kind', [
   { value: 'task_due', label: 'Task due' },
 ])
 
+/** What one entry of a record's timeline came from. Not stored; the timeline service sets it. */
+export const timelineEntryKind = defineEnum('timeline_entry_kind', [
+  { value: 'activity', label: 'Activity', tone: 'info' },
+  { value: 'viewing', label: 'Viewing', tone: 'success' },
+  { value: 'offer', label: 'Offer', tone: 'warning' },
+  { value: 'task', label: 'Task', tone: 'neutral' },
+])
+
 /** Who did the thing a notification is about. */
 export const actorType = defineEnum('actor_type', [
   { value: 'agent', label: 'Agent' },

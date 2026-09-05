@@ -43,13 +43,17 @@ const LIMITS: Partial<Record<Position, number>> = {
 type PositionInput<Row> =
   FieldBuilderContract<string, unknown, Row> | readonly FieldBuilderContract<string, unknown, Row>[]
 
-/** The fields of one item, keyed by the position they fill. */
+/**
+ * The fields of one item, keyed by the position they fill. An optional
+ * position accepts `undefined` in place, so a branch per row can leave a
+ * position out with one expression.
+ */
 export type ListItemFieldsInput<Row> = {
-  leading?: PositionInput<Row>
+  leading?: PositionInput<Row> | undefined
   title: PositionInput<Row>
-  description?: PositionInput<Row>
-  meta?: PositionInput<Row>
-  trailing?: PositionInput<Row>
+  description?: PositionInput<Row> | undefined
+  meta?: PositionInput<Row> | undefined
+  trailing?: PositionInput<Row> | undefined
 }
 
 /** What the builder needs to emit one item: its row, its index, and where defects go. */

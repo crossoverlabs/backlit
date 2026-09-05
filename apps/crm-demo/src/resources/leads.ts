@@ -12,6 +12,7 @@ import {
   visitTo,
   submitTo,
   datalist,
+  timeline,
   lookupVia,
   optionsVia,
   defineSorter,
@@ -30,7 +31,13 @@ import properties, { propertiesLookup } from './properties.ts'
 import { dealDetail } from './deals.ts'
 import { viewingScheduleFor } from './viewings.ts'
 import contacts, { contactCreate, contactsLookup } from './contacts.ts'
-import { leadIntent, leadSource, leadStatus, propertyType } from '../enums/main.ts'
+import {
+  leadIntent,
+  leadSource,
+  leadStatus,
+  propertyType,
+  timelineEntryKind,
+} from '../enums/main.ts'
 import type { LeadRow } from '../types.ts'
 
 /** An inquiry: who wants what, and where it stands. */
@@ -478,12 +485,13 @@ function leadActionsForRow() {
 }
 
 /* The timeline rows are service output, not a resource; these fields describe them. */
-const timelineFields = [
-  fields.date('at', { label: 'When', displayVariant: 'datetime' }),
-  fields.text('title', { label: 'Entry' }),
-  fields.text('body', { label: 'Details' }),
-  fields.ref('agent', () => agents, { label: 'By', display: 'name' }),
-]
+const timelineFields = {
+  marker: fields.enum('kind', timelineEntryKind.options),
+  time: fields.date('at', { label: 'When', displayVariant: 'relative' }),
+  title: fields.text('title', { label: 'Entry' }),
+  description: fields.ref('agent', () => agents, { label: 'By', display: 'name' }),
+  body: fields.text('body', { label: 'Details' }),
+}
 
 // The type is written out because the views and actions reference one
 // another in a cycle ([[0121]]).
@@ -511,7 +519,7 @@ export const leadDetail: ViewDefinition<'leads', 'detail', readonly ['id']> = le
     const matches = seeking
       ? await services.matching.propertiesForLead(lead.id, { page: 1, perPage: 10 })
       : { rows: [], total: 0 }
-    const timeline = await services.timeline.forSubject({ leadId: lead.id }, 30)
+    const entries = await services.timeline.forSubject({ leadId: lead.id }, 30)
 
     return section()
       .setContent([
@@ -569,9 +577,9 @@ export const leadDetail: ViewDefinition<'leads', 'detail', readonly ['id']> = le
           : []),
       ])
       .setAside([
-        panel([table(timeline).setFields(timelineFields)])
+        panel([timeline(entries).setFields(timelineFields)])
           .setTitle('Timeline', { icon: 'activity' })
-          .setDescription(`${timeline.length} entries`),
+          .setDescription(`${entries.length} entries`),
       ])
   }
 )

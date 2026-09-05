@@ -10,6 +10,8 @@
 import type { Widgets } from './widgets/main.ts'
 import type { TableNode } from './table.ts'
 import type { ItemListNode } from './item_list.ts'
+import type { ItemTimelineNode } from './item_timeline.ts'
+import type { RecordTimelineNode } from './record_timeline.ts'
 import type { RecordListNode } from './record_list.ts'
 import type { PanelNode } from './panel.ts'
 import type { CalloutNode } from './callout.ts'
@@ -42,6 +44,8 @@ export interface Blocks extends Widgets {
   'table': TableNode
   'record-list': RecordListNode
   'item-list': ItemListNode
+  'record-timeline': RecordTimelineNode
+  'item-timeline': ItemTimelineNode
   'panel': PanelNode
   'form': FormNode
   'form-fields': FormFieldsNode
@@ -66,6 +70,8 @@ export * from './rows.ts'
 export * from './table.ts'
 export * from './record_list.ts'
 export * from './item_list.ts'
+export * from './record_timeline.ts'
+export * from './item_timeline.ts'
 export * from './panel.ts'
 export * from './callout.ts'
 export * from './section.ts'
