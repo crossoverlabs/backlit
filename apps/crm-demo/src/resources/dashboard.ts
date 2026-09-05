@@ -1,6 +1,5 @@
 import {
   panel,
-  table,
   list,
   fields,
   linkTo,
@@ -24,19 +23,22 @@ import { dealStage, leadSource, activityKind } from '../enums/main.ts'
  */
 const dashboard = defineResource('dashboard', [])
 
-const stageFields = [
-  fields.enum('stage', dealStage.options, { label: 'Stage', displayVariant: 'badge' }),
-  fields.number('count', { label: 'Deals', displayVariant: 'integer' }),
-  fields.number('value', {
-    label: 'Value',
-    displayVariant: { kind: 'currency', currency: 'INR' },
-  }),
-]
+/* Two bar lists: the stage ranked by value with the count beside it, and the source by count. */
+const stageFields = {
+  label: fields.enum('stage', dealStage.options, { label: 'Stage' }),
+  values: [
+    fields.number('value', {
+      label: 'Value',
+      displayVariant: { kind: 'currency', currency: 'INR' },
+    }),
+    fields.number('count', { label: 'Deals', displayVariant: 'integer' }),
+  ],
+}
 
-const sourceFields = [
-  fields.enum('source', leadSource.options, { label: 'Source' }),
-  fields.number('count', { label: 'Leads', displayVariant: 'integer' }),
-]
+const sourceFields = {
+  label: fields.enum('source', leadSource.options, { label: 'Source' }),
+  values: fields.number('count', { label: 'Leads', displayVariant: 'integer' }),
+}
 
 /* Compact, so each activity is one line: the kind on the rail, the entry, who and when. */
 const activityFields = {
@@ -153,11 +155,11 @@ dashboard.view('home', async (ctx, view) => {
           .setDescription('Across the agency.'),
       ])
       .setAside([
-        panel([table(summary.pipeline).setFields(stageFields)])
+        panel([widgets.barList(summary.pipeline).setFields(stageFields)])
           .setTitle('My pipeline', { icon: 'workflows' })
-          .setDescription('Open deals by stage. A chart comes later.'),
+          .setDescription('Open deals by stage.'),
 
-        panel([table(summary.leadSourcesLast30Days).setFields(sourceFields)])
+        panel([widgets.barList(summary.leadSourcesLast30Days).setFields(sourceFields)])
           .setTitle('Lead sources', { icon: 'conversion' })
           .setDescription('Last 30 days, agency wide.'),
       ]),

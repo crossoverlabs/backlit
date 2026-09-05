@@ -73,7 +73,8 @@ avatar is a display variant on a ref. Gap 17 stage stepper is the detail header 
    39 tracks the missing sort control, gap 40 the secondary action.
 2. Timeline, done. ADR 0163 adds it with six positions: marker, time, title,
    description, meta, body. Tables 4, 9 and 13 are timelines now.
-3. Bar list. Two dashboard tables.
+3. Bar list, done. ADR 0164 adds it as the first chart widget: a label, one or more
+   number values, the first driving the fill. Tables 7 and 8 are bar lists now.
 4. Board. Deals.
 5. Card grid with image display. Properties and matching listings.
 

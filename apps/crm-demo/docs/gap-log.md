@@ -54,6 +54,7 @@ closed, record the ADR and remove the workaround from the demo.
 | 40  | Secondary action on a list row                   | task done toggle                            | Done and Reopen sit in the row actions menu                     | should   | open                |
 | 41  | Label before a value on a list line              | offer valid until, task due                 | the value is left off the list; the detail page has it          | should   | open                |
 | 42  | Unit after a number                              | viewing duration, bedrooms, area            | the value is left off the list                                  | should   | open                |
+| 43  | Link to a filtered list                          | a pipeline bar to the deals at that stage   | none; a link carries args and no search state                   | should   | open                |
 
 Entry 18 is deferred by the launch roadmap. It does not move before the first release.
 

@@ -168,3 +168,4 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0161](0161-name-each-list-kind-by-what-its-rows-are.md)                           | Name each list kind by what its rows are                              |
 | [0162](0162-describe-each-item-list-row-on-its-own.md)                             | Describe each item list row on its own                                |
 | [0163](0163-add-a-timeline-block-with-six-positions.md)                            | Add a timeline block with six positions                               |
+| [0164](0164-add-a-bar-list-widget-as-the-first-chart.md)                           | Add a bar list widget as the first chart                              |

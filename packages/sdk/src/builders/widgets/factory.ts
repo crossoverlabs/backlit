@@ -12,6 +12,7 @@ import type { Widget } from '@backlit/contract'
 
 import { WidgetGroupBuilder } from './group.ts'
 import { StatWidgetBuilder } from './stat.ts'
+import { BarListWidgetBuilder } from './bar_list.ts'
 import type { Producer } from '../../types.ts'
 
 /**
@@ -30,6 +31,14 @@ export class WidgetsFactory extends Macroable {
    */
   stat(title: string, value: string) {
     return new StatWidgetBuilder(title, value)
+  }
+
+  /**
+   * Defines a bar list from the rows it ranks. The rows come first so their
+   * type reaches the click callback ([[0127]]).
+   */
+  barList<Row extends Record<string, unknown>>(data: Row[]) {
+    return new BarListWidgetBuilder(data)
   }
 
   /**

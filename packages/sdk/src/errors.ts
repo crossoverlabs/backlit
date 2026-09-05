@@ -226,6 +226,43 @@ export const E_LIST_POSITION_OVERFULL = createError<[position: string, limit: nu
 )
 
 /**
+ * Thrown at emit when a bar list has no label field. The label names each
+ * bar; without it the bars cannot be told apart.
+ */
+export const E_BAR_LIST_WITHOUT_LABEL = createError(
+  'A bar list must have a label. Pass one field as `label` to setFields().',
+  'E_BAR_LIST_WITHOUT_LABEL'
+)
+
+/**
+ * Thrown at emit when a bar list has no value field. The first value drives
+ * the fill, so a bar list without one has no bars.
+ */
+export const E_BAR_LIST_WITHOUT_VALUE = createError(
+  'A bar list must have a value. Pass at least one number field as `values` to setFields().',
+  'E_BAR_LIST_WITHOUT_VALUE'
+)
+
+/**
+ * Thrown at emit when a bar list holds more value columns than it draws.
+ * Past four the display is a table. Args fill the message: the limit.
+ */
+export const E_BAR_LIST_VALUES_OVERFULL = createError<[limit: number]>(
+  'A bar list holds more than %d values.',
+  'E_BAR_LIST_VALUES_OVERFULL'
+)
+
+/**
+ * Thrown at emit when a bar list value is not a number field. The fill
+ * reads the first value as a quantity, and every column is a quantity.
+ * Args fill the message: the field name, then its kind.
+ */
+export const E_BAR_LIST_VALUE_NOT_NUMBER = createError<[name: string, kind: string]>(
+  'Bar list value "%s" is a %s field. Values must be number fields.',
+  'E_BAR_LIST_VALUE_NOT_NUMBER'
+)
+
+/**
  * Thrown at emit when a timeline row has no time. The time is what makes a
  * row an event: it sets the row's place on the rail.
  */

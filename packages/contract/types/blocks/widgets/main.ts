@@ -8,6 +8,7 @@
  */
 
 import type { StatWidget } from './stat.ts'
+import type { BarListWidget } from './bar_list.ts'
 
 /**
  * The registry of widget kinds, keyed by each kind's `kind` discriminant. A
@@ -28,7 +29,8 @@ import type { StatWidget } from './stat.ts'
  * ```
  */
 export interface Widgets {
-  stat: StatWidget
+  'stat': StatWidget
+  'bar-list': BarListWidget
 }
 
 /**
@@ -40,3 +42,4 @@ export interface Widgets {
 export type Widget = Widgets[keyof Widgets]
 
 export * from './stat.ts'
+export * from './bar_list.ts'
