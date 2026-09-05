@@ -165,3 +165,5 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0158](0158-give-the-date-field-a-precision-and-a-time-zone.md)                    | Give the date field a precision and a time zone                       |
 | [0159](0159-add-a-list-block-with-five-positions.md)                               | Add a list block with five positions                                  |
 | [0160](0160-group-any-blocks-without-layout-controls.md)                           | Group any blocks without layout controls                              |
+| [0161](0161-name-each-list-kind-by-what-its-rows-are.md)                           | Name each list kind by what its rows are                              |
+| [0162](0162-describe-each-item-list-row-on-its-own.md)                             | Describe each item list row on its own                                |

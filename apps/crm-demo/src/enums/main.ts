@@ -152,3 +152,31 @@ export const taskStatus = defineEnum('task_status', [
   { value: 'open', label: 'Open', tone: 'info' },
   { value: 'done', label: 'Done', tone: 'success' },
 ])
+
+export const notificationKind = defineEnum('notification_kind', [
+  { value: 'lead_assigned', label: 'Lead assigned' },
+  { value: 'lead_replied', label: 'Lead replied' },
+  { value: 'deal_stage_changed', label: 'Stage changed' },
+  { value: 'offer_received', label: 'Offer received' },
+  { value: 'viewing_scheduled', label: 'Viewing scheduled' },
+  { value: 'viewing_cancelled', label: 'Viewing cancelled' },
+  { value: 'task_assigned', label: 'Task assigned' },
+  { value: 'task_due', label: 'Task due' },
+])
+
+/** Who did the thing a notification is about. */
+export const actorType = defineEnum('actor_type', [
+  { value: 'agent', label: 'Agent' },
+  { value: 'contact', label: 'Contact' },
+  { value: 'system', label: 'System' },
+])
+
+/** What a notification is about. */
+export const subjectType = defineEnum('subject_type', [
+  { value: 'lead', label: 'Lead' },
+  { value: 'deal', label: 'Deal' },
+  { value: 'viewing', label: 'Viewing' },
+  { value: 'task', label: 'Task' },
+  { value: 'property', label: 'Property' },
+  { value: 'contact', label: 'Contact' },
+])

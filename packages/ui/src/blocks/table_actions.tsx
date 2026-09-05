@@ -16,6 +16,7 @@ import type {
   FormNode,
   TableNode,
   TableRow,
+  Target,
   VisitTarget,
 } from '@backlit/contract'
 import {
@@ -36,35 +37,21 @@ import {
 } from './action_target.tsx'
 import type { DialogActionTarget } from './action_target.tsx'
 
+/** A target the row menu draws. An href never reaches the menu. */
 type RowActionEntry = ActionTarget | VisitTarget
 
 /**
- * Renders one row's targets as a menu behind a trigger at the row's end.
- *
- * Each enabled entry is a row value merged with the registry member it
- * references ([[0129]]). Visit targets navigate. Enabled action targets
- * submit directly or open a dialog that contains their complete form. A
- * disabled action uses only its presentation and does not build either.
- *
- * The trigger and the items are controls inside the row, so the row click
- * guard already keeps a click on them from opening the row.
+ * Joins one row's target values with the registry members they reference
+ * ([[0129]]), so each entry is a complete target. A disabled action uses
+ * only its presentation and never reads its member. An action's row half
+ * folds into its form node with the row as initial data.
  */
-export function TableRowActions({
-  targets,
-  values,
-  row,
-}: {
-  targets: NonNullable<TableNode['targets']>
-  values: NonNullable<TableRow['$actions']>
+export function rowActionsOf(
+  targets: NonNullable<TableNode['targets']>,
+  values: NonNullable<TableRow['$actions']>,
   row: TableRow
-}): React.ReactNode {
-  const { navigate, icons } = useBacklit()
-  const triggerRef = useRef<HTMLButtonElement>(null)
-  const [dialog, setDialog] = useState<DialogActionTarget | undefined>()
-  const { isSubmitting, submit } = useFieldlessAction()
-  const toast = useToastManager()
-
-  const entries = values.reduce<RowActionEntry[]>((resolved, indexed) => {
+): RowActionEntry[] {
+  return values.reduce<RowActionEntry[]>((resolved, indexed) => {
     if ('disabled' in indexed && indexed.disabled === true) {
       resolved.push({
         kind: 'action',
@@ -107,7 +94,43 @@ export function TableRowActions({
     }
     return resolved
   }, [])
+}
 
+/**
+ * Renders one row's targets as a menu behind a trigger at the row's end.
+ * A record row's targets are joined first ([[0129]]); an item's arrive
+ * complete ([[0161]]). Both draw here.
+ */
+export function TableRowActions({
+  targets,
+  values,
+  row,
+}: {
+  targets: NonNullable<TableNode['targets']>
+  values: NonNullable<TableRow['$actions']>
+  row: TableRow
+}): React.ReactNode {
+  return <RowActions targets={rowActionsOf(targets, values, row)} />
+}
+
+/**
+ * Renders complete targets as a menu behind a trigger at the row's end.
+ *
+ * Visit targets navigate. Enabled action targets submit directly or open a
+ * dialog that contains their complete form. A disabled action draws its
+ * presentation only. An href is not drawn.
+ *
+ * The trigger and the items are controls inside the row, so the row click
+ * guard already keeps a click on them from opening the row.
+ */
+export function RowActions({ targets }: { targets: Target[] }): React.ReactNode {
+  const { navigate, icons } = useBacklit()
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const [dialog, setDialog] = useState<DialogActionTarget | undefined>()
+  const { isSubmitting, submit } = useFieldlessAction()
+  const toast = useToastManager()
+
+  const entries = targets.filter((target): target is RowActionEntry => target.kind !== 'href')
   if (entries.length === 0) {
     return null
   }

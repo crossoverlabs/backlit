@@ -1,6 +1,6 @@
 # 0159. Add a list block with five positions
 
-- Status: Accepted
+- Status: Accepted; amended by [[0161]]
 - Date: 2026-09-04
 
 ## Context

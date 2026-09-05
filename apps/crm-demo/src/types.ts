@@ -17,8 +17,10 @@ import type {
   dealParties,
   lostReasons,
   propertyMedia,
+  notifications,
 } from './db/schema/main.ts'
 import type {
+  actorType,
   agentRole,
   dealStage,
   offerSide,
@@ -27,12 +29,14 @@ import type {
   leadStatus,
   taskStatus,
   contactKind,
+  subjectType,
   listingType,
   activityKind,
   propertyType,
   taskPriority,
   viewingStatus,
   propertyStatus,
+  notificationKind,
 } from './enums/main.ts'
 import type { TagsRepository } from './repositories/tags_repository.ts'
 import type { AreasRepository } from './repositories/areas_repository.ts'
@@ -45,6 +49,7 @@ import type { ViewingsRepository } from './repositories/viewings_repository.ts'
 import type { ActivitiesRepository } from './repositories/activities_repository.ts'
 import type { PropertiesRepository } from './repositories/properties_repository.ts'
 import type { LostReasonsRepository } from './repositories/lost_reasons_repository.ts'
+import type { NotificationsRepository } from './repositories/notifications_repository.ts'
 
 /** The database handle. Repositories accept it or a transaction inside it. */
 export type Db = typeof db
@@ -539,7 +544,43 @@ export type Repositories = {
   viewings: ViewingsRepository
   activities: ActivitiesRepository
   tasks: TasksRepository
+  notifications: NotificationsRepository
 }
+
+/** One notification as stored. */
+export type NotificationRecord = typeof notifications.$inferSelect
+
+/** The values that create a notification. */
+export type NewNotification = typeof notifications.$inferInsert
+
+/** Who did the thing a notification is about, resolved from its type and id. */
+export type NotificationActor =
+  | { kind: 'agent' | 'contact'; id: string; name: string }
+  | { kind: 'system'; id: null; name: 'System' }
+
+/** What a notification is about, resolved from its type and id. */
+export type NotificationSubject = {
+  kind: ExtractEnumValue<typeof subjectType>
+  id: string
+  label: string
+}
+
+/** A notification with its actor and its subject resolved. */
+export type NotificationRow = NotificationRecord & {
+  kind: ExtractEnumValue<typeof notificationKind>
+  actorType: ExtractEnumValue<typeof actorType>
+  actor: NotificationActor
+  subject: NotificationSubject
+}
+
+/** The conditions the notifications list accepts. */
+export type NotificationsWhere = {
+  recipientAgentId: string
+  unread?: boolean
+}
+
+/** The columns the notifications list can sort by. */
+export type NotificationsSortColumns = readonly ['createdAt']
 
 /** What a viewing needs to be scheduled. */
 export type ScheduleViewingInput = {

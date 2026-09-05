@@ -50,9 +50,18 @@ properties.
 A resource is a named set of fields. Views, actions, and lookups are registered on a
 resource. Resources are part of the SDK and are not protocol nodes.
 
-A field is declared once on a resource. Blocks select fields with `pick()`. The SDK
-remaps field values when it produces nodes. Renderer primitives display or edit the
-values.
+A field is declared once on a resource, or on its own with `fields`. Blocks select
+resource fields with `pick()`. A field is the one declaration of how a value is
+converted, drawn, and edited: its kind, its display and input variants, their
+parameters, and its link. The SDK converts a raw value through its field when it
+produces nodes. A renderer primitive takes a field node and a value and needs nothing
+else.
+
+Each block decides where its field nodes travel. A table and a record list put the
+field nodes on the block once and the values on each row. An item list puts a field
+node beside each value on the row. The placement is the block's own contract. It is
+not a Backlit concept: nothing in the contract, the SDK, or the renderer enforces one
+placement, and an extension block can put its field nodes where its rows need them.
 
 Built-in field kinds are text, number, boolean, date, enum, ref, has, and group. An
 extension can add a field kind through interface merging and a factory macro.
@@ -102,11 +111,11 @@ remapper. A host can also register a global remapper for a data-source requireme
 A block is content that an author adds to a slot. A container block has one or more
 slots. Widgets are small data blocks that can be in a widget group.
 
-Backlit includes table, panel, section, group, datalist, callout, form, form-fields,
-widget group, and stat blocks.
+Backlit includes table, record list, item list, panel, section, group, datalist,
+callout, form, form-fields, widget group, and stat blocks.
 
-Blocks declare fields with `fields`. The `peers` property identifies fields that share
-one line. Block metadata is flat and can include title, description, badge, footnote,
+A block that reads every row through one set of fields declares them with `fields`.
+The `peers` property identifies fields that share one line. Block metadata is flat and can include title, description, badge, footnote,
 and related icons.
 
 ## Zones and partials

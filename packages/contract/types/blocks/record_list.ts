@@ -11,10 +11,10 @@ import type { Field } from '../fields/main.ts'
 import type { TargetDefinition } from '../targets.ts'
 import type { PaginationMember, RecordRow, SortingMember } from './rows.ts'
 
-/** One row of a list's data. The same row a table sends ([[0159]]). */
-export type ListRow = RecordRow
+/** One row of a record list's data. The same row a table sends ([[0159]]). */
+export type RecordListRow = RecordRow
 
-/** How tight the rows are. `compact` drops the description line. */
+/** How tight the rows of a list are. `compact` drops the description line. */
 export type ListDensity = 'default' | 'compact'
 
 /**
@@ -27,7 +27,7 @@ export type ListDensity = 'default' | 'compact'
  * field or several on one line, joined with a middle dot. `meta` holds up to
  * four small values.
  */
-export type ListFields = {
+export type RecordListFields = {
   leading?: Field[]
   title: Field[]
   description?: Field[]
@@ -35,10 +35,14 @@ export type ListFields = {
   trailing?: Field[]
 }
 
-export type ListNode = {
-  kind: 'list'
+/**
+ * A list of records: every row is read through the same fields ([[0159]]).
+ * Its counterpart, the item list, describes each row on its own.
+ */
+export type RecordListNode = {
+  kind: 'record-list'
   /** The fields the rows are read through, at the positions they fill. */
-  fields: ListFields
+  fields: RecordListFields
   /** Absent means `default`. */
   density?: ListDensity
   /**
@@ -50,5 +54,5 @@ export type ListNode = {
   targets?: TargetDefinition[]
   pagination?: PaginationMember
   sorting?: SortingMember
-  data: ListRow[]
+  data: RecordListRow[]
 }

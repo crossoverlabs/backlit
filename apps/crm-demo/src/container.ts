@@ -17,6 +17,7 @@ import { ViewingsRepository } from './repositories/viewings_repository.ts'
 import { ActivitiesRepository } from './repositories/activities_repository.ts'
 import { PropertiesRepository } from './repositories/properties_repository.ts'
 import { LostReasonsRepository } from './repositories/lost_reasons_repository.ts'
+import { NotificationsRepository } from './repositories/notifications_repository.ts'
 import type { Repositories } from './types.ts'
 
 /**
@@ -35,6 +36,7 @@ export const repositories: Repositories = {
   viewings: new ViewingsRepository(db),
   activities: new ActivitiesRepository(db),
   tasks: new TasksRepository(db),
+  notifications: new NotificationsRepository(db),
 }
 
 export const services = {

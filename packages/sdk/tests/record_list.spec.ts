@@ -8,7 +8,7 @@
  */
 
 import { test } from '@japa/runner'
-import type { ListNode } from '@backlit/contract'
+import type { RecordListNode } from '@backlit/contract'
 
 import { TO_NODE } from '../src/symbols.ts'
 import { list } from '../src/builders/list.ts'
@@ -23,8 +23,8 @@ import { E_LIST_POSITION_OVERFULL, E_LIST_WITHOUT_TITLE } from '../src/errors.ts
 
 const ctx = viewContext({ resource: 'viewings', name: 'list', params: [] })
 
-test.group('List | structure', () => {
-  test('emit a list node with its fields keyed by position', ({ assert }) => {
+test.group('Record list | structure', () => {
+  test('emit a record list node with its fields keyed by position', ({ assert }) => {
     const node = list([{ at: 0, title: 'Prestige Lakeside', who: 'Anita', status: 'ok' }])
       .setFields({
         leading: fields.date('at'),
@@ -35,7 +35,7 @@ test.group('List | structure', () => {
       [TO_NODE](ctx)
 
     assert.deepEqual(node, {
-      kind: 'list',
+      kind: 'record-list',
       fields: {
         leading: [{ kind: 'date', name: 'at', label: '' }],
         title: [{ kind: 'text', name: 'title', label: '' }],
@@ -101,7 +101,7 @@ test.group('List | structure', () => {
   })
 })
 
-test.group('List | limits', () => {
+test.group('Record list | limits', () => {
   test('refuse a list without a title', ({ assert }) => {
     assert.throws(
       () => list([]).setFields({ title: [] })[TO_NODE](ctx),
@@ -167,7 +167,7 @@ test.group('List | limits', () => {
   })
 })
 
-test.group('List | targets', () => {
+test.group('Record list | targets', () => {
   test('hoist the row click once and reference it from every row', ({ assert }) => {
     const node = list([{ id: '7', name: 'Acme' }])
       .setFields({ title: fields.text('name') })
@@ -198,7 +198,7 @@ test.group('List | targets', () => {
   })
 })
 
-test.group('List | defect reporting', () => {
+test.group('Record list | defect reporting', () => {
   test('report an absent field with row context', ({ assert }) => {
     const { defects, reporter } = captureDefects()
 
@@ -225,7 +225,7 @@ test.group('List | defect reporting', () => {
   })
 })
 
-test.group('List | state members', () => {
+test.group('Record list | state members', () => {
   test('emit pagination with the address, the identity and the total', ({ assert }) => {
     const paginator = definePaginator({ perPage: 25 })
     const owner = view('list', { paginator })
@@ -285,13 +285,13 @@ test.group('List | state members', () => {
   })
 })
 
-test.group('List | types', () => {
+test.group('Record list | types', () => {
   test('emit a node assignable to the contract type', ({ expectTypeOf }) => {
     expectTypeOf(
       list([])
         .setFields({ title: fields.text('t') })
         [TO_NODE](ctx)
-    ).toExtend<ListNode>()
+    ).toExtend<RecordListNode>()
   })
 
   test('require a title', () => {

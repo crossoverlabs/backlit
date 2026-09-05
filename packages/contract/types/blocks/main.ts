@@ -8,8 +8,9 @@
  */
 
 import type { Widgets } from './widgets/main.ts'
-import type { ListNode } from './list.ts'
 import type { TableNode } from './table.ts'
+import type { ItemListNode } from './item_list.ts'
+import type { RecordListNode } from './record_list.ts'
 import type { PanelNode } from './panel.ts'
 import type { CalloutNode } from './callout.ts'
 import type { SectionNode } from './section.ts'
@@ -39,7 +40,8 @@ import type { FormFieldsNode, FormNode, FormRepeaterNode } from './form.ts'
  */
 export interface Blocks extends Widgets {
   'table': TableNode
-  'list': ListNode
+  'record-list': RecordListNode
+  'item-list': ItemListNode
   'panel': PanelNode
   'form': FormNode
   'form-fields': FormFieldsNode
@@ -62,7 +64,8 @@ export type Block = Blocks[keyof Blocks]
 export * from './widgets/main.ts'
 export * from './rows.ts'
 export * from './table.ts'
-export * from './list.ts'
+export * from './record_list.ts'
+export * from './item_list.ts'
 export * from './panel.ts'
 export * from './callout.ts'
 export * from './section.ts'

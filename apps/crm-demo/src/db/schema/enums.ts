@@ -15,12 +15,15 @@ import {
   contactKind,
   listingType,
   offerStatus,
+  actorType,
+  subjectType,
   activityKind,
   propertyType,
   taskPriority,
   interestLevel,
   viewingStatus,
   propertyStatus,
+  notificationKind,
 } from '../../enums/main.ts'
 
 /*
@@ -47,3 +50,6 @@ export const interestLevelEnum = pgEnum(interestLevel.name, interestLevel.values
 export const activityKindEnum = pgEnum(activityKind.name, activityKind.values)
 export const taskPriorityEnum = pgEnum(taskPriority.name, taskPriority.values)
 export const taskStatusEnum = pgEnum(taskStatus.name, taskStatus.values)
+export const notificationKindEnum = pgEnum(notificationKind.name, notificationKind.values)
+export const actorTypeEnum = pgEnum(actorType.name, actorType.values)
+export const subjectTypeEnum = pgEnum(subjectType.name, subjectType.values)

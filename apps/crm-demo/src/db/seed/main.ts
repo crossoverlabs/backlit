@@ -54,7 +54,8 @@ type LeadRow = typeof schema.leads.$inferInsert & {
 }
 type ViewingRow = typeof schema.viewings.$inferInsert & { id: string }
 type ActivityRow = typeof schema.activities.$inferInsert
-type TaskRow = typeof schema.tasks.$inferInsert
+type TaskRow = typeof schema.tasks.$inferInsert & { id: string }
+type NotificationRow = typeof schema.notifications.$inferInsert
 
 const now = new Date()
 const day = 24 * 60 * 60 * 1000
@@ -129,7 +130,7 @@ async function insertAll<T extends Record<string, unknown>>(
 /* Reset */
 
 await db.execute(sql`
-  truncate table activities, tasks, offers, deal_parties, viewings, deals,
+  truncate table notifications, activities, tasks, offers, deal_parties, viewings, deals,
     preferred_lead_areas, leads, property_media, properties, contact_tags,
     contacts, tags, lost_reasons, areas, agents
   restart identity cascade
@@ -916,6 +917,7 @@ for (let index = 0; index < 500; index++) {
           : between(daysAgo(60), daysAgo(1))
 
   tasks.push({
+    id: id(),
     title: pick(taskTitles),
     description: chance(0.3) ? pick(activitySummaries.note) : null,
     dueAt,
@@ -937,12 +939,202 @@ for (let index = 0; index < 500; index++) {
 
 await insertAll(schema.tasks, tasks)
 
+/* Notifications */
+
+/*
+ * Each agent gets a feed built from the rows above, so every notification
+ * points at a real lead, deal, viewing, or task. The actor differs by kind:
+ * another agent, the contact on the other side, or the system.
+ */
+const notifications: NotificationRow[] = []
+
+function notify(
+  recipient: AgentRow,
+  row: Omit<NotificationRow, 'recipientAgentId' | 'createdAt' | 'readAt'>,
+  around: Date
+) {
+  const createdAt = between(new Date(Math.max(around.getTime(), daysAgo(14).getTime())), now)
+  notifications.push({
+    recipientAgentId: recipient.id,
+    ...row,
+    createdAt,
+    readAt: chance(0.35) ? between(createdAt, now) : null,
+  })
+}
+
+function otherAgent(than: AgentRow) {
+  let agent = pick(agents)
+  while (agent.id === than.id) agent = pick(agents)
+  return agent
+}
+
+const stageBefore: Record<Stage, Stage | null> = {
+  inquiry: null,
+  viewing: 'inquiry',
+  offer: 'viewing',
+  negotiation: 'offer',
+  agreement: 'negotiation',
+  closed_won: 'agreement',
+  closed_lost: 'negotiation',
+}
+
+for (const agent of agents) {
+  const mine = {
+    leads: leads.filter((lead) => lead.assignedAgentId === agent.id),
+    deals: deals.filter((deal) => deal.agentId === agent.id && deal.stage !== 'inquiry'),
+    viewings: viewings.filter((viewing) => viewing.agentId === agent.id),
+    tasks: tasks.filter((task) => task.assigneeId === agent.id),
+  }
+
+  for (const lead of some(mine.leads, { min: 3, max: 5 })) {
+    notify(
+      agent,
+      {
+        kind: 'lead_assigned',
+        actorType: 'agent',
+        actorId: admin.id === agent.id ? otherAgent(agent).id : admin.id,
+        subjectType: 'lead',
+        subjectId: lead.id,
+        data: { source: lead.source, intent: lead.intent },
+      },
+      lead.createdAt
+    )
+  }
+
+  for (const lead of some(
+    mine.leads.filter((lead) => lead.message !== null),
+    { min: 2, max: 4 }
+  )) {
+    notify(
+      agent,
+      {
+        kind: 'lead_replied',
+        actorType: 'contact',
+        actorId: lead.contactId,
+        subjectType: 'lead',
+        subjectId: lead.id,
+        data: { message: lead.message },
+      },
+      lead.createdAt
+    )
+  }
+
+  for (const deal of some(mine.deals, { min: 3, max: 5 })) {
+    notify(
+      agent,
+      {
+        kind: 'deal_stage_changed',
+        actorType: 'agent',
+        actorId: otherAgent(agent).id,
+        subjectType: 'deal',
+        subjectId: deal.id,
+        data: { from: stageBefore[deal.stage as Stage], to: deal.stage },
+      },
+      deal.stageChangedAt
+    )
+  }
+
+  const myOffers = offers.filter(
+    (offer) => offer.side === 'buyer' && mine.deals.some((deal) => deal.id === offer.dealId)
+  )
+  for (const offer of some(myOffers, { min: 2, max: 4 })) {
+    const deal = deals.find((row) => row.id === offer.dealId)!
+    notify(
+      agent,
+      {
+        kind: 'offer_received',
+        actorType: 'contact',
+        actorId: deal.contactId,
+        subjectType: 'deal',
+        subjectId: deal.id,
+        data: { amount: offer.amount, currency: offer.currency, status: offer.status },
+      },
+      offer.submittedAt ?? deal.stageChangedAt
+    )
+  }
+
+  for (const viewing of some(
+    mine.viewings.filter((row) => row.status === 'scheduled'),
+    { min: 2, max: 4 }
+  )) {
+    notify(
+      agent,
+      {
+        kind: 'viewing_scheduled',
+        actorType: 'agent',
+        actorId: viewing.createdBy === agent.id ? otherAgent(agent).id : viewing.createdBy!,
+        subjectType: 'viewing',
+        subjectId: viewing.id,
+        data: { scheduledAt: viewing.scheduledAt.toISOString() },
+      },
+      viewing.createdAt!
+    )
+  }
+
+  for (const viewing of some(
+    mine.viewings.filter((row) => row.status === 'cancelled'),
+    { min: 1, max: 3 }
+  )) {
+    notify(
+      agent,
+      {
+        kind: 'viewing_cancelled',
+        actorType: 'contact',
+        actorId: viewing.contactId,
+        subjectType: 'viewing',
+        subjectId: viewing.id,
+        data: { scheduledAt: viewing.scheduledAt.toISOString(), reason: viewing.cancelReason },
+      },
+      viewing.scheduledAt
+    )
+  }
+
+  for (const task of some(
+    mine.tasks.filter((row) => row.status === 'open'),
+    { min: 2, max: 4 }
+  )) {
+    notify(
+      agent,
+      {
+        kind: 'task_assigned',
+        actorType: 'agent',
+        actorId: admin.id === agent.id ? otherAgent(agent).id : admin.id,
+        subjectType: 'task',
+        subjectId: task.id,
+        data: { dueAt: task.dueAt.toISOString(), priority: task.priority },
+      },
+      task.createdAt!
+    )
+  }
+
+  for (const task of some(
+    mine.tasks.filter((row) => row.status === 'open' && row.dueAt <= daysAhead(1)),
+    { min: 1, max: 3 }
+  )) {
+    notify(
+      agent,
+      {
+        kind: 'task_due',
+        actorType: 'system',
+        actorId: null,
+        subjectType: 'task',
+        subjectId: task.id,
+        data: { dueAt: task.dueAt.toISOString() },
+      },
+      task.dueAt
+    )
+  }
+}
+
+await insertAll(schema.notifications, notifications)
+
 console.log(
   [
     `Seeded ${agents.length} agents, ${areas.length} areas, ${tags.length} tags, ${lostReasons.length} lost reasons`,
     `${contacts.length} contacts, ${properties.length} properties, ${propertyMedia.length} media`,
     `${deals.length} deals, ${dealParties.length} parties, ${offers.length} offers`,
     `${leads.length} leads, ${viewings.length} viewings, ${activities.length} activities, ${tasks.length} tasks`,
+    `${notifications.length} notifications`,
   ].join('\n')
 )
 process.exit(0)

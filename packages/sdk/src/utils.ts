@@ -133,8 +133,13 @@ export function toActionNodes(
     .filter((entry): entry is Target => entry !== undefined)
 }
 
-/** Merges one stable target definition with its placement-specific members. */
-function completeTarget(node: () => TargetDefinition, value: TargetValue): Target {
+/**
+ * Merges one stable target definition with its placement-specific members.
+ * An action bar and an item list both carry complete targets, so both join
+ * the halves here. The node is taken lazily: a disabled action carries no
+ * form, so its node is never built.
+ */
+export function completeTarget(node: () => TargetDefinition, value: TargetValue): Target {
   const actionValue = value as ActionTargetValue
   if (actionValue.disabled === true) {
     return {

@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { ListNode } from '@backlit/contract'
+import type { RecordListNode } from '@backlit/contract'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, test, vi } from 'vitest'
@@ -18,9 +18,9 @@ import type { BacklitClientContract } from '../src/types.ts'
 import { testLink, testNavigate, testSearchParams } from './harness.tsx'
 
 /** A list of viewings with every position filled, narrowed per test. */
-function listNode(extra: Partial<ListNode> = {}): ListNode {
+function listNode(extra: Partial<RecordListNode> = {}): RecordListNode {
   return {
-    kind: 'list',
+    kind: 'record-list',
     fields: {
       leading: [
         { kind: 'date', name: 'at', label: 'When', displayVariant: 'time' },
@@ -61,7 +61,7 @@ function listNode(extra: Partial<ListNode> = {}): ListNode {
   }
 }
 
-function renderNode(node: ListNode) {
+function renderNode(node: RecordListNode) {
   const client: BacklitClientContract = {
     getManifest: vi.fn(),
     getView: vi.fn(),
@@ -85,7 +85,7 @@ function renderNode(node: ListNode) {
   )
 }
 
-describe('ListBlock', () => {
+describe('RecordListBlock', () => {
   test('draws every position through the field primitives', () => {
     renderNode(listNode())
 
