@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Timeline block proposal</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 48px 24px 96px;
+        color: #202124;
+        background: #fff;
+        font: 15px/1.55 system-ui, sans-serif;
+      }
+      h1 { margin: 0 0 12px; font-size: 32px; }
+      h2 { margin: 64px 0 8px; font-size: 22px; }
+      h3 { margin: 0 0 16px; font-size: 16px; }
+      p { max-width: 760px; margin: 0 0 16px; color: #5f6368; }
+      code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+      code { font-size: 0.92em; }
+      pre {
+        margin: 0;
+        padding: 16px;
+        overflow: auto;
+        border: 1px solid #dadce0;
+        border-radius: 6px;
+        background: #f8f9fa;
+        font-size: 12px;
+        line-height: 1.55;
+      }
+      .contract {
+        margin-top: 24px;
+        padding: 16px;
+        border: 1px solid #dadce0;
+        border-radius: 6px;
+      }
+      .contract p:last-child { margin-bottom: 0; }
+      table {
+        width: 100%;
+        margin-top: 24px;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      th, td {
+        padding: 10px 12px;
+        border: 1px solid #dadce0;
+        text-align: left;
+        vertical-align: top;
+      }
+      th { background: #f8f9fa; }
+      .example {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+        gap: 24px;
+        align-items: start;
+        margin-top: 24px;
+      }
+      .output {
+        padding: 16px 18px;
+        border: 1px solid #dadce0;
+        border-radius: 6px;
+      }
+      .timeline { margin: 0; padding: 0; list-style: none; }
+      .event {
+        position: relative;
+        display: grid;
+        grid-template-columns: 18px minmax(0, 1fr) auto;
+        gap: 10px;
+        padding-bottom: 22px;
+      }
+      .event:last-child { padding-bottom: 0; }
+      .event::before {
+        position: absolute;
+        top: 11px;
+        bottom: -5px;
+        left: 5px;
+        width: 1px;
+        background: #dadce0;
+        content: "";
+      }
+      .event:last-child::before { display: none; }
+      .dot {
+        position: relative;
+        z-index: 1;
+        width: 11px;
+        height: 11px;
+        margin-top: 6px;
+        border: 2px solid #fff;
+        border-radius: 50%;
+        outline: 1px solid #9aa0a6;
+        background: #5f6368;
+      }
+      .sentence { color: #202124; }
+      .description { margin-top: 3px; color: #5f6368; font-size: 13px; }
+      .meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+      .meta span {
+        padding: 1px 6px;
+        border: 1px solid #dadce0;
+        border-radius: 999px;
+        color: #5f6368;
+        font-size: 11px;
+      }
+      .time { color: #80868b; font-size: 12px; white-space: nowrap; }
+      .body {
+        margin-top: 8px;
+        padding: 10px 12px;
+        border: 1px solid #dadce0;
+        border-radius: 4px;
+        color: #5f6368;
+        background: #f8f9fa;
+        font-size: 13px;
+      }
+      @media (max-width: 800px) {
+        .example { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Timeline block</h1>
+    <p>
+      The user constructs one sentence string for each event. The timeline displays that string with a
+      normal text field. It does not construct or parse the sentence.
+    </p>
+
+    <div class="contract">
+      <p><strong>Input:</strong> Any event row shape.</p>
+      <p><strong>User responsibility:</strong> Construct <code>sentence</code> with JavaScript, <code>Intl</code>, or a translation library.</p>
+      <p><strong>Timeline responsibility:</strong> Render the fields assigned to its timeline positions.</p>
+      <p><code>sentence</code> is a resolver result property. It does not have to be a database column.</p>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Position</th>
+          <th>Required</th>
+          <th>Purpose</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>marker</code></td>
+          <td>No</td>
+          <td>One field on the rail. A missing marker uses a plain dot.</td>
+        </tr>
+        <tr>
+          <td><code>title</code></td>
+          <td>Yes</td>
+          <td>One text field containing the completed event sentence.</td>
+        </tr>
+        <tr>
+          <td><code>time</code></td>
+          <td>Yes</td>
+          <td>One date field containing the event time.</td>
+        </tr>
+        <tr>
+          <td><code>description</code></td>
+          <td>No</td>
+          <td>One supporting field shown below the sentence.</td>
+        </tr>
+        <tr>
+          <td><code>meta</code></td>
+          <td>No</td>
+          <td>One field or a short list of fields such as status, source, or actor.</td>
+        </tr>
+        <tr>
+          <td><code>body</code></td>
+          <td>No</td>
+          <td>One field for long content, a comment, or change details.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p style="margin-top: 16px">
+      Row actions, row clicks, grouping, density, and pagination remain block configuration. They are not
+      field positions.
+    </p>
+
+    <pre><code>timeline(rows).setFields({
+  marker: fields.enum('kind', eventKinds),
+  title: fields.text('sentence'),
+  time: fields.date('occurredAt'),
+  description: fields.text('description'),
+  meta: [fields.text('status'), fields.text('source')],
+  body: fields.text('body'),
+})</code></pre>
+
+    <h2>1. Issue activity</h2>
+    <p>The resolver uses the application translation function and <code>Intl.ListFormat</code>.</p>
+    <div class="example">
+      <pre><code>type IssueEvent = {
+  kind: 'opened' | 'labels_added' | 'commented' | 'closed'
+  actorName: string
+  issueNumber: number
+  labels?: string[]
+  comment?: string
+  status: string
+  source: string
+  occurredAt: Date
+}
+
+const list = new Intl.ListFormat(locale, {
+  type: 'conjunction',
+})
+
+const rows = events.map((event) =&gt; ({
+  ...event,
+  body: event.comment,
+  sentence: t(`issue.${event.kind}`, {
+    actor: event.actorName,
+    issue: event.issueNumber,
+    count: event.labels?.length ?? 0,
+    labels: list.format(event.labels ?? []),
+  }),
+}))
+
+timeline(rows).setFields({
+  marker: fields.enum('kind', issueKinds),
+  title: fields.text('sentence'),
+  time: fields.date('occurredAt'),
+  meta: [fields.text('status'), fields.text('source')],
+  body: fields.text('body'),
+})</code></pre>
+
+      <div class="output">
+        <h3>Output</h3>
+        <ol class="timeline">
+          <li class="event">
+            <span class="dot"></span>
+            <span>
+              <span class="sentence">Harminder opened issue #412</span>
+              <span class="meta"><span>Open</span><span>Web app</span></span>
+            </span>
+            <span class="time">09:12</span>
+          </li>
+          <li class="event">
+            <span class="dot"></span>
+            <span>
+              <span class="sentence">Harminder added the labels bug and fields</span>
+              <span class="meta"><span>Open</span><span>Web app</span></span>
+            </span>
+            <span class="time">09:13</span>
+          </li>
+          <li class="event">
+            <span class="dot"></span>
+            <span>
+              <span class="sentence">Deepa commented on issue #412</span>
+              <span class="meta"><span>Open</span><span>Web app</span></span>
+              <span class="body">Fixed in 72ef2d8. The picker now reads the field time zone once.</span>
+            </span>
+            <span class="time">10:40</span>
+          </li>
+          <li class="event">
+            <span class="dot"></span>
+            <span>
+              <span class="sentence">Deepa closed issue #412</span>
+              <span class="meta"><span>Closed</span><span>Web app</span></span>
+            </span>
+            <span class="time">11:02</span>
+          </li>
+        </ol>
+      </div>
+    </div>
+
+    <h2>2. Order history</h2>
+    <p>The resolver uses <code>Intl.NumberFormat</code> for the amount.</p>
+    <div class="example">
+      <pre><code>type OrderEvent = {
+  kind: 'placed' | 'payment_captured' | 'shipped'
+  orderNumber: number
+  amountMinor?: number
+  currency?: string
+  carrier?: string
+  trackingNumber?: string
+  description?: string
+  status: string
+  source: string
+  body?: string
+  occurredAt: Date
+}
+
+function sentenceFor(event: OrderEvent) {
+  if (event.kind === 'payment_captured') {
+    const amount = new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency: event.currency,
+    }).format(event.amountMinor! / 100)
+
+    return `Payment of ${amount} captured`
+  }
+
+  if (event.kind === 'shipped') {
+    return `Order #${event.orderNumber} shipped with ${event.carrier}`
+  }
+
+  return `Order #${event.orderNumber} placed`
+}
+
+const rows = events.map((event) =&gt; ({
+  ...event,
+  sentence: sentenceFor(event),
+}))
+
+timeline(rows).setFields({
+  marker: fields.enum('kind', orderKinds),
+  title: fields.text('sentence'),
+  time: fields.date('occurredAt'),
+  description: fields.text('description'),
+  meta: [fields.text('status'), fields.text('source')],
+  body: fields.text('body'),
+})</code></pre>
+
+      <div class="output">
+        <h3>Output</h3>
+        <ol class="timeline">
+          <li class="event">
+            <span class="dot"></span>
+            <span>
+              <span class="sentence">Order #4821 placed</span>
+              <span class="description">3 items</span>
+              <span class="meta"><span>Confirmed</span><span>Online store</span></span>
+            </span>
+            <span class="time">09:30</span>
+          </li>
+          <li class="event">
+            <span class="dot"></span>
+            <span>
+              <span class="sentence">Payment of £142.50 captured</span>
+              <span class="description">Visa ending 4242</span>
+              <span class="meta"><span>Paid</span><span>Stripe</span></span>
+            </span>
+            <span class="time">09:31</span>
+          </li>
+          <li class="event">
+            <span class="dot"></span>
+            <span>
+              <span class="sentence">Order #4821 shipped with DHL</span>
+              <span class="description">Tracking JD0146000038291824</span>
+              <span class="meta"><span>In transit</span><span>Warehouse</span></span>
+              <span class="body">The customer asked for delivery at the office reception.</span>
+            </span>
+            <span class="time">13:08</span>
+          </li>
+        </ol>
+      </div>
+    </div>
+
+    <h2>3. Booking history</h2>
+    <p>The resolver uses <code>Intl.DateTimeFormat</code> for the old and new booking times.</p>
+    <div class="example">
+      <pre><code>type BookingEvent = {
+  action: 'created' | 'accepted' | 'rescheduled'
+  actorName: string
+  previousStart?: Date
+  nextStart?: Date
+  reason?: string
+  source: string
+  status: string
+  occurredAt: Date
+}
+
+const dateTime = new Intl.DateTimeFormat(locale, {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone,
+})
+
+const rows = events.map((event) =&gt; ({
+  ...event,
+  body: event.reason,
+  sentence: event.action === 'rescheduled'
+    ? `${event.actorName} moved the booking from ${dateTime.format(
+        event.previousStart,
+      )} to ${dateTime.format(event.nextStart)}`
+    : `${event.actorName} ${event.action} the booking`,
+}))
+
+timeline(rows).setFields({
+  marker: fields.enum('action', bookingActions),
+  title: fields.text('sentence'),
+  time: fields.date('occurredAt'),
+  meta: [fields.text('status'), fields.text('source')],
+  body: fields.text('body'),
+})</code></pre>
+
+      <div class="output">
+        <h3>Output</h3>
+        <ol class="timeline">
+          <li class="event">
+            <span class="dot"></span>
+            <span>
+              <span class="sentence">Anita created the booking</span>
+              <span class="meta"><span>Pending</span><span>Booking page</span></span>
+            </span>
+            <span class="time">2 Sep</span>
+          </li>
+          <li class="event">
+            <span class="dot"></span>
+            <span>
+              <span class="sentence">Rahul accepted the booking</span>
+              <span class="meta"><span>Accepted</span><span>Web app</span></span>
+            </span>
+            <span class="time">2 Sep</span>
+          </li>
+          <li class="event">
+            <span class="dot"></span>
+            <span>
+              <span class="sentence">Anita moved the booking from Sat, 6 Sep, 10:00 to Sat, 6 Sep, 14:00</span>
+              <span class="meta"><span>Accepted</span><span>Booking page</span></span>
+              <span class="body">School event in the morning.</span>
+            </span>
+            <span class="time">3 Sep</span>
+          </li>
+        </ol>
+      </div>
+    </div>
+
+    <h2>4. Deployment activity</h2>
+    <p>The resolver uses string concatenation. Some events have an actor. Other events do not.</p>
+    <div class="example">
+      <pre><code>type DeploymentEvent = {
+  kind: 'created' | 'promoted' | 'failed'
+  actorName?: string
+  deploymentId: string
+  environment?: string
+  projectName: string
+  source: string
+  error?: string
+  occurredAt: Date
+}
+
+function sentenceFor(event: DeploymentEvent) {
+  if (event.kind === 'created') {
+    return (event.actorName ?? 'Deploy hook')
+      + ' created deployment ' + event.deploymentId
+  }
+
+  if (event.kind === 'promoted') {
+    return event.actorName + ' promoted ' + event.deploymentId
+      + ' to ' + event.environment
+  }
+
+  return 'Deployment ' + event.deploymentId + ' failed'
+}
+
+const rows = events.map((event) =&gt; ({
+  ...event,
+  body: event.error,
+  sentence: sentenceFor(event),
+}))
+
+timeline(rows).setFields({
+  marker: fields.enum('kind', deploymentKinds),
+  title: fields.text('sentence'),
+  time: fields.date('occurredAt'),
+  description: fields.text('projectName'),
+  meta: [fields.text('environment'), fields.text('source')],
+  body: fields.text('body'),
+})</code></pre>
+
+      <div class="output">
+        <h3>Output</h3>
+        <ol class="timeline">
+          <li class="event">
+            <span class="dot"></span>
+            <span>
+              <span class="sentence">Harminder promoted dpl_8f2a to production</span>
+              <span class="description">backlit-dashboard</span>
+              <span class="meta"><span>production</span><span>Web app</span></span>
+            </span>
+            <span class="time">12:41</span>
+          </li>
+          <li class="event">
+            <span class="dot"></span>
+            <span>
+              <span class="sentence">Deploy hook created deployment dpl_912c</span>
+              <span class="description">backlit-api</span>
+              <span class="meta"><span>preview</span><span>Deploy hook</span></span>
+            </span>
+            <span class="time">03:00</span>
+          </li>
+          <li class="event">
+            <span class="dot"></span>
+            <span>
+              <span class="sentence">Deployment dpl_7ac1 failed</span>
+              <span class="description">backlit-worker</span>
+              <span class="meta"><span>production</span><span>Git push</span></span>
+              <span class="body">Build command exited with status 1.</span>
+            </span>
+            <span class="time">Yesterday</span>
+          </li>
+        </ol>
+      </div>
+    </div>
+
+    <h2>5. Payment lifecycle</h2>
+    <p>These events have no actor. The timeline still receives the same string field.</p>
+    <div class="example">
+      <pre><code>type PaymentEvent = {
+  type: 'started' | 'authorized' | 'captured' | 'paid_out'
+  amountMinor: number
+  currency: string
+  destinationLast4?: string
+  method?: string
+  status: string
+  reference: string
+  occurredAt: Date
+}
+
+function sentenceFor(event: PaymentEvent) {
+  const amount = new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency: event.currency,
+  }).format(event.amountMinor / 100)
+
+  if (event.type === 'paid_out') {
+    return `Paid out ${amount} to account ending ${event.destinationLast4}`
+  }
+
+  return {
+    started: `Payment started for ${amount}`,
+    authorized: `Payment authorized for ${amount}`,
+    captured: `Payment captured for ${amount}`,
+  }[event.type]
+}
+
+const rows = events.map((event) =&gt; ({
+  ...event,
+  sentence: sentenceFor(event),
+}))
+
+timeline(rows).setFields({
+  marker: fields.enum('type', paymentStates),
+  title: fields.text('sentence'),
+  time: fields.date('occurredAt'),
+  description: fields.text('method'),
+  meta: [fields.text('status'), fields.text('reference')],
+})</code></pre>
+
+      <div class="output">
+        <h3>Output</h3>
+        <ol class="timeline">
+          <li class="event">
+            <span class="dot"></span>
+            <span>
+              <span class="sentence">Payment started for $89.00</span>
+              <span class="description">Checkout · Visa ending 4242</span>
+              <span class="meta"><span>Processing</span><span>pi_3Nk</span></span>
+            </span>
+            <span class="time">14:11:02</span>
+          </li>
+          <li class="event">
+            <span class="dot"></span>
+            <span>
+              <span class="sentence">Payment authorized for $89.00</span>
+              <span class="description">Visa ending 4242</span>
+              <span class="meta"><span>Authorized</span><span>pi_3Nk</span></span>
+            </span>
+            <span class="time">14:12:17</span>
+          </li>
+          <li class="event">
+            <span class="dot"></span>
+            <span>
+              <span class="sentence">Payment captured for $89.00</span>
+              <span class="description">Visa ending 4242</span>
+              <span class="meta"><span>Succeeded</span><span>ch_4Pm</span></span>
+            </span>
+            <span class="time">14:12:19</span>
+          </li>
+          <li class="event">
+            <span class="dot"></span>
+            <span>
+              <span class="sentence">Paid out $89.00 to account ending 7710</span>
+              <span class="description">Bank transfer</span>
+              <span class="meta"><span>Paid</span><span>po_3Nk</span></span>
+            </span>
+            <span class="time">2 Sep</span>
+          </li>
+        </ol>
+      </div>
+    </div>
+  </body>
+</html>
