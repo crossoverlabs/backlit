@@ -59,6 +59,9 @@ export const customersLookup = customers.lookup("picker", (ctx, lookup) => {
   return lookup
     .setFields(customers.pick("id", "name", "email"))
     .withData(rows.slice(0, 8));
+}).setAgentOptions({
+  description: "Find customers by name or email. Returns id, name, and email.",
+  search: true,
 });
 
 /**
@@ -121,7 +124,9 @@ const updateCustomer = customers.action(
       text: `Saved ${ctx.data.name} (#${ctx.paramValues.id}).`,
       tone: "success",
     }),
-);
+).setAgentOptions({
+  description: "Change a customer's name, email, or status. Needs the customer id.",
+});
 
 customers.view("create", (_, view) => {
   view
@@ -195,7 +200,9 @@ export const customerDetail = customers.view(
       })
       .setSubmitAction({ label: "Save changes" });
   },
-);
+).setAgentOptions({
+  description: "Open one customer's profile page. Needs the customer id.",
+});
 
 const customerList = customers.view("list", (_, view) => {
   view.setTitle("Customers").setDescription("People who've bought from you.");

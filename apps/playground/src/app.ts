@@ -1,6 +1,8 @@
 import { defineApp } from '@backlit/sdk'
 import calendar from '@backlit/calendar'
 
+import agentChat from './agents/agent_chat.ts'
+
 /**
  * The Backlit commerce app. It registers the product, order and customer
  * resources behind lazy loaders and declares the navigation. Nothing here
@@ -11,7 +13,10 @@ import calendar from '@backlit/calendar'
  * does, so `bookings` can be written against a node Backlit has never heard of.
  */
 export const app = defineApp({
-  extensions: [calendar],
+  extensions: [calendar, agentChat],
+  // The agent spike's user: the middleware reads it from a header and keeps
+  // it for the resolvers of this request, until the SDK supplies a user.
+  middleware: [() => import('./agents/user_middleware.ts')],
   preferences: {
     title: 'Backlit Commerce',
     logo: '/logo.svg',
@@ -27,8 +32,11 @@ export const app = defineApp({
         countries: () => import('./resources/countries.ts'),
         states: () => import('./resources/states.ts'),
         cities: () => import('./resources/cities.ts'),
+        conversations: () => import('./resources/conversations.ts'),
       },
       navigation: [
+        { label: 'Conversations', resource: 'conversations', view: 'list', icon: 'customers' },
+        { label: 'New conversation', resource: 'conversations', view: 'new', icon: 'customers' },
         { label: 'Overview', resource: 'orders', view: 'overview', icon: 'insights' },
         { label: 'Bookings', resource: 'bookings', view: 'calendar', icon: 'bookings' },
         { label: 'Products', resource: 'products', view: 'list', icon: 'products' },

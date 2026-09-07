@@ -15,13 +15,17 @@
 
 @import 'tailwindcss';
 @import '@backlit/design-system/theme.css';
+/* The markdown renderer of the agent chat. It reads the same design tokens. */
+@import 'streamdown/styles.css';
 
 /*
  * Everything whose classes end up on this page. Sources rather than built
  * output, because a class has to be readable as written for the scanner to find
- * it.
+ * it. Streamdown ships built output only, so its classes are scanned from
+ * its dist, as its setup asks.
  */
 @source '../../../../packages/design-system/src/**/*.{ts,tsx}';
 @source '../../../../packages/ui/src/**/*.{ts,tsx}';
 @source '../../../../packages/calendar/src/client/**/*.{ts,tsx}';
 @source './**/*.{ts,tsx}';
+@source '../../../../packages/design-system/node_modules/streamdown/dist/*.js';

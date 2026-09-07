@@ -28,6 +28,7 @@ import type {
 } from '@backlit/ui/types'
 import calendar from '@backlit/calendar/client'
 
+import { agentChatClient } from './agent_chat.tsx'
 import './app.css'
 
 /*
@@ -203,7 +204,7 @@ createRoot(rootElement).render(
       link={link}
       navigate={navigate}
       searchParams={searchParams}
-      extensions={[calendar]}
+      extensions={[calendar, agentChatClient]}
     >
       <RouterProvider router={router} />
     </BacklitApp>

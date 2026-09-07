@@ -1,3 +1,4 @@
+import { z } from "zod";
 import {
   callout,
   datalist,
@@ -49,6 +50,63 @@ export const categoryDetail = categories.view(
     ]).setTitle("Category", { icon: "categories" });
   },
 );
+
+/**
+ * How categories are found by name. An agent searches here before it adds
+ * one, so a category that exists is never added twice. An empty query
+ * returns the first few, so the agent can also list them.
+ */
+categories
+  .lookup("search", (ctx, lookup) => {
+    const searchQuery = ctx.searchQuery.trim().toLowerCase();
+    const rows = (from("categories").all() as { name: string }[]).filter(
+      (category) =>
+        searchQuery === "" || category.name.toLowerCase().includes(searchQuery),
+    );
+
+    return lookup
+      .setFields(categories.pick("id", "name", "slug"))
+      .withData(rows.slice(0, 8));
+  })
+  .setAgentOptions({
+    description: "Find categories by name. Returns id, name, and slug.",
+    search: true,
+  });
+
+/**
+ * What a new category must arrive as. A name that exists is refused with a
+ * field error, which is the same answer a form gets and the same answer an
+ * agent reads. Nowhere to write yet — the data set is a JSON file — so a
+ * payload that survives the check answers with a notification.
+ */
+categories
+  .action(
+    "create",
+    z.object({
+      name: z.string().min(2),
+      slug: z.string().min(2).optional(),
+    }),
+    async (ctx) => {
+      const taken = from("categories").all() as { name: string }[];
+      const name = ctx.data.name.trim().toLowerCase();
+
+      if (taken.some((category) => category.name.toLowerCase() === name)) {
+        ctx.fail(
+          { name: "A category with this name already exists." },
+          { code: "E_CATEGORY_TAKEN" },
+        );
+      }
+
+      return ctx.refresh().notify({
+        text: `${ctx.data.name} was added.`,
+        tone: "success",
+      });
+    },
+  )
+  .setAgentOptions({
+    description:
+      "Add a new product category. Search first; a name that exists is refused.",
+  });
 
 categories.view("list", (_, view) => {
   view.setTitle("Categories").setDescription("How your catalog is organised.");

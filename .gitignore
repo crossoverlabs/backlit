@@ -7,3 +7,5 @@ storybook-static/
 .turbo/
 *.tsbuildinfo
 .DS_Store
+.env
+mastra.db*

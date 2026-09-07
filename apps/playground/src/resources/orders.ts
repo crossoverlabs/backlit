@@ -99,6 +99,47 @@ const orders = defineResource("orders", [
 ]);
 
 /**
+ * Orders placed on or after a date, newest first. The date is a param, so a
+ * caller addresses the window it wants; the query narrows by reference or
+ * customer name inside it. An agent asked for "this week" turns the week
+ * into a date and asks here.
+ */
+orders
+  .lookup("recent", { params: ["since"] }, (ctx, lookup) => {
+    const since = new Date(ctx.paramValues.since);
+    const searchQuery = ctx.searchQuery.trim().toLowerCase();
+    const rows = (
+      from("orders").all() as {
+        reference: string;
+        customer: { name: string };
+        placedAt: string;
+      }[]
+    )
+      .filter(
+        (order) =>
+          !Number.isNaN(since.getTime()) && new Date(order.placedAt) >= since,
+      )
+      .filter(
+        (order) =>
+          searchQuery === "" ||
+          order.reference.toLowerCase().includes(searchQuery) ||
+          order.customer.name.toLowerCase().includes(searchQuery),
+      )
+      .sort((a, b) => b.placedAt.localeCompare(a.placedAt));
+
+    return lookup
+      .setFields(
+        orders.pick("id", "reference", "customer", "total", "status", "placedAt"),
+      )
+      .withData(rows.slice(0, 20));
+  })
+  .setAgentOptions({
+    description:
+      'Orders placed on or after a date, newest first. "since" is an ISO date such as 2026-07-01. ' +
+      "Returns reference, customer, total, status, and the date placed.",
+  });
+
+/**
  * The fields of an order's basket. They are declared here rather than on a
  * resource because a line item is never addressed on its own — it is only ever
  * read as part of the order it belongs to.
