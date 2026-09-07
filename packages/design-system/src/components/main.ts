@@ -18,6 +18,7 @@ export * from './ui/button.tsx'
 export * from './ui/calendar.tsx'
 export * from './ui/card.tsx'
 export * from './ui/checkbox.tsx'
+export * from './ui/collapsible.tsx'
 export * from './ui/combobox.tsx'
 export * from './ui/empty.tsx'
 export * from './ui/field.tsx'
@@ -41,3 +42,16 @@ export * from './ui/tabs.tsx'
 export * from './ui/textarea.tsx'
 export * from './ui/toast.tsx'
 export * from './ui/tooltip.tsx'
+
+/*
+ * The chat components, vendored from AI Elements and restyled on the coss
+ * primitives above. They draw a conversation with an agent: the scroll
+ * region, the messages, the tool calls, the approval card, the composer, and
+ * the starter prompts.
+ */
+export * from './ai/conversation.tsx'
+export * from './ai/message.tsx'
+export * from './ai/tool.tsx'
+export * from './ai/confirmation.tsx'
+export * from './ai/prompt_input.tsx'
+export * from './ai/suggestion.tsx'

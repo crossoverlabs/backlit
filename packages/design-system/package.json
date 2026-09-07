@@ -35,14 +35,23 @@
     "class-variance-authority": "catalog:",
     "clsx": "catalog:",
     "lucide-react": "catalog:",
-    "tailwind-merge": "catalog:"
+    "streamdown": "^2.6.0",
+    "tailwind-merge": "catalog:",
+    "use-stick-to-bottom": "^1.1.6"
   },
   "peerDependencies": {
+    "ai": ">=7.0.0",
     "react": "catalog:",
     "react-dom": "catalog:"
   },
+  "peerDependenciesMeta": {
+    "ai": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@adonisjs/prettier-config": "^1.5.0",
+    "ai": "^7.0.93",
     "@backlit/eslint-config": "workspace:*",
     "@backlit/tsconfig": "workspace:*",
     "@types/node": "catalog:",
