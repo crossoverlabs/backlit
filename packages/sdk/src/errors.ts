@@ -468,3 +468,40 @@ export const E_LOOKUP_ARG_WITHOUT_FIELD = createError<[arg: string, input: strin
     'An arg is read from a control beside the input: place the field there.',
   'E_LOOKUP_ARG_WITHOUT_FIELD'
 )
+
+/**
+ * Thrown when an agent tool's request answers with an error response: a
+ * missing address, a rejected authorization, or a resolver's own error. The
+ * runtime hands the message to the model as a tool error, so the model can
+ * correct the call or tell the person. Args fill the message: the tool's
+ * name, then the response code.
+ */
+export const E_AGENT_TOOL_FAILED = createError<[tool: string, code: string]>(
+  'The agent tool "%s" answered with "%s".',
+  'E_AGENT_TOOL_FAILED'
+)
+
+/**
+ * Thrown when an action with agent options has a schema that cannot say
+ * what it accepts as JSON Schema. A model is told what to send through
+ * JSON Schema, so a schema without that conversion cannot become a tool.
+ * Every current schema library provides it. Args fill the message: the
+ * action's `resource/action` pair.
+ */
+export const E_AGENT_SCHEMA_WITHOUT_JSON = createError<[address: string]>(
+  'The action "%s" has agent options, but its schema does not convert to JSON Schema. ' +
+    'Use a schema library that implements Standard JSON Schema.',
+  'E_AGENT_SCHEMA_WITHOUT_JSON'
+)
+
+/**
+ * Thrown when an action with agent options declares a param that its schema
+ * also names as a field. A tool's input is one flat object, so the two
+ * would land on one key. Args fill the message: the action's
+ * `resource/action` pair, then the key.
+ */
+export const E_AGENT_PARAM_COLLISION = createError<[address: string, key: string]>(
+  'The action "%s" declares the param "%s" and its schema names a field with the same key. ' +
+    'Rename one of them.',
+  'E_AGENT_PARAM_COLLISION'
+)

@@ -25,7 +25,10 @@ import type {
   AppPreferences,
   Cardinality,
   ErrorResponse,
+  FormActionAddress,
+  LinkTargetAddress,
   LookupNode,
+  LookupTarget,
   ManifestExtension,
   RedirectResponse,
   RefreshResponse,
@@ -927,3 +930,65 @@ export type AppConfig<Areas extends { [area: string]: { [resource: string]: Reso
  * only there to report, and it may throw to fail loudly during development.
  */
 export type DefectReporter = (defect: Defect) => void
+
+/**
+ * What an author says about a view, lookup, or action an agent may use. A
+ * definition without them is not a tool: an agent cannot use what has no
+ * description, so the description is the opt-in.
+ */
+export type AgentOptions = {
+  /** One sentence a model reads to decide when to use it. */
+  description: string
+  /**
+   * On a lookup: this is the search an agent runs to find records of the
+   * resource. One lookup for each resource carries it.
+   */
+  search?: boolean
+}
+
+/**
+ * The definition an agent tool was built from, as the protocol addresses it:
+ * a link for a view, a lookup target for a lookup, a form address for an
+ * action. None carries args, because the model binds those on each call. It
+ * is protocol data, so it can travel to a client or an audit log as it is.
+ */
+export type AgentToolSource = LinkTargetAddress | LookupTarget | FormActionAddress
+
+/**
+ * What a tool answers. A view tool answers with its address, which the chat
+ * shows as a link. A lookup tool answers with rows. An action tool answers
+ * with the action's response: a success with its notifications, a redirect
+ * or refresh, or an error with its field errors, the same response a form
+ * gets. The shape is one of a closed set, so a runtime adapter maps each
+ * kind and nothing else.
+ */
+export type AgentToolResult =
+  | { kind: 'data'; value: unknown }
+  | { kind: 'address'; address: ViewAddress; title?: string }
+  | { kind: 'response'; response: ValidActionResponse }
+
+/**
+ * One tool an agent can call, built from a definition that carries agent
+ * options. It is plain data: what the tool is called, what it is for, where
+ * it came from, and what a call must contain. It does not run itself. The
+ * host runs it through the app's public methods, reading `source` to pick
+ * the method, and a runtime adapter wraps that in whatever the runtime
+ * calls an execute.
+ *
+ * The input is what the model sees and fills, as JSON Schema: one required
+ * string for each declared param, named as the author named it, plus
+ * `query` for a lookup. The host reads the params back out of the input in
+ * declared order and binds them as the address args; the model never sees
+ * the word args.
+ */
+export type AgentTool = {
+  /** `resource_definition`, for example `customers_detail`. */
+  name: string
+  /** The author's sentence, from the agent options. */
+  description: string
+  source: AgentToolSource
+  /** JSON Schema for the object a call sends. */
+  input: Record<string, unknown>
+  /** Whether a call changes data. An action does. A view or lookup does not. */
+  mutates: boolean
+}

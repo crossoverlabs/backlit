@@ -235,3 +235,38 @@ export function toFiltersNode(
     filters: binding.atom.list().map((filter) => filter[TO_NODE](ctx)),
   } satisfies FiltersNode
 }
+
+/**
+ * Builds the JSON Schema for an agent tool's input: one required string for
+ * each key, then the fields of a payload schema when there is one, and no
+ * other key allowed, so a model that invents a property is told so before
+ * anything runs. A view passes its params. A lookup passes its params and a
+ * `query`. An action passes its params and its own schema as JSON Schema,
+ * so the model sees the payload fields with their types and constraints.
+ */
+export function toAgentInputSchema(
+  keys: { name: string; description: string }[],
+  payload?: Record<string, unknown>
+): Record<string, unknown> {
+  const payloadProperties = (payload?.properties as Record<string, unknown> | undefined) ?? {}
+  const payloadRequired = (payload?.required as string[] | undefined) ?? []
+
+  return {
+    type: 'object',
+    properties: {
+      ...Object.fromEntries(
+        keys.map((key) => [key.name, { type: 'string', description: key.description }])
+      ),
+      ...payloadProperties,
+    },
+    required: [...keys.map((key) => key.name), ...payloadRequired],
+    additionalProperties: false,
+  }
+}
+
+/** The input keys for a definition's params, one for each, in address order. */
+export function toAgentParamKeys(
+  params: readonly string[]
+): { name: string; description: string }[] {
+  return params.map((name) => ({ name, description: `The "${name}" of the record.` }))
+}

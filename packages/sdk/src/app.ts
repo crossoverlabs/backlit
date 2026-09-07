@@ -169,6 +169,15 @@ export class App<AreaResources extends Record<string, Record<string, ResourceLoa
   }
 
   /**
+   * The names of every resource the app registered, across all areas. No
+   * resource is imported to answer it. An agent tool builder walks the list
+   * and loads each one.
+   */
+  resourceNames(): string[] {
+    return Object.keys(this.#resources)
+  }
+
+  /**
    * Runs a resource's import and returns it, typed as it was registered. Until
    * this is called the app holds only the name, so no resource module has run.
    */

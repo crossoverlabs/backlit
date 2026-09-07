@@ -10,7 +10,10 @@
 import { TO_NODE, TO_RESPONSE } from './symbols.ts'
 import type { RequestContext } from './request_context.ts'
 import { LookupBuilder } from './builders/lookup.ts'
+import { toAgentInputSchema, toAgentParamKeys } from './utils.ts'
 import type {
+  AgentOptions,
+  AgentTool,
   FieldBuilderContract,
   LookupResolver,
   ParamNames,
@@ -50,6 +53,9 @@ export class LookupDefinition<
   /** Runs on each request to build the lookup response. */
   #resolver: LookupResolver<Fields, Params>
 
+  /** What an author said about this lookup for agents, when they said anything. */
+  #agentOptions: AgentOptions | undefined
+
   /**
    * Takes the resource this lookup belongs to, the lookup's name, its
    * declared params, and its resolver.
@@ -64,6 +70,46 @@ export class LookupDefinition<
     this.name = name
     this.params = params
     this.#resolver = resolver
+  }
+
+  /**
+   * Makes this lookup usable by agents. The description is the opt-in: an
+   * agent tool builder turns every lookup with agent options into a tool,
+   * named `resource_lookup`, that a model calls with a query and the
+   * lookup's params and gets the rows back. With `search` set, it is the
+   * search an agent runs to find records of this resource.
+   */
+  setAgentOptions(options: AgentOptions): this {
+    this.#agentOptions = options
+    return this
+  }
+
+  /** The agent options an author gave this lookup, or `undefined` for none. */
+  get agentOptions(): AgentOptions | undefined {
+    return this.#agentOptions
+  }
+
+  /**
+   * The tool a model calls to search through this lookup, or `undefined`
+   * when the lookup has no agent options. The tool is data: the host runs it
+   * through `app.handleLookup` with the input's params bound to args and
+   * its `query` as the search query, and answers with the rows.
+   */
+  toAgentTool(): AgentTool | undefined {
+    if (this.#agentOptions === undefined) {
+      return undefined
+    }
+
+    return {
+      name: `${this.resource}_${this.name}`,
+      description: this.#agentOptions.description,
+      source: { kind: 'lookup', resource: this.resource, name: this.name },
+      input: toAgentInputSchema([
+        ...toAgentParamKeys(this.params),
+        { name: 'query', description: 'The text to search for.' },
+      ]),
+      mutates: false,
+    }
   }
 
   /**

@@ -12,8 +12,29 @@ import type { ValidationError } from '@backlit/contract'
 
 import { TO_RESPONSE } from './symbols.ts'
 import type { RequestContext } from './request_context.ts'
-import type { ActionAddress, ActionHandler, ParamNames, ValidActionResponse } from './types.ts'
-import { E_ACTION_FAILED, E_ACTION_VALIDATION_FAILED, E_MISSING_PARAMS } from './errors.ts'
+import { toAgentInputSchema, toAgentParamKeys } from './utils.ts'
+import type {
+  ActionAddress,
+  ActionHandler,
+  AgentOptions,
+  AgentTool,
+  ParamNames,
+  ValidActionResponse,
+} from './types.ts'
+import {
+  E_ACTION_FAILED,
+  E_ACTION_VALIDATION_FAILED,
+  E_AGENT_PARAM_COLLISION,
+  E_AGENT_SCHEMA_WITHOUT_JSON,
+  E_MISSING_PARAMS,
+} from './errors.ts'
+
+/** The JSON Schema converter a Standard JSON Schema carries, when it does. */
+type JsonSchemaConverter = {
+  jsonSchema?: {
+    input(options: { target: string }): Record<string, unknown>
+  }
+}
 
 /**
  * An action registered on a resource: a validation schema and a function, and
@@ -52,6 +73,9 @@ export class ActionDefinition<
   /** Runs with the action request context. */
   #handler: ActionHandler<Schema, Params>
 
+  /** What an author said about this action for agents, when they said anything. */
+  #agentOptions: AgentOptions | undefined
+
   /**
    * Takes the resource this action belongs to, the action's name, its declared
    * params, its schema and its handler.
@@ -68,6 +92,59 @@ export class ActionDefinition<
     this.params = params
     this.schema = schema
     this.#handler = handler
+  }
+
+  /**
+   * Makes this action usable by agents. The description is the opt-in: an
+   * agent tool builder turns every action with agent options into a tool,
+   * named `resource_action`, that a model calls with the action's params and
+   * payload fields together. The schema validates the payload the same way
+   * it validates a form's ([[0083]]).
+   */
+  setAgentOptions(options: AgentOptions): this {
+    this.#agentOptions = options
+    return this
+  }
+
+  /** The agent options an author gave this action, or `undefined` for none. */
+  get agentOptions(): AgentOptions | undefined {
+    return this.#agentOptions
+  }
+
+  /**
+   * The tool a model calls to run this action, or `undefined` when the
+   * action has no agent options. The input is the params followed by the
+   * schema's own fields, as one flat object, so the schema must convert to
+   * JSON Schema and no param may share a key with a field. The tool is
+   * data: the host runs it through `app.handleAction` with the params bound
+   * to args and the rest as the payload.
+   */
+  toAgentTool(): AgentTool | undefined {
+    if (this.#agentOptions === undefined) {
+      return undefined
+    }
+
+    const address = `${this.resource}/${this.name}`
+    const converter = (this.schema['~standard'] as JsonSchemaConverter).jsonSchema
+    if (converter === undefined) {
+      throw new E_AGENT_SCHEMA_WITHOUT_JSON([address])
+    }
+
+    const payload = converter.input({ target: 'draft-2020-12' })
+    const fields = (payload.properties as Record<string, unknown> | undefined) ?? {}
+    for (const param of this.params) {
+      if (Object.hasOwn(fields, param)) {
+        throw new E_AGENT_PARAM_COLLISION([address, param])
+      }
+    }
+
+    return {
+      name: `${this.resource}_${this.name}`,
+      description: this.#agentOptions.description,
+      source: { resource: this.resource, action: this.name },
+      input: toAgentInputSchema(toAgentParamKeys(this.params), payload),
+      mutates: true,
+    }
   }
 
   /**

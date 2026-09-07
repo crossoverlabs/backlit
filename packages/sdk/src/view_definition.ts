@@ -11,7 +11,10 @@ import { E_MISSING_PARAMS } from './errors.ts'
 import { view, ViewBuilder } from './builders/view.ts'
 import type { RequestContext } from './request_context.ts'
 import { RESOLVE, RESOLVE_FOR, TO_RESPONSE } from './symbols.ts'
+import { toAgentInputSchema, toAgentParamKeys } from './utils.ts'
 import type {
+  AgentOptions,
+  AgentTool,
   ParamNames,
   StateAtoms,
   ValidViewResponse,
@@ -53,6 +56,9 @@ export class ViewDefinition<
   /** The state atoms this view registered, when there are any ([[0123]]). */
   #atoms: Atoms | undefined
 
+  /** What an author said about this view for agents, when they said anything. */
+  #agentOptions: AgentOptions | undefined
+
   /**
    * Takes the resource this view belongs to, the view's name, its declared
    * params, its resolver, and the state atoms registered on it when there
@@ -70,6 +76,43 @@ export class ViewDefinition<
     this.params = params
     this.#resolver = resolver
     this.#atoms = atoms
+  }
+
+  /**
+   * Makes this view usable by agents. The description is the opt-in: an
+   * agent tool builder turns every view with agent options into a tool,
+   * named `resource_view`, that a model calls with the view's params and
+   * gets the address back as a link. A view without agent options is not a
+   * tool.
+   */
+  setAgentOptions(options: AgentOptions): this {
+    this.#agentOptions = options
+    return this
+  }
+
+  /** The agent options an author gave this view, or `undefined` for none. */
+  get agentOptions(): AgentOptions | undefined {
+    return this.#agentOptions
+  }
+
+  /**
+   * The tool a model calls to open this view, or `undefined` when the view
+   * has no agent options. The tool is data: the host runs it through
+   * `app.renderView` with the input bound to args in param order, and
+   * answers with the address as a link.
+   */
+  toAgentTool(): AgentTool | undefined {
+    if (this.#agentOptions === undefined) {
+      return undefined
+    }
+
+    return {
+      name: `${this.resource}_${this.name}`,
+      description: this.#agentOptions.description,
+      source: { kind: 'link', resource: this.resource, view: this.name },
+      input: toAgentInputSchema(toAgentParamKeys(this.params)),
+      mutates: false,
+    }
   }
 
   /**

@@ -22,6 +22,7 @@ import {
   E_UNKNOWN_FIELD,
 } from './errors.ts'
 import type {
+  AgentTool,
   ParamNames,
   StateAtoms,
   ExtractRecordOf,
@@ -229,6 +230,14 @@ export class Resource<
   }
 
   /**
+   * Every view registered on this resource, in registration order. An agent
+   * tool builder reads the list to find the views that carry agent options.
+   */
+  views(): ViewDefinition<Name, string, ParamNames>[] {
+    return [...this.#views.values()]
+  }
+
+  /**
    * Registers an action on this resource and returns it. Creating it is what
    * registers it, the same as a view. Hold on to the returned definition —
    * it is what a form is created from, and what carries the schema's input
@@ -284,6 +293,15 @@ export class Resource<
    */
   getAction(name: string): ActionDefinition<Name, string, any, ParamNames> | undefined {
     return this.#actions.get(name)
+  }
+
+  /**
+   * Every action registered on this resource, in registration order. An
+   * agent tool builder reads the list to find the actions that carry agent
+   * options.
+   */
+  actions(): ActionDefinition<Name, string, any, ParamNames>[] {
+    return [...this.#actions.values()]
   }
 
   /**
@@ -370,6 +388,30 @@ export class Resource<
       >
     | undefined {
     return this.#lookups.get(name)
+  }
+
+  /**
+   * Every lookup registered on this resource, in registration order. An agent
+   * tool builder reads the list to find the lookups that carry agent options.
+   */
+  lookups(): LookupDefinition<
+    Name,
+    string,
+    readonly FieldBuilderContract<string, unknown, never>[],
+    ParamNames
+  >[] {
+    return [...this.#lookups.values()]
+  }
+
+  /**
+   * The tools a model can call on this resource: one for each view, lookup,
+   * and action that carries agent options, in registration order. A
+   * resource with no agent options anywhere answers with an empty list.
+   */
+  toAgentTools(): AgentTool[] {
+    return [...this.views(), ...this.lookups(), ...this.actions()]
+      .map((definition) => definition.toAgentTool())
+      .filter((tool) => tool !== undefined)
   }
 }
 
