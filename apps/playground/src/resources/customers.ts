@@ -19,11 +19,12 @@ import { from } from "../data/query.ts";
 const customers = defineResource("customers", [
   fields.number("id", { label: "ID" }),
   fields.text("name", { label: "Name" }),
-  fields.text("email", { label: "Email", displayVariant: "email" }),
-  fields.number("orders", { label: "Orders", displayVariant: "integer" }),
+  fields.text("email", { label: "Email", format: "email" }),
+  fields.number("orders", { label: "Orders", format: "integer" }),
   fields.number("spent", {
     label: "Spent",
-    displayVariant: { kind: "currency", currency: "USD" },
+    format: "currency",
+    currency: "USD",
   }),
   fields.enum(
     "status",

@@ -16,8 +16,8 @@ import { repositories } from '../container.ts'
 const agents = defineResource('agents', [
   fields.text('id', { label: 'ID' }),
   fields.text('name', { label: 'Name' }),
-  fields.text('email', { label: 'Email', displayVariant: 'email' }),
-  fields.text('phone', { label: 'Phone', displayVariant: 'phone' }),
+  fields.text('email', { label: 'Email', format: 'email' }),
+  fields.text('phone', { label: 'Phone', format: 'phone' }),
   fields.enum('role', agentRole.options, { label: 'Role', displayVariant: 'badge' }),
   fields.boolean('active', { label: 'Active' }),
 ])

@@ -112,7 +112,7 @@ describe('FormBlock', () => {
         slots: {
           content: [
             fieldsNode({
-              fields: [{ kind: 'text', name: 'email', label: 'Email', displayVariant: 'email' }],
+              fields: [{ kind: 'text', name: 'email', label: 'Email', format: 'email' }],
             }),
           ],
         },
@@ -120,6 +120,107 @@ describe('FormBlock', () => {
     )
 
     expect(screen.getByLabelText('Email')).toHaveAttribute('type', 'email')
+  })
+
+  test('draws a markdown field as a textarea beside a preview that follows what is typed', () => {
+    const { container } = renderNode(
+      formNode({
+        initial: { body: '# Hello' },
+        slots: {
+          content: [
+            fieldsNode({
+              fields: [{ kind: 'text', name: 'body', label: 'Body', format: 'markdown' }],
+            }),
+          ],
+        },
+      })
+    )
+
+    const control = screen.getByLabelText('Body')
+    expect(control.tagName).toBe('TEXTAREA')
+    expect(control).toHaveAttribute('name', 'body')
+
+    const preview = container.querySelector('[data-slot="markdown-preview"]')!
+    expect(preview.querySelector('h1')).toHaveTextContent('Hello')
+
+    fireEvent.change(control, { target: { value: 'Now **bold**' } })
+    expect(preview.querySelector('h1')).toBeNull()
+    expect(preview.querySelector('[data-streamdown="strong"]')).toHaveTextContent('bold')
+  })
+
+  test('renders no raw HTML in the markdown preview', () => {
+    const { container } = renderNode(
+      formNode({
+        initial: { body: 'Plain <b>raw</b> text' },
+        slots: {
+          content: [
+            fieldsNode({
+              fields: [{ kind: 'text', name: 'body', label: 'Body', format: 'markdown' }],
+            }),
+          ],
+        },
+      })
+    )
+
+    const preview = container.querySelector('[data-slot="markdown-preview"]')!
+    expect(preview.querySelector('b')).toBeNull()
+    expect(preview).toHaveTextContent('Plain')
+  })
+
+  test('draws a markdown field as a plain textarea when the field asks for one', () => {
+    const { container } = renderNode(
+      formNode({
+        slots: {
+          content: [
+            fieldsNode({
+              fields: [
+                {
+                  kind: 'text',
+                  name: 'body',
+                  label: 'Body',
+                  format: 'markdown',
+                  inputVariant: 'textarea',
+                },
+              ],
+            }),
+          ],
+        },
+      })
+    )
+
+    expect(screen.getByLabelText('Body').tagName).toBe('TEXTAREA')
+    expect(container.querySelector('[data-slot="markdown-preview"]')).toBeNull()
+  })
+
+  test('draws the markdown preview through the renderer the host supplied', () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <BacklitProvider
+          client={client}
+          link={testLink}
+          navigate={testNavigate}
+          searchParams={testSearchParams()}
+          markdown={({ source }) => <output data-testid="host-markdown">{source.length}</output>}
+        >
+          <BacklitNode
+            node={formNode({
+              initial: { body: 'four' },
+              slots: {
+                content: [
+                  fieldsNode({
+                    fields: [{ kind: 'text', name: 'body', label: 'Body', format: 'markdown' }],
+                  }),
+                ],
+              },
+            })}
+          />
+        </BacklitProvider>
+      </QueryClientProvider>
+    )
+
+    expect(screen.getByTestId('host-markdown')).toHaveTextContent('4')
   })
 
   test('draws a select for an enum field, resting on its placeholder', () => {
@@ -260,6 +361,28 @@ describe('FormBlock', () => {
 
     expect(screen.getByLabelText('Quantity')).toHaveAttribute('type', 'number')
     expect(screen.getByLabelText('Quantity')).toHaveAttribute('step', '0.5')
+  })
+
+  test('derives the number step from the decimals, then from the format', () => {
+    renderNode(
+      formNode({
+        slots: {
+          content: [
+            fieldsNode({
+              fields: [
+                { kind: 'number', name: 'price', label: 'Price', format: 'currency', decimals: 2 },
+                { kind: 'number', name: 'count', label: 'Count', format: 'integer' },
+                { kind: 'number', name: 'weight', label: 'Weight' },
+              ],
+            }),
+          ],
+        },
+      })
+    )
+
+    expect(screen.getByLabelText('Price')).toHaveAttribute('step', '0.01')
+    expect(screen.getByLabelText('Count')).toHaveAttribute('step', '1')
+    expect(screen.getByLabelText('Weight')).not.toHaveAttribute('step')
   })
 
   test('draws boolean checkbox and toggle variants', () => {

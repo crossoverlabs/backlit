@@ -348,7 +348,8 @@ timelines.view('studies', async (_, view) => {
             meta:
               row.kind === 'compensation'
                 ? fields.number('salary', {
-                    displayVariant: { kind: 'currency', currency: 'INR' },
+                    format: 'currency',
+                    currency: 'INR',
                   })
                 : row.kind === 'leave'
                   ? undefined
@@ -367,7 +368,7 @@ timelines.view('studies', async (_, view) => {
           time: fields.date('at', { displayVariant: 'datetime' }),
           title: fields.text('sentence'),
           meta: [
-            fields.number('amount', { displayVariant: { kind: 'currency', currency: 'USD' } }),
+            fields.number('amount', { format: 'currency', currency: 'USD' }),
             fields.text('reference'),
           ],
           body: fields.text('failure'),

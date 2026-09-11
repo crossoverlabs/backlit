@@ -410,7 +410,20 @@ export type BacklitClientExtension = {
   primitives?: FieldPrimitiveRegistry
   blocks?: BlockRegistry
   icons?: IconRegistry
+  markdown?: MarkdownComponent
 }
+
+/**
+ * The one component that draws Markdown source ([[0165]]): the display of a
+ * `markdown` text field and the preview beside its editor both go through
+ * it, so the two cannot differ. The built-in one draws with Streamdown and
+ * renders no raw HTML. A host replaces it to bring its own pipeline, with
+ * its own components, and owns the sanitization from then on.
+ */
+export type MarkdownComponent = React.ComponentType<{
+  /** The Markdown source. */
+  source: string
+}>
 
 /**
  * Everything the renderer needs, shared through one React context: the client it
@@ -487,6 +500,8 @@ export type BacklitContextValue = {
   blocks: BlockRegistry
   /** The component to draw each named icon with. */
   icons: IconRegistry
+  /** The component to draw Markdown source with ([[0165]]). */
+  markdown: MarkdownComponent
 }
 
 /** One row of a table's data. Keys are field names; what the values hold depends on each field's kind. */

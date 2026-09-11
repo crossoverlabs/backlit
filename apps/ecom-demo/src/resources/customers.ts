@@ -40,10 +40,11 @@ const customers = defineResource("customers", [
     displayVariant: "badge",
   }),
   fields.text("zipPrefix", { label: "Zip prefix" }),
-  fields.number("orders", { label: "Orders", displayVariant: "integer" }),
+  fields.number("orders", { label: "Orders", format: "integer" }),
   fields.number("spent", {
     label: "Spent",
-    displayVariant: { kind: "currency", currency: "BRL" },
+    format: "currency",
+    currency: "BRL",
   }),
 ]);
 

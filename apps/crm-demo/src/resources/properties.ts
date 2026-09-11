@@ -18,10 +18,11 @@ const properties = defineResource('properties', [
   fields.enum('status', propertyStatus.options, { label: 'Status', displayVariant: 'badge' }),
   fields.number('price', {
     label: 'Price',
-    displayVariant: { kind: 'currency', currency: 'INR' },
+    format: 'currency',
+    currency: 'INR',
   }),
-  fields.number('bedrooms', { label: 'Beds', displayVariant: 'integer' }),
-  fields.number('builtAreaSqft', { label: 'Built-up (sq ft)', displayVariant: 'integer' }),
+  fields.number('bedrooms', { label: 'Beds', format: 'integer' }),
+  fields.number('builtAreaSqft', { label: 'Built-up (sq ft)', format: 'integer' }),
   fields.ref('area', () => areas, { label: 'Area', display: 'name' }),
   fields.ref('listingAgent', () => agents, { label: 'Agent', display: 'name' }),
 ])

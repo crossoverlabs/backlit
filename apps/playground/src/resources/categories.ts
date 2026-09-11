@@ -19,7 +19,7 @@ const categories = defineResource("categories", [
   fields.number("id", { label: "ID" }),
   fields.text("name", { label: "Category" }),
   fields.text("slug", { label: "Slug" }),
-  fields.number("products", { label: "Products", displayVariant: "integer" }),
+  fields.number("products", { label: "Products", format: "integer" }),
 ]);
 
 /**

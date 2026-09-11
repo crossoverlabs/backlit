@@ -34,9 +34,10 @@ const products = defineResource("products", [
   }),
   fields.number("price", {
     label: "Price",
-    displayVariant: { kind: "currency", currency: "USD" },
+    format: "currency",
+    currency: "USD",
   }),
-  fields.number("stock", { label: "Stock", displayVariant: "integer" }),
+  fields.number("stock", { label: "Stock", format: "integer" }),
   fields.enum(
     "status",
     [

@@ -16,8 +16,8 @@ const contacts = defineResource('contacts', [
   fields.text('lastName', { label: 'Last name' }),
   fields.text('companyName', { label: 'Company' }),
   fields.enum('kind', contactKind.options, { label: 'Type', inputVariant: 'radio' }),
-  fields.text('phone', { label: 'Phone', displayVariant: 'phone' }),
-  fields.text('email', { label: 'Email', displayVariant: 'email' }),
+  fields.text('phone', { label: 'Phone', format: 'phone' }),
+  fields.text('email', { label: 'Email', format: 'email' }),
 ])
 
 /** Contacts by name, phone, or email, for pickers. */

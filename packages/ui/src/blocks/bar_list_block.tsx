@@ -12,7 +12,7 @@ import { cn } from '@backlit/design-system'
 import type { BarListWidget, LinkTargetValue, RecordRow } from '@backlit/contract'
 
 import { useBacklit } from '../context.ts'
-import { isCurrencyDisplayValue } from '../utils.ts'
+import { numberOf } from '../utils.ts'
 import { isEmptyValue } from '../primitives/helpers.ts'
 import { FieldValue } from '../primitives/field_value.tsx'
 
@@ -26,11 +26,11 @@ type BarLink = {
 
 /**
  * Reads the first value as a quantity. A number field's wire value is a
- * number, or a number beside its per-record currency ([[0132]]). Anything
- * else is no quantity, and the bar draws empty.
+ * number, or a number beside its per-record currency or total ([[0132]],
+ * [[0166]]). Anything else is no quantity, and the bar draws empty.
  */
 function quantityOf(value: unknown): number | undefined {
-  const amount = isCurrencyDisplayValue(value) ? value.value : value
+  const amount = numberOf(value)
   const number = typeof amount === 'number' ? amount : Number(amount)
   return isEmptyValue(amount) || !Number.isFinite(number) ? undefined : number
 }

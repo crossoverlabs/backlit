@@ -13,7 +13,7 @@ import { FormProvider, useForm } from 'react-hook-form'
 import type { FormNode, ValidationError } from '@backlit/contract'
 
 import { BacklitNode } from '../node.tsx'
-import { isCurrencyDisplayValue, isSelectedOption } from '../utils.ts'
+import { isCurrencyFormatValue, isProgressFormatValue, isSelectedOption } from '../utils.ts'
 import { useActionSubmission } from '../hooks.ts'
 import { FormAlert } from '../elements/form_alert.tsx'
 import { FormInitialContext } from '../context.ts'
@@ -22,7 +22,7 @@ import { FormInitialContext } from '../context.ts'
  * The form state the controls open with: the node's initial values with each
  * display wrapper collapsed to its input value. This includes a selected
  * option, an array of selected options, and a number with a per-record
- * currency. Display data stays in `FormInitialContext`; only the input value
+ * currency or total. Display data stays in `FormInitialContext`; only the input value
  * enters form state. This happens before the form exists because that is when
  * react-hook-form accepts default values.
  */
@@ -30,7 +30,7 @@ function toDefaultValues(initial: Record<string, unknown>): Record<string, unkno
   const values: Record<string, unknown> = { ...initial }
 
   for (const [name, value] of Object.entries(values)) {
-    if (isCurrencyDisplayValue(value)) {
+    if (isCurrencyFormatValue(value) || isProgressFormatValue(value)) {
       values[name] = value.value
       continue
     }

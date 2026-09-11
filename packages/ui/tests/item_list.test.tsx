@@ -53,7 +53,7 @@ function listNode(extra: Partial<ItemListNode> = {}): ItemListNode {
         ],
         trailing: [
           {
-            field: { kind: 'number', name: 'checks', label: '', displayVariant: 'integer' },
+            field: { kind: 'number', name: 'checks', label: '', format: 'integer' },
             value: 3,
           },
         ],

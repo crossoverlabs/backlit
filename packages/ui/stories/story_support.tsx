@@ -134,7 +134,7 @@ const usersTable: TableNode = {
   kind: 'table',
   fields: [
     { name: 'name', label: 'Full name', kind: 'text' },
-    { name: 'email', label: 'Email', kind: 'text', displayVariant: 'email' },
+    { name: 'email', label: 'Email', kind: 'text', format: 'email' },
     {
       name: 'role',
       label: 'Role',

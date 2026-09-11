@@ -8,7 +8,7 @@ const customers = defineResource('customers', [
   fields.text('name', { label: 'Name' }),
   fields.text('email', {
     label: 'Email',
-    displayVariant: 'email',
+    format: 'email',
   }),
 ])
 

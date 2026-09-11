@@ -12,11 +12,30 @@ import type { Prettify } from '@poppinss/types'
 import type { FieldBase } from './base.ts'
 import type { GetFieldRoleOptionsFor } from './roles.ts'
 
-export interface TextDisplayVariants {
+/**
+ * What a text value is ([[0165]]). The format says what the string holds,
+ * not how it is shown. The input control derives from it: `email`, `url`,
+ * and `phone` pick the input type, `markdown` picks the editor with a
+ * preview. A `markdown` value is Markdown source on the wire in every role;
+ * the renderer draws it.
+ *
+ * An extension adds a format by merging into this interface.
+ */
+export interface TextFormats {
   email: 'email'
   url: 'url'
   phone: 'phone'
+  markdown: 'markdown'
 }
+
+export type TextFormat = TextFormats[keyof TextFormats]
+
+/**
+ * The display variants of a text field. Empty: what a text value is lives
+ * on `format` ([[0165]]). The interface stays open so an extension can add
+ * a way of showing a text value.
+ */
+export interface TextDisplayVariants {}
 
 export type TextDisplayVariant = TextDisplayVariants[keyof TextDisplayVariants]
 
@@ -31,5 +50,7 @@ export type TextField = Prettify<
   FieldBase &
     GetFieldRoleOptionsFor<'text'> & {
       kind: 'text'
+      /** Absent means a plain string. */
+      format?: TextFormat
     }
 >

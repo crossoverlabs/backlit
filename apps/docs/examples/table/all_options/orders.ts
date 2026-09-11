@@ -10,7 +10,8 @@ const orders = defineResource('orders', [
   }),
   fields.number('total', {
     label: 'Total',
-    displayVariant: { kind: 'currency', currency: 'USD' },
+    format: 'currency',
+    currency: 'USD',
   }),
 ])
 

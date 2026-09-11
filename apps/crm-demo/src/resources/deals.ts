@@ -30,7 +30,7 @@ import { services, repositories } from '../container.ts'
 import { dealStage, offerSide, partyRole, offerStatus, timelineEntryKind } from '../enums/main.ts'
 import type { DealRow, OfferRecord } from '../types.ts'
 
-const inr = { kind: 'currency', currency: 'INR' } as const
+const inr = { format: 'currency', currency: 'INR' } as const
 
 /** One contact pursuing one property through the pipeline. */
 const deals = defineResource('deals', [
@@ -40,10 +40,10 @@ const deals = defineResource('deals', [
   fields.ref('contact', () => contacts, { label: 'Contact', display: 'name' }),
   fields.ref('agent', () => agents, { label: 'Agent', display: 'name' }),
   fields.enum('stage', dealStage.options, { label: 'Stage', displayVariant: 'badge' }),
-  fields.number('agreedPrice', { label: 'Agreed price', displayVariant: inr }),
-  // The percent variant reads a fraction; the rate is stored as a percentage.
-  fields.number('commissionRate', { label: 'Commission rate (%)', displayVariant: 'decimal' }),
-  fields.number('commissionAmount', { label: 'Commission', displayVariant: inr }),
+  fields.number('agreedPrice', { label: 'Agreed price', ...inr }),
+  // The percent format reads a fraction; the rate is stored as a percentage.
+  fields.number('commissionRate', { label: 'Commission rate (%)' }),
+  fields.number('commissionAmount', { label: 'Commission', ...inr }),
   fields.date('expectedCloseOn', { label: 'Expected close', precision: 'day' }),
   fields.date('closedOn', { label: 'Closed on', precision: 'day' }),
   fields.ref('lostReason', () => lostReasons, {
@@ -61,14 +61,14 @@ const offerFields = {
   description: fields.text('conditions', { label: 'Conditions' }),
   meta: [fields.date('submittedAt', { label: 'Made', displayVariant: 'datetime' })],
   trailing: [
-    fields.number('amount', { label: 'Amount', displayVariant: inr }),
+    fields.number('amount', { label: 'Amount', ...inr }),
     fields.enum('status', offerStatus.options, { label: 'Status', displayVariant: 'badge' }),
   ],
 }
 
 const partyFields = {
   title: fields.ref('contact', () => contacts, { label: 'Contact', display: 'name' }),
-  description: fields.text('phone', { label: 'Phone', displayVariant: 'phone' }),
+  description: fields.text('phone', { label: 'Phone', format: 'phone' }),
   trailing: fields.enum('role', partyRole.options, { label: 'Role', displayVariant: 'badge' }),
 }
 

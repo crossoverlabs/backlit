@@ -32,8 +32,8 @@ function barListNode(extra: Partial<BarListWidget> = {}): BarListWidget {
         ],
       },
       values: [
-        { kind: 'number', name: 'value', label: 'Value', displayVariant: 'integer' },
-        { kind: 'number', name: 'count', label: 'Deals', displayVariant: 'integer' },
+        { kind: 'number', name: 'value', label: 'Value', format: 'integer' },
+        { kind: 'number', name: 'count', label: 'Deals', format: 'integer' },
       ],
     },
     data: [
@@ -105,9 +105,7 @@ describe('BarListBlock', () => {
       barListNode({
         fields: {
           label: { kind: 'text', name: 'stage', label: '' },
-          values: [
-            { kind: 'number', name: 'value', label: '', displayVariant: { kind: 'currency' } },
-          ],
+          values: [{ kind: 'number', name: 'value', label: '', format: 'currency' }],
         },
         data: [
           { stage: 'a', value: { value: 50, currency: 'INR' } },

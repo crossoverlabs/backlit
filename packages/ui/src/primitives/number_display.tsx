@@ -9,62 +9,153 @@
 
 import type React from 'react'
 import { useMemo } from 'react'
-import type { CurrencyDisplayVariant, NumberField } from '@backlit/contract'
+import type { NumberField } from '@backlit/contract'
 
 import { useBacklit } from '../context.ts'
 import type { FieldPrimitiveProps } from '../types.ts'
-import { isCurrencyDisplayValue } from '../utils.ts'
+import { isCurrencyFormatValue, isProgressFormatValue, numberOf } from '../utils.ts'
 
-/** Whether a number variant selects the built-in currency display. */
-function isCurrencyVariant(value: unknown): value is CurrencyDisplayVariant {
+/** The number a value holds, or nothing when it holds no finite number. */
+function finiteNumberOf(value: unknown): number | undefined {
+  if (value === null || value === undefined || value === '') {
+    return undefined
+  }
+
+  const number = typeof value === 'number' ? value : Number(value)
+  return Number.isFinite(number) ? number : undefined
+}
+
+/**
+ * The Intl options a field's format, variant, and decimals resolve to
+ * ([[0166]], [[0167]]). The format sets the style and its default fraction
+ * digits: none for an integer or a progress count, at most one for a
+ * percent, and for a currency the locale's, with a zero fraction stripped.
+ * `decimals` pins the fraction and replaces every default. The compact
+ * variant adds compact notation with at most one decimal unless `decimals`
+ * says otherwise.
+ */
+function formatOptionsOf(
+  field: NumberField,
+  currency: string | undefined
+): Intl.NumberFormatOptions {
+  const options: Intl.NumberFormatOptions = {}
+
+  switch (field.format) {
+    case 'currency':
+      if (currency !== undefined) {
+        options.style = 'currency'
+        options.currency = currency
+        options.trailingZeroDisplay = 'stripIfInteger'
+      }
+      break
+    case 'percent':
+      options.style = 'percent'
+      options.maximumFractionDigits = 1
+      break
+    case 'integer':
+    case 'progress':
+      options.maximumFractionDigits = 0
+      break
+    default:
+      break
+  }
+
+  if (field.displayVariant === 'compact') {
+    options.notation = 'compact'
+    options.maximumFractionDigits = 1
+  }
+
+  const decimals = 'decimals' in field ? field.decimals : undefined
+  if (decimals !== undefined) {
+    options.minimumFractionDigits = decimals
+    options.maximumFractionDigits = decimals
+    delete options.trailingZeroDisplay
+  }
+
+  return options
+}
+
+/**
+ * A count against its total ([[0166]]): a bar whose fill is the count's
+ * share, one neutral tint as the bar list uses, and beside it the two counts
+ * and the share. A count above the total fills the bar and shows the numbers
+ * as they are.
+ */
+function ProgressDisplay({
+  value,
+  max,
+  count,
+  locale,
+}: {
+  value: number
+  max: number
+  count: Intl.NumberFormat
+  locale: string | undefined
+}): React.ReactElement {
+  const percent = useMemo(
+    () => new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }),
+    [locale]
+  )
+  const share = max > 0 ? Math.min(value / max, 1) : 0
+
   return (
-    typeof value === 'object' &&
-    value !== null &&
-    !Array.isArray(value) &&
-    (value as CurrencyDisplayVariant).kind === 'currency'
+    <span className="inline-flex items-center gap-2 tabular-nums" data-slot="progress">
+      <span
+        aria-valuemax={max}
+        aria-valuemin={0}
+        aria-valuenow={value}
+        className="relative h-1.5 w-24 shrink-0 overflow-hidden rounded-full bg-muted"
+        role="progressbar"
+      >
+        <span
+          className="absolute inset-y-0 left-0 rounded-full bg-info/40 dark:bg-info/50"
+          style={{ width: `${share * 100}%` }}
+        />
+      </span>
+      <span>
+        {count.format(value)} of {count.format(max)} · {percent.format(max > 0 ? value / max : 0)}
+      </span>
+    </span>
   )
 }
 
 /**
- * Renders a `number` wire value by its display variant: currency, percent (a fraction, so
- * `0.12` is "12%"), integer, or a grouped decimal. It renders with tabular
- * figures so a column of numbers aligns digit-for-digit, and sets a monospace
- * face for currency so amounts line up as money.
+ * Renders a number by its format ([[0166]]), its display variant, and its
+ * decimals ([[0167]]). An option the format takes, the currency code or the
+ * progress total, is read from the node first and from the value when the
+ * node has none ([[0132]]). A progress with no total anywhere draws the
+ * count alone.
  */
 export function NumberDisplay({ field, value }: FieldPrimitiveProps<NumberField>): React.ReactNode {
   const { locale } = useBacklit()
-  const currencyVariant = isCurrencyVariant(field.displayVariant)
-  const currencyValue = currencyVariant && isCurrencyDisplayValue(value) ? value : undefined
-  // The code sits on the node when it is one value for every record, and
-  // rides each value when it differs per record ([[0132]]).
+  const format = field.format
   const currency =
-    currencyValue?.currency ??
-    (currencyVariant ? (field.displayVariant as CurrencyDisplayVariant).currency : undefined)
-  const formatter = useMemo(() => {
-    if (currencyVariant) {
-      return currency === undefined
+    format === 'currency'
+      ? (field.currency ?? (isCurrencyFormatValue(value) ? value.currency : undefined))
+      : undefined
+  const max =
+    format === 'progress'
+      ? (field.max ?? (isProgressFormatValue(value) ? value.max : undefined))
+      : undefined
+
+  const formatter = useMemo(
+    () =>
+      format === 'currency' && currency === undefined
         ? undefined
-        : new Intl.NumberFormat(locale, { style: 'currency', currency })
-    }
+        : new Intl.NumberFormat(locale, formatOptionsOf(field, currency)),
+    [currency, field, format, locale]
+  )
 
-    return field.displayVariant === 'percent'
-      ? new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 })
-      : field.displayVariant === 'integer'
-        ? new Intl.NumberFormat(locale, { maximumFractionDigits: 0 })
-        : new Intl.NumberFormat(locale)
-  }, [currency, currencyVariant, field.displayVariant, locale])
-
-  if (value === null || value === undefined || value === '') {
+  const number = finiteNumberOf(numberOf(value))
+  if (number === undefined || formatter === undefined) {
     return ''
   }
 
-  const amount = currencyValue?.value ?? value
-  const number = typeof amount === 'number' ? amount : Number(amount)
-  if (!Number.isFinite(number) || formatter === undefined) {
-    return ''
+  if (format === 'progress' && max !== undefined) {
+    return <ProgressDisplay value={number} max={max} count={formatter} locale={locale} />
   }
 
-  const className = currencyVariant ? 'font-mono tabular-nums' : 'tabular-nums'
+  const className = format === 'currency' ? 'font-mono tabular-nums' : 'tabular-nums'
 
   return <span className={className}>{formatter.format(number)}</span>
 }

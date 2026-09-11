@@ -8,15 +8,19 @@ const customers = defineResource('customers', [
   // [!code highlight]
   fields.text('email', {
     label: 'Email',
-    displayVariant: 'email',
+    format: 'email',
   }),
   fields.text('website', {
     label: 'Website',
-    displayVariant: 'url',
+    format: 'url',
   }),
   fields.text('phone', {
     label: 'Phone',
-    displayVariant: 'phone',
+    format: 'phone',
+  }),
+  fields.text('notes', {
+    label: 'Notes',
+    format: 'markdown',
   }),
 ])
 
@@ -25,7 +29,11 @@ customers.view('detail', () =>
     email: 'customer@example.com',
     website: 'https://example.com',
     phone: '+1 202 555 0147',
-  }).setFields(customers.pick('email', 'website', 'phone'))
+    notes:
+      'Prefers **email**. Ships to:\n\n- the office\n- the warehouse',
+  }).setFields(
+    customers.pick('email', 'website', 'phone', 'notes')
+  )
 )
 
 export default customers

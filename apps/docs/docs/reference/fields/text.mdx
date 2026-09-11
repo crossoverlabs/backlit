@@ -3,9 +3,9 @@ title: Text field
 description: Display a string as plain text or a common contact value.
 ---
 
-A text field declares a string value. Use a format to identify an email
-address, URL, or phone number. The renderer controls the final presentation and
-interaction.
+A text field declares a string value. Use a format to say what the string is:
+an email address, a URL, a phone number, or Markdown. The renderer controls the
+final presentation and interaction.
 
 ## API
 
@@ -20,8 +20,8 @@ fields.text<Name extends string>(
 | ---------------- | -------------------------------------- | ------------------------------------- |
 | `label`          | `string`                               | Sets the text shown for the field.    |
 | `description`    | `string`                               | Adds supporting text for the label.   |
-| `displayVariant` | `email`, `url`, or `phone`             | Identifies the meaning of the string. |
-| `inputVariant`   | `input`, `textarea`, or `LookupTarget` | Selects the form control.             |
+| `format`         | `email`, `url`, `phone`, or `markdown` | Says what the string is.              |
+| `inputVariant`   | `input`, `textarea`, or `LookupTarget` | Refines the form control.             |
 
 `configure(options)` returns a configured clone. `clone()` returns an
 independent copy with the same options.
@@ -43,20 +43,29 @@ A description supplies supporting text for the field label.
 
 ## Formats
 
-Text supports three formats.
+Text supports four formats. A format says what the string is. The value on the
+wire is the string in every case.
 
-| Format  | Use                             |
-| ------- | ------------------------------- |
-| `email` | An email address.               |
-| `url`   | An absolute or application URL. |
-| `phone` | A telephone number.             |
+| Format     | Use                             | Form control                          |
+| ---------- | ------------------------------- | ------------------------------------- |
+| `email`    | An email address.               | A single line with the email keyboard. |
+| `url`      | An absolute or application URL. | A single line with the URL keyboard.   |
+| `phone`    | A telephone number.             | A single line with the phone keyboard. |
+| `markdown` | Markdown source.                | A textarea beside a rendered preview.  |
+
+A `markdown` value renders in the browser. The display and the editor preview
+use the same renderer, so they cannot differ. The built-in renderer does not
+render raw HTML inside the source. A host replaces the renderer through the
+`markdown` prop of `BacklitApp` to use its own pipeline and components.
 
 <BacklitExample path="fields/text/formats" view="detail" />
 
 ## Input variants
 
-Input variants affect forms. Use `input` for one line and `textarea` for multiple
-lines. They do not change the read-only value in a datalist or table.
+Input variants affect forms. The format picks the control. An input variant
+refines it: `input` for one line, `textarea` for multiple lines. A `textarea` on
+a `markdown` field edits the source with no preview. Input variants do not
+change the read-only value in a datalist or table.
 
 <BacklitExample path="fields/text/input_variants" view="detail" />
 

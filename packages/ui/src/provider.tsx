@@ -27,6 +27,7 @@ import { BacklitContext } from './context.ts'
 import { SearchParamsSynchronizer } from './synchronizer.ts'
 import { builtinIcons } from './icons/registry.ts'
 import { builtinBlocks } from './blocks/registry.ts'
+import { BuiltinMarkdown } from './primitives/markdown.tsx'
 import {
   builtinDisplayPrimitives,
   builtinFilterControls,
@@ -110,10 +111,12 @@ function useBannerSources(banner: BannerStoreContract): void {
  * Makes everything the renderer needs available to the components below it: the
  * client, the link, and the components used to render fields, nodes and icons.
  *
- * `extensions`, `primitives`, `blocks` and `icons` are all optional. An
- * extension brings registries of its own, and the three registry props are the
- * host's, layered over the built-ins and over every extension — so an
- * application always has the last word on what draws what.
+ * `extensions`, `primitives`, `blocks`, `icons` and `markdown` are all
+ * optional. An extension brings registries of its own, and the registry props
+ * are the host's, layered over the built-ins and over every extension — so an
+ * application always has the last word on what draws what. The markdown
+ * renderer is one component, not a map, so the last one supplied wins
+ * outright ([[0165]]).
  *
  * `client` and `link` are required and have no defaults. There is no sensible
  * guess for where to fetch from, and a link that did not navigate the
@@ -131,6 +134,7 @@ export function BacklitProvider({
   primitives,
   blocks,
   icons,
+  markdown,
   children,
 }: Omit<Partial<BacklitContextValue>, 'searchParams' | 'synchronizer'> & {
   client: BacklitClientContract
@@ -173,6 +177,10 @@ export function BacklitProvider({
       ),
       blocks: layer(builtinBlocks, [...installed.map((e) => e.blocks), blocks]),
       icons: layer(builtinIcons, [...installed.map((e) => e.icons), icons]),
+      markdown:
+        markdown ??
+        installed.findLast((e) => e.markdown !== undefined)?.markdown ??
+        BuiltinMarkdown,
     }
   }, [
     client,
@@ -188,6 +196,7 @@ export function BacklitProvider({
     primitives,
     blocks,
     icons,
+    markdown,
   ])
 
   // The notification queue sits outside the tree that raises them, so one survives

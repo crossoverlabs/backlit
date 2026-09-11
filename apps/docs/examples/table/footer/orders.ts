@@ -4,15 +4,17 @@ const orders = defineResource('orders', [
   fields.text('item', { label: 'Item' }),
   fields.number('quantity', {
     label: 'Qty',
-    displayVariant: 'integer',
+    format: 'integer',
   }),
   fields.number('unitPrice', {
     label: 'Unit price',
-    displayVariant: { kind: 'currency', currency: 'USD' },
+    format: 'currency',
+    currency: 'USD',
   }),
   fields.number('lineTotal', {
     label: 'Total',
-    displayVariant: { kind: 'currency', currency: 'USD' },
+    format: 'currency',
+    currency: 'USD',
   }),
 ])
 

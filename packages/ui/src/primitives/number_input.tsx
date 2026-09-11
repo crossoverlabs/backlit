@@ -14,17 +14,34 @@ import { Input } from '@backlit/design-system'
 
 import type { FieldInputProps } from '../types.ts'
 
-/**
- * The store value for a number input's text: a number, or `undefined` for an
- * empty input. React-hook-form's own `valueAsNumber` writes `NaN` for an
- * empty input, which a condition reads as filled and JSON sends as `null`.
- * `undefined` leaves the key out of the payload instead.
- */
 function toStoreValue(value: unknown): number | undefined {
   return value === '' ? undefined : Number(value)
 }
 
-/** Edits a number field and submits a number rather than the input's text. */
+/**
+ * The step a field edits by: its own `step` when it has one, else the unit
+ * of its decimals ([[0167]]), one for zero and a hundredth for two, else one
+ * for an integer ([[0166]]), else the browser's default. Every format edits
+ * the number as it is on the wire.
+ */
+function stepOf(field: NumberField): number | undefined {
+  if (field.step !== undefined) {
+    return field.step
+  }
+
+  const decimals = 'decimals' in field ? field.decimals : undefined
+  if (decimals !== undefined) {
+    return 10 ** -decimals
+  }
+
+  return field.format === 'integer' ? 1 : undefined
+}
+
+/**
+ * Edits a `number` field. The control is uncontrolled: it registers its
+ * path with the form, the form's initial values seed it, and the DOM owns
+ * it from then on. An empty box reads as no value, not as zero.
+ */
 export function NumberInput({
   field,
   name,
@@ -35,7 +52,7 @@ export function NumberInput({
   return (
     <Input
       type="number"
-      step={field.step}
+      step={stepOf(field)}
       {...register(name, { setValueAs: toStoreValue, disabled })}
     />
   )

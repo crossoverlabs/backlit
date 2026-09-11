@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { CurrencyDisplayVariantValue, ManifestExtension } from '@backlit/contract'
+import type { CurrencyFormatValue, ManifestExtension, ProgressFormatValue } from '@backlit/contract'
 
 import type { BacklitClientExtension, SelectedOption } from './types.ts'
 
@@ -29,8 +29,8 @@ export function isSelectedOption(value: unknown): value is SelectedOption {
   )
 }
 
-/** Whether a number value carries its per-record currency code. */
-export function isCurrencyDisplayValue(value: unknown): value is CurrencyDisplayVariantValue {
+/** Whether a number value carries its per-record currency code ([[0166]]). */
+export function isCurrencyFormatValue(value: unknown): value is CurrencyFormatValue {
   if (
     typeof value !== 'object' ||
     value === null ||
@@ -42,6 +42,30 @@ export function isCurrencyDisplayValue(value: unknown): value is CurrencyDisplay
   }
 
   return typeof value.value === 'number' && typeof value.currency === 'string'
+}
+
+/** Whether a number value carries its per-record total ([[0166]]). */
+export function isProgressFormatValue(value: unknown): value is ProgressFormatValue {
+  if (
+    typeof value !== 'object' ||
+    value === null ||
+    Array.isArray(value) ||
+    !('value' in value) ||
+    !('max' in value)
+  ) {
+    return false
+  }
+
+  return typeof value.value === 'number' && typeof value.max === 'number'
+}
+
+/**
+ * The number inside a number value, whatever rides beside it: the plain
+ * number, or the amount of a per-record currency, or the count of a
+ * per-record progress ([[0166]]).
+ */
+export function numberOf(value: unknown): unknown {
+  return isCurrencyFormatValue(value) || isProgressFormatValue(value) ? value.value : value
 }
 
 /** The disagreements already reported, so each one is printed once. */

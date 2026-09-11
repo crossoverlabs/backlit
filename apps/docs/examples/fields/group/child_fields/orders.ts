@@ -7,7 +7,7 @@ import {
 const orders = defineResource('orders', [
   fields.text('line1'),
   fields.text('city'),
-  fields.number('postcode', { displayVariant: 'integer' }),
+  fields.number('postcode', { format: 'integer' }),
 ])
 
 orders.view('detail', () =>

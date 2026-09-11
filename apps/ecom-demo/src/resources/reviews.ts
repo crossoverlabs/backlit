@@ -29,7 +29,7 @@ const reviews = defineResource('reviews', [
       link: linkTo(() => orderDetail, (order: { id: string }) => [order.id]),
     }),
   }),
-  fields.number('score', { label: 'Score', displayVariant: 'integer' }),
+  fields.number('score', { label: 'Score', format: 'integer' }),
   fields.text('title', { label: 'Title' }),
   fields.text('message', { label: 'Comment' }),
   fields.date('createdAt', { label: 'Written', displayVariant: 'date' }),

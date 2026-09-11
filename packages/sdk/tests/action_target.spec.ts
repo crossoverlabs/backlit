@@ -366,8 +366,8 @@ test.group('submitTo', () => {
           }))
           .setFields([
             fields
-              .number('amount', { displayVariant: { kind: 'currency' } })
-              .configure((row) => ({ displayVariant: { currency: row.currency } })),
+              .number('amount', { format: 'currency' })
+              .configure((row) => ({ currency: row.currency })),
           ]),
       ])
       [TO_NODE](ctx)

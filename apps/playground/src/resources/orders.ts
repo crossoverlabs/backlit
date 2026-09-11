@@ -52,10 +52,11 @@ const orders = defineResource("orders", [
     inputVariant: lookupVia(customersLookup, { value: "id", label: "name" }),
     label: "Customer",
   }),
-  fields.number("items", { label: "Items", displayVariant: "integer" }),
+  fields.number("items", { label: "Items", format: "integer" }),
   fields.number("total", {
     label: "Total",
-    displayVariant: { kind: "currency", currency: "USD" },
+    format: "currency",
+    currency: "USD",
   }),
   fields.enum(
     "status",
@@ -69,8 +70,8 @@ const orders = defineResource("orders", [
     { label: "Status", displayVariant: "badge" },
   ),
   fields.date("placedAt", { label: "Placed", displayVariant: "date" }),
-  fields.text("email", { label: "Email", displayVariant: "email" }),
-  fields.text("phone", { label: "Phone", displayVariant: "phone" }),
+  fields.text("email", { label: "Email", format: "email" }),
+  fields.text("phone", { label: "Phone", format: "phone" }),
   fields.text("channel", { label: "Sales channel" }),
   fields.text("note", {
     label: "Note",
@@ -86,15 +87,18 @@ const orders = defineResource("orders", [
   fields.text("shipCountry", { label: "Country" }),
   fields.number("subtotal", {
     label: "Subtotal",
-    displayVariant: { kind: "currency", currency: "USD" },
+    format: "currency",
+    currency: "USD",
   }),
   fields.number("shipping", {
     label: "Shipping",
-    displayVariant: { kind: "currency", currency: "USD" },
+    format: "currency",
+    currency: "USD",
   }),
   fields.number("tax", {
     label: "Tax",
-    displayVariant: { kind: "currency", currency: "USD" },
+    format: "currency",
+    currency: "USD",
   }),
 ]);
 
@@ -164,14 +168,16 @@ const lineItemFields = [
     ],
     { label: "Item" },
   ),
-  fields.number("quantity", { label: "Qty", displayVariant: "integer" }),
+  fields.number("quantity", { label: "Qty", format: "integer" }),
   fields.number("unitPrice", {
     label: "Unit price",
-    displayVariant: { kind: "currency", currency: "USD" },
+    format: "currency",
+    currency: "USD",
   }),
   fields.number("lineTotal", {
     label: "Total",
-    displayVariant: { kind: "currency", currency: "USD" },
+    format: "currency",
+    currency: "USD",
   }),
 ];
 

@@ -38,10 +38,11 @@ const sellers = defineResource("sellers", [
     displayVariant: "badge",
   }),
   fields.text("zipPrefix", { label: "Zip prefix" }),
-  fields.number("items", { label: "Items sold", displayVariant: "integer" }),
+  fields.number("items", { label: "Items sold", format: "integer" }),
   fields.number("revenue", {
     label: "Revenue",
-    displayVariant: { kind: "currency", currency: "BRL" },
+    format: "currency",
+    currency: "BRL",
   }),
 ]);
 

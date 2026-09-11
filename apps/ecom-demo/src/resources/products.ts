@@ -53,21 +53,22 @@ const products = defineResource("products", [
       link: linkTo(() => categoryDetail, (category) => [category.name]),
     }),
   }),
-  fields.number("photosQty", { label: "Photos", displayVariant: "integer" }),
-  fields.number("weightG", { label: "Weight (g)", displayVariant: "integer" }),
+  fields.number("photosQty", { label: "Photos", format: "integer" }),
+  fields.number("weightG", { label: "Weight (g)", format: "integer" }),
   fields.number("lengthCm", {
     label: "Length (cm)",
-    displayVariant: "integer",
+    format: "integer",
   }),
   fields.number("heightCm", {
     label: "Height (cm)",
-    displayVariant: "integer",
+    format: "integer",
   }),
-  fields.number("widthCm", { label: "Width (cm)", displayVariant: "integer" }),
-  fields.number("sold", { label: "Sold", displayVariant: "integer" }),
+  fields.number("widthCm", { label: "Width (cm)", format: "integer" }),
+  fields.number("sold", { label: "Sold", format: "integer" }),
   fields.number("revenue", {
     label: "Revenue",
-    displayVariant: { kind: "currency", currency: "BRL" },
+    format: "currency",
+    currency: "BRL",
   }),
 ]);
 

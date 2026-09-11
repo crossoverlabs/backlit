@@ -41,7 +41,7 @@ function listNode(extra: Partial<RecordListNode> = {}): RecordListNode {
         },
       ],
       trailing: [
-        { kind: 'number', name: 'price', label: 'Price', displayVariant: 'integer' },
+        { kind: 'number', name: 'price', label: 'Price', format: 'integer' },
         { kind: 'text', name: 'reference', label: 'Ref' },
       ],
     },

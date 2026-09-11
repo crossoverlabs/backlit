@@ -117,8 +117,8 @@ export type GetFieldRolesForKind<Kind extends PropertyKey> = {
  *
  * @example
  * ```ts
- * type DisplayTextVariants = GetFieldVariantsFor<'display', 'text'>
- * // 'email' | 'url' | 'phone'
+ * type DisplayEnumVariants = GetFieldVariantsFor<'display', 'enum'>
+ * // 'badge' | 'text'
  *
  * type InputNumberVariants = GetFieldVariantsFor<'input', 'number'>
  * // never
@@ -137,13 +137,13 @@ export type GetFieldVariantsFor<
  * ```ts
  * type TextRoleOptions = GetFieldRoleOptionsFor<'text'>
  * // {
- * //   displayVariant?: 'email' | 'url' | 'phone'
  * //   inputVariant?: 'input' | 'textarea'
  * // }
  *
- * type NumberRoleOptions = GetFieldRoleOptionsFor<'number'>
+ * type DateRoleOptions = GetFieldRoleOptionsFor<'date'>
  * // {
- * //   displayVariant?: 'integer' | 'decimal' | CurrencyDisplayVariant | 'percent'
+ * //   displayVariant?: 'date' | 'datetime' | 'time' | 'relative'
+ * //   inputVariant?: 'picker' | 'input'
  * // }
  * ```
  */

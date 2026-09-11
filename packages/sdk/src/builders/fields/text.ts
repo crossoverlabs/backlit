@@ -26,7 +26,10 @@ import { FIELD_NAME, FIELD_ROW, FIELD_VALUE, TO_NODE, VALUE_FOR } from '../../sy
 
 /**
  * The configuration accepted by a text field. A link is separate from
- * its display and is authored through the `linkTo` builder.
+ * its display and is authored through the `linkTo` builder. The `format`
+ * says what the string is ([[0165]]); the input control derives from it.
+ * The built-in text field has no display variant; the option exists for
+ * an extension that adds one.
  */
 export type TextFieldOptions<Row = unknown> = Prettify<
   ConditionableOptions<

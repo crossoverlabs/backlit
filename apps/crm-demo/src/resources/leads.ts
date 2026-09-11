@@ -57,14 +57,16 @@ const leads = defineResource('leads', [
     inputVariant: optionsVia(agentsLookup, { value: 'id', label: 'name' }),
   }),
   fields.enum('propertyType', propertyType.options, { label: 'Property type' }),
-  fields.number('bedroomsMin', { label: 'Bedrooms', displayVariant: 'integer' }),
+  fields.number('bedroomsMin', { label: 'Bedrooms', format: 'integer' }),
   fields.number('budgetMin', {
     label: 'Budget from',
-    displayVariant: { kind: 'currency', currency: 'INR' },
+    format: 'currency',
+    currency: 'INR',
   }),
   fields.number('budgetMax', {
     label: 'Budget to',
-    displayVariant: { kind: 'currency', currency: 'INR' },
+    format: 'currency',
+    currency: 'INR',
   }),
   fields.ref('preferredAreas', () => areas, {
     label: 'Preferred areas',

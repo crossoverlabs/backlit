@@ -9,11 +9,11 @@ const customers = defineResource('customers', [
   fields.text('name', { label: 'Name' }),
   fields.text('email', {
     label: 'Email',
-    displayVariant: 'email',
+    format: 'email',
   }),
   fields.text('phone', {
     label: 'Phone',
-    displayVariant: 'phone',
+    format: 'phone',
   }),
 ])
 

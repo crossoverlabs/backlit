@@ -32,11 +32,12 @@ import {
 const categories = defineResource("categories", [
   fields.text("name", { label: "Key" }),
   fields.text("nameEn", { label: "Category" }),
-  fields.number("products", { label: "Products", displayVariant: "integer" }),
-  fields.number("sold", { label: "Sold", displayVariant: "integer" }),
+  fields.number("products", { label: "Products", format: "integer" }),
+  fields.number("sold", { label: "Sold", format: "integer" }),
   fields.number("revenue", {
     label: "Revenue",
-    displayVariant: { kind: "currency", currency: "BRL" },
+    format: "currency",
+    currency: "BRL",
   }),
 ]);
 

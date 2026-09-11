@@ -207,7 +207,8 @@ describe('DatalistBlock', () => {
             kind: 'number',
             name: 'total',
             label: 'Total',
-            displayVariant: { kind: 'currency', currency: 'USD' },
+            format: 'currency',
+            currency: 'USD',
           },
         ],
         data: { number: 'A-1042', total: { value: 1220, currency: 'USD' } },
@@ -217,7 +218,146 @@ describe('DatalistBlock', () => {
     expect(screen.getByText('Order')).toBeInTheDocument()
     expect(screen.getByText('A-1042')).toBeInTheDocument()
     expect(screen.getByText('Total')).toBeInTheDocument()
+    expect(screen.getByText('$1,220')).toBeInTheDocument()
+  })
+
+  test('keeps a currency fraction that is not zero', () => {
+    renderNode(
+      propertiesNode({
+        fields: [
+          { kind: 'number', name: 'total', label: 'Total', format: 'currency', currency: 'USD' },
+        ],
+        data: { total: 1220.5 },
+      })
+    )
+
+    expect(screen.getByText('$1,220.50')).toBeInTheDocument()
+  })
+
+  test('pins the fraction digits the field declares', () => {
+    renderNode(
+      propertiesNode({
+        fields: [
+          {
+            kind: 'number',
+            name: 'total',
+            label: 'Total',
+            format: 'currency',
+            currency: 'USD',
+            decimals: 2,
+          },
+          {
+            kind: 'number',
+            name: 'rounded',
+            label: 'Rounded',
+            format: 'currency',
+            currency: 'USD',
+            decimals: 0,
+          },
+        ],
+        data: { total: 1220, rounded: 412222.89 },
+      }),
+      testNavigate,
+      'en-US'
+    )
+
     expect(screen.getByText('$1,220.00')).toBeInTheDocument()
+    expect(screen.getByText('$412,223')).toBeInTheDocument()
+  })
+
+  test('draws the compact variant with at most one decimal, for any format', () => {
+    renderNode(
+      propertiesNode({
+        fields: [
+          {
+            kind: 'number',
+            name: 'subscribers',
+            label: 'Subscribers',
+            format: 'integer',
+            displayVariant: 'compact',
+          },
+          {
+            kind: 'number',
+            name: 'revenue',
+            label: 'Revenue',
+            format: 'currency',
+            currency: 'USD',
+            displayVariant: 'compact',
+          },
+          {
+            kind: 'number',
+            name: 'sent',
+            label: 'Sent',
+            format: 'progress',
+            max: 12480,
+            displayVariant: 'compact',
+          },
+        ],
+        data: { subscribers: 12480, revenue: 1200000, sent: 4200 },
+      }),
+      testNavigate,
+      'en-US'
+    )
+
+    expect(screen.getByText('12.5K')).toBeInTheDocument()
+    expect(screen.getByText('$1.2M')).toBeInTheDocument()
+    expect(screen.getByText('4.2K of 12.5K · 34%')).toBeInTheDocument()
+  })
+
+  test('draws a progress field as a bar with the count, the total, and the share', () => {
+    const { container } = renderNode(
+      propertiesNode({
+        fields: [{ kind: 'number', name: 'sent', label: 'Sent', format: 'progress', max: 12480 }],
+        data: { sent: 4200 },
+      })
+    )
+
+    const bar = container.querySelector('[role="progressbar"]')!
+    expect(bar).toHaveAttribute('aria-valuenow', '4200')
+    expect(bar).toHaveAttribute('aria-valuemax', '12480')
+    expect((bar.firstElementChild as HTMLElement).style.width).toBe(`${(4200 / 12480) * 100}%`)
+    expect(container.querySelector('[data-slot="progress"]')).toHaveTextContent(
+      '4,200 of 12,480 · 34%'
+    )
+  })
+
+  test('reads a per-record total from the value and caps the bar at full', () => {
+    const { container } = renderNode(
+      propertiesNode({
+        fields: [{ kind: 'number', name: 'sent', label: 'Sent', format: 'progress' }],
+        data: { sent: { value: 120, max: 100 } },
+      })
+    )
+
+    const bar = container.querySelector('[role="progressbar"]')!
+    expect((bar.firstElementChild as HTMLElement).style.width).toBe('100%')
+    expect(container.querySelector('[data-slot="progress"]')).toHaveTextContent('120 of 100 · 120%')
+  })
+
+  test('draws a progress with no total as the count alone', () => {
+    const { container } = renderNode(
+      propertiesNode({
+        fields: [{ kind: 'number', name: 'sent', label: 'Sent', format: 'progress' }],
+        data: { sent: 4200 },
+      })
+    )
+
+    expect(container.querySelector('[role="progressbar"]')).toBeNull()
+    expect(screen.getByText('4,200')).toBeInTheDocument()
+  })
+
+  test('draws a markdown field as rendered content, with raw HTML as text', () => {
+    const { container } = renderNode(
+      propertiesNode({
+        fields: [{ kind: 'text', name: 'body', label: 'Body', format: 'markdown' }],
+        data: { body: '# Issue 42\n\nA <b>raw</b> line' },
+      })
+    )
+
+    const markdown = container.querySelector('[data-slot="markdown"]')!
+    expect(markdown.querySelector('h1')).toHaveTextContent('Issue 42')
+    expect(markdown.querySelector('b')).toBeNull()
+    expect(markdown).toHaveTextContent('A <b>raw</b> line')
   })
 
   test('formats currency with the locale supplied by the host', () => {
@@ -228,7 +368,7 @@ describe('DatalistBlock', () => {
             kind: 'number',
             name: 'total',
             label: 'Total',
-            displayVariant: { kind: 'currency' },
+            format: 'currency',
           },
         ],
         data: { total: { value: 1220, currency: 'EUR' } },
@@ -240,6 +380,7 @@ describe('DatalistBlock', () => {
     const expected = new Intl.NumberFormat('de-DE', {
       style: 'currency',
       currency: 'EUR',
+      trailingZeroDisplay: 'stripIfInteger',
     }).format(1220)
     expect(screen.getByText(expected, { normalizer: (text) => text })).toBeInTheDocument()
   })
@@ -446,18 +587,20 @@ describe('DatalistBlock | groups', () => {
 describe('TableBlock | footer', () => {
   const fields: TableNode['fields'] = [
     { kind: 'text', name: 'item', label: 'Item' },
-    { kind: 'number', name: 'quantity', label: 'Qty', displayVariant: 'integer' },
+    { kind: 'number', name: 'quantity', label: 'Qty', format: 'integer' },
     {
       kind: 'number',
       name: 'unitPrice',
       label: 'Unit price',
-      displayVariant: { kind: 'currency', currency: 'USD' },
+      format: 'currency',
+      currency: 'USD',
     },
     {
       kind: 'number',
       name: 'lineTotal',
       label: 'Total',
-      displayVariant: { kind: 'currency', currency: 'USD' },
+      format: 'currency',
+      currency: 'USD',
     },
   ]
 

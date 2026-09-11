@@ -17,7 +17,7 @@ const customer: FormFieldsNode = {
   kind: 'form-fields',
   fields: [
     { kind: 'text', name: 'name', label: 'Full name' },
-    { kind: 'text', name: 'email', label: 'Email', displayVariant: 'email' },
+    { kind: 'text', name: 'email', label: 'Email', format: 'email' },
     {
       kind: 'enum',
       name: 'channel',

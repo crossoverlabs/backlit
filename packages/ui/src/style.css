@@ -21,11 +21,16 @@
 
 @import 'tailwindcss';
 @import '@backlit/design-system/theme.css';
+/* The markdown renderer of the text field and the chat ([[0165]]). It reads the same design tokens. */
+@import 'streamdown/styles.css';
 
 /*
  * `@source` is explicit so component utilities land in the shipped CSS even when
  * the build has no JS module graph to scan (the CSS-only `vite build`). Both the
- * design system's components and Backlit's own source are scanned.
+ * design system's components and Backlit's own source are scanned. Streamdown
+ * ships built output only, so its classes are scanned from its dist, as its
+ * setup asks.
  */
 @source '../../design-system/src/**/*.{ts,tsx}';
 @source './**/*.{ts,tsx}';
+@source '../../design-system/node_modules/streamdown/dist/*.js';

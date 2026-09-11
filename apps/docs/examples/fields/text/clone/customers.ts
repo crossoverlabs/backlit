@@ -6,7 +6,7 @@ import {
 
 const email = fields.text('email', {
   label: 'Email',
-  displayVariant: 'email',
+  format: 'email',
 })
 const customers = defineResource('customers', [
   // [!code highlight]

@@ -8,28 +8,39 @@ const products = defineResource('products', [
   fields.number('stock', {
     label: 'Stock',
     // [!code highlight]
-    displayVariant: 'integer',
+    format: 'integer',
   }),
   fields.number('weight', {
+    // No format: a plain decimal number.
     label: 'Weight',
-    // [!code highlight]
-    displayVariant: 'decimal',
   }),
   fields.number('price', {
     label: 'Price',
-    // [!code highlight]
-    displayVariant: { kind: 'currency', currency: 'USD' },
-  }),
-  fields.number('convertedPrice', {
-    label: 'Converted price',
     // [!code highlight:2]
-    // A currency variant without a code reads it off each value.
-    displayVariant: { kind: 'currency' },
+    format: 'currency',
+    currency: 'USD',
   }),
+  fields
+    .number('convertedPrice', {
+      label: 'Converted price',
+      // [!code highlight]
+      format: 'currency',
+    })
+    // A code the field does not carry comes from each record.
+    // [!code highlight]
+    .configure((row: { currencyCode: string }) => ({
+      currency: row.currencyCode,
+    })),
   fields.number('discount', {
     label: 'Discount',
     // [!code highlight]
-    displayVariant: 'percent',
+    format: 'percent',
+  }),
+  fields.number('shipped', {
+    label: 'Shipped',
+    // [!code highlight:2]
+    format: 'progress',
+    max: 240,
   }),
 ])
 
@@ -38,15 +49,18 @@ products.view('detail', () =>
     stock: 128,
     weight: 1.25,
     price: 149.5,
-    convertedPrice: { value: 139.5, currency: 'EUR' },
+    convertedPrice: 139.5,
+    currencyCode: 'EUR',
     discount: 0.15,
+    shipped: 96,
   }).setFields(
     products.pick(
       'stock',
       'weight',
       'price',
       'convertedPrice',
-      'discount'
+      'discount',
+      'shipped'
     )
   )
 )

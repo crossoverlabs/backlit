@@ -59,10 +59,11 @@ export const orders = defineResource("orders", [
     label: "Estimated delivery",
     displayVariant: "date",
   }),
-  fields.number("items", { label: "Items", displayVariant: "integer" }),
+  fields.number("items", { label: "Items", format: "integer" }),
   fields.number("total", {
     label: "Total",
-    displayVariant: { kind: "currency", currency: "BRL" },
+    format: "currency",
+    currency: "BRL",
   }),
 ]);
 

@@ -16,18 +16,19 @@ const payments = defineResource("payments", [
       link: linkTo(() => orderDetail, (order: { id: string }) => [order.id]),
     }),
   }),
-  fields.number("sequential", { label: "#", displayVariant: "integer" }),
+  fields.number("sequential", { label: "#", format: "integer" }),
   fields.enum("type", [...PAYMENT_TYPES], {
     label: "Method",
     displayVariant: "badge",
   }),
   fields.number("installments", {
     label: "Installments",
-    displayVariant: "integer",
+    format: "integer",
   }),
   fields.number("value", {
     label: "Value",
-    displayVariant: { kind: "currency", currency: "BRL" },
+    format: "currency",
+    currency: "BRL",
   }),
 ]);
 

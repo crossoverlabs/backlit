@@ -7,7 +7,7 @@ import {
 const products = defineResource('products', [
   fields.number('quantity', {
     label: 'Quantity',
-    displayVariant: 'integer',
+    format: 'integer',
     // [!code highlight]
     step: 5,
   }),

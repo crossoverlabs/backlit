@@ -111,8 +111,8 @@ test.group('Table | data values', () => {
       .setFields([
         // The callback is unannotated: the table's rows type it.
         fields
-          .number('price', { displayVariant: { kind: 'currency' } })
-          .configure((row) => ({ displayVariant: { currency: row.currency } })),
+          .number('price', { format: 'currency' })
+          .configure((row) => ({ currency: row.currency })),
       ])
       [TO_NODE](ctx)
 
@@ -429,16 +429,16 @@ test.group('Table | types', () => {
 
   test('accept a field reading a subset of the rows', () => {
     const price = fields
-      .number('price', { displayVariant: { kind: 'currency' } })
-      .configure((row: { currency: string }) => ({ displayVariant: { currency: row.currency } }))
+      .number('price', { format: 'currency' })
+      .configure((row: { currency: string }) => ({ currency: row.currency }))
 
     table([{ price: 1, currency: 'BRL', extra: true }]).setFields([price])
   })
 
   test('refuse a field configured for rows this table does not have', () => {
     const price = fields
-      .number('price', { displayVariant: { kind: 'currency' } })
-      .configure((row: { code: string }) => ({ displayVariant: { currency: row.code } }))
+      .number('price', { format: 'currency' })
+      .configure((row: { code: string }) => ({ currency: row.code }))
 
     // @ts-expect-error the field reads a record these rows cannot supply
     table([{ price: 1, currency: 'BRL' }]).setFields([price])
@@ -464,13 +464,9 @@ test.group('Table | types', () => {
 test.group('Table | footer', () => {
   const columns = [
     fields.text('item'),
-    fields.number('quantity', { displayVariant: 'integer' }),
-    fields.number('unitPrice', {
-      displayVariant: { kind: 'currency', currency: 'USD' },
-    }),
-    fields.number('lineTotal', {
-      displayVariant: { kind: 'currency', currency: 'USD' },
-    }),
+    fields.number('quantity', { format: 'integer' }),
+    fields.number('unitPrice', { format: 'currency', currency: 'USD' }),
+    fields.number('lineTotal', { format: 'currency', currency: 'USD' }),
   ]
 
   test('leave the footer off entirely when the table summarises nothing', ({ assert }) => {

@@ -9,7 +9,8 @@ const products = defineResource('products', [
   fields.number('price', {
     label: 'Price',
     description: 'The current price before tax.',
-    displayVariant: { kind: 'currency', currency: 'USD' },
+    format: 'currency',
+    currency: 'USD',
     step: 0.01,
   }),
 ])

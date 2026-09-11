@@ -21,7 +21,8 @@ const orders: TableNode = {
       name: 'total',
       label: 'Total',
       kind: 'number',
-      displayVariant: { kind: 'currency', currency: 'USD' },
+      format: 'currency',
+      currency: 'USD',
     },
     {
       name: 'status',

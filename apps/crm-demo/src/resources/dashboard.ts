@@ -29,15 +29,16 @@ const stageFields = {
   values: [
     fields.number('value', {
       label: 'Value',
-      displayVariant: { kind: 'currency', currency: 'INR' },
+      format: 'currency',
+      currency: 'INR',
     }),
-    fields.number('count', { label: 'Deals', displayVariant: 'integer' }),
+    fields.number('count', { label: 'Deals', format: 'integer' }),
   ],
 }
 
 const sourceFields = {
   label: fields.enum('source', leadSource.options, { label: 'Source' }),
-  values: fields.number('count', { label: 'Leads', displayVariant: 'integer' }),
+  values: fields.number('count', { label: 'Leads', format: 'integer' }),
 }
 
 /* Compact, so each activity is one line: the kind on the rail, the entry, who and when. */

@@ -1,20 +1,21 @@
 ---
 title: Number field
-description: Display a number as an integer, decimal, currency value, or percentage.
+description: Display a number as a count, a decimal, a currency amount, a percentage, or a progress against a total.
 ---
 
 This reference explains how to:
 
 - Declare a finite number
-- Select an integer, decimal, currency, or percent display
-- Supply a fixed currency code or read one from the record
+- Say what the number is with a format
+- Supply a fixed currency code or total, or read one from each record
 - Set an editor step
 
 ## Overview
 
-A number field declares a finite numeric value. Use a display variant to tell
-the renderer how to present the value. The renderer uses the locale supplied by
-the host. It uses the JavaScript runtime locale when the host does not supply one.
+A number field declares a finite numeric value. Use a format to say what the
+number is. The renderer decides how to present it, with the locale supplied by
+the host. It uses the JavaScript runtime locale when the host does not supply
+one.
 
 ## API
 
@@ -25,17 +26,22 @@ fields.number<Name extends string>(
 ): NumberFieldBuilder<Name>
 ```
 
-| Option           | Input                    | Result                                |
-| ---------------- | ------------------------ | ------------------------------------- |
-| `label`          | `string`                 | Sets the text shown for the field.    |
-| `description`    | `string`                 | Adds supporting text for the label.   |
-| `displayVariant` | A number display variant | Selects the number presentation.      |
-| `step`           | `number`                 | Sets the increment used by an editor. |
+| Option           | Input                                            | Result                                        |
+| ---------------- | ------------------------------------------------ | --------------------------------------------- |
+| `label`          | `string`                                         | Sets the text shown for the field.            |
+| `description`    | `string`                                         | Adds supporting text for the label.           |
+| `format`         | `integer`, `percent`, `currency`, or `progress`  | Says what the number is.                      |
+| `currency`       | An ISO 4217 code, with `format: 'currency'`      | Fixes the code for every record.              |
+| `max`            | `number`, with `format: 'progress'`              | Fixes the total for every record.             |
+| `displayVariant` | `compact`                                        | Draws the figure as 12.5K instead of 12,480.  |
+| `decimals`       | `number`, with no format, `percent`, or `currency` | Pins the fraction digits the display shows. |
+| `step`           | `number`                                         | Sets the increment used by an editor.         |
 
-`configure(options)` returns a configured clone. `clone()` returns an
-independent copy with the same options.
+`configure(options)` returns a configured clone. `configure(callback)` reads
+the format's options from each record. `clone()` returns an independent copy
+with the same options.
 
-If you do not set a format, a renderer can use its default decimal format.
+If you do not set a format, the number is a plain decimal number.
 
 ## Basic number field
 
@@ -50,48 +56,89 @@ information that does not belong in the label.
 
 ## Formats
 
-Number supports four formats.
+Number supports four formats. A format says what the number is. The value on
+the wire is the number in every case.
 
-| Format     | Use                                                       |
-| ---------- | --------------------------------------------------------- |
-| `integer`  | A whole number.                                           |
-| `decimal`  | A number that can have a fractional part.                 |
-| `currency` | A monetary value with an explicit ISO 4217 currency code. |
-| `percent`  | A fraction, where `0.15` represents 15 percent.           |
+| Format     | Use                                                     | Options    |
+| ---------- | ------------------------------------------------------- | ---------- |
+| `integer`  | A whole count.                                          |            |
+| `percent`  | A fraction, where `0.15` represents 15 percent.         |            |
+| `currency` | An amount of money.                                     | `currency` |
+| `progress` | A count against a total, drawn as a bar with the share. | `max`      |
+
+An option is accepted only with its format. A format's option is fixed for
+every record when you set it on the field, or read from each record through a
+callback:
+
+```ts title="app/resources/products.ts"
+import { fields } from '@backlit/sdk'
+
+const price = fields.number('price', {
+  format: 'currency',
+  currency: 'USD',
+})
+
+const convertedPrice = fields
+  .number('convertedPrice', { format: 'currency' })
+  .configure((row: { currencyCode: string }) => ({
+    currency: row.currencyCode,
+  }))
+
+const shipped = fields
+  .number('shipped', { format: 'progress' })
+  .configure((row: { ordered: number }) => ({ max: row.ordered }))
+```
+
+A code must contain three uppercase letters, such as `USD`, `EUR`, or `BRL`. A
+total must be a finite number of zero or more. Backlit reports a defect when a
+record supplies an invalid value, or supplies an option for a format the field
+does not declare. A progress with no total draws the count alone.
 
 <BacklitExample path="fields/number/formats" view="detail" />
 
-## Currency
+## Decimals
 
-A currency variant must contain one currency source. Use `currency` when all
-records use the same ISO 4217 code:
+A currency strips its fraction when the amount is whole and keeps it otherwise:
+1200 shows as $1,200, and 1200.5 as $1,200.50. An integer and a progress count
+show no fraction. A percent shows at most one decimal.
 
-```ts title="app/resources/products.ts"
+Set `decimals` to pin the fraction of a plain number, a percent, or a currency.
+An integer and a progress count have no fraction and do not take it.
+`decimals: 2` shows two digits on every value. `decimals: 0` rounds to a whole
+number: 412222.89 shows as $412,223.
+
+```ts title="app/resources/orders.ts"
 import { fields } from '@backlit/sdk'
 
-const price = fields.number('price', {
-  displayVariant: { kind: 'currency', currency: 'USD' },
+const total = fields.number('total', {
+  format: 'currency',
+  currency: 'USD',
+  decimals: 2,
 })
 ```
 
-Use `currencyKey` when each record contains its own code. The key can stay
-hidden because the display remapper reads it from the complete source record:
+## Compact figures
 
-```ts title="app/resources/products.ts"
+The `compact` display variant draws a figure in the locale's compact notation
+with at most one decimal: 12,480 as 12.5K, 1,200,000 as 1.2M. It composes with
+any format. A compact currency keeps its symbol, and a compact progress draws
+both counts compact.
+
+```ts title="app/resources/publication.ts"
 import { fields } from '@backlit/sdk'
 
-const price = fields.number('price', {
-  displayVariant: { kind: 'currency', currencyKey: 'currencyCode' },
+const subscribers = fields.number('subscribers', {
+  format: 'integer',
+  displayVariant: 'compact',
 })
 ```
-
-The code must contain three uppercase letters, such as `USD`, `EUR`, or `BRL`.
-Backlit reports a defect when the key is missing or the code is invalid.
 
 ## Step
 
 The step tells an editing control how much to add or subtract for one change.
-It does not change the read-only value.
+When you do not set it, a field with `decimals` steps by that unit, one for
+zero and a hundredth for two, and an `integer` field steps by one. The step
+does not change the read-only value.
 
 <BacklitExample path="fields/number/step" view="detail" />
 

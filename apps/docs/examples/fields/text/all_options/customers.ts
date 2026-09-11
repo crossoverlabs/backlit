@@ -9,7 +9,7 @@ const customers = defineResource('customers', [
   fields.text('email', {
     label: 'Email',
     description: 'The address used for order updates.',
-    displayVariant: 'email',
+    format: 'email',
     inputVariant: 'input',
   }),
 ])

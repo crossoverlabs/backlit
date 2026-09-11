@@ -6,7 +6,10 @@
 
 @import 'tailwindcss';
 @import '@backlit/design-system/theme.css';
+/* The markdown renderer of the text field. It reads the same design tokens. */
+@import 'streamdown/styles.css';
 
 @source '../../../../packages/design-system/src/**/*.{ts,tsx}';
 @source '../../../../packages/ui/src/**/*.{ts,tsx}';
 @source './**/*.{ts,tsx}';
+@source '../../../../packages/design-system/node_modules/streamdown/dist/*.js';

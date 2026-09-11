@@ -21,7 +21,7 @@ specific order for a datalist or table.
 ```ts
 const customers = defineResource('customers', [
   fields.text('name', { label: 'Name' }),
-  fields.text('email', { label: 'Email', displayVariant: 'email' }),
+  fields.text('email', { label: 'Email', format: 'email' }),
 ])
 
 table().setFields(customers.pick('name', 'email')).withData(rows)
@@ -31,7 +31,7 @@ table().setFields(customers.pick('name', 'email')).withData(rows)
 
 <CardGroup cols={2}>
   <Card title="Text" href="/reference/fields/text" icon="type">
-    Display text, email addresses, URLs, and phone numbers.
+    Display text, email addresses, URLs, phone numbers, and Markdown.
   </Card>
   <Card title="Number" href="/reference/fields/number" icon="hash">
     Display integers, decimals, currency, and percentages.

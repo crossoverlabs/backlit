@@ -18,7 +18,7 @@ test.group('Field | text | node', () => {
     const node = fields
       .text('email', {
         label: 'Email',
-        displayVariant: 'email',
+        format: 'email',
         inputVariant: 'textarea',
       })
       [TO_NODE]()
@@ -27,8 +27,19 @@ test.group('Field | text | node', () => {
       kind: 'text',
       name: 'email',
       label: 'Email',
-      displayVariant: 'email',
+      format: 'email',
       inputVariant: 'textarea',
+    })
+  })
+
+  test('produce a markdown node', ({ assert }) => {
+    const node = fields.text('body', { label: 'Body', format: 'markdown' })[TO_NODE]()
+
+    assert.deepEqual(node, {
+      kind: 'text',
+      name: 'body',
+      label: 'Body',
+      format: 'markdown',
     })
   })
 
@@ -39,6 +50,7 @@ test.group('Field | text | node', () => {
   test('omit optionals that were never set', ({ assert }) => {
     const node = fields.text('email', { label: 'Email' })[TO_NODE]()
 
+    assert.notProperty(node, 'format')
     assert.notProperty(node, 'displayVariant')
     assert.notProperty(node, 'inputVariant')
   })
@@ -53,9 +65,14 @@ test.group('Field | text | types', () => {
     expectTypeOf(fields.text('email')[TO_NODE]()).toExtend<TextField>()
   })
 
-  test('reject a display variant outside the allowed union', () => {
-    // @ts-expect-error 'bogus' is not a text display variant
-    fields.text('email', { displayVariant: 'bogus' })
+  test('reject a format outside the allowed union', () => {
+    // @ts-expect-error 'bogus' is not a text format
+    fields.text('email', { format: 'bogus' })
+  })
+
+  test('reject a display variant, because the built-in text field has none', () => {
+    // @ts-expect-error the built-in text field has no display variant
+    fields.text('email', { displayVariant: 'email' })
   })
 })
 
@@ -63,7 +80,7 @@ test.group('Field | text | clone', () => {
   test('copy the full configuration', ({ assert }) => {
     const source = fields.text('email', {
       label: 'Email',
-      displayVariant: 'email',
+      format: 'email',
       inputVariant: 'input',
     })
 

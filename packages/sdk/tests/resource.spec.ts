@@ -23,8 +23,8 @@ import { fields } from '../src/builders/fields/main.ts'
 
 function usersResource() {
   return defineResource('users', [
-    fields.number('id', { displayVariant: 'integer' }),
-    fields.text('email', { displayVariant: 'email' }),
+    fields.number('id', { format: 'integer' }),
+    fields.text('email', { format: 'email' }),
     fields.text('name'),
     fields.boolean('verified'),
   ])
@@ -88,7 +88,11 @@ test.group('Resource | pick', () => {
     const picked = usersResource().pick('id', 'email', 'verified')
 
     expectTypeOf(picked).toEqualTypeOf<
-      [NumberFieldBuilder<'id'>, TextFieldBuilder<'email'>, BooleanFieldBuilder<'verified'>]
+      [
+        NumberFieldBuilder<'id', unknown, 'integer'>,
+        TextFieldBuilder<'email'>,
+        BooleanFieldBuilder<'verified'>,
+      ]
     >()
   })
 

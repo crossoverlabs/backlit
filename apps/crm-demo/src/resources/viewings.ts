@@ -51,7 +51,7 @@ const viewings = defineResource('viewings', [
   }),
   fields.ref('deal', () => deals, { label: 'Deal', display: 'reference' }),
   fields.date('scheduledAt', { label: 'When', displayVariant: 'datetime', minuteStep: 15 }),
-  fields.number('durationMinutes', { label: 'Minutes', displayVariant: 'integer' }),
+  fields.number('durationMinutes', { label: 'Minutes', format: 'integer' }),
   fields.enum('status', viewingStatus.options, { label: 'Status', displayVariant: 'badge' }),
   fields.enum('interestLevel', interestLevel.options, {
     label: 'Interest',

@@ -8,11 +8,14 @@
  */
 
 import type {
-  CurrencyDisplayVariant,
-  CurrencyDisplayVariantValue,
+  CurrencyFormatValue,
   FieldRole,
+  NumberDecimals,
   NumberDisplayVariant,
   NumberField,
+  NumberFormat,
+  NumberFormats,
+  ProgressFormatValue,
 } from '@backlit/contract'
 import type { Prettify } from '@poppinss/types'
 
@@ -30,18 +33,80 @@ import type {
 } from '../../types.ts'
 import { FIELD_NAME, FIELD_ROW, FIELD_VALUE, TO_NODE, VALUE_FOR } from '../../symbols.ts'
 
+/** The options every number field accepts, whatever its format. */
+type NumberFieldCommonOptions<Row> = ConditionableOptions<
+  Partial<
+    Omit<
+      Extract<NumberField, { format?: undefined }>,
+      'kind' | 'name' | 'link' | 'displayVariant' | 'format' | 'decimals'
+    >
+  > & {
+    link?: LinkTarget<Linkable, Row>
+    displayVariant?: NumberDisplayVariant
+  }
+>
+
+/** Every option any format declares, `format` itself aside: `currency`, `max`, and what extensions add. */
+type FormatOptionKeys = Exclude<
+  { [Format in NumberFormat]: keyof NumberFormats[Format] }[NumberFormat],
+  'format'
+>
+
+/**
+ * The options of one format, with every other format's options forbidden.
+ * The `never` members are what make a code on a progress field fail at
+ * build: the options object is inferred generically, which skips the
+ * excess-property check, so exclusion has to be part of the type.
+ */
+type ExclusiveFormatOptions<Format extends NumberFormat> = NumberFormats[Format] & {
+  [Key in Exclude<FormatOptionKeys, keyof NumberFormats[Format]>]?: never
+}
+
+/**
+ * The format half of the options: one format with its own options flat
+ * beside it ([[0166]]), or no format for a plain decimal number, which
+ * takes `decimals` too ([[0167]]). The union is on `format`, so an option
+ * is accepted only with its format.
+ */
+export type NumberFieldFormatOptions =
+  | ({ format?: undefined; decimals?: NumberDecimals } & {
+      [Key in Exclude<FormatOptionKeys, 'decimals'>]?: never
+    })
+  | { [Format in NumberFormat]: ExclusiveFormatOptions<Format> }[NumberFormat]
+
 /**
  * The configuration accepted by a number field. A link is separate from
- * its display and is authored through the `linkTo` builder.
+ * its display and is authored through the `linkTo` builder. The `format`
+ * says what the number is ([[0166]]); the input control derives from it.
+ * The built-in number field has no display variant; the option exists for
+ * an extension that adds one.
  */
 export type NumberFieldOptions<Row = unknown> = Prettify<
-  ConditionableOptions<
-    Partial<Omit<NumberField, 'kind' | 'name' | 'link' | 'displayVariant'>> & {
-      link?: LinkTarget<Linkable, Row>
-      displayVariant?: NumberDisplayVariant
-    }
-  >
+  NumberFieldCommonOptions<Row> & NumberFieldFormatOptions
 >
+
+/** The format an options object declares, or `undefined` when it declares none. */
+export type ExtractNumberFormat<Options> = Options extends {
+  format: infer Format extends NumberFormat
+}
+  ? Format
+  : undefined
+
+/**
+ * What a per-record callback can return for one format: the format's own
+ * options and nothing else ([[0132]]). `decimals` is how a value is shown,
+ * static on the node, never per record ([[0167]]). A field with no format,
+ * or with a format that has no per-record options, gives a callback
+ * nothing to return.
+ */
+export type NumberPerRecordOptions<Format> = Format extends NumberFormat
+  ? Partial<Omit<ExclusiveFormatOptions<Format>, 'format' | 'decimals'>> & {
+      decimals?: never
+    }
+  : { [Key in FormatOptionKeys]?: never }
+
+/** The shape every per-record callback resolves to, before the format check. */
+type ResolvedPerRecord = { currency?: string; max?: number }
 
 /**
  * Builds a number field: a value shown as a number.
@@ -49,19 +114,25 @@ export type NumberFieldOptions<Row = unknown> = Prettify<
  * The field is one encapsulated unit ([[0131]]): the same instance emits
  * its node through `TO_NODE` — the static configuration — and its value
  * per record through `VALUE_FOR`, which converts the raw value through
- * the remapper registry and resolves the variant's per-record
- * parameters from the configured callbacks.
+ * the remapper registry and resolves the format's per-record options
+ * from the configured callbacks.
+ *
+ * `Format` is the format the field declares. It types what a per-record
+ * callback can return, so a currency code on a progress field fails at
+ * build rather than at resolve.
  */
-export class NumberFieldBuilder<Name extends string = string, Row = unknown>
+export class NumberFieldBuilder<
+  Name extends string = string,
+  Row = unknown,
+  Format extends NumberFormat | undefined = undefined,
+>
   implements Nodeable<NumberField>, FieldBuilderContract<Name, number, Row>
 {
   #name: Name
   #options: NumberFieldOptions<Row>
 
   /** The per-record configuration callbacks, in the order they were configured. */
-  #perRecord: ((
-    row: Row
-  ) => { displayVariant?: Omit<CurrencyDisplayVariant, 'kind'> } | undefined)[]
+  #perRecord: ((row: Row) => ResolvedPerRecord | undefined)[]
 
   declare readonly [FIELD_VALUE]?: number
 
@@ -70,9 +141,7 @@ export class NumberFieldBuilder<Name extends string = string, Row = unknown>
   constructor(
     name: Name,
     options: NumberFieldOptions<Row> = {},
-    perRecord: ((
-      row: Row
-    ) => { displayVariant?: Omit<CurrencyDisplayVariant, 'kind'> } | undefined)[] = []
+    perRecord: ((row: Row) => ResolvedPerRecord | undefined)[] = []
   ) {
     this.#name = name
     this.#options = options
@@ -96,31 +165,37 @@ export class NumberFieldBuilder<Name extends string = string, Row = unknown>
    *
    * Configuration given as an object is static and travels on the node.
    * Configuration given as a callback is read per record with the record
-   * the host block holds — the variant's parameters, never its kind, the
-   * kind being a stable identifier — and what it returns travels with
+   * the host block holds — the format's options, never the format, the
+   * format being a stable identifier — and what it returns travels with
    * each value ([[0132]]); the callback returns undefined to leave that
    * record untouched.
    */
-  configure<R = Row>(options: NumberFieldOptions<R>): NumberFieldBuilder<Name, R>
+  configure<R = Row, const Options extends NumberFieldOptions<R> = NumberFieldOptions<R>>(
+    options: Options
+  ): NumberFieldBuilder<
+    Name,
+    R,
+    Options extends { format: NumberFormat } ? ExtractNumberFormat<Options> : Format
+  >
   configure<R = Row>(
-    perRecord: (row: R) => { displayVariant?: Omit<CurrencyDisplayVariant, 'kind'> } | undefined
-  ): NumberFieldBuilder<Name, R>
+    perRecord: (row: R) => NumberPerRecordOptions<Format> | undefined
+  ): NumberFieldBuilder<Name, R, Format>
   configure(
-    options:
-      | NumberFieldOptions<Row>
-      | ((row: Row) => { displayVariant?: Omit<CurrencyDisplayVariant, 'kind'> } | undefined)
-  ): NumberFieldBuilder<Name, Row> {
+    options: NumberFieldOptions<Row> | ((row: Row) => ResolvedPerRecord | undefined)
+  ): NumberFieldBuilder<Name, Row, NumberFormat | undefined> {
     if (typeof options === 'function') {
       return new NumberFieldBuilder(this.#name, { ...this.#options }, [...this.#perRecord, options])
     }
 
-    return new NumberFieldBuilder(this.#name, { ...this.#options, ...options }, [
-      ...this.#perRecord,
-    ])
+    return new NumberFieldBuilder(
+      this.#name,
+      { ...this.#options, ...options } as NumberFieldOptions<Row>,
+      [...this.#perRecord]
+    )
   }
 
   /** Returns an independent copy with the same configuration. */
-  clone(): NumberFieldBuilder<Name, Row> {
+  clone(): NumberFieldBuilder<Name, Row, Format> {
     return new NumberFieldBuilder(this.#name, { ...this.#options }, [...this.#perRecord])
   }
 
@@ -136,16 +211,17 @@ export class NumberFieldBuilder<Name extends string = string, Row = unknown>
       ...(displayVariant !== undefined && { displayVariant }),
       ...(reveal !== undefined && { reveal: reveal[TO_NODE](ctx as RequestContext) }),
       ...(enable !== undefined && { enable: enable[TO_NODE](ctx as RequestContext) }),
-    } satisfies NumberField
+    } as NumberField
   }
 
   /**
    * Builds the value for one record: the raw value converted through the
-   * remapper registry, assembled with the variant parameters the
-   * configured callbacks resolved ([[0131]], [[0132]]). A currency code
-   * resolved per record rides beside the amount; a static code stays on
-   * the node and the value stays a plain number. A field link wraps the
-   * complete currency value after these steps.
+   * remapper registry, assembled with the format options the configured
+   * callbacks resolved ([[0131]], [[0132]]). A currency code or a progress
+   * total resolved per record rides beside the number; a static one stays
+   * on the node and the value stays a plain number. An option for a format
+   * the field does not declare is a defect. A field link wraps the
+   * complete value after these steps.
    */
   [VALUE_FOR](
     row: Row,
@@ -173,30 +249,59 @@ export class NumberFieldBuilder<Name extends string = string, Row = unknown>
     }
 
     const amount = converted as number
-    const variant = this.#options.displayVariant
+    const format = this.#options.format
 
-    let code: string | undefined
+    let currency: string | undefined
+    let max: number | undefined
     for (const perRecord of this.#perRecord) {
-      code = perRecord(row)?.displayVariant?.currency ?? code
+      const resolved = perRecord(row)
+      if (resolved === undefined) {
+        continue
+      }
+
+      if (resolved.currency !== undefined) {
+        if (format !== 'currency') {
+          return report(
+            'a per-record currency code needs the currency format declared on the field'
+          )
+        }
+        currency = resolved.currency
+      }
+
+      if (resolved.max !== undefined) {
+        if (format !== 'progress') {
+          return report('a per-record total needs the progress format declared on the field')
+        }
+        max = resolved.max
+      }
     }
 
-    if (code === undefined) {
-      return completeFieldLink(this.#options.link, row, amount, options.role)
+    if (currency !== undefined) {
+      if (!/^[A-Z]{3}$/.test(currency)) {
+        return report('expected an ISO 4217 currency code with three uppercase letters')
+      }
+
+      return completeFieldLink(
+        this.#options.link,
+        row,
+        { value: amount, currency } satisfies CurrencyFormatValue,
+        options.role
+      )
     }
 
-    if (typeof variant !== 'object' || variant.kind !== 'currency') {
-      return report('a per-record currency code needs the currency variant declared on the field')
+    if (max !== undefined) {
+      if (typeof max !== 'number' || !Number.isFinite(max) || max < 0) {
+        return report('expected a finite total of zero or more')
+      }
+
+      return completeFieldLink(
+        this.#options.link,
+        row,
+        { value: amount, max } satisfies ProgressFormatValue,
+        options.role
+      )
     }
 
-    if (!/^[A-Z]{3}$/.test(code)) {
-      return report('expected an ISO 4217 currency code with three uppercase letters')
-    }
-
-    return completeFieldLink(
-      this.#options.link,
-      row,
-      { value: amount, currency: code } satisfies CurrencyDisplayVariantValue,
-      options.role
-    )
+    return completeFieldLink(this.#options.link, row, amount, options.role)
   }
 }

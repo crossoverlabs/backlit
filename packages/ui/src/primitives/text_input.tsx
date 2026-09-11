@@ -8,33 +8,68 @@
  */
 
 import type React from 'react'
-import { useFormContext } from 'react-hook-form'
-import type { TextDisplayVariant, TextField } from '@backlit/contract'
+import { useFormContext, useWatch } from 'react-hook-form'
+import type { TextField, TextFormat } from '@backlit/contract'
 import { Input, Textarea } from '@backlit/design-system'
 
+import { useBacklit } from '../context.ts'
 import type { FieldInputProps } from '../types.ts'
 
 /**
- * The input type each text display variant edits with. The variant is a statement about
- * the value — this is only which keyboard and browser affordances fit it, so
- * the value. An unlisted variant falls back to a plain text input.
+ * The input type each text format edits with ([[0165]]). The format is a
+ * statement about the value; this is only which keyboard and browser
+ * affordances fit it. An unlisted format edits as plain text.
  */
-const INPUT_TYPES: Partial<Record<Extract<TextDisplayVariant, string>, string>> = {
+const INPUT_TYPES: Partial<Record<TextFormat, string>> = {
   email: 'email',
   url: 'url',
   phone: 'tel',
 }
 
-/** The input type for a field's variant; a link or unlisted variant edits as plain text. */
+/** The input type for a field's format; an absent or unlisted format edits as plain text. */
 function inputTypeOf(field: TextField): string {
-  const variant = field.displayVariant
-  return (typeof variant === 'string' && INPUT_TYPES[variant]) || 'text'
+  return (field.format !== undefined && INPUT_TYPES[field.format]) || 'text'
 }
 
 /**
- * Edits a `text` field. The `inputVariant` decides the control — a single line
- * by default, a textarea when the field said so. The display variant picks the
- * input type, so an email field gets the email keyboard on a phone.
+ * The editor of a `markdown` field ([[0165]]): the textarea that owns the
+ * value, and beside it a preview of what the textarea holds right now. The
+ * preview subscribes to the path the way a condition does ([[0145]]) and
+ * draws through the markdown renderer on the context, the same one the
+ * display uses, so what the editor shows is what the page will show.
+ */
+function MarkdownEditor({
+  name,
+  disabled,
+}: Pick<FieldInputProps<TextField>, 'name' | 'disabled'>): React.ReactElement {
+  const { register, control } = useFormContext()
+  const { markdown: Markdown } = useBacklit()
+  const source = useWatch({ control, name }) as unknown
+
+  return (
+    <div className="@container w-full" data-slot="markdown-editor">
+      <div className="grid gap-3 @2xl:grid-cols-2">
+        <Textarea
+          className="[&_textarea]:min-h-64 [&_textarea]:font-mono"
+          {...register(name, { disabled })}
+        />
+        <div
+          className="min-h-64 overflow-auto rounded-lg border border-input px-3 py-2"
+          data-slot="markdown-preview"
+        >
+          <Markdown source={typeof source === 'string' ? source : ''} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Edits a `text` field. The control derives from the format ([[0165]]): a
+ * `markdown` field opens the editor with its preview, and every other format
+ * picks the input type of a single line, so an email field gets the email
+ * keyboard on a phone. The `inputVariant` refines it — `textarea` edits any
+ * format, a markdown one included, as raw lines with no preview.
  *
  * The controls are uncontrolled: they register their path with the form, the
  * form's initial values seed them, and the DOM owns them from then on.
@@ -50,6 +85,10 @@ export function TextInput({
 
   if (field.inputVariant === 'textarea') {
     return <Textarea {...register(name, { disabled })} />
+  }
+
+  if (field.format === 'markdown') {
+    return <MarkdownEditor name={name} disabled={disabled} />
   }
 
   return <Input type={inputTypeOf(field)} {...register(name, { disabled })} />

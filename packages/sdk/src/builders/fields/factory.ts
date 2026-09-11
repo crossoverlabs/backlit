@@ -28,7 +28,7 @@ import { GroupFieldBuilder, type GroupFieldOptions } from './group.ts'
 import { DateFieldBuilder, type DateFieldOptions } from './date.ts'
 import { EnumFieldBuilder, type EnumFieldOptions } from './enum.ts'
 import { TextFieldBuilder, type TextFieldOptions } from './text.ts'
-import { NumberFieldBuilder, type NumberFieldOptions } from './number.ts'
+import { NumberFieldBuilder, type ExtractNumberFormat, type NumberFieldOptions } from './number.ts'
 import { BooleanFieldBuilder, type BooleanFieldOptions } from './boolean.ts'
 
 /**
@@ -49,10 +49,15 @@ export class FieldsFactory extends Macroable {
   }
 
   /**
-   * Defines a number field.
+   * Defines a number field. The format the options declare becomes the
+   * builder's format, which types what a per-record callback can return
+   * ([[0166]]).
    */
-  number<Name extends string>(name: Name, options: NumberFieldOptions = {}) {
-    return new NumberFieldBuilder(name, options)
+  number<Name extends string, const Options extends NumberFieldOptions = {}>(
+    name: Name,
+    options?: Options
+  ): NumberFieldBuilder<Name, unknown, ExtractNumberFormat<Options>> {
+    return new NumberFieldBuilder(name, options ?? {})
   }
 
   /**

@@ -40,9 +40,10 @@ test.group('Bar list | structure', () => {
         values: [
           fields.number('value', {
             label: 'Value',
-            displayVariant: { kind: 'currency', currency: 'INR' },
+            format: 'currency',
+            currency: 'INR',
           }),
-          fields.number('count', { label: 'Deals', displayVariant: 'integer' }),
+          fields.number('count', { label: 'Deals', format: 'integer' }),
         ],
       })
       .setTitle('My pipeline')
@@ -67,9 +68,10 @@ test.group('Bar list | structure', () => {
             kind: 'number',
             name: 'value',
             label: 'Value',
-            displayVariant: { kind: 'currency', currency: 'INR' },
+            format: 'currency',
+            currency: 'INR',
           },
-          { kind: 'number', name: 'count', label: 'Deals', displayVariant: 'integer' },
+          { kind: 'number', name: 'count', label: 'Deals', format: 'integer' },
         ],
       },
       max: 5000,
