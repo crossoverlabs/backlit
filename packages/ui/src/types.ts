@@ -411,17 +411,30 @@ export type BacklitClientExtension = {
   blocks?: BlockRegistry
   icons?: IconRegistry
   markdown?: MarkdownComponent
+  markdownPreview?: MarkdownPreviewComponent
 }
 
 /**
- * The one component that draws Markdown source ([[0165]]): the display of a
- * `markdown` text field and the preview beside its editor both go through
- * it, so the two cannot differ. The built-in one draws with Streamdown and
+ * The component that draws a stored Markdown value ([[0165]]): the display
+ * of a `markdown` text field. The built-in one draws with Streamdown and
  * renders no raw HTML. A host replaces it to bring its own pipeline, with
  * its own components, and owns the sanitization from then on.
  */
 export type MarkdownComponent = React.ComponentType<{
   /** The Markdown source. */
+  source: string
+}>
+
+/**
+ * The component that draws the preview beside the markdown editor ([[0171]]).
+ * It receives the source the textarea holds right now and redraws on every
+ * change. It renders inside the form, so a host's preview can read the other
+ * fields through `useFormValues` and draw the chrome around the source, such
+ * as the subject and the template of an email. When no host and no extension
+ * sets one, the preview is the resolved `markdown` display.
+ */
+export type MarkdownPreviewComponent = React.ComponentType<{
+  /** The Markdown source, as the editor holds it right now. */
   source: string
 }>
 
@@ -500,8 +513,10 @@ export type BacklitContextValue = {
   blocks: BlockRegistry
   /** The component to draw each named icon with. */
   icons: IconRegistry
-  /** The component to draw Markdown source with ([[0165]]). */
+  /** The component to draw a stored Markdown value with ([[0165]]). */
   markdown: MarkdownComponent
+  /** The component to draw the editor preview with ([[0171]]). */
+  markdownPreview: MarkdownPreviewComponent
 }
 
 /** One row of a table's data. Keys are field names; what the values hold depends on each field's kind. */

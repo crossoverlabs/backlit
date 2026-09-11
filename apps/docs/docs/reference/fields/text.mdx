@@ -53,10 +53,16 @@ wire is the string in every case.
 | `phone`    | A telephone number.             | A single line with the phone keyboard. |
 | `markdown` | Markdown source.                | A textarea beside a rendered preview.  |
 
-A `markdown` value renders in the browser. The display and the editor preview
-use the same renderer, so they cannot differ. The built-in renderer does not
+A `markdown` value renders in the browser. The built-in renderer does not
 render raw HTML inside the source. A host replaces the renderer through the
 `markdown` prop of `BacklitApp` to use its own pipeline and components.
+
+The editor preview has its own entry, the `markdownPreview` prop. When you do
+not set it, the preview uses the `markdown` renderer, so the two cannot differ.
+Set it when the preview must show more than the body: for example, an email
+with its subject and template around the source. The preview renders inside
+the form, and the `useFormValues` hook from `@backlit/ui` returns the current
+values of the other fields.
 
 <BacklitExample path="fields/text/formats" view="detail" />
 

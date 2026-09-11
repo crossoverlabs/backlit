@@ -30,3 +30,13 @@ export const E_MISSING_BACKLIT_PROVIDER = createError(
   'No Backlit context. Wrap the tree in <BacklitApp> or <BacklitProvider>.',
   'E_MISSING_BACKLIT_PROVIDER'
 )
+
+/**
+ * Thrown when `useFormValues` renders outside a form ([[0171]]). The hook is
+ * for a markdown preview, and Backlit renders the preview inside the form
+ * only, so a call outside one is a component in the wrong place.
+ */
+export const E_MISSING_FORM = createError(
+  'No form. useFormValues reads the form a markdown preview renders inside.',
+  'E_MISSING_FORM'
+)

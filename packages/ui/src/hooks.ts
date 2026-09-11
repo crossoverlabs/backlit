@@ -21,6 +21,7 @@ import type {
   ZoneNode,
 } from '@backlit/contract'
 
+import { E_MISSING_FORM } from './errors.ts'
 import { useBacklit, useDialogClose, useSurface } from './context.ts'
 import { reportExtensionParity } from './utils.ts'
 import { collectConditionPaths, evaluateCondition } from './conditions.ts'
@@ -541,6 +542,27 @@ export function useBanner(): BannerEntry[] {
     useCallback((listener) => banner.subscribe(listener), [banner]),
     () => banner.list()
   )
+}
+
+/**
+ * Reads the current values of the nearest form ([[0171]]): the data as the
+ * store holds it right now, re-read on every change. A host's markdown
+ * preview calls this to draw the other fields around the source, such as the
+ * subject of an email above its body.
+ *
+ * The hook is exported so the host does not import react-hook-form itself.
+ * A second copy of that package would carry a second context, and the host's
+ * read would see no form. Outside a form it throws: Backlit renders the
+ * preview inside the form only, so there is no case to degrade for.
+ */
+export function useFormValues(): Record<string, unknown> {
+  const form = useFormContext() as ReturnType<typeof useFormContext> | null
+
+  if (form === null) {
+    throw new E_MISSING_FORM()
+  }
+
+  return useWatch({ control: form.control }) as Record<string, unknown>
 }
 
 /**

@@ -1,7 +1,7 @@
 # 0165. Give the text field a format and render markdown on the client
 
 - Status: Accepted; amends [[0001]], [[0084]], and the text parts of [[0119]]; adds a
-  registry under [[0020]] and [[0031]]
+  registry under [[0020]] and [[0031]]; amended by [[0171]]
 - Date: 2026-09-11
 
 ## Context

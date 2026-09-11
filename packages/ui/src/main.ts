@@ -18,6 +18,7 @@ export { builtinIcons } from './icons/registry.ts'
 export {
   useArea,
   useBanner,
+  useFormValues,
   useManifest,
   useSearchParams,
   useView,

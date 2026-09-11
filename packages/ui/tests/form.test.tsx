@@ -21,6 +21,7 @@ import { describe, expect, test, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import { BacklitNode } from '../src/node.tsx'
+import { useFormValues } from '../src/hooks.ts'
 import { BacklitProvider } from '../src/provider.tsx'
 import type { BacklitClientContract, NavigateFunction } from '../src/types.ts'
 import { testLink, testNavigate, testSearchParams } from './harness.tsx'
@@ -192,7 +193,7 @@ describe('FormBlock', () => {
     expect(container.querySelector('[data-slot="markdown-preview"]')).toBeNull()
   })
 
-  test('draws the markdown preview through the renderer the host supplied', () => {
+  test('draws the markdown preview through the display the host supplied when no preview is set', () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
     render(
@@ -221,6 +222,103 @@ describe('FormBlock', () => {
     )
 
     expect(screen.getByTestId('host-markdown')).toHaveTextContent('4')
+  })
+
+  test('draws the markdown preview through the preview the host supplied, not the display', () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <BacklitProvider
+          client={client}
+          link={testLink}
+          navigate={testNavigate}
+          searchParams={testSearchParams()}
+          markdown={({ source }) => <output data-testid="host-markdown">{source.length}</output>}
+          markdownPreview={({ source }) => (
+            <output data-testid="host-preview">{source.toUpperCase()}</output>
+          )}
+        >
+          <BacklitNode
+            node={formNode({
+              initial: { body: 'four' },
+              slots: {
+                content: [
+                  fieldsNode({
+                    fields: [{ kind: 'text', name: 'body', label: 'Body', format: 'markdown' }],
+                  }),
+                ],
+              },
+            })}
+          />
+        </BacklitProvider>
+      </QueryClientProvider>
+    )
+
+    expect(screen.queryByTestId('host-markdown')).toBeNull()
+    expect(screen.getByTestId('host-preview')).toHaveTextContent('FOUR')
+
+    fireEvent.change(screen.getByLabelText('Body'), { target: { value: 'five' } })
+    expect(screen.getByTestId('host-preview')).toHaveTextContent('FIVE')
+  })
+
+  test('lets the host preview read the other fields of the form as they change', () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+
+    function EmailPreview({ source }: { source: string }) {
+      const values = useFormValues()
+
+      return (
+        <output data-testid="host-preview">
+          {String(values.subject)}: {source}
+        </output>
+      )
+    }
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <BacklitProvider
+          client={client}
+          link={testLink}
+          navigate={testNavigate}
+          searchParams={testSearchParams()}
+          markdownPreview={EmailPreview}
+        >
+          <BacklitNode
+            node={formNode({
+              initial: { subject: 'Hello', body: 'four' },
+              slots: {
+                content: [
+                  fieldsNode({
+                    fields: [
+                      { kind: 'text', name: 'subject', label: 'Subject' },
+                      { kind: 'text', name: 'body', label: 'Body', format: 'markdown' },
+                    ],
+                  }),
+                ],
+              },
+            })}
+          />
+        </BacklitProvider>
+      </QueryClientProvider>
+    )
+
+    expect(screen.getByTestId('host-preview')).toHaveTextContent('Hello: four')
+
+    fireEvent.change(screen.getByLabelText('Subject'), { target: { value: 'Welcome' } })
+    expect(screen.getByTestId('host-preview')).toHaveTextContent('Welcome: four')
+  })
+
+  test('refuses to read form values outside a form', () => {
+    function Outside() {
+      useFormValues()
+      return null
+    }
+
+    // React logs the thrown render error; silence it for this expected case.
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect(() => render(<Outside />)).toThrowError(/No form/)
+    error.mockRestore()
   })
 
   test('draws a select for an enum field, resting on its placeholder', () => {
