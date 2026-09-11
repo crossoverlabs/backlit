@@ -35,6 +35,7 @@ import type {
 import calendar from "@backlit/calendar/client";
 
 import { agentChatClient } from "./agent_chat.tsx";
+import { ChartSpike } from "./chart_spike.tsx";
 import "./app.css";
 
 /*
@@ -221,7 +222,19 @@ const bareViewRoute = createRoute({
   },
 });
 
-const routeTree = rootRoute.addChildren([indexRoute, viewRoute, bareViewRoute]);
+// The chart spike: a plain page inside the shell, outside Backlit's nodes.
+const chartSpikeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/spike/charts",
+  component: ChartSpike,
+});
+
+const routeTree = rootRoute.addChildren([
+  indexRoute,
+  chartSpikeRoute,
+  viewRoute,
+  bareViewRoute,
+]);
 const router = createRouter({ routeTree, parseSearch, stringifySearch });
 
 declare module "@tanstack/react-router" {

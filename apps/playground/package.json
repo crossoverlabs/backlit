@@ -24,8 +24,10 @@
     "@mastra/libsql": "^1.22.3",
     "@mastra/mcp": "^1.17.3",
     "@mastra/memory": "^1.28.2",
+    "@tanstack/charts": "0.18.0",
     "@tanstack/react-router": "catalog:",
     "ai": "^7.0.93",
+    "d3-scale": "^4.0.2",
     "hono": "catalog:",
     "lucide-react": "catalog:",
     "react": "catalog:",
@@ -35,6 +37,7 @@
   "devDependencies": {
     "@backlit/tsconfig": "workspace:*",
     "@tailwindcss/vite": "catalog:",
+    "@types/d3-scale": "^4.0.9",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",

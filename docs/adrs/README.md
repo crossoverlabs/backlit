@@ -176,3 +176,5 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0169](0169-carry-search-state-on-a-view-target.md)                               | Carry search state on a view target                                   |
 | [0170](0170-add-a-number-range-filter-drawn-as-a-slider-with-two-inputs.md)       | Add a number range filter drawn as a slider with two inputs           |
 | [0171](0171-separate-the-markdown-preview-from-the-markdown-display.md)           | Separate the markdown preview from the markdown display               |
+| [0172](0172-compose-a-widget-from-a-context-a-stat-and-a-chart.md)                | Compose a widget from a context, a stat, and a chart                  |
+| [0173](0173-draw-the-chart-family-on-tanstack-charts.md)                          | Draw the chart family on TanStack Charts                              |

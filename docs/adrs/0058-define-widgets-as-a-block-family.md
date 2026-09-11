@@ -1,6 +1,6 @@
 # 0058. Define widgets as a block family
 
-- Status: Accepted
+- Status: Accepted; amended by [[0172]]
 - Date: 2026-07-27
 
 ## Context
