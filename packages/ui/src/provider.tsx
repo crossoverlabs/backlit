@@ -156,7 +156,7 @@ export function BacklitProvider({
   // It captures the adapter's write half; the context gets the read half,
   // so every write goes through the synchronizer or not at all.
   const synchronizer = useMemo(
-    () => new SearchParamsSynchronizer((next) => searchParams.write(next)),
+    () => new SearchParamsSynchronizer((next, dialog) => searchParams.write(next, dialog)),
     [searchParams]
   )
 
@@ -171,7 +171,7 @@ export function BacklitProvider({
       timeZone,
       link,
       navigate,
-      searchParams: { useRead: () => searchParams.useRead() },
+      searchParams: { useRead: (dialog) => searchParams.useRead(dialog) },
       synchronizer,
       banner: banner ?? bannerStore,
       extensions: installed,

@@ -10,7 +10,7 @@
 import type { DateRangeFilter } from '@backlit/contract'
 
 import type { FilterBuilderContract, Nodeable } from '../../types.ts'
-import { FILTER_NAME, FILTER_VALUE, PARSE, TO_NODE } from '../../symbols.ts'
+import { FILTER_NAME, FILTER_VALUE, PARSE, STRINGIFY, TO_NODE } from '../../symbols.ts'
 
 /**
  * Reads one end of a range: a calendar date as `YYYY-MM-DD`, or `undefined`
@@ -124,6 +124,18 @@ export class DateRangeFilterBuilder<Name extends string = string>
       ...(from !== undefined ? { from } : {}),
       ...(to !== undefined ? { to } : {}),
     }
+  }
+
+  /**
+   * Writes the range as `<from>..<to>` with an open end empty, the form the
+   * parse reads. Both ends open is no range, so it writes nothing.
+   */
+  [STRINGIFY](value: { from?: string; to?: string }): string {
+    if (value.from === undefined && value.to === undefined) {
+      return ''
+    }
+
+    return `${value.from ?? ''}..${value.to ?? ''}`
   }
 
   /**

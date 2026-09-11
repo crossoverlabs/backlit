@@ -13,12 +13,27 @@ have a link.
 linkTo(
   view: Linkable | (() => Linkable),
   args?: unknown[] | ((row) => unknown[]),
-  options?: { mode?: 'page' | 'modal' | 'drawer' }
+  options?: {
+    mode?: 'page' | 'modal' | 'drawer'
+    filters?: GetFiltersFor<View> | ((row) => GetFiltersFor<View>)
+  }
 ): LinkTarget
 ```
 
 `args` must match the target view parameters in length and order. A view with no
 parameters does not need args. Missing args are an authoring error.
+
+`filters` sets the state the target view opens with. The keys are the filter
+names the view registers at the view scope, and each value is that filter's
+parsed value, the value `ctx.parse` gives the resolver. TypeScript reads both
+from the view definition. Pass a function to read the filters from the record.
+
+```ts
+linkTo(() => dealList, [], { filters: (row) => ({ stage: [row.stage] }) })
+```
+
+A link in `modal` or `drawer` mode carries its filters too. The dialog opens
+with them in its own URL.
 
 ## Basic link target
 

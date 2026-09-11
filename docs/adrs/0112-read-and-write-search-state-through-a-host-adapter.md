@@ -1,6 +1,7 @@
 # 0112. Read and write search state through a host adapter
 
-- Status: Accepted; the client half of [[0110]]; router seams from [[0044]] and [[0065]]
+- Status: Accepted; the client half of [[0110]]; router seams from [[0044]] and [[0065]];
+  the adapter takes the surface since [[0169]]
 - Date: 2026-08-13
 
 ## Context

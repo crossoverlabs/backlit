@@ -30,6 +30,7 @@ import { SelectFilterControl } from './select_filter.tsx'
 import { ToggleFilterControl } from './toggle_filter.tsx'
 import { PeriodFilterControl } from './period_filter.tsx'
 import { DateRangeFilterControl } from './date_range_filter.tsx'
+import { NumberRangeFilterControl } from './number_range_filter.tsx'
 import type {
   FieldInputProps,
   FieldPrimitiveProps,
@@ -145,6 +146,7 @@ export const builtinFilterControls: FieldPrimitiveRegistry = {
   'selectFilter': SelectFilterControl,
   'toggleFilter': ToggleFilterControl,
   'date-rangeFilter': DateRangeFilterControl,
+  'number-rangeFilter': NumberRangeFilterControl,
   'periodFilter': PeriodFilterControl,
   'fallbackFilter': FallbackFilter,
 }

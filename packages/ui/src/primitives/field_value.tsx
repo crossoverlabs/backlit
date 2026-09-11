@@ -8,7 +8,13 @@
  */
 
 import type React from 'react'
-import type { Field, FieldRole, LinkTargetAddress, LinkTargetValue } from '@backlit/contract'
+import type {
+  Field,
+  FieldRole,
+  LinkTargetAddress,
+  LinkTargetValue,
+  SearchParams,
+} from '@backlit/contract'
 
 import { useBacklit } from '../context.ts'
 import type { FieldPrimitiveComponent } from '../types.ts'
@@ -73,7 +79,7 @@ export function FieldValue({
     }
 
     return (
-      <LinkedValue address={address} args={args}>
+      <LinkedValue address={address} args={args} search={link.search}>
         {inner}
       </LinkedValue>
     )
@@ -86,10 +92,12 @@ export function FieldValue({
 function LinkedValue({
   address,
   args,
+  search,
   children,
 }: {
   address: LinkTargetAddress
   args: string[]
+  search: SearchParams | undefined
   children: React.ReactNode
 }): React.ReactElement {
   const { link: Link } = useBacklit()
@@ -100,6 +108,7 @@ function LinkedValue({
       view={address.view}
       {...(args.length > 0 && { args })}
       {...(address.mode !== undefined && { mode: address.mode })}
+      {...(search !== undefined && { search })}
       className="text-blue-700 underline"
     >
       {children}

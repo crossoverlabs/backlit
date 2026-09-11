@@ -7,12 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type {
-  TargetMode,
-  TargetPresentation,
-  VisitTargetAddress,
-  VisitTargetValue,
-} from '@backlit/contract'
+import type { TargetMode, VisitTargetAddress, VisitTargetValue } from '@backlit/contract'
 
 import { TO_NODE, VALUE_FOR } from '../symbols.ts'
 import type { RequestContext } from '../request_context.ts'
@@ -22,6 +17,7 @@ import type {
   Linkable,
   ReportDefect,
   TargetBuilderContract,
+  VisitPresentation,
 } from '../types.ts'
 import { ViewTargetReference } from './view_target_reference.ts'
 
@@ -31,16 +27,11 @@ export class VisitTarget<
   Row = unknown,
 > implements TargetBuilderContract<Row> {
   #reference: ViewTargetReference<View, Row>
-  #presentation:
-    | (TargetPresentation & { skip?: boolean })
-    | ((record: Row) => TargetPresentation & { skip?: boolean })
-    | undefined
+  #presentation: VisitPresentation<View> | ((record: Row) => VisitPresentation<View>) | undefined
 
   constructor(
     reference: ViewTargetReference<View, Row>,
-    presentation?:
-      | (TargetPresentation & { skip?: boolean })
-      | ((record: Row) => TargetPresentation & { skip?: boolean })
+    presentation?: VisitPresentation<View> | ((record: Row) => VisitPresentation<View>)
   ) {
     this.#reference = reference
     this.#presentation = presentation
@@ -57,12 +48,12 @@ export class VisitTarget<
   ): VisitTargetValue | undefined {
     const configuredPresentation =
       typeof this.#presentation === 'function' ? this.#presentation(record) : this.#presentation
-    const { skip, ...presentation } = configuredPresentation ?? {}
+    const { skip, filters, ...presentation } = configuredPresentation ?? {}
     if (skip === true) {
       return undefined
     }
 
-    const value = this.#reference.valueFor(record)
+    const value = this.#reference.valueFor(record, filters)
 
     if (
       options.requireLabel === true &&
@@ -79,21 +70,30 @@ export class VisitTarget<
   }
 }
 
-/** Creates one standalone control that visits a Backlit view. */
+/**
+ * Creates one standalone control that visits a Backlit view. A static
+ * presentation may carry the stable `mode`, which moves to the address
+ * ([[0138]]). Either form may carry `filters`, the state the view opens
+ * with ([[0169]]).
+ *
+ * ```ts
+ * visitTo(subscriberList, [], { text: 'Bounced', filters: { status: 'bounced' } })
+ * ```
+ */
 export function visitTo<View extends Linkable, Row = unknown>(
   view: View,
   ...rest: View['params'] extends readonly []
     ? [
         args?: GetArgsFor<View['params']> | ((record: Row) => GetArgsFor<View['params']>),
         presentation?:
-          | (TargetPresentation & { mode?: TargetMode; skip?: boolean })
-          | ((record: Row) => TargetPresentation & { skip?: boolean }),
+          | (VisitPresentation<View> & { mode?: TargetMode })
+          | ((record: Row) => VisitPresentation<View>),
       ]
     : [
         args: GetArgsFor<View['params']> | ((record: Row) => GetArgsFor<View['params']>),
         presentation?:
-          | (TargetPresentation & { mode?: TargetMode; skip?: boolean })
-          | ((record: Row) => TargetPresentation & { skip?: boolean }),
+          | (VisitPresentation<View> & { mode?: TargetMode })
+          | ((record: Row) => VisitPresentation<View>),
       ]
 ): VisitTarget<View, Row> {
   const presentation = rest[1]

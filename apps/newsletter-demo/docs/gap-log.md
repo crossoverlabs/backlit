@@ -18,31 +18,35 @@ repeats a shared gap only when the demo needs it, and gives the CRM number.
 | 1   | Markdown text format: an editor input with a preview pane and a rendered display            | compose, issue page                           | none                                                          | must     | closed by ADR 0165 |
 | 2   | Rendered email preview: a host markdown preview that reads the form                         | compose, review, issue page                   | none                                                          | must     | closed by ADR 0171 |
 | 3   | Line and area chart widgets with x-axis markers                                             | growth chart, opens by hour                   | stat sparkline, bar list                                      | must     | open   |
-| 4   | Live zone refresh: a polling interval on a zone, and a client API the host calls            | sending progress, dashboard                   | manual reload                                                 | must     | open   |
+| 4   | Live zone refresh: a polling interval on a zone, and a client API the host calls            | sending progress, dashboard                   | manual reload                                                 | must     | deferred |
 | 5   | Progress format: a count against a total                                                    | sending                                       | none                                                          | must     | closed by ADR 0166 |
-| 6   | Authorable empty state with text, icon, and one action (CRM 5)                              | every list, drafts                            | callout above the list                                        | must     | open   |
+| 6   | Authorable empty state with text, icon, and one action (CRM 5)                              | every list, drafts                            | callout above the list                                        | must     | deferred |
 | 7   | Compact figures and pinned decimals (CRM 6, 30)                                             | every stat, every rate                        | none for fields; the stat still takes a string until gap 8    | must     | closed by ADR 0167 |
 | 8   | Stat with a numeric value, a prior value, and a renderer-computed delta                     | dashboard tiles                               | description text written by the resolver                      | should   | open   |
-| 9   | Page-level primary action in the view header                                                | New issue, Import, Send                       | section action bar                                            | should   | open   |
+| 9   | Page-level primary action in the view header                                                | New issue, Import, Send                       | section action bar, which is the decision                     | should   | declined |
 | 10  | Tabs block (CRM 7)                                                                          | issue report, subscriber page                 | stacked panels                                                | should   | open   |
 | 11  | Segments block: one select filter as a row of buttons                                       | issues list                                   | none                                                          | should   | closed by ADR 0168 |
 | 12  | Grouped rows in a list (CRM 19)                                                             | issues by status, timeline by issue           | three lists                                                   | should   | open   |
 | 13  | Danger tone on an action dialog, with the count in the button label                         | send, suppress, archive                       | plain dialog                                                  | should   | open   |
 | 14  | Avatar or initials display in the leading list position (CRM 24)                            | subscribers, subscriber header                | text                                                          | should   | open   |
-| 15  | File upload request and a storage-backed file field (CRM 12)                                | CSV import                                    | a host route outside Backlit                                  | should   | open   |
+| 15  | File upload request and a storage-backed file field (CRM 12)                                | CSV import                                    | a host route outside Backlit                                  | should   | deferred |
 | 16  | Download response (CRM 22)                                                                  | CSV export                                    | a host route outside Backlit                                  | should   | open   |
-| 17  | Link to a filtered list from a tile or bar (CRM 43)                                         | bounced tile to bounced subscribers           | none                                                          | should   | open   |
+| 17  | Link to a filtered list from a tile or bar (CRM 43)                                         | bounced tile to bounced subscribers           | a visit control beside the tile until the stat has a link     | should   | closed by ADR 0169 |
 | 18  | Live recipient count as the audience changes (form zones, ADR 0146, deferred)               | compose                                       | count on the review page only                                 | should   | open   |
 | 19  | Shell header slot for the signed-in user and sign out (CRM 27)                              | Supabase Auth                                 | a logout URL                                                  | should   | open   |
 | 20  | First-party current-user slot on the request context (CRM 1)                                | middleware                                    | declaration merging, as in the CRM demo                       | should   | open   |
 | 21  | Status badge in the view header (CRM 25)                                                    | issue page, subscriber page                   | badge in a datalist                                           | should   | open   |
-| 22  | Bulk selection and actions (CRM 18)                                                         | tag, unsubscribe, delete subscribers          | one row at a time                                             | later    | open   |
+| 22  | Bulk selection and actions (CRM 18)                                                         | tag, unsubscribe, delete subscribers          | one row at a time                                             | later    | deferred |
 | 23  | Navigation badge counts                                                                     | Drafts (3)                                    | none                                                          | later    | open   |
-| 24  | Number range filter (CRM 3)                                                                 | rate buckets on the sent list                 | none                                                          | later    | open   |
+| 24  | Number range filter (CRM 3)                                                                 | rate buckets on the sent list                 | none                                                          | later    | closed by ADR 0170 |
 | 25  | Period filter on the dashboard                                                              | window other than thirty days                 | fixed window                                                  | later    | open   |
-| 26  | Chat block in the contract and SDK, not only the playground extension                       | agent stretch                                 | the playground extension                                      | later    | open   |
+| 26  | Chat block in the contract and SDK, not only the playground extension                       | agent stretch                                 | the playground extension                                      | later    | deferred |
 
-Entry 22 is deferred by the launch roadmap. It does not move before the first release.
+Entries 4, 6, 15, 22, and 26 are deferred until the code cleanup. Entry 22 is also
+deferred by the launch roadmap. It does not move before the first release.
+
+Entry 9 is declined. A page action goes in a section action bar. The view header
+does not get one.
 
 ## What already fits
 

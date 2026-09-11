@@ -57,6 +57,7 @@ export function BlockActions({ actions }: { actions: Target[] }): React.ReactNod
                 view: visit.view,
                 ...(args.length > 0 && { args }),
                 ...(visit.mode !== undefined && { mode: visit.mode }),
+                ...(visit.search !== undefined && { search: visit.search }),
               })
             }
           >

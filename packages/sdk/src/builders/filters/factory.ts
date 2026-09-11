@@ -15,6 +15,7 @@ import { SelectFilterBuilder } from './select.ts'
 import { ToggleFilterBuilder } from './toggle.ts'
 import { PeriodFilterBuilder } from './period.ts'
 import { DateRangeFilterBuilder } from './date_range.ts'
+import { NumberRangeFilterBuilder, type NumberRangeOptions } from './number_range.ts'
 
 /**
  * The factory behind the `filters` export. The built-in kinds are the methods
@@ -58,6 +59,13 @@ export class FiltersFactory extends Macroable {
    */
   dateRange<Name extends string>(name: Name) {
     return new DateRangeFilterBuilder(name)
+  }
+
+  /**
+   * Defines a number-range filter on the scale it offers ([[0170]]).
+   */
+  numberRange<Name extends string>(name: Name, options: NumberRangeOptions) {
+    return new NumberRangeFilterBuilder(name, options)
   }
 
   /**

@@ -22,7 +22,7 @@ import type {
 } from '@backlit/contract'
 
 import { E_MISSING_FORM } from './errors.ts'
-import { useBacklit, useDialogClose, useSurface } from './context.ts'
+import { useBacklit, useDialogClose, useDialogIndex, useSurface } from './context.ts'
 import { reportExtensionParity } from './utils.ts'
 import { collectConditionPaths, evaluateCondition } from './conditions.ts'
 import type {
@@ -39,8 +39,9 @@ import type {
  */
 export function useSearchParams(): SearchParams {
   const { searchParams } = useBacklit()
+  const dialog = useDialogIndex()
 
-  return searchParams.useRead()
+  return searchParams.useRead(dialog)
 }
 
 /**

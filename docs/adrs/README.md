@@ -173,4 +173,6 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0166](0166-give-the-number-field-a-format-with-flat-options.md)                  | Give the number field a format with flat options                      |
 | [0167](0167-add-a-compact-display-variant-and-a-decimals-option-to-the-number-field.md) | Add a compact display variant and a decimals option to the number field |
 | [0168](0168-add-a-segments-block-that-draws-one-select-filter.md)                 | Add a segments block that draws one select filter                     |
+| [0169](0169-carry-search-state-on-a-view-target.md)                               | Carry search state on a view target                                   |
+| [0170](0170-add-a-number-range-filter-drawn-as-a-slider-with-two-inputs.md)       | Add a number range filter drawn as a slider with two inputs           |
 | [0171](0171-separate-the-markdown-preview-from-the-markdown-display.md)           | Separate the markdown preview from the markdown display               |

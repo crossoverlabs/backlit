@@ -14,7 +14,7 @@ closed, record the ADR and remove the workaround from the demo.
 | --- | ------------------------------------------------ | ------------------------------------------- | --------------------------------------------------------------- | -------- | ------------------- |
 | 1   | Current user on the context                      | assignment defaults, my tasks, agent switch | middleware reads a cookie                                       | must     | workaround in place |
 | 2   | Lookup-backed filter                             | filter by agent, area, contact, tag         | select filter with options loaded at start                      | must     | open                |
-| 3   | Number range filter                              | price, budget, bedrooms                     | two text filters                                                | must     | open                |
+| 3   | Number range filter                              | price, budget, bedrooms                     | none                                                            | must     | closed by ADR 0170  |
 | 4   | Datetime input                                   | viewing time, task due                      | none                                                            | must     | closed by ADR 0158  |
 | 5   | Table empty state                                | every list                                  | callout above the table                                         | must     | open                |
 | 6   | Locale for number and currency display           | INR digit grouping                          | format on the server as text                                    | must     | open                |
@@ -54,7 +54,7 @@ closed, record the ADR and remove the workaround from the demo.
 | 40  | Secondary action on a list row                   | task done toggle                            | Done and Reopen sit in the row actions menu                     | should   | open                |
 | 41  | Label before a value on a list line              | offer valid until, task due                 | the value is left off the list; the detail page has it          | should   | open                |
 | 42  | Unit after a number                              | viewing duration, bedrooms, area            | the value is left off the list                                  | should   | open                |
-| 43  | Link to a filtered list                          | a pipeline bar to the deals at that stage   | none; a link carries args and no search state                   | should   | open                |
+| 43  | Link to a filtered list                          | a pipeline bar to the deals at that stage   | none                                                            | should   | closed by ADR 0169  |
 
 Entry 18 is deferred by the launch roadmap. It does not move before the first release.
 

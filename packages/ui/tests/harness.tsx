@@ -25,6 +25,7 @@ import { render } from '@testing-library/react'
 
 import { BacklitProvider } from '../src/provider.tsx'
 import { BacklitViewPage } from '../src/pages/view_page.tsx'
+import { stringifySearchParams } from '../src/search_params.ts'
 import type {
   BacklitClientContract,
   LinkComponent,
@@ -39,14 +40,16 @@ import type {
  * keeps the harness independent of how the router types its routes. It is also
  * what a host with no router would supply.
  */
-export const testLink: LinkComponent = ({ resource, view, args, children, className }) => (
-  <a
-    className={className}
-    href={`/${resource}/${view}${args === undefined || args.length === 0 ? '' : `/${args.join('/')}`}`}
-  >
-    {children}
-  </a>
-)
+export const testLink: LinkComponent = ({ resource, view, args, search, children, className }) => {
+  const tail = args === undefined || args.length === 0 ? '' : `/${args.join('/')}`
+  const query = search === undefined ? '' : `?${stringifySearchParams(search)}`
+
+  return (
+    <a className={className} href={`/${resource}/${view}${tail}${query}`}>
+      {children}
+    </a>
+  )
+}
 
 /**
  * The host's programmatic navigation. It does nothing by default, since
@@ -55,26 +58,38 @@ export const testLink: LinkComponent = ({ resource, view, args, children, classN
  */
 export const testNavigate: NavigateFunction = () => {}
 
-/** An adapter over one in-memory record, the search-state fake for tests. */
+/**
+ * An adapter over in-memory records, the search-state fake for tests: one
+ * for the page and one per open dialog, the way a router host reads the
+ * real location for the page and a history state entry for each dialog.
+ */
 export function testSearchParams(
-  initial: SearchParams = {}
-): SearchParamsAdapter & { read(): SearchParams } {
-  let current = initial
+  initial: SearchParams = {},
+  dialogs: SearchParams[] = []
+): SearchParamsAdapter & { read(dialog?: number): SearchParams } {
+  let page = initial
+  const stack = [...dialogs]
   const listeners = new Set<() => void>()
+  const readOf = (dialog: number | undefined) =>
+    dialog === undefined ? page : (stack[dialog] ?? {})
 
   return {
     // Not part of the adapter: how a test asserts what was written.
-    read: () => current,
-    useRead: () =>
+    read: (dialog) => readOf(dialog),
+    useRead: (dialog) =>
       useSyncExternalStore(
         (listener) => {
           listeners.add(listener)
           return () => listeners.delete(listener)
         },
-        () => current
+        () => readOf(dialog)
       ),
-    write: (next) => {
-      current = next
+    write: (next, dialog) => {
+      if (dialog === undefined) {
+        page = next
+      } else {
+        stack[dialog] = next
+      }
       for (const listener of listeners) {
         listener()
       }

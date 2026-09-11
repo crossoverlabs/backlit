@@ -96,6 +96,15 @@ export class ViewDefinition<
   }
 
   /**
+   * The state atoms registered on this view, keyed by their code-side
+   * handles, or `undefined` for none. A link to this view reads its filters
+   * here to spell their values ([[0169]]).
+   */
+  get atoms(): Atoms | undefined {
+    return this.#atoms
+  }
+
+  /**
    * The tool a model calls to open this view, or `undefined` when the view
    * has no agent options. The tool is data: the host runs it through
    * `app.renderView` with the input bound to args in param order, and

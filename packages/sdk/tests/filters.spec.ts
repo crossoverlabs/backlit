@@ -9,7 +9,7 @@
 
 import { test } from '@japa/runner'
 
-import { PARSE, RESOLVE } from '../src/symbols.ts'
+import { PARSE, RESOLVE, STRINGIFY, TO_NODE } from '../src/symbols.ts'
 import { view } from '../src/builders/view.ts'
 import { zone } from '../src/builders/zone.ts'
 import { panel } from '../src/builders/panel.ts'
@@ -100,6 +100,10 @@ test.group('Filters | text', () => {
     .run(({ assert }, raw) => {
       assert.deepEqual(bar[PARSE]({ search: raw as never }), { search: undefined })
     })
+
+  test('stringify the text as it is', ({ assert }) => {
+    assert.equal(bar.get('search')[STRINGIFY]('boots'), 'boots')
+  })
 })
 
 test.group('Filters | select', () => {
@@ -138,6 +142,14 @@ test.group('Filters | select', () => {
     expectTypeOf(one[PARSE]({}).status).toEqualTypeOf<'active' | 'archived' | undefined>()
     expectTypeOf(many[PARSE]({}).status).toEqualTypeOf<('active' | 'archived')[] | undefined>()
   })
+
+  test('stringify one option as its value and a many set as the array', ({ assert }) => {
+    const one = defineFilters([filters.select('status', STATUSES)])
+    const many = defineFilters([filters.select('status', STATUSES).setCardinality('many')])
+
+    assert.equal(one.get('status')[STRINGIFY]('active'), 'active')
+    assert.deepEqual(many.get('status')[STRINGIFY](['active', 'archived']), ['active', 'archived'])
+  })
 })
 
 test.group('Filters | toggle', () => {
@@ -155,6 +167,11 @@ test.group('Filters | toggle', () => {
     .run(({ assert }, raw) => {
       assert.deepEqual(bar[PARSE]({ paid: raw as never }), { paid: undefined })
     })
+
+  test('stringify the flag in the spelling the parse reads first', ({ assert }) => {
+    assert.equal(bar.get('paid')[STRINGIFY](true), 'true')
+    assert.equal(bar.get('paid')[STRINGIFY](false), 'false')
+  })
 })
 
 test.group('Filters | date range', () => {
@@ -179,6 +196,86 @@ test.group('Filters | date range', () => {
     assert.deepEqual(bar[PARSE]({ created: '2026-01-01' }), { created: undefined })
     assert.deepEqual(bar[PARSE]({ created: '2026-02-01..2026-01-01' }), { created: undefined })
   })
+
+  test('stringify a closed range, each open end, and both ends open as nothing', ({ assert }) => {
+    const created = bar.get('created')
+
+    assert.equal(
+      created[STRINGIFY]({ from: '2026-01-01', to: '2026-02-01' }),
+      '2026-01-01..2026-02-01'
+    )
+    assert.equal(created[STRINGIFY]({ from: '2026-01-01' }), '2026-01-01..')
+    assert.equal(created[STRINGIFY]({ to: '2026-02-01' }), '..2026-02-01')
+    assert.equal(created[STRINGIFY]({}), '')
+  })
+})
+
+test.group('Filters | number range', () => {
+  const bar = defineFilters([filters.numberRange('price', { min: 0, max: 1000, step: 10 })])
+
+  test('parse a closed range and each open end', ({ assert }) => {
+    assert.deepEqual(bar[PARSE]({ price: '100..500' }), { price: { from: 100, to: 500 } })
+    assert.deepEqual(bar[PARSE]({ price: '100..' }), { price: { from: 100 } })
+    assert.deepEqual(bar[PARSE]({ price: '..500.5' }), { price: { to: 500.5 } })
+  })
+
+  test('drop the whole value when a written side is not a number')
+    .with(['abc..', '1e3..', '10..0x20', ' 10 ..20'])
+    .run(({ assert }, raw) => {
+      assert.deepEqual(bar[PARSE]({ price: raw }), { price: undefined })
+    })
+
+  test('drop a range with both ends empty, no separator, reversed ends, or a side out of bounds', ({
+    assert,
+  }) => {
+    assert.deepEqual(bar[PARSE]({ price: '..' }), { price: undefined })
+    assert.deepEqual(bar[PARSE]({ price: '100' }), { price: undefined })
+    assert.deepEqual(bar[PARSE]({ price: '500..100' }), { price: undefined })
+    assert.deepEqual(bar[PARSE]({ price: '-1..' }), { price: undefined })
+    assert.deepEqual(bar[PARSE]({ price: '..1001' }), { price: undefined })
+  })
+
+  test('stringify a closed range, each open end, and both ends open as nothing', ({ assert }) => {
+    const price = bar.get('price')
+
+    assert.equal(price[STRINGIFY]({ from: 100, to: 500 }), '100..500')
+    assert.equal(price[STRINGIFY]({ from: 100 }), '100..')
+    assert.equal(price[STRINGIFY]({ to: 500 }), '..500')
+    assert.equal(price[STRINGIFY]({}), '')
+  })
+
+  test('emit the scale on the node, the step only when set', ({ assert }) => {
+    assert.deepEqual(bar.get('price')[TO_NODE](), {
+      kind: 'number-range',
+      name: 'price',
+      label: '',
+      min: 0,
+      max: 1000,
+      step: 10,
+    })
+    assert.deepEqual(filters.numberRange('beds', { min: 1, max: 6 }).setLabel('Beds')[TO_NODE](), {
+      kind: 'number-range',
+      name: 'beds',
+      label: 'Beds',
+      min: 1,
+      max: 6,
+    })
+  })
+
+  test('refuse a scale with min at or above max, or a step at or below zero', ({ assert }) => {
+    assert.throws(
+      () => filters.numberRange('price', { min: 10, max: 10 }),
+      'Invalid scale for number-range filter "price": min must be below max.'
+    )
+    assert.throws(
+      () => filters.numberRange('price', { min: 0, max: 10, step: 0 }),
+      'Invalid scale for number-range filter "price": step must be above zero.'
+    )
+  })
+
+  test('narrow the parsed value to the range shape', ({ expectTypeOf }) => {
+    expectTypeOf(bar[PARSE]({}).price).toEqualTypeOf<{ from?: number; to?: number } | undefined>()
+  })
 })
 
 test.group('Filters | period', () => {
@@ -194,6 +291,10 @@ test.group('Filters | period', () => {
 
   test('narrow the parsed value to the declared units', ({ expectTypeOf }) => {
     expectTypeOf(bar[PARSE]({}).bucket).toEqualTypeOf<'week' | 'month' | undefined>()
+  })
+
+  test('stringify the unit as it is', ({ assert }) => {
+    assert.equal(bar.get('bucket')[STRINGIFY]('week'), 'week')
   })
 })
 

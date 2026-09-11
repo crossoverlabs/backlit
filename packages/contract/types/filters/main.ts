@@ -11,6 +11,7 @@ import type { TextFilter } from './text.ts'
 import type { SelectFilter } from './select.ts'
 import type { ToggleFilter } from './toggle.ts'
 import type { DateRangeFilter } from './date_range.ts'
+import type { NumberRangeFilter } from './number_range.ts'
 import type { PeriodFilter } from './period.ts'
 
 export * from './base.ts'
@@ -18,6 +19,7 @@ export * from './text.ts'
 export * from './select.ts'
 export * from './toggle.ts'
 export * from './date_range.ts'
+export * from './number_range.ts'
 export * from './period.ts'
 
 /**
@@ -42,6 +44,7 @@ export interface Filters {
   'select': SelectFilter
   'toggle': ToggleFilter
   'date-range': DateRangeFilter
+  'number-range': NumberRangeFilter
   'period': PeriodFilter
 }
 

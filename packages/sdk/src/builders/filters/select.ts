@@ -9,7 +9,7 @@
 
 import type { Cardinality, FilterOption, SelectFilter } from '@backlit/contract'
 
-import { FILTER_NAME, FILTER_VALUE, PARSE, TO_NODE } from '../../symbols.ts'
+import { FILTER_NAME, FILTER_VALUE, PARSE, STRINGIFY, TO_NODE } from '../../symbols.ts'
 import type { CardinalityValue, FilterBuilderContract, Nodeable } from '../../types.ts'
 
 /**
@@ -106,6 +106,11 @@ export class SelectFilterBuilder<
     }
 
     return declared.has(raw) ? (raw as Parsed) : undefined
+  }
+
+  /** An option value is its own URL value; a many set is the array the URL repeats. */
+  [STRINGIFY](value: CardinalityValue<Options[number]['value'], Card>): string | string[] {
+    return value as string | string[]
   }
 
   /**

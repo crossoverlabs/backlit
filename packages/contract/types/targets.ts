@@ -9,6 +9,7 @@
 
 import type { ConditionOperand } from './conditions.ts'
 import type { FormNode } from './blocks/form.ts'
+import type { SearchParams } from './search_params.ts'
 
 /**
  * The surface a target opens in. Absent reads as `page`: the view replaces
@@ -40,9 +41,15 @@ export type TargetPresentation = {
   tooltip?: string
 }
 
-/** The values that complete a navigation address for one record. */
+/**
+ * The values that complete a navigation address for one record. `search`
+ * is the state the target view opens with ([[0169]]): the same object the
+ * host router reads and writes, so a bar or a tile can lead to a filtered
+ * list. Absent, the view opens with an empty state.
+ */
 export type LinkTargetValue = {
   args?: unknown[]
+  search?: SearchParams
 }
 
 /** A complete navigation attachment. It does not own presentation. */

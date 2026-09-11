@@ -52,6 +52,18 @@ export function useSurface(): TargetMode {
 }
 
 /**
+ * The dialog the current subtree renders in, as its position in the host's
+ * dialog stack, or `undefined` on a page. The search params adapter takes
+ * it, so each dialog reads and writes its own search state ([[0169]]).
+ */
+export const DialogIndexContext = createContext<number | undefined>(undefined)
+
+/** Reads the position of the dialog the current subtree renders in. */
+export function useDialogIndex(): number | undefined {
+  return use(DialogIndexContext)
+}
+
+/**
  * Closes the dialog the current subtree renders in — provided by
  * `BacklitViewDialog`, and a no-op on a page, where there is nothing to
  * close. Walking history back is what closing is: the pop drops the entry

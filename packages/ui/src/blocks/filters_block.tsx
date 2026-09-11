@@ -25,7 +25,7 @@ import {
 } from '@backlit/design-system'
 import type { Filter, FiltersNode, SearchParams } from '@backlit/contract'
 
-import { useBacklit } from '../context.ts'
+import { useBacklit, useDialogIndex } from '../context.ts'
 import type { FilterControlComponent } from '../types.ts'
 import { useSearchParams, useStateControl } from '../hooks.ts'
 import { holdsNothing, setStateValue, stateValueOf } from '../search_state.ts'
@@ -53,6 +53,7 @@ function setValue(
 function InlineFilter({ node, filter }: { node: FiltersNode; filter: Filter }): React.ReactElement {
   const { synchronizer, primitives } = useBacklit()
   const search = useSearchParams()
+  const dialog = useDialogIndex()
   const registry = primitives as Record<string, FilterControlComponent | undefined>
   const Control = registry[`${filter.kind}Filter`] ?? registry.fallbackFilter
   const urlValue = valueOf(search, node, filter.name)
@@ -73,7 +74,7 @@ function InlineFilter({ node, filter }: { node: FiltersNode; filter: Filter }): 
   // same write ([[0126]]), so the change and the reset are one history
   // entry.
   const write = (value: string | string[]) =>
-    synchronizer.write(node, setValue(search, node, filter.name, value))
+    synchronizer.write(node, setValue(search, node, filter.name, value), dialog)
 
   return (
     <div className="w-64 max-w-full">
@@ -142,6 +143,7 @@ function PopupRow({
 function FiltersPopup({ node }: { node: FiltersNode }): React.ReactElement {
   const { synchronizer } = useBacklit()
   const search = useSearchParams()
+  const dialog = useDialogIndex()
 
   const activeCount = node.filters.filter(
     (filter) => !holdsNothing(valueOf(search, node, filter.name))
@@ -173,7 +175,7 @@ function FiltersPopup({ node }: { node: FiltersNode }): React.ReactElement {
     // The synchronizer folds the dependent resets of this boundary into
     // the same write ([[0126]]), so the changes and the reset are one
     // history entry.
-    synchronizer.write(node, next)
+    synchronizer.write(node, next, dialog)
   }
 
   const rows = draft === null ? [] : node.filters.filter((filter) => filter.name in draft)

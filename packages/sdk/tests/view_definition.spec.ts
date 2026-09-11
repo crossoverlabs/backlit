@@ -11,7 +11,9 @@ import { test } from '@japa/runner'
 
 import { table } from '../src/builders/table.ts'
 import { defineResource } from '../src/resource.ts'
+import { defineFilters } from '../src/filter_bar.ts'
 import { fields } from '../src/builders/fields/main.ts'
+import { filters } from '../src/builders/filters/factory.ts'
 import { ViewDefinition } from '../src/view_definition.ts'
 import { nodeOfKind, viewContext, zoneContext } from './helpers.ts'
 
@@ -160,5 +162,15 @@ test.group('Resource views', () => {
     const list = users.view('list', () => table([]).setFields([]))
 
     expectTypeOf(list).toEqualTypeOf<ViewDefinition<'users', 'list'>>()
+  })
+
+  test('expose the registered atoms, and undefined for none', ({ assert }) => {
+    const users = defineResource('users', [fields.number('id')])
+    const atoms = { filters: defineFilters([filters.text('search')]) }
+    const list = users.view('list', atoms, () => table([]).setFields([]))
+    const bare = users.view('bare', () => table([]).setFields([]))
+
+    assert.strictEqual(list.atoms, atoms)
+    assert.isUndefined(bare.atoms)
   })
 })

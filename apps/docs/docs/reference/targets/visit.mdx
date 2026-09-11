@@ -15,9 +15,16 @@ visitTo(
   view: Linkable,
   args?: unknown[] | ((row) => unknown[]),
   presentation?:
-    | { text?: string; icon?: string; tooltip?: string; mode?: TargetMode; skip?: boolean }
-    | ((row) => { text?: string; icon?: string; tooltip?: string; skip?: boolean })
+    | { text?: string; icon?: string; tooltip?: string; mode?: TargetMode; skip?: boolean; filters?: GetFiltersFor<View> }
+    | ((row) => { text?: string; icon?: string; tooltip?: string; skip?: boolean; filters?: GetFiltersFor<View> })
 ): VisitTarget
+```
+
+`filters` sets the state the target view opens with, as on `linkTo`. Either
+form of the presentation can carry it.
+
+```ts
+visitTo(subscriberList, [], { text: 'Bounced', filters: { status: 'bounced' } })
 ```
 
 Pass the view definition directly. `visitTo` does not accept a thunk because

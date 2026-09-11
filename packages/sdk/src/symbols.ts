@@ -70,6 +70,13 @@ export const KEYWORD = Symbol.for('keyword')
  */
 export const PARSE = Symbol.for('parse')
 
+/**
+ * Turns a filter kind's parsed value into its URL value, the mirror of
+ * `PARSE` ([[0169]]). A link to a filtered view runs it, so an author writes
+ * the parsed value and never a URL spelling.
+ */
+export const STRINGIFY = Symbol.for('stringify')
+
 /** Builds the node of a builder that has slots, filling them on the way. */
 export const RESOLVE = Symbol.for('resolve')
 

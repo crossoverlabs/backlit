@@ -9,7 +9,7 @@
 
 import type React from 'react'
 import { cn } from '@backlit/design-system'
-import type { BarListWidget, LinkTargetValue, RecordRow } from '@backlit/contract'
+import type { BarListWidget, LinkTargetValue, RecordRow, SearchParams } from '@backlit/contract'
 
 import { useBacklit } from '../context.ts'
 import { numberOf } from '../utils.ts'
@@ -22,6 +22,7 @@ type BarLink = {
   view: string
   args?: string[]
   mode?: 'page' | 'modal' | 'drawer'
+  search?: SearchParams
 }
 
 /**
@@ -56,6 +57,7 @@ function barLinkOf(node: BarListWidget, row: RecordRow): BarLink | undefined {
     view: address.view,
     ...(args.length > 0 && { args }),
     ...(address.mode !== undefined && { mode: address.mode }),
+    ...(click.search !== undefined && { search: click.search }),
   }
 }
 
@@ -128,6 +130,7 @@ export function BarListBlock({ node }: { node: BarListWidget }): React.ReactElem
                       view={to.view}
                       {...(to.args !== undefined && { args: to.args })}
                       {...(to.mode !== undefined && { mode: to.mode })}
+                      {...(to.search !== undefined && { search: to.search })}
                       className="hover:underline"
                     >
                       {name}

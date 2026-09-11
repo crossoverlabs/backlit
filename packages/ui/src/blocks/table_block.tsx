@@ -37,7 +37,7 @@ import type {
   TableRow as TableRowNode,
 } from '@backlit/contract'
 
-import { useBacklit } from '../context.ts'
+import { useBacklit, useDialogIndex } from '../context.ts'
 import { TableRowActions } from './table_actions.tsx'
 import { TablePagination } from './table_pagination.tsx'
 import { FieldValue } from '../primitives/field_value.tsx'
@@ -71,6 +71,7 @@ function navigationTarget(
     view: address.view,
     ...(args.length > 0 && { args }),
     ...(address.mode !== undefined && { mode: address.mode }),
+    ...(click.search !== undefined && { search: click.search }),
   }
 }
 
@@ -226,6 +227,7 @@ export function useTableModel(node: TableNode): TableInstance<TableRowData> {
 export function TableBlock({ node }: { node: TableNode }): React.ReactElement {
   const { navigate } = useBacklit()
   const search = useSearchParams()
+  const dialog = useDialogIndex()
   const synchronizer = useStateControl(node.sorting)
   const table = useTableModel(node)
   const rows = table.getRowModel().rows
@@ -262,7 +264,8 @@ export function TableBlock({ node }: { node: TableNode }): React.ReactElement {
     const next = nextSortValue(applied, column, extend)
     synchronizer.write(
       node.sorting,
-      setStateValue(search, node.sorting.keyword, node.sorting.zone, node.sorting.param, next)
+      setStateValue(search, node.sorting.keyword, node.sorting.zone, node.sorting.param, next),
+      dialog
     )
   }
 

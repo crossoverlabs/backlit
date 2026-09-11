@@ -129,6 +129,27 @@ describe('BarListBlock', () => {
     expect(screen.getByRole('link', { name: 'Inquiry' })).toHaveAttribute('href', '/deals/list')
   })
 
+  test('hands the search state of a bar to the host link', () => {
+    renderNode(
+      barListNode({
+        targets: [{ kind: 'link', resource: 'deals', view: 'list' }],
+        data: [
+          {
+            stage: 'inquiry',
+            value: 400,
+            count: 10,
+            $click: { target: 0, search: { f: { stage: 'inquiry' } } },
+          },
+        ],
+      })
+    )
+
+    expect(screen.getByRole('link', { name: 'Inquiry' })).toHaveAttribute(
+      'href',
+      '/deals/list?f[stage]=inquiry'
+    )
+  })
+
   test('draws the title when the node carries one', () => {
     renderNode(barListNode({ title: 'My pipeline' }))
 

@@ -20,6 +20,7 @@ import {
 import type { TableNode } from '@backlit/contract'
 
 import { pageOf, setStateValue } from '../search_state.ts'
+import { useDialogIndex } from '../context.ts'
 import { useSearchParams, useStateControl } from '../hooks.ts'
 
 /**
@@ -46,6 +47,7 @@ export function TablePagination({
   rowCount: number
 }): React.ReactElement {
   const search = useSearchParams()
+  const dialog = useDialogIndex()
   const synchronizer = useStateControl(pagination)
 
   const { perPage, total } = pagination
@@ -62,7 +64,8 @@ export function TablePagination({
         pagination.zone,
         pagination.param,
         next <= 1 ? '' : String(next)
-      )
+      ),
+      dialog
     )
   }
 

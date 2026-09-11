@@ -25,7 +25,7 @@ import {
 
 import { useView } from '../hooks.ts'
 import { BacklitViewPage } from '../pages/view_page.tsx'
-import { DialogCloseContext, SurfaceContext } from '../context.ts'
+import { DialogCloseContext, DialogIndexContext, SurfaceContext } from '../context.ts'
 import type { DialogRequest } from '../types.ts'
 
 /**
@@ -117,24 +117,29 @@ function OpenDialog({
  */
 export function BacklitViewDialog({
   target,
+  index = 0,
   onClose,
   children,
 }: {
   target: DialogRequest
+  /** The dialog's position in the host's stack; the search adapter reads it. */
+  index?: number
   onClose: () => void
   children?: React.ReactNode
 }): React.ReactElement {
   return (
     <SurfaceContext value={target.mode}>
-      <DialogCloseContext value={onClose}>
-        <OpenDialog
-          key={`${target.mode}/${target.resource}/${target.view}/${(target.args ?? []).join('/')}`}
-          target={target}
-          onClose={onClose}
-        >
-          {children}
-        </OpenDialog>
-      </DialogCloseContext>
+      <DialogIndexContext value={index}>
+        <DialogCloseContext value={onClose}>
+          <OpenDialog
+            key={`${target.mode}/${target.resource}/${target.view}/${(target.args ?? []).join('/')}`}
+            target={target}
+            onClose={onClose}
+          >
+            {children}
+          </OpenDialog>
+        </DialogCloseContext>
+      </DialogIndexContext>
     </SurfaceContext>
   )
 }
@@ -163,6 +168,7 @@ export function BacklitViewDialogs({
         // eslint-disable-next-line @eslint-react/no-array-index-key
         key={index}
         target={target}
+        index={index}
         onClose={onClose}
       >
         {nested}

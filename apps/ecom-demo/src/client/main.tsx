@@ -64,12 +64,49 @@ const fromTail = (splat: string | undefined) =>
     ? undefined
     : splat.split("/").map(decodeURIComponent);
 
-const link: LinkComponent = ({ resource, view, args, children, className }) =>
-  args && args.length > 0 ? (
+const link: LinkComponent = ({
+  resource,
+  view,
+  args,
+  mode,
+  search,
+  children,
+  className,
+}) => {
+  // A dialog link is the masked navigation `navigate` makes, as an anchor:
+  // the same state entry and the same mask, so the address bar and a reload
+  // read the same either way.
+  if (mode === "modal" || mode === "drawer") {
+    const entry: DialogRequest = {
+      resource,
+      view,
+      ...(args && args.length > 0 && { args }),
+      mode,
+      ...(search && { search }),
+    };
+
+    return (
+      <Link
+        className={className}
+        to="."
+        search={true}
+        state={(previous) => ({
+          ...previous,
+          backlitDialogs: [...(previous.backlitDialogs ?? []), entry],
+        })}
+        mask={maskFor(entry)}
+      >
+        {children}
+      </Link>
+    );
+  }
+
+  return args && args.length > 0 ? (
     <Link
       className={className}
       to="/$resource/$view/$"
       params={{ resource, view, _splat: toTail(args).slice(1) }}
+      search={(search ?? {}) as never}
     >
       {children}
     </Link>
@@ -78,41 +115,54 @@ const link: LinkComponent = ({ resource, view, args, children, className }) =>
       className={className}
       to="/$resource/$view"
       params={{ resource, view }}
+      search={(search ?? {}) as never}
     >
       {children}
     </Link>
   );
+};
 
-const navigate: NavigateFunction = ({ resource, view, args, mode }) => {
+/*
+ * A dialog's own URL, shown in the address bar while it is open: the view's
+ * address with the dialog's search. A reload loads it for real and renders
+ * the view as a page.
+ */
+const maskFor = ({ resource, view, args, search }: DialogRequest) =>
+  args && args.length > 0
+    ? {
+        to: "/$resource/$view/$" as const,
+        params: { resource, view, _splat: toTail(args).slice(1) },
+        search: (search ?? {}) as never,
+        unmaskOnReload: true,
+      }
+    : {
+        to: "/$resource/$view" as const,
+        params: { resource, view },
+        search: (search ?? {}) as never,
+        unmaskOnReload: true,
+      };
+
+const navigate: NavigateFunction = ({ resource, view, args, mode, search }) => {
   // A dialog target is a masked navigation that stays on the current
-  // location: the page keeps rendering, the dialog rides history state, and
-  // the address bar shows the dialog view's own URL. A reload loads that
-  // URL for real and renders the view as a page.
+  // location: the page keeps rendering, the dialog rides history state with
+  // its own search, and the address bar shows the dialog view's own URL.
   if (mode === "modal" || mode === "drawer") {
-    const mask =
-      args && args.length > 0
-        ? {
-            to: "/$resource/$view/$" as const,
-            params: { resource, view, _splat: toTail(args).slice(1) },
-            unmaskOnReload: true,
-          }
-        : {
-            to: "/$resource/$view" as const,
-            params: { resource, view },
-            unmaskOnReload: true,
-          };
+    const entry: DialogRequest = {
+      resource,
+      view,
+      ...(args && { args }),
+      mode,
+      ...(search && { search }),
+    };
 
     void router.navigate({
       to: ".",
       search: true,
       state: (previous) => ({
         ...previous,
-        backlitDialogs: [
-          ...(previous.backlitDialogs ?? []),
-          { resource, view, ...(args && { args }), mode },
-        ],
+        backlitDialogs: [...(previous.backlitDialogs ?? []), entry],
       }),
-      mask,
+      mask: maskFor(entry),
     });
     return;
   }
@@ -121,11 +171,16 @@ const navigate: NavigateFunction = ({ resource, view, args, mode }) => {
     void router.navigate({
       to: "/$resource/$view/$",
       params: { resource, view, _splat: toTail(args).slice(1) },
+      search: (search ?? {}) as never,
     });
     return;
   }
 
-  void router.navigate({ to: "/$resource/$view", params: { resource, view } });
+  void router.navigate({
+    to: "/$resource/$view",
+    params: { resource, view },
+    search: (search ?? {}) as never,
+  });
 };
 
 const parseSearch = (searchStr: string): SearchParams =>
@@ -136,13 +191,52 @@ const stringifySearch = (search: Record<string, unknown>): string => {
   return text === "" ? "" : `?${text}`;
 };
 
+/*
+ * The page reads and writes the real location. A dialog is a masked
+ * navigation, so its own URL is the mask: a dialog surface reads the mask's
+ * search and writes it back as a new mask over the same page and state.
+ */
+/*
+ * The page reads and writes the real location. A dialog reads and writes
+ * the `search` of its own entry in history state, and the mask follows, so
+ * the address bar shows the dialog's current URL and the page underneath
+ * keeps its own.
+ */
+const EMPTY_SEARCH: SearchParams = {};
+
 const searchParams: SearchParamsAdapter = {
-  useRead: () =>
+  useRead: (dialog) =>
     useRouterState({
-      select: (state) => state.location.search as SearchParams,
+      select: (state) =>
+        dialog === undefined
+          ? (state.location.search as SearchParams)
+          : (state.location.state.backlitDialogs?.[dialog]?.search ??
+            EMPTY_SEARCH),
     }),
-  write: (next) => {
-    void router.navigate({ to: ".", search: next as never });
+  write: (next, dialog) => {
+    if (dialog === undefined) {
+      void router.navigate({ to: ".", search: next as never });
+      return;
+    }
+
+    const stack = router.state.location.state.backlitDialogs ?? [];
+    const entry = stack[dialog];
+    if (entry === undefined) {
+      return;
+    }
+
+    const updated: DialogRequest = { ...entry, search: next };
+    void router.navigate({
+      to: ".",
+      search: true,
+      state: (previous) => ({
+        ...previous,
+        backlitDialogs: stack.map((member, at) =>
+          at === dialog ? updated : member,
+        ),
+      }),
+      mask: maskFor(updated),
+    });
   },
 };
 

@@ -11,6 +11,8 @@ import {
 } from '@backlit/sdk'
 
 import agents from './agents.ts'
+import { dealList } from './deals.ts'
+import { leadList } from './leads.ts'
 import { rupees } from './support.ts'
 import tasks, { taskActions, toTaskRow, taskList } from './tasks.ts'
 import viewings, { viewingList, viewingDetail, viewingActions } from './viewings.ts'
@@ -156,11 +158,26 @@ dashboard.view('home', async (ctx, view) => {
           .setDescription('Across the agency.'),
       ])
       .setAside([
-        panel([widgets.barList(summary.pipeline).setFields(stageFields)])
+        panel([
+          widgets
+            .barList(summary.pipeline)
+            .setFields(stageFields)
+            .onClick(
+              linkTo(() => dealList, [], {
+                mode: 'drawer',
+                filters: (row) => ({ stage: [row.stage] }),
+              })
+            ),
+        ])
           .setTitle('My pipeline', { icon: 'workflows' })
           .setDescription('Open deals by stage.'),
 
-        panel([widgets.barList(summary.leadSourcesLast30Days).setFields(sourceFields)])
+        panel([
+          widgets
+            .barList(summary.leadSourcesLast30Days)
+            .setFields(sourceFields)
+            .onClick(linkTo(() => leadList, [], { filters: (row) => ({ source: [row.source] }) })),
+        ])
           .setTitle('Lead sources', { icon: 'conversion' })
           .setDescription('Last 30 days, agency wide.'),
       ]),

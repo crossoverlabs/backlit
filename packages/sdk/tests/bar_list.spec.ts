@@ -98,7 +98,7 @@ test.group('Bar list | structure', () => {
     const node = widgets
       .barList([{ id: '7', name: 'Acme', count: 3 }])
       .setFields({ label: fields.text('name'), values: fields.number('count') })
-      .onBarClick(ORG_LINK)
+      .onClick(ORG_LINK)
       [TO_NODE](ctx)
 
     assert.deepEqual(node.targets, [ORG_LINK_NODE])

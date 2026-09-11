@@ -54,9 +54,9 @@ export class SearchParamsSynchronizer implements SearchParamsSynchronizerContrac
    * the removals land in one write, so the back button restores both
    * together ([[0126]]).
    */
-  write(writer: StateControl, next: SearchParams): void {
+  write(writer: StateControl, next: SearchParams, dialog: number | undefined): void {
     if (!writer.definesResult) {
-      this.#write(next)
+      this.#write(next, dialog)
       return
     }
 
@@ -68,6 +68,6 @@ export class SearchParamsSynchronizer implements SearchParamsSynchronizerContrac
       }
     }
 
-    this.#write(dropDependentState(next, dependents, writer.zone))
+    this.#write(dropDependentState(next, dependents, writer.zone), dialog)
   }
 }

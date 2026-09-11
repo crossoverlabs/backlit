@@ -163,6 +163,28 @@ export const E_VIEW_TARGET_ARGS_MISMATCH = createError<
   [resource: string, view: string, expected: number, received: number]
 >('View target "%s/%s" needs %s args, but received %s.', 'E_VIEW_TARGET_ARGS_MISMATCH')
 
+/**
+ * Thrown when a link or visit target names a filter the target view does not
+ * register at the view scope ([[0169]]). Args fill the message: the resource,
+ * the view, then the filter name.
+ */
+export const E_VIEW_TARGET_FILTER_UNKNOWN = createError<
+  [resource: string, view: string, filter: string]
+>(
+  'View target "%s/%s" names the filter "%s", which the view does not register.',
+  'E_VIEW_TARGET_FILTER_UNKNOWN'
+)
+
+/**
+ * Thrown at declaration when a number-range filter's scale is not one
+ * ([[0170]]): `min` at or above `max`, or a `step` at or below zero. Args
+ * fill the message: the filter name, then what is wrong.
+ */
+export const E_INVALID_NUMBER_RANGE = createError<[name: string, reason: string]>(
+  'Invalid scale for number-range filter "%s": %s.',
+  'E_INVALID_NUMBER_RANGE'
+)
+
 /** Thrown when a target arg resolves to undefined. */
 export const E_TARGET_ARG_UNDEFINED = createError<
   [resource: string, target: string, position: number]

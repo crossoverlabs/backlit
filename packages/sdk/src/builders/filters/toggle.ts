@@ -10,7 +10,7 @@
 import type { ToggleFilter } from '@backlit/contract'
 
 import type { FilterBuilderContract, Nodeable } from '../../types.ts'
-import { FILTER_NAME, FILTER_VALUE, PARSE, TO_NODE } from '../../symbols.ts'
+import { FILTER_NAME, FILTER_VALUE, PARSE, STRINGIFY, TO_NODE } from '../../symbols.ts'
 
 /**
  * Builds a toggle filter: a three-state control. It parses to `true`, to
@@ -76,6 +76,11 @@ export class ToggleFilterBuilder<Name extends string = string>
     }
 
     return undefined
+  }
+
+  /** The flag's URL value is the spelling the parse reads first. */
+  [STRINGIFY](value: boolean): string {
+    return value ? 'true' : 'false'
   }
 
   /**

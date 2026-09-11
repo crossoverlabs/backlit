@@ -275,6 +275,12 @@ export type LinkComponent = React.ComponentType<{
    */
   args?: string[]
   mode?: TargetMode
+  /**
+   * The state the view opens with ([[0169]]): the same object the search
+   * params adapter reads and writes. The host gives it to its router as the
+   * search object. Absent, the view opens with an empty state.
+   */
+  search?: SearchParams
   children?: React.ReactNode
   className?: string
 }>
@@ -302,6 +308,8 @@ export type NavigateFunction = (target: {
    * history state — and renders `BacklitViewDialog` from that state.
    */
   mode?: TargetMode
+  /** The state the view opens with ([[0169]]), as on the link component. */
+  search?: SearchParams
 }) => void
 
 /**
@@ -314,6 +322,12 @@ export type DialogRequest = {
   view: string
   args?: string[]
   mode: 'modal' | 'drawer'
+  /**
+   * The dialog's own search state ([[0169]]): seeded from the link that
+   * opened it, and rewritten by the controls inside it through the search
+   * params adapter. The host mirrors it on the mask for the address bar.
+   */
+  search?: SearchParams
 }
 
 /** Options riding one client request: the surface it renders into. */
@@ -340,10 +354,18 @@ export type { SearchParams, SearchValues } from '@backlit/contract'
  *
  * `write` replaces the state whole: the caller computes the next full
  * record, so the adapter never merges. The write must not reload the page.
+ *
+ * Both take the dialog the reader or writer renders in, as its position in
+ * the host's dialog stack, or `undefined` for the page ([[0169]]). A page
+ * reads and writes the page's location. A dialog is a masked navigation in
+ * a router host: the page's location stays real underneath, and the host
+ * keeps each open dialog as one entry in history state. The adapter reads
+ * and writes that entry's `search`, so every dialog has its own search
+ * state through the same seam, and the page underneath keeps its own.
  */
 export type SearchParamsAdapter = {
-  useRead(): SearchParams
-  write(next: SearchParams): void
+  useRead(dialog: number | undefined): SearchParams
+  write(next: SearchParams, dialog: number | undefined): void
 }
 
 /**
@@ -384,8 +406,11 @@ export type AppliedSort = {
 export interface SearchParamsSynchronizerContract {
   /** Adds one control to the registry. Returns the removal. */
   register(control: StateControl): () => void
-  /** Proxies the next state to the host, with the dependent resets folded in. */
-  write(writer: StateControl, next: SearchParams): void
+  /**
+   * Proxies the next state to the host for the writer's dialog, or for the
+   * page, with the dependent resets folded in.
+   */
+  write(writer: StateControl, next: SearchParams, dialog: number | undefined): void
 }
 
 /**

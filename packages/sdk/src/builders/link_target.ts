@@ -7,11 +7,11 @@
  * file that was distributed with this source code.
  */
 
-import type { LinkTargetAddress, LinkTargetValue, TargetMode } from '@backlit/contract'
+import type { LinkTargetAddress, LinkTargetValue } from '@backlit/contract'
 
 import { TO_NODE } from '../symbols.ts'
-import type { GetArgsFor, Linkable } from '../types.ts'
 import { ViewTargetReference } from './view_target_reference.ts'
+import type { GetArgsFor, Linkable, ViewTargetOptions } from '../types.ts'
 
 /**
  * Where existing content leads when it is activated. It is minted by
@@ -32,7 +32,7 @@ export class LinkTarget<View extends Linkable = Linkable, Row = unknown> {
   constructor(
     source: () => View,
     args?: GetArgsFor<View['params']> | ((record: Row) => GetArgsFor<View['params']>),
-    options: { mode?: TargetMode } = {}
+    options: ViewTargetOptions<View, Row> = {}
   ) {
     this.#reference = new ViewTargetReference(source, args, options)
   }
@@ -70,11 +70,15 @@ export class LinkTarget<View extends Linkable = Linkable, Row = unknown> {
  * params takes none. Args given as a function are read per record, with
  * the record the host block holds ([[0127]]); args given as a value hold
  * for all records. The optional mode is stable and stays with the address.
+ * The optional filters are the state the view opens with ([[0169]]), typed
+ * from the view's own declaration, read per record when given as a
+ * function.
  *
  * ```ts
  * linkTo(orderDetail, [row.id])
  * linkTo(() => sellerDetail, (seller) => [seller.id])
  * linkTo(customerDetail, [row.customerId], { mode: 'drawer' })
+ * linkTo(() => dealList, [], { filters: (row) => ({ stage: [row.stage] }) })
  * ```
  */
 export function linkTo<View extends Linkable, Row = unknown>(
@@ -86,11 +90,11 @@ export function linkTo<View extends Linkable, Row = unknown>(
   ...rest: View['params'] extends readonly []
     ? [
         args?: GetArgsFor<View['params']> | ((record: Row) => GetArgsFor<View['params']>),
-        options?: { mode?: TargetMode },
+        options?: ViewTargetOptions<View, Row>,
       ]
     : [
         args: GetArgsFor<View['params']> | ((record: Row) => GetArgsFor<View['params']>),
-        options?: { mode?: TargetMode },
+        options?: ViewTargetOptions<View, Row>,
       ]
 ): LinkTarget<View, Row> {
   const read = typeof view === 'function' ? view : () => view

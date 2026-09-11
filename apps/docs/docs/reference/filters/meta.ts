@@ -8,6 +8,7 @@ export default defineMeta({
     'toggle',
     'select',
     'date-range',
+    'number-range',
     'period',
     'binding',
   ],

@@ -10,7 +10,7 @@
 import type { TextFilter } from '@backlit/contract'
 
 import type { FilterBuilderContract, Nodeable } from '../../types.ts'
-import { FILTER_NAME, FILTER_VALUE, PARSE, TO_NODE } from '../../symbols.ts'
+import { FILTER_NAME, FILTER_VALUE, PARSE, STRINGIFY, TO_NODE } from '../../symbols.ts'
 
 /**
  * Builds a text filter: a free-text match. It parses to the text itself.
@@ -66,6 +66,11 @@ export class TextFilterBuilder<Name extends string = string>
 
     const text = raw.trim()
     return text === '' ? undefined : text
+  }
+
+  /** The text is its own URL value. */
+  [STRINGIFY](value: string): string {
+    return value
   }
 
   /**

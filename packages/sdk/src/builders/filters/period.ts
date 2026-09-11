@@ -10,7 +10,7 @@
 import type { PeriodFilter } from '@backlit/contract'
 
 import type { FilterBuilderContract, Nodeable } from '../../types.ts'
-import { FILTER_NAME, FILTER_VALUE, PARSE, TO_NODE } from '../../symbols.ts'
+import { FILTER_NAME, FILTER_VALUE, PARSE, STRINGIFY, TO_NODE } from '../../symbols.ts'
 
 /**
  * Builds a period filter: a calendar unit to bucket by, from the declared
@@ -74,6 +74,11 @@ export class PeriodFilterBuilder<
     }
 
     return (this.#units as readonly string[]).includes(raw) ? (raw as Units[number]) : undefined
+  }
+
+  /** A unit is its own URL value. */
+  [STRINGIFY](value: Units[number]): string {
+    return value
   }
 
   /**

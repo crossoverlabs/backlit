@@ -38,6 +38,7 @@ function rowLinkOf(node: RecordTimelineNode, row: RecordTimelineRow): LinkTarget
   return {
     ...address,
     ...(click.args !== undefined && click.args.length > 0 && { args: click.args }),
+    ...(click.search !== undefined && { search: click.search }),
   }
 }
 

@@ -67,7 +67,7 @@ export class BarListWidgetBuilder<
   #max: number | undefined
 
   /** Where a clicked bar leads, when the widget declares one. */
-  #barClick: LinkTarget<Linkable, Row> | undefined
+  #click: LinkTarget<Linkable, Row> | undefined
 
   /** Where a value that could not be remapped gets reported. */
   #onDefect: DefectReporter = warnOnDefect
@@ -107,10 +107,10 @@ export class BarListWidgetBuilder<
 
   /**
    * Sets where a clicked bar leads. The link decorates the row and reads
-   * its args from each row at emit ([[0157]]).
+   * its args and filters from each row at emit ([[0157]], [[0169]]).
    */
-  onBarClick(target: LinkTarget<Linkable, Row>) {
-    this.#barClick = target
+  onClick(target: LinkTarget<Linkable, Row>) {
+    this.#click = target
     return this
   }
 
@@ -166,7 +166,7 @@ export class BarListWidgetBuilder<
     )
 
     const registry: TargetDefinition[] = []
-    const clickNode = this.#barClick?.[TO_NODE]()
+    const clickNode = this.#click?.[TO_NODE]()
     if (clickNode !== undefined) {
       registry.push(clickNode)
     }
@@ -192,8 +192,8 @@ export class BarListWidgetBuilder<
         }
       }
 
-      if (this.#barClick !== undefined) {
-        remappedRow.$click = { target: 0, ...this.#barClick.valueFor(row) }
+      if (this.#click !== undefined) {
+        remappedRow.$click = { target: 0, ...this.#click.valueFor(row) }
       }
 
       return remappedRow

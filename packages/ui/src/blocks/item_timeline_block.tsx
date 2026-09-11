@@ -170,6 +170,7 @@ export function TimelineItems({
                         view={to.view}
                         {...(args.length > 0 && { args })}
                         {...(to.mode !== undefined && { mode: to.mode })}
+                        {...(to.search !== undefined && { search: to.search })}
                         className="min-w-0 hover:underline"
                       >
                         <Line entries={item.title} className="font-medium text-foreground" />

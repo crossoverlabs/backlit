@@ -220,6 +220,7 @@ export function RowActions({ targets }: { targets: Target[] }): React.ReactNode 
                     view: entry.view,
                     ...(args.length > 0 && { args }),
                     ...(entry.mode !== undefined && { mode: entry.mode }),
+                    ...(entry.search !== undefined && { search: entry.search }),
                   })
                 }}
               >

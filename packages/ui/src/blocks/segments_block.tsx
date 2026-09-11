@@ -12,7 +12,7 @@ import { useMemo } from 'react'
 import type { SegmentsNode } from '@backlit/contract'
 import { ToggleGroup, ToggleGroupItem } from '@backlit/design-system'
 
-import { useBacklit } from '../context.ts'
+import { useBacklit, useDialogIndex } from '../context.ts'
 import { useSearchParams, useStateControl } from '../hooks.ts'
 import { setStateValue, stateValueOf } from '../search_state.ts'
 
@@ -70,6 +70,7 @@ function segmentsOf(node: SegmentsNode): Segment[] {
 export function SegmentsBlock({ node }: { node: SegmentsNode }): React.ReactElement {
   const { synchronizer, locale } = useBacklit()
   const search = useSearchParams()
+  const dialog = useDialogIndex()
   useStateControl(node)
 
   const { filter } = node
@@ -86,7 +87,8 @@ export function SegmentsBlock({ node }: { node: SegmentsNode }): React.ReactElem
 
     synchronizer.write(
       node,
-      setStateValue(search, node.keyword, node.zone, filter.name, next === ALL ? '' : next)
+      setStateValue(search, node.keyword, node.zone, filter.name, next === ALL ? '' : next),
+      dialog
     )
   }
 

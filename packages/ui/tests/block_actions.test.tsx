@@ -115,6 +115,35 @@ describe('BlockActions', () => {
     expect(navigate).toHaveBeenCalledWith({ resource: 'products', view: 'create' })
   })
 
+  test('hands the search state of a visit to the host', () => {
+    const navigate = vi.fn()
+    renderNode(
+      {
+        kind: 'section',
+        title: 'Catalog',
+        actions: [
+          {
+            kind: 'visit',
+            resource: 'products',
+            view: 'list',
+            text: 'Archived',
+            search: { f: { status: 'archived' } },
+          },
+        ],
+        slots: { content: [] },
+      },
+      navigate
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Archived' }))
+
+    expect(navigate).toHaveBeenCalledWith({
+      resource: 'products',
+      view: 'list',
+      search: { f: { status: 'archived' } },
+    })
+  })
+
   test('submits a direct fieldless action without a form element', async () => {
     const runAction = vi.fn().mockResolvedValue({ kind: 'success', status: 200 })
 

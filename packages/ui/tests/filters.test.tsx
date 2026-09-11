@@ -39,6 +39,7 @@ const everyKind: FiltersNode = {
     { kind: 'text', name: 'search', label: 'Search' },
     { kind: 'toggle', name: 'paid', label: 'Paid' },
     { kind: 'date-range', name: 'created', label: 'Created' },
+    { kind: 'number-range', name: 'price', label: 'Price', min: 0, max: 1000, step: 10 },
     { kind: 'period', name: 'bucket', label: 'Bucket', units: ['week', 'month'] },
   ],
 }
@@ -279,6 +280,23 @@ describe('FiltersBlock | several filters, popup', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
 
     expect(adapter.read()).toEqual({ f: { paid: 'true' } })
+  })
+
+  test('writes a number range from its inputs, an end at a bound left open', async () => {
+    const adapter = renderNode(everyKind)
+
+    fireEvent.click(screen.getByRole('button', { name: /filters/i }))
+    fireEvent.click(await screen.findByRole('button', { name: /add filter/i }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Price' }))
+
+    // The thumbs stay hidden until Base UI has measured the track, which
+    // jsdom never does, so the query includes hidden elements.
+    expect(await screen.findAllByRole('slider', { hidden: true })).toHaveLength(2)
+    fireEvent.change(screen.getByLabelText('Price from'), { target: { value: '100' } })
+    fireEvent.change(screen.getByLabelText('Price to'), { target: { value: '5000' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+
+    expect(adapter.read()).toEqual({ f: { price: '100..' } })
   })
 
   test('removing an active filter and applying clears its key', async () => {

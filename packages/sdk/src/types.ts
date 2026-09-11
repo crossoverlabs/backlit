@@ -36,6 +36,7 @@ import type {
   SuccessResponse,
   TargetMode,
   TargetDefinition,
+  TargetPresentation,
   TargetValue,
   ViewNode,
 } from '@backlit/contract'
@@ -45,6 +46,7 @@ import type { HttpRequest } from './http_request.ts'
 import type { ViewBuilder } from './builders/view.ts'
 import type { ZoneBuilder } from './builders/zone.ts'
 import type { LookupBuilder } from './builders/lookup.ts'
+import type { FilterBar } from './filter_bar.ts'
 import type { ViewDefinition } from './view_definition.ts'
 import type { RequestContext } from './request_context.ts'
 import type { FieldRemappers } from './field_remappers/main.ts'
@@ -54,6 +56,7 @@ import type {
   RESOLVE,
   TO_NODE,
   VALUE_FOR,
+  STRINGIFY,
   FIELD_NAME,
   FIELD_VALUE,
   FIELD_ROW,
@@ -264,6 +267,11 @@ export type ExtractRepeaterRow<Input, Key extends keyof Input> =
  * data, and the kind's own checks are the only ones that ever ran. Anything
  * invalid parses to `undefined`: a shared link with a stale value must still
  * render the page.
+ *
+ * `STRINGIFY` is the mirror of `PARSE` ([[0169]]): it turns the parsed value
+ * into the URL value the client controls write, one string or an array of
+ * strings. A link to a filtered view runs it, so the parsed value is the one
+ * input shape for a filter, whoever supplies it.
  */
 export interface FilterBuilderContract<
   Name extends string,
@@ -272,6 +280,7 @@ export interface FilterBuilderContract<
   readonly [FILTER_NAME]: Name
   readonly [FILTER_VALUE]?: Value
   [PARSE](raw: unknown): Value | undefined
+  [STRINGIFY](value: Value): string | string[]
 }
 
 /**
@@ -407,11 +416,55 @@ export type RequestContextOptions<
     : object)
 
 /**
- * A view a link may lead to: any view ([[0130]]). Args are passed
- * explicitly wherever a link is written, so a view without params is
- * linked with no tuple at all.
+ * A view a link may lead to: any view ([[0130]]), with any atoms registered
+ * on it. Args are passed explicitly wherever a link is written, so a view
+ * without params is linked with no tuple at all.
  */
-export type Linkable = ViewDefinition<string, string, ParamNames>
+export type Linkable = ViewDefinition<string, string, ParamNames, any>
+
+/**
+ * The filter builders a view registers at the view scope: the declared list
+ * of every filters atom on it, as one union. An atom of another kind
+ * contributes nothing.
+ */
+export type ExtractViewFilters<Atoms extends StateAtoms> = Atoms[keyof Atoms] extends infer Atom
+  ? Atom extends FilterBar<infer Filters>
+    ? Filters
+    : never
+  : never
+
+/**
+ * The filters a view target may open with ([[0169]]): the parsed shape of
+ * the target view's filters, every key optional — the value `ctx.parse`
+ * gives the resolver is the value a link writes. A view with no filters
+ * accepts no key.
+ */
+export type GetFiltersFor<View extends Linkable> =
+  View extends ViewDefinition<string, string, ParamNames, infer Atoms>
+    ? [ExtractViewFilters<Atoms>] extends [never]
+      ? { [name: string]: never }
+      : Partial<ParseFilters<ExtractViewFilters<Atoms>>>
+    : never
+
+/**
+ * The options a link or visit target takes beside its args: the surface it
+ * opens in, which is stable ([[0138]]), and the filters the view opens with
+ * ([[0169]]), read per record when given as a function.
+ */
+export type ViewTargetOptions<View extends Linkable, Row> = {
+  mode?: TargetMode
+  filters?: GetFiltersFor<View> | ((record: Row) => GetFiltersFor<View>)
+}
+
+/**
+ * What a visit control shows, whether it is present ([[0157]]), and the
+ * filters its view opens with ([[0169]]). The filters sit here and not in
+ * the address because they are per record, the way the presentation is.
+ */
+export type VisitPresentation<View extends Linkable> = TargetPresentation & {
+  skip?: boolean
+  filters?: GetFiltersFor<View>
+}
 
 /** A target builder that can resolve its members against one record. */
 export interface TargetBuilderContract<Row> {

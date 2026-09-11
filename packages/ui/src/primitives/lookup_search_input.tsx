@@ -119,6 +119,7 @@ function CreateEntry({
             view: target.view,
             ...(args.length > 0 && { args }),
             ...(target.mode !== undefined && { mode: target.mode }),
+            ...(target.search !== undefined && { search: target.search }),
           })
         }}
       >
