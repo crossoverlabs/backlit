@@ -151,6 +151,120 @@ These decisions are accepted. A checked item is implemented.
 - The hidden field kind ([[0145]], [[0152]]).
 - Form zones ([[0146]]).
 
+## Text format and markdown: ADR 0165
+
+### Contract
+
+- [x] Add `TextFormats` and `format?` to the text field.
+- [x] Move `email`, `url`, and `phone` out of `TextDisplayVariants`. The text display
+      variants become `never`.
+
+### SDK
+
+- [x] Accept `format` on `fields.text` and reject `displayVariant` values that no
+      longer exist.
+- [x] Update the field docblocks and the reference examples.
+
+### Web renderer
+
+- [x] Derive the input type from the format in `TextInput`.
+- [x] Add the markdown editor: a textarea beside a preview of the current value.
+- [x] Render a markdown field in `TextDisplay` through the markdown renderer.
+- [x] Add the `markdown` entry to the provider with the Streamdown fallback. The
+      fallback turns raw HTML into literal text.
+- [x] Import the Streamdown stylesheet and scan its dist in the ui stylesheet.
+
+### Hosts and demos
+
+- [x] Replace `displayVariant: 'email' | 'url' | 'phone'` with `format` in the
+      playground, the CRM demo, and the docs examples.
+- [x] Import the Streamdown stylesheet and scan its dist in each host stylesheet.
+
+### Not in this record
+
+- A summary role with an excerpt for markdown in cells.
+- An HTML format with a sanitized display.
+- The chat block on the `markdown` entry.
+
+## Number format and progress: ADR 0166
+
+### Contract
+
+- [x] Add `NumberFormats`, `NumberFormat`, and the format union to the number field.
+- [x] Remove `integer`, `decimal`, `currency`, and `percent` from the number display
+      variants. The variants become `never`.
+- [x] Rename `CurrencyDisplayVariantValue` to `CurrencyFormatValue` and add
+      `ProgressFormatValue`.
+
+### SDK
+
+- [x] Accept `format` and its flat options on `fields.number`.
+- [x] Type the per-record callback by the declared format, and emit `{ value, max }`
+      for a per-record progress.
+- [x] Report a per-record option for a format the field does not declare.
+- [x] Update the field docblocks and the reference examples.
+
+### Web renderer
+
+- [x] Read the format and its options in `NumberDisplay`, from the node first and the
+      value second.
+- [x] Draw the progress bar with its "value of max · percent" text.
+- [x] Derive the integer step in `NumberInput`.
+
+### Hosts and demos
+
+- [x] Replace the number display variants with `format` in the playground, the CRM
+      demo, the ecom demo, and the docs examples.
+
+### Not in this record
+
+- A bar for a percent.
+- A tone or a threshold on the progress bar.
+- A stat widget that takes a field and a raw value.
+
+## Compact and decimals: ADR 0167
+
+### Contract
+
+- [x] Add `compact` to the number display variants.
+- [x] Add `decimals?` to the plain, percent, and currency members of the number field.
+
+### Web renderer
+
+- [x] Draw the compact variant through compact notation with at most one decimal, for
+      every format.
+- [x] Pin the fraction digits from `decimals`, and strip a whole currency's fraction
+      when it is absent.
+- [x] Derive the input step from `decimals` when `step` is absent.
+
+### Documentation
+
+- [x] Update the number reference page and the renderer tests that show `.00`.
+
+## Segments block: ADR 0168
+
+### Contract
+
+- [x] Add `SegmentsNode` to the blocks registry.
+
+### SDK
+
+- [x] Add the `segments` builder over the binding of a one-filter declaration, with
+      `counts` and `labels`.
+- [x] Throw for a declaration that holds another kind, more than one filter, a select
+      of cardinality `many`, or an option valued `all`.
+- [ ] Update the reference examples.
+
+### Web renderer
+
+- [x] Draw the segments row with one coss component, registered as a state control.
+- [x] Draw "All" first, the option labels or their overrides, and the counts with the
+      summed "All".
+
+### Hosts and demos
+
+- [ ] Use the block on the newsletter issues list.
+
 ## Deferred work
 
 - Zone `needs`, `produces`, `projection`, and `reveal` behavior

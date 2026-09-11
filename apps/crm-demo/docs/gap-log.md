@@ -41,7 +41,7 @@ closed, record the ADR and remove the workaround from the demo.
 | 27  | Shell slot for a user menu and sign out          | sign-out, agent switch                      | a `/logout` route typed in the address bar                      | should   | workaround in place |
 | 28  | Client hook for a 401 response                   | session expiry                              | the app layout re-checks the session on each navigation         | should   | workaround in place |
 | 29  | Enum radio and checkboxes inputs                 | intent, call outcome, amenities             | the renderer draws a select for every static enum               | should   | open                |
-| 30  | Currency display without decimals                | every rupee amount                          | none; amounts show `.00`                                        | should   | open                |
+| 30  | Currency display without decimals                | every rupee amount                          | none                                                            | should   | closed by ADR 0167  |
 | 31  | Date input defaults to a plain text box          | closed on, valid until                      | none                                                            | should   | closed by ADR 0158  |
 | 32  | Day picker writes a full timestamp               | every date-only field                       | none                                                            | should   | closed by ADR 0158  |
 | 33  | Datetime picker edits in UTC                     | viewing time, task due                      | none                                                            | must     | closed by ADR 0158  |

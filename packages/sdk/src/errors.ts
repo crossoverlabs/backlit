@@ -505,3 +505,45 @@ export const E_AGENT_PARAM_COLLISION = createError<[address: string, key: string
     'Rename one of them.',
   'E_AGENT_PARAM_COLLISION'
 )
+
+/**
+ * Thrown at produce when a segments block takes a declaration that holds
+ * more or fewer than one filter ([[0168]]). The block draws one filter; a
+ * declaration meant for the bar goes to `setFilters`. Args fill the
+ * message: the number of filters declared.
+ */
+export const E_SEGMENTS_ONE_FILTER = createError<[count: number]>(
+  'A segments block draws one filter. The declaration it was given holds %s.',
+  'E_SEGMENTS_ONE_FILTER'
+)
+
+/**
+ * Thrown at produce when a segments block takes a filter that is not a
+ * select ([[0168]]). The row draws options, and only a select has them.
+ * Args fill the message: the filter name, then its kind.
+ */
+export const E_SEGMENTS_NOT_SELECT = createError<[name: string, kind: string]>(
+  'A segments block draws a select filter. The filter "%s" is a "%s" filter.',
+  'E_SEGMENTS_NOT_SELECT'
+)
+
+/**
+ * Thrown at produce when a segments block takes a select of cardinality
+ * `many` ([[0168]]). "All" is the empty value, and a multi-valued select has
+ * no "All". Args fill the message: the filter name.
+ */
+export const E_SEGMENTS_MANY = createError<[name: string]>(
+  'A segments block draws a select filter of cardinality one. The filter "%s" takes many values.',
+  'E_SEGMENTS_MANY'
+)
+
+/**
+ * Thrown at produce when a segments block takes a select with an option
+ * valued `all` ([[0168]]). The key is reserved for the empty segment in
+ * `counts` and `labels`. Args fill the message: the filter name.
+ */
+export const E_SEGMENTS_RESERVED_ALL = createError<[name: string]>(
+  'The filter "%s" has an option valued "all", which a segments block reserves for its ' +
+    'empty segment. Rename the option.',
+  'E_SEGMENTS_RESERVED_ALL'
+)

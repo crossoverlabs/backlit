@@ -18,6 +18,7 @@ import { RecordListBlock } from './record_list_block.tsx'
 import { ZoneBlock } from './zone_block.tsx'
 import { PanelBlock } from './panel_block.tsx'
 import { FiltersBlock } from './filters_block.tsx'
+import { SegmentsBlock } from './segments_block.tsx'
 import { FormFieldsBlock } from './form_fields_block.tsx'
 import { FormRepeaterBlock } from './form_repeater_block.tsx'
 import { CalloutBlock } from './callout_block.tsx'
@@ -65,6 +66,7 @@ export const builtinBlocks: BlockRegistry = {
   'item-timeline': ItemTimelineBlock,
   'panel': PanelBlock,
   'filters': FiltersBlock,
+  'segments': SegmentsBlock,
   'callout': CalloutBlock,
   'section': SectionBlock,
   'datalist': DatalistBlock,

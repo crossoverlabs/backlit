@@ -20,6 +20,7 @@ import type { DatalistNode } from './datalist.ts'
 import type { GroupNode } from './group.ts'
 import type { WidgetGroupNode } from './widget_group.ts'
 import type { FormFieldsNode, FormNode, FormRepeaterNode } from './form.ts'
+import type { SegmentsNode } from './segments.ts'
 
 /**
  * The registry of block kinds, keyed by each kind's `kind` discriminant. `Block`
@@ -55,6 +56,7 @@ export interface Blocks extends Widgets {
   'datalist': DatalistNode
   'group': GroupNode
   'widget-group': WidgetGroupNode
+  'segments': SegmentsNode
 }
 
 /**
@@ -79,3 +81,4 @@ export * from './datalist.ts'
 export * from './group.ts'
 export * from './widget_group.ts'
 export * from './form.ts'
+export * from './segments.ts'

@@ -169,3 +169,7 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0162](0162-describe-each-item-list-row-on-its-own.md)                             | Describe each item list row on its own                                |
 | [0163](0163-add-a-timeline-block-with-six-positions.md)                            | Add a timeline block with six positions                               |
 | [0164](0164-add-a-bar-list-widget-as-the-first-chart.md)                           | Add a bar list widget as the first chart                              |
+| [0165](0165-give-the-text-field-a-format-and-render-markdown-on-the-client.md)    | Give the text field a format and render markdown on the client        |
+| [0166](0166-give-the-number-field-a-format-with-flat-options.md)                  | Give the number field a format with flat options                      |
+| [0167](0167-add-a-compact-display-variant-and-a-decimals-option-to-the-number-field.md) | Add a compact display variant and a decimals option to the number field |
+| [0168](0168-add-a-segments-block-that-draws-one-select-filter.md)                 | Add a segments block that draws one select filter                     |
