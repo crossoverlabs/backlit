@@ -7,6 +7,7 @@
  * file that was distributed with this source code.
  */
 
+export * from './widget.ts'
 export * from './stat.ts'
 export * from './bar_list.ts'
 export * from './group.ts'

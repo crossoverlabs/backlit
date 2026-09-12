@@ -43,19 +43,19 @@ export type WidgetNode = {
   footnoteTone?: Tone
   /** A muted line under the footnote: the range, an exclusion. */
   caption?: string
-  stat?: StatPart
+  stat?: Stat
   chart?: Chart
 }
 ```
 
-The context is flat, as [[0095]] asks. The two parts nest because each has required
-members and must be unwritable without them, the reason the stat's `points` nested in
-[[0058]]. The parts are data. A widget still has no slots and admits no zone.
+The context is flat, as [[0095]] asks. The stat and the chart nest because each has
+required members and must be unwritable without them, the reason the stat's `points`
+nested in [[0058]]. Both are data. A widget still has no slots and admits no zone.
 
-**The stat part.** A number, the field that formats it, and how it changed.
+**The stat.** A number, the field that formats it, and how it changed.
 
 ```ts
-export type StatPart = {
+export type Stat = {
   value: number
   /** The number field that formats the value, the prior, and the change. */
   field: NumberField
@@ -80,7 +80,7 @@ the form from the field. A prior of zero has no percent, and the renderer draws 
 change for it. The sign of a change is not a meaning: churn going up is bad. The author
 sets the tone.
 
-**The chart part.** A registry of chart kinds, keyed by `kind`, augmented the way
+**The chart.** A registry of chart kinds, keyed by `kind`, augmented the way
 `Fields` and `Blocks` are ([[0018]]):
 
 ```ts
@@ -102,23 +102,31 @@ one label field and number fields, because the renderer formats values the autho
 sent: the ticks, the shares, the sums. The kinds to add, and the options each takes,
 are a separate record.
 
-**Authoring.** The parts are builders, and the widget takes them by name. The context
-goes through setters, the panel's shape.
+**Authoring.** Everything goes through setters, the panel's shape: the context, the
+stat, and the chart.
 
 ```ts
-widget({
-  stat: stat(12_480, subscribers).setPrior(11_900).setDelta('percent').setTone('success'),
-  chart: charts.line(rows).setFields({ label: week, values: [subscribers] }),
-})
+widget()
+  .setStat({ value: 12_480, field: subscribers, prior: 11_900, delta: 'percent', tone: 'success' })
+  .setChart(charts.line(rows).setFields({ label: week, values: [subscribers] }))
   .setTitle('Subscribers', { icon: 'customers' })
   .setDescription('Last 30 days')
   .setFootnote('Trending up this month', { icon: 'trending-up', tone: 'success' })
   .setCaption('Compared with the 30 days before')
 ```
 
-`stat(value, field)` takes its two required members. `charts` is the factory of chart
-kinds, one builder each, and each takes its rows first so `setFields` and a click know
-the row type ([[0127]]). `widgets.stat` and `widgets.barList` go. `widgets.group` stays.
+`setStat` takes an object that mirrors the stat on the wire, with the field as a
+builder. A stat is one number and one field, so an object is its honest shape. `value`
+and `field` are required. The widget's build converts the field to its node and runs
+the field's remapper over the value and the prior, so a numeric string from the
+database coerces and a bad value reports a defect. A currency field must carry its
+code, since a stat has no row to read a per-record currency from; one without it
+refuses at build.
+
+`setChart` takes a builder, since a chart has rows to remap and a click to decorate.
+`charts` is the factory of chart kinds, one builder each, and each takes its rows
+first so `setFields` and a click know the row type ([[0127]]). Each setter replaces on
+a second call. `widgets.stat` and `widgets.barList` go. `widgets.group` stays.
 
 **Extension.** A host adds a chart kind through the seam of [[0074]], one entry per
 side:
@@ -134,7 +142,7 @@ side:
   place, naming the kind and the extensions present ([[0031]]). The context and the
   stat draw as normal.
 
-**Rendering.** The arrangement of the parts is the renderer's: a value beside a
+**Rendering.** The arrangement of the stat and the chart is the renderer's: a value beside a
 sparkline, a value above a chart with an axis, the context as the head and the foot of
 a tile or a card. A widget alone in a panel with no panel title draws its context as
 the card's header and footer. In a group, each widget draws its own. Whether a group

@@ -8,6 +8,7 @@
  */
 
 import type { StatWidget } from './stat.ts'
+import type { WidgetNode } from './widget.ts'
 import type { BarListWidget } from './bar_list.ts'
 
 /**
@@ -29,6 +30,7 @@ import type { BarListWidget } from './bar_list.ts'
  * ```
  */
 export interface Widgets {
+  'widget': WidgetNode
   'stat': StatWidget
   'bar-list': BarListWidget
 }
@@ -41,5 +43,6 @@ export interface Widgets {
  */
 export type Widget = Widgets[keyof Widgets]
 
+export * from './widget.ts'
 export * from './stat.ts'
 export * from './bar_list.ts'

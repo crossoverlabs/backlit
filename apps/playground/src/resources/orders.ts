@@ -14,6 +14,7 @@ import {
   section,
   submitTo,
   table,
+  widget,
   widgets,
   zone,
 } from "@backlit/sdk";
@@ -877,6 +878,27 @@ export const orderDetail = orders.view("detail", ["id"], (ctx, view) => {
           .setIcon("activity")
           .setTone(order.status === "cancelled" ? "danger" : "success"),
         widgets.stat("Channel", String(order.channel)).setIcon("insights"),
+        // The composed widget ([[0172]]): the context around a stat with a
+        // change from a prior.
+        widget()
+          .setTitle("Against the average", { icon: "insights" })
+          .setDescription("This order beside the mean order")
+          .setStat({
+            value: order.total as number,
+            field: fields.number("total", {
+              format: "currency",
+              currency: "USD",
+              displayVariant: "compact",
+            }),
+            prior: 180,
+            delta: "percent",
+            tone: (order.total as number) >= 180 ? "success" : "warning",
+          })
+          .setFootnote("Mean order is $180 this quarter", {
+            icon: "trending-up",
+            tone: "success",
+          })
+          .setCaption("Recomputed nightly"),
       ]),
     ]),
 

@@ -569,3 +569,24 @@ export const E_SEGMENTS_RESERVED_ALL = createError<[name: string]>(
     'empty segment. Rename the option.',
   'E_SEGMENTS_RESERVED_ALL'
 )
+
+/**
+ * Thrown at emit when a widget's stat takes a field that is not a number
+ * field ([[0172]]). The field formats the value, the prior, and the change,
+ * and only a number field formats a number. Args fill the message: the
+ * field name, then its kind.
+ */
+export const E_STAT_FIELD_NOT_NUMBER = createError<[name: string, kind: string]>(
+  'The stat field "%s" is a %s field. A stat takes a number field.',
+  'E_STAT_FIELD_NOT_NUMBER'
+)
+
+/**
+ * Thrown at emit when a widget's stat takes a currency field with no code on
+ * it ([[0172]]). A stat has no row to read a per-record currency from, so the
+ * code must be on the field. Args fill the message: the field name.
+ */
+export const E_STAT_CURRENCY_WITHOUT_CODE = createError<[name: string]>(
+  'The stat field "%s" is a currency with no code. Set `currency` on the field.',
+  'E_STAT_CURRENCY_WITHOUT_CODE'
+)

@@ -1,12 +1,12 @@
 # 0173. Draw the chart family on TanStack Charts
 
-- Status: Accepted; the renderer for the chart part of [[0172]]
+- Status: Accepted; the renderer for the chart of [[0172]]
 - Date: 2026-09-11
 
 ## Context
 
-[[0172]] makes a chart a part of the widget node: a kind from the `Charts` registry,
-with fields, data, and options. The web renderer needs a library to draw the kinds
+[[0172]] puts a chart on the widget node: a kind from the `Charts` registry, with
+fields, data, and options. The web renderer needs a library to draw the kinds
 that have an axis, a tooltip, or a legend. The bar list and the sparkline draw
 themselves and are not affected.
 

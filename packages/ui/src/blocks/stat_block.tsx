@@ -19,7 +19,7 @@ import { useBacklit } from '../context.ts'
  * component uses it on the description line and the sparkline, which is where a
  * figure going up or down actually reads.
  */
-const TONE_TEXT = {
+export const TONE_TEXT = {
   neutral: 'text-muted-foreground',
   info: 'text-info-foreground',
   success: 'text-success-foreground',

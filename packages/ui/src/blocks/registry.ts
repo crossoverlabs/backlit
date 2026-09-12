@@ -8,6 +8,7 @@
  */
 
 import { StatBlock } from './stat_block.tsx'
+import { WidgetBlock } from './widget_block.tsx'
 import { BarListBlock } from './bar_list_block.tsx'
 import { FormBlock } from './form_block.tsx'
 import { TableBlock } from './table_block.tsx'
@@ -56,6 +57,7 @@ function FallbackBlock({ node }: { node: BlockNode }): null {
  */
 export const builtinBlocks: BlockRegistry = {
   'zone': ZoneBlock,
+  'widget': WidgetBlock,
   'stat': StatBlock,
   'bar-list': BarListBlock,
   'form': FormBlock,

@@ -34,7 +34,7 @@ function finiteNumberOf(value: unknown): number | undefined {
  * variant adds compact notation with at most one decimal unless `decimals`
  * says otherwise.
  */
-function formatOptionsOf(
+export function formatOptionsOf(
   field: NumberField,
   currency: string | undefined
 ): Intl.NumberFormatOptions {
