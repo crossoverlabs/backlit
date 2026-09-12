@@ -7,42 +7,40 @@
  * file that was distributed with this source code.
  */
 
-import type { StatWidget } from './stat.ts'
 import type { WidgetNode } from './widget.ts'
-import type { BarListWidget } from './bar_list.ts'
+import type { SparklineChart } from './sparkline.ts'
+import type { BarListChart } from './bar_list.ts'
 
 /**
- * The registry of widget kinds, keyed by each kind's `kind` discriminant. A
- * widget is a block presenting one small figure: it holds its own data, has no
- * slots, and nothing sits inside it ([[0058]]).
- *
- * Widgets are a named family within the block tier rather than a tier of their
- * own, because a `widget-group`'s slot accepts `Widget[]` and cannot be written
- * unless the family is a real union ([[0057]]). It is augmented the same way
- * `Fields` and `Blocks` are ([[0018]]):
+ * The registry of chart kinds, keyed by each kind's `kind` discriminant
+ * ([[0172]]). A chart is not a block: it draws inside a widget, through the
+ * client's chart registry, and never through `BacklitNode`. It is augmented
+ * the same way `Fields` and `Blocks` are ([[0018]]):
  *
  * ```ts
  * declare module '@backlit/contract' {
- *   interface Widgets {
- *     gauge: GaugeWidget
+ *   interface Charts {
+ *     gauge: GaugeChart
  *   }
  * }
  * ```
  */
-export interface Widgets {
-  'widget': WidgetNode
-  'stat': StatWidget
-  'bar-list': BarListWidget
+export interface Charts {
+  'sparkline': SparklineChart
+  'bar-list': BarListChart
 }
 
+/** Every chart kind. */
+export type Chart = Charts[keyof Charts]
+
 /**
- * Every widget kind. `Block` unions this in rather than listing widget kinds
- * among its own members, so a host that merges one kind gets it in every content
- * slot at once, and a lone widget may stand in a view's content without a group
- * around it.
+ * The one widget kind ([[0172]]). It is named as the family it once was
+ * ([[0058]]) because a `widget-group`'s slot and the SDK's producers are
+ * written against it; a host adds to the family by adding a chart kind, not
+ * a widget kind.
  */
-export type Widget = Widgets[keyof Widgets]
+export type Widget = WidgetNode
 
 export * from './widget.ts'
-export * from './stat.ts'
+export * from './sparkline.ts'
 export * from './bar_list.ts'

@@ -2,6 +2,7 @@ import { and, asc, desc, eq, gte, ilike, inArray, lte, sql } from "drizzle-orm";
 import {
   panel,
   table,
+  widget,
   widgets,
   fields,
   linkTo,
@@ -20,7 +21,7 @@ import payments from "./payments.ts";
 import { db } from "../db/client.ts";
 import lineItems from "./line_items.ts";
 import customers, { customerDetail } from "./customers.ts";
-import { money, ORDER_STATUSES, title } from "./support.ts";
+import { ORDER_STATUSES, title } from "./support.ts";
 import {
   orderItems,
   orders as ordersTable,
@@ -66,6 +67,10 @@ export const orders = defineResource("orders", [
     currency: "BRL",
   }),
 ]);
+
+/* The headline figures: whole counts and amounts, formatted in the client's locale. */
+const count = fields.number("count", { format: "integer" });
+const amount = fields.number("amount", { format: "currency", currency: "BRL" });
 
 const listFilters = defineFilters([
   filters.text("search").setLabel("Order id"),
@@ -227,21 +232,25 @@ export const orderDetail: ViewDefinition<"orders", "detail", readonly ["id"]> =
     return [
       panel([
         widgets.group([
-          widgets
-            .stat("Total", money.format(goods + freight))
-            .setIcon("payments"),
-          widgets.stat("Paid", money.format(paid)).setIcon("revenue"),
-          widgets.stat("Items", String(lines.length)).setIcon("orders"),
-          widgets
-            .stat("Status", title(order.status))
-            .setIcon("activity")
-            .setTone(
-              order.status === "canceled" || order.status === "unavailable"
-                ? "danger"
-                : order.status === "delivered"
-                  ? "success"
-                  : "neutral",
-            ),
+          widget()
+            .setTitle("Total", { icon: "payments" })
+            .setStat({ value: goods + freight, field: amount }),
+          widget()
+            .setTitle("Paid", { icon: "revenue" })
+            .setStat({
+              value: paid,
+              field: amount,
+              tone:
+                order.status === "canceled" || order.status === "unavailable"
+                  ? "danger"
+                  : order.status === "delivered"
+                    ? "success"
+                    : "neutral",
+              description: title(order.status),
+            }),
+          widget()
+            .setTitle("Items", { icon: "orders" })
+            .setStat({ value: lines.length, field: count }),
         ]),
       ]),
 

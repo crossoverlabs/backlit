@@ -28,6 +28,7 @@ import { SearchParamsSynchronizer } from './synchronizer.ts'
 import { builtinIcons } from './icons/registry.ts'
 import { builtinBlocks } from './blocks/registry.ts'
 import { BuiltinMarkdown } from './primitives/markdown.tsx'
+import { builtinCharts } from './charts/registry.tsx'
 import {
   builtinDisplayPrimitives,
   builtinFilterControls,
@@ -111,7 +112,7 @@ function useBannerSources(banner: BannerStoreContract): void {
  * Makes everything the renderer needs available to the components below it: the
  * client, the link, and the components used to render fields, nodes and icons.
  *
- * `extensions`, `primitives`, `blocks`, `icons`, `markdown` and
+ * `extensions`, `primitives`, `blocks`, `charts`, `icons`, `markdown` and
  * `markdownPreview` are all optional. An extension brings registries of its
  * own, and the registry props are the host's, layered over the built-ins and
  * over every extension — so an application always has the last word on what
@@ -134,6 +135,7 @@ export function BacklitProvider({
   extensions,
   primitives,
   blocks,
+  charts,
   icons,
   markdown,
   markdownPreview,
@@ -180,6 +182,7 @@ export function BacklitProvider({
         [...installed.map((e) => e.primitives), primitives]
       ),
       blocks: layer(builtinBlocks, [...installed.map((e) => e.blocks), blocks]),
+      charts: layer(builtinCharts, [...installed.map((e) => e.charts), charts]),
       icons: layer(builtinIcons, [...installed.map((e) => e.icons), icons]),
       markdown: resolvedMarkdown,
       markdownPreview:
@@ -200,6 +203,7 @@ export function BacklitProvider({
     extensions,
     primitives,
     blocks,
+    charts,
     icons,
     markdown,
     markdownPreview,

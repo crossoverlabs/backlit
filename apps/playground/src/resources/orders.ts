@@ -13,9 +13,12 @@ import {
   panel,
   section,
   submitTo,
+  tab,
   table,
+  tabs,
   widget,
   widgets,
+  charts,
   zone,
 } from "@backlit/sdk";
 
@@ -26,13 +29,11 @@ import countries, { countriesLookup } from "./countries.ts";
 import states, { statesLookup } from "./states.ts";
 import cities, { citiesLookup } from "./cities.ts";
 
-const money = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 0,
-});
-
 const clock = new Intl.DateTimeFormat("en-US", { timeStyle: "medium" });
+
+/* The headline figures: whole counts and amounts, formatted in the client's locale. */
+const count = fields.number("count", { format: "integer" });
+const amount = fields.number("amount", { format: "currency", currency: "USD" });
 
 /**
  * The order list. `customer` is a `ref` into the customers resource — each row
@@ -134,7 +135,14 @@ orders
 
     return lookup
       .setFields(
-        orders.pick("id", "reference", "customer", "total", "status", "placedAt"),
+        orders.pick(
+          "id",
+          "reference",
+          "customer",
+          "total",
+          "status",
+          "placedAt",
+        ),
       )
       .withData(rows.slice(0, 20));
   })
@@ -769,41 +777,93 @@ orders.view("overview", { filters: overviewFilters }, (ctx, view) => {
         );
 
         return widgets.group([
-          widgets
-            .stat("Revenue", money.format(revenue))
-            .setIcon("revenue")
-            .setTone("success")
-            // The clock is the visible proof a partial ran: refresh this zone
-            // and only this line moves.
-            .setDescription(`As of ${clock.format(new Date())}`, {
-              icon: "trending-up",
+          widget()
+            .setTitle("Revenue", { icon: "revenue" })
+            .setStat({
+              value: revenue,
+              field: amount,
+              tone: "success",
+              // The clock is the visible proof a partial ran: refresh this
+              // zone and only this line moves.
+              description: `As of ${clock.format(new Date())}`,
+              descriptionIcon: "trending-up",
             })
-            .setPoints(
-              rows.map((row) => row.total as number),
-              {
-                label: bucket === undefined ? "By order date" : `By ${bucket}`,
-              },
+            .setChart(
+              charts.sparkline(
+                rows.map((row) => row.total as number),
+                {
+                  label:
+                    bucket === undefined ? "By order date" : `By ${bucket}`,
+                },
+              ),
             ),
-          widgets
-            .stat("Orders", String(rows.length))
-            .setIcon("orders")
-            .setDescription(`${open.length} still to ship`),
-          widgets
-            .stat(
-              "Average order",
-              money.format(rows.length === 0 ? 0 : revenue / rows.length),
-            )
-            .setIcon("payments")
-            .setDescription("Per order this period"),
-          widgets
-            .stat("Cancelled", String(cancelledCount))
-            .setIcon("activity")
-            .setTone(cancelledCount > 0 ? "danger" : "neutral")
-            .setDescription(
-              cancelledCount > 0 ? "Needs a look" : "None this period",
-            ),
+          widget()
+            .setTitle("Orders", { icon: "orders" })
+            .setStat({
+              value: rows.length,
+              field: count,
+              description: `${open.length} still to ship`,
+            }),
+          widget()
+            .setTitle("Average order", { icon: "payments" })
+            .setStat({
+              value: rows.length === 0 ? 0 : revenue / rows.length,
+              field: amount,
+              description: "Per order this period",
+            }),
+          widget()
+            .setTitle("Cancelled", { icon: "activity" })
+            .setStat({
+              value: cancelledCount,
+              field: count,
+              tone: cancelledCount > 0 ? "danger" : "neutral",
+              description:
+                cancelledCount > 0 ? "Needs a look" : "None this period",
+            }),
         ]);
       }),
+      // The bar list ([[0164]]): every order this period, ranked by channel,
+      // with the takings beside the count in the tooltip.
+      panel([
+        widget().setChart(
+          charts
+            .barList(
+              Object.values(
+                from("orders")
+                  .all()
+                  .reduce<
+                    Record<
+                      string,
+                      { channel: string; count: number; total: number }
+                    >
+                  >((byChannel, row) => {
+                    const channel = String(row.channel);
+                    const entry = (byChannel[channel] ??= {
+                      channel,
+                      count: 0,
+                      total: 0,
+                    });
+                    entry.count += 1;
+                    entry.total += row.total as number;
+                    return byChannel;
+                  }, {}),
+              ).sort((a, b) => b.count - a.count),
+            )
+            .setFields({
+              label: fields.text("channel", { label: "Channel" }),
+              values: [
+                fields.number("count", { label: "Orders", format: "integer" }),
+                fields.number("total", {
+                  label: "Takings",
+                  format: "currency",
+                  currency: "USD",
+                }),
+              ],
+            }),
+        ),
+      ])
+        .setTitle("Orders by channel", { icon: "insights" })
+        .setDescription("Every order, ranked by where it came from."),
       zone("queue", { filters: queueFilters }, (zoneCtx, queue) => {
         const { search, status } = zoneCtx.parse(queue).filters;
         const wanted = status ?? ["pending", "paid"];
@@ -869,27 +929,19 @@ export const orderDetail = orders.view("detail", ["id"], (ctx, view) => {
     // not four cards, because the set is the bounded thing here.
     section().setContent([
       widgets.group([
-        widgets
-          .stat("Order total", money.format(order.total as number))
-          .setIcon("payments"),
-        widgets.stat("Items", String(order.items)).setIcon("orders"),
-        widgets
-          .stat("Status", String(order.status))
-          .setIcon("activity")
-          .setTone(order.status === "cancelled" ? "danger" : "success"),
-        widgets.stat("Channel", String(order.channel)).setIcon("insights"),
-        // The composed widget ([[0172]]): the context around a stat with a
-        // change from a prior.
+        widget()
+          .setTitle("Order total", { icon: "payments" })
+          .setStat({ value: order.total as number, field: amount }),
+        widget()
+          .setTitle("Items", { icon: "orders" })
+          .setStat({ value: order.items as number, field: count }),
+        // The context around a stat with a change from a prior ([[0172]]).
         widget()
           .setTitle("Against the average", { icon: "insights" })
           .setDescription("This order beside the mean order")
           .setStat({
             value: order.total as number,
-            field: fields.number("total", {
-              format: "currency",
-              currency: "USD",
-              displayVariant: "compact",
-            }),
+            field: amount,
             prior: 180,
             delta: "percent",
             tone: (order.total as number) >= 180 ? "success" : "warning",
@@ -907,64 +959,90 @@ export const orderDetail = orders.view("detail", ["id"], (ctx, view) => {
     // whatever draws it.
     section()
       .setContent([
-        panel([
-          datalist(order).setFields(
-            orders.pick("reference", "placedAt", "status", "channel", "note"),
-          ),
-        ])
-          .setTitle("Order details", { icon: "orders" })
-          .setActions([
-            ...(order.status === "pending"
-              ? [
-                  submitTo(markOrderPaid, [order.id as number], {
-                    text: "Mark as paid",
-                  }),
-                ]
-              : []),
-            ...(order.status === "pending" || order.status === "paid"
-              ? [
-                  submitTo(cancelOrder, [order.id as number], {
-                    text: "Cancel order",
-                  }).setDialog({
-                    title: `Cancel ${order.reference}?`,
-                    description: "This action cannot be undone.",
-                    submitLabel: "Cancel order",
-                  }),
-                ]
-              : []),
-            submitTo(changeOrderStatus, [order.id as number], {
-              text: "Change status",
-            })
-              .withInitialData({ status: order.status })
-              .setDialog({
-                title: `Change the status of ${order.reference}`,
-                description: "Select the new order status.",
-                submitLabel: "Save status",
-              })
-              .setFields(orders.pick("status")),
-          ]),
-
-        // The totals summarise the lines above them, so they are the table's
-        // footer rather than a list of their own. Each names the field its
-        // value sits under; how far the label reaches is worked out from that.
-        panel([
-          table(lines)
-            .setFields(lineItemFields)
-            .withFooter([
-              { label: "Subtotal", values: { lineTotal: order.subtotal } },
-              { label: "Shipping", values: { lineTotal: order.shipping } },
-              { label: "Tax", values: { lineTotal: order.tax } },
-              {
-                label: "Total",
-                values: { quantity: order.items, lineTotal: order.total },
-              },
+        // The order's details and its lines are two bands a reader takes one
+        // at a time ([[0174]]); the customer stays beside both.
+        tabs([
+          tab("details", "Details")
+            .setIcon("orders")
+            .setContent([
+              panel([
+                datalist(order).setFields(
+                  orders.pick(
+                    "reference",
+                    "placedAt",
+                    "status",
+                    "channel",
+                    "note",
+                  ),
+                ),
+              ])
+                .setTitle("Order details", { icon: "orders" })
+                .setActions([
+                  ...(order.status === "pending"
+                    ? [
+                        submitTo(markOrderPaid, [order.id as number], {
+                          text: "Mark as paid",
+                        }),
+                      ]
+                    : []),
+                  ...(order.status === "pending" || order.status === "paid"
+                    ? [
+                        submitTo(cancelOrder, [order.id as number], {
+                          text: "Cancel order",
+                        }).setDialog({
+                          title: `Cancel ${order.reference}?`,
+                          description: "This action cannot be undone.",
+                          submitLabel: "Cancel order",
+                        }),
+                      ]
+                    : []),
+                  submitTo(changeOrderStatus, [order.id as number], {
+                    text: "Change status",
+                  })
+                    .withInitialData({ status: order.status })
+                    .setDialog({
+                      title: `Change the status of ${order.reference}`,
+                      description: "Select the new order status.",
+                      submitLabel: "Save status",
+                    })
+                    .setFields(orders.pick("status")),
+                ]),
             ]),
-        ])
-          .setTitle("Items")
-          .setDescription(`${lines.length} lines on this order.`)
-          .setFootnote("Totals exclude any refunds issued after fulfilment.", {
-            icon: "activity",
-          }),
+          tab("items", "Items")
+            .setCount(lines.length)
+            .setContent([
+              // The totals summarise the lines above them, so they are the table's
+              // footer rather than a list of their own. Each names the field its
+              // value sits under; how far the label reaches is worked out from that.
+              panel([
+                table(lines)
+                  .setFields(lineItemFields)
+                  .withFooter([
+                    {
+                      label: "Subtotal",
+                      values: { lineTotal: order.subtotal },
+                    },
+                    {
+                      label: "Shipping",
+                      values: { lineTotal: order.shipping },
+                    },
+                    { label: "Tax", values: { lineTotal: order.tax } },
+                    {
+                      label: "Total",
+                      values: { quantity: order.items, lineTotal: order.total },
+                    },
+                  ]),
+              ])
+                .setTitle("Items")
+                .setDescription(`${lines.length} lines on this order.`)
+                .setFootnote(
+                  "Totals exclude any refunds issued after fulfilment.",
+                  {
+                    icon: "activity",
+                  },
+                ),
+            ]),
+        ]),
       ])
       .setAside([
         // The customer's own fields, bound to the customer record inside an

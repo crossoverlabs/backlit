@@ -8,46 +8,66 @@
  */
 
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import type { StatWidget, WidgetGroupNode } from '@backlit/contract'
+import type { WidgetGroupNode, WidgetNode } from '@backlit/contract'
 
 import { withBacklit } from './story_support.tsx'
 import { WidgetGroupBlock } from '../src/blocks/widget_group_block.tsx'
 
-const stats: StatWidget[] = [
+const integer = (name: string, label: string) =>
+  ({ kind: 'number', name, label, format: 'integer' }) as const
+
+const widgets: WidgetNode[] = [
   {
-    kind: 'stat',
+    kind: 'widget',
     title: 'Total revenue',
-    value: '$48,120',
     titleIcon: 'revenue',
-    tone: 'success',
-    description: '12% up on last month',
-    descriptionIcon: 'trending-up',
-    points: { values: [12, 18, 15, 22, 19, 26, 24, 31, 28, 35], label: 'Last 30 days' },
+    stat: {
+      value: 48120,
+      field: { kind: 'number', name: 'revenue', label: '', format: 'currency', currency: 'USD' },
+      prior: 42964,
+      delta: 'percent',
+      tone: 'success',
+    },
+    chart: {
+      kind: 'sparkline',
+      values: [12, 18, 15, 22, 19, 26, 24, 31, 28, 35],
+      label: 'Last 30 days',
+    },
   },
   {
-    kind: 'stat',
+    kind: 'widget',
     title: 'Orders',
-    value: '1,204',
     titleIcon: 'orders',
-    tone: 'success',
-    description: '4% up on last month',
-    descriptionIcon: 'trending-up',
+    stat: {
+      value: 1204,
+      field: integer('orders', 'Orders'),
+      prior: 1158,
+      delta: 'percent',
+      tone: 'success',
+    },
   },
   {
-    kind: 'stat',
+    kind: 'widget',
     title: 'Conversion',
-    value: '3.2%',
     titleIcon: 'conversion',
-    tone: 'danger',
-    description: '0.4pt down on last month',
-    descriptionIcon: 'trending-down',
+    stat: {
+      value: 0.032,
+      field: { kind: 'number', name: 'conversion', label: '', format: 'percent', decimals: 1 },
+      prior: 0.036,
+      delta: 'absolute',
+      tone: 'danger',
+    },
   },
   {
-    kind: 'stat',
+    kind: 'widget',
     title: 'Active customers',
-    value: '8,431',
     titleIcon: 'customers',
-    description: 'Unchanged on last month',
+    stat: {
+      value: 8431,
+      field: integer('customers', 'Customers'),
+      delta: 'absolute',
+      description: 'Unchanged on last month',
+    },
   },
 ]
 
@@ -67,7 +87,7 @@ type Story = StoryObj<typeof WidgetGroupBlock>
  */
 export const Four: Story = {
   args: {
-    node: { kind: 'widget-group', slots: { content: stats } } satisfies WidgetGroupNode,
+    node: { kind: 'widget-group', slots: { content: widgets } } satisfies WidgetGroupNode,
   },
 }
 
@@ -76,7 +96,7 @@ export const Mixed: Story = {
   args: {
     node: {
       kind: 'widget-group',
-      slots: { content: [stats[0]!, stats[1]!] },
+      slots: { content: [widgets[0]!, widgets[1]!] },
     } satisfies WidgetGroupNode,
   },
 }
@@ -84,6 +104,6 @@ export const Mixed: Story = {
 /** One widget in a group is legal and draws as a single tile, not full width. */
 export const Single: Story = {
   args: {
-    node: { kind: 'widget-group', slots: { content: [stats[0]!] } } satisfies WidgetGroupNode,
+    node: { kind: 'widget-group', slots: { content: [widgets[0]!] } } satisfies WidgetGroupNode,
   },
 }

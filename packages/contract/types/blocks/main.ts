@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { Widgets } from './widgets/main.ts'
+import type { WidgetNode } from './widgets/main.ts'
 import type { TableNode } from './table.ts'
 import type { ItemListNode } from './item_list.ts'
 import type { ItemTimelineNode } from './item_timeline.ts'
@@ -21,6 +21,7 @@ import type { GroupNode } from './group.ts'
 import type { WidgetGroupNode } from './widget_group.ts'
 import type { FormFieldsNode, FormNode, FormRepeaterNode } from './form.ts'
 import type { SegmentsNode } from './segments.ts'
+import type { TabsNode } from './tabs.ts'
 
 /**
  * The registry of block kinds, keyed by each kind's `kind` discriminant. `Block`
@@ -36,12 +37,13 @@ import type { SegmentsNode } from './segments.ts'
  * }
  * ```
  *
- * It extends `Widgets` so a widget kind is declared once, in the family a widget
- * group narrows its slot to, and reaches every content slot from here without
- * being listed twice. Each member's value must carry a `kind` literal equal to
- * its key, or it will not slot into the discriminated union.
+ * Each member's value must carry a `kind` literal equal to its key, or it
+ * will not slot into the discriminated union. The widget is one kind here
+ * ([[0172]]); a host extends the family through `Charts`, not through a
+ * second widget kind.
  */
-export interface Blocks extends Widgets {
+export interface Blocks {
+  'widget': WidgetNode
   'table': TableNode
   'record-list': RecordListNode
   'item-list': ItemListNode
@@ -57,13 +59,13 @@ export interface Blocks extends Widgets {
   'group': GroupNode
   'widget-group': WidgetGroupNode
   'segments': SegmentsNode
+  'tabs': TabsNode
 }
 
 /**
  * Everything that may sit in a content slot. Derived from `Blocks` through an
  * indexed access, which TypeScript resolves lazily against the merged interface,
- * so an augmented member — of `Blocks` or of `Widgets` — flows into every
- * consumer automatically.
+ * so an augmented member of `Blocks` flows into every consumer automatically.
  */
 export type Block = Blocks[keyof Blocks]
 
@@ -82,3 +84,4 @@ export * from './group.ts'
 export * from './widget_group.ts'
 export * from './form.ts'
 export * from './segments.ts'
+export * from './tabs.ts'

@@ -45,6 +45,7 @@
   "dependencies": {
     "@poppinss/exception": "catalog:",
     "@poppinss/types": "catalog:",
+    "@tanstack/charts": "0.18.0",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-table": "catalog:",
     "lucide-react": "catalog:",

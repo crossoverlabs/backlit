@@ -571,6 +571,43 @@ export const E_SEGMENTS_RESERVED_ALL = createError<[name: string]>(
 )
 
 /**
+ * Thrown at resolve when a tabs block holds no tab ([[0174]]). A header with
+ * nothing to switch between is a wrong block.
+ */
+export const E_TABS_EMPTY = createError(
+  'A tabs block needs at least one tab. Pass tabs to tabs().',
+  'E_TABS_EMPTY'
+)
+
+/**
+ * Thrown at resolve when two tabs of one block share a name ([[0174]]). The
+ * name is how the block opens a tab, so it must be unique. Args fill the
+ * message: the name.
+ */
+export const E_TABS_DUPLICATE_TAB = createError<[name: string]>(
+  'Two tabs are named "%s". A tab name must be unique within its block.',
+  'E_TABS_DUPLICATE_TAB'
+)
+
+/**
+ * Thrown at resolve when `initial` names a tab the block does not hold
+ * ([[0174]]). Args fill the message: the name.
+ */
+export const E_TABS_UNKNOWN_INITIAL = createError<[name: string]>(
+  'The initial tab "%s" is not one of the tabs. Name one of them.',
+  'E_TABS_UNKNOWN_INITIAL'
+)
+
+/**
+ * Thrown at emit when a widget has neither a stat nor a chart ([[0172]]). A
+ * context alone frames nothing.
+ */
+export const E_WIDGET_EMPTY = createError(
+  'A widget needs a stat, a chart, or both. Call setStat() or setChart().',
+  'E_WIDGET_EMPTY'
+)
+
+/**
  * Thrown at emit when a widget's stat takes a field that is not a number
  * field ([[0172]]). The field formats the value, the prior, and the change,
  * and only a number field formats a number. Args fill the message: the

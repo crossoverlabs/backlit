@@ -1,9 +1,10 @@
 import {
   defineFilters,
   defineResource,
+  fields,
   filters,
   section,
-  widgets,
+  widget,
   zone,
 } from '@backlit/sdk'
 
@@ -11,8 +12,9 @@ const orders = defineResource('orders', [])
 const orderFilters = defineFilters([
   filters.text('search').setLabel('Search orders'),
 ])
+const total = fields.number('total', { format: 'currency', currency: 'USD' })
 
-// [!code highlight:18]
+// [!code highlight:20]
 orders.view(
   'detail',
   ['id'],
@@ -26,7 +28,9 @@ orders.view(
       .setFilters(view.state.filters)
       .setContent([
         zone('total', () =>
-          widgets.stat('Total', '$128.00')
+          widget()
+            .setTitle('Total')
+            .setStat({ value: 128, field: total })
         ),
       ])
   }

@@ -3,7 +3,9 @@ import {
   list,
   fields,
   linkTo,
+  charts,
   section,
+  widget,
   widgets,
   visitTo,
   timeline,
@@ -42,6 +44,9 @@ const sourceFields = {
   label: fields.enum('source', leadSource.options, { label: 'Source' }),
   values: fields.number('count', { label: 'Leads', format: 'integer' }),
 }
+
+/* The headline figures are whole counts; the renderer formats them in the agent's locale. */
+const count = fields.number('count', { format: 'integer' })
 
 /* Compact, so each activity is one line: the kind on the rail, the entry, who and when. */
 const activityFields = {
@@ -91,23 +96,33 @@ dashboard.view('home', async (ctx, view) => {
     section().setContent([
       panel([
         widgets.group([
-          widgets
-            .stat('Active listings', String(summary.activeListings))
-            .setIcon('products')
-            .setDescription(`${summary.underOffer} under offer`),
-          widgets
-            .stat('New leads', String(summary.newLeadsLast7Days))
-            .setIcon('customers')
-            .setDescription('Last 7 days'),
-          widgets.stat('Viewings today', String(summary.viewingsToday)).setIcon('bookings'),
-          widgets
-            .stat('Overdue tasks', String(summary.overdueTasks))
-            .setIcon('availability')
-            .setTone(summary.overdueTasks > 0 ? 'warning' : 'success'),
-          widgets
-            .stat('Won this month', String(summary.wonThisMonth.count))
-            .setIcon('revenue')
-            .setDescription(`${rupees.format(summary.wonThisMonth.commission)} commission`),
+          widget()
+            .setTitle('Active listings', { icon: 'products' })
+            .setStat({
+              value: summary.activeListings,
+              field: count,
+              description: `${summary.underOffer} under offer`,
+            }),
+          widget()
+            .setTitle('New leads', { icon: 'customers' })
+            .setStat({ value: summary.newLeadsLast7Days, field: count, description: 'Last 7 days' }),
+          widget()
+            .setTitle('Viewings today', { icon: 'bookings' })
+            .setStat({ value: summary.viewingsToday, field: count }),
+          widget()
+            .setTitle('Overdue tasks', { icon: 'availability' })
+            .setStat({
+              value: summary.overdueTasks,
+              field: count,
+              tone: summary.overdueTasks > 0 ? 'warning' : 'success',
+            }),
+          widget()
+            .setTitle('Won this month', { icon: 'revenue' })
+            .setStat({
+              value: summary.wonThisMonth.count,
+              field: count,
+              description: `${rupees.format(summary.wonThisMonth.commission)} commission`,
+            }),
         ]),
       ]).setTitle('Today', { icon: 'insights' }),
     ]),
@@ -159,24 +174,28 @@ dashboard.view('home', async (ctx, view) => {
       ])
       .setAside([
         panel([
-          widgets
-            .barList(summary.pipeline)
-            .setFields(stageFields)
-            .onClick(
-              linkTo(() => dealList, [], {
-                mode: 'drawer',
-                filters: (row) => ({ stage: [row.stage] }),
-              })
-            ),
+          widget().setChart(
+            charts
+              .barList(summary.pipeline)
+              .setFields(stageFields)
+              .onClick(
+                linkTo(() => dealList, [], {
+                  mode: 'drawer',
+                  filters: (row) => ({ stage: [row.stage] }),
+                })
+              )
+          ),
         ])
           .setTitle('My pipeline', { icon: 'workflows' })
           .setDescription('Open deals by stage.'),
 
         panel([
-          widgets
-            .barList(summary.leadSourcesLast30Days)
-            .setFields(sourceFields)
-            .onClick(linkTo(() => leadList, [], { filters: (row) => ({ source: [row.source] }) })),
+          widget().setChart(
+            charts
+              .barList(summary.leadSourcesLast30Days)
+              .setFields(sourceFields)
+              .onClick(linkTo(() => leadList, [], { filters: (row) => ({ source: [row.source] }) }))
+          ),
         ])
           .setTitle('Lead sources', { icon: 'conversion' })
           .setDescription('Last 30 days, agency wide.'),

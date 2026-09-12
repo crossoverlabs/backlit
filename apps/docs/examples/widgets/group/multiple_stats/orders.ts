@@ -1,13 +1,16 @@
-import { defineResource, widgets } from '@backlit/sdk'
+import { defineResource, fields, widget, widgets } from '@backlit/sdk'
 
 const orders = defineResource('orders', [])
+const revenue = fields.number('revenue', { format: 'currency', currency: 'USD' })
+const count = fields.number('count', { format: 'integer' })
+const rate = fields.number('rate', { format: 'percent', decimals: 1 })
 
 orders.view('overview', () =>
   // [!code highlight:5]
   widgets.group([
-    widgets.stat('Total revenue', '$48,120'),
-    widgets.stat('Orders', '1,204'),
-    widgets.stat('Refund rate', '1.8%'),
+    widget().setTitle('Total revenue').setStat({ value: 48_120, field: revenue }),
+    widget().setTitle('Orders').setStat({ value: 1_204, field: count }),
+    widget().setTitle('Refund rate').setStat({ value: 0.018, field: rate }),
   ])
 )
 

@@ -29,22 +29,3 @@
 @source '../../../../packages/calendar/src/client/**/*.{ts,tsx}';
 @source './**/*.{ts,tsx}';
 @source '../../../../packages/design-system/node_modules/streamdown/dist/*.js';
-
-/*
- * The chart spike. TanStack Charts reads its palette and its tooltip chrome
- * from CSS variables on the chart host, so the theme's tokens map onto them
- * here, once, and light and dark follow.
- */
-.ts-chart-host {
-  --ts-chart-1: var(--chart-1);
-  --ts-chart-2: var(--chart-2);
-  --ts-chart-3: var(--chart-3);
-  --ts-chart-4: var(--chart-4);
-  --ts-chart-5: var(--chart-5);
-  --ts-chart-tooltip-background: var(--popover);
-  --ts-chart-tooltip-color: var(--popover-foreground);
-  --ts-chart-tooltip-border: 1px solid var(--border);
-  --ts-chart-tooltip-border-radius: var(--radius-lg);
-  --ts-chart-tooltip-padding: 0.5rem 0.75rem;
-  --ts-chart-tooltip-font: 500 0.75rem/1.3 var(--font-sans, system-ui, sans-serif);
-}

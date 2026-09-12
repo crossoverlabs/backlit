@@ -8,7 +8,7 @@
  */
 
 import type { StandardSchemaV1 } from '@standard-schema/spec'
-import { defineApp, defineResource, fields, table, widgets, zone } from '@backlit/sdk'
+import { charts, defineApp, defineResource, fields, table, widget, zone } from '@backlit/sdk'
 
 /**
  * A minimal standard schema for specs. The input type is declared by the
@@ -47,7 +47,9 @@ export function makeApp() {
     return table([]).setFields([fields.text('id')])
   })
 
-  customers.view('overview', () => [zone('stats', () => widgets.stat('Revenue', '$1.2M'))])
+  customers.view('overview', () => [
+    zone('stats', () => widget().setTitle('Revenue').setChart(charts.sparkline([1]))),
+  ])
 
   customers.action('create', stubSchema<{ name: string }>(), (ctx) =>
     ctx.notify(`Created ${ctx.data.name}.`)

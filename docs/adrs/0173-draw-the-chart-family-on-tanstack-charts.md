@@ -6,9 +6,9 @@
 ## Context
 
 [[0172]] puts a chart on the widget node: a kind from the `Charts` registry, with
-fields, data, and options. The web renderer needs a library to draw the kinds
-that have an axis, a tooltip, or a legend. The bar list and the sparkline draw
-themselves and are not affected.
+fields, data, and options. The web renderer needs a library to draw them, the
+sparkline and the bar list included. Two drawing paths, one for the kinds with an
+axis and one for the kinds without, would be two looks and two sets of rules.
 
 The candidates were Recharts 3, the stable default under the shadcn chart wrappers,
 and TanStack Charts, an alpha at 0.18.0 whose releases may break between minors.
@@ -72,8 +72,12 @@ dependency of `@backlit/ui` for the time axis.
 
 **Rules for every chart kind.**
 
-- Colours come from the theme's chart tokens by series index, or from a tone the
-  author sets on a series. A chart carries no colour.
+- Colours are CSS. The theme defines one family of chart tokens, `--chart-1` onward,
+  for light and dark, and maps them onto the variables the library reads from its
+  host element, in the same stylesheet. A series takes the family by index. A host
+  re-colours every chart by overriding the tokens in its own CSS, the way it re-themes
+  a button. A chart never takes a tone, and no colour travels on the wire or through a
+  component prop.
 - Formatting comes from the field. A chart carries no format function on the wire.
 - The legend is markup, not SVG, and is the same component on every kind.
 - The tooltip body is the same component on every kind.
@@ -86,7 +90,9 @@ dependency of `@backlit/ui` for the time axis.
 - The spike stays in the playground until the first chart kind lands, then goes.
 - Each chart kind is a separate record. It names its marks, its options, and what the
   spike did not test for it.
-- The bar list and the sparkline keep drawing themselves, since neither has an axis,
-  a tooltip, or a legend.
+- The sparkline draws as a line over a faint area with no axis and no pointer. The bar
+  list draws as horizontal bars with the label on the axis, the first value at the end
+  of each bar, every value in the tooltip, and the click through `onSelect`. Its
+  value columns and its header row go; the tooltip carries them.
 - A breaking release of the library is absorbed inside the chart components. It does
   not reach the contract, the SDK, or a host.

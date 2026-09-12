@@ -7,9 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import { StatBlock } from './stat_block.tsx'
 import { WidgetBlock } from './widget_block.tsx'
-import { BarListBlock } from './bar_list_block.tsx'
 import { FormBlock } from './form_block.tsx'
 import { TableBlock } from './table_block.tsx'
 import { ItemListBlock } from './item_list_block.tsx'
@@ -20,6 +18,7 @@ import { ZoneBlock } from './zone_block.tsx'
 import { PanelBlock } from './panel_block.tsx'
 import { FiltersBlock } from './filters_block.tsx'
 import { SegmentsBlock } from './segments_block.tsx'
+import { TabsBlock } from './tabs_block.tsx'
 import { FormFieldsBlock } from './form_fields_block.tsx'
 import { FormRepeaterBlock } from './form_repeater_block.tsx'
 import { CalloutBlock } from './callout_block.tsx'
@@ -58,8 +57,6 @@ function FallbackBlock({ node }: { node: BlockNode }): null {
 export const builtinBlocks: BlockRegistry = {
   'zone': ZoneBlock,
   'widget': WidgetBlock,
-  'stat': StatBlock,
-  'bar-list': BarListBlock,
   'form': FormBlock,
   'table': TableBlock,
   'record-list': RecordListBlock,
@@ -69,6 +66,7 @@ export const builtinBlocks: BlockRegistry = {
   'panel': PanelBlock,
   'filters': FiltersBlock,
   'segments': SegmentsBlock,
+  'tabs': TabsBlock,
   'callout': CalloutBlock,
   'section': SectionBlock,
   'datalist': DatalistBlock,

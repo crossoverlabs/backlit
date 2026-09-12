@@ -1008,6 +1008,9 @@ importers:
       '@poppinss/types':
         specifier: 'catalog:'
         version: 1.2.1
+      '@tanstack/charts':
+        specifier: 0.18.0
+        version: 0.18.0(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       '@tanstack/react-query':
         specifier: 'catalog:'
         version: 5.101.3(react@19.2.7)

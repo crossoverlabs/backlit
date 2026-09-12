@@ -16,6 +16,8 @@ import { fields } from '../src/builders/fields/main.ts'
 import { table } from '../src/builders/table.ts'
 import { section } from '../src/builders/section.ts'
 import { widgets } from '../src/builders/widgets/factory.ts'
+import { widget } from '../src/builders/widgets/widget.ts'
+import { charts } from '../src/builders/charts/factory.ts'
 import { defineResource } from '../src/resource.ts'
 import { RESOLVE, RESOLVE_FOR } from '../src/symbols.ts'
 import { E_DUPLICATE_ZONE } from '../src/errors.ts'
@@ -25,19 +27,25 @@ import type { ValidZoneResponse } from '../src/types.ts'
 /** The view these zones are resolved under; each stamps itself with it. */
 const request = { kind: 'view' as const, resource: 'orders', name: 'overview' }
 
-/** A stat builder with a spy on whether its zone's callback ever ran. */
+/** The smallest widget: a title over a one-point sparkline. */
+const figure = (label: string) =>
+  widget()
+    .setTitle(label)
+    .setChart(charts.sparkline([1]))
+
+/** A widget builder with a spy on whether its zone's callback ever ran. */
 function countingZone(id: string, label = id) {
   const calls = { count: 0 }
   const builder = zone(id, () => {
     calls.count += 1
-    return widgets.stat(label, '1')
+    return figure(label)
   })
   return { builder, calls }
 }
 
 test.group('Zone', () => {
   test('emit a zone node carrying its name and what the callback produced', async ({ assert }) => {
-    const node = await zone('revenue', () => widgets.stat('Revenue', '$1.2M'))[RESOLVE](
+    const node = await zone('revenue', () => figure('Revenue'))[RESOLVE](
       new RequestContext(request)
     )
 
@@ -46,14 +54,16 @@ test.group('Zone', () => {
       name: 'revenue',
       resource: 'orders',
       view: 'overview',
-      slots: { content: [{ kind: 'stat', title: 'Revenue', value: '$1.2M' }] },
+      slots: {
+        content: [{ kind: 'widget', title: 'Revenue', chart: { kind: 'sparkline', values: [1] } }],
+      },
     })
   })
 
   test('stamp itself with the view it was resolved under', async ({ assert }) => {
     // A zone id is unique only within its view, so the triple is what makes the
     // node addressable on its own ([[0061]]). The author never writes these.
-    const node = await zone('revenue', () => widgets.stat('Revenue', '$1'))[RESOLVE](
+    const node = await zone('revenue', () => figure('Revenue'))[RESOLVE](
       new RequestContext({ kind: 'view' as const, resource: 'customers', name: 'dashboard' })
     )
 
@@ -63,12 +73,10 @@ test.group('Zone', () => {
   })
 
   test('accept one node or several from the callback', async ({ assert }) => {
-    const single = await zone('a', () => widgets.stat('A', '1'))[RESOLVE](
+    const single = await zone('a', () => figure('A'))[RESOLVE](new RequestContext(request))
+    const several = await zone('b', () => [figure('A'), figure('B')])[RESOLVE](
       new RequestContext(request)
     )
-    const several = await zone('b', () => [widgets.stat('A', '1'), widgets.stat('B', '2')])[
-      RESOLVE
-    ](new RequestContext(request))
 
     assert.lengthOf(single.slots.content, 1)
     assert.lengthOf(several.slots.content, 2)
@@ -77,15 +85,15 @@ test.group('Zone', () => {
   test('await an async callback, which is the ordinary case', async ({ assert }) => {
     const node = await zone('revenue', async () => {
       await Promise.resolve()
-      return widgets.stat('Revenue', '$1.2M')
+      return figure('Revenue')
     })[RESOLVE](new RequestContext(request))
 
-    assert.equal(node.slots.content[0]!.kind, 'stat')
+    assert.equal(node.slots.content[0]!.kind, 'widget')
   })
 
   test('sit in an authored slot and resolve in place', async ({ assert }) => {
     const node = await section('Overview')
-      .setContent([zone('revenue', () => widgets.stat('Revenue', '$1.2M'))])
+      .setContent([zone('revenue', () => figure('Revenue'))])
       [RESOLVE](new RequestContext(request))
 
     const boundary = nodeOfKind(node.slots.content[0], 'zone')
@@ -94,12 +102,12 @@ test.group('Zone', () => {
 
   test('sit in a family-typed slot beside a bare member', async ({ assert }) => {
     const node = await widgets
-      .group([widgets.stat('Orders', '12'), zone('revenue', () => widgets.stat('Revenue', '$1'))])
+      .group([figure('Orders'), zone('revenue', () => figure('Revenue'))])
       [RESOLVE](new RequestContext(request))
 
     assert.deepEqual(
       node.slots.content.map((child) => child.kind),
-      ['stat', 'zone']
+      ['widget', 'zone']
     )
   })
 })
@@ -107,7 +115,7 @@ test.group('Zone', () => {
 test.group('Zone | a partial request', () => {
   test('return the bare zone, with no chrome around it', async ({ assert }) => {
     const found = await section('Overview')
-      .setContent([zone('revenue', () => widgets.stat('Revenue', '$1.2M'))])
+      .setContent([zone('revenue', () => figure('Revenue'))])
       [RESOLVE_FOR](new RequestContext(request), 'revenue')
 
     // The section is already on screen, so it emits nothing of its own ([[0056]]).
@@ -121,7 +129,7 @@ test.group('Zone | a partial request', () => {
     const deep = section('One').setContent([
       section('Two').setContent([
         section('Three').setContent([
-          section('Four').setContent([zone('revenue', () => widgets.stat('Revenue', '$1'))]),
+          section('Four').setContent([zone('revenue', () => figure('Revenue'))]),
         ]),
       ]),
     ])
@@ -159,7 +167,7 @@ test.group('Zone | a partial request', () => {
 
   test('find nothing for an id no zone carries', async ({ assert }) => {
     const found = await section('Overview')
-      .setContent([zone('revenue', () => widgets.stat('Revenue', '$1'))])
+      .setContent([zone('revenue', () => figure('Revenue'))])
       [RESOLVE_FOR](new RequestContext(request), 'missing')
 
     assert.isUndefined(found)
@@ -187,8 +195,8 @@ test.group('Zone | a partial request', () => {
 test.group('Zone | a duplicate id', () => {
   test('throw on a whole-view request', async ({ assert }) => {
     const view = section('Overview').setContent([
-      zone('revenue', () => widgets.stat('A', '1')),
-      zone('revenue', () => widgets.stat('B', '2')),
+      zone('revenue', () => figure('A')),
+      zone('revenue', () => figure('B')),
     ])
 
     await assert.rejects(
@@ -202,8 +210,8 @@ test.group('Zone | a duplicate id', () => {
     // [[0056]]: every zone registers its id, skipped ones included, so a
     // duplicate is an error that appears on all requests rather than some.
     const view = section('Overview').setContent([
-      zone('revenue', () => widgets.stat('A', '1')),
-      zone('revenue', () => widgets.stat('B', '2')),
+      zone('revenue', () => figure('A')),
+      zone('revenue', () => figure('B')),
     ])
 
     await assert.rejects(
@@ -213,8 +221,8 @@ test.group('Zone | a duplicate id', () => {
   })
 
   test('allow the same id in two different views', async ({ assert }) => {
-    const one = section('One').setContent([zone('revenue', () => widgets.stat('A', '1'))])
-    const two = section('Two').setContent([zone('revenue', () => widgets.stat('B', '2'))])
+    const one = section('One').setContent([zone('revenue', () => figure('A'))])
+    const two = section('Two').setContent([zone('revenue', () => figure('B'))])
 
     // A separate walk each time, which is what a per-request registry means.
     const first = await one[RESOLVE](new RequestContext(request))
@@ -235,7 +243,7 @@ test.group('Zone | through a view', () => {
       return section('Last 30 days').setContent([
         zone('revenue', () => {
           calls.revenue += 1
-          return widgets.stat('Revenue', '$1.2M')
+          return figure('Revenue')
         }),
         zone('queue', () => {
           calls.queue += 1
@@ -275,7 +283,7 @@ test.group('Zone | through a view', () => {
 
     const found = response.node
     assert.equal(found.name, 'revenue')
-    assert.equal(found.slots.content[0]!.kind, 'stat')
+    assert.equal(found.slots.content[0]!.kind, 'widget')
 
     // Composition ran, one callback ran, the other did not ([[0056]]).
     assert.deepEqual(calls, { composition: 1, revenue: 1, queue: 0 })

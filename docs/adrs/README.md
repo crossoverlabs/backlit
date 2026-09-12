@@ -178,3 +178,4 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0171](0171-separate-the-markdown-preview-from-the-markdown-display.md)           | Separate the markdown preview from the markdown display               |
 | [0172](0172-compose-a-widget-from-a-context-a-stat-and-a-chart.md)                | Compose a widget from a context, a stat, and a chart                  |
 | [0173](0173-draw-the-chart-family-on-tanstack-charts.md)                          | Draw the chart family on TanStack Charts                              |
+| [0174](0174-add-a-tabs-block-with-local-state.md)                                 | Add a tabs block with local state                                     |

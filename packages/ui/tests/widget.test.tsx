@@ -147,6 +147,56 @@ describe('WidgetBlock stat', () => {
   })
 })
 
+describe('WidgetBlock chart', () => {
+  test('draws a sparkline through the chart registry, on the chart library, with its label', () => {
+    const { container } = renderNode({
+      kind: 'widget',
+      stat: { value: 12480, field: subscribers, delta: 'absolute', tone: 'success' },
+      chart: { kind: 'sparkline', values: [12, 18, 15], label: 'Last 30 days' },
+    })
+
+    const chart = container.querySelector('[data-slot="widget-chart"]')!
+    expect(chart.querySelector('.ts-chart-host svg path')).not.toBeNull()
+    expect(chart).toHaveTextContent('Last 30 days')
+  })
+
+  test('draws no sparkline for fewer than two values', () => {
+    const { container } = renderNode({
+      kind: 'widget',
+      chart: { kind: 'sparkline', values: [12] },
+    })
+
+    expect(container.querySelector('.ts-chart-host')).toBeNull()
+  })
+
+  test('draws the fallback in the place of a chart kind nothing can draw', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { container } = renderNode({
+      kind: 'widget',
+      title: 'Load',
+      chart: { kind: 'gauge', value: 72 } as never,
+    })
+
+    expect(container.querySelector('[data-slot="chart-fallback"]')).toHaveTextContent('gauge')
+    expect(screen.getByText('Load')).toBeInTheDocument()
+    expect(warn).toHaveBeenCalledOnce()
+    warn.mockRestore()
+  })
+
+  test('draws the stat above the chart', () => {
+    const { container } = renderNode({
+      kind: 'widget',
+      stat: { value: 12480, field: subscribers, delta: 'absolute' },
+      chart: { kind: 'sparkline', values: [1, 2, 3] },
+    })
+
+    const slots = [...container.querySelectorAll('[data-slot^="widget-"]')].map((element) =>
+      element.getAttribute('data-slot')
+    )
+    expect(slots).toEqual(['widget-stat', 'widget-chart'])
+  })
+})
+
 describe('WidgetBlock', () => {
   test('draws the whole context: head, then foot', () => {
     const { container } = renderNode({

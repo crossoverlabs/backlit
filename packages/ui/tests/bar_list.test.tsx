@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { BarListWidget } from '@backlit/contract'
+import type { BarListChart, WidgetNode } from '@backlit/contract'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, test, vi } from 'vitest'
@@ -18,7 +18,7 @@ import type { BacklitClientContract } from '../src/types.ts'
 import { testLink, testNavigate, testSearchParams } from './harness.tsx'
 
 /** A pipeline: stages ranked by value, with the deal count beside it. */
-function barListNode(extra: Partial<BarListWidget> = {}): BarListWidget {
+function barList(extra: Partial<BarListChart> = {}): BarListChart {
   return {
     kind: 'bar-list',
     fields: {
@@ -44,7 +44,12 @@ function barListNode(extra: Partial<BarListWidget> = {}): BarListWidget {
   }
 }
 
-function renderNode(node: BarListWidget) {
+/** The chart inside the widget that draws it. */
+function widgetWith(chart: BarListChart, extra: Partial<WidgetNode> = {}): WidgetNode {
+  return { kind: 'widget', chart, ...extra }
+}
+
+function renderNode(node: WidgetNode) {
   const client: BacklitClientContract = {
     getManifest: vi.fn(),
     getView: vi.fn(),
@@ -58,6 +63,7 @@ function renderNode(node: BarListWidget) {
     <QueryClientProvider client={queryClient}>
       <BacklitProvider
         client={client}
+        locale="en-US"
         link={testLink}
         navigate={testNavigate}
         searchParams={testSearchParams()}
@@ -68,96 +74,73 @@ function renderNode(node: BarListWidget) {
   )
 }
 
-/** The fill widths, in row order. */
-function fills(container: HTMLElement): string[] {
-  return [...container.querySelectorAll<HTMLElement>('[aria-hidden="true"]')].map(
-    (fill) => fill.style.width
+/** The bar lengths, in row order, as the chart drew them. */
+function lengths(container: HTMLElement): number[] {
+  return [...container.querySelectorAll<SVGRectElement>('[data-slot="bar-list"] rect')].map((bar) =>
+    Number(bar.getAttribute('width'))
   )
 }
 
-describe('BarListBlock', () => {
-  test('draws the label and every value through the field primitives, under a header', () => {
-    renderNode(barListNode())
+describe('BarListChart', () => {
+  test('draws the label on the axis and the first value at the end of its bar', () => {
+    renderNode(widgetWith(barList()))
 
-    expect(screen.getByText('Stage')).toBeInTheDocument()
-    expect(screen.getByText('Value')).toBeInTheDocument()
-    expect(screen.getByText('Deals')).toBeInTheDocument()
     expect(screen.getByText('Inquiry')).toBeInTheDocument()
-    expect(screen.getByText('400')).toBeInTheDocument()
-    expect(screen.getByText('10')).toBeInTheDocument()
     expect(screen.getByText('Offer')).toBeInTheDocument()
+    expect(screen.getByText('400')).toBeInTheDocument()
+    expect(screen.getByText('100')).toBeInTheDocument()
   })
 
-  test('fills each bar by the first value against the largest row', () => {
-    const { container } = renderNode(barListNode())
+  test('draws each bar by the first value against the largest row', () => {
+    const { container } = renderNode(widgetWith(barList()))
 
-    expect(fills(container)).toEqual(['100%', '25%'])
+    const [inquiry, offer] = lengths(container)
+    expect(inquiry).toBeGreaterThan(0)
+    expect(offer! / inquiry!).toBeCloseTo(0.25, 2)
   })
 
-  test('fills each bar against the max the node carries', () => {
-    const { container } = renderNode(barListNode({ max: 800 }))
+  test('draws each bar against the max the node carries', () => {
+    const { container } = renderNode(widgetWith(barList({ max: 800 })))
+    const { container: free } = renderNode(widgetWith(barList()))
 
-    expect(fills(container)).toEqual(['50%', '12.5%'])
+    const [capped] = lengths(container)
+    const [full] = lengths(free)
+    expect(capped! / full!).toBeCloseTo(0.5, 2)
   })
 
   test('reads a per-record currency value as the quantity', () => {
     const { container } = renderNode(
-      barListNode({
-        fields: {
-          label: { kind: 'text', name: 'stage', label: '' },
-          values: [{ kind: 'number', name: 'value', label: '', format: 'currency' }],
-        },
-        data: [
-          { stage: 'a', value: { value: 50, currency: 'INR' } },
-          { stage: 'b', value: { value: 200, currency: 'INR' } },
-        ],
-      })
-    )
-
-    expect(fills(container)).toEqual(['25%', '100%'])
-    expect(screen.queryByText('Stage')).not.toBeInTheDocument()
-  })
-
-  test('draws the label as the host link when the bar leads somewhere', () => {
-    renderNode(
-      barListNode({
-        targets: [{ kind: 'link', resource: 'deals', view: 'list' }],
-        data: [{ stage: 'inquiry', value: 400, count: 10, $click: { target: 0 } }],
-      })
-    )
-
-    expect(screen.getByRole('link', { name: 'Inquiry' })).toHaveAttribute('href', '/deals/list')
-  })
-
-  test('hands the search state of a bar to the host link', () => {
-    renderNode(
-      barListNode({
-        targets: [{ kind: 'link', resource: 'deals', view: 'list' }],
-        data: [
-          {
-            stage: 'inquiry',
-            value: 400,
-            count: 10,
-            $click: { target: 0, search: { f: { stage: 'inquiry' } } },
+      widgetWith(
+        barList({
+          fields: {
+            label: { kind: 'text', name: 'stage', label: '' },
+            values: [{ kind: 'number', name: 'value', label: '', format: 'currency' }],
           },
-        ],
-      })
+          data: [
+            { stage: 'a', value: { value: 50, currency: 'INR' } },
+            { stage: 'b', value: { value: 200, currency: 'INR' } },
+          ],
+        })
+      )
     )
 
-    expect(screen.getByRole('link', { name: 'Inquiry' })).toHaveAttribute(
-      'href',
-      '/deals/list?f[stage]=inquiry'
-    )
+    const [a, b] = lengths(container)
+    expect(a! / b!).toBeCloseTo(0.25, 2)
+    expect(screen.getByText('₹200')).toBeInTheDocument()
   })
 
-  test('draws the title when the node carries one', () => {
-    renderNode(barListNode({ title: 'My pipeline' }))
+  test('draws under the title of the widget that holds it', () => {
+    const { container } = renderNode(widgetWith(barList(), { title: 'My pipeline' }))
 
     expect(screen.getByText('My pipeline')).toBeInTheDocument()
+    const slots = [...container.querySelectorAll('[data-slot^="widget-"]')].map((element) =>
+      element.getAttribute('data-slot')
+    )
+    expect(slots).toEqual(['widget-head', 'widget-chart'])
   })
 
   test('says so when there is no data', () => {
-    renderNode(barListNode({ data: [] }))
+    renderNode(widgetWith(barList({ data: [] })))
 
     expect(screen.getByText('No data.')).toBeInTheDocument()
   })

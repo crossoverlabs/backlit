@@ -101,6 +101,25 @@
   --sidebar-ring: var(--color-neutral-400);
 }
 
+/*
+ * The chart library reads its own variables from the chart host ([[0173]]).
+ * They map onto the chart tokens above, so a host that overrides `--chart-1`
+ * re-colours every chart, and a tooltip takes the popover.
+ */
+.ts-chart-host {
+  --ts-chart-1: var(--chart-1);
+  --ts-chart-2: var(--chart-2);
+  --ts-chart-3: var(--chart-3);
+  --ts-chart-4: var(--chart-4);
+  --ts-chart-5: var(--chart-5);
+  --ts-chart-tooltip-background: var(--popover);
+  --ts-chart-tooltip-color: var(--popover-foreground);
+  --ts-chart-tooltip-border: 1px solid var(--border);
+  --ts-chart-tooltip-border-radius: var(--radius-lg);
+  --ts-chart-tooltip-padding: 0.5rem 0.75rem;
+  --ts-chart-tooltip-font: 500 0.75rem/1.3 var(--font-sans);
+}
+
 @theme inline {
   --font-heading: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
   --font-mono: var(--font-mono, ui-monospace, monospace);

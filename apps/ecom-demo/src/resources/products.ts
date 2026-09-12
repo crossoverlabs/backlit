@@ -6,6 +6,7 @@ import {
   table,
   linkTo,
   visitTo,
+  widget,
   widgets,
   fields,
   filters,
@@ -21,7 +22,7 @@ import {
 } from "@backlit/sdk";
 
 import { db } from "../db/client.ts";
-import { money, prettyCategory } from "./support.ts";
+import { prettyCategory } from "./support.ts";
 import {
   orderItems,
   products as productsTable,
@@ -71,6 +72,10 @@ const products = defineResource("products", [
     currency: "BRL",
   }),
 ]);
+
+/* The headline figures: whole counts and amounts, formatted in the client's locale. */
+const count = fields.number("count", { format: "integer" });
+const amount = fields.number("amount", { format: "currency", currency: "BRL" });
 
 /** A list row that opens this product: the row wrapped in a self ref. */
 export const productLink = fields.ref("product", () => products, {
@@ -371,14 +376,18 @@ export const productDetail: ViewDefinition<
     return [
       panel([
         widgets.group([
-          widgets.stat("Units sold", String(sales.sold)).setIcon("orders"),
-          widgets
-            .stat("Revenue", money.format(sales.revenue))
-            .setIcon("revenue"),
-          widgets
-            .stat("Average price", money.format(sales.averagePrice))
-            .setIcon("payments"),
-          widgets.stat("Sellers", String(sales.sellers)).setIcon("customers"),
+          widget()
+            .setTitle("Units sold", { icon: "orders" })
+            .setStat({ value: sales.sold, field: count }),
+          widget()
+            .setTitle("Revenue", { icon: "revenue" })
+            .setStat({ value: sales.revenue, field: amount }),
+          widget()
+            .setTitle("Average price", { icon: "payments" })
+            .setStat({ value: sales.averagePrice, field: amount }),
+          widget()
+            .setTitle("Sellers", { icon: "customers" })
+            .setStat({ value: sales.sellers, field: count }),
         ]),
       ]).setTitle("Sales", { icon: "insights" }),
 

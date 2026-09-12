@@ -12,10 +12,76 @@ import { test } from '@japa/runner'
 import type { WidgetNode } from '@backlit/contract'
 
 import { TO_NODE } from '../src/symbols.ts'
+import { E_WIDGET_EMPTY } from '../src/errors.ts'
 import { fields } from '../src/builders/fields/factory.ts'
+import { charts } from '../src/builders/charts/factory.ts'
 import { widget } from '../src/builders/widgets/widget.ts'
+import { ORG_LINK, ORG_LINK_NODE, viewContext } from './helpers.ts'
+
+const ctx = viewContext({ resource: 'dashboard', name: 'home', params: [] })
 
 const subscribers = fields.number('subscribers', { label: 'Subscribers', format: 'integer' })
+
+/** The smallest chart: a one-point sparkline. */
+const points = () => charts.sparkline([1])
+
+test.group('Widget', () => {
+  test('refuse a widget with neither a stat nor a chart', ({ assert }) => {
+    assert.throws(() => widget()[TO_NODE](), new E_WIDGET_EMPTY().message)
+    assert.throws(() => widget().setTitle('Subscribers')[TO_NODE](), new E_WIDGET_EMPTY().message)
+  })
+
+  test('carry the whole context flat', ({ assert }) => {
+    const node = widget()
+      .setChart(points())
+      .setTitle('Subscribers', { icon: 'customers' })
+      .setDescription('Last 30 days')
+      .setFootnote('Trending up this month', { icon: 'trending-up', tone: 'success' })
+      .setCaption('Compared with the 30 days before')
+      [TO_NODE]()
+
+    assert.deepEqual(node, {
+      kind: 'widget',
+      title: 'Subscribers',
+      titleIcon: 'customers',
+      description: 'Last 30 days',
+      footnote: 'Trending up this month',
+      footnoteIcon: 'trending-up',
+      footnoteTone: 'success',
+      caption: 'Compared with the 30 days before',
+      chart: { kind: 'sparkline', values: [1] },
+    } satisfies WidgetNode)
+  })
+
+  test('leave the companions off when only the text was given', ({ assert }) => {
+    const node = widget()
+      .setChart(points())
+      .setTitle('Subscribers')
+      .setFootnote('Flat this month')
+      [TO_NODE]()
+
+    assert.deepEqual(node, {
+      kind: 'widget',
+      title: 'Subscribers',
+      footnote: 'Flat this month',
+      chart: { kind: 'sparkline', values: [1] },
+    })
+  })
+
+  test('replace the footnote and its companions on a second call', ({ assert }) => {
+    const node = widget()
+      .setChart(points())
+      .setFootnote('Trending up', { icon: 'trending-up', tone: 'success' })
+      .setFootnote('Flat')
+      [TO_NODE]()
+
+    assert.deepEqual(node, {
+      kind: 'widget',
+      footnote: 'Flat',
+      chart: { kind: 'sparkline', values: [1] },
+    })
+  })
+})
 
 test.group('Widget stat', () => {
   test('emit the stat with the field node and the delta defaulted to absolute', ({ assert }) => {
@@ -114,49 +180,64 @@ test.group('Widget stat', () => {
   })
 })
 
-test.group('Widget', () => {
-  test('emit a widget node with nothing but its kind', ({ assert }) => {
-    const node = widget()[TO_NODE]()
-
-    assert.deepEqual(node, { kind: 'widget' })
-  })
-
-  test('carry the whole context flat', ({ assert }) => {
-    const node = widget()
-      .setTitle('Subscribers', { icon: 'customers' })
-      .setDescription('Last 30 days')
-      .setFootnote('Trending up this month', { icon: 'trending-up', tone: 'success' })
-      .setCaption('Compared with the 30 days before')
+test.group('Widget chart', () => {
+  test('emit a sparkline with its values, and its label when one was given', ({ assert }) => {
+    const bare = widget()
+      .setChart(charts.sparkline([12, 18, 15]))
+      [TO_NODE]()
+    const labelled = widget()
+      .setChart(charts.sparkline([12, 18, 15], { label: 'Last 30 days' }))
       [TO_NODE]()
 
-    assert.deepEqual(node, {
-      kind: 'widget',
-      title: 'Subscribers',
-      titleIcon: 'customers',
-      description: 'Last 30 days',
-      footnote: 'Trending up this month',
-      footnoteIcon: 'trending-up',
-      footnoteTone: 'success',
-      caption: 'Compared with the 30 days before',
-    } satisfies WidgetNode)
-  })
-
-  test('leave the companions off when only the text was given', ({ assert }) => {
-    const node = widget().setTitle('Subscribers').setFootnote('Flat this month')[TO_NODE]()
-
-    assert.deepEqual(node, {
-      kind: 'widget',
-      title: 'Subscribers',
-      footnote: 'Flat this month',
+    assert.deepEqual(bare.chart, { kind: 'sparkline', values: [12, 18, 15] })
+    assert.deepEqual(labelled.chart, {
+      kind: 'sparkline',
+      values: [12, 18, 15],
+      label: 'Last 30 days',
     })
   })
 
-  test('replace the footnote and its companions on a second call', ({ assert }) => {
+  test('build a bar list under the widget with the request context', ({ assert }) => {
     const node = widget()
-      .setFootnote('Trending up', { icon: 'trending-up', tone: 'success' })
-      .setFootnote('Flat')
+      .setTitle('Pipeline')
+      .setChart(
+        charts
+          .barList([{ id: '7', name: 'Acme', count: 3 }])
+          .setFields({ label: fields.text('name'), values: fields.number('count') })
+          .onClick(ORG_LINK)
+      )
+      [TO_NODE](ctx)
+
+    assert.deepEqual(node, {
+      kind: 'widget',
+      title: 'Pipeline',
+      chart: {
+        kind: 'bar-list',
+        fields: {
+          label: { kind: 'text', name: 'name', label: '' },
+          values: [{ kind: 'number', name: 'count', label: '' }],
+        },
+        targets: [ORG_LINK_NODE],
+        data: [{ name: 'Acme', count: 3, $click: { target: 0, args: ['7'] } }],
+      },
+    } satisfies WidgetNode)
+  })
+
+  test('carry a stat and a chart together', ({ assert }) => {
+    const node = widget()
+      .setStat({ value: 12_480, field: subscribers })
+      .setChart(charts.sparkline([1, 2, 3]))
       [TO_NODE]()
 
-    assert.deepEqual(node, { kind: 'widget', footnote: 'Flat' })
+    assert.deepEqual(Object.keys(node), ['kind', 'stat', 'chart'])
+  })
+
+  test('replace the chart on a second call', ({ assert }) => {
+    const node = widget()
+      .setChart(charts.sparkline([1]))
+      .setChart(charts.sparkline([2]))
+      [TO_NODE]()
+
+    assert.deepEqual(node.chart, { kind: 'sparkline', values: [2] })
   })
 })

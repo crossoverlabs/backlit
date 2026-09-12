@@ -6,6 +6,7 @@ import {
   table,
   linkTo,
   fields,
+  widget,
   widgets,
   callout,
   datalist,
@@ -16,7 +17,7 @@ import {
 
 import products from "./products.ts";
 import { db } from "../db/client.ts";
-import { money, prettyCategory } from "./support.ts";
+import { prettyCategory } from "./support.ts";
 import {
   orderItems,
   products as productsTable,
@@ -40,6 +41,10 @@ const categories = defineResource("categories", [
     currency: "BRL",
   }),
 ]);
+
+/* The headline figures: whole counts and amounts, formatted in the client's locale. */
+const count = fields.number("count", { format: "integer" });
+const amount = fields.number("amount", { format: "currency", currency: "BRL" });
 
 /**
  * The picker a product's category is edited through. It matches the readable
@@ -230,13 +235,15 @@ export const categoryDetail: ViewDefinition<
   return [
     panel([
       widgets.group([
-        widgets
-          .stat("Products shown", String(topProducts.length))
-          .setIcon("products"),
-        widgets.stat("Units sold", String(totals.sold)).setIcon("orders"),
-        widgets
-          .stat("Revenue", money.format(totals.revenue))
-          .setIcon("revenue"),
+        widget()
+          .setTitle("Products shown", { icon: "products" })
+          .setStat({ value: topProducts.length, field: count }),
+        widget()
+          .setTitle("Units sold", { icon: "orders" })
+          .setStat({ value: totals.sold, field: count }),
+        widget()
+          .setTitle("Revenue", { icon: "revenue" })
+          .setStat({ value: totals.revenue, field: amount }),
       ]),
     ]).setTitle("Top 25 products", { icon: "insights" }),
 

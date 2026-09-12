@@ -1,7 +1,8 @@
 # 0164. Add a bar list widget as the first chart
 
 - Status: Accepted; `onBarClick` renamed to `onClick` and the link to a filtered list
-  added by [[0169]]; moved under the widget's chart part by [[0172]]
+  added by [[0169]]; moved under the widget's chart by [[0172]]; drawn on the chart
+  library, with its value columns in the tooltip, by [[0173]]
 - Date: 2026-09-05
 
 ## Context

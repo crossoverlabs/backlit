@@ -8,7 +8,7 @@
  */
 
 import type { ReactNode } from 'react'
-import type { StatWidget, ZoneNode } from '@backlit/contract'
+import type { WidgetNode, ZoneNode } from '@backlit/contract'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, test, vi } from 'vitest'
@@ -19,8 +19,13 @@ import { BacklitProvider } from '../src/provider.tsx'
 import type { BacklitClientContract } from '../src/types.ts'
 import { testLink, testNavigate, testSearchParams } from './harness.tsx'
 
-function stat(value: string): StatWidget {
-  return { kind: 'stat', title: 'Revenue', value }
+function stat(value: string): WidgetNode {
+  return {
+    kind: 'widget',
+    title: 'Revenue',
+    description: value,
+    chart: { kind: 'sparkline', values: [1, 2] },
+  }
 }
 
 function zoneNode(value: string): ZoneNode {

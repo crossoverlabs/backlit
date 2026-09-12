@@ -1,4 +1,11 @@
-import { defineResource, fields, panel, table, widgets } from "@backlit/sdk";
+import {
+  defineResource,
+  fields,
+  panel,
+  table,
+  widget,
+  widgets,
+} from "@backlit/sdk";
 import { calendar } from "@backlit/calendar";
 
 import { from } from "../data/query.ts";
@@ -10,6 +17,9 @@ import { from } from "../data/query.ts";
  *
  * Rows are read from `data/bookings.json` through the query language.
  */
+/* The headline figures are whole counts, formatted in the client's locale. */
+const count = fields.number("count", { format: "integer" });
+
 const bookings = defineResource("bookings", [
   fields.number("id", { label: "ID" }),
   fields.text("summary", { label: "Booking" }),
@@ -54,21 +64,23 @@ bookings.view("calendar", (_, view) => {
 
   return [
     widgets.group([
-      widgets.stat("Booked", String(rows.length)).setIcon("bookings"),
-      widgets
-        .stat(
-          "Confirmed",
-          String(rows.filter((row) => row.status === "confirmed").length),
-        )
-        .setIcon("activity")
-        .setTone("success"),
-      widgets
-        .stat(
-          "Cancelled",
-          String(rows.filter((row) => row.status === "cancelled").length),
-        )
-        .setIcon("activity")
-        .setTone("danger"),
+      widget()
+        .setTitle("Booked", { icon: "bookings" })
+        .setStat({ value: rows.length, field: count }),
+      widget()
+        .setTitle("Confirmed", { icon: "activity" })
+        .setStat({
+          value: rows.filter((row) => row.status === "confirmed").length,
+          field: count,
+          tone: "success",
+        }),
+      widget()
+        .setTitle("Cancelled", { icon: "activity" })
+        .setStat({
+          value: rows.filter((row) => row.status === "cancelled").length,
+          field: count,
+          tone: "danger",
+        }),
     ]),
 
     panel([

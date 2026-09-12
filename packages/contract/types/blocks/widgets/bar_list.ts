@@ -24,20 +24,18 @@ export type BarListFields = {
 }
 
 /**
- * A ranked list of quantities: one bar per row, its fill the first value's
- * share of `max`. The first chart widget; it takes the series shape the
- * chart widgets share, rows of aggregates read through fields, and draws
- * itself with no axis, no tick, and no tooltip.
+ * A ranked list of quantities ([[0164]]): one bar per row, its fill the
+ * first value's share of `max`. It takes the series shape the chart kinds
+ * share, rows of aggregates read through fields, and draws itself with no
+ * axis, no tick, and no tooltip. The widget around it names it ([[0172]]).
  */
-export type BarListWidget = {
+export type BarListChart = {
   kind: 'bar-list'
-  /** The heading, for a bar list inside a widget group. A panel titles it otherwise. */
-  title?: string
   fields: BarListFields
   /** The value a full bar stands for. Absent means the largest row's value. */
   max?: number
   /**
-   * The distinct target nodes that occurred anywhere in this widget's data,
+   * The distinct target nodes that occurred anywhere in this chart's data,
    * in first-occurrence order ([[0129]]). A row's `$click` references a
    * member by index. Absent when no row produced a target.
    */

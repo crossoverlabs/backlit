@@ -2,5 +2,5 @@ import { defineMeta } from 'blume'
 
 export default defineMeta({
   title: 'Widgets',
-  pages: ['index', 'stat', 'group'],
+  pages: ['index', 'widget', 'group'],
 })

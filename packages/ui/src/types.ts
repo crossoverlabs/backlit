@@ -11,6 +11,7 @@ import type React from 'react'
 import type { Prettify } from '@poppinss/types'
 import type {
   Block,
+  Chart,
   ErrorResponse,
   Field,
   FieldRole,
@@ -243,6 +244,27 @@ export type BlockRegistry = Partial<
   } & { fallback: BlockComponent }
 >
 
+/**
+ * A component that draws one chart kind inside a widget ([[0172]]). It
+ * receives the chart node and nothing else: a chart's colours come from the
+ * theme's chart tokens in CSS, never from a tone ([[0173]]).
+ */
+export type ChartComponent<Node extends Chart = Chart> = React.ComponentType<{ node: Node }>
+
+/**
+ * Every chart renderer the app can use, keyed by chart kind, with every key
+ * optional so an application supplies only what it replaces.
+ *
+ * `fallback` draws in the place of any chart whose kind has no entry. It
+ * names the kind and warns once in development ([[0031]]), so a missing
+ * client half leaves a labelled gap rather than taking the widget down.
+ */
+export type ChartRegistry = Partial<
+  {
+    [Kind in Chart['kind']]: ChartComponent<Extract<Chart, { kind: Kind }>>
+  } & { fallback: ChartComponent }
+>
+
 /** A component that draws one icon, taking an optional class name. */
 export type IconComponent = React.ComponentType<{ className?: string }>
 
@@ -434,6 +456,7 @@ export type BacklitClientExtension = {
   version?: string
   primitives?: FieldPrimitiveRegistry
   blocks?: BlockRegistry
+  charts?: ChartRegistry
   icons?: IconRegistry
   markdown?: MarkdownComponent
   markdownPreview?: MarkdownPreviewComponent
@@ -536,6 +559,8 @@ export type BacklitContextValue = {
   primitives: FieldPrimitiveRegistry
   /** The component to render each node kind with. */
   blocks: BlockRegistry
+  /** The component to draw each chart kind with, inside a widget ([[0172]]). */
+  charts: ChartRegistry
   /** The component to draw each named icon with. */
   icons: IconRegistry
   /** The component to draw a stored Markdown value with ([[0165]]). */

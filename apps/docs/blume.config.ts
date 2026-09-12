@@ -61,6 +61,7 @@ export default defineConfig({
                 '/reference/blocks/callout',
                 '/reference/blocks/panel',
                 '/reference/blocks/section',
+                '/reference/blocks/tabs',
                 '/reference/blocks/datalist',
               ],
             },
@@ -72,7 +73,7 @@ export default defineConfig({
             {
               label: 'Widgets',
               root: '/reference/widgets',
-              items: ['/reference/widgets/stat', '/reference/widgets/group'],
+              items: ['/reference/widgets/widget', '/reference/widgets/group'],
             },
             {
               label: 'Targets',

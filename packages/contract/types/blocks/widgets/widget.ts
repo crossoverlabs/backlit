@@ -9,6 +9,7 @@
 
 import type { Tone } from '../../tone.ts'
 import type { NumberField } from '../../fields/number.ts'
+import type { Chart } from './main.ts'
 
 /**
  * The stat of a widget ([[0172]]): one number, the field that formats it, and
@@ -67,4 +68,6 @@ export type WidgetNode = {
   caption?: string
   /** The figure: a number and how to read it. */
   stat?: Stat
+  /** The shape: one of the chart kinds, with its fields, its data, and its options. */
+  chart?: Chart
 }

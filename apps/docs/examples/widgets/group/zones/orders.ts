@@ -1,15 +1,21 @@
-import { defineResource, widgets, zone } from '@backlit/sdk'
+import { defineResource, fields, widget, widgets, zone } from '@backlit/sdk'
 
 const orders = defineResource('orders', [])
+const revenue = fields.number('revenue', { format: 'currency', currency: 'USD' })
+const count = fields.number('count', { format: 'integer' })
 
 orders.view('overview', () =>
-  // [!code highlight:8]
+  // [!code highlight:12]
   widgets.group([
     zone('revenue', () =>
-      widgets.stat('Total revenue', '$48,120')
+      widget()
+        .setTitle('Total revenue')
+        .setStat({ value: 48_120, field: revenue })
     ),
     zone('order-count', () =>
-      widgets.stat('Orders', '1,204')
+      widget()
+        .setTitle('Orders')
+        .setStat({ value: 1_204, field: count })
     ),
   ])
 )

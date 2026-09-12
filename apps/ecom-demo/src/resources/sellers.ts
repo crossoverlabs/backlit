@@ -5,6 +5,7 @@ import {
   table,
   linkTo,
   callout,
+  widget,
   widgets,
   filters,
   datalist,
@@ -22,7 +23,7 @@ import {
   sellers as sellersTable,
 } from "../db/schema.ts";
 import products, { productLink, productLinkValue } from "./products.ts";
-import { BRAZILIAN_STATES, money, title } from "./support.ts";
+import { BRAZILIAN_STATES, title } from "./support.ts";
 
 /*
  * Sellers from the Olist dataset. Like customers, a seller is anonymous: a
@@ -45,6 +46,10 @@ const sellers = defineResource("sellers", [
     currency: "BRL",
   }),
 ]);
+
+/* The headline figures: whole counts and amounts, formatted in the client's locale. */
+const count = fields.number("count", { format: "integer" });
+const amount = fields.number("amount", { format: "currency", currency: "BRL" });
 
 const listFilters = defineFilters([
   filters.text("city").setLabel("City"),
@@ -187,12 +192,18 @@ export const sellerDetail: ViewDefinition<
   return [
     panel([
       widgets.group([
-        widgets.stat("Items sold", String(sales.items)).setIcon("orders"),
-        widgets.stat("Orders", String(sales.orders)).setIcon("orders"),
-        widgets.stat("Revenue", money.format(sales.revenue)).setIcon("revenue"),
-        widgets
-          .stat("Freight collected", money.format(sales.freight))
-          .setIcon("shipping"),
+        widget()
+          .setTitle("Items sold", { icon: "orders" })
+          .setStat({ value: sales.items, field: count }),
+        widget()
+          .setTitle("Orders", { icon: "orders" })
+          .setStat({ value: sales.orders, field: count }),
+        widget()
+          .setTitle("Revenue", { icon: "revenue" })
+          .setStat({ value: sales.revenue, field: amount }),
+        widget()
+          .setTitle("Freight collected", { icon: "shipping" })
+          .setStat({ value: sales.freight, field: amount }),
       ]),
     ]).setTitle("Sales", { icon: "insights" }),
 

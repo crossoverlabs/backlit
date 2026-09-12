@@ -13,11 +13,11 @@ import type {
   Blocks,
   GroupNode,
   SectionNode,
-  StatWidget,
   TableNode,
   ViewNode,
   Widget,
   WidgetGroupNode,
+  WidgetNode,
   ZoneNode,
 } from '@backlit/contract'
 
@@ -26,6 +26,8 @@ import { group } from '../src/builders/group.ts'
 import { section } from '../src/builders/section.ts'
 import { RESOLVE, RESOLVE_FOR, TO_NODE } from '../src/symbols.ts'
 import { widgets } from '../src/builders/widgets/factory.ts'
+import { widget } from '../src/builders/widgets/widget.ts'
+import { charts } from '../src/builders/charts/factory.ts'
 import { zone, type ZoneBuilder } from '../src/builders/zone.ts'
 import { toNodes, toZoneNode } from '../src/utils.ts'
 import { RequestContext } from '../src/request_context.ts'
@@ -39,13 +41,18 @@ import type { Nodeable, Producer, Resolvable } from '../src/types.ts'
  */
 const ctx = new RequestContext({ kind: 'view' as const, resource: 'orders', name: 'overview' })
 
+/** The smallest widget: a title over a one-point sparkline. */
+const figure = (label: string) =>
+  widget()
+    .setTitle(label)
+    .setChart(charts.sparkline([1]))
+
 test.group('Types | the block family', () => {
-  test('reach Block through the Widgets interface it extends', ({ expectTypeOf }) => {
-    // `Blocks extends Widgets`, and `keyof` picks up inherited members — which
-    // is the whole mechanism by which a widget kind is declared once and lands
-    // in every content slot ([[0058]]).
-    expectTypeOf<'stat'>().toExtend<keyof Blocks>()
-    expectTypeOf<StatWidget>().toExtend<Block>()
+  test('reach Block through the one widget kind', ({ expectTypeOf }) => {
+    // The widget is one member of `Blocks` ([[0172]]), which is how it lands
+    // in every content slot.
+    expectTypeOf<'widget'>().toExtend<keyof Blocks>()
+    expectTypeOf<WidgetNode>().toExtend<Block>()
   })
 
   test('carry containers and blocks in the same union', ({ expectTypeOf }) => {
@@ -88,13 +95,13 @@ test.group('Types | slots', () => {
   test('give a widget no slot at all, so a walk stops at it', ({ expectTypeOf }) => {
     // A slot would make the stat a container ([[0055]]) and admit a zone inside
     // a figure ([[0056]]). Its absence is the structural guarantee.
-    expectTypeOf<StatWidget>().not.toHaveProperty('slots')
+    expectTypeOf<WidgetNode>().not.toHaveProperty('slots')
   })
 })
 
 test.group('Types | composition', () => {
   test('accept a widget in a widget group', ({ expectTypeOf }) => {
-    expectTypeOf(widgets.group).toBeCallableWith([widgets.stat('Orders', '1,204')])
+    expectTypeOf(widgets.group).toBeCallableWith([figure('Orders')])
   })
 
   test('refuse anything but a widget in a widget group', () => {
@@ -109,14 +116,14 @@ test.group('Types | composition', () => {
     // Case two of the composition: a widget directly beside a table, with no
     // group around it.
     expectTypeOf(section('Revenue').setContent).toBeCallableWith([
-      widgets.stat('Orders', '1,204'),
+      figure('Orders'),
       table([]).setFields([]),
     ])
   })
 
   test('accept different block kinds and nesting in a generic group', ({ expectTypeOf }) => {
     expectTypeOf(group).toBeCallableWith([
-      widgets.stat('Orders', '1,204'),
+      figure('Orders'),
       table([]).setFields([]),
       section('Revenue'),
       group([]),
@@ -128,8 +135,8 @@ test.group('Types | composition', () => {
   })
 
   test('require the parts a node cannot render without', () => {
-    // @ts-expect-error a stat renders neither a naked number nor a bare label
-    widgets.stat('Total revenue')
+    // @ts-expect-error a stat formats nothing without its field
+    widget().setStat({ value: 1 })
   })
 })
 
@@ -138,11 +145,11 @@ test.group('Types | the resolve seam', () => {
     expectTypeOf(section('Revenue')).toExtend<Resolvable<SectionNode>>()
     expectTypeOf(group([])).toExtend<Resolvable<GroupNode>>()
     expectTypeOf(widgets.group([])).toExtend<Resolvable<WidgetGroupNode>>()
-    expectTypeOf(widgets.stat('Orders', '1,204')).toExtend<Nodeable<StatWidget>>()
+    expectTypeOf(figure('Orders')).toExtend<Nodeable<WidgetNode>>()
   })
 
   test('give a leaf no resolve path and a container no convert path', ({ expectTypeOf }) => {
-    expectTypeOf(widgets.stat('Orders', '1,204')).not.toHaveProperty(RESOLVE)
+    expectTypeOf(figure('Orders')).not.toHaveProperty(RESOLVE)
     expectTypeOf(section('Revenue')).not.toHaveProperty(TO_NODE)
   })
 
@@ -150,7 +157,7 @@ test.group('Types | the resolve seam', () => {
     expectTypeOf(section('Revenue')[RESOLVE]).returns.resolves.toEqualTypeOf<SectionNode>()
     expectTypeOf(group([])[RESOLVE]).returns.resolves.toEqualTypeOf<GroupNode>()
     expectTypeOf(widgets.group([])[RESOLVE]).returns.resolves.toEqualTypeOf<WidgetGroupNode>()
-    expectTypeOf(widgets.stat('Orders', '1,204')[TO_NODE]).returns.toExtend<StatWidget>()
+    expectTypeOf(figure('Orders')[TO_NODE]).returns.toExtend<WidgetNode>()
   })
 
   test('bubble a bare zone on a partial, never the container', ({ expectTypeOf }) => {
@@ -183,15 +190,13 @@ test.group('Types | the resolve seam', () => {
 
     expectTypeOf(toNodes(zoneFree, ctx)).resolves.toEqualTypeOf<Widget[]>()
     expectTypeOf<Nodeable<Widget> | Resolvable<Widget>>().toExtend<Producer<Widget>>()
-    expectTypeOf<ZoneBuilder<StatWidget>>().not.toExtend<Nodeable<Widget> | Resolvable<Widget>>()
+    expectTypeOf<ZoneBuilder<WidgetNode>>().not.toExtend<Nodeable<Widget> | Resolvable<Widget>>()
   })
 
   test('infer what a zone produces, with no annotation', ({ expectTypeOf }) => {
     // [[0060]] makes this a requirement of the design rather than a nicety: a
     // zone whose produced type is erased cannot satisfy a family-typed slot.
-    expectTypeOf(zone('revenue', () => widgets.stat('Revenue', '$1.2M'))).toEqualTypeOf<
-      ZoneBuilder<StatWidget>
-    >()
+    expectTypeOf(zone('revenue', () => figure('Revenue'))).toEqualTypeOf<ZoneBuilder<WidgetNode>>()
 
     expectTypeOf(zone('orders', () => table([]).setFields([]))).toEqualTypeOf<
       ZoneBuilder<TableNode>
@@ -199,12 +204,12 @@ test.group('Types | the resolve seam', () => {
 
     // Through several nodes, and through an async callback — a zone fetches,
     // so the async case is the ordinary one.
-    expectTypeOf(
-      zone('figures', () => [widgets.stat('A', '1'), widgets.stat('B', '2')])
-    ).toEqualTypeOf<ZoneBuilder<StatWidget>>()
+    expectTypeOf(zone('figures', () => [figure('A'), figure('B')])).toEqualTypeOf<
+      ZoneBuilder<WidgetNode>
+    >()
 
-    expectTypeOf(zone('async', async () => widgets.stat('Revenue', '$1.2M'))).toEqualTypeOf<
-      ZoneBuilder<StatWidget>
+    expectTypeOf(zone('async', async () => figure('Revenue'))).toEqualTypeOf<
+      ZoneBuilder<WidgetNode>
     >()
 
     // A container is producible too, which is how a zone wraps a whole band.
@@ -214,12 +219,12 @@ test.group('Types | the resolve seam', () => {
   test('admit a zone wherever its production is admitted', ({ expectTypeOf }) => {
     // The point of [[0060]]: the boundary is transparent to the slot's family.
     expectTypeOf(widgets.group).toBeCallableWith([
-      widgets.stat('Orders', '1,204'),
-      zone('revenue', () => widgets.stat('Revenue', '$1.2M')),
+      figure('Orders'),
+      zone('revenue', () => figure('Revenue')),
     ])
 
-    expectTypeOf<ZoneBuilder<StatWidget>>().toExtend<Producer<Widget>>()
-    expectTypeOf<ZoneBuilder<StatWidget>>().toExtend<Producer>()
+    expectTypeOf<ZoneBuilder<WidgetNode>>().toExtend<Producer<Widget>>()
+    expectTypeOf<ZoneBuilder<WidgetNode>>().toExtend<Producer>()
   })
 
   test('refuse a zone whose production the slot refuses', () => {
@@ -241,7 +246,7 @@ test.group('Types | the resolve seam', () => {
     // itself rather than a check something runs.
     zone('outer', () =>
       // @ts-expect-error a zone may not produce a zone
-      zone('inner', () => widgets.stat('Revenue', '$1.2M'))
+      zone('inner', () => figure('Revenue'))
     )
   })
 

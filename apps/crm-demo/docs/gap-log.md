@@ -18,7 +18,7 @@ closed, record the ADR and remove the workaround from the demo.
 | 4   | Datetime input                                   | viewing time, task due                      | none                                                            | must     | closed by ADR 0158  |
 | 5   | Table empty state                                | every list                                  | callout above the table                                         | must     | open                |
 | 6   | Locale for number and currency display           | INR digit grouping                          | format on the server as text                                    | must     | open                |
-| 7   | Tabs block                                       | contact, property, deal detail              | stacked panels                                                  | should   | open                |
+| 7   | Tabs block                                       | contact, property, deal detail              | stacked panels                                                  | should   | closed by ADR 0174  |
 | 8   | Timeline block                                   | activity feed                               | none                                                            | should   | closed by ADR 0163  |
 | 9   | Chart widgets: bar, donut, line                  | dashboard, reports                          | stat widgets and tables                                         | should   | open                |
 | 10  | Inline row toggle and select                     | task done, deal stage on a row              | fieldless `submitTo` action                                     | should   | open                |

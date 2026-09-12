@@ -7,13 +7,17 @@
  * file that was distributed with this source code.
  */
 
-import type { NumberField, Stat, Tone, WidgetNode } from '@backlit/contract'
+import type { Chart, NumberField, Stat, Tone, WidgetNode } from '@backlit/contract'
 
 import { TO_NODE, VALUE_FOR } from '../../symbols.ts'
 import { warnOnDefect } from '../../defect_reporters.ts'
 import type { NumberFieldBuilder } from '../fields/number.ts'
 import type { RequestContext } from '../../request_context.ts'
-import { E_STAT_CURRENCY_WITHOUT_CODE, E_STAT_FIELD_NOT_NUMBER } from '../../errors.ts'
+import {
+  E_STAT_CURRENCY_WITHOUT_CODE,
+  E_STAT_FIELD_NOT_NUMBER,
+  E_WIDGET_EMPTY,
+} from '../../errors.ts'
 import type { DefectReporter, Nodeable, ReportDefect } from '../../types.ts'
 
 /**
@@ -64,6 +68,9 @@ export class WidgetBuilder implements Nodeable<WidgetNode> {
   /** The figure, as the author wrote it. */
   #stat: StatInput | undefined
 
+  /** The shape: a chart builder of any kind. */
+  #chart: Nodeable<Chart> | undefined
+
   /** Where a value that could not be remapped gets reported. */
   #onDefect: DefectReporter = warnOnDefect
 
@@ -111,6 +118,16 @@ export class WidgetBuilder implements Nodeable<WidgetNode> {
    */
   setStat(stat: StatInput) {
     this.#stat = stat
+    return this
+  }
+
+  /**
+   * Sets the shape: a chart of any kind, from `charts.*` or a host's own
+   * builder. The chart draws inside the widget, under the stat when both are
+   * set. This replaces the chart.
+   */
+  setChart(chart: Nodeable<Chart>) {
+    this.#chart = chart
     return this
   }
 
@@ -182,9 +199,15 @@ export class WidgetBuilder implements Nodeable<WidgetNode> {
   }
 
   /**
-   * Builds the widget node. Everything never set is left off entirely.
+   * Builds the widget node. Everything never set is left off entirely. A
+   * widget with neither a stat nor a chart is refused, since a context alone
+   * frames nothing.
    */
   [TO_NODE](ctx?: RequestContext): WidgetNode {
+    if (this.#stat === undefined && this.#chart === undefined) {
+      throw new E_WIDGET_EMPTY()
+    }
+
     return {
       kind: 'widget',
       ...(this.#title !== undefined && { title: this.#title }),
@@ -195,6 +218,7 @@ export class WidgetBuilder implements Nodeable<WidgetNode> {
       ...(this.#footnoteTone !== undefined && { footnoteTone: this.#footnoteTone }),
       ...(this.#caption !== undefined && { caption: this.#caption }),
       ...(this.#stat !== undefined && { stat: this.#buildStat(this.#stat, ctx) }),
+      ...(this.#chart !== undefined && { chart: this.#chart[TO_NODE](ctx as RequestContext) }),
     } satisfies WidgetNode
   }
 }

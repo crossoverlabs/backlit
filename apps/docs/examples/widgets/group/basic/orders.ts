@@ -1,10 +1,13 @@
-import { defineResource, widgets } from '@backlit/sdk'
+import { defineResource, fields, widget, widgets } from '@backlit/sdk'
 
 const orders = defineResource('orders', [])
+const revenue = fields.number('revenue', { format: 'currency', currency: 'USD' })
 
 orders.view('overview', () =>
-  // [!code highlight]
-  widgets.group([widgets.stat('Total revenue', '$48,120')])
+  // [!code highlight:3]
+  widgets.group([
+    widget().setTitle('Total revenue').setStat({ value: 48_120, field: revenue }),
+  ])
 )
 
 export default orders

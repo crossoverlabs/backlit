@@ -1,21 +1,21 @@
 ---
 title: Widgets
-description: Display small figures that summarize important data.
+description: Display small figures and charts that summarize important data.
 ---
 
-A widget displays one small figure. A widget can appear by itself or in a group
-with related widgets.
+A widget displays one figure, one chart, or both, with the context that reads
+them. A widget can appear by itself or in a group with related widgets.
 
-The current SDK includes the stat widget. Applications can add custom widget
-kinds through the widget factory.
+The SDK includes one widget kind. Applications add chart kinds through the
+`Charts` registry and the chart factory.
 
 <CardGroup cols={2}>
   <Card
-    title="Stat"
-    href="/reference/widgets/stat"
+    title="Widget"
+    href="/reference/widgets/widget"
     icon="chart-no-axes-combined"
   >
-    Display a formatted value with optional context and trend data.
+    Display a figure, a chart, or both, with the context that reads them.
   </Card>
   <Card title="Group" href="/reference/widgets/group" icon="layout-grid">
     Display related widgets as one set.

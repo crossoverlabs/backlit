@@ -13,9 +13,22 @@ import { Badge } from '@backlit/design-system'
 import type { Stat, Tone, WidgetNode } from '@backlit/contract'
 
 import { useBacklit } from '../context.ts'
-import { TONE_TEXT } from './stat_block.tsx'
+import type { ChartComponent } from '../types.ts'
 import { FieldValue } from '../primitives/field_value.tsx'
 import { formatOptionsOf } from '../primitives/number_display.tsx'
+
+/**
+ * Maps the meaning a stat or a footnote declares — success, danger and so
+ * on — to the theme's text colour for it. A line declaring none reads as
+ * the muted colour, plain standing rather than good or bad news.
+ */
+const TONE_TEXT = {
+  neutral: 'text-muted-foreground',
+  info: 'text-info-foreground',
+  success: 'text-success-foreground',
+  warning: 'text-warning-foreground',
+  danger: 'text-destructive-foreground',
+} as const satisfies Record<Tone, string>
 
 /**
  * Maps the meaning a stat declares to the badge style its change shows in.
@@ -101,7 +114,12 @@ function WidgetStat({ stat }: { stat: Stat }): React.ReactElement {
 /**
  * Renders a `widget` node ([[0172]]): the context around a stat, a chart, or
  * both. The title and the description are the head, the footnote and the
- * caption are the foot, and the stat and the chart draw between them.
+ * caption are the foot, and the stat and the chart draw between them, the
+ * stat first.
+ *
+ * The chart draws through the chart registry on the context, by its kind,
+ * and a kind nothing can draw gets the registry's fallback in its place. A
+ * chart takes no tone: its colours are the theme's chart tokens.
  *
  * The context is the widget's own data, so it draws wherever the widget
  * draws: as one tile of a group, or alone in a panel. A widget that carries
@@ -114,11 +132,16 @@ function WidgetStat({ stat }: { stat: Stat }): React.ReactElement {
  * How it is bounded is its container's business, the same as every widget.
  */
 export function WidgetBlock({ node }: { node: WidgetNode }): React.ReactElement {
-  const { icons } = useBacklit()
+  const { icons, charts } = useBacklit()
   const TitleIcon = node.titleIcon ? icons[node.titleIcon] : undefined
   const FootnoteIcon = node.footnoteIcon ? icons[node.footnoteIcon] : undefined
   const head = node.title !== undefined || node.description !== undefined
   const foot = node.footnote !== undefined || node.caption !== undefined
+  const ChartOfKind =
+    node.chart === undefined
+      ? undefined
+      : (((charts as Record<string, unknown>)[node.chart.kind] as ChartComponent | undefined) ??
+        charts.fallback)
 
   return (
     <div className="flex flex-col gap-4 p-5" data-slot="widget">
@@ -137,6 +160,12 @@ export function WidgetBlock({ node }: { node: WidgetNode }): React.ReactElement 
       ) : null}
 
       {node.stat !== undefined ? <WidgetStat stat={node.stat} /> : null}
+
+      {node.chart !== undefined && ChartOfKind !== undefined ? (
+        <div data-slot="widget-chart">
+          <ChartOfKind node={node.chart} />
+        </div>
+      ) : null}
 
       {foot ? (
         <div className="flex flex-col gap-1" data-slot="widget-foot">
