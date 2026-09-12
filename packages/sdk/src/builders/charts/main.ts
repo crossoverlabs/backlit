@@ -9,4 +9,5 @@
 
 export * from './sparkline.ts'
 export * from './bar_list.ts'
+export * from './line.ts'
 export * from './factory.ts'

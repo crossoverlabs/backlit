@@ -1,6 +1,6 @@
 # 0173. Draw the chart family on TanStack Charts
 
-- Status: Accepted; the renderer for the chart of [[0172]]
+- Status: Superseded by [[0175]] (2026-09-12)
 - Date: 2026-09-11
 
 ## Context
@@ -96,3 +96,13 @@ dependency of `@backlit/ui` for the time axis.
   value columns and its header row go; the tooltip carries them.
 - A breaking release of the library is absorbed inside the chart components. It does
   not reach the contract, the SDK, or a host.
+
+## Superseded (2026-09-12)
+
+A chart kind on the wire needs a fixed set of fields and options before the first kind
+ships. TanStack Charts is a grammar and leaves that list to Backlit. Tremor has already
+made the list, one flat prop list per chart kind, and draws it on Recharts.
+
+[[0175]] replaces the library with Recharts and takes each kind's fields and options
+from Tremor. The needs list and the rules for every chart kind in this record stand,
+and are restated there.

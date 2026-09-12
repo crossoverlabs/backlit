@@ -11,6 +11,7 @@ import Macroable from '@poppinss/macroable'
 
 import { SparklineChartBuilder } from './sparkline.ts'
 import { BarListChartBuilder } from './bar_list.ts'
+import { LineChartBuilder } from './line.ts'
 
 /**
  * The factory behind the `charts` export: one builder per chart kind
@@ -35,6 +36,14 @@ export class ChartsFactory extends Macroable {
    */
   barList<Row extends Record<string, unknown>>(data: Row[]) {
     return new BarListChartBuilder(data)
+  }
+
+  /**
+   * Defines a line chart from the rows it plots, one point each. The rows
+   * come first so their type reaches the click callback ([[0127]]).
+   */
+  line<Row extends Record<string, unknown>>(data: Row[]) {
+    return new LineChartBuilder(data)
   }
 }
 

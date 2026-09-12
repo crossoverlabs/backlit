@@ -822,6 +822,41 @@ orders.view("overview", { filters: overviewFilters }, (ctx, view) => {
             }),
         ]);
       }),
+      // The line chart ([[0176]]): the takings of every day, one point per
+      // day, with the tick and the tooltip formatted through the currency
+      // field.
+      panel([
+        widget().setChart(
+          charts
+            .line(
+              Object.values(
+                from("orders")
+                  .sort("placedAt")
+                  .all()
+                  .reduce<Record<string, { day: string; total: number }>>(
+                    (byDay, row) => {
+                      const day = String(row.placedAt).slice(0, 10);
+                      const entry = (byDay[day] ??= { day, total: 0 });
+                      entry.total += row.total as number;
+                      return byDay;
+                    },
+                    {},
+                  ),
+              ),
+            )
+            .setFields({
+              x: fields.date("day", { label: "Day", precision: "day" }),
+              series: fields.number("total", {
+                label: "Takings",
+                format: "currency",
+                currency: "USD",
+              }),
+            })
+            .setOptions({ curveType: "monotone" }),
+        ),
+      ])
+        .setTitle("Takings by day", { icon: "revenue" })
+        .setDescription("What every day brought in, over the whole history."),
       // The bar list ([[0164]]): every order this period, ranked by channel,
       // with the takings beside the count in the tooltip.
       panel([

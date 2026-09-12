@@ -285,6 +285,34 @@ export const E_BAR_LIST_VALUE_NOT_NUMBER = createError<[name: string, kind: stri
 )
 
 /**
+ * Thrown at emit when a line chart has no x field. The x field places each
+ * row on the axis, so a line chart without one has no points.
+ */
+export const E_LINE_CHART_WITHOUT_X = createError(
+  'A line chart must have an x field. Pass one field as `x` to setFields().',
+  'E_LINE_CHART_WITHOUT_X'
+)
+
+/**
+ * Thrown at emit when a line chart has no series. Each series is a line, so
+ * a line chart without one draws nothing.
+ */
+export const E_LINE_CHART_WITHOUT_SERIES = createError(
+  'A line chart must have a series. Pass at least one number field as `series` to setFields().',
+  'E_LINE_CHART_WITHOUT_SERIES'
+)
+
+/**
+ * Thrown at emit when a line chart series is not a number field. A line is
+ * a quantity over the axis. Args fill the message: the field name, then its
+ * kind.
+ */
+export const E_LINE_CHART_SERIES_NOT_NUMBER = createError<[name: string, kind: string]>(
+  'Line chart series "%s" is a %s field. Series must be number fields.',
+  'E_LINE_CHART_SERIES_NOT_NUMBER'
+)
+
+/**
  * Thrown at emit when a timeline row has no time. The time is what makes a
  * row an event: it sets the row's place on the rail.
  */

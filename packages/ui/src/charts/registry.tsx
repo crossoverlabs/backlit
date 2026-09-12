@@ -14,6 +14,7 @@ import type { Chart } from '@backlit/contract'
 import { useBacklit } from '../context.ts'
 import { SparklineChart } from './sparkline_chart.tsx'
 import { BarListChart } from './bar_list_chart.tsx'
+import { LineChart } from './line_chart.tsx'
 import type { ChartRegistry } from '../types.ts'
 
 const warnedKinds = new Set<string>()
@@ -53,5 +54,6 @@ function FallbackChart({ node }: { node: Chart }): React.ReactElement {
 export const builtinCharts: ChartRegistry = {
   'sparkline': SparklineChart,
   'bar-list': BarListChart,
+  'line': LineChart,
   'fallback': FallbackChart,
 }

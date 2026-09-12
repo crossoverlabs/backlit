@@ -179,3 +179,5 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0172](0172-compose-a-widget-from-a-context-a-stat-and-a-chart.md)                | Compose a widget from a context, a stat, and a chart                  |
 | [0173](0173-draw-the-chart-family-on-tanstack-charts.md)                          | Draw the chart family on TanStack Charts                              |
 | [0174](0174-add-a-tabs-block-with-local-state.md)                                 | Add a tabs block with local state                                     |
+| [0175](0175-draw-the-chart-family-on-recharts-with-tremor-as-the-model.md)        | Draw the chart family on Recharts with Tremor as the model            |
+| [0176](0176-add-a-line-chart-as-the-first-axis-chart.md)                          | Add a line chart as the first axis chart                              |

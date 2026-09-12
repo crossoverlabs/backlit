@@ -96,6 +96,19 @@ field and one or more number fields, the series shape every chart kind shares.
 
 <BacklitExample path="widgets/widget/bar_list" view="overview" />
 
+### Line chart
+
+A line chart plots a value over an axis, one point per row and one line per
+series. The `x` field places each row on the axis and the `series` are number
+fields, each drawn in the theme's chart colour of its index. The ticks, the
+tooltip, and the legend all read from the fields.
+
+`setOptions` takes `showXAxis`, `showYAxis`, `showGridLines`, `showLegend`, each
+true by default, and `curveType`: `linear`, `monotone`, or `step`. `onClick`
+takes a link target, the same as a table row, and a click on a point follows it.
+
+<BacklitExample path="widgets/widget/line" view="overview" />
+
 ## The context
 
 The title, the description, the footnote, and the caption frame the data. The

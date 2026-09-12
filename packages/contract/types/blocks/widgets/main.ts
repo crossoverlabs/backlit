@@ -10,6 +10,7 @@
 import type { WidgetNode } from './widget.ts'
 import type { SparklineChart } from './sparkline.ts'
 import type { BarListChart } from './bar_list.ts'
+import type { LineChart } from './line.ts'
 
 /**
  * The registry of chart kinds, keyed by each kind's `kind` discriminant
@@ -28,6 +29,7 @@ import type { BarListChart } from './bar_list.ts'
 export interface Charts {
   'sparkline': SparklineChart
   'bar-list': BarListChart
+  'line': LineChart
 }
 
 /** Every chart kind. */
@@ -44,3 +46,4 @@ export type Widget = WidgetNode
 export * from './widget.ts'
 export * from './sparkline.ts'
 export * from './bar_list.ts'
+export * from './line.ts'
