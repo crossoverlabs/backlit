@@ -27,7 +27,6 @@ import { BacklitContext } from './context.ts'
 import { SearchParamsSynchronizer } from './synchronizer.ts'
 import { builtinIcons } from './icons/registry.ts'
 import { builtinBlocks } from './blocks/registry.ts'
-import { BuiltinMarkdown } from './primitives/markdown.tsx'
 import { builtinCharts } from './charts/registry.tsx'
 import {
   builtinDisplayPrimitives,
@@ -112,13 +111,12 @@ function useBannerSources(banner: BannerStoreContract): void {
  * Makes everything the renderer needs available to the components below it: the
  * client, the link, and the components used to render fields, nodes and icons.
  *
- * `extensions`, `primitives`, `blocks`, `charts`, `icons`, `markdown` and
- * `markdownPreview` are all optional. An extension brings registries of its
+ * `extensions`, `primitives`, `blocks`, `charts` and `icons`
+ * are all optional. An extension brings registries of its
  * own, and the registry props are the host's, layered over the built-ins and
  * over every extension — so an application always has the last word on what
- * draws what. The markdown display and the markdown preview are each one
- * component, not a map, so the last one supplied wins outright ([[0165]]).
- * A preview that nobody supplies is the resolved display ([[0171]]).
+ * draws what. Markdown uses `blocks.markdown` and `blocks['markdown-preview']`.
+ * The built-in preview uses the registered display ([[0171]]).
  *
  * `client` and `link` are required and have no defaults. There is no sensible
  * guess for where to fetch from, and a link that did not navigate the
@@ -137,8 +135,6 @@ export function BacklitProvider({
   blocks,
   charts,
   icons,
-  markdown,
-  markdownPreview,
   children,
 }: Omit<Partial<BacklitContextValue>, 'searchParams' | 'synchronizer'> & {
   client: BacklitClientContract
@@ -164,8 +160,6 @@ export function BacklitProvider({
 
   const value = useMemo<BacklitContextValue>(() => {
     const installed: BacklitClientExtension[] = extensions ?? []
-    const resolvedMarkdown =
-      markdown ?? installed.findLast((e) => e.markdown !== undefined)?.markdown ?? BuiltinMarkdown
 
     return {
       client,
@@ -184,11 +178,6 @@ export function BacklitProvider({
       blocks: layer(builtinBlocks, [...installed.map((e) => e.blocks), blocks]),
       charts: layer(builtinCharts, [...installed.map((e) => e.charts), charts]),
       icons: layer(builtinIcons, [...installed.map((e) => e.icons), icons]),
-      markdown: resolvedMarkdown,
-      markdownPreview:
-        markdownPreview ??
-        installed.findLast((e) => e.markdownPreview !== undefined)?.markdownPreview ??
-        resolvedMarkdown,
     }
   }, [
     client,
@@ -205,8 +194,6 @@ export function BacklitProvider({
     blocks,
     charts,
     icons,
-    markdown,
-    markdownPreview,
   ])
 
   // The notification queue sits outside the tree that raises them, so one survives

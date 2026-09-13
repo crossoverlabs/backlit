@@ -35,7 +35,7 @@ function inputTypeOf(field: TextField): string {
  * The editor of a `markdown` field ([[0165]]): the textarea that owns the
  * value, and beside it a preview of what the textarea holds right now. The
  * preview subscribes to the path the way a condition does ([[0145]]) and
- * draws through the markdown preview on the context ([[0171]]). A host's
+ * draws through the blocks registry's markdown preview ([[0171]]). A host's
  * preview renders inside the form, so it can read the other fields and draw
  * its chrome around the source.
  */
@@ -44,7 +44,8 @@ function MarkdownEditor({
   disabled,
 }: Pick<FieldInputProps<TextField>, 'name' | 'disabled'>): React.ReactElement {
   const { register, control } = useFormContext()
-  const { markdownPreview: Preview } = useBacklit()
+  const { blocks } = useBacklit()
+  const Preview = blocks['markdown-preview']
   const source = useWatch({ control, name }) as unknown
 
   return (
@@ -58,7 +59,7 @@ function MarkdownEditor({
           className="min-h-64 overflow-auto rounded-lg border border-input px-3 py-2"
           data-slot="markdown-preview"
         >
-          <Preview source={typeof source === 'string' ? source : ''} />
+          {Preview && <Preview source={typeof source === 'string' ? source : ''} />}
         </div>
       </div>
     </div>

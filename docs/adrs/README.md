@@ -181,3 +181,5 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0174](0174-add-a-tabs-block-with-local-state.md)                                 | Add a tabs block with local state                                     |
 | [0175](0175-draw-the-chart-family-on-recharts-with-tremor-as-the-model.md)        | Draw the chart family on Recharts with Tremor as the model            |
 | [0176](0176-add-a-line-chart-as-the-first-axis-chart.md)                          | Add a line chart as the first axis chart                              |
+| [0177](0177-register-the-markdown-preview-as-a-block.md)                         | Register the Markdown preview as a block                              |
+| [0178](0178-register-the-markdown-display-as-a-block.md)                         | Register the Markdown display as a block                              |

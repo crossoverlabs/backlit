@@ -231,7 +231,7 @@ export type BlockNode = Block | ZoneNode | FiltersNode
 export type BlockComponent<Node extends BlockNode = BlockNode> = React.ComponentType<{ node: Node }>
 
 /**
- * Every node renderer the app can use, keyed by node kind, with every key
+ * Node renderers keyed by node kind, plus Markdown display and preview. Every key is
  * optional so an application supplies only what it replaces.
  *
  * `fallback` renders any node whose kind has no entry. It warns once in
@@ -241,7 +241,11 @@ export type BlockComponent<Node extends BlockNode = BlockNode> = React.Component
 export type BlockRegistry = Partial<
   {
     [Kind in BlockNode['kind']]: BlockComponent<Extract<BlockNode, { kind: Kind }>>
-  } & { fallback: BlockComponent }
+  } & {
+    'fallback': BlockComponent
+    'markdown': MarkdownComponent
+    'markdown-preview': MarkdownPreviewComponent
+  }
 >
 
 /**
@@ -458,8 +462,6 @@ export type BacklitClientExtension = {
   blocks?: BlockRegistry
   charts?: ChartRegistry
   icons?: IconRegistry
-  markdown?: MarkdownComponent
-  markdownPreview?: MarkdownPreviewComponent
 }
 
 /**
@@ -479,7 +481,7 @@ export type MarkdownComponent = React.ComponentType<{
  * change. It renders inside the form, so a host's preview can read the other
  * fields through `useFormValues` and draw the chrome around the source, such
  * as the subject and the template of an email. When no host and no extension
- * sets one, the preview is the resolved `markdown` display.
+ * sets `blocks['markdown-preview']`, the preview uses `blocks.markdown`.
  */
 export type MarkdownPreviewComponent = React.ComponentType<{
   /** The Markdown source, as the editor holds it right now. */
@@ -557,16 +559,12 @@ export type BacklitContextValue = {
   extensions: BacklitClientExtension[]
   /** The component to render each field role and kind with. */
   primitives: FieldPrimitiveRegistry
-  /** The component to render each node kind with. */
+  /** The components for node kinds, Markdown display, and editor preview. */
   blocks: BlockRegistry
   /** The component to draw each chart kind with, inside a widget ([[0172]]). */
   charts: ChartRegistry
   /** The component to draw each named icon with. */
   icons: IconRegistry
-  /** The component to draw a stored Markdown value with ([[0165]]). */
-  markdown: MarkdownComponent
-  /** The component to draw the editor preview with ([[0171]]). */
-  markdownPreview: MarkdownPreviewComponent
 }
 
 /** One row of a table's data. Keys are field names; what the values hold depends on each field's kind. */

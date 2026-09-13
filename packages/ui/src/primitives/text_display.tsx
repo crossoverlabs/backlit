@@ -15,15 +15,16 @@ import type { FieldPrimitiveProps } from '../types.ts'
 
 /**
  * Renders the remapped text value. A `markdown` field draws its source
- * through the markdown renderer on the context ([[0165]]); every other format
+ * through the blocks registry's Markdown renderer ([[0165]]); every other format
  * prints the string without changing it.
  */
 export function TextDisplay({ field, value }: FieldPrimitiveProps<TextField>): React.ReactNode {
-  const { markdown: Markdown } = useBacklit()
+  const { blocks } = useBacklit()
+  const Markdown = blocks.markdown
   const text = value === null || value === undefined ? '' : String(value)
 
   if (field.format === 'markdown') {
-    return <Markdown source={text} />
+    return Markdown ? <Markdown source={text} /> : null
   }
 
   return text

@@ -23,6 +23,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BacklitNode } from '../src/node.tsx'
 import { useFormValues } from '../src/hooks.ts'
 import { BacklitProvider } from '../src/provider.tsx'
+import { BacklitApp } from '../src/app.tsx'
+import { TextDisplay } from '../src/primitives/text_display.tsx'
 import type { BacklitClientContract, NavigateFunction } from '../src/types.ts'
 import { testLink, testNavigate, testSearchParams } from './harness.tsx'
 
@@ -203,7 +205,9 @@ describe('FormBlock', () => {
           link={testLink}
           navigate={testNavigate}
           searchParams={testSearchParams()}
-          markdown={({ source }) => <output data-testid="host-markdown">{source.length}</output>}
+          blocks={{
+            markdown: ({ source }) => <output data-testid="host-markdown">{source.length}</output>,
+          }}
         >
           <BacklitNode
             node={formNode({
@@ -234,10 +238,14 @@ describe('FormBlock', () => {
           link={testLink}
           navigate={testNavigate}
           searchParams={testSearchParams()}
-          markdown={({ source }) => <output data-testid="host-markdown">{source.length}</output>}
-          markdownPreview={({ source }) => (
-            <output data-testid="host-preview">{source.toUpperCase()}</output>
-          )}
+          blocks={{
+            'markdown': ({ source }) => (
+              <output data-testid="host-markdown">{source.length}</output>
+            ),
+            'markdown-preview': ({ source }) => (
+              <output data-testid="host-preview">{source.toUpperCase()}</output>
+            ),
+          }}
         >
           <BacklitNode
             node={formNode({
@@ -282,7 +290,7 @@ describe('FormBlock', () => {
           link={testLink}
           navigate={testNavigate}
           searchParams={testSearchParams()}
-          markdownPreview={EmailPreview}
+          blocks={{ 'markdown-preview': EmailPreview }}
         >
           <BacklitNode
             node={formNode({
@@ -308,6 +316,67 @@ describe('FormBlock', () => {
     fireEvent.change(screen.getByLabelText('Subject'), { target: { value: 'Welcome' } })
     expect(screen.getByTestId('host-preview')).toHaveTextContent('Welcome: four')
   })
+
+  test.each([
+    { key: 'markdown', override: false },
+    { key: 'markdown', override: true },
+    { key: 'markdown-preview', override: false },
+    { key: 'markdown-preview', override: true },
+  ] as const)(
+    'passes $key blocks through BacklitApp with host override $override',
+    ({ key, override }) => {
+      function FirstPreview({ source }: { source: string }) {
+        return <output>First: {source}</output>
+      }
+      function LastPreview({ source }: { source: string }) {
+        return <output>Last: {source}</output>
+      }
+      function HostPreview({ source }: { source: string }) {
+        return <output>Host: {source}</output>
+      }
+
+      render(
+        <BacklitApp
+          baseUrl="/api"
+          link={testLink}
+          navigate={testNavigate}
+          searchParams={testSearchParams()}
+          extensions={[
+            { name: 'first', blocks: { [key]: FirstPreview } },
+            { name: 'last', blocks: { [key]: LastPreview } },
+          ]}
+          {...(override && { blocks: { [key]: HostPreview } })}
+        >
+          {key === 'markdown' && (
+            <TextDisplay
+              field={{ kind: 'text', name: 'stored', label: 'Stored', format: 'markdown' }}
+              value="stored"
+            />
+          )}
+          <BacklitNode
+            node={formNode({
+              initial: { body: 'four' },
+              slots: {
+                content: [
+                  fieldsNode({
+                    fields: [{ kind: 'text', name: 'body', label: 'Body', format: 'markdown' }],
+                  }),
+                ],
+              },
+            })}
+          />
+        </BacklitApp>
+      )
+
+      const label = override ? 'Host' : 'Last'
+      if (key === 'markdown') {
+        expect(screen.getByText(`${label}: stored`)).toBeInTheDocument()
+      }
+      expect(screen.getByText(`${label}: four`)).toBeInTheDocument()
+      fireEvent.change(screen.getByLabelText('Body'), { target: { value: 'five' } })
+      expect(screen.getByText(`${label}: five`)).toBeInTheDocument()
+    }
+  )
 
   test('refuses to read form values outside a form', () => {
     function Outside() {

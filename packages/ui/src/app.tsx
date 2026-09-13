@@ -40,7 +40,6 @@ export function BacklitApp({
   primitives,
   blocks,
   icons,
-  markdown,
   children,
 }: Partial<BacklitContextValue> &
   BacklitClientConfig & {
@@ -65,7 +64,6 @@ export function BacklitApp({
         {...(primitives && { primitives })}
         {...(blocks && { blocks })}
         {...(icons && { icons })}
-        {...(markdown && { markdown })}
       >
         {children}
       </BacklitProvider>

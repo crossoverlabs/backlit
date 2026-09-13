@@ -16,12 +16,12 @@ fields.text<Name extends string>(
 ): TextFieldBuilder<Name>
 ```
 
-| Option           | Input                                  | Result                                |
-| ---------------- | -------------------------------------- | ------------------------------------- |
-| `label`          | `string`                               | Sets the text shown for the field.    |
-| `description`    | `string`                               | Adds supporting text for the label.   |
-| `format`         | `email`, `url`, `phone`, or `markdown` | Says what the string is.              |
-| `inputVariant`   | `input`, `textarea`, or `LookupTarget` | Refines the form control.             |
+| Option         | Input                                  | Result                              |
+| -------------- | -------------------------------------- | ----------------------------------- |
+| `label`        | `string`                               | Sets the text shown for the field.  |
+| `description`  | `string`                               | Adds supporting text for the label. |
+| `format`       | `email`, `url`, `phone`, or `markdown` | Says what the string is.            |
+| `inputVariant` | `input`, `textarea`, or `LookupTarget` | Refines the form control.           |
 
 `configure(options)` returns a configured clone. `clone()` returns an
 independent copy with the same options.
@@ -46,8 +46,8 @@ A description supplies supporting text for the field label.
 Text supports four formats. A format says what the string is. The value on the
 wire is the string in every case.
 
-| Format     | Use                             | Form control                          |
-| ---------- | ------------------------------- | ------------------------------------- |
+| Format     | Use                             | Form control                           |
+| ---------- | ------------------------------- | -------------------------------------- |
 | `email`    | An email address.               | A single line with the email keyboard. |
 | `url`      | An absolute or application URL. | A single line with the URL keyboard.   |
 | `phone`    | A telephone number.             | A single line with the phone keyboard. |
@@ -55,14 +55,23 @@ wire is the string in every case.
 
 A `markdown` value renders in the browser. The built-in renderer does not
 render raw HTML inside the source. A host replaces the renderer through the
-`markdown` prop of `BacklitApp` to use its own pipeline and components.
+`blocks.markdown` registry entry to use its own pipeline and components.
 
-The editor preview has its own entry, the `markdownPreview` prop. When you do
-not set it, the preview uses the `markdown` renderer, so the two cannot differ.
+The editor preview uses the `blocks['markdown-preview']` registry entry. When you do
+not set it, the preview uses `blocks.markdown`.
 Set it when the preview must show more than the body: for example, an email
 with its subject and template around the source. The preview renders inside
 the form, and the `useFormValues` hook from `@backlit/ui` returns the current
 values of the other fields.
+
+```tsx
+<BacklitApp {...appProps} blocks={{ 'markdown-preview': NewsletterPreview }}>
+  {children}
+</BacklitApp>
+```
+
+`NewsletterPreview` receives a `source` string. Extensions can supply the same
+registry entry. The host's entry takes precedence over extension entries.
 
 <BacklitExample path="fields/text/formats" view="detail" />
 

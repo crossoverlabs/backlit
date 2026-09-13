@@ -26,6 +26,8 @@ import { SectionBlock } from './section_block.tsx'
 import { DatalistBlock } from './datalist_block.tsx'
 import { GroupBlock } from './group_block.tsx'
 import { WidgetGroupBlock } from './widget_group_block.tsx'
+import { MarkdownPreviewBlock } from './markdown_preview_block.tsx'
+import { BuiltinMarkdown } from '../primitives/markdown.tsx'
 import type { BlockNode, BlockRegistry } from '../types.ts'
 
 const warnedKinds = new Set<string>()
@@ -74,5 +76,7 @@ export const builtinBlocks: BlockRegistry = {
   'form-fields': FormFieldsBlock,
   'form-repeater': FormRepeaterBlock,
   'widget-group': WidgetGroupBlock,
+  'markdown-preview': MarkdownPreviewBlock,
+  'markdown': BuiltinMarkdown,
   'fallback': FallbackBlock,
 }
