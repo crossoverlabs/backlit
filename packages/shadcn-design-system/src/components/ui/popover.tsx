@@ -15,6 +15,19 @@ function PopoverTrigger({ className, ...props }: PopoverPrimitive.Trigger.Props)
   return <PopoverPrimitive.Trigger data-slot="popover-trigger" className={classes} {...props} />
 }
 
+/**
+ * Closes the popover it sits in.
+ *
+ * It draws a button, so give it a `render` when the thing that closes the
+ * popover is not one.
+ */
+function PopoverClose({ className, ...props }: PopoverPrimitive.Close.Props) {
+  const variantClasses = getVariantClasses('cn-popover-close', {})
+  const classes = cn(className, variantClasses)
+
+  return <PopoverPrimitive.Close data-slot="popover-close" className={classes} {...props} />
+}
+
 function PopoverContent({
   className,
   align = 'center',
@@ -79,4 +92,12 @@ function PopoverDescription({ className, ...props }: PopoverPrimitive.Descriptio
   )
 }
 
-export { Popover, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle, PopoverTrigger }
+export {
+  Popover,
+  PopoverClose,
+  PopoverContent,
+  PopoverDescription,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
+}

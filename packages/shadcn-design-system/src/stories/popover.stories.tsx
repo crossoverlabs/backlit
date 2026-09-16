@@ -5,6 +5,7 @@ import { Button } from '../components/ui/button.tsx'
 import { Input } from '../components/ui/input.tsx'
 import {
   Popover,
+  PopoverClose,
   PopoverContent,
   PopoverDescription,
   PopoverHeader,
@@ -33,6 +34,27 @@ export const Default: Story = {
           <PopoverTitle>Dimensions</PopoverTitle>
           <PopoverDescription>Set the width and height for the layer.</PopoverDescription>
         </PopoverHeader>
+      </PopoverContent>
+    </Popover>
+  ),
+}
+
+/**
+ * `PopoverClose` closes the popover it sits in. It draws a button, so give it
+ * a `render` when the thing that closes the popover is not one.
+ */
+export const WithClose: Story = {
+  render: () => (
+    <Popover>
+      <PopoverTrigger render={<Button variant="outline" />}>Filter</PopoverTrigger>
+      <PopoverContent>
+        <PopoverHeader>
+          <PopoverTitle>Status</PopoverTitle>
+          <PopoverDescription>The filter applies at once.</PopoverDescription>
+        </PopoverHeader>
+        <div className="flex justify-end">
+          <PopoverClose render={<Button size="sm" />}>Done</PopoverClose>
+        </div>
       </PopoverContent>
     </Popover>
   ),

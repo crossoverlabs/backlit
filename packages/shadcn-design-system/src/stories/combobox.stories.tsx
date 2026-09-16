@@ -14,6 +14,7 @@ import {
   ComboboxItem,
   ComboboxLabel,
   ComboboxList,
+  ComboboxStatus,
   ComboboxValue,
   useComboboxAnchor,
 } from '../components/ui/combobox.tsx'
@@ -92,6 +93,39 @@ export const Default: Story = {
     <Combobox items={frameworks} {...args}>
       <ComboboxInput placeholder="Select a framework" className="w-full" />
       <ComboboxContent>
+        <ComboboxEmpty>No items found.</ComboboxEmpty>
+        <ComboboxList>
+          {(item: string) => (
+            <ComboboxItem key={item} value={item}>
+              {item}
+            </ComboboxItem>
+          )}
+        </ComboboxList>
+      </ComboboxContent>
+    </Combobox>
+  ),
+}
+
+/**
+ * `ComboboxStatus` says what a list is doing while it is filled from
+ * somewhere else, such as a search that answers from a server. A screen
+ * reader announces a change to it politely. Give it the words of the state:
+ * `Searching…` while the answer is on its way, and a line such as `Options
+ * could not be loaded.` when it fails.
+ *
+ * Keep the element on the page. It must stay in the DOM to be announced, so
+ * change the words inside it rather than drawing it on a condition. With no
+ * words it takes no room.
+ *
+ * `ComboboxEmpty` answers a different state: a list that has finished and
+ * holds nothing.
+ */
+export const WithStatus: Story = {
+  render: (args) => (
+    <Combobox items={frameworks} {...args}>
+      <ComboboxInput placeholder="Select a framework" className="w-full" />
+      <ComboboxContent>
+        <ComboboxStatus>Searching…</ComboboxStatus>
         <ComboboxEmpty>No items found.</ComboboxEmpty>
         <ComboboxList>
           {(item: string) => (

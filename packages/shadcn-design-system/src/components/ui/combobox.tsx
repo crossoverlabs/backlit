@@ -194,6 +194,31 @@ function ComboboxEmpty({ className, ...props }: ComboboxPrimitive.Empty.Props) {
   return <ComboboxPrimitive.Empty data-slot="combobox-empty" className={classes} {...props} />
 }
 
+/**
+ * Says what the list is doing while it loads, such as `Searching…` or that
+ * the options could not be read. A screen reader announces a change politely.
+ *
+ * It answers for a list that is filled from somewhere else. `ComboboxEmpty`
+ * answers a list that has finished and holds nothing, which is a different
+ * state.
+ *
+ * Keep the element on the page. It must stay in the DOM for a screen reader
+ * to announce it, so do not draw it on a condition, and do not hide it with
+ * `hidden`, with `aria-hidden` or with `display: none`. Change the words
+ * inside it instead. With no words it takes no room, because its padding
+ * goes to zero while it is empty.
+ */
+function ComboboxStatus({ className, ...props }: ComboboxPrimitive.Status.Props) {
+  const variantClasses = getVariantClasses('cn-combobox-status', {})
+  const classes = cn(
+    'px-3 py-2 text-xs font-medium text-muted-foreground empty:m-0 empty:p-0',
+    className,
+    variantClasses
+  )
+
+  return <ComboboxPrimitive.Status data-slot="combobox-status" className={classes} {...props} />
+}
+
 function ComboboxSeparator({ className, ...props }: ComboboxPrimitive.Separator.Props) {
   const variantClasses = getVariantClasses('cn-combobox-separator', {})
   const classes = cn('-mx-1 my-1 h-px bg-border', className, variantClasses)
@@ -270,6 +295,7 @@ export {
   ComboboxLabel,
   ComboboxCollection,
   ComboboxEmpty,
+  ComboboxStatus,
   ComboboxSeparator,
   ComboboxChips,
   ComboboxChip,
