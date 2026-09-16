@@ -10,7 +10,7 @@ function Card({
 }: React.ComponentProps<'div'> & { size?: 'default' | 'sm' }) {
   const variantClasses = getVariantClasses('cn-card', { size })
   const classes = cn(
-    'group/card flex flex-col overflow-hidden rounded-xl bg-muted/50 p-0.5 text-sm text-card-foreground ring-1 ring-foreground/10 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl',
+    'group/card flex flex-col overflow-hidden rounded-xl bg-muted/50 p-0.5 text-sm text-card-foreground ring-1 ring-foreground/10 *:[img:first-child]:rounded-t-[calc(var(--radius-xl)-2px)] *:[img:last-child]:rounded-b-[calc(var(--radius-xl)-2px)]',
     className,
     variantClasses
   )
@@ -61,7 +61,7 @@ function CardAction({ className, ...props }: React.ComponentProps<'div'>) {
 function CardContent({ className, ...props }: React.ComponentProps<'div'>) {
   const variantClasses = getVariantClasses('cn-card-content', {})
   const classes = cn(
-    'rounded-xl border bg-card px-6 py-4 group-data-[size=sm]/card:px-4 group-data-[size=sm]/card:py-3',
+    'overflow-hidden rounded-[calc(var(--radius-xl)-2px)] border bg-card px-6 py-4 group-data-[size=sm]/card:px-4 group-data-[size=sm]/card:py-3',
     className,
     variantClasses
   )
