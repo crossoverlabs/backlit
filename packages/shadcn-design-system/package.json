@@ -19,6 +19,10 @@
       "types": "./dist/main.d.ts",
       "default": "./dist/main.js"
     },
+    "./markdown": {
+      "types": "./dist/markdown.d.ts",
+      "default": "./dist/markdown.js"
+    },
     "./styles.css": "./src/index.css",
     "./themes/taupe.css": "./src/themes/taupe.css"
   },
@@ -40,6 +44,7 @@
     "@phosphor-icons/react": "^2.1.10",
     "class-variance-authority": "catalog:",
     "clsx": "catalog:",
+    "overtype": "catalog:",
     "react-aria-components": "catalog:",
     "shadcn": "^4.17.0",
     "tailwind-merge": "catalog:",

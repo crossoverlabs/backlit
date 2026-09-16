@@ -132,6 +132,9 @@ catalogs:
     lucide-react:
       specifier: ^1.24.0
       version: 1.24.0
+    overtype:
+      specifier: ^2.4.2
+      version: 2.4.2
     prettier:
       specifier: ^3.9.5
       version: 3.9.5
@@ -972,6 +975,9 @@ importers:
       clsx:
         specifier: 'catalog:'
         version: 2.1.1
+      overtype:
+        specifier: 'catalog:'
+        version: 2.4.2
       react-aria-components:
         specifier: 'catalog:'
         version: 1.21.1(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
@@ -6926,6 +6932,9 @@ packages:
     resolution: {integrity: sha512-ayF7iT+44LXdxJLTrTd3TLQpFDDvPCBxXxbv+pMUSuHA5Q8zyAfwkRP6aHHwNVFBUFWtxAHqwNJxF8vMZLAbVg==}
     engines: {node: '>=18'}
 
+  markdown-actions@1.1.2:
+    resolution: {integrity: sha512-U7rmgTvUP3neh3XaVblikslRWWhfpzF2SiI1A6z3az7IpYuAiVvdqtZrFCArV22TSj2Ht+r0ResohlsJ8/ntbw==}
+
   markdown-extensions@2.0.0:
     resolution: {integrity: sha512-o5vL7aDWatOTX8LzaS1WMoaoxIiLRQJuIKKe2wAw6IeULDHaqbiqiggmx+pKvZDb1Sj+pE46Sn1T7lCqfFtg1Q==}
     engines: {node: '>=16'}
@@ -7369,6 +7378,9 @@ packages:
   os-paths@4.4.0:
     resolution: {integrity: sha512-wrAwOeXp1RRMFfQY8Sy7VaGVmPocaLwSFOYCGKSyo8qmJ+/yaafCl5BCA1IQZWqFSRBrKDYFeR9d/VyQzfH/jg==}
     engines: {node: '>= 6.0'}
+
+  overtype@2.4.2:
+    resolution: {integrity: sha512-LbsWlI716aHauiON0n9syEMHhwnJLBCzjGd6LBGNCPPbHPCGSV6GmNpbffHKFVlHRFuDVJ6h6YgJlMcUnU6z4w==}
 
   ow@0.28.2:
     resolution: {integrity: sha512-dD4UpyBh/9m4X2NVjA+73/ZPBRF+uF4zIMFvvQsabMiEK8x41L3rQ8EENOi35kyyoaJwNxEeJcP6Fj1H4U409Q==}
@@ -15047,6 +15059,8 @@ snapshots:
       type-fest: 4.41.0
       web-worker: 1.5.0
 
+  markdown-actions@1.1.2: {}
+
   markdown-extensions@2.0.0: {}
 
   markdown-table@3.0.4: {}
@@ -15741,6 +15755,11 @@ snapshots:
       strip-ansi: 7.2.0
 
   os-paths@4.4.0: {}
+
+  overtype@2.4.2:
+    dependencies:
+      '@floating-ui/dom': 1.8.0
+      markdown-actions: 1.1.2
 
   ow@0.28.2:
     dependencies:

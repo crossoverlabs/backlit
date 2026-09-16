@@ -5,7 +5,7 @@ import { defineConfig } from 'tsdown'
  * copy in this bundle breaks hooks.
  */
 export default defineConfig({
-  entry: ['src/main.ts'],
+  entry: ['src/main.ts', 'src/markdown.ts'],
   format: 'esm',
   platform: 'neutral',
   dts: true,
