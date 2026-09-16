@@ -32,6 +32,9 @@ const meta = {
     disabled: {
       control: 'boolean',
     },
+    loading: {
+      control: 'boolean',
+    },
   },
   args: {
     children: 'Button',
@@ -195,6 +198,69 @@ export const WithIcon: Story = {
       <Button variant="destructive">
         Delete
         <TrashIcon data-icon="inline-start" />
+      </Button>
+    </div>
+  ),
+}
+
+export const Loading: Story = {
+  args: {
+    loading: true,
+  },
+}
+
+/**
+ * The button keeps its width while it loads, because the label stays in place
+ * and turns transparent. Each variant gives the spinner its own colour.
+ */
+export const LoadingVariants: Story = {
+  render: () => (
+    <div className="flex flex-wrap gap-2">
+      <Button loading variant="default">
+        Default
+      </Button>
+      <Button loading variant="outline">
+        Outline
+      </Button>
+      <Button loading variant="secondary">
+        Secondary
+      </Button>
+      <Button loading variant="primary">
+        Primary
+      </Button>
+      <Button loading variant="ghost">
+        Ghost
+      </Button>
+      <Button loading variant="destructive">
+        Destructive
+      </Button>
+      <Button loading variant="destructive-outline">
+        Destructive Outline
+      </Button>
+      <Button loading variant="link">
+        Link
+      </Button>
+    </div>
+  ),
+}
+
+export const LoadingSizes: Story = {
+  render: () => (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button loading size="xs">
+        Extra Small
+      </Button>
+      <Button loading size="sm">
+        Small
+      </Button>
+      <Button loading size="default">
+        Default
+      </Button>
+      <Button loading size="lg">
+        Large
+      </Button>
+      <Button loading size="icon" aria-label="Add item">
+        <PlusIcon />
       </Button>
     </div>
   ),

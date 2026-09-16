@@ -3,34 +3,36 @@ import { cva, type VariantProps } from 'class-variance-authority'
 
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
+import { Spinner } from './spinner.tsx'
 
 const buttonShadow =
   'shadow-xs/5 not-disabled:not-active:not-data-pressed:before:shadow-[0_1px_--theme(--color-black/4%)] dark:not-disabled:before:shadow-[0_-1px_--theme(--color-white/2%)] dark:not-disabled:not-active:not-data-pressed:before:shadow-[0_-1px_--theme(--color-white/6%)] [:disabled,:active,[data-pressed]]:shadow-none'
 
 const buttonVariants = cva(
-  "group/button relative inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border text-base font-medium whitespace-nowrap transition-shadow outline-none before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-lg)-1px)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-64 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20 data-loading:text-transparent data-loading:select-none sm:text-sm dark:aria-invalid:ring-destructive/40 pointer-coarse:after:absolute pointer-coarse:after:size-full pointer-coarse:after:min-h-11 pointer-coarse:after:min-w-11 [&_svg]:pointer-events-none [&_svg]:-mx-0.5 [&_svg]:shrink-0 [&_svg:not([class*='opacity-'])]:opacity-80 [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4",
+  "group/button relative inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border text-base font-medium whitespace-nowrap transition-shadow outline-none before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-lg)-1px)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-64 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20 data-loading:cursor-progress data-loading:text-transparent data-loading:select-none sm:text-sm dark:aria-invalid:ring-destructive/40 pointer-coarse:after:absolute pointer-coarse:after:size-full pointer-coarse:after:min-h-11 pointer-coarse:after:min-w-11 [&_svg]:pointer-events-none [&_svg]:-mx-0.5 [&_svg]:shrink-0 [&_svg:not([class*='opacity-'])]:opacity-80 [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         'default':
-          'border-transparent bg-primary text-primary-foreground hover:bg-primary/90 data-pressed:bg-primary/90 not-dark:bg-clip-padding',
+          'border-transparent bg-primary text-primary-foreground hover:bg-primary/90 data-pressed:bg-primary/90 *:data-[slot=button-loading-indicator]:text-primary-foreground not-dark:bg-clip-padding',
         'outline': cn(
-          'border-input bg-popover text-foreground hover:bg-muted/50 data-pressed:bg-muted/50 dark:bg-input/32 not-dark:bg-clip-padding',
+          'border-input bg-popover text-foreground hover:bg-muted/50 data-pressed:bg-muted/50 *:data-[slot=button-loading-indicator]:text-foreground dark:bg-input/32 not-dark:bg-clip-padding',
           buttonShadow
         ),
         'secondary':
-          'border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80 data-pressed:bg-secondary/80 not-dark:bg-clip-padding',
+          'border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80 data-pressed:bg-secondary/80 *:data-[slot=button-loading-indicator]:text-secondary-foreground not-dark:bg-clip-padding',
         'primary':
-          'border-transparent bg-accent text-accent-foreground hover:bg-accent/90 data-pressed:bg-accent/80 not-dark:bg-clip-padding',
+          'border-transparent bg-accent text-accent-foreground hover:bg-accent/90 data-pressed:bg-accent/80 *:data-[slot=button-loading-indicator]:text-accent-foreground not-dark:bg-clip-padding',
         'ghost':
-          'border-transparent bg-transparent text-foreground hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground data-pressed:bg-muted dark:hover:bg-muted/50',
+          'border-transparent bg-transparent text-foreground hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground data-pressed:bg-muted *:data-[slot=button-loading-indicator]:text-foreground dark:hover:bg-muted/50',
         'destructive-outline': cn(
-          'border-input bg-popover text-destructive-foreground hover:border-destructive/32 hover:bg-destructive/4 data-pressed:border-destructive/32 data-pressed:bg-destructive/4 dark:bg-input/32 not-dark:bg-clip-padding',
+          'border-input bg-popover text-destructive-foreground hover:border-destructive/32 hover:bg-destructive/4 data-pressed:border-destructive/32 data-pressed:bg-destructive/4 *:data-[slot=button-loading-indicator]:text-destructive-foreground dark:bg-input/32 not-dark:bg-clip-padding',
           buttonShadow
         ),
         'destructive':
           'border-destructive bg-destructive text-white shadow-xs shadow-destructive/24 not-disabled:inset-shadow-[0_1px_--theme(--color-white/16%)] hover:border-destructive hover:bg-destructive/90 hover:text-white data-pressed:border-destructive data-pressed:bg-destructive/90 *:data-[slot=button-loading-indicator]:text-white [:active,[data-pressed]]:inset-shadow-[0_1px_--theme(--color-black/8%)] [:disabled,:active,[data-pressed]]:shadow-none',
-        'link': 'border-transparent bg-transparent text-primary underline-offset-4 hover:underline',
+        'link':
+          'border-transparent bg-transparent text-primary underline-offset-4 hover:underline *:data-[slot=button-loading-indicator]:text-primary',
       },
       size: {
         'default':
@@ -53,16 +55,44 @@ const buttonVariants = cva(
   }
 )
 
+export type ButtonProps = ButtonPrimitive.Props &
+  VariantProps<typeof buttonVariants> & {
+    /**
+     * Puts the spinner in the middle of the button and hides the label. The
+     * button keeps the focus and gets `aria-disabled`, so the screen reader
+     * can report the state. The primitive stops the click and the keys.
+     */
+    loading?: boolean
+  }
+
 function Button({
   className,
   variant = 'default',
   size = 'default',
+  loading = false,
+  disabled = false,
+  focusableWhenDisabled = false,
+  children,
   ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+}: ButtonProps) {
   const variantClasses = getVariantClasses('cn-button', { variant, size })
   const classes = cn(buttonVariants({ variant, size }), className, variantClasses)
 
-  return <ButtonPrimitive data-slot="button" className={classes} {...props} />
+  return (
+    <ButtonPrimitive
+      data-slot="button"
+      data-loading={loading ? '' : undefined}
+      className={classes}
+      disabled={loading || disabled}
+      focusableWhenDisabled={loading || focusableWhenDisabled}
+      {...props}
+    >
+      {children}
+      {loading ? (
+        <Spinner data-slot="button-loading-indicator" className="pointer-events-none absolute" />
+      ) : null}
+    </ButtonPrimitive>
+  )
 }
 
 export { Button, buttonVariants }
