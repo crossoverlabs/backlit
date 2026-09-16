@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { CalendarBlankIcon } from '@phosphor-icons/react'
 import { cva, type VariantProps } from 'class-variance-authority'
-import { parseDate, type CalendarDate, type DateValue } from '@internationalized/date'
+import { type CalendarDate, type DateValue } from '@internationalized/date'
 import {
   DateField as DateFieldPrimitive,
   DateInput,
@@ -13,73 +13,9 @@ import {
 import { Button } from './button.tsx'
 import { Calendar } from './calendar.tsx'
 import { Popover, PopoverContent, PopoverTrigger } from './popover.tsx'
+import { dateOf, isoFromText } from '../../lib/date_text.ts'
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
-
-/**
- * Reads an ISO date. A value that is not a date reads as no value, so a bad
- * record draws an empty field instead of stopping the page.
- */
-function dateOf(value: string | undefined): CalendarDate | undefined {
-  if (value === undefined || value === '') {
-    return undefined
-  }
-
-  try {
-    return parseDate(value)
-  } catch {
-    return undefined
-  }
-}
-
-/**
- * Reads pasted text as a date.
- *
- * ISO text is taken as it is. Other text is read in the order the locale
- * writes its dates, so `03/04/2026` is read the way the parts show it. Text
- * that is not a date answers with nothing, and the field keeps its value.
- */
-function isoFromText(text: string): string | undefined {
-  const trimmed = text.trim()
-
-  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-    return dateOf(trimmed) === undefined ? undefined : trimmed
-  }
-
-  const numbers = trimmed.match(/\d+/g)
-
-  if (numbers === null || numbers.length < 3) {
-    return undefined
-  }
-
-  const order = new Intl.DateTimeFormat()
-    .formatToParts(new Date())
-    .map((part) => part.type)
-    .filter((type) => type === 'day' || type === 'month' || type === 'year')
-
-  const parts = new Map<string, string>()
-
-  order.forEach((type, index) => {
-    const number = numbers[index]
-
-    if (number !== undefined) {
-      parts.set(type, number)
-    }
-  })
-
-  const rawYear = parts.get('year')
-  const rawMonth = parts.get('month')
-  const rawDay = parts.get('day')
-
-  if (rawYear === undefined || rawMonth === undefined || rawDay === undefined) {
-    return undefined
-  }
-
-  const year = rawYear.length <= 2 ? `20${rawYear.padStart(2, '0')}` : rawYear.padStart(4, '0')
-  const iso = `${year}-${rawMonth.padStart(2, '0')}-${rawDay.padStart(2, '0')}`
-
-  return dateOf(iso) === undefined ? undefined : iso
-}
 
 const dateSegmentVariants = cva(
   'rounded-sm px-0.5 tabular-nums outline-none data-placeholder:text-muted-foreground data-[type=literal]:px-0 data-[type=literal]:text-muted-foreground data-disabled:text-muted-foreground/50',
