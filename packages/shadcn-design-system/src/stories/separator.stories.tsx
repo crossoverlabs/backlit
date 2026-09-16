@@ -1,18 +1,18 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
+import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { Separator } from "@/components/ui/separator"
+import { Separator } from '../components/ui/separator.tsx'
 
 const meta = {
-  title: "UI/Separator",
+  title: 'UI/Separator',
   component: Separator,
   parameters: {
-    layout: "centered",
+    layout: 'centered',
   },
-  tags: ["autodocs"],
+  tags: ['autodocs'],
   argTypes: {
     orientation: {
-      control: "select",
-      options: ["horizontal", "vertical"],
+      control: 'select',
+      options: ['horizontal', 'vertical'],
     },
   },
 } satisfies Meta<typeof Separator>
@@ -25,9 +25,7 @@ export const Horizontal: Story = {
     <div className="w-80">
       <div className="space-y-1">
         <h4 className="text-sm font-medium">Backlit Dashboard</h4>
-        <p className="text-sm text-muted-foreground">
-          Manage your projects and team settings.
-        </p>
+        <p className="text-sm text-muted-foreground">Manage your projects and team settings.</p>
       </div>
       <Separator className="my-4" />
       <div className="flex h-5 items-center gap-4 text-sm">

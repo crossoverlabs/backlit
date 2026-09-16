@@ -1,5 +1,5 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
-import { fn } from "storybook/test"
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { fn } from 'storybook/test'
 
 import {
   Combobox,
@@ -16,38 +16,38 @@ import {
   ComboboxList,
   ComboboxValue,
   useComboboxAnchor,
-} from "@/components/ui/combobox"
+} from '../components/ui/combobox.tsx'
 
-const frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"]
+const frameworks = ['Next.js', 'SvelteKit', 'Nuxt.js', 'Remix', 'Astro']
 
 const timezones = [
   {
-    value: "Americas",
+    value: 'Americas',
     items: [
-      "Eastern Standard Time (EST)",
-      "Central Standard Time (CST)",
-      "Pacific Standard Time (PST)",
+      'Eastern Standard Time (EST)',
+      'Central Standard Time (CST)',
+      'Pacific Standard Time (PST)',
     ],
   },
   {
-    value: "Europe",
-    items: ["Greenwich Mean Time (GMT)", "Central European Time (CET)"],
+    value: 'Europe',
+    items: ['Greenwich Mean Time (GMT)', 'Central European Time (CET)'],
   },
 ]
 
 const teamMembers = [
-  { id: "jane", name: "Jane Cooper", email: "jane.cooper@backlit.com" },
-  { id: "john", name: "John Smith", email: "john.smith@backlit.com" },
-  { id: "esther", name: "Esther Howard", email: "esther.howard@backlit.com" },
-  { id: "robert", name: "Robert Fox", email: "robert.fox@backlit.com" },
-  { id: "cameron", name: "Cameron Williamson", email: "cameron.w@backlit.com" },
-  { id: "courtney", name: "Courtney Henry", email: "courtney.h@backlit.com" },
-  { id: "darlene", name: "Darlene Robertson", email: "darlene.r@backlit.com" },
-  { id: "ralph", name: "Ralph Edwards", email: "ralph.edwards@backlit.com" },
-  { id: "bessie", name: "Bessie Cooper", email: "bessie.cooper@backlit.com" },
-  { id: "jerome", name: "Jerome Bell", email: "jerome.bell@backlit.com" },
-  { id: "kathryn", name: "Kathryn Murphy", email: "kathryn.m@backlit.com" },
-  { id: "marvin", name: "Marvin McKinney", email: "marvin.m@backlit.com" },
+  { id: 'jane', name: 'Jane Cooper', email: 'jane.cooper@backlit.com' },
+  { id: 'john', name: 'John Smith', email: 'john.smith@backlit.com' },
+  { id: 'esther', name: 'Esther Howard', email: 'esther.howard@backlit.com' },
+  { id: 'robert', name: 'Robert Fox', email: 'robert.fox@backlit.com' },
+  { id: 'cameron', name: 'Cameron Williamson', email: 'cameron.w@backlit.com' },
+  { id: 'courtney', name: 'Courtney Henry', email: 'courtney.h@backlit.com' },
+  { id: 'darlene', name: 'Darlene Robertson', email: 'darlene.r@backlit.com' },
+  { id: 'ralph', name: 'Ralph Edwards', email: 'ralph.edwards@backlit.com' },
+  { id: 'bessie', name: 'Bessie Cooper', email: 'bessie.cooper@backlit.com' },
+  { id: 'jerome', name: 'Jerome Bell', email: 'jerome.bell@backlit.com' },
+  { id: 'kathryn', name: 'Kathryn Murphy', email: 'kathryn.m@backlit.com' },
+  { id: 'marvin', name: 'Marvin McKinney', email: 'marvin.m@backlit.com' },
 ]
 
 type TeamMember = (typeof teamMembers)[number]
@@ -66,12 +66,12 @@ function MemberOption({ name, email }: { name: string; email: string }) {
 }
 
 const meta = {
-  title: "UI/Combobox",
+  title: 'UI/Combobox',
   component: Combobox,
   parameters: {
-    layout: "centered",
+    layout: 'centered',
   },
-  tags: ["autodocs"],
+  tags: ['autodocs'],
   args: {
     onValueChange: fn(),
   },
@@ -94,7 +94,7 @@ export const Default: Story = {
       <ComboboxContent>
         <ComboboxEmpty>No items found.</ComboboxEmpty>
         <ComboboxList>
-          {(item) => (
+          {(item: string) => (
             <ComboboxItem key={item} value={item}>
               {item}
             </ComboboxItem>
@@ -108,15 +108,11 @@ export const Default: Story = {
 export const WithClear: Story = {
   render: (args) => (
     <Combobox items={frameworks} defaultValue="Next.js" {...args}>
-      <ComboboxInput
-        placeholder="Select a framework"
-        className="w-full"
-        showClear
-      />
+      <ComboboxInput placeholder="Select a framework" className="w-full" showClear />
       <ComboboxContent>
         <ComboboxEmpty>No items found.</ComboboxEmpty>
         <ComboboxList>
-          {(item) => (
+          {(item: string) => (
             <ComboboxItem key={item} value={item}>
               {item}
             </ComboboxItem>
@@ -134,7 +130,7 @@ export const Disabled: Story = {
       <ComboboxContent>
         <ComboboxEmpty>No items found.</ComboboxEmpty>
         <ComboboxList>
-          {(item) => (
+          {(item: string) => (
             <ComboboxItem key={item} value={item}>
               {item}
             </ComboboxItem>
@@ -152,12 +148,8 @@ export const DisabledItems: Story = {
       <ComboboxContent>
         <ComboboxEmpty>No items found.</ComboboxEmpty>
         <ComboboxList>
-          {(item) => (
-            <ComboboxItem
-              key={item}
-              value={item}
-              disabled={item === "Nuxt.js" || item === "Remix"}
-            >
+          {(item: string) => (
+            <ComboboxItem key={item} value={item} disabled={item === 'Nuxt.js' || item === 'Remix'}>
               {item}
             </ComboboxItem>
           )}
@@ -174,11 +166,11 @@ export const WithGroups: Story = {
       <ComboboxContent>
         <ComboboxEmpty>No timezones found.</ComboboxEmpty>
         <ComboboxList>
-          {(group) => (
+          {(group: (typeof timezones)[number]) => (
             <ComboboxGroup key={group.value} items={group.items}>
               <ComboboxLabel>{group.value}</ComboboxLabel>
               <ComboboxCollection>
-                {(item) => (
+                {(item: string) => (
                   <ComboboxItem key={item} value={item}>
                     {item}
                   </ComboboxItem>
@@ -226,12 +218,12 @@ export const Multiple: Story = {
     const anchor = useComboboxAnchor()
 
     return (
-      <Combobox items={frameworks} multiple defaultValue={["Next.js"]} {...args}>
+      <Combobox items={frameworks} multiple defaultValue={['Next.js']} {...args}>
         <ComboboxChips ref={anchor} className="w-full">
           <ComboboxValue>
-            {(values) => (
+            {(values: string[]) => (
               <>
-                {values?.map((value: string) => (
+                {values.map((value) => (
                   <ComboboxChip key={value}>{value}</ComboboxChip>
                 ))}
                 <ComboboxChipsInput placeholder="Select frameworks..." />
@@ -242,7 +234,7 @@ export const Multiple: Story = {
         <ComboboxContent anchor={anchor}>
           <ComboboxEmpty>No items found.</ComboboxEmpty>
           <ComboboxList>
-            {(item) => (
+            {(item: string) => (
               <ComboboxItem key={item} value={item}>
                 {item}
               </ComboboxItem>
@@ -257,15 +249,11 @@ export const Multiple: Story = {
 export const Invalid: Story = {
   render: (args) => (
     <Combobox items={frameworks} {...args}>
-      <ComboboxInput
-        placeholder="Select a framework"
-        className="w-full"
-        aria-invalid
-      />
+      <ComboboxInput placeholder="Select a framework" className="w-full" aria-invalid />
       <ComboboxContent>
         <ComboboxEmpty>No items found.</ComboboxEmpty>
         <ComboboxList>
-          {(item) => (
+          {(item: string) => (
             <ComboboxItem key={item} value={item}>
               {item}
             </ComboboxItem>

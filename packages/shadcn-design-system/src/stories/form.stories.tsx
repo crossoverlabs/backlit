@@ -1,8 +1,8 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
-import type { ReactNode } from "react"
-import { InfoIcon } from "@phosphor-icons/react"
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import type { ReactNode } from 'react'
+import { InfoIcon } from '@phosphor-icons/react'
 
-import { Button } from "@/components/ui/button"
+import { Button } from '../components/ui/button.tsx'
 import {
   Card,
   CardContent,
@@ -10,8 +10,8 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card"
-import { Checkbox } from "@/components/ui/checkbox"
+} from '../components/ui/card.tsx'
+import { Checkbox } from '../components/ui/checkbox.tsx'
 import {
   Field,
   FieldContent,
@@ -21,22 +21,17 @@ import {
   FieldLabel,
   FieldLegend,
   FieldSet,
-} from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTitle,
-  PopoverTrigger,
-} from "@/components/ui/popover"
+} from '../components/ui/field.tsx'
+import { Input } from '../components/ui/input.tsx'
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '../components/ui/popover.tsx'
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
-import { Textarea } from "@/components/ui/textarea"
+} from '../components/ui/select.tsx'
+import { Textarea } from '../components/ui/textarea.tsx'
 
 function FieldLabelWithInfo({
   htmlFor,
@@ -47,8 +42,7 @@ function FieldLabelWithInfo({
   children: ReactNode
   info: string
 }) {
-  const label =
-    typeof children === "string" ? children : "this field"
+  const label = typeof children === 'string' ? children : 'this field'
 
   return (
     <FieldLabel htmlFor={htmlFor} className="items-center gap-0.5">
@@ -68,9 +62,7 @@ function FieldLabelWithInfo({
           <InfoIcon className="size-3" />
         </PopoverTrigger>
         <PopoverContent className="w-64" align="start" side="top">
-          <PopoverTitle>
-            {info}
-          </PopoverTitle>
+          <PopoverTitle>{info}</PopoverTitle>
         </PopoverContent>
       </Popover>
     </FieldLabel>
@@ -78,11 +70,11 @@ function FieldLabelWithInfo({
 }
 
 const meta = {
-  title: "UI/Form",
+  title: 'UI/Form',
   parameters: {
-    layout: "padded",
+    layout: 'padded',
   },
-  tags: ["autodocs"],
+  tags: ['autodocs'],
   decorators: [
     (Story) => (
       <div className="mx-auto w-full max-w-lg">
@@ -100,9 +92,7 @@ export const PaymentMethod: Story = {
     <Card className="w-full">
       <CardHeader>
         <CardTitle>Payment Method</CardTitle>
-        <CardDescription>
-          All transactions are secure and encrypted.
-        </CardDescription>
+        <CardDescription>All transactions are secure and encrypted.</CardDescription>
       </CardHeader>
       <CardContent>
         <FieldGroup>
@@ -114,11 +104,7 @@ export const PaymentMethod: Story = {
             <FieldLabelWithInfo htmlFor="payment-number" info="Enter all 16 digits with no spaces.">
               Card Number
             </FieldLabelWithInfo>
-            <Input
-              id="payment-number"
-              placeholder="1234 5678 9012 3456"
-              autoComplete="cc-number"
-            />
+            <Input id="payment-number" placeholder="1234 5678 9012 3456" autoComplete="cc-number" />
             <FieldDescription>Enter your 16-digit card number.</FieldDescription>
           </Field>
           <div className="grid min-w-0 grid-cols-3 gap-4">
@@ -184,9 +170,7 @@ export const UserDetails: Story = {
     <Card className="w-full">
       <CardHeader>
         <CardTitle>User Details</CardTitle>
-        <CardDescription>
-          Update your profile information and contact details.
-        </CardDescription>
+        <CardDescription>Update your profile information and contact details.</CardDescription>
       </CardHeader>
       <CardContent>
         <FieldGroup>
@@ -219,22 +203,13 @@ export const UserDetails: Story = {
             >
               Phone
             </FieldLabelWithInfo>
-            <Input
-              id="user-phone"
-              type="tel"
-              placeholder="+1 (555) 000-0000"
-              autoComplete="tel"
-            />
+            <Input id="user-phone" type="tel" placeholder="+1 (555) 000-0000" autoComplete="tel" />
           </Field>
           <Field>
             <FieldLabelWithInfo htmlFor="user-bio" info="Shown on your public profile.">
               Bio
             </FieldLabelWithInfo>
-            <Textarea
-              id="user-bio"
-              placeholder="Tell us a little about yourself..."
-              rows={3}
-            />
+            <Textarea id="user-bio" placeholder="Tell us a little about yourself..." rows={3} />
           </Field>
         </FieldGroup>
       </CardContent>
@@ -261,18 +236,11 @@ export const AddressInformation: Story = {
             <div className="grid min-w-0 grid-cols-2 gap-4">
               <Field>
                 <FieldLabel htmlFor="address-flat">Flat / House No.</FieldLabel>
-                <Input
-                  id="address-flat"
-                  placeholder="Flat 402"
-                  autoComplete="address-line2"
-                />
+                <Input id="address-flat" placeholder="Flat 402" autoComplete="address-line2" />
               </Field>
               <Field>
                 <FieldLabel htmlFor="address-building">Building / Society</FieldLabel>
-                <Input
-                  id="address-building"
-                  placeholder="Sunrise Apartments"
-                />
+                <Input id="address-building" placeholder="Sunrise Apartments" />
               </Field>
             </div>
             <Field>
@@ -290,19 +258,12 @@ export const AddressInformation: Story = {
               >
                 Landmark
               </FieldLabelWithInfo>
-              <Input
-                id="address-landmark"
-                placeholder="Near Indiranagar Metro Station"
-              />
+              <Input id="address-landmark" placeholder="Near Indiranagar Metro Station" />
             </Field>
             <div className="grid min-w-0 grid-cols-2 gap-4">
               <Field>
                 <FieldLabel htmlFor="address-city">City</FieldLabel>
-                <Input
-                  id="address-city"
-                  placeholder="Bengaluru"
-                  autoComplete="address-level2"
-                />
+                <Input id="address-city" placeholder="Bengaluru" autoComplete="address-level2" />
               </Field>
               <Field>
                 <FieldLabel htmlFor="address-district">District</FieldLabel>
@@ -375,9 +336,7 @@ export const Settings: Story = {
     <Card className="w-full">
       <CardHeader>
         <CardTitle>Settings</CardTitle>
-        <CardDescription>
-          Manage your notification and privacy preferences.
-        </CardDescription>
+        <CardDescription>Manage your notification and privacy preferences.</CardDescription>
       </CardHeader>
       <CardContent>
         <FieldSet>
@@ -390,9 +349,7 @@ export const Settings: Story = {
               <Checkbox id="settings-email" defaultChecked />
               <FieldContent>
                 <FieldLabel htmlFor="settings-email">Email notifications</FieldLabel>
-                <FieldDescription>
-                  Receive updates about your account via email.
-                </FieldDescription>
+                <FieldDescription>Receive updates about your account via email.</FieldDescription>
               </FieldContent>
             </Field>
             <Field orientation="horizontal">
@@ -419,15 +376,13 @@ export const Settings: Story = {
               </FieldContent>
             </Field>
           </FieldGroup>
-        
+
           <FieldGroup>
             <Field orientation="horizontal">
               <Checkbox id="settings-profile" defaultChecked />
               <FieldContent>
                 <FieldLabel htmlFor="settings-profile">Public profile</FieldLabel>
-                <FieldDescription>
-                  Allow others to view your profile information.
-                </FieldDescription>
+                <FieldDescription>Allow others to view your profile information.</FieldDescription>
               </FieldContent>
             </Field>
             <Field orientation="horizontal">
@@ -448,9 +403,7 @@ export const Settings: Story = {
               <Checkbox id="settings-security" defaultChecked />
               <FieldContent>
                 <FieldLabel htmlFor="settings-security">Security alerts</FieldLabel>
-                <FieldDescription>
-                  Get notified about suspicious login attempts.
-                </FieldDescription>
+                <FieldDescription>Get notified about suspicious login attempts.</FieldDescription>
               </FieldContent>
             </Field>
           </FieldGroup>
@@ -466,7 +419,7 @@ export const Settings: Story = {
 
 export const CheckoutForm: Story = {
   parameters: {
-    layout: "padded",
+    layout: 'padded',
   },
   decorators: [
     (Story) => (
@@ -480,9 +433,7 @@ export const CheckoutForm: Story = {
       <Card>
         <CardHeader>
           <CardTitle>Payment Method</CardTitle>
-          <CardDescription>
-            All transactions are secure and encrypted.
-          </CardDescription>
+          <CardDescription>All transactions are secure and encrypted.</CardDescription>
         </CardHeader>
         <CardContent>
           <FieldGroup>
@@ -491,7 +442,10 @@ export const CheckoutForm: Story = {
               <Input id="checkout-name" placeholder="Jane Cooper" />
             </Field>
             <Field data-invalid={true}>
-              <FieldLabelWithInfo htmlFor="checkout-number" info="Enter all 16 digits with no spaces.">
+              <FieldLabelWithInfo
+                htmlFor="checkout-number"
+                info="Enter all 16 digits with no spaces."
+              >
                 Card Number
               </FieldLabelWithInfo>
               <Input
@@ -662,7 +616,10 @@ export const CheckoutForm: Story = {
             <Field orientation="horizontal">
               <Checkbox id="checkout-gift" />
               <FieldContent>
-                <FieldLabelWithInfo htmlFor="checkout-gift" info="Include a personalized gift message.">
+                <FieldLabelWithInfo
+                  htmlFor="checkout-gift"
+                  info="Include a personalized gift message."
+                >
                   Send as gift
                 </FieldLabelWithInfo>
                 <FieldDescription>Include a gift message with your order.</FieldDescription>

@@ -1,7 +1,7 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
-import { TrashIcon, WarningCircleIcon } from "@phosphor-icons/react"
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { TrashIcon, WarningCircleIcon } from '@phosphor-icons/react'
 
-import { Button } from "@/components/ui/button"
+import { Button } from '../components/ui/button.tsx'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,15 +13,15 @@ import {
   AlertDialogMedia,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
+} from '../components/ui/alert_dialog.tsx'
 
 const meta = {
-  title: "UI/AlertDialog",
+  title: 'UI/AlertDialog',
   component: AlertDialog,
   parameters: {
-    layout: "centered",
+    layout: 'centered',
   },
-  tags: ["autodocs"],
+  tags: ['autodocs'],
 } satisfies Meta<typeof AlertDialog>
 
 export default meta
@@ -30,22 +30,18 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {
   render: () => (
     <AlertDialog>
-      <AlertDialogTrigger render={<Button variant="outline" />}>
-        Delete member
-      </AlertDialogTrigger>
+      <AlertDialogTrigger render={<Button variant="outline" />}>Delete member</AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
           <AlertDialogDescription>
-            This action cannot be undone. This will permanently remove the
-            member from your workspace.
+            This action cannot be undone. This will permanently remove the member from your
+            workspace.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction variant="destructive">
-            Delete my account
-          </AlertDialogAction>
+          <AlertDialogAction variant="destructive">Delete my account</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -55,9 +51,7 @@ export const Default: Story = {
 export const WithMedia: Story = {
   render: () => (
     <AlertDialog>
-      <AlertDialogTrigger render={<Button variant="outline" />}>
-        Remove project
-      </AlertDialogTrigger>
+      <AlertDialogTrigger render={<Button variant="outline" />}>Remove project</AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogMedia>
@@ -65,15 +59,12 @@ export const WithMedia: Story = {
           </AlertDialogMedia>
           <AlertDialogTitle>Delete project?</AlertDialogTitle>
           <AlertDialogDescription>
-            The &quot;Marketing Site&quot; project and all of its files will be
-            permanently deleted.
+            The &quot;Marketing Site&quot; project and all of its files will be permanently deleted.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction variant="destructive">
-            Delete
-          </AlertDialogAction>
+          <AlertDialogAction variant="destructive">Delete</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -118,15 +109,13 @@ export const DestructiveConfirmation: Story = {
           </AlertDialogMedia>
           <AlertDialogTitle>Delete workspace?</AlertDialogTitle>
           <AlertDialogDescription>
-            All projects, members, and billing data for Backlit will be
-            permanently removed. This action cannot be undone.
+            All projects, members, and billing data for Backlit will be permanently removed. This
+            action cannot be undone.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Keep workspace</AlertDialogCancel>
-          <AlertDialogAction variant="destructive">
-            Delete workspace
-          </AlertDialogAction>
+          <AlertDialogAction variant="destructive">Delete workspace</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

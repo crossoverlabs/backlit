@@ -1,7 +1,7 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
+import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { Button } from '../components/ui/button.tsx'
+import { Input } from '../components/ui/input.tsx'
 import {
   Dialog,
   DialogClose,
@@ -11,15 +11,15 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog"
+} from '../components/ui/dialog.tsx'
 
 const meta = {
-  title: "UI/Dialog",
+  title: 'UI/Dialog',
   component: Dialog,
   parameters: {
-    layout: "centered",
+    layout: 'centered',
   },
-  tags: ["autodocs"],
+  tags: ['autodocs'],
 } satisfies Meta<typeof Dialog>
 
 export default meta
@@ -28,9 +28,7 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {
   render: () => (
     <Dialog>
-      <DialogTrigger render={<Button variant="outline" />}>
-        Open Dialog
-      </DialogTrigger>
+      <DialogTrigger render={<Button variant="outline" />}>Open Dialog</DialogTrigger>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Edit Profile</DialogTitle>
@@ -46,7 +44,9 @@ export const Default: Story = {
         </div>
         <DialogFooter>
           <DialogClose render={<Button variant="ghost" />}>Cancel</DialogClose>
-          <Button type="submit" variant="outline">Save changes</Button>
+          <Button type="submit" variant="outline">
+            Save changes
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -56,9 +56,7 @@ export const Default: Story = {
 export const WithoutCloseButton: Story = {
   render: () => (
     <Dialog>
-      <DialogTrigger render={<Button variant="outline" />}>
-        Open Dialog
-      </DialogTrigger>
+      <DialogTrigger render={<Button variant="outline" />}>Open Dialog</DialogTrigger>
       <DialogContent showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>No Close Button</DialogTitle>
@@ -77,15 +75,11 @@ export const WithoutCloseButton: Story = {
 export const WithFooterCloseButton: Story = {
   render: () => (
     <Dialog>
-      <DialogTrigger render={<Button variant="outline" />}>
-        Share Link
-      </DialogTrigger>
+      <DialogTrigger render={<Button variant="outline" />}>Share Link</DialogTrigger>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Share project</DialogTitle>
-          <DialogDescription>
-            Anyone with this link can view the project.
-          </DialogDescription>
+          <DialogDescription>Anyone with this link can view the project.</DialogDescription>
         </DialogHeader>
         <Input readOnly defaultValue="https://backlit.com/projects/marketing-site" />
         <DialogFooter showCloseButton>

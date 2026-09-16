@@ -1,14 +1,14 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
+import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { Skeleton } from "@/components/ui/skeleton"
+import { Skeleton } from '../components/ui/skeleton.tsx'
 
 const meta = {
-  title: "UI/Skeleton",
+  title: 'UI/Skeleton',
   component: Skeleton,
   parameters: {
-    layout: "centered",
+    layout: 'centered',
   },
-  tags: ["autodocs"],
+  tags: ['autodocs'],
 } satisfies Meta<typeof Skeleton>
 
 export default meta
@@ -51,11 +51,13 @@ export const TextLines: Story = {
   ),
 }
 
+const PLACEHOLDER_ROWS = ['row-1', 'row-2', 'row-3', 'row-4']
+
 export const TableRows: Story = {
   render: () => (
     <div className="flex w-96 flex-col gap-3">
-      {Array.from({ length: 4 }).map((_, index) => (
-        <div key={index} className="flex items-center gap-3">
+      {PLACEHOLDER_ROWS.map((row) => (
+        <div key={row} className="flex items-center gap-3">
           <Skeleton className="size-8 rounded-md" />
           <Skeleton className="h-4 flex-1" />
           <Skeleton className="h-4 w-16" />

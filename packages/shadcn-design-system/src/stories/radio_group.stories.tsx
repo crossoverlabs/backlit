@@ -1,6 +1,6 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
-import { useState } from "react"
-import { fn } from "storybook/test"
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useState } from 'react'
+import { fn } from 'storybook/test'
 
 import {
   Field,
@@ -9,16 +9,16 @@ import {
   FieldLabel,
   FieldLegend,
   FieldSet,
-} from "@/components/ui/field"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+} from '../components/ui/field.tsx'
+import { RadioGroup, RadioGroupItem } from '../components/ui/radio_group.tsx'
 
 const meta = {
-  title: "UI/Radio Group",
+  title: 'UI/Radio Group',
   component: RadioGroup,
   parameters: {
-    layout: "centered",
+    layout: 'centered',
   },
-  tags: ["autodocs"],
+  tags: ['autodocs'],
   args: {
     onValueChange: fn(),
   },
@@ -148,7 +148,7 @@ export const Invalid: Story = {
 
 export const Controlled: Story = {
   render: (args) => {
-    const [value, setValue] = useState("comfortable")
+    const [value, setValue] = useState('comfortable')
     const { onValueChange } = args
 
     return (
@@ -156,7 +156,7 @@ export const Controlled: Story = {
         <RadioGroup
           value={value}
           onValueChange={(nextValue, eventDetails) => {
-            setValue(nextValue ?? "comfortable")
+            setValue(typeof nextValue === 'string' ? nextValue : 'comfortable')
             onValueChange?.(nextValue, eventDetails)
           }}
         >

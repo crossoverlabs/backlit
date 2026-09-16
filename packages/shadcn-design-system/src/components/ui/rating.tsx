@@ -1,12 +1,12 @@
-import * as React from "react"
-import { StarIcon } from "@phosphor-icons/react"
+import * as React from 'react'
+import { StarIcon } from '@phosphor-icons/react'
 
-import { getVariantClasses } from "@/lib/get-variant-classes"
-import { cn } from "@/lib/utils"
+import { getVariantClasses } from '../../lib/get_variant_classes.ts'
+import { cn } from '../../lib/utils.ts'
 
 const RATING_STEP = 0.5
 
-type RatingSize = "sm" | "default" | "lg"
+type RatingSize = 'sm' | 'default' | 'lg'
 
 type RatingContextValue = {
   value: number
@@ -19,11 +19,7 @@ type RatingContextValue = {
   registerItemValue: (value: number) => void
 }
 
-function getValueFromPointer(
-  clientX: number,
-  rect: DOMRect,
-  itemValue: number
-) {
+function getValueFromPointer(clientX: number, rect: DOMRect, itemValue: number) {
   const isLeftHalf = clientX - rect.left < rect.width / 2
   return isLeftHalf ? itemValue - RATING_STEP : itemValue
 }
@@ -31,7 +27,7 @@ function getValueFromPointer(
 const RatingContext = React.createContext<RatingContextValue | null>(null)
 
 function useRatingContext(component: string) {
-  const context = React.useContext(RatingContext)
+  const context = React.use(RatingContext)
 
   if (!context) {
     throw new Error(`${component} must be used within a Rating.`)
@@ -42,7 +38,7 @@ function useRatingContext(component: string) {
 
 function Rating({
   className,
-  size = "default",
+  size = 'default',
   value: valueProp,
   defaultValue = 0,
   onValueChange,
@@ -51,7 +47,7 @@ function Rating({
   onKeyDown,
   onPointerLeave,
   ...props
-}: Omit<React.ComponentProps<"div">, "defaultValue"> & {
+}: Omit<React.ComponentProps<'div'>, 'defaultValue'> & {
   size?: RatingSize
   value?: number
   defaultValue?: number
@@ -87,18 +83,18 @@ function Rating({
     let nextValue: number
 
     switch (event.key) {
-      case "ArrowRight":
-      case "ArrowUp":
+      case 'ArrowRight':
+      case 'ArrowUp':
         nextValue = Math.min(value + RATING_STEP, maxValue)
         break
-      case "ArrowLeft":
-      case "ArrowDown":
+      case 'ArrowLeft':
+      case 'ArrowDown':
         nextValue = Math.max(value - RATING_STEP, 0)
         break
-      case "Home":
+      case 'Home':
         nextValue = 0
         break
-      case "End":
+      case 'End':
         nextValue = maxValue
         break
       default:
@@ -122,39 +118,29 @@ function Rating({
       setPreviewValue,
       registerItemValue,
     }),
-    [
-      value,
-      previewValue,
-      maxValue,
-      readOnly,
-      disabled,
-      selectValue,
-      registerItemValue,
-    ]
+    [value, previewValue, maxValue, readOnly, disabled, selectValue, registerItemValue]
   )
 
-  const variantClasses = getVariantClasses("cn-rating", { size })
+  const variantClasses = getVariantClasses('cn-rating', { size })
   const classes = cn(
-    "group/rating flex w-fit items-center data-[size=default]:gap-0.5 data-[size=lg]:gap-1 data-[size=sm]:gap-0.5 data-disabled:opacity-50",
+    'group/rating flex w-fit items-center data-[size=default]:gap-0.5 data-[size=lg]:gap-1 data-[size=sm]:gap-0.5 data-disabled:opacity-50',
     className,
     variantClasses
   )
 
   return (
-    <RatingContext.Provider value={contextValue}>
+    <RatingContext value={contextValue}>
       <div
         data-slot="rating"
         data-size={size}
         data-disabled={disabled || undefined}
         data-readonly={readOnly || undefined}
-        role={readOnly ? "img" : "slider"}
-        aria-label={readOnly ? `Rating: ${value}` : "Rating"}
+        role={readOnly ? 'img' : 'slider'}
+        aria-label={readOnly ? `Rating: ${value}` : 'Rating'}
         aria-valuemin={readOnly ? undefined : 0}
         aria-valuemax={readOnly ? undefined : maxValue || undefined}
         aria-valuenow={readOnly ? undefined : value}
-        aria-valuetext={
-          readOnly ? undefined : `${value} out of ${maxValue || "—"}`
-        }
+        aria-valuetext={readOnly ? undefined : `${value} out of ${maxValue || '—'}`}
         tabIndex={readOnly || disabled ? undefined : 0}
         className={classes}
         onKeyDown={handleKeyDown}
@@ -164,7 +150,7 @@ function Rating({
         }}
         {...props}
       />
-    </RatingContext.Provider>
+    </RatingContext>
   )
 }
 
@@ -174,7 +160,7 @@ function RatingItem({
   onClick,
   onPointerMove,
   ...props
-}: React.ComponentProps<"button"> & { value: number }) {
+}: React.ComponentProps<'button'> & { value: number }) {
   const {
     value,
     previewValue,
@@ -183,7 +169,7 @@ function RatingItem({
     selectValue,
     setPreviewValue,
     registerItemValue,
-  } = useRatingContext("RatingItem")
+  } = useRatingContext('RatingItem')
 
   React.useLayoutEffect(() => {
     registerItemValue(itemValue)
@@ -192,10 +178,10 @@ function RatingItem({
   const activeValue = previewValue ?? value
   const fillRatio = Math.min(Math.max(activeValue - itemValue + 1, 0), 1)
 
-  const variantClasses = getVariantClasses("cn-rating-item", {})
+  const variantClasses = getVariantClasses('cn-rating-item', {})
   const classes = cn(
-    "relative inline-flex shrink-0 rounded-sm text-muted-foreground/40 outline-none group-data-[size=default]/rating:size-4 group-data-[size=lg]/rating:size-6 group-data-[size=sm]/rating:size-3 focus-visible:ring-3 focus-visible:ring-ring/50 data-disabled:cursor-not-allowed [&>svg]:size-full",
-    !readOnly && !disabled && "cursor-pointer",
+    'relative inline-flex shrink-0 rounded-sm text-muted-foreground/40 outline-none group-data-[size=default]/rating:size-4 group-data-[size=lg]/rating:size-6 group-data-[size=sm]/rating:size-3 focus-visible:ring-3 focus-visible:ring-ring/50 data-disabled:cursor-not-allowed [&>svg]:size-full',
+    !readOnly && !disabled && 'cursor-pointer',
     className,
     variantClasses
   )
@@ -211,7 +197,7 @@ function RatingItem({
         <StarIcon
           weight="fill"
           className="h-full max-w-none"
-          style={{ width: fillRatio > 0 ? `${100 / fillRatio}%` : "100%" }}
+          style={{ width: fillRatio > 0 ? `${100 / fillRatio}%` : '100%' }}
         />
       </span>
     </>
@@ -239,21 +225,13 @@ function RatingItem({
         onClick?.(event)
         if (event.defaultPrevented) return
         selectValue(
-          getValueFromPointer(
-            event.clientX,
-            event.currentTarget.getBoundingClientRect(),
-            itemValue
-          )
+          getValueFromPointer(event.clientX, event.currentTarget.getBoundingClientRect(), itemValue)
         )
       }}
       onPointerMove={(event) => {
         onPointerMove?.(event)
         setPreviewValue(
-          getValueFromPointer(
-            event.clientX,
-            event.currentTarget.getBoundingClientRect(),
-            itemValue
-          )
+          getValueFromPointer(event.clientX, event.currentTarget.getBoundingClientRect(), itemValue)
         )
       }}
       {...props}
@@ -263,14 +241,14 @@ function RatingItem({
   )
 }
 
-function RatingLabel({ className, ...props }: React.ComponentProps<"span">) {
-  const variantClasses = getVariantClasses("cn-rating-label", {})
+function RatingLabel({ className, ...props }: React.ComponentProps<'span'>) {
+  const variantClasses = getVariantClasses('cn-rating-label', {})
 
   return (
     <span
       data-slot="rating-label"
       className={cn(
-        "ml-1.5 text-muted-foreground tabular-nums group-data-[size=default]/rating:text-sm group-data-[size=lg]/rating:text-base group-data-[size=sm]/rating:text-xs",
+        'ml-1.5 text-muted-foreground tabular-nums group-data-[size=default]/rating:text-sm group-data-[size=lg]/rating:text-base group-data-[size=sm]/rating:text-xs',
         className,
         variantClasses
       )}

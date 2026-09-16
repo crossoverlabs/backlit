@@ -1,45 +1,40 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
-import {
-  GearIcon,
-  MagnifyingGlassIcon,
-  PlusIcon,
-  TrashIcon,
-} from "@phosphor-icons/react"
-import { fn } from "storybook/test"
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { GearIcon, MagnifyingGlassIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react'
+import { fn } from 'storybook/test'
 
-import { Button } from "@/components/ui/button"
+import { Button } from '../components/ui/button.tsx'
 
 const meta = {
-  title: "UI/Button",
+  title: 'UI/Button',
   component: Button,
   parameters: {
-    layout: "centered",
+    layout: 'centered',
   },
-  tags: ["autodocs"],
+  tags: ['autodocs'],
   argTypes: {
     variant: {
-      control: "select",
+      control: 'select',
       options: [
-        "default",
-        "outline",
-        "secondary",
-        "primary",
-        "ghost",
-        "destructive",
-        "destructive-outline",
-        "link",
+        'default',
+        'outline',
+        'secondary',
+        'primary',
+        'ghost',
+        'destructive',
+        'destructive-outline',
+        'link',
       ],
     },
     size: {
-      control: "select",
-      options: ["default", "xs", "sm", "lg", "icon", "icon-xs", "icon-sm", "icon-lg"],
+      control: 'select',
+      options: ['default', 'xs', 'sm', 'lg', 'icon', 'icon-xs', 'icon-sm', 'icon-lg'],
     },
     disabled: {
-      control: "boolean",
+      control: 'boolean',
     },
   },
   args: {
-    children: "Button",
+    children: 'Button',
     onClick: fn(),
   },
 } satisfies Meta<typeof Button>
@@ -51,57 +46,57 @@ export const Default: Story = {}
 
 export const Outline: Story = {
   args: {
-    variant: "outline",
+    variant: 'outline',
   },
 }
 
 export const Secondary: Story = {
   args: {
-    variant: "secondary",
+    variant: 'secondary',
   },
 }
 
 export const Primary: Story = {
   args: {
-    variant: "primary",
+    variant: 'primary',
   },
 }
 
 export const Ghost: Story = {
   args: {
-    variant: "ghost",
+    variant: 'ghost',
   },
 }
 
 export const Destructive: Story = {
   args: {
-    variant: "destructive",
-    children: "Delete account",
+    variant: 'destructive',
+    children: 'Delete account',
   },
 }
 
 export const DestructiveOutline: Story = {
   args: {
-    variant: "destructive-outline",
-    children: "Delete account",
+    variant: 'destructive-outline',
+    children: 'Delete account',
   },
 }
 
 export const Link: Story = {
   args: {
-    variant: "link",
+    variant: 'link',
   },
 }
 
 export const Small: Story = {
   args: {
-    size: "sm",
+    size: 'sm',
   },
 }
 
 export const Large: Story = {
   args: {
-    size: "lg",
+    size: 'lg',
   },
 }
 

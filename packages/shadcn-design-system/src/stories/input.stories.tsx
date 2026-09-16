@@ -1,44 +1,44 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
+import type { Meta, StoryObj } from '@storybook/react-vite'
 import {
   CopyIcon,
   CurrencyDollarIcon,
   EyeIcon,
   EyeSlashIcon,
   MagnifyingGlassIcon,
-} from "@phosphor-icons/react"
-import { useState } from "react"
-import { fn } from "storybook/test"
+} from '@phosphor-icons/react'
+import { useState } from 'react'
+import { fn } from 'storybook/test'
 
-import { Input } from "@/components/ui/input"
+import { Input } from '../components/ui/input.tsx'
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
   InputGroupText,
-} from "@/components/ui/input-group"
+} from '../components/ui/input_group.tsx'
 
 const meta = {
-  title: "UI/Input",
+  title: 'UI/Input',
   component: Input,
   parameters: {
-    layout: "centered",
+    layout: 'centered',
   },
-  tags: ["autodocs"],
+  tags: ['autodocs'],
   argTypes: {
     type: {
-      control: "select",
-      options: ["text", "email", "password", "search", "tel", "url", "number", "file"],
+      control: 'select',
+      options: ['text', 'email', 'password', 'search', 'tel', 'url', 'number', 'file'],
     },
     disabled: {
-      control: "boolean",
+      control: 'boolean',
     },
     placeholder: {
-      control: "text",
+      control: 'text',
     },
   },
   args: {
-    placeholder: "Enter text...",
+    placeholder: 'Enter text...',
     onChange: fn(),
   },
   decorators: [
@@ -57,42 +57,42 @@ export const Default: Story = {}
 
 export const WithValue: Story = {
   args: {
-    defaultValue: "Hello world",
+    defaultValue: 'Hello world',
   },
 }
 
 export const Disabled: Story = {
   args: {
     disabled: true,
-    defaultValue: "Disabled input",
+    defaultValue: 'Disabled input',
   },
 }
 
 export const Invalid: Story = {
   args: {
-    "aria-invalid": true,
-    defaultValue: "Invalid value",
+    'aria-invalid': true,
+    'defaultValue': 'Invalid value',
   },
 }
 
 export const Email: Story = {
   args: {
-    type: "email",
-    placeholder: "name@example.com",
+    type: 'email',
+    placeholder: 'name@example.com',
   },
 }
 
 export const Password: Story = {
   args: {
-    type: "password",
-    placeholder: "Enter your password",
+    type: 'password',
+    placeholder: 'Enter your password',
   },
 }
 
 export const Search: Story = {
   args: {
-    type: "search",
-    placeholder: "Search...",
+    type: 'search',
+    placeholder: 'Search...',
   },
 }
 
@@ -109,7 +109,7 @@ export const WithLabel: Story = {
 
 export const File: Story = {
   args: {
-    type: "file",
+    type: 'file',
   },
 }
 
@@ -184,13 +184,10 @@ export const PasswordWithButtonGroup: Story = {
 
     return (
       <InputGroup>
-        <InputGroupInput
-          type={visible ? "text" : "password"}
-          placeholder="Enter your password"
-        />
+        <InputGroupInput type={visible ? 'text' : 'password'} placeholder="Enter your password" />
         <InputGroupAddon align="inline-end">
           <InputGroupButton
-            aria-label={visible ? "Hide password" : "Show password"}
+            aria-label={visible ? 'Hide password' : 'Show password'}
             onClick={() => setVisible((current) => !current)}
           >
             {visible ? <EyeSlashIcon /> : <EyeIcon />}

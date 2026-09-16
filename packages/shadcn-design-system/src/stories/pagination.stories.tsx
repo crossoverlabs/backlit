@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
+import type { Meta, StoryObj } from '@storybook/react-vite'
 
 import {
   Pagination,
@@ -8,15 +8,15 @@ import {
   PaginationLink,
   PaginationNext,
   PaginationPrevious,
-} from "@/components/ui/pagination"
+} from '../components/ui/pagination.tsx'
 
 const meta = {
-  title: "UI/Pagination",
+  title: 'UI/Pagination',
   component: Pagination,
   parameters: {
-    layout: "centered",
+    layout: 'centered',
   },
-  tags: ["autodocs"],
+  tags: ['autodocs'],
 } satisfies Meta<typeof Pagination>
 
 export default meta
@@ -163,7 +163,7 @@ export const DisabledEdges: Story = {
 
 export const InTableContext: Story = {
   parameters: {
-    layout: "padded",
+    layout: 'padded',
   },
   decorators: [
     (Story) => (

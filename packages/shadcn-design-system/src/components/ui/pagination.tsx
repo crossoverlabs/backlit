@@ -1,13 +1,13 @@
-import * as React from "react"
+import * as React from 'react'
 
-import { getVariantClasses } from "@/lib/get-variant-classes"
-import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
-import { CaretLeftIcon, CaretRightIcon, DotsThreeIcon } from "@phosphor-icons/react"
+import { getVariantClasses } from '../../lib/get_variant_classes.ts'
+import { cn } from '../../lib/utils.ts'
+import { Button } from './button.tsx'
+import { CaretLeftIcon, CaretRightIcon, DotsThreeIcon } from '@phosphor-icons/react'
 
-function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
-  const variantClasses = getVariantClasses("cn-pagination", {})
-  const classes = cn("mx-auto flex w-full justify-center", className, variantClasses)
+function Pagination({ className, ...props }: React.ComponentProps<'nav'>) {
+  const variantClasses = getVariantClasses('cn-pagination', {})
+  const classes = cn('mx-auto flex w-full justify-center', className, variantClasses)
 
   return (
     <nav
@@ -20,20 +20,15 @@ function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
   )
 }
 
-function PaginationContent({
-  className,
-  ...props
-}: React.ComponentProps<"ul">) {
-  const variantClasses = getVariantClasses("cn-pagination-content", {})
-  const classes = cn("flex items-center gap-0.5", className, variantClasses)
+function PaginationContent({ className, ...props }: React.ComponentProps<'ul'>) {
+  const variantClasses = getVariantClasses('cn-pagination-content', {})
+  const classes = cn('flex items-center gap-0.5', className, variantClasses)
 
-  return (
-    <ul data-slot="pagination-content" className={classes} {...props} />
-  )
+  return <ul data-slot="pagination-content" className={classes} {...props} />
 }
 
-function PaginationItem({ className, ...props }: React.ComponentProps<"li">) {
-  const variantClasses = getVariantClasses("cn-pagination-item", {})
+function PaginationItem({ className, ...props }: React.ComponentProps<'li'>) {
+  const variantClasses = getVariantClasses('cn-pagination-item', {})
   const classes = cn(className, variantClasses)
 
   return <li data-slot="pagination-item" className={classes} {...props} />
@@ -41,17 +36,12 @@ function PaginationItem({ className, ...props }: React.ComponentProps<"li">) {
 
 type PaginationLinkProps = {
   isActive?: boolean
-} & Pick<React.ComponentProps<typeof Button>, "size"> &
-  React.ComponentProps<"a">
+} & Pick<React.ComponentProps<typeof Button>, 'size'> &
+  React.ComponentProps<'a'>
 
-function PaginationLink({
-  className,
-  isActive,
-  size = "icon",
-  ...props
-}: PaginationLinkProps) {
-  const variant = isActive ? "outline" : "ghost"
-  const variantClasses = getVariantClasses("cn-pagination-link", { variant, size })
+function PaginationLink({ className, isActive, size = 'icon', ...props }: PaginationLinkProps) {
+  const variant = isActive ? 'outline' : 'ghost'
+  const variantClasses = getVariantClasses('cn-pagination-link', { variant, size })
   const classes = cn(className, variantClasses)
 
   return (
@@ -62,7 +52,7 @@ function PaginationLink({
       nativeButton={false}
       render={
         <a
-          aria-current={isActive ? "page" : undefined}
+          aria-current={isActive ? 'page' : undefined}
           data-slot="pagination-link"
           data-active={isActive}
           {...props}
@@ -74,14 +64,14 @@ function PaginationLink({
 
 function PaginationPrevious({
   className,
-  text = "Previous",
+  text = 'Previous',
   ...props
 }: React.ComponentProps<typeof PaginationLink> & { text?: string }) {
   return (
     <PaginationLink
       aria-label="Go to previous page"
       size="default"
-      className={cn("pl-1.5!", className)}
+      className={cn('pl-1.5!', className)}
       {...props}
     >
       <CaretLeftIcon data-icon="inline-start" />
@@ -92,14 +82,14 @@ function PaginationPrevious({
 
 function PaginationNext({
   className,
-  text = "Next",
+  text = 'Next',
   ...props
 }: React.ComponentProps<typeof PaginationLink> & { text?: string }) {
   return (
     <PaginationLink
       aria-label="Go to next page"
       size="default"
-      className={cn("pr-1.5!", className)}
+      className={cn('pr-1.5!', className)}
       {...props}
     >
       <span className="hidden sm:block">{text}</span>
@@ -108,11 +98,8 @@ function PaginationNext({
   )
 }
 
-function PaginationEllipsis({
-  className,
-  ...props
-}: React.ComponentProps<"span">) {
-  const variantClasses = getVariantClasses("cn-pagination-ellipsis", {})
+function PaginationEllipsis({ className, ...props }: React.ComponentProps<'span'>) {
+  const variantClasses = getVariantClasses('cn-pagination-ellipsis', {})
   const classes = cn(
     "flex size-8 items-center justify-center [&_svg:not([class*='size-'])]:size-4",
     className,
@@ -120,12 +107,7 @@ function PaginationEllipsis({
   )
 
   return (
-    <span
-      aria-hidden
-      data-slot="pagination-ellipsis"
-      className={classes}
-      {...props}
-    >
+    <span aria-hidden data-slot="pagination-ellipsis" className={classes} {...props}>
       <DotsThreeIcon />
       <span className="sr-only">More pages</span>
     </span>

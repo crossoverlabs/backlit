@@ -1,10 +1,10 @@
-import * as React from "react"
-import { Dialog as SheetPrimitive } from "@base-ui/react/dialog"
-import { XIcon } from "@phosphor-icons/react"
+import * as React from 'react'
+import { Dialog as SheetPrimitive } from '@base-ui/react/dialog'
+import { XIcon } from '@phosphor-icons/react'
 
-import { Button } from "@/components/ui/button"
-import { getVariantClasses } from "@/lib/get-variant-classes"
-import { cn } from "@/lib/utils"
+import { Button } from './button.tsx'
+import { getVariantClasses } from '../../lib/get_variant_classes.ts'
+import { cn } from '../../lib/utils.ts'
 
 function Sheet({ ...props }: SheetPrimitive.Root.Props) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />
@@ -23,40 +23,34 @@ function SheetPortal({ ...props }: SheetPrimitive.Portal.Props) {
 }
 
 function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
-  const variantClasses = getVariantClasses("cn-sheet-overlay", {})
+  const variantClasses = getVariantClasses('cn-sheet-overlay', {})
   const classes = cn(
-    "fixed inset-0 z-50 bg-black/10 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 supports-backdrop-filter:backdrop-blur-xs",
+    'fixed inset-0 z-50 bg-black/10 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 supports-backdrop-filter:backdrop-blur-xs',
     className,
     variantClasses
   )
 
-  return (
-    <SheetPrimitive.Backdrop
-      data-slot="sheet-overlay"
-      className={classes}
-      {...props}
-    />
-  )
+  return <SheetPrimitive.Backdrop data-slot="sheet-overlay" className={classes} {...props} />
 }
 
 function SheetContent({
   className,
   children,
-  side = "right",
+  side = 'right',
   showCloseButton = true,
   ...props
 }: SheetPrimitive.Popup.Props & {
-  side?: "top" | "right" | "bottom" | "left"
+  side?: 'top' | 'right' | 'bottom' | 'left'
   showCloseButton?: boolean
 }) {
-  const variantClasses = getVariantClasses("cn-sheet-content", { side })
+  const variantClasses = getVariantClasses('cn-sheet-content', { side })
   const classes = cn(
-    "fixed z-50 flex flex-col gap-4 bg-popover bg-clip-padding text-sm text-popover-foreground shadow-lg transition duration-200 ease-in-out data-ending-style:opacity-0 data-starting-style:opacity-0 data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=bottom]:border-t data-[side=bottom]:data-ending-style:translate-y-[2.5rem] data-[side=bottom]:data-starting-style:translate-y-[2.5rem] data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:h-full data-[side=left]:w-3/4 data-[side=left]:border-r data-[side=left]:data-ending-style:translate-x-[-2.5rem] data-[side=left]:data-starting-style:translate-x-[-2.5rem] data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:h-full data-[side=right]:w-3/4 data-[side=right]:border-l data-[side=right]:data-ending-style:translate-x-[2.5rem] data-[side=right]:data-starting-style:translate-x-[2.5rem] data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:border-b data-[side=top]:data-ending-style:translate-y-[-2.5rem] data-[side=top]:data-starting-style:translate-y-[-2.5rem] data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm",
+    'fixed z-50 flex flex-col gap-4 bg-popover bg-clip-padding text-sm text-popover-foreground shadow-lg transition duration-200 ease-in-out data-ending-style:opacity-0 data-starting-style:opacity-0 data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=bottom]:border-t data-[side=bottom]:data-ending-style:translate-y-[2.5rem] data-[side=bottom]:data-starting-style:translate-y-[2.5rem] data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:h-full data-[side=left]:w-3/4 data-[side=left]:border-r data-[side=left]:data-ending-style:translate-x-[-2.5rem] data-[side=left]:data-starting-style:translate-x-[-2.5rem] data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:h-full data-[side=right]:w-3/4 data-[side=right]:border-l data-[side=right]:data-ending-style:translate-x-[2.5rem] data-[side=right]:data-starting-style:translate-x-[2.5rem] data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:border-b data-[side=top]:data-ending-style:translate-y-[-2.5rem] data-[side=top]:data-starting-style:translate-y-[-2.5rem] data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm',
     className,
     variantClasses
   )
 
-  const closeVariantClasses = getVariantClasses("cn-sheet-close-button", {})
+  const closeVariantClasses = getVariantClasses('cn-sheet-close-button', {})
 
   return (
     <SheetPortal>
@@ -74,7 +68,7 @@ function SheetContent({
             render={
               <Button
                 variant="ghost"
-                className={cn("absolute top-4 right-4", closeVariantClasses)}
+                className={cn('absolute top-4 right-4', closeVariantClasses)}
                 size="icon-sm"
               />
             }
@@ -88,55 +82,36 @@ function SheetContent({
   )
 }
 
-function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
-  const variantClasses = getVariantClasses("cn-sheet-header", {})
-  const classes = cn("flex flex-col gap-0.5 px-6 py-4", className, variantClasses)
+function SheetHeader({ className, ...props }: React.ComponentProps<'div'>) {
+  const variantClasses = getVariantClasses('cn-sheet-header', {})
+  const classes = cn('flex flex-col gap-0.5 px-6 py-4', className, variantClasses)
 
-  return (
-    <div data-slot="sheet-header" className={classes} {...props} />
-  )
+  return <div data-slot="sheet-header" className={classes} {...props} />
 }
 
-function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
-  const variantClasses = getVariantClasses("cn-sheet-footer", {})
-  const classes = cn("mt-auto flex flex-col gap-2 px-6 py-4", className, variantClasses)
+function SheetFooter({ className, ...props }: React.ComponentProps<'div'>) {
+  const variantClasses = getVariantClasses('cn-sheet-footer', {})
+  const classes = cn('mt-auto flex flex-col gap-2 px-6 py-4', className, variantClasses)
 
-  return (
-    <div data-slot="sheet-footer" className={classes} {...props} />
-  )
+  return <div data-slot="sheet-footer" className={classes} {...props} />
 }
 
 function SheetTitle({ className, ...props }: SheetPrimitive.Title.Props) {
-  const variantClasses = getVariantClasses("cn-sheet-title", {})
+  const variantClasses = getVariantClasses('cn-sheet-title', {})
   const classes = cn(
-    "font-heading text-base font-medium text-foreground",
+    'font-heading text-base font-medium text-foreground',
     className,
     variantClasses
   )
 
-  return (
-    <SheetPrimitive.Title
-      data-slot="sheet-title"
-      className={classes}
-      {...props}
-    />
-  )
+  return <SheetPrimitive.Title data-slot="sheet-title" className={classes} {...props} />
 }
 
-function SheetDescription({
-  className,
-  ...props
-}: SheetPrimitive.Description.Props) {
-  const variantClasses = getVariantClasses("cn-sheet-description", {})
-  const classes = cn("text-sm text-muted-foreground", className, variantClasses)
+function SheetDescription({ className, ...props }: SheetPrimitive.Description.Props) {
+  const variantClasses = getVariantClasses('cn-sheet-description', {})
+  const classes = cn('text-sm text-muted-foreground', className, variantClasses)
 
-  return (
-    <SheetPrimitive.Description
-      data-slot="sheet-description"
-      className={classes}
-      {...props}
-    />
-  )
+  return <SheetPrimitive.Description data-slot="sheet-description" className={classes} {...props} />
 }
 
 export {

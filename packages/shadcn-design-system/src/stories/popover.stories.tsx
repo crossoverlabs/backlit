@@ -1,8 +1,8 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
-import { CalendarBlankIcon, GearIcon } from "@phosphor-icons/react"
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { CalendarBlankIcon, GearIcon } from '@phosphor-icons/react'
 
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { Button } from '../components/ui/button.tsx'
+import { Input } from '../components/ui/input.tsx'
 import {
   Popover,
   PopoverContent,
@@ -10,15 +10,15 @@ import {
   PopoverHeader,
   PopoverTitle,
   PopoverTrigger,
-} from "@/components/ui/popover"
+} from '../components/ui/popover.tsx'
 
 const meta = {
-  title: "UI/Popover",
+  title: 'UI/Popover',
   component: Popover,
   parameters: {
-    layout: "centered",
+    layout: 'centered',
   },
-  tags: ["autodocs"],
+  tags: ['autodocs'],
 } satisfies Meta<typeof Popover>
 
 export default meta
@@ -27,15 +27,11 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {
   render: () => (
     <Popover>
-      <PopoverTrigger render={<Button variant="outline" />}>
-        Open Popover
-      </PopoverTrigger>
+      <PopoverTrigger render={<Button variant="outline" />}>Open Popover</PopoverTrigger>
       <PopoverContent>
         <PopoverHeader>
           <PopoverTitle>Dimensions</PopoverTitle>
-          <PopoverDescription>
-            Set the width and height for the layer.
-          </PopoverDescription>
+          <PopoverDescription>Set the width and height for the layer.</PopoverDescription>
         </PopoverHeader>
       </PopoverContent>
     </Popover>
@@ -52,9 +48,7 @@ export const WithForm: Story = {
       <PopoverContent>
         <PopoverHeader>
           <PopoverTitle>Layer Settings</PopoverTitle>
-          <PopoverDescription>
-            Adjust the dimensions for this layer.
-          </PopoverDescription>
+          <PopoverDescription>Adjust the dimensions for this layer.</PopoverDescription>
         </PopoverHeader>
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-2">
@@ -103,9 +97,7 @@ export const Positions: Story = {
     <div className="grid grid-cols-3 gap-4 p-16">
       <div />
       <Popover>
-        <PopoverTrigger render={<Button variant="outline" size="sm" />}>
-          Top
-        </PopoverTrigger>
+        <PopoverTrigger render={<Button variant="outline" size="sm" />}>Top</PopoverTrigger>
         <PopoverContent side="top">
           <PopoverHeader>
             <PopoverTitle>Top</PopoverTitle>
@@ -115,9 +107,7 @@ export const Positions: Story = {
       </Popover>
       <div />
       <Popover>
-        <PopoverTrigger render={<Button variant="outline" size="sm" />}>
-          Left
-        </PopoverTrigger>
+        <PopoverTrigger render={<Button variant="outline" size="sm" />}>Left</PopoverTrigger>
         <PopoverContent side="left">
           <PopoverHeader>
             <PopoverTitle>Left</PopoverTitle>
@@ -127,9 +117,7 @@ export const Positions: Story = {
       </Popover>
       <div />
       <Popover>
-        <PopoverTrigger render={<Button variant="outline" size="sm" />}>
-          Right
-        </PopoverTrigger>
+        <PopoverTrigger render={<Button variant="outline" size="sm" />}>Right</PopoverTrigger>
         <PopoverContent side="right">
           <PopoverHeader>
             <PopoverTitle>Right</PopoverTitle>
@@ -139,9 +127,7 @@ export const Positions: Story = {
       </Popover>
       <div />
       <Popover>
-        <PopoverTrigger render={<Button variant="outline" size="sm" />}>
-          Bottom
-        </PopoverTrigger>
+        <PopoverTrigger render={<Button variant="outline" size="sm" />}>Bottom</PopoverTrigger>
         <PopoverContent side="bottom">
           <PopoverHeader>
             <PopoverTitle>Bottom</PopoverTitle>

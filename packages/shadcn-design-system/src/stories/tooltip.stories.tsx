@@ -1,20 +1,16 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
-import { InfoIcon, PlusIcon } from "@phosphor-icons/react"
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { InfoIcon, PlusIcon } from '@phosphor-icons/react'
 
-import { Button } from "@/components/ui/button"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
+import { Button } from '../components/ui/button.tsx'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../components/ui/tooltip.tsx'
 
 const meta = {
-  title: "UI/Tooltip",
+  title: 'UI/Tooltip',
   component: Tooltip,
   parameters: {
-    layout: "centered",
+    layout: 'centered',
   },
-  tags: ["autodocs"],
+  tags: ['autodocs'],
 } satisfies Meta<typeof Tooltip>
 
 export default meta
@@ -23,9 +19,7 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {
   render: () => (
     <Tooltip>
-      <TooltipTrigger render={<Button variant="outline" />}>
-        Hover me
-      </TooltipTrigger>
+      <TooltipTrigger render={<Button variant="outline" />}>Hover me</TooltipTrigger>
       <TooltipContent>Add to library</TooltipContent>
     </Tooltip>
   ),
@@ -45,9 +39,7 @@ export const IconButton: Story = {
 export const WithShortcut: Story = {
   render: () => (
     <Tooltip>
-      <TooltipTrigger render={<Button variant="outline" />}>
-        Save
-      </TooltipTrigger>
+      <TooltipTrigger render={<Button variant="outline" />}>Save</TooltipTrigger>
       <TooltipContent>
         Save changes
         <kbd data-slot="kbd" className="rounded border px-1 font-mono text-[10px]">
@@ -65,8 +57,7 @@ export const LongContent: Story = {
         <InfoIcon />
       </TooltipTrigger>
       <TooltipContent>
-        Tooltips provide brief, contextual information when users hover or focus
-        on an element.
+        Tooltips provide brief, contextual information when users hover or focus on an element.
       </TooltipContent>
     </Tooltip>
   ),

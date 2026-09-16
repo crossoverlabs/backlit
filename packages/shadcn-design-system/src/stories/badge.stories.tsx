@@ -1,33 +1,39 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
-import { CheckCircleIcon, CheckIcon, InfoIcon, SparkleIcon, WarningIcon } from "@phosphor-icons/react"
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import {
+  CheckCircleIcon,
+  CheckIcon,
+  InfoIcon,
+  SparkleIcon,
+  WarningIcon,
+} from '@phosphor-icons/react'
 
-import { Badge } from "@/components/ui/badge"
+import { Badge } from '../components/ui/badge.tsx'
 
 const meta = {
-  title: "UI/Badge",
+  title: 'UI/Badge',
   component: Badge,
   parameters: {
-    layout: "centered",
+    layout: 'centered',
   },
-  tags: ["autodocs"],
+  tags: ['autodocs'],
   argTypes: {
     variant: {
-      control: "select",
+      control: 'select',
       options: [
-        "default",
-        "secondary",
-        "destructive",
-        "success",
-        "warning",
-        "info",
-        "outline",
-        "ghost",
-        "link",
+        'default',
+        'secondary',
+        'destructive',
+        'success',
+        'warning',
+        'info',
+        'outline',
+        'ghost',
+        'link',
       ],
     },
   },
   args: {
-    children: "Badge",
+    children: 'Badge',
   },
 } satisfies Meta<typeof Badge>
 
@@ -38,13 +44,13 @@ export const Default: Story = {}
 
 export const Secondary: Story = {
   args: {
-    variant: "secondary",
+    variant: 'secondary',
   },
 }
 
 export const Destructive: Story = {
   args: {
-    variant: "destructive",
+    variant: 'destructive',
   },
 }
 
@@ -77,19 +83,19 @@ export const Info: Story = {
 
 export const Outline: Story = {
   args: {
-    variant: "outline",
+    variant: 'outline',
   },
 }
 
 export const Ghost: Story = {
   args: {
-    variant: "ghost",
+    variant: 'ghost',
   },
 }
 
 export const Link: Story = {
   args: {
-    variant: "link",
+    variant: 'link',
   },
 }
 
@@ -112,9 +118,7 @@ export const WithIconEnd: Story = {
 }
 
 export const AsLink: Story = {
-  render: () => (
-    <Badge render={<a href="#" />}>View details</Badge>
-  ),
+  render: () => <Badge render={<a href="#" />}>View details</Badge>,
 }
 
 export const AllVariants: Story = {

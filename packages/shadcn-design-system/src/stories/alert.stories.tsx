@@ -1,30 +1,20 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
-import {
-  CheckCircleIcon,
-  InfoIcon,
-  WarningCircleIcon,
-  WarningIcon,
-} from "@phosphor-icons/react"
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { CheckCircleIcon, InfoIcon, WarningCircleIcon, WarningIcon } from '@phosphor-icons/react'
 
-import { Button } from "@/components/ui/button"
-import {
-  Alert,
-  AlertAction,
-  AlertDescription,
-  AlertTitle,
-} from "@/components/ui/alert"
+import { Button } from '../components/ui/button.tsx'
+import { Alert, AlertAction, AlertDescription, AlertTitle } from '../components/ui/alert.tsx'
 
 const meta = {
-  title: "UI/Alert",
+  title: 'UI/Alert',
   component: Alert,
   parameters: {
-    layout: "padded",
+    layout: 'padded',
   },
-  tags: ["autodocs"],
+  tags: ['autodocs'],
   argTypes: {
     variant: {
-      control: "select",
-      options: ["default", "destructive", "success", "warning", "info"],
+      control: 'select',
+      options: ['default', 'destructive', 'success', 'warning', 'info'],
     },
   },
 } satisfies Meta<typeof Alert>
@@ -37,9 +27,7 @@ export const Default: Story = {
     <Alert className="max-w-lg">
       <InfoIcon />
       <AlertTitle>Heads up!</AlertTitle>
-      <AlertDescription>
-        You can add components to your app using the CLI.
-      </AlertDescription>
+      <AlertDescription>You can add components to your app using the CLI.</AlertDescription>
     </Alert>
   ),
 }
@@ -85,9 +73,7 @@ export const Info: Story = {
     <Alert variant="info" className="max-w-lg">
       <InfoIcon />
       <AlertTitle>New feature available</AlertTitle>
-      <AlertDescription>
-        You can now export reports as CSV from the dashboard.
-      </AlertDescription>
+      <AlertDescription>You can now export reports as CSV from the dashboard.</AlertDescription>
     </Alert>
   ),
 }
@@ -96,9 +82,7 @@ export const WithoutIcon: Story = {
   render: () => (
     <Alert className="max-w-lg">
       <AlertTitle>Update available</AlertTitle>
-      <AlertDescription>
-        A new version of Backlit Dashboard is ready to install.
-      </AlertDescription>
+      <AlertDescription>A new version of Backlit Dashboard is ready to install.</AlertDescription>
     </Alert>
   ),
 }
@@ -126,9 +110,7 @@ export const AllVariants: Story = {
       <Alert>
         <InfoIcon />
         <AlertTitle>Default</AlertTitle>
-        <AlertDescription>
-          Use this for general information and neutral updates.
-        </AlertDescription>
+        <AlertDescription>Use this for general information and neutral updates.</AlertDescription>
       </Alert>
       <Alert variant="destructive">
         <WarningCircleIcon />
@@ -140,9 +122,7 @@ export const AllVariants: Story = {
       <Alert variant="success">
         <CheckCircleIcon />
         <AlertTitle>Success</AlertTitle>
-        <AlertDescription>
-          Use this to confirm an action completed successfully.
-        </AlertDescription>
+        <AlertDescription>Use this to confirm an action completed successfully.</AlertDescription>
       </Alert>
       <Alert variant="warning">
         <WarningIcon />
@@ -154,9 +134,7 @@ export const AllVariants: Story = {
       <Alert variant="info">
         <InfoIcon />
         <AlertTitle>Info</AlertTitle>
-        <AlertDescription>
-          Use this for tips, news and other helpful details.
-        </AlertDescription>
+        <AlertDescription>Use this for tips, news and other helpful details.</AlertDescription>
       </Alert>
     </div>
   ),

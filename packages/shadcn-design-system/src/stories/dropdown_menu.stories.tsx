@@ -1,14 +1,14 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
-import { useState } from "react"
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useState } from 'react'
 import {
   CopyIcon,
   PencilSimpleIcon,
   ShareNetworkIcon,
   TrashIcon,
   UserIcon,
-} from "@phosphor-icons/react"
+} from '@phosphor-icons/react'
 
-import { Button } from "@/components/ui/button"
+import { Button } from '../components/ui/button.tsx'
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -24,15 +24,15 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+} from '../components/ui/dropdown_menu.tsx'
 
 const meta = {
-  title: "UI/DropdownMenu",
+  title: 'UI/DropdownMenu',
   component: DropdownMenu,
   parameters: {
-    layout: "centered",
+    layout: 'centered',
   },
-  tags: ["autodocs"],
+  tags: ['autodocs'],
 } satisfies Meta<typeof DropdownMenu>
 
 export default meta
@@ -41,9 +41,7 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {
   render: () => (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="outline" />}>
-        Open Menu
-      </DropdownMenuTrigger>
+      <DropdownMenuTrigger render={<Button variant="outline" />}>Open Menu</DropdownMenuTrigger>
       <DropdownMenuContent>
         <DropdownMenuGroup>
           <DropdownMenuLabel>My Account</DropdownMenuLabel>
@@ -69,9 +67,7 @@ export const Default: Story = {
 export const WithShortcuts: Story = {
   render: () => (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="outline" />}>
-        Actions
-      </DropdownMenuTrigger>
+      <DropdownMenuTrigger render={<Button variant="outline" />}>Actions</DropdownMenuTrigger>
       <DropdownMenuContent>
         <DropdownMenuItem>
           Copy
@@ -105,16 +101,10 @@ export const WithCheckboxItems: Story = {
         <DropdownMenuContent>
           <DropdownMenuGroup>
             <DropdownMenuLabel>Appearance</DropdownMenuLabel>
-            <DropdownMenuCheckboxItem
-              checked={showStatusBar}
-              onCheckedChange={setShowStatusBar}
-            >
+            <DropdownMenuCheckboxItem checked={showStatusBar} onCheckedChange={setShowStatusBar}>
               Status Bar
             </DropdownMenuCheckboxItem>
-            <DropdownMenuCheckboxItem
-              checked={showPanel}
-              onCheckedChange={setShowPanel}
-            >
+            <DropdownMenuCheckboxItem checked={showPanel} onCheckedChange={setShowPanel}>
               Side Panel
             </DropdownMenuCheckboxItem>
           </DropdownMenuGroup>
@@ -126,7 +116,7 @@ export const WithCheckboxItems: Story = {
 
 export const WithRadioItems: Story = {
   render: function Render() {
-    const [position, setPosition] = useState("bottom")
+    const [position, setPosition] = useState('bottom')
 
     return (
       <DropdownMenu>
@@ -151,9 +141,7 @@ export const WithRadioItems: Story = {
 export const WithSubmenu: Story = {
   render: () => (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="outline" />}>
-        Share
-      </DropdownMenuTrigger>
+      <DropdownMenuTrigger render={<Button variant="outline" />}>Share</DropdownMenuTrigger>
       <DropdownMenuContent>
         <DropdownMenuItem>
           <ShareNetworkIcon data-icon="inline-start" />

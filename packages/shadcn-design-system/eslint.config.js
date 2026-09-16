@@ -1,28 +1,17 @@
-// For more info, see https://github.com/storybookjs/eslint-plugin-storybook#configuration-flat-config-format
-import storybook from "eslint-plugin-storybook";
+import storybook from 'eslint-plugin-storybook'
+import { configClient } from '@backlit/eslint-config/client'
 
-import js from '@eslint/js'
-import globals from 'globals'
-import reactHooks from 'eslint-plugin-react-hooks'
-import reactRefresh from 'eslint-plugin-react-refresh'
-import tseslint from 'typescript-eslint'
-import { defineConfig, globalIgnores } from 'eslint/config'
-
-export default defineConfig([globalIgnores(['dist']), {
-  files: ['**/*.{ts,tsx}'],
-  extends: [
-    js.configs.recommended,
-    tseslint.configs.recommended,
-    reactHooks.configs.flat.recommended,
-    reactRefresh.configs.vite,
-  ],
-  languageOptions: {
-    globals: globals.browser,
+/*
+ * The parser root is set here. In an editor, one ESLint process lints the whole
+ * workspace. The parser then finds a tsconfig file in each package and cannot
+ * select one. On the command line, ESLint runs from this directory, so the
+ * problem does not occur there.
+ */
+export default configClient(
+  {
+    languageOptions: {
+      parserOptions: { tsconfigRootDir: import.meta.dirname },
+    },
   },
-}, {
-  // shadcn primitives ship variant helpers and hooks next to their components.
-  files: ['src/components/ui/**/*.tsx'],
-  rules: {
-    'react-refresh/only-export-components': ['off'],
-  },
-}, ...storybook.configs["flat/recommended"]])
+  ...storybook.configs['flat/recommended']
+)

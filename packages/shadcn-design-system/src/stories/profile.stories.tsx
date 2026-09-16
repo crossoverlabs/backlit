@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
+import type { Meta, StoryObj } from '@storybook/react-vite'
 import {
   CaretDownIcon,
   ChartBarIcon,
@@ -12,9 +12,9 @@ import {
   SignOutIcon,
   UserIcon,
   UsersIcon,
-} from "@phosphor-icons/react"
+} from '@phosphor-icons/react'
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Avatar, AvatarFallback, AvatarImage } from '../components/ui/avatar.tsx'
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -22,8 +22,8 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb"
-import { Button } from "@/components/ui/button"
+} from '../components/ui/breadcrumb.tsx'
+import { Button } from '../components/ui/button.tsx'
 import {
   Card,
   CardContent,
@@ -31,7 +31,7 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card"
+} from '../components/ui/card.tsx'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -39,20 +39,15 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import {
-  Field,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+} from '../components/ui/dropdown_menu.tsx'
+import { Field, FieldDescription, FieldGroup, FieldLabel } from '../components/ui/field.tsx'
+import { Input } from '../components/ui/input.tsx'
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
   InputGroupText,
-} from "@/components/ui/input-group"
+} from '../components/ui/input_group.tsx'
 import {
   Select,
   SelectContent,
@@ -60,7 +55,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
+} from '../components/ui/select.tsx'
 import {
   Sidebar,
   SidebarContent,
@@ -76,12 +71,11 @@ import {
   SidebarRail,
   SidebarTrigger,
   useSidebar,
-} from "@/components/ui/sidebar"
-import { Textarea } from "@/components/ui/textarea"
+} from '../components/ui/sidebar.tsx'
+import { Textarea } from '../components/ui/textarea.tsx'
 
 function SidebarBrandRow() {
-  const { state, isMobile } = useSidebar()
-  const showTrigger = state === "expanded" && !isMobile
+  const { state } = useSidebar()
 
   return (
     <div className="flex items-center gap-1">
@@ -100,9 +94,7 @@ function SidebarBrandRow() {
                 <ChartBarIcon />
               </div>
               <div className="flex min-w-0 items-center gap-1 text-sm">
-                <span className="truncate font-medium text-foreground">
-                  Backlit
-                </span>
+                <span className="truncate font-medium text-foreground">Backlit</span>
                 <CaretDownIcon className="size-3.5 shrink-0 opacity-70" />
               </div>
             </DropdownMenuTrigger>
@@ -127,18 +119,17 @@ function SidebarBrandRow() {
           </DropdownMenu>
         </SidebarMenuItem>
       </SidebarMenu>
-      {showTrigger && <SidebarTrigger className="shrink-0" />}
+      {state === 'expanded' && <SidebarTrigger className="hidden shrink-0 md:flex" />}
     </div>
   )
 }
 
 function ProfileHeader() {
-  const { state, isMobile } = useSidebar()
-  const showTrigger = state === "collapsed" || isMobile
+  const { state } = useSidebar()
 
   return (
     <header className="flex h-16 shrink-0 items-center gap-2 border-b px-6">
-      {showTrigger && <SidebarTrigger className="-ml-1" />}
+      <SidebarTrigger className={state === 'collapsed' ? '-ml-1' : '-ml-1 md:hidden'} />
       <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem className="hidden md:block">
@@ -159,17 +150,12 @@ function ProfileDetailsCard() {
     <Card className="w-full">
       <CardHeader>
         <CardTitle>Profile details</CardTitle>
-        <CardDescription>
-          This information appears on your workspace profile.
-        </CardDescription>
+        <CardDescription>This information appears on your workspace profile.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
         <div className="flex items-center gap-4">
           <Avatar className="size-16">
-            <AvatarImage
-              src="https://picsum.photos/seed/jane-cooper/96/96"
-              alt="Jane Cooper"
-            />
+            <AvatarImage src="https://picsum.photos/seed/jane-cooper/96/96" alt="Jane Cooper" />
             <AvatarFallback>JC</AvatarFallback>
           </Avatar>
           <div className="flex flex-col gap-2">
@@ -181,19 +167,13 @@ function ProfileDetailsCard() {
                 Remove
               </Button>
             </div>
-            <p className="text-xs text-muted-foreground">
-              PNG or JPG, up to 2 MB.
-            </p>
+            <p className="text-xs text-muted-foreground">PNG or JPG, up to 2 MB.</p>
           </div>
         </div>
         <FieldGroup>
           <Field>
             <FieldLabel htmlFor="profile-name">Name</FieldLabel>
-            <Input
-              id="profile-name"
-              defaultValue="Jane Cooper"
-              autoComplete="name"
-            />
+            <Input id="profile-name" defaultValue="Jane Cooper" autoComplete="name" />
           </Field>
           <div className="flex gap-4">
             <Field className="min-w-0 flex-1">
@@ -236,9 +216,7 @@ function ProfileDetailsCard() {
               rows={4}
               defaultValue="Product designer working on dashboards and design systems."
             />
-            <FieldDescription>
-              Write a short introduction, up to 280 characters.
-            </FieldDescription>
+            <FieldDescription>Write a short introduction, up to 280 characters.</FieldDescription>
           </Field>
         </FieldGroup>
       </CardContent>
@@ -255,9 +233,7 @@ function PaymentCardDetailsCard() {
     <Card className="w-full">
       <CardHeader>
         <CardTitle>Card details</CardTitle>
-        <CardDescription>
-          We charge this card for your monthly plan.
-        </CardDescription>
+        <CardDescription>We charge this card for your monthly plan.</CardDescription>
       </CardHeader>
       <CardContent>
         <FieldGroup>
@@ -279,32 +255,17 @@ function PaymentCardDetailsCard() {
           </Field>
           <Field>
             <FieldLabel htmlFor="card-name">Name on card</FieldLabel>
-            <Input
-              id="card-name"
-              defaultValue="Jane Cooper"
-              autoComplete="cc-name"
-            />
+            <Input id="card-name" defaultValue="Jane Cooper" autoComplete="cc-name" />
           </Field>
           <div className="flex gap-4">
             <Field className="min-w-0 flex-1">
               <FieldLabel htmlFor="card-expiry">Expiry date</FieldLabel>
-              <Input
-                id="card-expiry"
-                placeholder="MM / YY"
-                autoComplete="cc-exp"
-              />
+              <Input id="card-expiry" placeholder="MM / YY" autoComplete="cc-exp" />
             </Field>
             <Field className="min-w-0 flex-1">
               <FieldLabel htmlFor="card-cvc">CVC</FieldLabel>
-              <Input
-                id="card-cvc"
-                inputMode="numeric"
-                placeholder="123"
-                autoComplete="cc-csc"
-              />
-              <FieldDescription>
-                The 3 digits on the back of the card.
-              </FieldDescription>
+              <Input id="card-cvc" inputMode="numeric" placeholder="123" autoComplete="cc-csc" />
+              <FieldDescription>The 3 digits on the back of the card.</FieldDescription>
             </Field>
           </div>
         </FieldGroup>
@@ -344,29 +305,17 @@ function AddressDetailsCard() {
           <div className="flex gap-4">
             <Field className="min-w-0 flex-1">
               <FieldLabel htmlFor="address-city">City</FieldLabel>
-              <Input
-                id="address-city"
-                defaultValue="San Francisco"
-                autoComplete="address-level2"
-              />
+              <Input id="address-city" defaultValue="San Francisco" autoComplete="address-level2" />
             </Field>
             <Field className="min-w-0 flex-1">
               <FieldLabel htmlFor="address-state">State</FieldLabel>
-              <Input
-                id="address-state"
-                defaultValue="California"
-                autoComplete="address-level1"
-              />
+              <Input id="address-state" defaultValue="California" autoComplete="address-level1" />
             </Field>
           </div>
           <div className="flex gap-4">
             <Field className="min-w-0 flex-1">
               <FieldLabel htmlFor="address-postal">Postal code</FieldLabel>
-              <Input
-                id="address-postal"
-                defaultValue="94114"
-                autoComplete="postal-code"
-              />
+              <Input id="address-postal" defaultValue="94114" autoComplete="postal-code" />
             </Field>
             <Field className="min-w-0 flex-1">
               <FieldLabel htmlFor="address-country">Country</FieldLabel>
@@ -471,11 +420,11 @@ function ProfileLayout() {
 }
 
 const meta = {
-  title: "Layout/Profile",
+  title: 'Layout/Profile',
   parameters: {
-    layout: "fullscreen",
+    layout: 'fullscreen',
   },
-  tags: ["autodocs"],
+  tags: ['autodocs'],
 } satisfies Meta
 
 export default meta

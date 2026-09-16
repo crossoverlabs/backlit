@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
+import type { Meta, StoryObj } from '@storybook/react-vite'
 
 import {
   Avatar,
@@ -7,42 +7,42 @@ import {
   AvatarGroup,
   AvatarGroupCount,
   AvatarImage,
-} from "@/components/ui/avatar"
+} from '../components/ui/avatar.tsx'
 
 const members = [
   {
-    name: "Jane Cooper",
-    initials: "JC",
-    image: "https://picsum.photos/seed/jane-cooper/96/96",
+    name: 'Jane Cooper',
+    initials: 'JC',
+    image: 'https://picsum.photos/seed/jane-cooper/96/96',
   },
   {
-    name: "John Smith",
-    initials: "JS",
-    image: "https://picsum.photos/seed/john-smith/96/96",
+    name: 'John Smith',
+    initials: 'JS',
+    image: 'https://picsum.photos/seed/john-smith/96/96',
   },
   {
-    name: "Esther Howard",
-    initials: "EH",
-    image: "https://picsum.photos/seed/esther-howard/96/96",
+    name: 'Esther Howard',
+    initials: 'EH',
+    image: 'https://picsum.photos/seed/esther-howard/96/96',
   },
   {
-    name: "Robert Fox",
-    initials: "RF",
-    image: "https://picsum.photos/seed/robert-fox/96/96",
+    name: 'Robert Fox',
+    initials: 'RF',
+    image: 'https://picsum.photos/seed/robert-fox/96/96',
   },
-]
+] as const
 
 const meta = {
-  title: "UI/Avatar",
+  title: 'UI/Avatar',
   component: Avatar,
   parameters: {
-    layout: "centered",
+    layout: 'centered',
   },
-  tags: ["autodocs"],
+  tags: ['autodocs'],
   argTypes: {
     size: {
-      control: "select",
-      options: ["default", "sm", "lg"],
+      control: 'select',
+      options: ['default', 'sm', 'lg'],
     },
   },
 } satisfies Meta<typeof Avatar>
@@ -76,18 +76,7 @@ export const InitialsOnly: Story = {
   ),
 }
 
-const coloredInitials = [
-  "AF",
-  "JC",
-  "JS",
-  "CB",
-  "MM",
-  "SR",
-  "EH",
-  "RF",
-  "GH",
-  "DL",
-]
+const coloredInitials = ['AF', 'JC', 'JS', 'CB', 'MM', 'SR', 'EH', 'RF', 'GH', 'DL']
 
 export const ColoredInitials: Story = {
   render: () => (
@@ -100,7 +89,7 @@ export const ColoredInitials: Story = {
     </div>
   ),
   parameters: {
-    layout: "padded",
+    layout: 'padded',
   },
 }
 

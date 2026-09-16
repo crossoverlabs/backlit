@@ -6,17 +6,22 @@ import eslintReact from '@eslint-react/eslint-plugin'
 import { GLOBAL_IGNORE_LIST, PLUGINS_LIST, RULES_LIST } from './server.js'
 
 /**
- * The base React config. Not type-checked: the server config builds on
- * tseslint.configs.base, which has no type information, so the type-aware
- * variant of this preset would fail to run.
+ * The strict React config. Its type-aware rules need type information, so
+ * `configClient` turns on the project service of the parser. Each package
+ * sets `tsconfigRootDir`, and its tsconfig must include every linted file.
  */
-const reactPreset = eslintReact.configs['recommended-typescript']
+const reactPreset = eslintReact.configs['strict-type-checked']
 
 /**
  * Default list of files to include. Extends the server list with TSX,
  * which would otherwise go unlinted entirely.
  */
 export const CLIENT_INCLUDE_LIST = ['**/*.ts', '**/*.tsx']
+
+/**
+ * List of test files. Some type-aware rules report false findings in tests.
+ */
+export const CLIENT_TESTS_LIST = ['tests/**']
 
 /**
  * Default set of plugins to apply to the config
@@ -50,13 +55,44 @@ const SUPERSEDED_BY_REACT_HOOKS = Object.fromEntries(
 )
 
 /**
+ * The rules of the strict type-checked preset of typescript-eslint. The
+ * repository rules come after these rules, so a repository rule has priority.
+ */
+const TYPE_CHECKED_RULES = Object.assign(
+  {},
+  ...tseslint.configs.strictTypeChecked.map((config) => config.rules ?? {})
+)
+
+/**
  * Default list of rules to apply
  */
 export const CLIENT_RULES_LIST = {
+  ...TYPE_CHECKED_RULES,
   ...RULES_LIST,
   ...reactPreset.rules,
   ...SUPERSEDED_BY_REACT_HOOKS,
   ...hooksPreset.rules,
+
+  /**
+   * An effect that only calculates state from props or state causes one
+   * extra render. Calculate the value during render.
+   */
+  'react-hooks/no-deriving-state-in-effects': 'error',
+
+  /**
+   * A one-line arrow function such as `() => setOpen(true)` is correct
+   * React code. The rule still reports other uses of a void result.
+   */
+  '@typescript-eslint/no-confusing-void-expression': ['error', { ignoreArrowShorthand: true }],
+
+  /**
+   * A number or a boolean gives correct text in a template string. The rule
+   * still reports `undefined`, `null`, and objects.
+   */
+  '@typescript-eslint/restrict-template-expressions': [
+    'error',
+    { allowNumber: true, allowBoolean: true },
+  ],
 }
 
 /**
@@ -85,9 +121,23 @@ export function configClient(...configBlocksToMerge) {
     {
       name: 'Client defaults',
       files: CLIENT_INCLUDE_LIST,
-      languageOptions: { globals: globals.browser },
+      languageOptions: {
+        globals: globals.browser,
+        parserOptions: { projectService: true },
+      },
       settings: reactPreset.settings,
       rules: CLIENT_RULES_LIST,
+    },
+    {
+      /**
+       * `expect(client.getView)` reads a mock and does not call it, so
+       * `unbound-method` reports a false finding.
+       */
+      name: 'Client tests',
+      files: CLIENT_TESTS_LIST,
+      rules: {
+        '@typescript-eslint/unbound-method': 'off',
+      },
     },
     ...configBlocksToMerge
   )

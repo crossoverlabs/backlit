@@ -1,6 +1,6 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
+import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { Button } from "@/components/ui/button"
+import { Button } from '../components/ui/button.tsx'
 import {
   Card,
   CardContent,
@@ -8,9 +8,9 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card"
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+} from '../components/ui/card.tsx'
+import { Field, FieldGroup, FieldLabel } from '../components/ui/field.tsx'
+import { Input } from '../components/ui/input.tsx'
 import {
   Sheet,
   SheetClose,
@@ -20,15 +20,15 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
-} from "@/components/ui/sheet"
+} from '../components/ui/sheet.tsx'
 
 const meta = {
-  title: "UI/Sheet",
+  title: 'UI/Sheet',
   component: Sheet,
   parameters: {
-    layout: "centered",
+    layout: 'centered',
   },
-  tags: ["autodocs"],
+  tags: ['autodocs'],
 } satisfies Meta<typeof Sheet>
 
 export default meta
@@ -77,9 +77,7 @@ export const WithCardForm: Story = {
           <Card className="w-full">
             <CardHeader>
               <CardTitle>Profile</CardTitle>
-              <CardDescription>
-                This information is visible on your public profile.
-              </CardDescription>
+              <CardDescription>This information is visible on your public profile.</CardDescription>
             </CardHeader>
             <CardContent>
               <FieldGroup>

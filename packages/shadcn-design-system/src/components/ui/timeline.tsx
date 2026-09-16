@@ -1,151 +1,124 @@
-import * as React from "react"
+import * as React from 'react'
 
-import { getVariantClasses } from "@/lib/get-variant-classes"
-import { cn } from "@/lib/utils"
+import { getVariantClasses } from '../../lib/get_variant_classes.ts'
+import { cn } from '../../lib/utils.ts'
 
-type TimelineOrientation = "vertical" | "horizontal"
-type TimelineStatus = "completed" | "current" | "pending"
+type TimelineOrientation = 'vertical' | 'horizontal'
+type TimelineStatus = 'completed' | 'current' | 'pending'
 
-type TimelineContextValue = {
-  orientation: TimelineOrientation
-}
+const TimelineContext = React.createContext<TimelineOrientation | null>(null)
 
-const TimelineContext = React.createContext<TimelineContextValue | null>(null)
+function useTimelineOrientation(component: string) {
+  const orientation = React.use(TimelineContext)
 
-function useTimelineContext(component: string) {
-  const context = React.useContext(TimelineContext)
-
-  if (!context) {
+  if (!orientation) {
     throw new Error(`${component} must be used within a Timeline.`)
   }
 
-  return context
+  return orientation
 }
 
 function Timeline({
   className,
-  orientation = "vertical",
+  orientation = 'vertical',
   ...props
-}: React.ComponentProps<"ol"> & {
+}: React.ComponentProps<'ol'> & {
   orientation?: TimelineOrientation
 }) {
-  const variantClasses = getVariantClasses("cn-timeline", { orientation })
+  const variantClasses = getVariantClasses('cn-timeline', { orientation })
   const classes = cn(
-    "m-0 flex list-none p-0",
-    orientation === "vertical" && "flex-col",
-    orientation === "horizontal" && "w-full flex-row",
+    'm-0 flex list-none p-0',
+    orientation === 'vertical' && 'flex-col',
+    orientation === 'horizontal' && 'w-full flex-row',
     className,
     variantClasses
   )
 
   return (
-    <TimelineContext.Provider value={{ orientation }}>
-      <ol
-        data-slot="timeline"
-        data-orientation={orientation}
-        className={classes}
-        {...props}
-      />
-    </TimelineContext.Provider>
+    <TimelineContext value={orientation}>
+      <ol data-slot="timeline" data-orientation={orientation} className={classes} {...props} />
+    </TimelineContext>
   )
 }
 
 function TimelineItem({
   className,
-  status = "pending",
+  status = 'pending',
   ...props
-}: React.ComponentProps<"li"> & {
+}: React.ComponentProps<'li'> & {
   status?: TimelineStatus
 }) {
-  const { orientation } = useTimelineContext("TimelineItem")
-  const variantClasses = getVariantClasses("cn-timeline-item", { status })
+  const orientation = useTimelineOrientation('TimelineItem')
+  const variantClasses = getVariantClasses('cn-timeline-item', { status })
   const classes = cn(
-    "group/timeline-item min-w-0",
-    orientation === "vertical" &&
-      "grid grid-cols-[auto_1fr] items-stretch gap-x-3",
-    orientation === "horizontal" &&
-      "flex flex-1 flex-col items-center gap-y-3 first:pl-0 last:pr-0",
+    'group/timeline-item min-w-0',
+    orientation === 'vertical' && 'grid grid-cols-[auto_1fr] items-stretch gap-x-3',
+    orientation === 'horizontal' &&
+      'flex flex-1 flex-col items-center gap-y-3 first:pl-0 last:pr-0',
     className,
     variantClasses
   )
 
-  return (
-    <li
-      data-slot="timeline-item"
-      data-status={status}
-      className={classes}
-      {...props}
-    />
-  )
+  return <li data-slot="timeline-item" data-status={status} className={classes} {...props} />
 }
 
-function TimelineIndicator({
-  className,
-  children,
-  ...props
-}: React.ComponentProps<"div">) {
-  const { orientation } = useTimelineContext("TimelineIndicator")
-  const variantClasses = getVariantClasses("cn-timeline-indicator", {})
+function TimelineIndicator({ className, children, ...props }: React.ComponentProps<'div'>) {
+  const orientation = useTimelineOrientation('TimelineIndicator')
+  const variantClasses = getVariantClasses('cn-timeline-indicator', {})
   const dotClasses = cn(
-    "relative z-10 flex size-5 shrink-0 items-center justify-center rounded-full border border-border bg-background [&>svg]:size-3",
+    'relative z-10 flex size-5 shrink-0 items-center justify-center rounded-full border border-border bg-background [&>svg]:size-3',
     className,
     variantClasses
   )
 
-  const connectorClasses = "bg-border"
+  const connectorClasses = 'bg-border'
 
   return (
     <div
       data-slot="timeline-indicator-track"
       className={cn(
-        "relative flex shrink-0",
-        orientation === "vertical" && "h-full w-5 flex-col items-center",
-        orientation === "horizontal" && "w-full flex-row items-center"
+        'relative flex shrink-0',
+        orientation === 'vertical' && 'h-full w-5 flex-col items-center',
+        orientation === 'horizontal' && 'w-full flex-row items-center'
       )}
     >
-      {orientation === "horizontal" && (
+      {orientation === 'horizontal' && (
         <div
           aria-hidden
           data-slot="timeline-connector"
-          className={cn(
-            "h-px flex-1 group-first/timeline-item:invisible",
-            connectorClasses
-          )}
+          className={cn('h-px flex-1 group-first/timeline-item:invisible', connectorClasses)}
         />
       )}
       <div data-slot="timeline-indicator" className={dotClasses} {...props}>
         {children}
       </div>
-      {orientation === "vertical" && (
+      {orientation === 'vertical' && (
         <div
           aria-hidden
           data-slot="timeline-connector"
           className={cn(
-            "absolute top-5 bottom-0 left-1/2 w-px -translate-x-1/2 group-last/timeline-item:hidden",
+            'absolute top-5 bottom-0 left-1/2 w-px -translate-x-1/2 group-last/timeline-item:hidden',
             connectorClasses
           )}
         />
       )}
-      {orientation === "horizontal" && (
+      {orientation === 'horizontal' && (
         <div
           aria-hidden
           data-slot="timeline-connector"
-          className={cn(
-            "h-px flex-1 group-last/timeline-item:invisible",
-            connectorClasses
-          )}
+          className={cn('h-px flex-1 group-last/timeline-item:invisible', connectorClasses)}
         />
       )}
     </div>
   )
 }
 
-function TimelineContent({ className, ...props }: React.ComponentProps<"div">) {
-  const { orientation } = useTimelineContext("TimelineContent")
-  const variantClasses = getVariantClasses("cn-timeline-content", {})
+function TimelineContent({ className, ...props }: React.ComponentProps<'div'>) {
+  const orientation = useTimelineOrientation('TimelineContent')
+  const variantClasses = getVariantClasses('cn-timeline-content', {})
   const classes = cn(
-    "flex min-w-0 flex-col gap-1.5 pb-6 group-last/timeline-item:pb-0",
-    orientation === "horizontal" && "items-center pb-0 text-center",
+    'flex min-w-0 flex-col gap-1.5 pb-6 group-last/timeline-item:pb-0',
+    orientation === 'horizontal' && 'items-center pb-0 text-center',
     className,
     variantClasses
   )
@@ -153,12 +126,12 @@ function TimelineContent({ className, ...props }: React.ComponentProps<"div">) {
   return <div data-slot="timeline-content" className={classes} {...props} />
 }
 
-function TimelineHeader({ className, ...props }: React.ComponentProps<"div">) {
-  const { orientation } = useTimelineContext("TimelineHeader")
-  const variantClasses = getVariantClasses("cn-timeline-header", {})
+function TimelineHeader({ className, ...props }: React.ComponentProps<'div'>) {
+  const orientation = useTimelineOrientation('TimelineHeader')
+  const variantClasses = getVariantClasses('cn-timeline-header', {})
   const classes = cn(
-    "flex flex-wrap items-center gap-x-2 gap-y-0.5",
-    orientation === "horizontal" && "flex-col gap-1",
+    'flex flex-wrap items-center gap-x-2 gap-y-0.5',
+    orientation === 'horizontal' && 'flex-col gap-1',
     className,
     variantClasses
   )
@@ -166,10 +139,10 @@ function TimelineHeader({ className, ...props }: React.ComponentProps<"div">) {
   return <div data-slot="timeline-header" className={classes} {...props} />
 }
 
-function TimelineTitle({ className, ...props }: React.ComponentProps<"div">) {
-  const variantClasses = getVariantClasses("cn-timeline-title", {})
+function TimelineTitle({ className, ...props }: React.ComponentProps<'div'>) {
+  const variantClasses = getVariantClasses('cn-timeline-title', {})
   const classes = cn(
-    "text-sm leading-snug font-semibold text-foreground",
+    'text-sm leading-snug font-semibold text-foreground',
     className,
     variantClasses
   )
@@ -177,27 +150,17 @@ function TimelineTitle({ className, ...props }: React.ComponentProps<"div">) {
   return <div data-slot="timeline-title" className={classes} {...props} />
 }
 
-function TimelineDate({ className, ...props }: React.ComponentProps<"time">) {
-  const variantClasses = getVariantClasses("cn-timeline-date", {})
-  const classes = cn(
-    "text-xs text-muted-foreground tabular-nums",
-    className,
-    variantClasses
-  )
+function TimelineDate({ className, ...props }: React.ComponentProps<'time'>) {
+  const variantClasses = getVariantClasses('cn-timeline-date', {})
+  const classes = cn('text-xs text-muted-foreground tabular-nums', className, variantClasses)
 
   return <time data-slot="timeline-date" className={classes} {...props} />
 }
 
-function TimelineBody({ className, ...props }: React.ComponentProps<"div">) {
-  const variantClasses = getVariantClasses("cn-timeline-body", {})
+function TimelineBody({ className, ...props }: React.ComponentProps<'div'>) {
+  const variantClasses = getVariantClasses('cn-timeline-body', {})
 
-  return (
-    <div
-      data-slot="timeline-body"
-      className={cn(className, variantClasses)}
-      {...props}
-    />
-  )
+  return <div data-slot="timeline-body" className={cn(className, variantClasses)} {...props} />
 }
 
 export {

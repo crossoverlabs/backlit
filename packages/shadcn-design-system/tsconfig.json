@@ -1,12 +1,15 @@
 {
-  "files": [],
-  "references": [
-    { "path": "./tsconfig.app.json" },
-    { "path": "./tsconfig.node.json" }
-  ],
+  "extends": "@backlit/tsconfig/client",
   "compilerOptions": {
-    "paths": {
-      "@/*": ["./src/*"]
-    }
-  }
+    "types": ["node", "vite/client"],
+    "allowImportingTsExtensions": true
+  },
+  "include": [
+    "src",
+    ".storybook/main.ts",
+    ".storybook/preview.tsx",
+    "vite.config.ts",
+    "tsdown.config.ts",
+    "vitest.shims.d.ts"
+  ]
 }

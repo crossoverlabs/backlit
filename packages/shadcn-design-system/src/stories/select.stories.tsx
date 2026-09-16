@@ -1,11 +1,7 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
-import { useState } from "react"
-import { fn } from "storybook/test"
-import {
-  ChartBarIcon,
-  ChartLineIcon,
-  ChartPieIcon,
-} from "@phosphor-icons/react"
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useState } from 'react'
+import { fn } from 'storybook/test'
+import { ChartBarIcon, ChartLineIcon, ChartPieIcon } from '@phosphor-icons/react'
 
 import {
   Select,
@@ -16,29 +12,29 @@ import {
   SelectSeparator,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
+} from '../components/ui/select.tsx'
 
 const teamMembers = [
-  { id: "jane", name: "Jane Cooper", email: "jane.cooper@backlit.com" },
-  { id: "john", name: "John Smith", email: "john.smith@backlit.com" },
-  { id: "esther", name: "Esther Howard", email: "esther.howard@backlit.com" },
-  { id: "robert", name: "Robert Fox", email: "robert.fox@backlit.com" },
-  { id: "cameron", name: "Cameron Williamson", email: "cameron.w@backlit.com" },
-  { id: "courtney", name: "Courtney Henry", email: "courtney.h@backlit.com" },
-  { id: "darlene", name: "Darlene Robertson", email: "darlene.r@backlit.com" },
-  { id: "ralph", name: "Ralph Edwards", email: "ralph.edwards@backlit.com" },
-  { id: "bessie", name: "Bessie Cooper", email: "bessie.cooper@backlit.com" },
-  { id: "jerome", name: "Jerome Bell", email: "jerome.bell@backlit.com" },
-  { id: "kathryn", name: "Kathryn Murphy", email: "kathryn.m@backlit.com" },
-  { id: "marvin", name: "Marvin McKinney", email: "marvin.m@backlit.com" },
-  { id: "arlene", name: "Arlene McCoy", email: "arlene.mccoy@backlit.com" },
-  { id: "albert", name: "Albert Flores", email: "albert.flores@backlit.com" },
-  { id: "devon", name: "Devon Lane", email: "devon.lane@backlit.com" },
-  { id: "eleanor", name: "Eleanor Pena", email: "eleanor.pena@backlit.com" },
-  { id: "floyd", name: "Floyd Miles", email: "floyd.miles@backlit.com" },
-  { id: "guy", name: "Guy Hawkins", email: "guy.hawkins@backlit.com" },
-  { id: "jacob", name: "Jacob Jones", email: "jacob.jones@backlit.com" },
-  { id: "kristin", name: "Kristin Watson", email: "kristin.w@backlit.com" },
+  { id: 'jane', name: 'Jane Cooper', email: 'jane.cooper@backlit.com' },
+  { id: 'john', name: 'John Smith', email: 'john.smith@backlit.com' },
+  { id: 'esther', name: 'Esther Howard', email: 'esther.howard@backlit.com' },
+  { id: 'robert', name: 'Robert Fox', email: 'robert.fox@backlit.com' },
+  { id: 'cameron', name: 'Cameron Williamson', email: 'cameron.w@backlit.com' },
+  { id: 'courtney', name: 'Courtney Henry', email: 'courtney.h@backlit.com' },
+  { id: 'darlene', name: 'Darlene Robertson', email: 'darlene.r@backlit.com' },
+  { id: 'ralph', name: 'Ralph Edwards', email: 'ralph.edwards@backlit.com' },
+  { id: 'bessie', name: 'Bessie Cooper', email: 'bessie.cooper@backlit.com' },
+  { id: 'jerome', name: 'Jerome Bell', email: 'jerome.bell@backlit.com' },
+  { id: 'kathryn', name: 'Kathryn Murphy', email: 'kathryn.m@backlit.com' },
+  { id: 'marvin', name: 'Marvin McKinney', email: 'marvin.m@backlit.com' },
+  { id: 'arlene', name: 'Arlene McCoy', email: 'arlene.mccoy@backlit.com' },
+  { id: 'albert', name: 'Albert Flores', email: 'albert.flores@backlit.com' },
+  { id: 'devon', name: 'Devon Lane', email: 'devon.lane@backlit.com' },
+  { id: 'eleanor', name: 'Eleanor Pena', email: 'eleanor.pena@backlit.com' },
+  { id: 'floyd', name: 'Floyd Miles', email: 'floyd.miles@backlit.com' },
+  { id: 'guy', name: 'Guy Hawkins', email: 'guy.hawkins@backlit.com' },
+  { id: 'jacob', name: 'Jacob Jones', email: 'jacob.jones@backlit.com' },
+  { id: 'kristin', name: 'Kristin Watson', email: 'kristin.w@backlit.com' },
 ]
 
 function MemberOption({ name, email }: { name: string; email: string }) {
@@ -51,12 +47,12 @@ function MemberOption({ name, email }: { name: string; email: string }) {
 }
 
 const meta = {
-  title: "UI/Select",
+  title: 'UI/Select',
   component: Select,
   parameters: {
-    layout: "centered",
+    layout: 'centered',
   },
-  tags: ["autodocs"],
+  tags: ['autodocs'],
   args: {
     onValueChange: fn(),
   },
@@ -105,7 +101,7 @@ export const Placeholder: Story = {
 
 export const Controlled: Story = {
   render: (args) => {
-    const [value, setValue] = useState("editor")
+    const [value, setValue] = useState<string | null>('editor')
     const { onValueChange } = args
 
     return (
@@ -113,7 +109,7 @@ export const Controlled: Story = {
         <Select
           value={value}
           onValueChange={(nextValue, eventDetails) => {
-            setValue(nextValue as string)
+            setValue(typeof nextValue === 'string' ? nextValue : null)
             onValueChange?.(nextValue, eventDetails)
           }}
         >
@@ -126,9 +122,7 @@ export const Controlled: Story = {
             <SelectItem value="viewer">Viewer</SelectItem>
           </SelectContent>
         </Select>
-        <p className="text-sm text-muted-foreground">
-          Selected: {value ?? "none"}
-        </p>
+        <p className="text-sm text-muted-foreground">Selected: {value ?? 'none'}</p>
       </div>
     )
   },
@@ -194,24 +188,20 @@ export const DisabledItems: Story = {
 export const Multiple: Story = {
   render: (args) => {
     const fruits = [
-      { value: "apple", label: "Apple" },
-      { value: "banana", label: "Banana" },
-      { value: "blueberry", label: "Blueberry" },
-      { value: "grape", label: "Grape" },
-      { value: "pineapple", label: "Pineapple" },
+      { value: 'apple', label: 'Apple' },
+      { value: 'banana', label: 'Banana' },
+      { value: 'blueberry', label: 'Blueberry' },
+      { value: 'grape', label: 'Grape' },
+      { value: 'pineapple', label: 'Pineapple' },
     ]
 
     return (
-      <Select
-        multiple
-        defaultValue={["apple", "banana"]}
-        {...args}
-      >
+      <Select multiple defaultValue={['apple', 'banana']} {...args}>
         <SelectTrigger className="w-full">
           <SelectValue placeholder="Select fruits">
             {(value: string[]) => {
               if (value.length === 0) {
-                return "Select fruits"
+                return 'Select fruits'
               }
               if (value.length === 1) {
                 return fruits.find((fruit) => fruit.value === value[0])?.label

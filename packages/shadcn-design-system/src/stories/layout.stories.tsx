@@ -1,5 +1,5 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
-import { useMemo, useState } from "react"
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useMemo, useState } from 'react'
 import {
   CaretDownIcon,
   ChartBarIcon,
@@ -14,10 +14,10 @@ import {
   UserIcon,
   UserPlusIcon,
   UsersIcon,
-} from "@phosphor-icons/react"
+} from '@phosphor-icons/react'
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Badge } from "@/components/ui/badge"
+import { Avatar, AvatarFallback, AvatarImage } from '../components/ui/avatar.tsx'
+import { Badge } from '../components/ui/badge.tsx'
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -25,8 +25,8 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb"
-import { Button } from "@/components/ui/button"
+} from '../components/ui/breadcrumb.tsx'
+import { Button } from '../components/ui/button.tsx'
 import {
   Dialog,
   DialogClose,
@@ -36,7 +36,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog"
+} from '../components/ui/dialog.tsx'
 import {
   Card,
   CardAction,
@@ -45,8 +45,8 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card"
-import { Checkbox } from "@/components/ui/checkbox"
+} from '../components/ui/card.tsx'
+import { Checkbox } from '../components/ui/checkbox.tsx'
 import {
   Empty,
   EmptyContent,
@@ -54,7 +54,7 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@/components/ui/empty"
+} from '../components/ui/empty.tsx'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -62,15 +62,15 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+} from '../components/ui/dropdown_menu.tsx'
+import { Field, FieldGroup, FieldLabel } from '../components/ui/field.tsx'
+import { Input } from '../components/ui/input.tsx'
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
   InputGroupText,
-} from "@/components/ui/input-group"
+} from '../components/ui/input_group.tsx'
 import {
   Pagination,
   PaginationContent,
@@ -79,12 +79,8 @@ import {
   PaginationLink,
   PaginationNext,
   PaginationPrevious,
-} from "@/components/ui/pagination"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
+} from '../components/ui/pagination.tsx'
+import { Popover, PopoverContent, PopoverTrigger } from '../components/ui/popover.tsx'
 import {
   Select,
   SelectContent,
@@ -92,7 +88,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
+} from '../components/ui/select.tsx'
 import {
   Sidebar,
   SidebarContent,
@@ -108,13 +104,8 @@ import {
   SidebarRail,
   SidebarTrigger,
   useSidebar,
-} from "@/components/ui/sidebar"
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs"
+} from '../components/ui/sidebar.tsx'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs.tsx'
 import {
   Table,
   TableBody,
@@ -122,62 +113,57 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table"
+} from '../components/ui/table.tsx'
 
 const teamMembers = [
   {
-    name: "Jane Cooper",
-    email: "jane.cooper@backlit.com",
-    initials: "JC",
-    image: "https://picsum.photos/seed/jane-cooper/96/96",
-    role: "Admin",
-    status: "Active" as const,
-    hours: "32h",
+    name: 'Jane Cooper',
+    email: 'jane.cooper@backlit.com',
+    initials: 'JC',
+    image: 'https://picsum.photos/seed/jane-cooper/96/96',
+    role: 'Admin',
+    status: 'Active' as const,
+    hours: '32h',
   },
   {
-    name: "John Smith",
-    email: "john.smith@backlit.com",
-    initials: "JS",
-    image: "https://picsum.photos/seed/john-smith/96/96",
-    role: "Editor",
-    status: "Active" as const,
-    hours: "28h",
+    name: 'John Smith',
+    email: 'john.smith@backlit.com',
+    initials: 'JS',
+    image: 'https://picsum.photos/seed/john-smith/96/96',
+    role: 'Editor',
+    status: 'Active' as const,
+    hours: '28h',
   },
   {
-    name: "Esther Howard",
-    email: "esther.howard@backlit.com",
-    initials: "EH",
-    role: "Viewer",
-    status: "Invited" as const,
-    hours: "—",
+    name: 'Esther Howard',
+    email: 'esther.howard@backlit.com',
+    initials: 'EH',
+    role: 'Viewer',
+    status: 'Invited' as const,
+    hours: '—',
   },
   {
-    name: "Robert Fox",
-    email: "robert.fox@backlit.com",
-    initials: "RF",
-    image: "https://picsum.photos/seed/robert-fox/96/96",
-    role: "Editor",
-    status: "Active" as const,
-    hours: "24h",
+    name: 'Robert Fox',
+    email: 'robert.fox@backlit.com',
+    initials: 'RF',
+    image: 'https://picsum.photos/seed/robert-fox/96/96',
+    role: 'Editor',
+    status: 'Active' as const,
+    hours: '24h',
   },
 ]
 
 const statusBadgeVariant = {
-  Active: "success",
-  Invited: "warning",
+  Active: 'success',
+  Invited: 'warning',
 } as const
 
-function MemberStatusBadge({
-  status,
-}: {
-  status: keyof typeof statusBadgeVariant
-}) {
+function MemberStatusBadge({ status }: { status: keyof typeof statusBadgeVariant }) {
   return <Badge variant={statusBadgeVariant[status]}>{status}</Badge>
 }
 
 function SidebarBrandRow() {
-  const { state, isMobile } = useSidebar()
-  const showTrigger = state === "expanded" && !isMobile
+  const { state } = useSidebar()
 
   return (
     <div className="flex items-center gap-1">
@@ -221,18 +207,17 @@ function SidebarBrandRow() {
           </DropdownMenu>
         </SidebarMenuItem>
       </SidebarMenu>
-      {showTrigger && <SidebarTrigger className="shrink-0" />}
+      {state === 'expanded' && <SidebarTrigger className="hidden shrink-0 md:flex" />}
     </div>
   )
 }
 
 function DashboardHeader() {
-  const { state, isMobile } = useSidebar()
-  const showTrigger = state === "collapsed" || isMobile
+  const { state } = useSidebar()
 
   return (
     <header className="flex h-16 shrink-0 items-center gap-2 border-b px-6">
-      {showTrigger && <SidebarTrigger className="-ml-1" />}
+      <SidebarTrigger className={state === 'collapsed' ? '-ml-1' : '-ml-1 md:hidden'} />
       <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem className="hidden md:block">
@@ -265,21 +250,13 @@ function FilterPopover({
   onStatusChange: (value: string) => void
   onReset: () => void
 }) {
-  const hasFilters = search.length > 0 || role !== "all" || status !== "all"
+  const hasFilters = search.length > 0 || role !== 'all' || status !== 'all'
   const activeFilterCount =
-    (search.length > 0 ? 1 : 0) +
-    (role !== "all" ? 1 : 0) +
-    (status !== "all" ? 1 : 0)
+    (search.length > 0 ? 1 : 0) + (role !== 'all' ? 1 : 0) + (status !== 'all' ? 1 : 0)
 
   return (
     <Popover>
-      <PopoverTrigger
-        render={
-          <Button
-            aria-label="Open filters"
-          />
-        }
-      >
+      <PopoverTrigger render={<Button aria-label="Open filters" />}>
         <FunnelIcon data-icon="inline-start" />
         Filters
         {activeFilterCount > 0 ? (
@@ -309,10 +286,7 @@ function FilterPopover({
           <div className="flex gap-4">
             <Field className="min-w-0 flex-1">
               <FieldLabel htmlFor="layout-role">Role</FieldLabel>
-              <Select
-                value={role}
-                onValueChange={(value) => onRoleChange(value ?? "all")}
-              >
+              <Select value={role} onValueChange={(value) => onRoleChange(value ?? 'all')}>
                 <SelectTrigger id="layout-role" className="w-full">
                   <SelectValue placeholder="All roles" />
                 </SelectTrigger>
@@ -328,10 +302,7 @@ function FilterPopover({
             </Field>
             <Field className="min-w-0 flex-1">
               <FieldLabel htmlFor="layout-status">Status</FieldLabel>
-              <Select
-                value={status}
-                onValueChange={(value) => onStatusChange(value ?? "all")}
-              >
+              <Select value={status} onValueChange={(value) => onStatusChange(value ?? 'all')}>
                 <SelectTrigger id="layout-status" className="w-full">
                   <SelectValue placeholder="All statuses" />
                 </SelectTrigger>
@@ -346,11 +317,7 @@ function FilterPopover({
             </Field>
           </div>
         </FieldGroup>
-        {hasFilters ? (
-          <Button onClick={onReset}>
-            Reset filters
-          </Button>
-        ) : null}
+        {hasFilters ? <Button onClick={onReset}>Reset filters</Button> : null}
       </PopoverContent>
     </Popover>
   )
@@ -366,9 +333,7 @@ function AddMemberDialog() {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Add member</DialogTitle>
-          <DialogDescription>
-            Invite a new member to your workspace.
-          </DialogDescription>
+          <DialogDescription>Invite a new member to your workspace.</DialogDescription>
         </DialogHeader>
         <FieldGroup>
           <Field>
@@ -412,8 +377,7 @@ function AddMemberDialog() {
 function TeamMembersTable({ members }: { members: typeof teamMembers }) {
   const [selectedMembers, setSelectedMembers] = useState<string[]>([])
 
-  const allSelected =
-    members.length > 0 && selectedMembers.length === members.length
+  const allSelected = members.length > 0 && selectedMembers.length === members.length
 
   function toggleAll(checked: boolean) {
     setSelectedMembers(checked ? members.map((member) => member.name) : [])
@@ -432,7 +396,7 @@ function TeamMembersTable({ members }: { members: typeof teamMembers }) {
           <TableHead className="w-10">
             <Checkbox
               checked={allSelected}
-              onCheckedChange={(checked) => toggleAll(checked === true)}
+              onCheckedChange={(checked) => toggleAll(checked)}
               aria-label="Select all members"
             />
           </TableHead>
@@ -454,32 +418,25 @@ function TeamMembersTable({ members }: { members: typeof teamMembers }) {
             const isSelected = selectedMembers.includes(member.name)
 
             return (
-              <TableRow
-                key={member.name}
-                data-state={isSelected ? "selected" : undefined}
-              >
+              <TableRow key={member.name} data-state={isSelected ? 'selected' : undefined}>
                 <TableCell>
                   <Checkbox
                     checked={isSelected}
-                    onCheckedChange={(checked) =>
-                      toggleMember(member.name, checked === true)
-                    }
+                    onCheckedChange={(checked) => toggleMember(member.name, checked)}
                     aria-label={`Select ${member.name}`}
                   />
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-3">
                     <Avatar>
-                      {"image" in member && member.image ? (
+                      {'image' in member && member.image ? (
                         <AvatarImage src={member.image} alt={member.name} />
                       ) : null}
                       <AvatarFallback>{member.initials}</AvatarFallback>
                     </Avatar>
                     <div className="flex flex-col gap-0.5">
                       <span className="font-medium">{member.name}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {member.email}
-                      </span>
+                      <span className="text-xs text-muted-foreground">{member.email}</span>
                     </div>
                   </div>
                 </TableCell>
@@ -498,9 +455,9 @@ function TeamMembersTable({ members }: { members: typeof teamMembers }) {
 }
 
 function DashboardLayout() {
-  const [search, setSearch] = useState("")
-  const [role, setRole] = useState("all")
-  const [status, setStatus] = useState("all")
+  const [search, setSearch] = useState('')
+  const [role, setRole] = useState('all')
+  const [status, setStatus] = useState('all')
 
   const searchedMembers = useMemo(() => {
     const query = search.trim().toLowerCase()
@@ -510,35 +467,30 @@ function DashboardLayout() {
         query.length === 0 ||
         member.name.toLowerCase().includes(query) ||
         member.email.toLowerCase().includes(query)
-      const matchesRole = role === "all" || member.role === role
+      const matchesRole = role === 'all' || member.role === role
 
       return matchesSearch && matchesRole
     })
   }, [search, role])
 
   const filteredMembers = useMemo(
-    () =>
-      searchedMembers.filter(
-        (member) => status === "all" || member.status === status
-      ),
+    () => searchedMembers.filter((member) => status === 'all' || member.status === status),
     [searchedMembers, status]
   )
 
   const statusCounts = useMemo(
     () => ({
       all: searchedMembers.length,
-      Active: searchedMembers.filter((member) => member.status === "Active")
-        .length,
-      Invited: searchedMembers.filter((member) => member.status === "Invited")
-        .length,
+      Active: searchedMembers.filter((member) => member.status === 'Active').length,
+      Invited: searchedMembers.filter((member) => member.status === 'Invited').length,
     }),
     [searchedMembers]
   )
 
   function resetFilters() {
-    setSearch("")
-    setRole("all")
-    setStatus("all")
+    setSearch('')
+    setRole('all')
+    setStatus('all')
   }
 
   return (
@@ -642,10 +594,7 @@ function DashboardLayout() {
                   </CardAction>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-4">
-                  <Tabs
-                    value={status}
-                    onValueChange={(value) => setStatus(String(value))}
-                  >
+                  <Tabs value={status} onValueChange={(value) => setStatus(String(value))}>
                     <TabsList variant="line">
                       <TabsTrigger value="all">
                         All
@@ -665,8 +614,7 @@ function DashboardLayout() {
                 </CardContent>
                 <CardFooter className="flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <p className="text-xs text-muted-foreground">
-                    Showing {filteredMembers.length} of {teamMembers.length}{" "}
-                    members
+                    Showing {filteredMembers.length} of {teamMembers.length} members
                   </p>
                   <Pagination className="mx-0 w-auto justify-end">
                     <PaginationContent>
@@ -712,8 +660,7 @@ function DashboardLayout() {
                       </EmptyMedia>
                       <EmptyTitle>No pending invites</EmptyTitle>
                       <EmptyDescription>
-                        Invites you send appear here until the member accepts
-                        them.
+                        Invites you send appear here until the member accepts them.
                       </EmptyDescription>
                     </EmptyHeader>
                     <EmptyContent>
@@ -731,27 +678,19 @@ function DashboardLayout() {
                 <CardHeader>
                   <CardTitle>Workspace settings</CardTitle>
                   <CardDescription>
-                    Update the workspace name and the default role for new
-                    members.
+                    Update the workspace name and the default role for new members.
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
                   <FieldGroup>
                     <Field>
-                      <FieldLabel htmlFor="workspace-name">
-                        Workspace name
-                      </FieldLabel>
+                      <FieldLabel htmlFor="workspace-name">Workspace name</FieldLabel>
                       <Input id="workspace-name" defaultValue="Backlit" />
                     </Field>
                     <Field>
-                      <FieldLabel htmlFor="workspace-default-role">
-                        Default role
-                      </FieldLabel>
+                      <FieldLabel htmlFor="workspace-default-role">Default role</FieldLabel>
                       <Select defaultValue="Viewer">
-                        <SelectTrigger
-                          id="workspace-default-role"
-                          className="w-full"
-                        >
+                        <SelectTrigger id="workspace-default-role" className="w-full">
                           <SelectValue placeholder="Select a role" />
                         </SelectTrigger>
                         <SelectContent>
@@ -778,11 +717,11 @@ function DashboardLayout() {
 }
 
 const meta = {
-  title: "Layout/Dashboard",
+  title: 'Layout/Dashboard',
   parameters: {
-    layout: "fullscreen",
+    layout: 'fullscreen',
   },
-  tags: ["autodocs"],
+  tags: ['autodocs'],
 } satisfies Meta
 
 export default meta

@@ -1,25 +1,25 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
-import { fn } from "storybook/test"
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { fn } from 'storybook/test'
 
-import { Switch } from "@/components/ui/switch"
+import { Switch } from '../components/ui/switch.tsx'
 
 const meta = {
-  title: "UI/Switch",
+  title: 'UI/Switch',
   component: Switch,
   parameters: {
-    layout: "centered",
+    layout: 'centered',
   },
-  tags: ["autodocs"],
+  tags: ['autodocs'],
   argTypes: {
     size: {
-      control: "select",
-      options: ["default", "sm"],
+      control: 'select',
+      options: ['default', 'sm'],
     },
     checked: {
-      control: "boolean",
+      control: 'boolean',
     },
     disabled: {
-      control: "boolean",
+      control: 'boolean',
     },
   },
   args: {
@@ -40,7 +40,7 @@ export const Checked: Story = {
 
 export const Small: Story = {
   args: {
-    size: "sm",
+    size: 'sm',
     defaultChecked: true,
   },
 }
@@ -60,7 +60,7 @@ export const DisabledChecked: Story = {
 
 export const Invalid: Story = {
   args: {
-    "aria-invalid": true,
+    'aria-invalid': true,
   },
 }
 

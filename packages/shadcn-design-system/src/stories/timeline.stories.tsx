@@ -1,14 +1,14 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
-import { ArrowClockwiseIcon, CheckIcon } from "@phosphor-icons/react"
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { ArrowClockwiseIcon, CheckIcon } from '@phosphor-icons/react'
 
-import { Badge } from "@/components/ui/badge"
+import { Badge } from '../components/ui/badge.tsx'
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card"
+} from '../components/ui/card.tsx'
 import {
   Table,
   TableBody,
@@ -16,7 +16,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table"
+} from '../components/ui/table.tsx'
 import {
   Timeline,
   TimelineBody,
@@ -26,7 +26,7 @@ import {
   TimelineIndicator,
   TimelineItem,
   TimelineTitle,
-} from "@/components/ui/timeline"
+} from '../components/ui/timeline.tsx'
 
 function DoneIndicator() {
   return (
@@ -45,16 +45,16 @@ function ActiveIndicator() {
 }
 
 const meta = {
-  title: "UI/Timeline",
+  title: 'UI/Timeline',
   component: Timeline,
   parameters: {
-    layout: "padded",
+    layout: 'padded',
   },
-  tags: ["autodocs"],
+  tags: ['autodocs'],
   argTypes: {
     orientation: {
-      control: "select",
-      options: ["vertical", "horizontal"],
+      control: 'select',
+      options: ['vertical', 'horizontal'],
     },
   },
 } satisfies Meta<typeof Timeline>
@@ -148,15 +148,11 @@ export const WithCard: Story = {
               <Card size="sm">
                 <CardHeader>
                   <CardTitle>INV-20418</CardTitle>
-                  <CardDescription>
-                    Sent to the finance inbox for approval.
-                  </CardDescription>
+                  <CardDescription>Sent to the finance inbox for approval.</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="flex items-baseline justify-between">
-                    <span className="text-xs text-muted-foreground">
-                      Amount due
-                    </span>
+                    <span className="text-xs text-muted-foreground">Amount due</span>
                     <span className="text-sm font-medium">$4,820.00</span>
                   </div>
                 </CardContent>
@@ -378,9 +374,7 @@ export const OrderTracking: Story = {
       <div className="mb-6 flex items-baseline justify-between gap-4">
         <div>
           <h3 className="text-sm font-semibold">Order #BL-28491</h3>
-          <p className="text-sm text-muted-foreground">
-            Arrives Tuesday, 25 August
-          </p>
+          <p className="text-sm text-muted-foreground">Arrives Tuesday, 25 August</p>
         </div>
         <Badge variant="warning">In transit</Badge>
       </div>
@@ -391,9 +385,7 @@ export const OrderTracking: Story = {
           <TimelineContent>
             <TimelineHeader>
               <TimelineTitle>Order placed</TimelineTitle>
-              <TimelineDate dateTime="2026-08-17T15:00">
-                17 Aug, 3:00 PM
-              </TimelineDate>
+              <TimelineDate dateTime="2026-08-17T15:00">17 Aug, 3:00 PM</TimelineDate>
             </TimelineHeader>
             <TimelineBody>
               <div className="rounded-lg border">
@@ -428,9 +420,7 @@ export const OrderTracking: Story = {
           <TimelineContent>
             <TimelineHeader>
               <TimelineTitle>Payment confirmed</TimelineTitle>
-              <TimelineDate dateTime="2026-08-17T15:04">
-                17 Aug, 3:04 PM
-              </TimelineDate>
+              <TimelineDate dateTime="2026-08-17T15:04">17 Aug, 3:04 PM</TimelineDate>
             </TimelineHeader>
             <TimelineBody className="flex flex-wrap items-center gap-1.5">
               <Badge variant="outline">Visa 4242</Badge>
@@ -444,9 +434,7 @@ export const OrderTracking: Story = {
           <TimelineContent>
             <TimelineHeader>
               <TimelineTitle>In transit</TimelineTitle>
-              <TimelineDate dateTime="2026-08-19T09:45">
-                19 Aug, 9:45 AM
-              </TimelineDate>
+              <TimelineDate dateTime="2026-08-19T09:45">19 Aug, 9:45 AM</TimelineDate>
             </TimelineHeader>
             <TimelineBody>
               <Card size="sm">
@@ -457,9 +445,7 @@ export const OrderTracking: Story = {
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="flex items-baseline justify-between">
-                  <span className="text-xs text-muted-foreground">
-                    Delivery window
-                  </span>
+                  <span className="text-xs text-muted-foreground">Delivery window</span>
                   <span className="text-sm font-medium">10 AM - 6 PM</span>
                 </CardContent>
               </Card>
@@ -472,14 +458,10 @@ export const OrderTracking: Story = {
           <TimelineContent>
             <TimelineHeader>
               <TimelineTitle>Delivered</TimelineTitle>
-              <TimelineDate dateTime="2026-08-25T18:00">
-                25 Aug, 6:00 PM
-              </TimelineDate>
+              <TimelineDate dateTime="2026-08-25T18:00">25 Aug, 6:00 PM</TimelineDate>
             </TimelineHeader>
             <TimelineBody>
-              <p className="text-xs text-foreground/90">
-                Signature is required at handover.
-              </p>
+              <p className="text-xs text-foreground/90">Signature is required at handover.</p>
             </TimelineBody>
           </TimelineContent>
         </TimelineItem>

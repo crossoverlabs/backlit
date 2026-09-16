@@ -1,7 +1,7 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
+import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { Badge } from '../components/ui/badge.tsx'
+import { Button } from '../components/ui/button.tsx'
 import {
   Table,
   TableBody,
@@ -11,38 +11,38 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table"
+} from '../components/ui/table.tsx'
 
 const invoices = [
   {
-    invoice: "INV001",
-    status: "Paid",
-    method: "Credit Card",
-    amount: "$250.00",
+    invoice: 'INV001',
+    status: 'Paid',
+    method: 'Credit Card',
+    amount: '$250.00',
   },
   {
-    invoice: "INV002",
-    status: "Pending",
-    method: "PayPal",
-    amount: "$150.00",
+    invoice: 'INV002',
+    status: 'Pending',
+    method: 'PayPal',
+    amount: '$150.00',
   },
   {
-    invoice: "INV003",
-    status: "Unpaid",
-    method: "Bank Transfer",
-    amount: "$350.00",
+    invoice: 'INV003',
+    status: 'Unpaid',
+    method: 'Bank Transfer',
+    amount: '$350.00',
   },
   {
-    invoice: "INV004",
-    status: "Paid",
-    method: "Credit Card",
-    amount: "$450.00",
+    invoice: 'INV004',
+    status: 'Paid',
+    method: 'Credit Card',
+    amount: '$450.00',
   },
   {
-    invoice: "INV005",
-    status: "Paid",
-    method: "PayPal",
-    amount: "$550.00",
+    invoice: 'INV005',
+    status: 'Paid',
+    method: 'PayPal',
+    amount: '$550.00',
   },
 ]
 
@@ -85,20 +85,20 @@ function InvoiceTable({
 }
 
 const meta = {
-  title: "UI/Table",
+  title: 'UI/Table',
   component: Table,
   parameters: {
-    layout: "padded",
+    layout: 'padded',
   },
-  tags: ["autodocs"],
+  tags: ['autodocs'],
   argTypes: {
     bordered: {
-      control: "boolean",
-      description: "Adds vertical borders between columns.",
+      control: 'boolean',
+      description: 'Adds vertical borders between columns.',
     },
     striped: {
-      control: "boolean",
-      description: "Applies alternate background styling to table rows.",
+      control: 'boolean',
+      description: 'Applies alternate background styling to table rows.',
     },
   },
 } satisfies Meta<typeof Table>
@@ -114,8 +114,8 @@ export const SortIcons: Story = {
   render: () => (
     <Table>
       <TableCaption>
-        Sort icons only. Invoice is ascending, Amount is descending, and the
-        other columns are unsorted.
+        Sort icons only. Invoice is ascending, Amount is descending, and the other columns are
+        unsorted.
       </TableCaption>
       <TableHeader>
         <TableRow>
@@ -258,53 +258,49 @@ export const SelectedRow: Story = {
 
 const wideRows = [
   {
-    id: "USR-001",
-    name: "Jane Cooper",
-    email: "jane@example.com",
-    department: "Engineering",
-    role: "Senior Developer",
-    location: "San Francisco",
-    status: "Active" as const,
+    id: 'USR-001',
+    name: 'Jane Cooper',
+    email: 'jane@example.com',
+    department: 'Engineering',
+    role: 'Senior Developer',
+    location: 'San Francisco',
+    status: 'Active' as const,
   },
   {
-    id: "USR-002",
-    name: "John Smith",
-    email: "john@example.com",
-    department: "Design",
-    role: "Product Designer",
-    location: "New York",
-    status: "Active" as const,
+    id: 'USR-002',
+    name: 'John Smith',
+    email: 'john@example.com',
+    department: 'Design',
+    role: 'Product Designer',
+    location: 'New York',
+    status: 'Active' as const,
   },
   {
-    id: "USR-003",
-    name: "Esther Howard",
-    email: "esther@example.com",
-    department: "Marketing",
-    role: "Campaign Manager",
-    location: "Chicago",
-    status: "Inactive" as const,
+    id: 'USR-003',
+    name: 'Esther Howard',
+    email: 'esther@example.com',
+    department: 'Marketing',
+    role: 'Campaign Manager',
+    location: 'Chicago',
+    status: 'Inactive' as const,
   },
   {
-    id: "USR-004",
-    name: "Robert Fox",
-    email: "robert@example.com",
-    department: "Sales",
-    role: "Account Executive",
-    location: "Austin",
-    status: "Active" as const,
+    id: 'USR-004',
+    name: 'Robert Fox',
+    email: 'robert@example.com',
+    department: 'Sales',
+    role: 'Account Executive',
+    location: 'Austin',
+    status: 'Active' as const,
   },
 ]
 
 const statusBadgeVariant = {
-  Active: "success",
-  Inactive: "destructive",
+  Active: 'success',
+  Inactive: 'destructive',
 } as const
 
-function StatusBadge({
-  status,
-}: {
-  status: keyof typeof statusBadgeVariant
-}) {
+function StatusBadge({ status }: { status: keyof typeof statusBadgeVariant }) {
   return <Badge variant={statusBadgeVariant[status]}>{status}</Badge>
 }
 

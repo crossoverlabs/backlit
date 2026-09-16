@@ -1,16 +1,16 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
-import { useState } from "react"
-import { fn } from "storybook/test"
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useState } from 'react'
+import { fn } from 'storybook/test'
 
-import { Rating, RatingItem, RatingLabel } from "@/components/ui/rating"
+import { Rating, RatingItem, RatingLabel } from '../components/ui/rating.tsx'
 
 const meta = {
-  title: "UI/Rating",
+  title: 'UI/Rating',
   component: Rating,
   parameters: {
-    layout: "centered",
+    layout: 'centered',
   },
-  tags: ["autodocs"],
+  tags: ['autodocs'],
   args: {
     onValueChange: fn(),
   },
@@ -147,9 +147,7 @@ export const Controlled: Story = {
           <RatingItem value={4} />
           <RatingItem value={5} />
         </Rating>
-        <p className="text-sm text-muted-foreground">
-          Selected: {value.toFixed(1)}
-        </p>
+        <p className="text-sm text-muted-foreground">Selected: {value.toFixed(1)}</p>
       </div>
     )
   },

@@ -1,12 +1,7 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
-import {
-  CloudArrowUpIcon,
-  FolderIcon,
-  MagnifyingGlassIcon,
-  PlusIcon,
-} from "@phosphor-icons/react"
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { CloudArrowUpIcon, FolderIcon, MagnifyingGlassIcon, PlusIcon } from '@phosphor-icons/react'
 
-import { Button } from "@/components/ui/button"
+import { Button } from '../components/ui/button.tsx'
 import {
   Empty,
   EmptyContent,
@@ -14,15 +9,15 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@/components/ui/empty"
+} from '../components/ui/empty.tsx'
 
 const meta = {
-  title: "UI/Empty",
+  title: 'UI/Empty',
   component: Empty,
   parameters: {
-    layout: "padded",
+    layout: 'padded',
   },
-  tags: ["autodocs"],
+  tags: ['autodocs'],
   decorators: [
     (Story) => (
       <div className="mx-auto w-full max-w-md">
@@ -40,9 +35,7 @@ export const Default: Story = {
     <Empty>
       <EmptyHeader>
         <EmptyTitle>No results found</EmptyTitle>
-        <EmptyDescription>
-          Try a different search term or clear the filters.
-        </EmptyDescription>
+        <EmptyDescription>Try a different search term or clear the filters.</EmptyDescription>
       </EmptyHeader>
     </Empty>
   ),
@@ -57,8 +50,7 @@ export const WithIcon: Story = {
         </EmptyMedia>
         <EmptyTitle>No matching orders</EmptyTitle>
         <EmptyDescription>
-          No orders match the current filters. Change the date range to see more
-          results.
+          No orders match the current filters. Change the date range to see more results.
         </EmptyDescription>
       </EmptyHeader>
     </Empty>
@@ -73,9 +65,7 @@ export const WithAction: Story = {
           <FolderIcon />
         </EmptyMedia>
         <EmptyTitle>No projects yet</EmptyTitle>
-        <EmptyDescription>
-          Create your first project to start collecting data.
-        </EmptyDescription>
+        <EmptyDescription>Create your first project to start collecting data.</EmptyDescription>
       </EmptyHeader>
       <EmptyContent className="flex-row justify-center gap-2">
         <Button>
@@ -96,9 +86,7 @@ export const Outline: Story = {
           <CloudArrowUpIcon />
         </EmptyMedia>
         <EmptyTitle>Storage is empty</EmptyTitle>
-        <EmptyDescription>
-          Upload files to access them from any device.
-        </EmptyDescription>
+        <EmptyDescription>Upload files to access them from any device.</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         <Button variant="outline" size="sm">

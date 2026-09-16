@@ -1,21 +1,21 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
-import { fn } from "storybook/test"
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { fn } from 'storybook/test'
 
-import { Checkbox } from "@/components/ui/checkbox"
+import { Checkbox } from '../components/ui/checkbox.tsx'
 
 const meta = {
-  title: "UI/Checkbox",
+  title: 'UI/Checkbox',
   component: Checkbox,
   parameters: {
-    layout: "centered",
+    layout: 'centered',
   },
-  tags: ["autodocs"],
+  tags: ['autodocs'],
   argTypes: {
     checked: {
-      control: "boolean",
+      control: 'boolean',
     },
     disabled: {
-      control: "boolean",
+      control: 'boolean',
     },
   },
   args: {
@@ -49,7 +49,7 @@ export const DisabledChecked: Story = {
 
 export const Invalid: Story = {
   args: {
-    "aria-invalid": true,
+    'aria-invalid': true,
   },
 }
 

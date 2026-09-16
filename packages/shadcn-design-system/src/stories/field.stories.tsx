@@ -1,6 +1,6 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
+import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { Checkbox } from "@/components/ui/checkbox"
+import { Checkbox } from '../components/ui/checkbox.tsx'
 import {
   Field,
   FieldContent,
@@ -11,21 +11,21 @@ import {
   FieldLegend,
   FieldSeparator,
   FieldSet,
-} from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
+} from '../components/ui/field.tsx'
+import { Input } from '../components/ui/input.tsx'
+import { Textarea } from '../components/ui/textarea.tsx'
 
 const meta = {
-  title: "UI/Field",
+  title: 'UI/Field',
   component: Field,
   parameters: {
-    layout: "centered",
+    layout: 'centered',
   },
-  tags: ["autodocs"],
+  tags: ['autodocs'],
   argTypes: {
     orientation: {
-      control: "select",
-      options: ["vertical", "horizontal", "responsive"],
+      control: 'select',
+      options: ['vertical', 'horizontal', 'responsive'],
     },
   },
   decorators: [
@@ -54,12 +54,7 @@ export const WithError: Story = {
   render: () => (
     <Field data-invalid={true}>
       <FieldLabel htmlFor="email">Email</FieldLabel>
-      <Input
-        id="email"
-        type="email"
-        defaultValue="not-an-email"
-        aria-invalid
-      />
+      <Input id="email" type="email" defaultValue="not-an-email" aria-invalid />
       <FieldError>Please enter a valid email address.</FieldError>
     </Field>
   ),
@@ -72,9 +67,9 @@ export const WithMultipleErrors: Story = {
       <Input id="password" type="password" defaultValue="abc" aria-invalid />
       <FieldError
         errors={[
-          { message: "Password must be at least 8 characters." },
-          { message: "Password must include a number." },
-          { message: "Password must include a number." },
+          { message: 'Password must be at least 8 characters.' },
+          { message: 'Password must include a number.' },
+          { message: 'Password must include a number.' },
         ]}
       />
     </Field>
@@ -94,14 +89,8 @@ export const WithTextarea: Story = {
   render: () => (
     <Field>
       <FieldLabel htmlFor="bio">Bio</FieldLabel>
-      <Textarea
-        id="bio"
-        placeholder="Tell us about yourself..."
-        rows={4}
-      />
-      <FieldDescription>
-        Brief description for your profile. Max 200 characters.
-      </FieldDescription>
+      <Textarea id="bio" placeholder="Tell us about yourself..." rows={4} />
+      <FieldDescription>Brief description for your profile. Max 200 characters.</FieldDescription>
     </Field>
   ),
 }
@@ -120,9 +109,7 @@ export const FieldGroupExample: Story = {
       <Field>
         <FieldLabel htmlFor="group-email">Email</FieldLabel>
         <Input id="group-email" type="email" placeholder="jane@example.com" />
-        <FieldDescription>
-          We&apos;ll never share your email with anyone else.
-        </FieldDescription>
+        <FieldDescription>We&apos;ll never share your email with anyone else.</FieldDescription>
       </Field>
     </FieldGroup>
   ),
@@ -133,9 +120,7 @@ export const FieldSetExample: Story = {
     <FieldSet>
       <FieldLegend>Account details</FieldLegend>
       <FieldGroup className="gap-6">
-        <FieldDescription>
-          Update your account information below.
-        </FieldDescription>
+        <FieldDescription>Update your account information below.</FieldDescription>
         <Field>
           <FieldLabel htmlFor="username">Username</FieldLabel>
           <Input id="username" defaultValue="jane.cooper" />
@@ -174,9 +159,7 @@ export const WithFieldContent: Story = {
     <Field orientation="horizontal">
       <FieldContent>
         <FieldLabel htmlFor="marketing">Marketing emails</FieldLabel>
-        <FieldDescription>
-          Receive emails about new products and features.
-        </FieldDescription>
+        <FieldDescription>Receive emails about new products and features.</FieldDescription>
       </FieldContent>
       <Checkbox id="marketing" />
     </Field>
