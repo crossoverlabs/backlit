@@ -86,6 +86,7 @@ function SidebarBrandRow() {
               render={
                 <SidebarMenuButton
                   size="lg"
+                  render={<button type="button" />}
                   className="data-open:bg-sidebar-accent data-open:text-sidebar-accent-foreground"
                 />
               }

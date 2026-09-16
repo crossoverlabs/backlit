@@ -142,7 +142,9 @@ function ActionsSettingsItem() {
     return (
       <SidebarMenuItem>
         <DropdownMenu>
-          <DropdownMenuTrigger render={<SidebarMenuButton tooltip="Settings" />}>
+          <DropdownMenuTrigger
+            render={<SidebarMenuButton tooltip="Settings" render={<button type="button" />} />}
+          >
             <GearIcon />
             <span>Settings</span>
           </DropdownMenuTrigger>
@@ -192,6 +194,7 @@ function SidebarBrandRow() {
               render={
                 <SidebarMenuButton
                   size="lg"
+                  render={<button type="button" />}
                   className="data-open:bg-sidebar-accent data-open:text-sidebar-accent-foreground"
                 />
               }
