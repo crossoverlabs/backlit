@@ -77,10 +77,20 @@ function ToastContent({ className, ...props }: ToastPrimitive.Content.Props) {
 }
 
 /**
+ * The types a toast carries.
+ *
+ * The primitive types its own `type` field as a plain string, so it takes any
+ * word. This union names the ones the design system draws. A caller that
+ * writes its value against this type gets a failure where the word is
+ * written, instead of a toast with no mark.
+ */
+type ToastType = 'success' | 'info' | 'warning' | 'error' | 'loading'
+
+/**
  * The mark for the toast type. The surface stays neutral, so the icon carries
  * the meaning. An unknown type draws no icon.
  */
-function ToastIcon({ type }: { type: string | undefined }) {
+function ToastIcon({ type }: { type: ToastType | undefined }) {
   let icon: React.ReactNode = null
 
   if (type === 'success') {
@@ -185,14 +195,20 @@ function ToastClose({
   )
 }
 
-/** Draws the queue that the nearest provider holds. */
+/**
+ * Draws the queue that the nearest provider holds.
+ *
+ * The primitive types the `type` of a toast as a plain string, so the value
+ * is read as one of ours here. A word that is not one of them draws no mark,
+ * which the icon answers for.
+ */
 function ToastList() {
   const { toasts } = useToastManager()
 
   return toasts.map((item) => (
     <Toast key={item.id} toast={item}>
       <ToastContent>
-        <ToastIcon type={item.type} />
+        <ToastIcon type={item.type as ToastType | undefined} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <ToastTitle />
           <ToastDescription />
@@ -237,3 +253,4 @@ export {
   toast,
   useToastManager,
 }
+export type { ToastType }
