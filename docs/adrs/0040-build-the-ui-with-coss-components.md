@@ -1,6 +1,7 @@
 # 0040. Build the UI with coss components
 
-- Status: Accepted; component source changed by [[0047]] (2026-07-23)
+- Status: Accepted; component source changed by [[0047]] (2026-07-23); design
+  system replaced by [[0180]] (2026-09-17)
 - Date: 2026-07-22
 
 ## Context
@@ -24,3 +25,9 @@ If coss does not have a required component, first create a component that uses t
 ## Amendment (2026-07-23)
 
 [[0047]] moves copied coss components to `@backlit/design-system`. `@backlit/ui` depends on that package. All other rules remain in effect.
+
+## Amendment (2026-09-17)
+
+[[0180]] replaces coss with `@backlit/shadcn-design-system` and deletes
+`@backlit/design-system`. Read "coss component" here as "design-system
+component". All other rules remain in effect.

@@ -1,6 +1,6 @@
 # 0047. Put the design system in its own package
 
-- Status: Accepted
+- Status: Accepted; package replaced by [[0180]] (2026-09-17)
 - Date: 2026-07-23
 
 ## Context
@@ -23,3 +23,12 @@ The design system provides source components and theme tokens, not compiled CSS.
 - One installed instance provides one context and theme.
 - The host imports one compiled stylesheet.
 - The dependency must remain one-way ([[0048]]).
+
+## Amendment (2026-09-17)
+
+[[0180]] replaces `@backlit/design-system` with
+`@backlit/shadcn-design-system`. The decision to hold the design system in its
+own package is unchanged, and so is the one-way dependency. One rule above is
+withdrawn: the design system now scans its own components in its own
+stylesheet, so the `@backlit/ui` build no longer scans both packages. It
+imports the design system's stylesheet and adds the scan path of the renderer.
