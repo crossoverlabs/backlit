@@ -188,3 +188,4 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0181](0181-draw-the-date-field-on-react-aria.md)                                 | Draw the date field on React Aria                                     |
 | [0182](0182-draw-every-icon-through-one-registry.md)                              | Draw every icon through one registry                                  |
 | [0183](0183-give-an-action-an-intent-and-a-primary-flag.md)                       | Give an action an intent and a primary flag                           |
+| [0184](0184-fill-the-breadcrumb-from-the-view.md)                                 | Fill the breadcrumb from the view                                     |
