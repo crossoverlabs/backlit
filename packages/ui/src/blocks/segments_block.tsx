@@ -101,10 +101,10 @@ export function SegmentsBlock({ node }: { node: SegmentsNode }): React.ReactElem
 
   return (
     <div data-slot="segments">
+      {/* The `line` variant sets its own metrics, so no size is given here. */}
       <SegmentedControl
         aria-label={filter.label}
         onValueChange={write}
-        size="sm"
         value={current}
         variant="line"
       >

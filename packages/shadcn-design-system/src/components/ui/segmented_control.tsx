@@ -29,7 +29,9 @@ const segmentedControlVariants = cva('group/segmented-control list-none items-ce
   variants: {
     variant: {
       default: 'inline-flex w-fit gap-0.5 rounded-lg border border-input bg-muted/50 p-0.5',
-      line: 'flex w-full justify-start gap-5 border-b border-border',
+      /* The metrics are the tab list's line variant, so a row of segments over
+         a table reads the same as a row of tabs over one. */
+      line: 'flex h-8 w-full justify-start gap-5 rounded-none border-b border-border p-[1px]',
     },
   },
   defaultVariants: {
@@ -43,7 +45,13 @@ const segmentedControlItemVariants = cva(
     /* The pill: the current segment takes a raised surface of its own. */
     'group-data-[variant=default]/segmented-control:aria-[current=true]:bg-background group-data-[variant=default]/segmented-control:aria-[current=true]:shadow-xs',
     /* The line: no surface, and a bar drawn over the rule under the row. */
-    'group-data-[variant=line]/segmented-control:rounded-none group-data-[variant=line]/segmented-control:px-0 group-data-[variant=line]/segmented-control:after:absolute group-data-[variant=line]/segmented-control:after:inset-x-0 group-data-[variant=line]/segmented-control:after:-bottom-px group-data-[variant=line]/segmented-control:after:h-0.5 group-data-[variant=line]/segmented-control:after:bg-foreground group-data-[variant=line]/segmented-control:after:opacity-0 group-data-[variant=line]/segmented-control:after:transition-opacity group-data-[variant=line]/segmented-control:aria-[current=true]:after:opacity-100',
+    'group-data-[variant=line]/segmented-control:rounded-none group-data-[variant=line]/segmented-control:px-0 group-data-[variant=line]/segmented-control:after:absolute group-data-[variant=line]/segmented-control:after:inset-x-0 group-data-[variant=line]/segmented-control:after:bottom-[-5px] group-data-[variant=line]/segmented-control:after:h-0.5 group-data-[variant=line]/segmented-control:after:bg-foreground group-data-[variant=line]/segmented-control:after:opacity-0 group-data-[variant=line]/segmented-control:after:transition-opacity group-data-[variant=line]/segmented-control:aria-[current=true]:after:opacity-100',
+    /* The line sets its own metrics and its size is not read, because the row
+       it belongs to is the tab list's. Each rule is scoped to the variant, so
+       it outranks the size it sits beside rather than depending on the order
+       the two are written in. */
+    'group-data-[variant=line]/segmented-control:h-[calc(100%-1px)] group-data-[variant=line]/segmented-control:py-0.5 group-data-[variant=line]/segmented-control:text-sm group-data-[variant=line]/segmented-control:text-foreground/60 group-data-[variant=line]/segmented-control:hover:text-foreground group-data-[variant=line]/segmented-control:aria-[current=true]:text-foreground',
+    'group-data-[variant=line]/segmented-control:[&_[data-slot=badge]]:h-5 group-data-[variant=line]/segmented-control:[&_[data-slot=badge]]:px-2',
   ],
   {
     variants: {
@@ -71,7 +79,9 @@ const segmentedControlItemVariants = cva(
  * only as wide as its segments, and `line` fills the width of what holds it,
  * with a rule across the row and a bar under the current segment. The
  * `line` variant has the look of a tab list on purpose, to sit above a table
- * the way the dashboard does, but what it reports does not change.
+ * the way the dashboard does, but what it reports does not change. It takes
+ * the tab list's metrics down to the pixel, so the two never read as two
+ * different controls, and it sets them itself — `size` is not read for `line`.
  *
  * Every segment is tabbable, and the arrow keys do nothing. Give the list a
  * name with `aria-label` or `aria-labelledby`.
