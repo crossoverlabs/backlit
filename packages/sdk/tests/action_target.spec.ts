@@ -57,6 +57,26 @@ test.group('submitTo', () => {
     })
   })
 
+  test('carries the intent and the primary flag to the node', ({ assert }) => {
+    const { refund } = makeOrders()
+    const [node] = toActionNodes(
+      [submitTo(refund, ['42'], { text: 'Refund order', intent: 'destructive', primary: true })],
+      ctx
+    )
+
+    assert.deepEqual(node, {
+      kind: 'action',
+      text: 'Refund order',
+      intent: 'destructive',
+      primary: true,
+      form: {
+        kind: 'form',
+        target: { resource: 'orders', action: 'refund', args: ['42'] },
+        slots: { content: [] },
+      },
+    })
+  })
+
   test('puts only fixed fields in the dialog form', ({ assert }) => {
     const { orders, refund } = makeOrders()
     const [node] = toActionNodes(

@@ -91,7 +91,9 @@ const subscriberList: ViewDefinition<
           .setDescription(`${total} ${total === 1 ? 'subscriber' : 'subscribers'}`)
           .setFilters(view.state.filters),
       ])
-      .setActions([visitTo(subscriberCreate, [], { text: 'Add subscriber', mode: 'drawer' })])
+      .setActions([
+        visitTo(subscriberCreate, [], { text: 'Add subscriber', mode: 'drawer', primary: true }),
+      ])
   }
 )
 

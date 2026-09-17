@@ -12,6 +12,7 @@ import type { Target, VisitTarget } from '@backlit/contract'
 import { buttonVariants, cn } from '@backlit/shadcn-design-system'
 
 import { useBacklit } from '../context.ts'
+import { buttonVariantFor } from '../action_intent.ts'
 import { ActionTargetButton } from './action_target.tsx'
 
 /**
@@ -57,7 +58,7 @@ export function BlockActions({ actions }: { actions: Target[] }): React.ReactNod
             // text, so the index is the stable key here.
             // eslint-disable-next-line @eslint-react/no-array-index-key
             key={index}
-            className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
+            className={cn(buttonVariants({ variant: buttonVariantFor(visit), size: 'sm' }))}
             resource={visit.resource}
             view={visit.view}
             {...(args.length > 0 && { args })}

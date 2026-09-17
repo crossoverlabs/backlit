@@ -10,7 +10,7 @@
 import type { Field } from '../fields/main.ts'
 import type { FieldRole } from '../fields/roles.ts'
 import type { ZoneNode } from '../zone.ts'
-import type { FormActionAddress } from '../targets.ts'
+import type { ActionPresentation, FormActionAddress } from '../targets.ts'
 import type { Revealed } from '../conditions.ts'
 import type { Block } from './main.ts'
 
@@ -61,13 +61,20 @@ export type FormNode = {
    */
   initial?: Record<string, unknown>
   /**
-   * What the submit control says. The control itself is the renderer's to draw
-   * and place ([[0059]]); the node only carries the wording, and the renderer
-   * falls back to its own when it is left off.
+   * What the submit control says, and what it does to the data ([[0183]]). The
+   * control itself is the renderer's to draw and place ([[0059]]); the node
+   * carries the wording and the meaning, and the renderer falls back to its own
+   * wording when the label is left off.
    */
   submit?: {
     label: string
-  }
+    /**
+     * Marks the submit control as the one the screen wants ([[0183]]). It is
+     * spelled out here, and not taken from `TargetPresentation`, because a
+     * submit control carries no address and so shares none of the rest.
+     */
+    primary?: boolean
+  } & ActionPresentation
   /**
    * Offers a control that puts the controls back to `initial`. Clearing is
    * client behaviour, not an action — nothing travels when it runs — so like

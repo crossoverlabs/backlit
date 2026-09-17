@@ -28,6 +28,7 @@ import {
 } from '@backlit/shadcn-design-system'
 
 import { useBacklit } from '../context.ts'
+import { menuItemVariantFor } from '../action_intent.ts'
 import {
   ActionTargetDialog,
   actionFormHasFields,
@@ -157,6 +158,7 @@ export function RowActions({ targets }: { targets: Target[] }): React.ReactNode 
                     // The entries are fixed per response and can share their text.
                     // eslint-disable-next-line @eslint-react/no-array-index-key
                     key={index}
+                    variant={menuItemVariantFor(entry)}
                     disabled
                     aria-label={label}
                     {...(entry.tooltip !== undefined && { title: entry.tooltip })}
@@ -178,6 +180,7 @@ export function RowActions({ targets }: { targets: Target[] }): React.ReactNode 
                   // The entries are fixed per response and can share their text.
                   // eslint-disable-next-line @eslint-react/no-array-index-key
                   key={index}
+                  variant={menuItemVariantFor(entry)}
                   aria-label={label}
                   disabled={isSubmitting}
                   {...(entry.tooltip !== undefined && { title: entry.tooltip })}

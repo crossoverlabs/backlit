@@ -8,6 +8,7 @@
  */
 
 export * from './tone.ts'
+export * from './action_intent.ts'
 export * from './conditions.ts'
 export * from './targets.ts'
 export * from './response.ts'

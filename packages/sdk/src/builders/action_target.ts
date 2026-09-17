@@ -10,6 +10,7 @@
 import type { StandardSchemaV1 } from '@standard-schema/spec'
 import type {
   ActionDialog,
+  ActionPresentation,
   ActionTargetDefinition,
   ActionTargetValue,
   TargetPresentation,
@@ -39,6 +40,22 @@ export type ActionDialogOptions = ActionDialog & {
 }
 
 /**
+ * What an author says about one action placement: the wording the target
+ * carries, what the action does to the data ([[0183]]), and the two members
+ * that never travel. `skip` leaves the action out for this record, and
+ * `disabled` draws it without an address.
+ */
+export type ActionTargetPresentation = TargetPresentation &
+  ActionPresentation & {
+    skip?: boolean
+    disabled?: boolean
+  }
+
+/** The presentation for one placement, or the one it resolves to per record. */
+export type ActionTargetPresentationFor<Row> =
+  ActionTargetPresentation | ((record: Row) => ActionTargetPresentation)
+
+/**
  * Builds one small action form. The form is always complete and owns its
  * action address. A table hoists its stable form and resolves the other
  * members against each row ([[0155]], [[0156]]).
@@ -52,10 +69,7 @@ export class ActionTargetBuilder<
   #action: { resource: string; name: string; params: Params }
   #form: FormBuilder<Input>
   #args: GetArgsFor<Params> | ((record: Row) => GetArgsFor<Params>) | undefined
-  #presentation:
-    | (TargetPresentation & { skip?: boolean; disabled?: boolean })
-    | ((record: Row) => TargetPresentation & { skip?: boolean; disabled?: boolean })
-    | undefined
+  #presentation: ActionTargetPresentationFor<Row> | undefined
   #dialog: ActionDialogOptions | ((record: Row) => ActionDialogOptions) | undefined
   #fields: FormFieldsBuilder | undefined
   #initialData: FormInitialData<Input> | undefined
@@ -74,9 +88,7 @@ export class ActionTargetBuilder<
   constructor(
     action: { resource: string; name: string; params: Params },
     args?: GetArgsFor<Params> | ((record: Row) => GetArgsFor<Params>),
-    presentation?:
-      | (TargetPresentation & { skip?: boolean; disabled?: boolean })
-      | ((record: Row) => TargetPresentation & { skip?: boolean; disabled?: boolean })
+    presentation?: ActionTargetPresentationFor<Row>
   ) {
     this.#action = action
     this.#form = new FormBuilder<Input>(action.resource, action.name)
@@ -251,15 +263,11 @@ export function submitTo<
   ...rest: Params extends readonly []
     ? [
         args?: GetArgsFor<Params> | ((record: Row) => GetArgsFor<Params>),
-        presentation?:
-          | (TargetPresentation & { skip?: boolean; disabled?: boolean })
-          | ((record: Row) => TargetPresentation & { skip?: boolean; disabled?: boolean }),
+        presentation?: ActionTargetPresentationFor<Row>,
       ]
     : [
         args: GetArgsFor<Params> | ((record: Row) => GetArgsFor<Params>),
-        presentation?:
-          | (TargetPresentation & { skip?: boolean; disabled?: boolean })
-          | ((record: Row) => TargetPresentation & { skip?: boolean; disabled?: boolean }),
+        presentation?: ActionTargetPresentationFor<Row>,
       ]
 ): ActionTargetBuilder<StandardSchemaV1.InferInput<Schema>, Params, Row> {
   return new ActionTargetBuilder<StandardSchemaV1.InferInput<Schema>, Params, Row>(

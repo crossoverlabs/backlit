@@ -31,6 +31,7 @@ import {
 } from '@backlit/shadcn-design-system'
 
 import { DialogCloseContext, SurfaceContext, useBacklit } from '../context.ts'
+import { buttonVariantFor } from '../action_intent.ts'
 import { useActionSubmission } from '../hooks.ts'
 import { ValidationAlert } from '../elements/form_alert.tsx'
 import { FormRoot } from './form_block.tsx'
@@ -43,6 +44,24 @@ export type DialogActionTarget = ActionTarget & {
 /** Whether an action form has controls that need RHF and a DOM form. */
 export function actionFormHasFields(form: FormNode): boolean {
   return form.slots.content.length > 0
+}
+
+/**
+ * The variant for the confirm control of an action dialog ([[0183]]).
+ *
+ * The control inherits the intent of the action that opened the dialog, so a
+ * destructive action is declared destructive once and the confirmation is red
+ * without the author repeating it. It is also primary by default, because the
+ * confirm control is the action the dialog exists for. The form's own `submit`
+ * overrides either one.
+ */
+function submitVariantFor(target: DialogActionTarget) {
+  const intent = target.form.submit?.intent ?? target.intent
+
+  return buttonVariantFor({
+    ...(intent !== undefined && { intent }),
+    primary: target.form.submit?.primary ?? true,
+  })
 }
 
 type FieldlessActionState = {
@@ -146,7 +165,11 @@ function FieldlessActionDialog({ target }: { target: DialogActionTarget }): Reac
       <ValidationAlert messages={errors.map((error) => error.message)} />
       <DialogFooter>
         <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
-        <Button loading={isSubmitting} onClick={() => void submit(target.form.target)}>
+        <Button
+          variant={submitVariantFor(target)}
+          loading={isSubmitting}
+          onClick={() => void submit(target.form.target)}
+        >
           {target.form.submit?.label ?? 'Submit'}
         </Button>
       </DialogFooter>
@@ -178,7 +201,11 @@ function ActionDialogContent({
                     </div>
                     <DialogFooter>
                       <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
-                      <Button loading={isSubmitting} type="submit">
+                      <Button
+                        variant={submitVariantFor(target)}
+                        loading={isSubmitting}
+                        type="submit"
+                      >
                         {target.form.submit?.label ?? 'Submit'}
                       </Button>
                     </DialogFooter>
@@ -232,7 +259,7 @@ function FieldlessActionButton({
     <div className="inline-flex flex-col gap-2">
       <ValidationAlert messages={errors.map((error) => error.message)} />
       <Button
-        variant="outline"
+        variant={buttonVariantFor(target)}
         size="sm"
         loading={isSubmitting}
         aria-label={label}
@@ -253,7 +280,7 @@ export function ActionTargetButton({ target }: { target: ActionTarget }): React.
   if (target.disabled === true) {
     return (
       <Button
-        variant="outline"
+        variant={buttonVariantFor(target)}
         size="sm"
         disabled
         aria-label={label}
@@ -270,7 +297,7 @@ export function ActionTargetButton({ target }: { target: ActionTarget }): React.
         <DialogTrigger
           render={
             <Button
-              variant="outline"
+              variant={buttonVariantFor(target)}
               size="sm"
               aria-label={label}
               {...(target.tooltip !== undefined && { title: target.tooltip })}

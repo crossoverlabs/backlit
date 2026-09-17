@@ -70,6 +70,68 @@ describe('BlockActions', () => {
     expect(runAction).not.toHaveBeenCalled()
   })
 
+  test('fills a destructive primary action and outlines a plain one ([[0183]])', () => {
+    renderNode(
+      {
+        kind: 'panel',
+        actions: [
+          {
+            kind: 'action',
+            text: 'Delete',
+            intent: 'destructive',
+            primary: true,
+            form: {
+              kind: 'form',
+              target: { resource: 'products', action: 'delete', args: ['7'] },
+              slots: { content: [] },
+            },
+          },
+          {
+            kind: 'action',
+            text: 'Archive',
+            form: {
+              kind: 'form',
+              target: { resource: 'products', action: 'archive', args: ['7'] },
+              slots: { content: [] },
+            },
+          },
+        ],
+        slots: { content: [] },
+      },
+      vi.fn()
+    )
+
+    // The intent picks the colour and `primary` picks the weight, so a
+    // destructive main action fills and an untoned one stays outlined.
+    expect(screen.getByRole('button', { name: 'Delete' })).toHaveClass('bg-destructive')
+    expect(screen.getByRole('button', { name: 'Archive' })).toHaveClass('bg-popover')
+  })
+
+  test('fills a primary visit, which has no intent to carry ([[0183]])', () => {
+    renderNode(
+      {
+        kind: 'panel',
+        actions: [
+          {
+            kind: 'visit',
+            resource: 'products',
+            view: 'create',
+            text: 'New product',
+            primary: true,
+          },
+          { kind: 'visit', resource: 'products', view: 'list', text: 'All products' },
+        ],
+        slots: { content: [] },
+      },
+      vi.fn()
+    )
+
+    // A create control navigates, so it is a visit and not an action. It still
+    // has to be the main control of its section.
+    expect(screen.getByRole('link', { name: 'New product' })).toHaveClass('bg-primary')
+    expect(screen.getByRole('link', { name: 'All products' })).toHaveClass('bg-popover')
+  })
+
   test('draws a panel action as a link to its complete target', () => {
     const navigate = vi.fn()
 

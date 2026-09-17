@@ -7,6 +7,7 @@
  * file that was distributed with this source code.
  */
 
+import type { ActionIntent } from './action_intent.ts'
 import type { ConditionOperand } from './conditions.ts'
 import type { FormNode } from './blocks/form.ts'
 import type { SearchParams } from './search_params.ts'
@@ -39,6 +40,33 @@ export type TargetPresentation = {
   text?: string
   icon?: string
   tooltip?: string
+  /**
+   * Marks the control the screen wants ([[0183]]). It sits here, and not with
+   * the intent, because importance is not an effect on the data: a create
+   * control that navigates to a form is the main control of its section, and
+   * it is a visit.
+   *
+   * It selects no colour of its own. It raises the weight of the colour that
+   * is already there, so a destructive action fills instead of outlining, and
+   * the placement still picks the shape — a menu entry has one weight, so it
+   * does not read this.
+   */
+  primary?: boolean
+}
+
+/**
+ * What an action shows about itself beyond a control's own presentation
+ * ([[0183]]). It is not on `TargetPresentation`, because a visit target shares
+ * that type and a link has no effect on the data.
+ *
+ * It is independent of `primary`. An action can hold either, both or neither:
+ * a cancel control holds neither, a create control is the main control and
+ * removes nothing, a delete entry in an overflow menu removes data and is not
+ * the main control, and the submit control of a delete form is both.
+ */
+export type ActionPresentation = {
+  /** What the action does to the data. Absent reads as `neutral`. */
+  intent?: ActionIntent
 }
 
 /**
@@ -87,6 +115,7 @@ export type ActionFormValue = {
 
 /** The members of an action target that can differ per table row ([[0155]]). */
 export type ActionTargetValue = TargetPresentation &
+  ActionPresentation &
   (
     | { disabled: true; dialog?: never; form?: never }
     | { disabled?: false; dialog?: ActionDialog; form?: ActionFormValue }
@@ -94,6 +123,7 @@ export type ActionTargetValue = TargetPresentation &
 
 /** A complete action target outside a record collection ([[0156]]). */
 export type ActionTarget = TargetPresentation &
+  ActionPresentation &
   (
     | { kind: 'action'; disabled: true; form?: never; dialog?: never }
     | { kind: 'action'; disabled?: false; form: FormNode; dialog?: ActionDialog }

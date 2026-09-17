@@ -140,7 +140,7 @@ const newsletterList: ViewDefinition<
         ]),
         // .setFilters(view.state.filters),
       ])
-      .setActions([visitTo(draftCreate, [], { text: 'New draft' })])
+      .setActions([visitTo(draftCreate, [], { text: 'New draft', primary: true })])
   }
 )
 
