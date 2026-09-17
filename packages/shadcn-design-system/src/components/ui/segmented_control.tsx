@@ -5,6 +5,7 @@ import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
 
 type SegmentedControlSize = 'default' | 'sm'
+type SegmentedControlVariant = 'default' | 'line'
 
 type SegmentedControlContextValue = {
   current: string | undefined
@@ -24,8 +25,26 @@ function useSegmentedControl(): SegmentedControlContextValue {
   return context
 }
 
+const segmentedControlVariants = cva('group/segmented-control list-none items-center', {
+  variants: {
+    variant: {
+      default: 'inline-flex w-fit gap-0.5 rounded-lg border border-input bg-muted/50 p-0.5',
+      line: 'flex w-full justify-start gap-5 border-b border-border',
+    },
+  },
+  defaultVariants: {
+    variant: 'default',
+  },
+})
+
 const segmentedControlItemVariants = cva(
-  "relative inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-md font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-64 aria-[current=true]:bg-background aria-[current=true]:text-foreground aria-[current=true]:shadow-xs [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  [
+    "relative inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-md font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-64 aria-[current=true]:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+    /* The pill: the current segment takes a raised surface of its own. */
+    'group-data-[variant=default]/segmented-control:aria-[current=true]:bg-background group-data-[variant=default]/segmented-control:aria-[current=true]:shadow-xs',
+    /* The line: no surface, and a bar drawn over the rule under the row. */
+    'group-data-[variant=line]/segmented-control:rounded-none group-data-[variant=line]/segmented-control:px-0 group-data-[variant=line]/segmented-control:after:absolute group-data-[variant=line]/segmented-control:after:inset-x-0 group-data-[variant=line]/segmented-control:after:-bottom-px group-data-[variant=line]/segmented-control:after:h-0.5 group-data-[variant=line]/segmented-control:after:bg-foreground group-data-[variant=line]/segmented-control:after:opacity-0 group-data-[variant=line]/segmented-control:after:transition-opacity group-data-[variant=line]/segmented-control:aria-[current=true]:after:opacity-100',
+  ],
   {
     variants: {
       size: {
@@ -48,6 +67,12 @@ const segmentedControlItemVariants = cva(
  * and a toggle button reports on or off. A segment reports that it is the
  * current one of the set, with `aria-current`.
  *
+ * Two variants: `default` draws each segment as a pill on a matted row that is
+ * only as wide as its segments, and `line` fills the width of what holds it,
+ * with a rule across the row and a bar under the current segment. The
+ * `line` variant has the look of a tab list on purpose, to sit above a table
+ * the way the dashboard does, but what it reports does not change.
+ *
  * Every segment is tabbable, and the arrow keys do nothing. Give the list a
  * name with `aria-label` or `aria-labelledby`.
  */
@@ -57,6 +82,7 @@ function SegmentedControl({
   defaultValue,
   onValueChange,
   size = 'default',
+  variant = 'default',
   children,
   ...props
 }: Omit<React.ComponentProps<'ul'>, 'onChange'> & {
@@ -64,6 +90,7 @@ function SegmentedControl({
   defaultValue?: string
   onValueChange?: (value: string) => void
   size?: SegmentedControlSize
+  variant?: SegmentedControlVariant
 }) {
   const [held, setHeld] = React.useState(defaultValue)
   const current = value ?? held
@@ -84,16 +111,12 @@ function SegmentedControl({
     [current, size, select]
   )
 
-  const variantClasses = getVariantClasses('cn-segmented-control', { size })
-  const classes = cn(
-    'inline-flex w-fit list-none items-center gap-0.5 rounded-lg border border-input bg-muted/50 p-0.5',
-    className,
-    variantClasses
-  )
+  const variantClasses = getVariantClasses('cn-segmented-control', { size, variant })
+  const classes = cn(segmentedControlVariants({ variant }), className, variantClasses)
 
   return (
     <SegmentedControlContext value={contextValue}>
-      <ul data-slot="segmented-control" className={classes} {...props}>
+      <ul data-slot="segmented-control" data-variant={variant} className={classes} {...props}>
         {children}
       </ul>
     </SegmentedControlContext>
@@ -139,4 +162,9 @@ function SegmentedControlItem({
   )
 }
 
-export { SegmentedControl, SegmentedControlItem, segmentedControlItemVariants }
+export {
+  SegmentedControl,
+  SegmentedControlItem,
+  segmentedControlItemVariants,
+  segmentedControlVariants,
+}

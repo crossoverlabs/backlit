@@ -18,6 +18,10 @@ const meta = {
       control: 'select',
       options: ['default', 'sm'],
     },
+    variant: {
+      control: 'select',
+      options: ['default', 'line'],
+    },
   },
   args: {
     onValueChange: fn(),
@@ -34,6 +38,34 @@ export const Default: Story = {
       <SegmentedControlItem value="active">Active</SegmentedControlItem>
       <SegmentedControlItem value="paused">Paused</SegmentedControlItem>
     </SegmentedControl>
+  ),
+}
+
+/**
+ * The `line` variant fills the width of what holds it, so the rule runs past
+ * the last segment. The box here stands for the card that holds it.
+ */
+export const Line: Story = {
+  args: {
+    variant: 'line',
+  },
+  render: (args) => (
+    <div className="w-[480px]">
+      <SegmentedControl {...args} aria-label="Status" defaultValue="all">
+        <SegmentedControlItem value="all">
+          All
+          <Badge variant="secondary">24</Badge>
+        </SegmentedControlItem>
+        <SegmentedControlItem value="active">
+          Active
+          <Badge variant="secondary">18</Badge>
+        </SegmentedControlItem>
+        <SegmentedControlItem value="paused">
+          Paused
+          <Badge variant="secondary">6</Badge>
+        </SegmentedControlItem>
+      </SegmentedControl>
+    </div>
   ),
 }
 
@@ -145,32 +177,38 @@ export const SemanticCounts: Story = {
 
 /**
  * The whole thing together: an indicator, the text, and a count in its tone.
- * This is the shape the segments block needs.
+ * This is the shape the segments block needs — the `line` variant at the small
+ * size, above the table it filters. The box stands for the card that holds it.
  */
 export const Segments: Story = {
+  args: {
+    variant: 'line',
+  },
   render: (args) => (
-    <SegmentedControl {...args} aria-label="Subscribers" defaultValue="all" size="sm">
-      <SegmentedControlItem value="all">
-        <ListBulletsIcon data-icon="inline-start" />
-        All
-        <Badge variant="secondary">4,120</Badge>
-      </SegmentedControlItem>
-      <SegmentedControlItem value="active">
-        <CheckCircleIcon data-icon="inline-start" />
-        Active
-        <Badge variant="success">3,880</Badge>
-      </SegmentedControlItem>
-      <SegmentedControlItem value="pending">
-        <ClockIcon data-icon="inline-start" />
-        Pending
-        <Badge variant="warning">184</Badge>
-      </SegmentedControlItem>
-      <SegmentedControlItem value="bounced">
-        <XCircleIcon data-icon="inline-start" />
-        Bounced
-        <Badge variant="destructive">56</Badge>
-      </SegmentedControlItem>
-    </SegmentedControl>
+    <div className="w-[480px]">
+      <SegmentedControl {...args} aria-label="Subscribers" defaultValue="all" size="sm">
+        <SegmentedControlItem value="all">
+          <ListBulletsIcon data-icon="inline-start" />
+          All
+          <Badge variant="secondary">4,120</Badge>
+        </SegmentedControlItem>
+        <SegmentedControlItem value="active">
+          <CheckCircleIcon data-icon="inline-start" />
+          Active
+          <Badge variant="success">3,880</Badge>
+        </SegmentedControlItem>
+        <SegmentedControlItem value="pending">
+          <ClockIcon data-icon="inline-start" />
+          Pending
+          <Badge variant="warning">184</Badge>
+        </SegmentedControlItem>
+        <SegmentedControlItem value="bounced">
+          <XCircleIcon data-icon="inline-start" />
+          Bounced
+          <Badge variant="destructive">56</Badge>
+        </SegmentedControlItem>
+      </SegmentedControl>
+    </div>
   ),
 }
 
