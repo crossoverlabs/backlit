@@ -1,9 +1,9 @@
 import { useMemo } from 'react'
+import { Field as FieldPrimitive } from '@base-ui/react/field'
 import { cva, type VariantProps } from 'class-variance-authority'
 
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
-import { Label } from './label.tsx'
 import { Separator } from './separator.tsx'
 
 function FieldSet({ className, ...props }: React.ComponentProps<'fieldset'>) {
@@ -80,11 +80,25 @@ const fieldLayoutVariants = cva('flex', {
   },
 })
 
+/**
+ * One field: its name, its control, its description and its failure.
+ *
+ * It is the primitive's root, which is what ties the parts together. The
+ * root holds an id for the control and gives it to the name, so a person who
+ * presses the name reaches the control and a screen reader reads the two as
+ * one. A control that is a Base UI part — the input, the checkbox, the
+ * select, the combobox, the switch, the radio group — takes that id by
+ * itself, with nothing to wire.
+ *
+ * The root also carries the state of the field. `invalid` marks it, and the
+ * parts answer with their own `data-invalid`.
+ */
 function Field({
   className,
   orientation = 'vertical',
   ...props
-}: React.ComponentProps<'div'> & VariantProps<typeof fieldVariants>) {
+}: Omit<FieldPrimitive.Root.Props, 'className'> &
+  VariantProps<typeof fieldVariants> & { className?: string | undefined }) {
   const variantClasses = getVariantClasses('cn-field', {
     orientation: orientation ?? 'vertical',
   })
@@ -96,7 +110,7 @@ function Field({
   )
 
   return (
-    <div
+    <FieldPrimitive.Root
       role="group"
       data-slot="field"
       data-orientation={orientation}
@@ -117,16 +131,26 @@ function FieldContent({ className, ...props }: React.ComponentProps<'div'>) {
   return <div data-slot="field-content" className={classes} {...props} />
 }
 
-function FieldLabel({ className, ...props }: React.ComponentProps<typeof Label>) {
+/**
+ * The name of the field.
+ *
+ * It draws a `label` that names the control of the field. The root supplies
+ * the tie, so nothing here takes an `htmlFor`.
+ */
+function FieldLabel({
+  className,
+  ...props
+}: Omit<FieldPrimitive.Label.Props, 'className'> & { className?: string | undefined }) {
   const variantClasses = getVariantClasses('cn-field-label', {})
   const classes = cn(
-    'group/field-label peer/field-label flex w-fit gap-2 leading-snug group-data-[disabled=true]/field:opacity-50 has-data-checked:border-primary/30 has-data-checked:bg-primary/5 has-[>[data-slot=field]]:rounded-lg has-[>[data-slot=field]]:border *:data-[slot=field]:p-2.5 dark:has-data-checked:border-primary/20 dark:has-data-checked:bg-primary/10',
+    'flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50',
+    'group/field-label peer/field-label w-fit leading-snug group-data-[disabled=true]/field:opacity-50 has-data-checked:border-primary/30 has-data-checked:bg-primary/5 has-[>[data-slot=field]]:rounded-lg has-[>[data-slot=field]]:border *:data-[slot=field]:p-2.5 dark:has-data-checked:border-primary/20 dark:has-data-checked:bg-primary/10',
     'has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col',
     variantClasses,
     className
   )
 
-  return <Label data-slot="field-label" className={classes} {...props} />
+  return <FieldPrimitive.Label data-slot="field-label" className={classes} {...props} />
 }
 
 function FieldTitle({ className, ...props }: React.ComponentProps<'div'>) {
@@ -140,7 +164,14 @@ function FieldTitle({ className, ...props }: React.ComponentProps<'div'>) {
   return <div data-slot="field-label" className={classes} {...props} />
 }
 
-function FieldDescription({ className, ...props }: React.ComponentProps<'p'>) {
+/**
+ * What the field says about itself before it is filled. The root ties it to
+ * the control, so a screen reader reads it with the name.
+ */
+function FieldDescription({
+  className,
+  ...props
+}: Omit<FieldPrimitive.Description.Props, 'className'> & { className?: string | undefined }) {
   const variantClasses = getVariantClasses('cn-field-description', {})
   const classes = cn(
     'text-left text-xs leading-normal font-normal text-muted-foreground group-has-data-horizontal/field:text-balance [[data-variant=legend]+&]:-mt-1.5',
@@ -150,7 +181,7 @@ function FieldDescription({ className, ...props }: React.ComponentProps<'p'>) {
     className
   )
 
-  return <p data-slot="field-description" className={classes} {...props} />
+  return <FieldPrimitive.Description data-slot="field-description" className={classes} {...props} />
 }
 
 function FieldSeparator({
@@ -184,12 +215,26 @@ function FieldSeparator({
   )
 }
 
+/**
+ * What the field says when it is wrong.
+ *
+ * `match` is the primitive's: give it `true` to show the failure whatever
+ * the browser thinks, which is what a form library does when it holds the
+ * state itself.
+ *
+ * `errors` is ours. It takes the failures as a form library reports them,
+ * drops the repeated ones, and draws one line for one failure or a list for
+ * several. Words given as children win over it.
+ */
 function FieldError({
   className,
   children,
   errors,
+  match = true,
   ...props
-}: React.ComponentProps<'div'> & {
+}: Omit<FieldPrimitive.Error.Props, 'className' | 'children'> & {
+  className?: string | undefined
+  children?: React.ReactNode
   errors?: Array<{ message?: string } | undefined>
 }) {
   const variantClasses = getVariantClasses('cn-field-error', {})
@@ -235,9 +280,9 @@ function FieldError({
   const classes = cn('text-xs font-normal text-destructive', variantClasses, className)
 
   return (
-    <div role="alert" data-slot="field-error" className={classes} {...props}>
+    <FieldPrimitive.Error match={match} data-slot="field-error" className={classes} {...props}>
       {content}
-    </div>
+    </FieldPrimitive.Error>
   )
 }
 
