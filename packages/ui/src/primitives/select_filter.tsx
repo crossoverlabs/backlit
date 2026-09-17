@@ -57,7 +57,10 @@ function ManySelect({
               {selected.map((option) => (
                 <ComboboxChip key={option.value}>{option.label}</ComboboxChip>
               ))}
-              <ComboboxChipsInput placeholder={selected.length === 0 ? 'All' : ''} />
+              <ComboboxChipsInput
+                aria-label={filter.label}
+                placeholder={selected.length === 0 ? filter.label : ''}
+              />
             </>
           )}
         </ComboboxValue>
@@ -79,6 +82,11 @@ function ManySelect({
  * Edits a `select` filter. One cardinality is a select over the declared
  * options; many is a combobox with chips, one per chosen option. Both report
  * raw option values, and both read "nothing chosen" as not filtering.
+ *
+ * The filter's label is the placeholder and the accessible name. A bar with
+ * one filter draws on one line and puts no label above the control, so a
+ * control that rested on the word "All" would say what it holds and never what
+ * it filters.
  */
 export function SelectFilterControl(props: FilterControlProps<SelectFilter>): React.ReactElement {
   if (props.filter.cardinality === 'many') {
@@ -94,8 +102,8 @@ export function SelectFilterControl(props: FilterControlProps<SelectFilter>): Re
       value={single === '' ? null : single}
       onValueChange={(next) => onValueChange(typeof next === 'string' ? next : '')}
     >
-      <SelectTrigger className="w-full">
-        <SelectValue placeholder="All" />
+      <SelectTrigger className="w-full" aria-label={filter.label}>
+        <SelectValue placeholder={filter.label} />
       </SelectTrigger>
       <SelectContent>
         {filter.options.map((option) => (

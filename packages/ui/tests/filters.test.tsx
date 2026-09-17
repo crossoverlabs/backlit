@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { FiltersNode, PanelNode, SectionNode, TableNode } from '@backlit/contract'
+import type { Filter, FiltersNode, PanelNode, SectionNode, TableNode } from '@backlit/contract'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, test, vi } from 'vitest'
@@ -41,6 +41,17 @@ const everyKind: FiltersNode = {
     { kind: 'date-range', name: 'created', label: 'Created' },
     { kind: 'number-range', name: 'price', label: 'Price', min: 0, max: 1000, step: 10 },
     { kind: 'period', name: 'bucket', label: 'Bucket', units: ['week', 'month'] },
+  ],
+}
+
+/** The select of `everyKind`, for a bar that declares it on its own. */
+const statusFilter: Filter = {
+  kind: 'select',
+  name: 'status',
+  label: 'Status',
+  options: [
+    { value: 'active', label: 'Active' },
+    { value: 'archived', label: 'Archived' },
   ],
 }
 
@@ -128,6 +139,25 @@ function renderNode(node: BlockNode | BlockNode[], adapter = testSearchParams())
 }
 
 describe('FiltersBlock | one filter, inline', () => {
+  test('names each control by its label rather than standing one above it', () => {
+    renderNode(oneFilter)
+
+    // The bar draws one line, so the label is the control's placeholder and its
+    // accessible name. Nothing repeats it as visible text.
+    const input = screen.getByLabelText('Search')
+    expect(input).toHaveAttribute('placeholder', 'Search')
+    expect(screen.queryByText('Search')).toBeNull()
+  })
+
+  test('names a lone select by its label rather than resting on "All"', () => {
+    renderNode({ ...oneFilter, filters: [statusFilter] })
+
+    // "All" says what the control holds and never what it filters, so a select
+    // with no label above it would say nothing about the field.
+    expect(screen.getByLabelText('Status')).toBeInTheDocument()
+    expect(screen.queryByText('All')).toBeNull()
+  })
+
   test('shows the URL value and writes the typed one on Enter', () => {
     const adapter = renderNode(oneFilter, testSearchParams({ f: { search: 'boots' } }))
     const input = screen.getByRole('textbox')
