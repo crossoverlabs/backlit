@@ -58,7 +58,10 @@ const updateDraft = newsletters.action('update', ['id'], draftInput, async (ctx)
 })
 
 const draftCreate = newsletters.view('create', (_, view) => {
-  view.setTitle('New draft').setDescription('Write your newsletter. You can save unfinished work.')
+  view
+    .setTitle('New draft')
+    // No record yet, so the view's title becomes the last crumb.
+    .setBreadcrumb({}, { ancestors: [visitTo(newsletterList, [], { text: 'Newsletters' })] })
   const builder = form(createDraft)
   return builder
     .setContent([
@@ -68,9 +71,7 @@ const draftCreate = newsletters.view('create', (_, view) => {
           newsletters.get('previewText'),
           newsletters.get('bodyMarkdown')
         ),
-      ])
-        .setTitle('Newsletter draft')
-        .setActions([visitTo(newsletterList, [], { text: 'Back to newsletters' })]),
+      ]).setTitle('Newsletter draft'),
     ])
     .withInitialData({ subject: '', previewText: '', bodyMarkdown: '' })
     .setSubmitAction({ label: 'Save draft' })
@@ -84,9 +85,13 @@ const draftEdit: ViewDefinition<'newsletters', 'edit', readonly ['id']> = newsle
       return ctx.fail('This draft does not exist.')
     const draft = await repositories.newsletters.find(ctx.paramValues.id)
     if (!draft || draft.status !== 'draft') return ctx.fail('This draft no longer exists.')
-    view
-      .setTitle(draft.subject || 'Untitled draft')
-      .setDescription('Edit your newsletter and save your changes.')
+    view.setTitle(draft.subject || 'Untitled draft').setBreadcrumb(
+      { ...draft, subject: draft.subject || 'Untitled draft' },
+      {
+        ancestors: [visitTo(newsletterList, [], { text: 'Newsletters' })],
+        fields: newsletters.pick('subject', 'status'),
+      }
+    )
     const builder = form(updateDraft)
     return builder
       .setContent([
@@ -115,7 +120,7 @@ const newsletterList: ViewDefinition<
   'list',
   { filters: listFilters, status: statusFilters, paginator: listPaginator },
   async (ctx, view) => {
-    view.setTitle('Newsletters').setDescription('View your newsletters by status.')
+    view.setTitle('Newsletters')
 
     const { filters: applied, status: selected, paginator } = ctx.parse(view)
     const { rows, total } = await repositories.newsletters.list({
@@ -136,11 +141,11 @@ const newsletterList: ViewDefinition<
                 (row) => [row.id]
               )
             )
-            .setRowActions([visitTo(draftEdit, (row) => [row.id], { text: 'Edit' })]),
+            .setRowActions([visitTo(draftEdit, (row) => [row.id], { text: 'Edit', icon: 'edit' })]),
         ]),
         // .setFilters(view.state.filters),
       ])
-      .setActions([visitTo(draftCreate, [], { text: 'New draft', primary: true })])
+      .setActions([visitTo(draftCreate, [], { text: 'New draft', icon: 'add', primary: true })])
   }
 )
 

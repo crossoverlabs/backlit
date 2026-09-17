@@ -52,9 +52,7 @@ const createSubscriber = subscribers.action(
 )
 
 const subscriberCreate = subscribers.view('create', (_, view) => {
-  view
-    .setTitle('Add subscriber')
-    .setDescription('Choose the subscriber status. No email is sent when you add them.')
+  view.setTitle('Add subscriber')
   const builder = form(createSubscriber)
   return builder
     .setContent([
@@ -73,7 +71,7 @@ const subscriberList: ViewDefinition<
   'list',
   { filters: listFilters, paginator: listPaginator },
   async (ctx, view) => {
-    view.setTitle('Subscribers').setDescription('Manage the people who receive your newsletter.')
+    view.setTitle('Subscribers')
     const { filters: applied, paginator } = ctx.parse(view)
     const { rows, total } = await repositories.subscribers.list({
       ...(applied.search === undefined ? {} : { search: applied.search }),
@@ -87,12 +85,17 @@ const subscriberList: ViewDefinition<
             .setFields(subscribers.pick('email', 'name', 'status', 'createdAt', 'subscribedAt'))
             .setPaginator(view.state.paginator, { total }),
         ])
-          .setTitle('Subscribers', { icon: 'customers' })
+          .setTitle('Subscribers')
           .setDescription(`${total} ${total === 1 ? 'subscriber' : 'subscribers'}`)
           .setFilters(view.state.filters),
       ])
       .setActions([
-        visitTo(subscriberCreate, [], { text: 'Add subscriber', mode: 'drawer', primary: true }),
+        visitTo(subscriberCreate, [], {
+          text: 'Add subscriber',
+          icon: 'add',
+          mode: 'drawer',
+          primary: true,
+        }),
       ])
   }
 )
