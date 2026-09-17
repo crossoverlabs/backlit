@@ -150,6 +150,7 @@ const newsletterList: ViewDefinition<
         ]),
       ])
       .setActions([visitTo(draftCreate, [], { text: 'New draft', icon: 'add', primary: true })])
+      .setFilters(view.state.filters)
   }
 )
 
