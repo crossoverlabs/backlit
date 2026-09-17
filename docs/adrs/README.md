@@ -186,3 +186,4 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0179](0179-widen-the-link-component-to-carry-what-a-control-attaches.md)         | Widen the link component to carry what a control attaches             |
 | [0180](0180-build-the-ui-with-the-shadcn-design-system.md)                        | Build the UI with the shadcn design system                            |
 | [0181](0181-draw-the-date-field-on-react-aria.md)                                 | Draw the date field on React Aria                                     |
+| [0182](0182-draw-every-icon-through-one-registry.md)                              | Draw every icon through one registry                                  |
