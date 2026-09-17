@@ -10,7 +10,7 @@
 import type React from 'react'
 import { useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Toaster } from '@backlit/shadcn-design-system'
+import { defaultIcons, IconsProvider, Toaster } from '@backlit/shadcn-design-system'
 
 import type {
   LinkComponent,
@@ -25,7 +25,6 @@ import { BannerStore } from './banner.ts'
 import { E_REQUEST_FAILED } from './errors.ts'
 import { BacklitContext } from './context.ts'
 import { SearchParamsSynchronizer } from './synchronizer.ts'
-import { builtinIcons } from './icons/registry.ts'
 import { builtinBlocks } from './blocks/registry.ts'
 import { builtinCharts } from './charts/registry.tsx'
 import {
@@ -177,7 +176,7 @@ export function BacklitProvider({
       ),
       blocks: layer(builtinBlocks, [...installed.map((e) => e.blocks), blocks]),
       charts: layer(builtinCharts, [...installed.map((e) => e.charts), charts]),
-      icons: layer(builtinIcons, [...installed.map((e) => e.icons), icons]),
+      icons: layer(defaultIcons, [...installed.map((e) => e.icons), icons]),
     }
   }, [
     client,
@@ -199,9 +198,17 @@ export function BacklitProvider({
   // The notification queue sits outside the tree that raises them, so one survives
   // whatever raised it going away — a form that redirects still leaves its
   // "Customer created" on the screen it landed on ([[0092]]).
+  /*
+   * The icons go to the design system as well as to the context. One registry
+   * answers for every icon on the page: the ones a node names, and the ones a
+   * component of the design system draws for itself. An application that
+   * replaces the set replaces both.
+   */
   return (
-    <Toaster>
-      <BacklitContext value={value}>{children}</BacklitContext>
-    </Toaster>
+    <IconsProvider icons={value.icons}>
+      <Toaster>
+        <BacklitContext value={value}>{children}</BacklitContext>
+      </Toaster>
+    </IconsProvider>
   )
 }

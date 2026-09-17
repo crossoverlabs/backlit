@@ -9,11 +9,10 @@
 
 import type React from 'react'
 import { useEffect } from 'react'
-import { PlusIcon, Trash2Icon } from 'lucide-react'
 import { get, useFieldArray, useFormContext, useFormState } from 'react-hook-form'
 import type { FieldError as FieldErrorState } from 'react-hook-form'
 import type { FormRepeaterNode } from '@backlit/contract'
-import { Button, Card, CardContent, Field, FieldError } from '@backlit/shadcn-design-system'
+import { Button, Card, CardContent, Field, FieldError, Icon } from '@backlit/shadcn-design-system'
 
 import { FormFieldsLayout } from './form_fields_block.tsx'
 
@@ -55,7 +54,7 @@ function RepeaterRow({
             variant="ghost"
             onClick={onRemove}
           >
-            <Trash2Icon className="size-4" />
+            <Icon name="remove" className="size-4" />
             {node.remove?.label ?? 'Remove'}
           </Button>
         </div>
@@ -125,7 +124,7 @@ export function FormRepeaterBlock({ node }: { node: FormRepeaterNode }): React.R
           variant="outline"
           onClick={() => append(blankRows(1))}
         >
-          <PlusIcon className="size-4" />
+          <Icon name="add" className="size-4" />
           {node.add?.label ?? 'Add'}
         </Button>
       </div>

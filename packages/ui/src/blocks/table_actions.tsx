@@ -9,7 +9,6 @@
 
 import { useRef, useState } from 'react'
 import type React from 'react'
-import { EllipsisIcon } from 'lucide-react'
 import type {
   ActionTarget,
   FormNode,
@@ -22,6 +21,7 @@ import {
   Button,
   DropdownMenu,
   DropdownMenuItem,
+  Icon,
   DropdownMenuContent,
   DropdownMenuTrigger,
   useToastManager,
@@ -143,11 +143,11 @@ export function RowActions({ targets }: { targets: Target[] }): React.ReactNode 
         <DropdownMenuTrigger
           render={<Button ref={triggerRef} variant="ghost" size="sm" aria-label="Row actions" />}
         >
-          <EllipsisIcon className="size-4" />
+          <Icon name="more" className="size-4" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           {entries.map((entry, index) => {
-            const Icon = entry.icon === undefined ? undefined : icons[entry.icon]
+            const EntryIcon = entry.icon === undefined ? undefined : icons[entry.icon]
             const label = entry.text ?? entry.tooltip ?? 'Action'
 
             if (entry.kind === 'action') {
@@ -161,7 +161,7 @@ export function RowActions({ targets }: { targets: Target[] }): React.ReactNode 
                     aria-label={label}
                     {...(entry.tooltip !== undefined && { title: entry.tooltip })}
                   >
-                    {Icon === undefined ? null : <Icon />}
+                    {EntryIcon === undefined ? null : <EntryIcon />}
                     {entry.text}
                   </DropdownMenuItem>
                 )
@@ -190,7 +190,7 @@ export function RowActions({ targets }: { targets: Target[] }): React.ReactNode 
                     }
                   }}
                 >
-                  {Icon === undefined ? null : <Icon />}
+                  {EntryIcon === undefined ? null : <EntryIcon />}
                   {entry.text}
                 </DropdownMenuItem>
               )
@@ -220,7 +220,7 @@ export function RowActions({ targets }: { targets: Target[] }): React.ReactNode 
                 // here; the address is followed by the link itself.
                 onClick={(event) => event.stopPropagation()}
               >
-                {Icon === undefined ? null : <Icon />}
+                {EntryIcon === undefined ? null : <EntryIcon />}
                 {entry.text}
               </DropdownMenuItem>
             )

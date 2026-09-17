@@ -1,4 +1,3 @@
-import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import {
   Button as AriaButton,
@@ -14,6 +13,7 @@ import {
 } from 'react-aria-components'
 
 import { buttonVariants } from './button.tsx'
+import { Icon } from '../../icons/registry.tsx'
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
 
@@ -74,11 +74,11 @@ function Calendar<T extends DateValue>({
     <CalendarPrimitive data-slot="calendar" className={classes} {...props}>
       <header className="flex items-center justify-between gap-1 pb-2">
         <AriaButton slot="previous" data-slot="calendar-previous" className={navClasses}>
-          <CaretLeftIcon />
+          <Icon name="caret-left" />
         </AriaButton>
         <CalendarHeading data-slot="calendar-heading" className="text-sm font-medium select-none" />
         <AriaButton slot="next" data-slot="calendar-next" className={navClasses}>
-          <CaretRightIcon />
+          <Icon name="caret-right" />
         </AriaButton>
       </header>
 

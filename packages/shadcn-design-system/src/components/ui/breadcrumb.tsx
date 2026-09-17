@@ -1,10 +1,9 @@
 import * as React from 'react'
 import { mergeProps } from '@base-ui/react/merge-props'
 import { useRender } from '@base-ui/react/use-render'
-import { CaretRightIcon, DotsThreeIcon } from '@phosphor-icons/react'
-
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
+import { Icon } from '../../icons/registry.tsx'
 
 function Breadcrumb({ className, ...props }: React.ComponentProps<'nav'>) {
   const variantClasses = getVariantClasses('cn-breadcrumb', {})
@@ -77,7 +76,7 @@ function BreadcrumbSeparator({ children, className, ...props }: React.ComponentP
       className={classes}
       {...props}
     >
-      {children ?? <CaretRightIcon />}
+      {children ?? <Icon name="caret-right" />}
     </li>
   )
 }
@@ -98,7 +97,7 @@ function BreadcrumbEllipsis({ className, ...props }: React.ComponentProps<'span'
       className={classes}
       {...props}
     >
-      <DotsThreeIcon />
+      <Icon name="more" />
       <span className="sr-only">More</span>
     </span>
   )

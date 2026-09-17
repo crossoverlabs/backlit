@@ -28,6 +28,7 @@ import { BacklitViewPage } from '../src/pages/view_page.tsx'
 import { stringifySearchParams } from '../src/search_params.ts'
 import type {
   BacklitClientContract,
+  IconRegistry,
   LinkComponent,
   NavigateFunction,
   SearchParams,
@@ -180,6 +181,8 @@ export function renderApp(options: {
   root: () => ReactElement
   path?: string
   client: BacklitClientContract
+  /** The icons an application registers, for a test whose node names one. */
+  icons?: IconRegistry
 }) {
   const router = createTestRouter(options.root, options.path)
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -191,6 +194,7 @@ export function renderApp(options: {
         link={testLink}
         navigate={testNavigate}
         searchParams={testSearchParams()}
+        {...(options.icons && { icons: options.icons })}
       >
         <RouterProvider router={router} />
       </BacklitProvider>

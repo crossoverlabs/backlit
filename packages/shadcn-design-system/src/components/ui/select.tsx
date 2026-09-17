@@ -1,9 +1,8 @@
 import * as React from 'react'
 import { Select as SelectPrimitive } from '@base-ui/react/select'
-import { CaretDownIcon, CaretUpIcon, CheckIcon } from '@phosphor-icons/react'
-
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
+import { Icon } from '../../icons/registry.tsx'
 
 const Select = SelectPrimitive.Root
 
@@ -45,7 +44,9 @@ function SelectTrigger({
     >
       {children}
       <SelectPrimitive.Icon
-        render={<CaretDownIcon className="pointer-events-none size-4 text-muted-foreground" />}
+        render={
+          <Icon name="caret-down" className="pointer-events-none size-4 text-muted-foreground" />
+        }
       />
     </SelectPrimitive.Trigger>
   )
@@ -146,7 +147,7 @@ function SelectItem({ className, children, ...props }: SelectPrimitive.Item.Prop
           <span className="pointer-events-none absolute right-2 flex size-4 items-center justify-center" />
         }
       >
-        <CheckIcon className="pointer-events-none" />
+        <Icon name="check" className="pointer-events-none" />
       </SelectPrimitive.ItemIndicator>
     </SelectPrimitive.Item>
   )
@@ -176,7 +177,7 @@ function SelectScrollUpButton({
       className={classes}
       {...props}
     >
-      <CaretUpIcon />
+      <Icon name="caret-up" />
     </SelectPrimitive.ScrollUpArrow>
   )
 }
@@ -198,7 +199,7 @@ function SelectScrollDownButton({
       className={classes}
       {...props}
     >
-      <CaretDownIcon />
+      <Icon name="caret-down" />
     </SelectPrimitive.ScrollDownArrow>
   )
 }

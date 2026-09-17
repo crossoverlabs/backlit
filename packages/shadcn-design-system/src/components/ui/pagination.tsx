@@ -3,7 +3,7 @@ import * as React from 'react'
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
 import { Button } from './button.tsx'
-import { CaretLeftIcon, CaretRightIcon, DotsThreeIcon } from '@phosphor-icons/react'
+import { Icon } from '../../icons/registry.tsx'
 
 function Pagination({ className, ...props }: React.ComponentProps<'nav'>) {
   const variantClasses = getVariantClasses('cn-pagination', {})
@@ -90,7 +90,7 @@ function PaginationPrevious({ className, ...props }: React.ComponentProps<typeof
       className={className}
       {...props}
     >
-      <CaretLeftIcon />
+      <Icon name="caret-left" />
     </PaginationLink>
   )
 }
@@ -99,7 +99,7 @@ function PaginationPrevious({ className, ...props }: React.ComponentProps<typeof
 function PaginationNext({ className, ...props }: React.ComponentProps<typeof PaginationLink>) {
   return (
     <PaginationLink aria-label="Go to next page" variant="outline" className={className} {...props}>
-      <CaretRightIcon />
+      <Icon name="caret-right" />
     </PaginationLink>
   )
 }
@@ -114,7 +114,7 @@ function PaginationEllipsis({ className, ...props }: React.ComponentProps<'span'
 
   return (
     <span aria-hidden data-slot="pagination-ellipsis" className={classes} {...props}>
-      <DotsThreeIcon />
+      <Icon name="more" />
       <span className="sr-only">More pages</span>
     </span>
   )

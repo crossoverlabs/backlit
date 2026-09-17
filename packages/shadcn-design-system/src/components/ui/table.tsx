@@ -1,8 +1,7 @@
 import * as React from 'react'
-import { ArrowDownIcon, CaretUpDownIcon, ArrowUpIcon } from '@phosphor-icons/react'
-
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
+import { Icon } from '../../icons/registry.tsx'
 
 type TableSortDirection = 'asc' | 'desc'
 
@@ -167,8 +166,8 @@ function TableSortButton({
     variantClasses
   )
 
-  const SortIcon =
-    direction === 'asc' ? ArrowUpIcon : direction === 'desc' ? ArrowDownIcon : CaretUpDownIcon
+  const sortIcon =
+    direction === 'asc' ? 'sort-ascending' : direction === 'desc' ? 'sort-descending' : 'sort'
 
   return (
     <button
@@ -179,7 +178,8 @@ function TableSortButton({
       {...props}
     >
       {children}
-      <SortIcon
+      <Icon
+        name={sortIcon}
         aria-hidden
         className={cn(
           'size-3.5 shrink-0 opacity-50 transition-opacity group-hover/table-sort:opacity-100',

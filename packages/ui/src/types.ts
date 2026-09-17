@@ -9,6 +9,7 @@
 
 import type React from 'react'
 import type { Prettify } from '@poppinss/types'
+import type { IconComponent, IconRegistry } from '@backlit/shadcn-design-system'
 import type {
   Block,
   Chart,
@@ -269,15 +270,16 @@ export type ChartRegistry = Partial<
   } & { fallback: ChartComponent }
 >
 
-/** A component that draws one icon, taking an optional class name. */
-export type IconComponent = React.ComponentType<{ className?: string }>
-
 /**
- * Every icon the app can use, keyed by the name a navigation entry refers to it by. A
- * navigation entry names an icon as a string rather than shipping a component, and
- * this is where that string is resolved. A name with no entry draws no icon.
+ * Every icon the app can use, keyed by the name that refers to it — the name a
+ * navigation entry carries, and the name a component of the design system
+ * draws itself with.
+ *
+ * The registry belongs to the design system, because both packages read from
+ * it and the design system knows nothing of this one ([[0048]]). It is named
+ * again here so a host has one import for what it passes in.
  */
-export type IconRegistry = Record<string, IconComponent>
+export type { IconComponent, IconRegistry }
 
 /**
  * A component that renders a link to one view. It receives which view to link

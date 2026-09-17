@@ -1,5 +1,4 @@
 import * as React from 'react'
-import { CalendarBlankIcon } from '@phosphor-icons/react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { type CalendarDate, type DateValue } from '@internationalized/date'
 import {
@@ -14,6 +13,7 @@ import { Button } from './button.tsx'
 import { Calendar } from './calendar.tsx'
 import { Popover, PopoverContent, PopoverTrigger } from './popover.tsx'
 import { dateOf, isoFromText } from '../../lib/date_text.ts'
+import { Icon } from '../../icons/registry.tsx'
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
 
@@ -178,7 +178,7 @@ function DateField({
           <PopoverTrigger
             render={<Button variant="ghost" size="icon-xs" aria-label="Open the month grid" />}
           >
-            <CalendarBlankIcon />
+            <Icon name="calendar" />
           </PopoverTrigger>
           <PopoverContent align="end" className="w-auto p-3">
             <Calendar

@@ -30,17 +30,6 @@ export const Sizes: Story = {
   ),
 }
 
-export const Weights: Story = {
-  render: () => (
-    <div className="flex items-center gap-4 text-muted-foreground">
-      <Spinner className="size-6" weight="thin" />
-      <Spinner className="size-6" weight="light" />
-      <Spinner className="size-6" weight="regular" />
-      <Spinner className="size-6" weight="bold" />
-    </div>
-  ),
-}
-
 /**
  * The spinner is decorative. The element that changes state announces the
  * change, so a page-level indicator puts the message in a live region and

@@ -21,6 +21,7 @@
     "@backlit/sdk": "workspace:*",
     "@backlit/ui": "workspace:*",
     "@hono/node-server": "^1.13.0",
+    "@phosphor-icons/react": "^2.1.10",
     "@tanstack/react-router": "catalog:",
     "drizzle-orm": "^0.44.2",
     "hono": "catalog:",

@@ -14,7 +14,6 @@ export * from './context.ts'
 export * from './elements/main.ts'
 export { BacklitApp } from './app.tsx'
 export { BacklitViewPage } from './pages/view_page.tsx'
-export { builtinIcons } from './icons/registry.ts'
 export { builtinCharts } from './charts/registry.tsx'
 export {
   useArea,

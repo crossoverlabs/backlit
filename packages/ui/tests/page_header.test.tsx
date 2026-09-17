@@ -47,6 +47,11 @@ function clientFor(view: ViewNode | null): BacklitClientContract {
   }
 }
 
+/** Stands in for an icon an application registers. */
+function testIcon({ className }: { className?: string | undefined }) {
+  return <svg data-testid="test-icon" className={className} />
+}
+
 function renderShell(view: ViewNode | null, at = 'list') {
   return renderApp({
     root: () => (
@@ -55,6 +60,9 @@ function renderShell(view: ViewNode | null, at = 'list') {
       </BacklitShell>
     ),
     client: clientFor(view),
+    // The entry names `orders`, which is an icon of this application rather
+    // than one the packages draw for themselves.
+    icons: { orders: testIcon },
   })
 }
 

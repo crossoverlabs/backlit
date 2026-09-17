@@ -17,10 +17,9 @@ import {
   useReactTable,
 } from '@tanstack/react-table'
 
-import { ArrowDownIcon, ArrowUpIcon, ChevronsUpDownIcon } from 'lucide-react'
-
 import {
   cn,
+  Icon,
   Table,
   TableBody,
   TableCell,
@@ -102,12 +101,12 @@ function SortableHeader({
   const at = applied.findIndex((sort) => sort.column === column)
   const current = at === -1 ? undefined : applied[at]
 
-  const Icon =
+  const sortIcon =
     current === undefined
-      ? ChevronsUpDownIcon
+      ? 'sort'
       : current.direction === 'asc'
-        ? ArrowUpIcon
-        : ArrowDownIcon
+        ? 'sort-ascending'
+        : 'sort-descending'
 
   return (
     <button
@@ -120,7 +119,10 @@ function SortableHeader({
       onClick={(event) => onSort(column, event.shiftKey)}
     >
       {label}
-      <Icon className={cn('size-3.5', current === undefined && 'text-muted-foreground/70')} />
+      <Icon
+        name={sortIcon}
+        className={cn('size-3.5', current === undefined && 'text-muted-foreground/70')}
+      />
       {current !== undefined && applied.length >= 2 && (
         <span className="text-[10px] tabular-nums text-muted-foreground">{at + 1}</span>
       )}

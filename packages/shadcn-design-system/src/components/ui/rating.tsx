@@ -1,8 +1,7 @@
 import * as React from 'react'
-import { StarIcon } from '@phosphor-icons/react'
-
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
+import { Icon } from '../../icons/registry.tsx'
 
 const RATING_STEP = 0.5
 
@@ -188,14 +187,14 @@ function RatingItem({
 
   const icons = (
     <>
-      <StarIcon aria-hidden className="size-full" />
+      <Icon name="star" aria-hidden className="size-full" />
       <span
         aria-hidden
         className="pointer-events-none absolute inset-y-0 left-0 overflow-hidden text-warning"
         style={{ width: `${fillRatio * 100}%` }}
       >
-        <StarIcon
-          weight="fill"
+        <Icon
+          name="star-filled"
           className="h-full max-w-none"
           style={{ width: fillRatio > 0 ? `${100 / fillRatio}%` : '100%' }}
         />

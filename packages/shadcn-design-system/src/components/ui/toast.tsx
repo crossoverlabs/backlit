@@ -1,11 +1,10 @@
 import * as React from 'react'
 import { Toast as ToastPrimitive } from '@base-ui/react/toast'
-import { CheckCircleIcon, InfoIcon, WarningIcon, XCircleIcon, XIcon } from '@phosphor-icons/react'
-
 import { Button } from './button.tsx'
 import { Spinner } from './spinner.tsx'
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
+import { Icon } from '../../icons/registry.tsx'
 
 /**
  * The manager every part of the app shares. It sits outside React, so code
@@ -94,19 +93,19 @@ function ToastIcon({ type }: { type: ToastType | undefined }) {
   let icon: React.ReactNode = null
 
   if (type === 'success') {
-    icon = <CheckCircleIcon aria-hidden="true" className="text-success" />
+    icon = <Icon name="success" aria-hidden="true" className="text-success" />
   }
 
   if (type === 'info') {
-    icon = <InfoIcon aria-hidden="true" className="text-info" />
+    icon = <Icon name="info" aria-hidden="true" className="text-info" />
   }
 
   if (type === 'warning') {
-    icon = <WarningIcon aria-hidden="true" className="text-warning" />
+    icon = <Icon name="warning" aria-hidden="true" className="text-warning" />
   }
 
   if (type === 'error') {
-    icon = <XCircleIcon aria-hidden="true" className="text-destructive" />
+    icon = <Icon name="error" aria-hidden="true" className="text-destructive" />
   }
 
   if (type === 'loading') {
@@ -187,7 +186,7 @@ function ToastClose({
     <ToastPrimitive.Close data-slot="toast-close" render={render} className={classes} {...props}>
       {children ?? (
         <>
-          <XIcon />
+          <Icon name="close" />
           <span className="sr-only">Close</span>
         </>
       )}

@@ -1,10 +1,9 @@
 import * as React from 'react'
 import { Dialog as SheetPrimitive } from '@base-ui/react/dialog'
-import { XIcon } from '@phosphor-icons/react'
-
 import { Button } from './button.tsx'
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
+import { Icon } from '../../icons/registry.tsx'
 
 function Sheet({ ...props }: SheetPrimitive.Root.Props) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />
@@ -73,7 +72,7 @@ function SheetContent({
               />
             }
           >
-            <XIcon />
+            <Icon name="close" />
             <span className="sr-only">Close</span>
           </SheetPrimitive.Close>
         )}

@@ -9,10 +9,10 @@
 
 import type React from 'react'
 import { useState } from 'react'
-import { FunnelIcon, PlusIcon, XIcon } from 'lucide-react'
 
 import {
   Button,
+  Icon,
   Label,
   DropdownMenu,
   DropdownMenuItem,
@@ -122,7 +122,7 @@ function PopupRow({
           aria-label={`Remove ${filter.label}`}
           onClick={onRemove}
         >
-          <XIcon />
+          <Icon name="close" />
         </Button>
       </div>
       {Control === undefined ? null : (
@@ -186,7 +186,7 @@ function FiltersPopup({ node }: { node: FiltersNode }): React.ReactElement {
     <div>
       <Popover onOpenChange={(open) => setDraft(open ? seedDraft() : null)}>
         <PopoverTrigger render={<Button variant="outline" size="sm" />}>
-          <FunnelIcon className="size-4" />
+          <Icon name="filter" className="size-4" />
           Filters
           {activeCount > 0 ? ` (${activeCount})` : ''}
         </PopoverTrigger>
@@ -213,7 +213,7 @@ function FiltersPopup({ node }: { node: FiltersNode }): React.ReactElement {
                 <DropdownMenuTrigger
                   render={<Button variant="ghost" size="sm" disabled={remaining.length === 0} />}
                 >
-                  <PlusIcon className="size-4" />
+                  <Icon name="add" className="size-4" />
                   Add filter
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start">

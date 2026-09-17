@@ -49,6 +49,11 @@ function tabsNode(extra: Partial<TabsNode> = {}): TabsNode {
   }
 }
 
+/** Stands in for an icon an application registers. */
+function testIcon({ className }: { className?: string | undefined }) {
+  return <svg data-testid="test-icon" className={className} />
+}
+
 function renderNode(node: TabsNode) {
   const client: BacklitClientContract = {
     getManifest: vi.fn(),
@@ -67,6 +72,9 @@ function renderNode(node: TabsNode) {
         link={testLink}
         navigate={testNavigate}
         searchParams={testSearchParams()}
+        // An icon a node names belongs to the application, so it is registered
+        // here rather than expected of the default set.
+        icons={{ insights: testIcon }}
       >
         <BacklitNode node={node} />
       </BacklitProvider>

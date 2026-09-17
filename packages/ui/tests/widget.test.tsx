@@ -17,6 +17,11 @@ import { BacklitProvider } from '../src/provider.tsx'
 import type { BacklitClientContract } from '../src/types.ts'
 import { elementFor, testLink, testNavigate, testSearchParams } from './harness.tsx'
 
+/** Stands in for an icon an application registers. */
+function testIcon({ className }: { className?: string | undefined }) {
+  return <svg data-testid="test-icon" className={className} />
+}
+
 function renderNode(node: WidgetNode) {
   const client: BacklitClientContract = {
     getManifest: vi.fn(),
@@ -35,6 +40,9 @@ function renderNode(node: WidgetNode) {
         link={testLink}
         navigate={testNavigate}
         searchParams={testSearchParams()}
+        // The default set holds what the packages draw for themselves. An icon
+        // a node names is the application's, so the tests register one.
+        icons={{ customers: testIcon }}
       >
         <BacklitNode node={node} />
       </BacklitProvider>

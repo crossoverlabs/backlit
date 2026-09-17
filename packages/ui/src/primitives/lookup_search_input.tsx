@@ -9,7 +9,6 @@
 
 import type React from 'react'
 import { useEffect, useRef, useState } from 'react'
-import { PlusIcon } from 'lucide-react'
 import { Controller, useFormContext } from 'react-hook-form'
 import type {
   Cardinality,
@@ -32,6 +31,7 @@ import {
   ComboboxContent,
   ComboboxStatus,
   ComboboxValue,
+  Icon,
 } from '@backlit/shadcn-design-system'
 
 import { useLookup, useLookupArgs } from '../hooks.ts'
@@ -104,7 +104,7 @@ function CreateEntry({
   onNavigate: () => void
 }): React.ReactElement {
   const { link: Link, icons } = useBacklit()
-  const Icon = target.icon === undefined ? PlusIcon : (icons[target.icon] ?? PlusIcon)
+  const TargetIcon = target.icon === undefined ? undefined : icons[target.icon]
   const args = (target.args ?? []).map(String)
 
   return (
@@ -125,7 +125,12 @@ function CreateEntry({
         {...(target.search !== undefined && { search: target.search })}
         onClick={onNavigate}
       >
-        <Icon className="size-4" />
+        {/* The entry names its own icon, and falls back to the one for adding. */}
+        {TargetIcon === undefined ? (
+          <Icon name="add" className="size-4" />
+        ) : (
+          <TargetIcon className="size-4" />
+        )}
         {target.text}
       </Link>
     </div>

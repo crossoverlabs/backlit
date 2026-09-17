@@ -1,8 +1,7 @@
 import { Checkbox as CheckboxPrimitive } from '@base-ui/react/checkbox'
-import { CheckIcon } from '@phosphor-icons/react'
-
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
+import { Icon } from '../../icons/registry.tsx'
 
 function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
   const variantClasses = getVariantClasses('cn-checkbox', {})
@@ -21,7 +20,7 @@ function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
   return (
     <CheckboxPrimitive.Root data-slot="checkbox" className={classes} {...props}>
       <CheckboxPrimitive.Indicator data-slot="checkbox-indicator" className={indicatorClasses}>
-        <CheckIcon />
+        <Icon name="check" />
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   )

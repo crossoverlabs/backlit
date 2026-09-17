@@ -12,7 +12,7 @@ import { Separator } from './separator.tsx'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from './sheet.tsx'
 import { Skeleton } from './skeleton.tsx'
 import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip.tsx'
-import { SidebarIcon } from '@phosphor-icons/react'
+import { Icon } from '../../icons/registry.tsx'
 
 const SIDEBAR_COOKIE_NAME = 'sidebar_state'
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
@@ -296,7 +296,7 @@ function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<t
       }}
       {...props}
     >
-      <SidebarIcon />
+      <Icon name="sidebar" />
       <span className="sr-only">Toggle Sidebar</span>
     </Button>
   )

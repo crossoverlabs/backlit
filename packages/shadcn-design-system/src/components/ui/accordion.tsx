@@ -1,8 +1,7 @@
 import { Accordion as AccordionPrimitive } from '@base-ui/react/accordion'
-import { CaretDownIcon } from '@phosphor-icons/react'
-
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
+import { Icon } from '../../icons/registry.tsx'
 
 function Accordion({ className, ...props }: AccordionPrimitive.Root.Props) {
   const variantClasses = getVariantClasses('cn-accordion', {})
@@ -30,7 +29,8 @@ function AccordionTrigger({ className, children, ...props }: AccordionPrimitive.
     <AccordionPrimitive.Header className="flex">
       <AccordionPrimitive.Trigger data-slot="accordion-trigger" className={classes} {...props}>
         {children}
-        <CaretDownIcon
+        <Icon
+          name="caret-down"
           data-slot="accordion-trigger-icon"
           aria-hidden
           className="pointer-events-none mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-aria-expanded/accordion-trigger:rotate-180"

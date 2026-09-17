@@ -7,7 +7,6 @@
  * file that was distributed with this source code.
  */
 
-import { FileQuestionIcon, LockIcon } from 'lucide-react'
 import type { ErrorResponse } from '@backlit/contract'
 
 import {
@@ -18,6 +17,7 @@ import {
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
+  Icon,
   EmptyTitle,
   Spinner,
 } from '@backlit/shadcn-design-system'
@@ -37,7 +37,7 @@ function ViewFallback({ response }: { response: ErrorResponse }) {
       <Empty>
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <FileQuestionIcon />
+            <Icon name="missing" />
           </EmptyMedia>
           <EmptyTitle>View not found</EmptyTitle>
           <EmptyDescription>This view does not exist.</EmptyDescription>
@@ -51,7 +51,7 @@ function ViewFallback({ response }: { response: ErrorResponse }) {
       <Empty>
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <LockIcon />
+            <Icon name="locked" />
           </EmptyMedia>
           <EmptyTitle>No access</EmptyTitle>
           <EmptyDescription>You do not have access to this view.</EmptyDescription>

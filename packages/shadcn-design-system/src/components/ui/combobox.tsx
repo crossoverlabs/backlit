@@ -1,9 +1,8 @@
 import * as React from 'react'
 import { Combobox as ComboboxPrimitive } from '@base-ui/react'
-import { CaretDownIcon, CheckIcon, XIcon } from '@phosphor-icons/react'
-
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
+import { Icon } from '../../icons/registry.tsx'
 import { Button } from './button.tsx'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from './input_group.tsx'
 
@@ -20,7 +19,7 @@ function ComboboxTrigger({ className, children, ...props }: ComboboxPrimitive.Tr
   return (
     <ComboboxPrimitive.Trigger data-slot="combobox-trigger" className={classes} {...props}>
       {children}
-      <CaretDownIcon className="pointer-events-none size-4 text-muted-foreground" />
+      <Icon name="caret-down" className="pointer-events-none size-4 text-muted-foreground" />
     </ComboboxPrimitive.Trigger>
   )
 }
@@ -36,7 +35,7 @@ function ComboboxClear({ className, ...props }: ComboboxPrimitive.Clear.Props) {
       className={classes}
       {...props}
     >
-      <XIcon className="pointer-events-none" />
+      <Icon name="close" className="pointer-events-none" />
     </ComboboxPrimitive.Clear>
   )
 }
@@ -159,7 +158,7 @@ function ComboboxItem({ className, children, ...props }: ComboboxPrimitive.Item.
           />
         }
       >
-        <CheckIcon className="pointer-events-none" />
+        <Icon name="check" className="pointer-events-none" />
       </ComboboxPrimitive.ItemIndicator>
     </ComboboxPrimitive.Item>
   )
@@ -267,7 +266,7 @@ function ComboboxChip({
           className={cn('-ml-1 opacity-50 hover:opacity-100', removeVariantClasses)}
           data-slot="combobox-chip-remove"
         >
-          <XIcon className="pointer-events-none" />
+          <Icon name="close" className="pointer-events-none" />
         </ComboboxPrimitive.ChipRemove>
       )}
     </ComboboxPrimitive.Chip>

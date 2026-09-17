@@ -1,7 +1,6 @@
-import { CircleNotchIcon } from '@phosphor-icons/react'
-
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
+import { Icon, type IconProps } from '../../icons/registry.tsx'
 
 /**
  * The loading indicator.
@@ -16,11 +15,13 @@ import { cn } from '../../lib/utils.ts'
  * as the button, uses a rule that skips an element with a `size-*` class. An
  * element with no size class follows its parent.
  */
-function Spinner({ className, ...props }: React.ComponentProps<typeof CircleNotchIcon>) {
+function Spinner({ className, ...props }: IconProps) {
   const variantClasses = getVariantClasses('cn-spinner', {})
   const classes = cn('animate-spin', className, variantClasses)
 
-  return <CircleNotchIcon data-slot="spinner" aria-hidden="true" className={classes} {...props} />
+  return (
+    <Icon name="spinner" data-slot="spinner" aria-hidden="true" className={classes} {...props} />
+  )
 }
 
 export { Spinner }
