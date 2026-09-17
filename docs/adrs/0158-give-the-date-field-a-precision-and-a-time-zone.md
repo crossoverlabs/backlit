@@ -1,6 +1,7 @@
 # 0158. Give the date field a precision and a time zone
 
-- Status: Accepted; amends [[0001]] and the date parts of [[0119]]
+- Status: Accepted; amends [[0001]] and the date parts of [[0119]]; picker
+  changed by [[0181]] (2026-09-17)
 - Date: 2026-09-04
 
 ## Context
@@ -72,3 +73,12 @@ date. Both carry the full formatted value as a hover title.
 - Date inputs work without `inputVariant: 'picker'` on every field.
 - A business calendar for closed days and holidays is not part of the field. It waits
   for its own decision.
+
+## Amendment (2026-09-17)
+
+[[0181]] changes what the `picker` variant draws. It is a React Aria date field
+with one part for each piece of the value, and the month grid opens in a
+popover beside it. A `datetime` field is one field with a granularity, not a
+calendar with a time part. A `time` field keeps the native input. Everything
+above about precision, zones, `min`, `max` and the display variants is
+unchanged, and `minuteStep` now applies to the native input alone.

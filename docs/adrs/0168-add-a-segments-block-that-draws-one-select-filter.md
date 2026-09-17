@@ -90,12 +90,12 @@ export type SegmentsNode = {
 ```
 
 **Rendering.** The row starts with "All", then the options in declared order. One
-segment is pressed: the one whose value the URL holds, or "All" when it holds none.
+segment is current: the one whose value the URL holds, or "All" when it holds none.
 Pressing "All" removes the value. The renderer registers the node as a state control
 the way it registers the bar, so [[0126]] applies. The row is a single-select group
-drawn with one coss component, with the arrow keys moving between segments, and it
-wraps when narrow. The block draws no label of its own; each block is its own row, so
-two on one page do not run together.
+drawn with one design-system component, with the arrow keys moving between segments,
+and it wraps when narrow. The block draws no label of its own; each block is its own
+row, so two on one page do not run together.
 
 ## Consequences
 
@@ -110,6 +110,15 @@ two on one page do not run together.
 - A list can carry two segments blocks, each for its own filter, each its own row. The
   docs advise one.
 - The newsletter issues list and the CRM leads list can use it as they are.
+
+## Amendment (2026-09-17)
+
+The row is drawn with the design system's segmented control, not with a toggle
+group. A segment reports that it is the current one of the set, with
+`aria-current`, which is what a segment is. A toggle button reports on or off,
+which a segment is not. The row can never be empty, because "All" is a segment
+of its own, so no guard answers for no value. A count is a badge composed into
+the segment. Everything else in this record is unchanged.
 
 ## Not in this record
 
