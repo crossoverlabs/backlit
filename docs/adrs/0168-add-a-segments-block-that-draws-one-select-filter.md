@@ -120,6 +120,25 @@ which a segment is not. The row can never be empty, because "All" is a segment
 of its own, so no guard answers for no value. A count is a badge composed into
 the segment. Everything else in this record is unchanged.
 
+## Amendment (2026-09-17)
+
+A count carries a tone. The block takes `tones`, keyed the way `counts` and
+`labels` are — by option value, plus `all` — and the renderer maps it to a badge
+through the table the enum display already uses ([[0053]]).
+
+Without it a count drew the same whatever it counted, so an "Active" count and
+the "Active" badge in the table below it did not agree, though both stand for
+one value.
+
+The tone sits on the block and not on the filter option, for the reason the
+counts do: it is per-request data. Putting it on the option was considered. It
+would tie the segment and the field to one declaration, but a tone would then
+reach every control a select filter draws, including the dropdown in the bar,
+which nothing draws a tone in.
+
+A count with no tone reads neutral. The `all` segment stands for no one value,
+so it takes a tone only when the author names one.
+
 ## Not in this record
 
 - A tabs block for different content on one page.
