@@ -11,19 +11,26 @@ export class SubscribersRepository {
     this.#db = db
   }
 
+  /** Matches a search term against the two fields the list searches. */
+  #matchesSearch(search?: string) {
+    const term = search?.trim()
+    if (!term) {
+      return undefined
+    }
+
+    const pattern = `%${term.replace(/[\\%_]/g, '\\$&')}%`
+    return or(ilike(sql`${subscribers.email}::text`, pattern), ilike(subscribers.name, pattern))
+  }
+
   async list(query: {
     search?: string
     status?: (typeof subscriberStatus.values)[number]
     page: number
     perPage: number
   }) {
-    const search = query.search?.trim()
-    const pattern = search ? `%${search.replace(/[\\%_]/g, '\\$&')}%` : undefined
     const conditions = and(
       query.status ? eq(subscribers.status, query.status) : undefined,
-      pattern
-        ? or(ilike(sql`${subscribers.email}::text`, pattern), ilike(subscribers.name, pattern))
-        : undefined
+      this.#matchesSearch(query.search)
     )
 
     const [counted] = await this.#db.select({ total: count() }).from(subscribers).where(conditions)
@@ -36,6 +43,87 @@ export class SubscribersRepository {
       .offset((query.page - 1) * query.perPage)
 
     return { rows, total: counted?.total ?? 0 }
+  }
+
+  /**
+   * How many subscribers each status holds, plus `all`.
+   *
+   * The selected status is not applied. A segment shows what it would hold if
+   * it were picked, so applying the selection would zero every other number.
+   */
+  async countsByStatus(query: { search?: string } = {}) {
+    const rows = await this.#db
+      .select({ status: subscribers.status, total: count() })
+      .from(subscribers)
+      .where(this.#matchesSearch(query.search))
+      .groupBy(subscribers.status)
+
+    // Every status starts at zero. A status the query returned no row for still
+    // has a segment, and a segment with no number reads as though the number
+    // were unknown rather than none.
+    const counts: Record<(typeof subscriberStatus.values)[number] | 'all', number> = {
+      all: 0,
+      pending: 0,
+      active: 0,
+      unsubscribed: 0,
+    }
+    for (const row of rows) {
+      counts[row.status] = row.total
+      counts.all += row.total
+    }
+
+    return counts
+  }
+
+  async find(id: string) {
+    const [subscriber] = await this.#db.select().from(subscribers).where(eq(subscribers.id, id))
+    return subscriber ?? null
+  }
+
+  /**
+   * Saves a subscriber. The dates follow the status the way they do when one
+   * is created: a subscriber becomes active or unsubscribed at the moment the
+   * status says so, and a status that does not change leaves its date alone.
+   *
+   * It answers with `duplicate` when another subscriber already holds the
+   * email, because the column is unique and the person can fix that.
+   */
+  async update(
+    id: string,
+    input: {
+      email: string
+      name: string | null
+      status: (typeof subscriberStatus.values)[number]
+    }
+  ) {
+    const held = await this.find(id)
+    if (held === null) {
+      return { kind: 'missing' as const }
+    }
+
+    const [taken] = await this.#db
+      .select({ id: subscribers.id })
+      .from(subscribers)
+      .where(eq(subscribers.email, input.email))
+    if (taken !== undefined && taken.id !== id) {
+      return { kind: 'duplicate' as const }
+    }
+
+    const now = new Date()
+    const changed = held.status !== input.status
+    const [subscriber] = await this.#db
+      .update(subscribers)
+      .set({
+        ...input,
+        ...(changed && input.status === 'active' && { subscribedAt: now }),
+        ...(changed && input.status === 'unsubscribed' && { unsubscribedAt: now }),
+      })
+      .where(eq(subscribers.id, id))
+      .returning()
+
+    return subscriber === undefined
+      ? { kind: 'missing' as const }
+      : { kind: 'saved' as const, subscriber }
   }
 
   async create(input: {

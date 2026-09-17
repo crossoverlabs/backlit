@@ -20,6 +20,16 @@ export function defineEnum<const Name extends string, const Options extends Enum
     name,
     options,
     values,
+    /**
+     * The tone of every option, keyed by value, for a control that draws the
+     * values itself — a segments block draws one count per option and takes
+     * its tone from here, so the count and the badge in the table agree.
+     */
+    tones: Object.fromEntries(
+      options
+        .filter((option) => option.tone !== undefined)
+        .map((option) => [option.value, option.tone])
+    ) as Partial<Record<Options[number]['value'], Tone>>,
     label(value: Options[number]['value']) {
       const label = labels.get(value)
       if (label === undefined) {

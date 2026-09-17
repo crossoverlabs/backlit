@@ -56,10 +56,13 @@ export class NewslettersRepository {
       .where(conditions)
       .groupBy(newsletters.status)
 
-    const counts: Partial<Record<NewsletterStatus | 'all', number>> = { all: 0 }
+    // Every status starts at zero. A status the query returned no row for still
+    // has a segment, and a segment with no number reads as though the number
+    // were unknown rather than none.
+    const counts: Record<NewsletterStatus | 'all', number> = { all: 0, draft: 0 }
     for (const row of rows) {
       counts[row.status] = row.total
-      counts.all = (counts.all ?? 0) + row.total
+      counts.all += row.total
     }
 
     return counts
