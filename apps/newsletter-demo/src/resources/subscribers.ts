@@ -78,25 +78,24 @@ const subscriberList: ViewDefinition<
       ...(applied.status === undefined ? {} : { status: applied.status }),
       ...paginator,
     })
-    return section()
-      .setContent([
-        panel([
-          table(rows)
-            .setFields(subscribers.pick('email', 'name', 'status', 'createdAt', 'subscribedAt'))
-            .setPaginator(view.state.paginator, { total }),
-        ])
-          .setTitle('Subscribers')
-          .setDescription(`${total} ${total === 1 ? 'subscriber' : 'subscribers'}`)
-          .setFilters(view.state.filters),
+    return section().setContent([
+      panel([
+        table(rows)
+          .setFields(subscribers.pick('email', 'name', 'status', 'createdAt', 'subscribedAt'))
+          .setPaginator(view.state.paginator, { total }),
       ])
-      .setActions([
-        visitTo(subscriberCreate, [], {
-          text: 'Add subscriber',
-          icon: 'add',
-          mode: 'drawer',
-          primary: true,
-        }),
-      ])
+        .setTitle('Subscribers')
+        .setDescription(`${total} ${total === 1 ? 'subscriber' : 'subscribers'}`)
+        .setFilters(view.state.filters)
+        .setActions([
+          visitTo(subscriberCreate, [], {
+            text: 'Add subscriber',
+            icon: 'add',
+            mode: 'drawer',
+            primary: true,
+          }),
+        ]),
+    ])
   }
 )
 
