@@ -337,7 +337,9 @@ describe('Panel and section filters slot', () => {
     renderNode(node)
 
     expect(screen.getByText('Last 30 days')).toBeTruthy()
-    expect(screen.getByText('Search')).toBeTruthy()
+    // One filter draws on one line, so its label names the control rather than
+    // taking a row of its own.
+    expect(screen.getByLabelText('Search')).toBeTruthy()
   })
 
   test('a panel without a bar draws none', () => {

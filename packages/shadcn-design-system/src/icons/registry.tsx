@@ -90,6 +90,9 @@ export const defaultIcons: IconRegistry = {
   'missing': MagnifyingGlassIcon,
   'more': DotsThreeIcon,
   'remove': TrashIcon,
+  /* The same picture as `missing`, under the name of the other job it does:
+     one marks a search control, the other marks an empty result. */
+  'search': MagnifyingGlassIcon,
   'sidebar': SidebarIcon,
   'sort': CaretUpDownIcon,
   'sort-ascending': ArrowUpIcon,

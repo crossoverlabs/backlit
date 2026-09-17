@@ -77,21 +77,22 @@ function InlineFilter({ node, filter }: { node: FiltersNode; filter: Filter }): 
   const write = (value: string | string[]) =>
     synchronizer.write(node, setValue(search, node, filter.name, value), dialog)
 
+  // One filter draws on one line. A label stacked above it would make the bar
+  // two rows tall for a single control, and the control already carries its
+  // own name: a text box takes the label as its placeholder, and every other
+  // kind rests on a placeholder of its own.
   return (
-    <div className="w-64 max-w-full">
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <Label className="text-muted-foreground text-xs">{filter.label}</Label>
-        {Control === undefined ? null : filter.kind === 'text' ? (
-          <Control
-            filter={filter}
-            value={draft}
-            onValueChange={setDraft}
-            onCommit={() => write(draft)}
-          />
-        ) : (
-          <Control filter={filter} value={urlValue} onValueChange={write} />
-        )}
-      </div>
+    <div className="w-64 max-w-full min-w-0">
+      {Control === undefined ? null : filter.kind === 'text' ? (
+        <Control
+          filter={filter}
+          value={draft}
+          onValueChange={setDraft}
+          onCommit={() => write(draft)}
+        />
+      ) : (
+        <Control filter={filter} value={urlValue} onValueChange={write} />
+      )}
     </div>
   )
 }
