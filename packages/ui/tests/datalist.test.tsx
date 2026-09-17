@@ -15,7 +15,7 @@ import { describe, expect, test, vi } from 'vitest'
 import { BacklitNode } from '../src/node.tsx'
 import { BacklitProvider } from '../src/provider.tsx'
 import type { BacklitClientContract, NavigateFunction } from '../src/types.ts'
-import { testLink, testNavigate, testSearchParams } from './harness.tsx'
+import { elementFor, testLink, testNavigate, testSearchParams } from './harness.tsx'
 
 /** The block reads nothing from the client; the provider needs one all the same. */
 const client = {} as BacklitClientContract
@@ -57,7 +57,7 @@ describe('TableBlock | row click', () => {
       navigate
     )
 
-    fireEvent.click(container.querySelector('tbody tr')!)
+    fireEvent.click(elementFor(container, 'tbody tr'))
 
     expect(navigate).toHaveBeenCalledWith({
       resource: 'orders',
@@ -78,7 +78,7 @@ describe('TableBlock | row click', () => {
       navigate
     )
 
-    fireEvent.click(container.querySelector('tbody tr')!)
+    fireEvent.click(elementFor(container, 'tbody tr'))
 
     expect(navigate).toHaveBeenCalledWith({
       resource: 'orders',
@@ -94,7 +94,7 @@ describe('TableBlock | row click', () => {
       tableNode([{ number: 'A-1042', $click: { target: 0, args: [42] } }]),
       navigate
     )
-    const row = container.querySelector('tbody tr')!
+    const row = elementFor(container, 'tbody tr')
 
     fireEvent.keyDown(row, { key: 'Enter' })
 
@@ -108,7 +108,7 @@ describe('TableBlock | row click', () => {
   test('draws a plain row when the row carries no click', () => {
     const navigate = vi.fn()
     const { container } = renderNode(tableNode([{ number: 'A-1042' }]), navigate)
-    const row = container.querySelector('tbody tr')!
+    const row = elementFor(container, 'tbody tr')
 
     fireEvent.click(row)
     fireEvent.keyDown(row, { key: 'Enter' })
@@ -117,7 +117,7 @@ describe('TableBlock | row click', () => {
     expect(navigate).not.toHaveBeenCalled()
   })
 
-  test('draws the row targets as a menu and navigates through an entry', async () => {
+  test('draws the row targets as a menu and links through an entry', async () => {
     const navigate = vi.fn()
     renderNode(
       {
@@ -135,13 +135,16 @@ describe('TableBlock | row click', () => {
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Row actions' }))
-    fireEvent.click(await screen.findByText('View customer'))
 
-    expect(navigate).toHaveBeenCalledWith({
-      resource: 'customers',
-      view: 'detail',
-      args: ['7'],
-    })
+    // A visit in the row menu has an address, so the entry draws as a link and
+    // the host builds the URL ([[0179]]). Asking for the menu item by its role
+    // also holds the host to passing on what the menu attaches: an entry that
+    // kept the address but lost the role would not answer this query.
+    expect(await screen.findByRole('menuitem', { name: 'View customer' })).toHaveAttribute(
+      'href',
+      '/customers/detail/7'
+    )
+    expect(navigate).not.toHaveBeenCalled()
   })
 
   test('draws no actions column when no row carries targets', () => {
@@ -312,7 +315,7 @@ describe('DatalistBlock', () => {
       })
     )
 
-    const bar = container.querySelector('[role="progressbar"]')!
+    const bar = screen.getByRole('progressbar')
     expect(bar).toHaveAttribute('aria-valuenow', '4200')
     expect(bar).toHaveAttribute('aria-valuemax', '12480')
     expect((bar.firstElementChild as HTMLElement).style.width).toBe(`${(4200 / 12480) * 100}%`)
@@ -329,7 +332,7 @@ describe('DatalistBlock', () => {
       })
     )
 
-    const bar = container.querySelector('[role="progressbar"]')!
+    const bar = screen.getByRole('progressbar')
     expect((bar.firstElementChild as HTMLElement).style.width).toBe('100%')
     expect(container.querySelector('[data-slot="progress"]')).toHaveTextContent('120 of 100 · 120%')
   })
@@ -354,7 +357,7 @@ describe('DatalistBlock', () => {
       })
     )
 
-    const markdown = container.querySelector('[data-slot="markdown"]')!
+    const markdown = elementFor(container, '[data-slot="markdown"]')
     expect(markdown.querySelector('h1')).toHaveTextContent('Issue 42')
     expect(markdown.querySelector('b')).toBeNull()
     expect(markdown).toHaveTextContent('A <b>raw</b> line')

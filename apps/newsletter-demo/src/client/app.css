@@ -1,6 +1,14 @@
-@import 'tailwindcss';
-@import '@backlit/design-system/theme.css';
+/*
+ * The stylesheet of this application.
+ *
+ * It imports one file from the renderer. That file brings Tailwind, the theme,
+ * the design system's components and the renderer's components, and it holds
+ * the scan paths of those packages. Thus this application writes no scan path.
+ * Tailwind finds the files of this application automatically, because it scans
+ * the Vite root.
+ *
+ * The theme comes last, so its values replace the values of the default theme.
+ */
 
-@source '../../../../packages/design-system/src/**/*.{ts,tsx}';
-@source '../../../../packages/ui/src/**/*.{ts,tsx}';
-@source './**/*.{ts,tsx}';
+@import '@backlit/ui/styles.css';
+@import './theme.css';

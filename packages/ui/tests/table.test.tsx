@@ -15,7 +15,7 @@ import { describe, expect, test, vi } from 'vitest'
 import { BacklitNode } from '../src/node.tsx'
 import { BacklitProvider } from '../src/provider.tsx'
 import type { BacklitClientContract } from '../src/types.ts'
-import { testLink, testNavigate, testSearchParams } from './harness.tsx'
+import { itemAt, testLink, testNavigate, testSearchParams } from './harness.tsx'
 
 /** A table of one numeric field, extended per test with state members. */
 function tableNode(extra: Partial<TableNode> = {}): TableNode {
@@ -436,8 +436,8 @@ describe('TableBlock | sorting', () => {
   test('marks the primary sorted column header for assistive tech', () => {
     renderNode(tableNode({ sorting }), testSearchParams({ s: { by: '-id' } }))
 
-    const [header] = screen.getAllByRole('columnheader')
-    expect(header!.getAttribute('aria-sort')).toBe('descending')
+    const header = itemAt(screen.getAllByRole('columnheader'), 0)
+    expect(header.getAttribute('aria-sort')).toBe('descending')
   })
 
   test('decorates no header when the node carries no sorting', () => {
@@ -454,8 +454,11 @@ describe('TableBlock | pagination', () => {
     )
 
     expect(screen.getByText('1–2 of 5')).toBeTruthy()
-    expect((screen.getByRole('button', { name: /previous/i }) as HTMLButtonElement).disabled).toBe(
-      true
+    // The controls are links, so a spent one is marked rather than disabled:
+    // an anchor has no disabled state to read ([[0141]]).
+    expect(screen.getByRole('button', { name: /previous/i })).toHaveAttribute(
+      'aria-disabled',
+      'true'
     )
 
     fireEvent.click(screen.getByRole('button', { name: /next/i }))
@@ -479,7 +482,7 @@ describe('TableBlock | pagination', () => {
     )
 
     expect(screen.getByText('5–5 of 5')).toBeTruthy()
-    expect((screen.getByRole('button', { name: /next/i }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByRole('button', { name: /next/i })).toHaveAttribute('aria-disabled', 'true')
   })
 
   test('without a total, a short page reads as the last one', () => {
@@ -489,7 +492,7 @@ describe('TableBlock | pagination', () => {
     )
 
     expect(screen.getByText('Page 2')).toBeTruthy()
-    expect((screen.getByRole('button', { name: /next/i }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByRole('button', { name: /next/i })).toHaveAttribute('aria-disabled', 'true')
   })
 
   test('draws no controls when the node carries no pagination', () => {

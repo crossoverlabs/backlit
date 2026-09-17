@@ -63,12 +63,16 @@ function renderNode(node: SegmentsNode, adapter = testSearchParams()) {
   return adapter
 }
 
-/** The pressed buttons of the row, by their visible text. */
+/**
+ * The current segment of the row, by its visible text. A segment reports that
+ * it is the current one of the set with `aria-current`, not that it is pressed:
+ * a toggle button is on or off, a segment is one of several ([[0168]]).
+ */
 function pressed(): string[] {
   return screen
     .getAllByRole('button')
-    .filter((button) => button.getAttribute('aria-pressed') === 'true')
-    .map((button) => button.textContent ?? '')
+    .filter((button) => button.getAttribute('aria-current') === 'true')
+    .map((button) => button.textContent)
 }
 
 describe('SegmentsBlock', () => {

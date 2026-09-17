@@ -9,7 +9,7 @@
 
 import type React from 'react'
 
-import { Card } from '@backlit/design-system'
+import { Card } from '@backlit/shadcn-design-system'
 import type { WidgetGroupNode } from '@backlit/contract'
 
 import { BacklitNode } from '../node.tsx'

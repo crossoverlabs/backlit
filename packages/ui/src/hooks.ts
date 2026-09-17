@@ -8,11 +8,12 @@
  */
 
 import { get, useFormContext, useWatch } from 'react-hook-form'
-import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
-import { useDebounced, useToastManager } from '@backlit/design-system'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useToastManager } from '@backlit/shadcn-design-system'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
   Condition,
+  ErrorResponse,
   FormActionAddress,
   LookupTarget,
   Response,
@@ -21,7 +22,7 @@ import type {
   ZoneNode,
 } from '@backlit/contract'
 
-import { E_MISSING_FORM } from './errors.ts'
+import { E_MISSING_FORM, E_MISSING_NODE } from './errors.ts'
 import { useBacklit, useDialogClose, useDialogIndex, useSurface } from './context.ts'
 import { reportExtensionParity } from './utils.ts'
 import { collectConditionPaths, evaluateCondition } from './conditions.ts'
@@ -31,6 +32,26 @@ import type {
   StateControl,
   SearchParamsSynchronizerContract,
 } from './types.ts'
+
+/**
+ * Answers with the value after it stops changing for `delay` milliseconds.
+ *
+ * A search that asks the server on every keystroke asks too often. The
+ * settled value is the one the query reads.
+ *
+ * The design system held this hook before. It draws nothing, so it belongs
+ * with the code that asks, not with the code that draws.
+ */
+function useDebounced<Value>(value: Value, delay: number): Value {
+  const [settled, setSettled] = useState(value)
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(value), delay)
+    return () => clearTimeout(timer)
+  }, [value, delay])
+
+  return settled
+}
 
 /**
  * Reads the page's search state through the host's adapter. The URL is the
@@ -64,6 +85,9 @@ export function useStateControl(
     }
 
     return synchronizer.register(control)
+    // The registration answers to the member's own values, not to the identity
+    // of the node, which is a new object on each render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     synchronizer,
     control?.keyword,
@@ -192,6 +216,30 @@ export function useArea(resource?: string): string | undefined {
 }
 
 /**
+ * Answers with the response, and fails if a success response carries no node.
+ *
+ * The protocol promises that a view request answers with a view node and a
+ * zone request with a zone node ([[0100]]), and the client's types state that
+ * promise. Only the server can keep it, and the compiler cannot check a
+ * server. So it is checked once, here at the request, and every component
+ * below reads the node as the type declares it.
+ */
+async function requireNode<Answer extends { kind: string }>(
+  answer: Promise<Answer>,
+  asked: string
+): Promise<Answer> {
+  const response = await answer
+
+  // The node is read through the wire's own shape, where it is optional. The
+  // client's type has it already narrowed, which is the promise being checked.
+  if (response.kind === 'success' && (response as { node?: unknown }).node === undefined) {
+    throw new E_MISSING_NODE([asked])
+  }
+
+  return response
+}
+
+/**
  * Fetches one view by its address. Data is the protocol response as it came
  * ([[0107]]): a success response that contains the view node, a redirect, or
  * an error response the page renders its fallback from. A fetch that produces
@@ -217,9 +265,12 @@ export function useView(resource: string, view: string, args?: string[]) {
     // a dialog are two answers, since the server answers for the surface.
     queryKey: ['backlit', 'view', resource, view, ...(args ?? []), rootValues(search), mode],
     queryFn: () =>
-      mode === 'page'
-        ? client.getView(resource, view, args, search)
-        : client.getView(resource, view, args, search, { mode }),
+      requireNode(
+        mode === 'page'
+          ? client.getView(resource, view, args, search)
+          : client.getView(resource, view, args, search, { mode }),
+        'view'
+      ),
     placeholderData: (previous, previousQuery) => {
       const address = JSON.stringify(['backlit', 'view', resource, view, ...(args ?? [])])
       const previousAddress = JSON.stringify(previousQuery?.queryKey.slice(0, -2) ?? [])
@@ -285,14 +336,25 @@ export function useZone(node: ZoneNode) {
   const query = useQuery({
     queryKey: key,
     queryFn: () =>
-      mode === 'page'
-        ? client.getZone(node.resource, node.view, node.name, node.args, search)
-        : client.getZone(node.resource, node.view, node.name, node.args, search, { mode }),
+      requireNode(
+        mode === 'page'
+          ? client.getZone(node.resource, node.view, node.name, node.args, search)
+          : client.getZone(node.resource, node.view, node.name, node.args, search, { mode }),
+        'zone'
+      ),
     // The seeded node arrived with the view moments ago, so it counts as
     // fresh. Refreshing invalidates the entry, which refetches it.
     staleTime: Infinity,
     placeholderData: keepPreviousData,
   })
+
+  // A request that produces no protocol response — the network failed, the
+  // body was not one, or it carried no node — is answered as the failure it
+  // is, so the zone draws its fallback in its own region ([[0107]]) instead
+  // of the content the view seeded it with.
+  if (query.isError) {
+    return { kind: 'error', status: 500, code: 'E_REQUEST_FAILED' } satisfies ErrorResponse
+  }
 
   // The cache is seeded before the query first runs, so data exists from the
   // first render on; the seed stands in for the type's sake, and for the
@@ -343,7 +405,9 @@ export function useLookupArgs(name: string, target: LookupTarget): string[] | un
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [prefix, target]
   )
-  const values = useWatch({ control, name: paths })
+  // The form types a watched value as `any`. An arg travels in the address of
+  // the lookup, so it is read as the scalar it has to be.
+  const values = useWatch({ control, name: paths }) as (string | number | boolean | null)[]
   const settled = useDebounced(values, 250)
 
   return useMemo(() => {
@@ -563,7 +627,7 @@ export function useFormValues(): Record<string, unknown> {
     throw new E_MISSING_FORM()
   }
 
-  return useWatch({ control: form.control }) as Record<string, unknown>
+  return useWatch({ control: form.control })
 }
 
 /**

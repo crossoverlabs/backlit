@@ -9,7 +9,7 @@
 
 import type React from 'react'
 import type { Target, VisitTarget } from '@backlit/contract'
-import { Button } from '@backlit/design-system'
+import { buttonVariants, cn } from '@backlit/shadcn-design-system'
 
 import { useBacklit } from '../context.ts'
 import { ActionTargetButton } from './action_target.tsx'
@@ -19,9 +19,14 @@ import { ActionTargetButton } from './action_target.tsx'
  * a complete visit or action target ([[0156]], [[0157]]). The
  * entries arrive resolved — address and presentation together — so nothing
  * is assembled here.
+ *
+ * A visit draws as a link, because it has an address: the host's link
+ * component renders the anchor and the button supplies the look. That is what
+ * gives it the middle press, the new tab and the address the pointer reads.
+ * An action draws as a button, because it posts.
  */
 export function BlockActions({ actions }: { actions: Target[] }): React.ReactNode {
-  const { navigate, icons } = useBacklit()
+  const { link: Link, icons } = useBacklit()
 
   return (
     <div className="flex items-center gap-2">
@@ -43,27 +48,25 @@ export function BlockActions({ actions }: { actions: Target[] }): React.ReactNod
         const args = (visit.args ?? []).map(String)
 
         return (
-          <Button
+          // The link is drawn directly and takes the button's look through
+          // `buttonVariants`. Rendering it inside `Button` would give the
+          // anchor `role="button"`, which is what `nativeButton={false}` is
+          // for — a control that is not a link. This one is a link.
+          <Link
             // The entries are fixed per response and two may share their
             // text, so the index is the stable key here.
             // eslint-disable-next-line @eslint-react/no-array-index-key
             key={index}
-            variant="outline"
-            size="sm"
-            {...(visit.tooltip !== undefined && { title: visit.tooltip })}
-            onClick={() =>
-              navigate({
-                resource: visit.resource,
-                view: visit.view,
-                ...(args.length > 0 && { args }),
-                ...(visit.mode !== undefined && { mode: visit.mode }),
-                ...(visit.search !== undefined && { search: visit.search }),
-              })
-            }
+            className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
+            resource={visit.resource}
+            view={visit.view}
+            {...(args.length > 0 && { args })}
+            {...(visit.mode !== undefined && { mode: visit.mode })}
+            {...(visit.search !== undefined && { search: visit.search })}
           >
             {Icon === undefined ? null : <Icon className="size-4" />}
             {visit.text}
-          </Button>
+          </Link>
         )
       })}
     </div>

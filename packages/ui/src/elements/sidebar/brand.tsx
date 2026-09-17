@@ -9,13 +9,23 @@
 
 import type React from 'react'
 
-import { Skeleton } from '@backlit/design-system'
+import {
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarMenuSkeleton,
+} from '@backlit/shadcn-design-system'
 import { useManifest } from '../../hooks.ts'
 
 /**
  * The app's name and logo, taken from the preferences it declared on the server.
  * Both are optional, and an app that set neither gets nothing here rather than a
  * placeholder name.
+ *
+ * The row is a menu button of size `lg`, which is how the sidebar story composes
+ * a brand row. The button is what makes the row answer to the icon rail: it
+ * squares itself and hides the name when the sidebar collapses. The row names
+ * nothing to go to, so it renders a `div` rather than a link.
  *
  * It checks whether the manifest is still loading rather than only reading the
  * preferences, because an app with no name set and a manifest that has not
@@ -31,7 +41,13 @@ export function BacklitBrand(): React.ReactElement | null {
   const { data: manifest, isPending } = useManifest()
 
   if (isPending) {
-    return <Skeleton className="mx-2 my-1 h-5 w-28" />
+    return (
+      <SidebarMenu className="min-w-0 flex-1">
+        <SidebarMenuItem>
+          <SidebarMenuSkeleton showIcon />
+        </SidebarMenuItem>
+      </SidebarMenu>
+    )
   }
 
   const { title, logo } = manifest?.preferences ?? {}
@@ -40,9 +56,15 @@ export function BacklitBrand(): React.ReactElement | null {
   }
 
   return (
-    <div className="flex items-center gap-2 px-2 py-1">
-      {logo ? <img alt={title ? '' : 'App logo'} className="size-5" src={logo} /> : null}
-      {title ? <span className="font-heading font-semibold text-base">{title}</span> : null}
-    </div>
+    <SidebarMenu className="min-w-0 flex-1">
+      <SidebarMenuItem>
+        <SidebarMenuButton size="lg" render={<div />}>
+          {logo ? (
+            <img alt={title ? '' : 'App logo'} className="size-8 shrink-0 rounded-lg" src={logo} />
+          ) : null}
+          {title ? <span className="truncate font-heading font-semibold">{title}</span> : null}
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    </SidebarMenu>
   )
 }

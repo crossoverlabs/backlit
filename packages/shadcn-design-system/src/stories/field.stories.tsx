@@ -120,7 +120,6 @@ export const FieldSetExample: Story = {
     <FieldSet>
       <FieldLegend>Account details</FieldLegend>
       <FieldGroup className="gap-6">
-        <FieldDescription>Update your account information below.</FieldDescription>
         <Field>
           <FieldLabel htmlFor="username">Username</FieldLabel>
           <Input id="username" defaultValue="jane.cooper" />

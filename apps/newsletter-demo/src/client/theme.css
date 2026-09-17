@@ -1,0 +1,24 @@
+/* =========================================================================
+   The theme of this application.
+
+   The design system gives a value to each token in its default theme. This
+   file is imported after it, so each value here replaces the default one.
+   Tailwind utilities read the tokens, thus a component of the design system
+   also changes.
+
+   A theme that must be selected at run time is scoped to a `data-theme`
+   attribute instead. See the taupe theme in the design system.
+   ========================================================================= */
+
+/* :root {
+  --primary: oklch(0.55 0.21 265);
+  --primary-foreground: oklch(0.98 0.005 265);
+  --ring: oklch(0.55 0.21 265);
+  --radius: 0.75rem;
+}
+
+:root.dark {
+  --primary: oklch(0.68 0.17 265);
+  --primary-foreground: oklch(0.18 0.02 265);
+  --ring: oklch(0.68 0.17 265);
+} */

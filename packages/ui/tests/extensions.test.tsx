@@ -246,7 +246,7 @@ describe('extension registries', () => {
       },
     })
 
-    const { container } = render(
+    render(
       <QueryClientProvider client={new QueryClient()}>
         <BacklitProvider
           client={client}
@@ -286,9 +286,16 @@ describe('extension registries', () => {
       </QueryClientProvider>
     )
 
-    const trigger = container.querySelector('[data-slot="combobox-trigger"]')
-    expect(trigger).not.toBeNull()
-    fireEvent.click(trigger!)
+    // The control is asked for by its role rather than by a slot: a search
+    // lookup draws an input group whose parts carry the group's own slots, and
+    // the role is what a person uses to find it either way.
+    //
+    // The records are fetched only while the list is open, so the list has to
+    // be opened first. The arrow key is what opens it, the same way the filter
+    // bar's combobox is driven.
+    const input = screen.getByRole('combobox')
+    fireEvent.focus(input)
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
 
     expect(await screen.findByText('excerpt: A short account')).toBeInTheDocument()
   })

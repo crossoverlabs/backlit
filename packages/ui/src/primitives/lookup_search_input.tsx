@@ -19,7 +19,8 @@ import type {
   VisitTarget,
 } from '@backlit/contract'
 import {
-  Button,
+  buttonVariants,
+  cn,
   Combobox,
   ComboboxChip,
   ComboboxChips,
@@ -28,10 +29,10 @@ import {
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
-  ComboboxPopup,
+  ComboboxContent,
   ComboboxStatus,
   ComboboxValue,
-} from '@backlit/design-system'
+} from '@backlit/shadcn-design-system'
 
 import { useLookup, useLookupArgs } from '../hooks.ts'
 import { useBacklit, useFormInitial } from '../context.ts'
@@ -102,30 +103,31 @@ function CreateEntry({
   target: VisitTarget
   onNavigate: () => void
 }): React.ReactElement {
-  const { navigate, icons } = useBacklit()
+  const { link: Link, icons } = useBacklit()
   const Icon = target.icon === undefined ? PlusIcon : (icons[target.icon] ?? PlusIcon)
   const args = (target.args ?? []).map(String)
 
   return (
     <div className="border-t p-1">
-      <Button
-        className="w-full justify-start font-normal"
-        size="sm"
-        variant="ghost"
-        onClick={() => {
-          onNavigate()
-          navigate({
-            resource: target.resource,
-            view: target.view,
-            ...(args.length > 0 && { args }),
-            ...(target.mode !== undefined && { mode: target.mode }),
-            ...(target.search !== undefined && { search: target.search }),
-          })
-        }}
+      {/* The entry leads to a view, so it draws as a link ([[0179]]) and takes
+          the button's look through `buttonVariants`. Drawing it inside
+          `Button` would give the anchor `role="button"`. The press still
+          closes the popup; the address is followed by the link. */}
+      <Link
+        className={cn(
+          buttonVariants({ variant: 'ghost', size: 'sm' }),
+          'w-full justify-start font-normal'
+        )}
+        resource={target.resource}
+        view={target.view}
+        {...(args.length > 0 && { args })}
+        {...(target.mode !== undefined && { mode: target.mode })}
+        {...(target.search !== undefined && { search: target.search })}
+        onClick={onNavigate}
       >
         <Icon className="size-4" />
         {target.text}
-      </Button>
+      </Link>
     </div>
   )
 }
@@ -231,7 +233,7 @@ export function LookupSearchInput({
     isSelectedOption(taken) ? taken : optionOf(taken as Record<string, unknown>)
 
   const popup = (
-    <ComboboxPopup>
+    <ComboboxContent>
       <ComboboxStatus>
         {failed ? 'Options could not be loaded.' : lookup.isFetching ? 'Searching…' : null}
       </ComboboxStatus>
@@ -246,7 +248,7 @@ export function LookupSearchInput({
       {variant.create !== undefined ? (
         <CreateEntry target={variant.create} onNavigate={() => setOpen(false)} />
       ) : null}
-    </ComboboxPopup>
+    </ComboboxContent>
   )
 
   if (many) {

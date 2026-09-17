@@ -114,24 +114,26 @@ function Value({
 export function DatalistBlock({ node }: { node: DatalistNode }): React.ReactElement {
   return (
     <dl className="@container flex flex-col divide-y divide-border/60 text-sm">
-      {toPeerSets(node).map((run) =>
-        run.length === 1 ? (
+      {toPeerSets(node).map((run) => {
+        const [alone] = run
+
+        return alone !== undefined && run.length === 1 ? (
           <div
-            className="flex flex-col gap-1 px-5 py-3 @md:flex-row @md:items-baseline @md:justify-between @md:gap-6"
-            key={run[0]!.name}
+            className="flex flex-col gap-1 py-3 @md:flex-row @md:items-baseline @md:justify-between @md:gap-6"
+            key={alone.name}
           >
-            <Label field={run[0]!} />
+            <Label field={alone} />
             <dd className="min-w-0 text-foreground @md:shrink-0 @md:text-end">
               <Value
-                field={run[0]!}
-                role={node.roles?.[run[0]!.name] ?? 'display'}
-                value={node.data[run[0]!.name]}
+                field={alone}
+                role={node.roles?.[alone.name] ?? 'display'}
+                value={node.data[alone.name]}
               />
             </dd>
           </div>
         ) : (
           <div
-            className="grid gap-x-6 gap-y-3 px-5 py-3 [grid-template-columns:repeat(auto-fit,minmax(min(10rem,100%),1fr))]"
+            className="grid gap-x-6 gap-y-3 py-3 [grid-template-columns:repeat(auto-fit,minmax(min(10rem,100%),1fr))]"
             key={run.map((field) => field.name).join('|')}
           >
             {run.map((field) => (
@@ -148,7 +150,7 @@ export function DatalistBlock({ node }: { node: DatalistNode }): React.ReactElem
             ))}
           </div>
         )
-      )}
+      })}
     </dl>
   )
 }

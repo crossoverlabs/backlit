@@ -8,7 +8,7 @@
  */
 
 import type React from 'react'
-import { Input, Slider } from '@backlit/design-system'
+import { Input, Slider } from '@backlit/shadcn-design-system'
 import type { NumberRangeFilter } from '@backlit/contract'
 
 import type { FilterControlProps } from '../types.ts'

@@ -25,7 +25,18 @@ export default defineConfig({
     emptyOutDir: false,
     rollupOptions: {
       input: fileURLToPath(new URL('./src/style.css', import.meta.url)),
-      output: { assetFileNames: 'style.css' },
+      output: {
+        /*
+         * Only the stylesheet takes the fixed name. The design system's
+         * stylesheet carries font faces, so the build emits the font files as
+         * assets too. Naming every asset `style.css` made each font collide
+         * with the stylesheet, and the one a host imports came out a font.
+         */
+        assetFileNames: (asset) => {
+          const name = asset.names[0] ?? ''
+          return name.endsWith('.css') ? 'style.css' : 'files/[name][extname]'
+        },
+      },
     },
   },
 })

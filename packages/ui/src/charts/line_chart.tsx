@@ -18,7 +18,7 @@ import {
   ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
-} from '@backlit/design-system'
+} from './chart.tsx'
 
 import { useBacklit } from '../context.ts'
 import { chartLinkOf, formatAxisValue, formatNumberValue, quantityOf } from './helpers.ts'
@@ -126,11 +126,7 @@ export function LineChart({ node }: { node: LineChart }): React.ReactElement {
             cursor={{ strokeDasharray: '3 3' }}
           />
           {options.showLegend ? (
-            <ChartLegend
-              align="right"
-              content={<ChartLegendContent config={config} />}
-              verticalAlign="top"
-            />
+            <ChartLegend position="top" content={<ChartLegendContent config={config} />} />
           ) : null}
           {series.map((field, index) => (
             <Line

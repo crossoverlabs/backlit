@@ -11,7 +11,7 @@
  */
 
 import { useSyncExternalStore } from 'react'
-import type { ReactElement } from 'react'
+import type { AnchorHTMLAttributes, ReactElement } from 'react'
 import {
   createMemoryHistory,
   createRootRoute,
@@ -40,12 +40,26 @@ import type {
  * keeps the harness independent of how the router types its routes. It is also
  * what a host with no router would supply.
  */
-export const testLink: LinkComponent = ({ resource, view, args, search, children, className }) => {
+/**
+ * The props that name the view, and the children. The rest is what the control
+ * attached — the class name, a ref, the handlers, the role and the data
+ * attributes — and all of it goes on the anchor ([[0179]]).
+ *
+ * They are taken out by name rather than by a rest pattern, because a rest
+ * pattern leaves a binding for each one and every such binding is unused here.
+ */
+const ADDRESS_PROPS = new Set(['resource', 'view', 'args', 'mode', 'search', 'children'])
+
+export const testLink: LinkComponent = (props) => {
+  const { resource, view, args, search, children } = props
   const tail = args === undefined || args.length === 0 ? '' : `/${args.join('/')}`
   const query = search === undefined ? '' : `?${stringifySearchParams(search)}`
+  const attached = Object.fromEntries(
+    Object.entries(props).filter(([name]) => !ADDRESS_PROPS.has(name))
+  ) as AnchorHTMLAttributes<HTMLAnchorElement>
 
   return (
-    <a className={className} href={`/${resource}/${view}${tail}${query}`}>
+    <a {...attached} href={`/${resource}/${view}${tail}${query}`}>
       {children}
     </a>
   )
@@ -99,7 +113,16 @@ export function testSearchParams(
 
 /** The host-side plumbing 0065 asks for: the route holds the address and passes it down. */
 function ViewRoute() {
-  const { resource = '', view = '' } = useParams({ strict: false })
+  // A loose read matches every route, so the router cannot say what comes
+  // back. The projection names the two params this route declares.
+  const { resource, view } = useParams({
+    strict: false,
+    select: (params: { resource?: string; view?: string }) => ({
+      resource: params.resource ?? '',
+      view: params.view ?? '',
+    }),
+  })
+
   return <BacklitViewPage resource={resource} view={view} />
 }
 
@@ -121,6 +144,35 @@ export function createTestRouter(root: () => ReactElement, path = '/') {
     routeTree: rootRoute.addChildren([indexRoute, viewRoute]),
     history: createMemoryHistory({ initialEntries: [path] }),
   })
+}
+
+/**
+ * The one element the selector matches, or a failure that names the selector.
+ *
+ * Testing Library queries an accessible name or a role, and both throw when
+ * nothing matches. A slot or a tag has no such query, so this gives the same
+ * behaviour: a test that no longer matches fails where it looks, with the
+ * selector in the message.
+ */
+export function elementFor(container: ParentNode, selector: string): HTMLElement {
+  const element = container.querySelector<HTMLElement>(selector)
+
+  if (element === null) {
+    throw new Error(`No element matches ${selector}.`)
+  }
+
+  return element
+}
+
+/** The item at the index, or a failure that says how short the list was. */
+export function itemAt<Item>(items: readonly Item[], index: number): Item {
+  const item = items[index]
+
+  if (item === undefined) {
+    throw new Error(`No item at ${index} of ${items.length}.`)
+  }
+
+  return item
 }
 
 /** Renders a host router inside the app's provider stack, with a mock client. */

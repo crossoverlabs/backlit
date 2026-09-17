@@ -62,7 +62,10 @@ export function SectionBlock({ node }: { node: SectionNode }): React.ReactElemen
             </div>
           ) : null}
           {node.actions !== undefined || node.slots.filters !== undefined ? (
-            <div className="flex items-center gap-2">
+            // `ms-auto` so the actions sit at the end even when the section
+            // names nothing: without a title they are the only child, and
+            // `justify-between` alone would leave them at the start.
+            <div className="ms-auto flex items-center gap-2">
               {node.actions !== undefined ? <BlockActions actions={node.actions} /> : null}
               {node.slots.filters !== undefined ? <BacklitNode node={node.slots.filters} /> : null}
             </div>

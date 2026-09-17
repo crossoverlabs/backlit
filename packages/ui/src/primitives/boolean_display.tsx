@@ -19,5 +19,11 @@ export function BooleanDisplay({ value }: FieldPrimitiveProps): React.ReactNode 
   if (value === null || value === undefined) {
     return ''
   }
-  return value ? 'Yes' : 'No'
+
+  // The wire value is read as a boolean here rather than tested for truth.
+  // The value is unknown, and a type of unknown that is not null reads to the
+  // compiler as always true, which hides the false the field exists to show.
+  const held = Boolean(value)
+
+  return held ? 'Yes' : 'No'
 }

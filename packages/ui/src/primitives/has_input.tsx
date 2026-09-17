@@ -31,7 +31,9 @@ export function HasInput({ field, name }: FieldInputProps<HasField>): React.Reac
     return ''
   }
 
-  const members = Array.isArray(value) ? value : [value]
+  // A read of an array through `Array.isArray` on an unknown gives `any[]`,
+  // which would carry `any` into the value below. The members stay unknown.
+  const members: unknown[] = Array.isArray(value) ? value : [value]
 
   return members.map((member, index) => (
     // Related values are fixed per response and two may repeat, so the

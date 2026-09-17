@@ -10,7 +10,7 @@
 import type React from 'react'
 import { Controller, useFormContext } from 'react-hook-form'
 import type { BooleanField } from '@backlit/contract'
-import { Checkbox, Switch } from '@backlit/design-system'
+import { Checkbox, Switch } from '@backlit/shadcn-design-system'
 
 import type { FieldInputProps } from '../types.ts'
 

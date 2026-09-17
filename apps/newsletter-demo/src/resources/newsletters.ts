@@ -8,6 +8,7 @@ import {
   form,
   linkTo,
   panel,
+  section,
   segments,
   table,
   visitTo,
@@ -90,14 +91,9 @@ const draftEdit: ViewDefinition<'newsletters', 'edit', readonly ['id']> = newsle
     return builder
       .setContent([
         panel([
-          builder.fields(
-            newsletters.get('subject'),
-            newsletters.get('previewText'),
-            newsletters.get('bodyMarkdown')
-          ),
-        ])
-          .setTitle('Newsletter draft')
-          .setActions([visitTo(newsletterList, [], { text: 'Back to newsletters' })]),
+          builder.fields(newsletters.get('subject'), newsletters.get('previewText')),
+        ]).setTitle('Basic details'),
+        panel([builder.fields(newsletters.get('bodyMarkdown'))]).setTitle('Content'),
       ])
       .withInitialData(draft)
       .setSubmitAction({ label: 'Save draft' })
@@ -120,28 +116,30 @@ const newsletterList: ViewDefinition<
   { filters: listFilters, status: statusFilters, paginator: listPaginator },
   async (ctx, view) => {
     view.setTitle('Newsletters').setDescription('View your newsletters by status.')
+
     const { filters: applied, status: selected, paginator } = ctx.parse(view)
     const { rows, total } = await repositories.newsletters.list({
       ...(selected.status === undefined ? {} : { status: selected.status }),
       ...(applied.search === undefined ? {} : { search: applied.search }),
       ...paginator,
     })
-    return panel([
-      segments(view.state.status),
-      table(rows.map((row) => ({ ...row, subject: row.subject || 'Untitled draft' })))
-        .setFields(newsletters.pick('subject', 'previewText', 'status', 'updatedAt'))
-        .setPaginator(view.state.paginator, { total })
-        .onRowClick(
-          linkTo(
-            () => draftEdit,
-            (row) => [row.id]
-          )
-        )
-        .setRowActions([visitTo(draftEdit, (row) => [row.id], { text: 'Edit' })]),
-    ])
-      .setTitle('Newsletters')
-      .setDescription(`${total} ${total === 1 ? 'newsletter' : 'newsletters'}`)
-      .setFilters(view.state.filters)
+    return section('Newsletters')
+      .setContent([
+        panel([
+          segments(view.state.status),
+          table(rows.map((row) => ({ ...row, subject: row.subject || 'Untitled draft' })))
+            .setFields(newsletters.pick('subject', 'previewText', 'status', 'updatedAt'))
+            .setPaginator(view.state.paginator, { total })
+            .onRowClick(
+              linkTo(
+                () => draftEdit,
+                (row) => [row.id]
+              )
+            )
+            .setRowActions([visitTo(draftEdit, (row) => [row.id], { text: 'Edit' })]),
+        ]),
+        // .setFilters(view.state.filters),
+      ])
       .setActions([visitTo(draftCreate, [], { text: 'New draft' })])
   }
 )

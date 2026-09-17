@@ -36,7 +36,7 @@
   "prettier": "@adonisjs/prettier-config",
   "peerDependencies": {
     "@backlit/contract": "workspace:*",
-    "@backlit/design-system": "workspace:*",
+    "@backlit/shadcn-design-system": "workspace:*",
     "@backlit/sdk": "workspace:*",
     "@backlit/ui": "workspace:*",
     "react": "catalog:"
@@ -44,9 +44,9 @@
   "devDependencies": {
     "@adonisjs/prettier-config": "^1.5.0",
     "@backlit/contract": "workspace:*",
-    "@backlit/design-system": "workspace:*",
     "@backlit/eslint-config": "workspace:*",
     "@backlit/sdk": "workspace:*",
+    "@backlit/shadcn-design-system": "workspace:*",
     "@backlit/tsconfig": "workspace:*",
     "@backlit/ui": "workspace:*",
     "@testing-library/jest-dom": "catalog:",

@@ -28,7 +28,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@backlit/design-system'
+} from '@backlit/shadcn-design-system'
 import type {
   Field,
   FieldRole,
@@ -64,7 +64,7 @@ function navigationTarget(
     return undefined
   }
 
-  const args = ('args' in click && click.args !== undefined ? click.args : []).map(String)
+  const args = ('args' in click ? click.args : []).map(String)
 
   return {
     resource: address.resource,
@@ -279,7 +279,10 @@ export function TableBlock({ node }: { node: TableNode }): React.ReactElement {
       : undefined
 
   return (
-    <>
+    /* The table and its pagination are one child of whatever holds them, so the
+       rule above the pagination sits against the table rather than floating in
+       the space a panel puts between its blocks. */
+    <div className="flex flex-col">
       <Table>
         <TableHeader className="bg-transparent">
           {table.getHeaderGroups().map((headerGroup) => (
@@ -406,6 +409,6 @@ export function TableBlock({ node }: { node: TableNode }): React.ReactElement {
       {node.pagination !== undefined && (
         <TablePagination pagination={node.pagination} rowCount={node.data.length} />
       )}
-    </>
+    </div>
   )
 }

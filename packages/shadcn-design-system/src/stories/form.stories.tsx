@@ -341,9 +341,6 @@ export const Settings: Story = {
       <CardContent>
         <FieldSet>
           <FieldLegend variant="label">Notifications</FieldLegend>
-          <FieldDescription>
-            Choose how you want to be notified about account activity.
-          </FieldDescription>
           <FieldGroup>
             <Field orientation="horizontal">
               <Checkbox id="settings-email" defaultChecked />

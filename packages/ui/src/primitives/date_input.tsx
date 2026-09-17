@@ -8,18 +8,10 @@
  */
 
 import type React from 'react'
-import { useMemo, useState } from 'react'
 import { Controller, useFormContext } from 'react-hook-form'
 import type { ControllerRenderProps } from 'react-hook-form'
-import type { DateField, DatePrecision } from '@backlit/contract'
-import {
-  Button,
-  Calendar,
-  Input,
-  Popover,
-  PopoverPopup,
-  PopoverTrigger,
-} from '@backlit/design-system'
+import type { DateField as DateFieldNode, DatePrecision } from '@backlit/contract'
+import { DateField, DateTimeField, Input } from '@backlit/shadcn-design-system'
 
 import { useBacklit } from '../context.ts'
 import type { FieldInputProps } from '../types.ts'
@@ -105,13 +97,11 @@ function wireOf(clock: WallClock, precision: DatePrecision, timeZone: string): s
     : instantOf(clock, timeZone).toISOString()
 }
 
-/** A browser-local `Date` on the wall clock's day, the form the calendar works in. */
-function calendarDayOf(clock: WallClock): Date {
-  return new Date(clock.year, clock.month - 1, clock.day)
-}
-
-/** The text a native `date` or `datetime-local` input shows for a wall clock. */
-function nativeTextOf(clock: WallClock | undefined, precision: DatePrecision): string {
+/**
+ * The text a wall clock reads as in the field, and in a native `date` or
+ * `datetime-local` input. Both take the same shape.
+ */
+function localTextOf(clock: WallClock | undefined, precision: DatePrecision): string {
   if (clock === undefined) {
     return ''
   }
@@ -120,8 +110,8 @@ function nativeTextOf(clock: WallClock | undefined, precision: DatePrecision): s
   return precision === 'day' ? day : `${day}T${pad(clock.hour)}:${pad(clock.minute)}`
 }
 
-/** Parses the text a native `date` or `datetime-local` input reports. */
-function clockOfNativeText(text: string): WallClock | undefined {
+/** Parses the text a field or a native input reports. Seconds are ignored. */
+function clockOfLocalText(text: string): WallClock | undefined {
   const [day = '', time = '00:00'] = text.split('T')
   const [year, month, date] = day.split('-').map(Number)
   const [hour = 0, minute = 0] = time.split(':').map(Number)
@@ -129,22 +119,8 @@ function clockOfNativeText(text: string): WallClock | undefined {
   return year && month && date ? { year, month, day: date, hour, minute } : undefined
 }
 
-/** The formatter for the text the picker's trigger shows. */
-function createTriggerFormatter(
-  locale: string | undefined,
-  precision: DatePrecision,
-  timeZone: string
-): Intl.DateTimeFormat {
-  return new Intl.DateTimeFormat(
-    locale,
-    precision === 'day'
-      ? { dateStyle: 'medium', timeZone: 'UTC' }
-      : { dateStyle: 'medium', timeStyle: 'short', timeZone }
-  )
-}
-
 /** Draws a `time` value as an `HH:mm` input. Both input variants draw the same control. */
-function drawTimeControl(field: DateField, wiring: ControllerRenderProps): React.ReactElement {
+function drawTimeControl(field: DateFieldNode, wiring: ControllerRenderProps): React.ReactElement {
   return (
     <Input
       disabled={wiring.disabled}
@@ -163,7 +139,7 @@ function drawTimeControl(field: DateField, wiring: ControllerRenderProps): React
 
 /** Draws a `day` or `datetime` value through the browser's own input. */
 function drawNativeControl(
-  field: DateField,
+  field: DateFieldNode,
   wiring: ControllerRenderProps,
   timeZone: string
 ): React.ReactElement {
@@ -172,131 +148,66 @@ function drawNativeControl(
   return (
     <Input
       disabled={wiring.disabled}
-      max={nativeTextOf(clockOf(field.max, precision, timeZone), precision)}
-      min={nativeTextOf(clockOf(field.min, precision, timeZone), precision)}
+      max={localTextOf(clockOf(field.max, precision, timeZone), precision)}
+      min={localTextOf(clockOf(field.min, precision, timeZone), precision)}
       name={wiring.name}
       onBlur={wiring.onBlur}
       onChange={(event) => {
-        const clock = clockOfNativeText(event.target.value)
+        const clock = clockOfLocalText(event.target.value)
         wiring.onChange(clock === undefined ? null : wireOf(clock, precision, timeZone))
       }}
       ref={wiring.ref}
       step={precision === 'datetime' ? (field.minuteStep ?? 1) * 60 : undefined}
       type={precision === 'day' ? 'date' : 'datetime-local'}
-      value={nativeTextOf(clockOf(wiring.value, precision, timeZone), precision)}
+      value={localTextOf(clockOf(wiring.value, precision, timeZone), precision)}
     />
   )
 }
 
 /**
- * Draws a `day` or `datetime` value through a calendar in a popover, with a
- * time part for `datetime`. The trigger is a read-only input so the field's
- * label attaches to it and it reads as the value it holds. A day field
- * closes on the pick; a datetime field stays open for the time part.
+ * Draws a `day` or a `datetime` value through the design system's field: a
+ * part for each piece of the value, and a month grid in a popover the field
+ * holds itself.
+ *
+ * The field speaks local text with no zone. A `day` value is that text
+ * already. A `datetime` value is an instant, so it is read into the wall
+ * clock of the zone on the way in and back into an instant on the way out —
+ * the same pair of readings the native control uses.
+ *
+ * The label sits above, drawn by the control around this one, and the parts
+ * of a field are not a labelable element. So the name is given as an
+ * `aria-label` rather than drawn a second time.
+ *
+ * `minuteStep` is not applied here. The field has a granularity, not a step,
+ * so a field that asks for a quarter of an hour takes any minute. The native
+ * control still holds to the step.
  */
-function drawPickerControl(
-  field: DateField,
+function drawFieldControl(
+  field: DateFieldNode,
   wiring: ControllerRenderProps,
-  timeZone: string,
-  formatter: Intl.DateTimeFormat,
-  open: boolean,
-  setOpen: (open: boolean) => void
+  timeZone: string
 ): React.ReactElement {
   const precision = field.precision ?? 'datetime'
-  const clock = clockOf(wiring.value, precision, timeZone)
-  const lowest = clockOf(field.min, precision, timeZone)
-  const highest = clockOf(field.max, precision, timeZone)
-  const text =
-    clock === undefined
-      ? ''
-      : formatter.format(
-          precision === 'day'
-            ? new Date(Date.UTC(clock.year, clock.month - 1, clock.day))
-            : instantOf(clock, timeZone)
-        )
+  const text = localTextOf(clockOf(wiring.value, precision, timeZone), precision)
+  const lowest = localTextOf(clockOf(field.min, precision, timeZone), precision)
+  const highest = localTextOf(clockOf(field.max, precision, timeZone), precision)
 
-  const commit = (next: WallClock | undefined) => {
-    wiring.onChange(next === undefined ? null : wireOf(next, precision, timeZone))
+  const commit = (next: string | undefined) => {
+    const clock = next === undefined || next === '' ? undefined : clockOfLocalText(next)
+    wiring.onChange(clock === undefined ? null : wireOf(clock, precision, timeZone))
   }
 
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        nativeButton={false}
-        render={
-          <Input
-            disabled={wiring.disabled}
-            name={wiring.name}
-            onBlur={wiring.onBlur}
-            placeholder={precision === 'day' ? 'Pick a date' : 'Pick a date and time'}
-            readOnly
-            ref={wiring.ref}
-            value={text}
-          />
-        }
-      />
-      <PopoverPopup align="start">
-        <Calendar
-          mode="single"
-          {...(clock !== undefined && {
-            selected: calendarDayOf(clock),
-            defaultMonth: calendarDayOf(clock),
-          })}
-          disabled={[
-            ...(lowest === undefined ? [] : [{ before: calendarDayOf(lowest) }]),
-            ...(highest === undefined ? [] : [{ after: calendarDayOf(highest) }]),
-          ]}
-          onSelect={(picked) => {
-            if (picked === undefined) {
-              commit(undefined)
-              return
-            }
+  const shared = {
+    'aria-label': field.label,
+    'isDisabled': wiring.disabled ?? false,
+    'onBlur': wiring.onBlur,
+    'value': text === '' ? undefined : text,
+    'onValueChange': commit,
+    ...(lowest === '' ? {} : { min: lowest }),
+    ...(highest === '' ? {} : { max: highest }),
+  }
 
-            commit({
-              year: picked.getFullYear(),
-              month: picked.getMonth() + 1,
-              day: picked.getDate(),
-              hour: clock?.hour ?? 0,
-              minute: clock?.minute ?? 0,
-            })
-
-            if (precision === 'day') {
-              setOpen(false)
-            }
-          }}
-        />
-        <div className="flex items-center justify-between gap-2 px-2 pb-1">
-          {precision === 'datetime' ? (
-            <Input
-              aria-label="Time"
-              className="w-auto"
-              onChange={(event) => {
-                const [hour = 0, minute = 0] = event.target.value.split(':').map(Number)
-                const today = wallClockOf(new Date(), timeZone)
-                commit({ ...(clock ?? today), hour, minute })
-              }}
-              step={(field.minuteStep ?? 1) * 60}
-              type="time"
-              value={clock === undefined ? '' : `${pad(clock.hour)}:${pad(clock.minute)}`}
-            />
-          ) : (
-            <span />
-          )}
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={clock === undefined}
-            onClick={() => {
-              commit(undefined)
-              setOpen(false)
-            }}
-          >
-            Clear
-          </Button>
-        </div>
-      </PopoverPopup>
-    </Popover>
-  )
+  return precision === 'day' ? <DateField {...shared} /> : <DateTimeField {...shared} />
 }
 
 /**
@@ -309,16 +220,11 @@ export function DateInput({
   field,
   name,
   disabled,
-}: FieldInputProps<DateField>): React.ReactElement {
+}: FieldInputProps<DateFieldNode>): React.ReactElement {
   const { control } = useFormContext()
-  const { locale, timeZone: contextZone } = useBacklit()
-  const [open, setOpen] = useState(false)
+  const { timeZone: contextZone } = useBacklit()
   const precision = field.precision ?? 'datetime'
   const timeZone = field.timeZone ?? contextZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
-  const formatter = useMemo(
-    () => createTriggerFormatter(locale, precision, timeZone),
-    [locale, precision, timeZone]
-  )
 
   return (
     <Controller
@@ -330,7 +236,7 @@ export function DateInput({
           ? drawTimeControl(field, wiring)
           : field.inputVariant === 'input'
             ? drawNativeControl(field, wiring, timeZone)
-            : drawPickerControl(field, wiring, timeZone, formatter, open, setOpen)
+            : drawFieldControl(field, wiring, timeZone)
       }
     />
   )

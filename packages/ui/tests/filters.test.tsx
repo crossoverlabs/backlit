@@ -116,6 +116,8 @@ function renderNode(node: BlockNode | BlockNode[], adapter = testSearchParams())
         searchParams={adapter}
       >
         {nodes.map((entry, index) => (
+          // The nodes of one render never move, and a block carries no id.
+          // eslint-disable-next-line @eslint-react/no-array-index-key
           <BacklitNode key={index} node={entry} />
         ))}
       </BacklitProvider>

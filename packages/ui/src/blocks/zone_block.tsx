@@ -9,7 +9,7 @@
 
 import type React from 'react'
 
-import { Alert, AlertDescription, AlertTitle } from '@backlit/design-system'
+import { Alert, AlertDescription, AlertTitle } from '@backlit/shadcn-design-system'
 
 import { useZone } from '../hooks.ts'
 import { BacklitNode } from '../node.tsx'
@@ -24,7 +24,7 @@ import type { ZoneNode } from '@backlit/contract'
 function ZoneFallback({ status }: { status: number }) {
   if (status === 401 || status === 403) {
     return (
-      <Alert variant="error">
+      <Alert variant="destructive">
         <AlertTitle>No access</AlertTitle>
         <AlertDescription>You do not have access to this content.</AlertDescription>
       </Alert>
@@ -32,7 +32,7 @@ function ZoneFallback({ status }: { status: number }) {
   }
 
   return (
-    <Alert variant="error">
+    <Alert variant="destructive">
       <AlertTitle>This content could not be loaded</AlertTitle>
       <AlertDescription>
         {status === 404 ? 'This content does not exist.' : 'The request failed.'}
@@ -66,12 +66,6 @@ export function ZoneBlock({ node }: { node: ZoneNode }): React.ReactElement {
 
   if (zone.kind === 'redirect') {
     return <BacklitRedirect response={zone} />
-  }
-
-  // A success response without its node is a protocol violation ([[0100]]),
-  // rendered as the failure it is.
-  if (zone.node === undefined) {
-    return <ZoneFallback status={500} />
   }
 
   return (

@@ -9,7 +9,7 @@
 
 import type React from 'react'
 
-import { SidebarInset, SidebarProvider } from '@backlit/design-system'
+import { SidebarInset, SidebarProvider } from '@backlit/shadcn-design-system'
 import { useArea } from '../hooks.ts'
 import { BacklitBanner } from './banner.tsx'
 import { BacklitSidebar } from './sidebar/main.ts'
@@ -32,9 +32,9 @@ import { BacklitPageHeader } from './page_header.tsx'
  * its loading state and settles in place. Mounting it only once the manifest
  * landed would make the whole sidebar appear a moment after the page.
  *
- * The page's own header is drawn here rather than by the page, so it holds still
- * while the content scrolls under it. It appears only once an address is known;
- * a screen the host wrote itself gets the shell and nothing else.
+ * The page's own header is drawn here rather than by the page, because the shell
+ * knows the address and the page does not. It appears only once an address is
+ * known; a screen the host wrote itself gets the shell and nothing else.
  */
 export function BacklitShell({
   resource,
@@ -66,7 +66,9 @@ export function BacklitShell({
             view={active.view}
           />
         ) : null}
-        <div className="flex flex-1 flex-col gap-4 p-6">{children}</div>
+        {/* The layout story wraps this in `main`, but `SidebarInset` is already
+            a `main` element, so a plain `div` keeps one landmark. */}
+        <div className="flex flex-1 flex-col gap-6 p-6">{children}</div>
       </SidebarInset>
     </SidebarProvider>
   )

@@ -10,7 +10,7 @@
 import type React from 'react'
 import { useMemo } from 'react'
 import type { SegmentsNode } from '@backlit/contract'
-import { ToggleGroup, ToggleGroupItem } from '@backlit/design-system'
+import { Badge, SegmentedControl, SegmentedControlItem } from '@backlit/shadcn-design-system'
 
 import { useBacklit, useDialogIndex } from '../context.ts'
 import { useSearchParams, useStateControl } from '../hooks.ts'
@@ -32,16 +32,18 @@ type Segment = {
  * all draws no numbers anywhere.
  */
 function allCountOf(node: SegmentsNode): number | undefined {
-  if (node.counts === undefined) {
+  const counts = node.counts
+
+  if (counts === undefined) {
     return undefined
   }
 
-  if (node.counts[ALL] !== undefined) {
-    return node.counts[ALL]
+  if (counts[ALL] !== undefined) {
+    return counts[ALL]
   }
 
   const known = node.filter.options
-    .map((option) => node.counts![option.value])
+    .map((option) => counts[option.value])
     .filter((count): count is number => typeof count === 'number')
 
   return known.length > 0 ? known.reduce((sum, count) => sum + count, 0) : undefined
@@ -61,11 +63,17 @@ function segmentsOf(node: SegmentsNode): Segment[] {
 
 /**
  * Renders a `segments` node ([[0168]]): one select filter as a row of
- * buttons, one pressed. It is the bar's state path with a different
+ * segments, one of them current. It is the bar's state path with a different
  * control: the node registers as a state control the way the bar does, the
- * pressed value is read off the URL under the node's keyword, and a press
+ * current value is read off the URL under the node's keyword, and a press
  * writes through the synchronizer, so the dependent resets of its boundary
  * fold in ([[0126]]). "All" is the empty value: pressing it removes the key.
+ *
+ * The control is a segmented control, not a toggle group. A segment reports
+ * that it is the current one of the set, with `aria-current`, which is what
+ * this is. A toggle button reports on or off, which it is not. The row can
+ * never be empty, because "All" is a segment of its own, so nothing has to
+ * answer for no value.
  */
 export function SegmentsBlock({ node }: { node: SegmentsNode }): React.ReactElement {
   const { synchronizer, locale } = useBacklit()
@@ -79,9 +87,8 @@ export function SegmentsBlock({ node }: { node: SegmentsNode }): React.ReactElem
   const segments = useMemo(() => segmentsOf(node), [node])
   const numbers = useMemo(() => new Intl.NumberFormat(locale), [locale])
 
-  const write = (value: unknown[]) => {
-    const [next] = value
-    if (typeof next !== 'string' || next === current) {
+  const write = (next: string) => {
+    if (next === current) {
       return
     }
 
@@ -93,17 +100,16 @@ export function SegmentsBlock({ node }: { node: SegmentsNode }): React.ReactElem
   }
 
   return (
-    <div className="flex flex-wrap px-5 py-3" data-slot="segments">
-      <ToggleGroup
+    <div data-slot="segments">
+      <SegmentedControl
         aria-label={filter.label}
-        className="flex-wrap"
         onValueChange={write}
         size="sm"
-        value={[current]}
-        variant="outline"
+        value={current}
+        variant="line"
       >
         {segments.map((segment) => (
-          <ToggleGroupItem
+          <SegmentedControlItem
             key={segment.value}
             aria-label={
               segment.count === undefined
@@ -114,13 +120,13 @@ export function SegmentsBlock({ node }: { node: SegmentsNode }): React.ReactElem
           >
             {segment.label}
             {segment.count !== undefined ? (
-              <span className="text-muted-foreground tabular-nums" data-slot="segment-count">
+              <Badge variant="secondary" data-slot="segment-count">
                 {numbers.format(segment.count)}
-              </span>
+              </Badge>
             ) : null}
-          </ToggleGroupItem>
+          </SegmentedControlItem>
         ))}
-      </ToggleGroup>
+      </SegmentedControl>
     </div>
   )
 }

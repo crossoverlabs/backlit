@@ -14,7 +14,7 @@ import type {
   FormRepeaterNode,
   Response,
 } from '@backlit/contract'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { Mock } from 'vitest'
 import { describe, expect, test, vi } from 'vitest'
 
@@ -26,7 +26,7 @@ import { BacklitProvider } from '../src/provider.tsx'
 import { BacklitApp } from '../src/app.tsx'
 import { TextDisplay } from '../src/primitives/text_display.tsx'
 import type { BacklitClientContract, NavigateFunction } from '../src/types.ts'
-import { testLink, testNavigate, testSearchParams } from './harness.tsx'
+import { elementFor, itemAt, testLink, testNavigate, testSearchParams } from './harness.tsx'
 
 /** The block reads nothing from the client until it submits; the provider needs one all the same. */
 const client = {} as BacklitClientContract
@@ -47,7 +47,7 @@ function renderNode(
   return render(
     <QueryClientProvider client={queryClient}>
       <BacklitProvider
-        client={{ ...client, ...overrides } as BacklitClientContract}
+        client={{ ...client, ...overrides }}
         link={testLink}
         navigate={navigate}
         searchParams={testSearchParams()}
@@ -143,7 +143,7 @@ describe('FormBlock', () => {
     expect(control.tagName).toBe('TEXTAREA')
     expect(control).toHaveAttribute('name', 'body')
 
-    const preview = container.querySelector('[data-slot="markdown-preview"]')!
+    const preview = elementFor(container, '[data-slot="markdown-preview"]')
     expect(preview.querySelector('h1')).toHaveTextContent('Hello')
 
     fireEvent.change(control, { target: { value: 'Now **bold**' } })
@@ -165,7 +165,7 @@ describe('FormBlock', () => {
       })
     )
 
-    const preview = container.querySelector('[data-slot="markdown-preview"]')!
+    const preview = elementFor(container, '[data-slot="markdown-preview"]')
     expect(preview.querySelector('b')).toBeNull()
     expect(preview).toHaveTextContent('Plain')
   })
@@ -386,7 +386,7 @@ describe('FormBlock', () => {
 
     // React logs the thrown render error; silence it for this expected case.
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-    expect(() => render(<Outside />)).toThrowError(/No form/)
+    expect(() => render(<Outside />)).toThrow(/No form/)
     error.mockRestore()
   })
 
@@ -657,7 +657,7 @@ describe('FormBlock', () => {
     expect(screen.getByLabelText('Opens at')).toHaveValue('09:30')
   })
 
-  test('draws the picker as a read-only input that shows the value in the field zone', () => {
+  test('draws the picker as a field of parts that show the value in the field zone', () => {
     renderNode(
       formNode({
         initial: { startsAt: '2026-08-14T09:30:00.000Z' },
@@ -673,15 +673,25 @@ describe('FormBlock', () => {
       })
     )
 
-    const trigger = screen.getByLabelText('Starts at')
-    expect(trigger).toHaveAttribute('readonly')
-    expect(trigger).toHaveValue(
-      new Intl.DateTimeFormat(undefined, {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-        timeZone: 'Asia/Kolkata',
-      }).format(new Date('2026-08-14T09:30:00.000Z'))
-    )
+    const control = screen.getByLabelText('Starts at')
+    expect(control).toHaveAttribute('role', 'group')
+
+    /*
+     * The tests run in UTC, so a value read in the wrong zone would show
+     * 9:30 AM. Asia/Kolkata puts the same instant at 3:00 PM.
+     */
+    const parts = within(control)
+      .getAllByRole('spinbutton')
+      .map((part) => [part.dataset.type, part.textContent])
+
+    expect(Object.fromEntries(parts)).toEqual({
+      month: '8',
+      day: '14',
+      year: '2026',
+      hour: '3',
+      minute: '00',
+      dayPeriod: 'PM',
+    })
   })
 
   test('draws has relations as read-only values through the display field', () => {
@@ -1205,7 +1215,7 @@ describe('FormBlock | repeater', () => {
     expect(screen.getAllByLabelText('Gift note')).toHaveLength(1)
     expect(screen.getByLabelText('Gift note')).toHaveAttribute('name', 'lines.0.note')
 
-    fireEvent.change(screen.getAllByLabelText('Kind')[1]!, { target: { value: 'gift' } })
+    fireEvent.change(itemAt(screen.getAllByLabelText('Kind'), 1), { target: { value: 'gift' } })
     expect(screen.getAllByLabelText('Gift note')).toHaveLength(2)
   })
 

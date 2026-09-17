@@ -20,7 +20,7 @@ import {
   EmptyMedia,
   EmptyTitle,
   Spinner,
-} from '@backlit/design-system'
+} from '@backlit/shadcn-design-system'
 
 import { useView } from '../hooks.ts'
 import { BacklitNode } from '../node.tsx'
@@ -61,7 +61,7 @@ function ViewFallback({ response }: { response: ErrorResponse }) {
   }
 
   return (
-    <Alert variant="error">
+    <Alert variant="destructive">
       <AlertTitle>This view could not be loaded</AlertTitle>
       <AlertDescription>The request failed.</AlertDescription>
     </Alert>
@@ -103,7 +103,7 @@ export function BacklitViewPage({
   }
   if (query.isError) {
     return (
-      <Alert variant="error">
+      <Alert variant="destructive">
         <AlertTitle>This view could not be loaded</AlertTitle>
         <AlertDescription>Something went wrong while fetching the view.</AlertDescription>
       </Alert>
@@ -119,17 +119,9 @@ export function BacklitViewPage({
     return <BacklitRedirect response={response} />
   }
 
-  // A success response without its node is a protocol violation ([[0100]]),
-  // rendered as the failure it is.
+  // The request answers with the node or it fails, so the failure above is
+  // where a response without one lands ([[0100]]).
   const node = response.node
-  if (node === undefined) {
-    return (
-      <Alert variant="error">
-        <AlertTitle>This view could not be loaded</AlertTitle>
-        <AlertDescription>The response carried no view.</AlertDescription>
-      </Alert>
-    )
-  }
 
   // Content is stacked in the order it arrived, and the spacing between items is
   // set here. Anything that needs a different arrangement says so by being a

@@ -13,7 +13,7 @@ import {
   SidebarMenuItem,
   SidebarMenuButton,
   SidebarGroupContent,
-} from '@backlit/design-system'
+} from '@backlit/shadcn-design-system'
 import { useManifest } from '../../hooks.ts'
 import { useBacklit } from '../../context.ts'
 import { SidebarSkeleton } from './sidebar_skeleton.tsx'
@@ -70,10 +70,11 @@ export function BacklitNavigation({
               <SidebarMenuItem key={`${entry.resource}/${entry.view}`}>
                 <SidebarMenuButton
                   isActive={isActive}
+                  tooltip={entry.label}
                   render={<Link resource={entry.resource} view={entry.view} />}
                 >
                   {Icon ? <Icon /> : null}
-                  {entry.label}
+                  <span>{entry.label}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             )

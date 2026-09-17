@@ -85,7 +85,6 @@ export const WithFieldSet: Story = {
   render: (args) => (
     <FieldSet>
       <FieldLegend>Battery level</FieldLegend>
-      <FieldDescription>Choose your preferred battery level.</FieldDescription>
       <RadioGroup defaultValue="medium" {...args}>
         <Field orientation="horizontal">
           <RadioGroupItem value="high" id="radio-high" />
@@ -127,7 +126,6 @@ export const Invalid: Story = {
   render: (args) => (
     <FieldSet>
       <FieldLegend>Notification preferences</FieldLegend>
-      <FieldDescription>Choose how you want to receive notifications.</FieldDescription>
       <RadioGroup aria-invalid {...args}>
         <Field orientation="horizontal" data-invalid>
           <RadioGroupItem value="email" id="radio-email" aria-invalid />

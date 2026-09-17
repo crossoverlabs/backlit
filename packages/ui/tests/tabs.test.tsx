@@ -15,7 +15,7 @@ import { describe, expect, test, vi } from 'vitest'
 import { BacklitNode } from '../src/node.tsx'
 import { BacklitProvider } from '../src/provider.tsx'
 import type { BacklitClientContract } from '../src/types.ts'
-import { testLink, testNavigate, testSearchParams } from './harness.tsx'
+import { elementFor, testLink, testNavigate, testSearchParams } from './harness.tsx'
 
 /** An issue report: three tabs, each with one callout. */
 function tabsNode(extra: Partial<TabsNode> = {}): TabsNode {
@@ -105,15 +105,14 @@ describe('TabsBlock', () => {
 
     expect(screen.getByRole('tab', { name: /Overview/ }).querySelector('svg')).not.toBeNull()
 
-    const links = screen
-      .getByRole('tab', { name: /Links/ })
-      .querySelector('[data-slot="tab-count"]')!
+    const links = elementFor(screen.getByRole('tab', { name: /Links/ }), '[data-slot="tab-count"]')
     expect(links).toHaveTextContent('1,204')
     expect(links).toHaveClass('text-muted-foreground')
 
-    const recipients = screen
-      .getByRole('tab', { name: /Recipients/ })
-      .querySelector('[data-slot="tab-count"]')!
+    const recipients = elementFor(
+      screen.getByRole('tab', { name: /Recipients/ }),
+      '[data-slot="tab-count"]'
+    )
     expect(recipients).toHaveTextContent('3')
     expect(recipients).toHaveAttribute('data-slot', 'tab-count')
     expect(recipients).toHaveClass('text-destructive-foreground')

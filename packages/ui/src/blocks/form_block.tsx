@@ -8,7 +8,7 @@
  */
 
 import type React from 'react'
-import { Button } from '@backlit/design-system'
+import { Button } from '@backlit/shadcn-design-system'
 import { FormProvider, useForm } from 'react-hook-form'
 import type { FormNode, ValidationError } from '@backlit/contract'
 
@@ -131,17 +131,22 @@ export function FormRoot({
         <form
           className={className}
           noValidate
-          onSubmit={form.handleSubmit(async (payload) => {
-            // The payload is what the controls hold; the args the action is
-            // addressed with are not among them, so they travel in the address
-            // rather than the body ([[0094]]).
-            const response = await submit(node.target, payload)
+          // The submit handler of the form library answers with a promise, and
+          // the attribute wants nothing back. The promise is dropped here, and
+          // the library reports a failure through the form state.
+          onSubmit={(event) =>
+            void form.handleSubmit(async (payload) => {
+              // The payload is what the controls hold; the args the action is
+              // addressed with are not among them, so they travel in the
+              // address rather than the body ([[0094]]).
+              const response = await submit(node.target, payload)
 
-            if (response.kind === 'error') {
-              place(response.errors ?? [])
-              return
-            }
-          })}
+              if (response.kind === 'error') {
+                place(response.errors ?? [])
+                return
+              }
+            })(event)
+          }
         >
           {children({
             alert: <FormAlert errors={errors.root} />,

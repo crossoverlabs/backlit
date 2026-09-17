@@ -38,7 +38,7 @@ describe('createClient', () => {
 
     const client = createClient({ baseUrl: 'http://host.test' })
 
-    await expect(client.getManifest()).rejects.toThrowError(/status 500/)
+    await expect(client.getManifest()).rejects.toThrow(/status 500/)
   })
 
   test('getView fetches the address and strips a trailing slash from baseUrl', async () => {
@@ -142,7 +142,7 @@ describe('createClient', () => {
 
     const client = createClient({ baseUrl: 'http://host.test' })
 
-    await expect(client.getView('users', 'missing')).rejects.toThrowError(
+    await expect(client.getView('users', 'missing')).rejects.toThrow(
       /status 404 without a protocol body/
     )
   })
@@ -152,7 +152,7 @@ describe('createClient', () => {
 
     const client = createClient({ baseUrl: 'http://host.test' })
 
-    await expect(client.getView('users', 'list')).rejects.toThrowError(
+    await expect(client.getView('users', 'list')).rejects.toThrow(
       /status 200 without a protocol body/
     )
   })
@@ -165,6 +165,6 @@ describe('createClient', () => {
 
     const client = createClient({ baseUrl: 'http://host.test' })
 
-    await expect(client.getView('users', 'list')).rejects.toThrowError(/network failure/)
+    await expect(client.getView('users', 'list')).rejects.toThrow(/network failure/)
   })
 })

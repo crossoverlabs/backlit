@@ -9,7 +9,7 @@
 
 import type React from 'react'
 import { useMemo } from 'react'
-import { Badge } from '@backlit/design-system'
+import { Badge } from '@backlit/shadcn-design-system'
 import type { Stat, Tone, WidgetNode } from '@backlit/contract'
 
 import { useBacklit } from '../context.ts'
@@ -39,7 +39,7 @@ const TONE_VARIANT = {
   info: 'info',
   success: 'success',
   warning: 'warning',
-  danger: 'error',
+  danger: 'destructive',
 } as const satisfies Record<Tone, string>
 
 /**

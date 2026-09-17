@@ -10,7 +10,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Outlet } from '@tanstack/react-router'
 
-import { SidebarInset, SidebarProvider } from '@backlit/design-system'
+import { SidebarInset, SidebarProvider } from '@backlit/shadcn-design-system'
 import { backlitDecorator, dashboardView, mockClient, sectionedView } from './story_support.tsx'
 
 function ViewFrame() {

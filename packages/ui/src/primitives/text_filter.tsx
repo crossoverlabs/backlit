@@ -8,7 +8,7 @@
  */
 
 import type React from 'react'
-import { Input } from '@backlit/design-system'
+import { Input } from '@backlit/shadcn-design-system'
 import type { TextFilter } from '@backlit/contract'
 
 import type { FilterControlProps } from '../types.ts'

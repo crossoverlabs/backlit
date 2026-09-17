@@ -12,6 +12,24 @@ import type { CurrencyFormatValue, ManifestExtension, ProgressFormatValue } from
 import type { BacklitClientExtension, SelectedOption } from './types.ts'
 
 /**
+ * The record without the named keys.
+ *
+ * A key is dropped by destructuring it into a binding that is never read,
+ * and the lint rules refuse that binding whatever it is named. This does the
+ * same work with nothing left over, and it names what it does at the place
+ * it is called.
+ */
+export function omitKeys<Value extends object, Key extends keyof Value>(
+  record: Value,
+  ...keys: Key[]
+): Omit<Value, Key> {
+  const dropped = new Set<PropertyKey>(keys)
+  const kept = Object.entries(record).filter(([key]) => !dropped.has(key))
+
+  return Object.fromEntries(kept) as Omit<Value, Key>
+}
+
+/**
  * Whether a value is a selected option — the `{ value, label }` pair the wire
  * reserves for a looked-up input's initial ([[0099]]). Exactly the two keys,
  * so an author's own object value is never mistaken for one. The form block

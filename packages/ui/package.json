@@ -11,7 +11,8 @@
     "node": ">=25.0.0"
   },
   "files": [
-    "dist"
+    "dist",
+    "src"
   ],
   "exports": {
     ".": {
@@ -30,6 +31,7 @@
       "types": "./dist/blocks/main.d.ts",
       "default": "./dist/blocks/main.js"
     },
+    "./styles.css": "./src/style.css",
     "./style.css": "./dist/style.css"
   },
   "scripts": {
@@ -51,11 +53,12 @@
     "lucide-react": "catalog:",
     "picoquery": "^2.5.0",
     "react-hook-form": "catalog:",
-    "recharts": "catalog:"
+    "recharts": "catalog:",
+    "streamdown": "^2.6.0"
   },
   "peerDependencies": {
     "@backlit/contract": "workspace:*",
-    "@backlit/design-system": "workspace:*",
+    "@backlit/shadcn-design-system": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:"
   },
@@ -63,8 +66,8 @@
   "devDependencies": {
     "@adonisjs/prettier-config": "^1.5.0",
     "@backlit/contract": "workspace:*",
-    "@backlit/design-system": "workspace:*",
     "@backlit/eslint-config": "workspace:*",
+    "@backlit/shadcn-design-system": "workspace:*",
     "@backlit/tsconfig": "workspace:*",
     "@storybook/react-vite": "catalog:",
     "@tailwindcss/vite": "catalog:",

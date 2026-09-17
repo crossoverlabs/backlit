@@ -9,7 +9,7 @@
 
 import type React from 'react'
 import type { ToggleFilter } from '@backlit/contract'
-import { Tabs, TabsList, TabsTab } from '@backlit/design-system'
+import { Tabs, TabsList, TabsTrigger } from '@backlit/shadcn-design-system'
 
 import type { FilterControlProps } from '../types.ts'
 
@@ -34,9 +34,9 @@ export function ToggleFilterControl({
       }
     >
       <TabsList>
-        <TabsTab value="any">All</TabsTab>
-        <TabsTab value="yes">Yes</TabsTab>
-        <TabsTab value="no">No</TabsTab>
+        <TabsTrigger value="any">All</TabsTrigger>
+        <TabsTrigger value="yes">Yes</TabsTrigger>
+        <TabsTrigger value="no">No</TabsTrigger>
       </TabsList>
     </Tabs>
   )

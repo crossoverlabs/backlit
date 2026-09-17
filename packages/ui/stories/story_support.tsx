@@ -37,10 +37,18 @@ import type {
   SearchParams,
   SearchParamsAdapter,
 } from '../src/types.ts'
+import { omitKeys } from '../src/utils.ts'
 
-/** The application's link. An anchor is enough: a story never navigates. */
-export const storyLink: LinkComponent = ({ resource, view, children, className }) => (
-  <a className={className} href={`/${resource}/${view}`}>
+/**
+ * The application's link. An anchor is enough: a story never navigates. It
+ * still puts everything the control attached on the anchor ([[0179]]), so a
+ * story shows the control as a host would draw it.
+ */
+export const storyLink: LinkComponent = ({ children, ...address }) => (
+  <a
+    {...omitKeys(address, 'resource', 'view', 'args', 'mode', 'search')}
+    href={`/${address.resource}/${address.view}`}
+  >
     {children}
   </a>
 )
@@ -76,7 +84,16 @@ export function storySearchParams(): SearchParamsAdapter {
 
 /** Stands in for an application's route: it reads the address and passes it down. */
 function CollectionRoute() {
-  const { resource = '', view = '' } = useParams({ strict: false })
+  // A loose read matches every route, so the router cannot say what comes
+  // back. The projection names the two params this route declares.
+  const { resource, view } = useParams({
+    strict: false,
+    select: (params: { resource?: string; view?: string }) => ({
+      resource: params.resource ?? '',
+      view: params.view ?? '',
+    }),
+  })
+
   return <BacklitViewPage resource={resource} view={view} />
 }
 
@@ -130,6 +147,9 @@ export const manifest: Manifest = {
   extensions: [],
 }
 
+/** The one row the invited section shows, named so both fixtures read the same record. */
+const invitedUser = { name: 'Alan Turing', email: 'alan@backlit.dev', role: 'member' }
+
 const usersTable: TableNode = {
   kind: 'table',
   fields: [
@@ -148,7 +168,7 @@ const usersTable: TableNode = {
   ],
   data: [
     { name: 'Ada Lovelace', email: 'ada@backlit.dev', role: 'admin' },
-    { name: 'Alan Turing', email: 'alan@backlit.dev', role: 'member' },
+    invitedUser,
     { name: 'Grace Hopper', email: 'grace@backlit.dev', role: 'member' },
   ],
 }
@@ -182,7 +202,7 @@ export const sectionedView: ViewNode = {
       {
         kind: 'section',
         title: 'Invited',
-        slots: { content: [{ ...usersTable, data: [usersTable.data[1]!] }] },
+        slots: { content: [{ ...usersTable, data: [invitedUser] }] },
       },
     ],
   },

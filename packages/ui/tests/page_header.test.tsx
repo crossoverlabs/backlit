@@ -86,14 +86,15 @@ describe('BacklitPageHeader', () => {
     const { container } = renderShell(viewNode({ title: 'Orders' }))
 
     await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument())
-    expect(container.querySelector('header svg')).toBeInTheDocument()
+    // A direct child, to name the entry's icon and not the sidebar trigger's.
+    expect(container.querySelector('header > svg')).toBeInTheDocument()
   })
 
   test('draws no icon when the entry pointing at the view names none', async () => {
     const { container } = renderShell(viewNode({ name: 'detail', title: 'Order #1007' }), 'detail')
 
     await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument())
-    expect(container.querySelector('header svg')).toBeNull()
+    expect(container.querySelector('header > svg')).toBeNull()
   })
 
   test('draws nothing for a view that does not exist', async () => {

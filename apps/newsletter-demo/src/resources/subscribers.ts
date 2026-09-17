@@ -7,6 +7,7 @@ import {
   filters,
   form,
   panel,
+  section,
   table,
   visitTo,
   type ViewDefinition,
@@ -43,7 +44,9 @@ const createSubscriber = subscribers.action(
       name: ctx.data.name || null,
       status: ctx.data.status,
     })
-    if (!subscriber) ctx.fail('A subscriber with this email already exists.')
+    if (!subscriber) {
+      return ctx.fail('A subscriber with this email already exists.')
+    }
     return ctx.redirectTo(subscriberList).notify({ text: 'Subscriber added.', tone: 'success' })
   }
 )
@@ -55,15 +58,7 @@ const subscriberCreate = subscribers.view('create', (_, view) => {
   const builder = form(createSubscriber)
   return builder
     .setContent([
-      panel([
-        builder.fields(
-          subscribers.get('email'),
-          subscribers.get('name'),
-          subscribers.get('status')
-        ),
-      ])
-        .setTitle('Subscriber details')
-        .setActions([visitTo(subscriberList, [], { text: 'Back to subscribers' })]),
+      builder.fields(subscribers.get('name'), subscribers.get('email'), subscribers.get('status')),
     ])
     .withInitialData({ status: 'pending' })
     .setSubmitAction({ label: 'Add subscriber' })
@@ -85,15 +80,18 @@ const subscriberList: ViewDefinition<
       ...(applied.status === undefined ? {} : { status: applied.status }),
       ...paginator,
     })
-    return panel([
-      table(rows)
-        .setFields(subscribers.pick('email', 'name', 'status', 'createdAt', 'subscribedAt'))
-        .setPaginator(view.state.paginator, { total }),
-    ])
-      .setTitle('Subscribers', { icon: 'customers' })
-      .setDescription(`${total} ${total === 1 ? 'subscriber' : 'subscribers'}`)
-      .setFilters(view.state.filters)
-      .setActions([visitTo(subscriberCreate, [], { text: 'Add subscriber' })])
+    return section()
+      .setContent([
+        panel([
+          table(rows)
+            .setFields(subscribers.pick('email', 'name', 'status', 'createdAt', 'subscribedAt'))
+            .setPaginator(view.state.paginator, { total }),
+        ])
+          .setTitle('Subscribers', { icon: 'customers' })
+          .setDescription(`${total} ${total === 1 ? 'subscriber' : 'subscribers'}`)
+          .setFilters(view.state.filters),
+      ])
+      .setActions([visitTo(subscriberCreate, [], { text: 'Add subscriber', mode: 'drawer' })])
   }
 )
 

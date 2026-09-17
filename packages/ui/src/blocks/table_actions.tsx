@@ -12,7 +12,6 @@ import type React from 'react'
 import { EllipsisIcon } from 'lucide-react'
 import type {
   ActionTarget,
-  ActionTargetValue,
   FormNode,
   TableNode,
   TableRow,
@@ -21,12 +20,12 @@ import type {
 } from '@backlit/contract'
 import {
   Button,
-  Menu,
-  MenuItem,
-  MenuPopup,
-  MenuTrigger,
+  DropdownMenu,
+  DropdownMenuItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
   useToastManager,
-} from '@backlit/design-system'
+} from '@backlit/shadcn-design-system'
 
 import { useBacklit } from '../context.ts'
 import {
@@ -52,7 +51,7 @@ export function rowActionsOf(
   row: TableRow
 ): RowActionEntry[] {
   return values.reduce<RowActionEntry[]>((resolved, indexed) => {
-    if ('disabled' in indexed && indexed.disabled === true) {
+    if ('disabled' in indexed && indexed.disabled) {
       resolved.push({
         kind: 'action',
         ...(indexed.text !== undefined && { text: indexed.text }),
@@ -83,15 +82,11 @@ export function rowActionsOf(
     const value = { ...indexed }
     delete (value as { target?: number }).target
     if (node.kind === 'action') {
-      resolved.push(
-        actionTargetForRow(node, value as ActionTargetValue & { disabled?: false }, row)
-      )
+      resolved.push(actionTargetForRow(node, value, row))
       return resolved
     }
 
-    if (node.kind === 'visit') {
-      resolved.push({ ...node, ...value } as VisitTarget)
-    }
+    resolved.push({ ...node, ...value })
     return resolved
   }, [])
 }
@@ -124,7 +119,7 @@ export function TableRowActions({
  * guard already keeps a click on them from opening the row.
  */
 export function RowActions({ targets }: { targets: Target[] }): React.ReactNode {
-  const { navigate, icons } = useBacklit()
+  const { link: Link, icons } = useBacklit()
   const triggerRef = useRef<HTMLButtonElement>(null)
   const [dialog, setDialog] = useState<DialogActionTarget | undefined>()
   const { isSubmitting, submit } = useFieldlessAction()
@@ -138,19 +133,19 @@ export function RowActions({ targets }: { targets: Target[] }): React.ReactNode 
   const submitDirect = async (entry: ActionTarget & { form: FormNode }): Promise<void> => {
     const errors = await submit(entry.form.target)
     for (const error of errors) {
-      toast.add({ description: error.message, type: 'danger' })
+      toast.add({ description: error.message, type: 'error' })
     }
   }
 
   return (
     <>
-      <Menu>
-        <MenuTrigger
+      <DropdownMenu>
+        <DropdownMenuTrigger
           render={<Button ref={triggerRef} variant="ghost" size="sm" aria-label="Row actions" />}
         >
           <EllipsisIcon className="size-4" />
-        </MenuTrigger>
-        <MenuPopup align="end">
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
           {entries.map((entry, index) => {
             const Icon = entry.icon === undefined ? undefined : icons[entry.icon]
             const label = entry.text ?? entry.tooltip ?? 'Action'
@@ -158,7 +153,7 @@ export function RowActions({ targets }: { targets: Target[] }): React.ReactNode 
             if (entry.kind === 'action') {
               if (entry.disabled === true) {
                 return (
-                  <MenuItem
+                  <DropdownMenuItem
                     // The entries are fixed per response and can share their text.
                     // eslint-disable-next-line @eslint-react/no-array-index-key
                     key={index}
@@ -168,12 +163,8 @@ export function RowActions({ targets }: { targets: Target[] }): React.ReactNode 
                   >
                     {Icon === undefined ? null : <Icon />}
                     {entry.text}
-                  </MenuItem>
+                  </DropdownMenuItem>
                 )
-              }
-
-              if (entry.form === undefined) {
-                throw new Error('An enabled action target must contain a form.')
               }
 
               if (entry.dialog === undefined && actionFormHasFields(entry.form)) {
@@ -183,7 +174,7 @@ export function RowActions({ targets }: { targets: Target[] }): React.ReactNode 
               const activeEntry = { ...entry, form: entry.form }
 
               return (
-                <MenuItem
+                <DropdownMenuItem
                   // The entries are fixed per response and can share their text.
                   // eslint-disable-next-line @eslint-react/no-array-index-key
                   key={index}
@@ -201,36 +192,41 @@ export function RowActions({ targets }: { targets: Target[] }): React.ReactNode 
                 >
                   {Icon === undefined ? null : <Icon />}
                   {entry.text}
-                </MenuItem>
+                </DropdownMenuItem>
               )
             }
 
             const args = (entry.args ?? []).map(String)
             return (
-              <MenuItem
+              <DropdownMenuItem
                 // The entries are fixed per response and can share their text.
                 // eslint-disable-next-line @eslint-react/no-array-index-key
                 key={index}
                 aria-label={label}
-                {...(entry.tooltip !== undefined && { title: entry.tooltip })}
-                onClick={(event) => {
-                  event.stopPropagation()
-                  navigate({
-                    resource: entry.resource,
-                    view: entry.view,
-                    ...(args.length > 0 && { args }),
-                    ...(entry.mode !== undefined && { mode: entry.mode }),
-                    ...(entry.search !== undefined && { search: entry.search }),
-                  })
-                }}
+                // A visit has an address, so the item draws as a link and the
+                // host builds the URL ([[0179]]). The menu still attaches what
+                // it needs to that element — the handlers, the ref, the role —
+                // and the host passes those on.
+                render={
+                  <Link
+                    resource={entry.resource}
+                    view={entry.view}
+                    {...(args.length > 0 && { args })}
+                    {...(entry.mode !== undefined && { mode: entry.mode })}
+                    {...(entry.search !== undefined && { search: entry.search })}
+                  />
+                }
+                // The row under the menu opens on click, so the press stops
+                // here; the address is followed by the link itself.
+                onClick={(event) => event.stopPropagation()}
               >
                 {Icon === undefined ? null : <Icon />}
                 {entry.text}
-              </MenuItem>
+              </DropdownMenuItem>
             )
           })}
-        </MenuPopup>
-      </Menu>
+        </DropdownMenuContent>
+      </DropdownMenu>
 
       {dialog === undefined ? null : (
         <ActionTargetDialog

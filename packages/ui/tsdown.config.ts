@@ -34,7 +34,7 @@ export default defineConfig({
       'react-dom',
       'react/jsx-runtime',
       '@backlit/contract',
-      '@backlit/design-system',
+      '@backlit/shadcn-design-system',
     ],
   },
 })

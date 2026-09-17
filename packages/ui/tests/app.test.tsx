@@ -65,6 +65,24 @@ describe('BacklitViewPage routing', () => {
 
     await waitFor(() => expect(screen.getByText(/does not exist/i)).toBeInTheDocument())
   })
+
+  test('fails the request when a success response carries no view node', async () => {
+    const client: BacklitClientContract = {
+      getManifest: vi.fn(),
+      // The protocol says a view request answers with a view node ([[0100]]),
+      // so this response breaks it.
+      getView: vi.fn().mockResolvedValue({ kind: 'success', status: 200 }),
+      getZone: vi.fn(),
+      runAction: vi.fn(),
+      getLookup: vi.fn(),
+    }
+
+    renderApp({ root: () => <Outlet />, path: '/users/list', client })
+
+    await waitFor(() =>
+      expect(screen.getByText('This view could not be loaded')).toBeInTheDocument()
+    )
+  })
 })
 
 describe('BacklitApp composition', () => {

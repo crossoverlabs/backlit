@@ -17,7 +17,6 @@
   "prettier": "@adonisjs/prettier-config",
   "dependencies": {
     "@backlit/contract": "workspace:*",
-    "@backlit/design-system": "workspace:*",
     "@backlit/hono": "workspace:*",
     "@backlit/sdk": "workspace:*",
     "@backlit/ui": "workspace:*",

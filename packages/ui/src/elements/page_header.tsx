@@ -9,15 +9,16 @@
 
 import type React from 'react'
 
+import { SidebarTrigger, useSidebar } from '@backlit/shadcn-design-system'
 import { useBacklit } from '../context.ts'
 import { useManifest, useView } from '../hooks.ts'
 
 /**
  * The band at the top of a page, naming what is on screen.
  *
- * It sits in the shell rather than in the page, so it stays put while the
- * content scrolls beneath it and has somewhere to put page-level controls when
- * those exist. That is also why it takes the address rather than a title: the
+ * It sits in the shell rather than in the page, so it holds the control that
+ * opens the navigation and has somewhere to put page-level controls when those
+ * exist. That is also why it takes the address rather than a title: the
  * shell knows which page is showing, not what that page decided to call itself.
  *
  * The title comes from the view and the icon from the navigation entry pointing at it,
@@ -49,6 +50,7 @@ export function BacklitPageHeader({
    */
   args?: string[]
 }): React.ReactElement | null {
+  const { state } = useSidebar()
   const { icons } = useBacklit()
   const { data: manifest } = useManifest()
   const { data: response } = useView(resource, view, args)
@@ -71,7 +73,8 @@ export function BacklitPageHeader({
   }
 
   return (
-    <header className="sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 border-b bg-background/88 px-4 backdrop-blur">
+    <header className="flex h-16 shrink-0 items-center gap-2 border-b px-6">
+      <SidebarTrigger className={state === 'collapsed' ? '-ml-1' : '-ml-1 md:hidden'} />
       {Icon ? <Icon className="size-4 shrink-0 text-muted-foreground" /> : null}
       {node.title ? (
         <h1 className="shrink-0 font-medium text-foreground text-sm">{node.title}</h1>

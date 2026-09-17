@@ -15,7 +15,8 @@ import {
   SidebarHeader,
   SidebarContent,
   SidebarTrigger,
-} from '@backlit/design-system'
+  useSidebar,
+} from '@backlit/shadcn-design-system'
 import { BacklitBrand } from './brand.tsx'
 import { BacklitNavigation } from './navigation.tsx'
 
@@ -32,14 +33,14 @@ import { BacklitNavigation } from './navigation.tsx'
  * Without it, the brand and the navigation each draw their own loading state, so the
  * sidebar is drawn once and fills in rather than appearing all at once.
  *
- * The `inset` variant floats the page content in a rounded panel over a tinted
- * background. A host that wants a different shell builds its own sidebar
- * out of `BacklitBrand` and `BacklitNavigation`.
+ * The sidebar takes the default variant, so the page content sits flush against
+ * it, as the layout story shows. A host that wants a different shell builds its
+ * own sidebar out of `BacklitBrand` and `BacklitNavigation`.
  *
- * The collapse button sits in the header next to the brand, which puts it inside
- * the thing it hides. `SidebarRail` is what makes that work: the sidebar slides
- * off the side of the screen when collapsed, and the rail stays on the edge to
- * bring it back.
+ * The collapse button sits in the header next to the brand while the sidebar is
+ * open, which is how the sidebar story composes the row. Collapsed, the sidebar
+ * narrows to a rail of icons and that button goes away. `SidebarRail` and the
+ * button in the page header are what open it again.
  */
 export function BacklitSidebar({
   area,
@@ -48,12 +49,14 @@ export function BacklitSidebar({
   area?: string
   active?: { resource: string; view: string }
 }): React.ReactElement {
+  const { state } = useSidebar()
+
   return (
-    <Sidebar variant="inset">
+    <Sidebar collapsible="icon">
       <SidebarHeader>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
           <BacklitBrand />
-          <SidebarTrigger className="ms-auto" />
+          {state === 'expanded' && <SidebarTrigger className="hidden shrink-0 md:flex" />}
         </div>
       </SidebarHeader>
 

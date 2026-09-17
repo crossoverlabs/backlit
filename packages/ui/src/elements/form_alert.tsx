@@ -9,7 +9,7 @@
 
 import type React from 'react'
 import type { FieldErrors } from 'react-hook-form'
-import { Alert, AlertDescription } from '@backlit/design-system'
+import { Alert, AlertDescription } from '@backlit/shadcn-design-system'
 
 /**
  * What a failure said about the payload rather than about any one field —
@@ -27,7 +27,7 @@ import { Alert, AlertDescription } from '@backlit/design-system'
  */
 export function FormAlert({ errors }: { errors: FieldErrors['root'] }): React.ReactElement | null {
   const messages = Object.values(errors ?? {})
-    .map((error) => (typeof error === 'object' && error !== null ? error.message : undefined))
+    .map((error) => (typeof error === 'object' ? error.message : undefined))
     .filter((message): message is string => typeof message === 'string' && message !== '')
 
   return <ValidationAlert messages={messages} />
@@ -41,7 +41,7 @@ export function ValidationAlert({ messages }: { messages: string[] }): React.Rea
 
   return (
     <div className="px-5 pt-4">
-      <Alert variant="error">
+      <Alert variant="destructive">
         <AlertDescription>
           {messages.map((message) => (
             <span key={message}>{message}</span>

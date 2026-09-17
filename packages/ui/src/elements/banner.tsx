@@ -9,7 +9,7 @@
 
 import type React from 'react'
 
-import { Banner, BannerTitle } from '@backlit/design-system'
+import { Banner, BannerTitle } from '@backlit/shadcn-design-system'
 
 import { useBanner } from '../hooks.ts'
 
@@ -31,7 +31,7 @@ export function BacklitBanner(): React.ReactElement | null {
   return (
     <>
       {entries.map((entry) => (
-        <Banner key={entry.key} variant={entry.tone === 'danger' ? 'error' : 'warning'}>
+        <Banner key={entry.key} variant={entry.tone === 'danger' ? 'destructive' : 'warning'}>
           <BannerTitle>{entry.text}</BannerTitle>
         </Banner>
       ))}

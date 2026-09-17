@@ -1,8 +1,17 @@
 {
   "extends": "@backlit/tsconfig/client",
   "compilerOptions": {
-    "types": ["node", "vitest/globals", "@testing-library/jest-dom"],
+    "types": ["node", "vite/client", "vitest/globals", "@testing-library/jest-dom"],
     "allowImportingTsExtensions": true
   },
-  "include": ["src", "tests", "stories", "vitest.config.ts", "tsdown.config.ts"]
+  "include": [
+    "src",
+    "tests",
+    "stories",
+    ".storybook/main.ts",
+    ".storybook/preview.ts",
+    "vite.config.ts",
+    "vitest.config.ts",
+    "tsdown.config.ts"
+  ]
 }

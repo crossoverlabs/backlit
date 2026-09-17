@@ -8,7 +8,7 @@
  */
 
 import type React from 'react'
-import { Tabs, TabsList, TabsTab } from '@backlit/design-system'
+import { Tabs, TabsList, TabsTrigger } from '@backlit/shadcn-design-system'
 import type { PeriodFilter } from '@backlit/contract'
 
 import type { FilterControlProps } from '../types.ts'
@@ -32,9 +32,9 @@ export function PeriodFilterControl({
     >
       <TabsList>
         {filter.units.map((unit) => (
-          <TabsTab key={unit} value={unit} className="capitalize">
+          <TabsTrigger key={unit} value={unit} className="capitalize">
             {unit}
-          </TabsTab>
+          </TabsTrigger>
         ))}
       </TabsList>
     </Tabs>

@@ -14,21 +14,22 @@ import { FunnelIcon, PlusIcon, XIcon } from 'lucide-react'
 import {
   Button,
   Label,
-  Menu,
-  MenuItem,
-  MenuPopup,
-  MenuTrigger,
+  DropdownMenu,
+  DropdownMenuItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
   Popover,
   PopoverClose,
-  PopoverPopup,
+  PopoverContent,
   PopoverTrigger,
-} from '@backlit/design-system'
+} from '@backlit/shadcn-design-system'
 import type { Filter, FiltersNode, SearchParams } from '@backlit/contract'
 
 import { useBacklit, useDialogIndex } from '../context.ts'
 import type { FilterControlComponent } from '../types.ts'
 import { useSearchParams, useStateControl } from '../hooks.ts'
 import { holdsNothing, setStateValue, stateValueOf } from '../search_state.ts'
+import { omitKeys } from '../utils.ts'
 
 /** Reads one filter's value out of the node's keyword group ([[0124]]). */
 function valueOf(search: SearchParams, node: FiltersNode, name: string): string | string[] {
@@ -189,7 +190,7 @@ function FiltersPopup({ node }: { node: FiltersNode }): React.ReactElement {
           Filters
           {activeCount > 0 ? ` (${activeCount})` : ''}
         </PopoverTrigger>
-        <PopoverPopup align="start" className="w-80">
+        <PopoverContent align="start" className="w-80">
           <div className="flex flex-col gap-4">
             {rows.length === 0 ? (
               <p className="text-muted-foreground text-sm">No filters applied.</p>
@@ -202,41 +203,36 @@ function FiltersPopup({ node }: { node: FiltersNode }): React.ReactElement {
                   onValueChange={(next) =>
                     setDraft((current) => ({ ...current, [filter.name]: next }))
                   }
-                  onRemove={() =>
-                    setDraft((current) => {
-                      const { [filter.name]: removed, ...rest } = current ?? {}
-                      return rest
-                    })
-                  }
+                  onRemove={() => setDraft((current) => omitKeys(current ?? {}, filter.name))}
                 />
               ))
             )}
 
             <div className="flex items-center justify-between gap-2 border-t pt-3">
-              <Menu>
-                <MenuTrigger
+              <DropdownMenu>
+                <DropdownMenuTrigger
                   render={<Button variant="ghost" size="sm" disabled={remaining.length === 0} />}
                 >
                   <PlusIcon className="size-4" />
                   Add filter
-                </MenuTrigger>
-                <MenuPopup align="start">
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
                   {remaining.map((filter) => (
-                    <MenuItem
+                    <DropdownMenuItem
                       key={filter.name}
                       onClick={() => setDraft((current) => ({ ...current, [filter.name]: '' }))}
                     >
                       {filter.label}
-                    </MenuItem>
+                    </DropdownMenuItem>
                   ))}
-                </MenuPopup>
-              </Menu>
+                </DropdownMenuContent>
+              </DropdownMenu>
               <PopoverClose render={<Button size="sm" />} onClick={apply}>
                 Apply
               </PopoverClose>
             </div>
           </div>
-        </PopoverPopup>
+        </PopoverContent>
       </Popover>
     </div>
   )

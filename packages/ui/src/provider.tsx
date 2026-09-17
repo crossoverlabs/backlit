@@ -10,7 +10,7 @@
 import type React from 'react'
 import { useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Toaster, ToastProvider } from '@backlit/design-system'
+import { Toaster } from '@backlit/shadcn-design-system'
 
 import type {
   LinkComponent,
@@ -200,11 +200,8 @@ export function BacklitProvider({
   // whatever raised it going away — a form that redirects still leaves its
   // "Customer created" on the screen it landed on ([[0092]]).
   return (
-    <ToastProvider>
-      <BacklitContext value={value}>
-        {children}
-        <Toaster />
-      </BacklitContext>
-    </ToastProvider>
+    <Toaster>
+      <BacklitContext value={value}>{children}</BacklitContext>
+    </Toaster>
   )
 }

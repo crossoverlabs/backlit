@@ -36,11 +36,22 @@ function PaginationItem({ className, ...props }: React.ComponentProps<'li'>) {
 
 type PaginationLinkProps = {
   isActive?: boolean
-} & Pick<React.ComponentProps<typeof Button>, 'size'> &
+} & Pick<React.ComponentProps<typeof Button>, 'size' | 'variant'> &
   React.ComponentProps<'a'>
 
-function PaginationLink({ className, isActive, size = 'icon', ...props }: PaginationLinkProps) {
-  const variant = isActive ? 'outline' : 'ghost'
+/**
+ * One page to go to. A number takes the outline only while it is the current
+ * page. `variant` overrides that, for a control which has no current state of
+ * its own and must still be seen.
+ */
+function PaginationLink({
+  className,
+  isActive,
+  size = 'icon',
+  variant: given,
+  ...props
+}: PaginationLinkProps) {
+  const variant = given ?? (isActive ? 'outline' : 'ghost')
   const variantClasses = getVariantClasses('cn-pagination-link', { variant, size })
   const classes = cn(className, variantClasses)
 
@@ -62,38 +73,33 @@ function PaginationLink({ className, isActive, size = 'icon', ...props }: Pagina
   )
 }
 
-function PaginationPrevious({
-  className,
-  text = 'Previous',
-  ...props
-}: React.ComponentProps<typeof PaginationLink> & { text?: string }) {
+/**
+ * The step back. It draws in the same square as a number, and the caret alone
+ * says which way it goes, so the row reads as one set of controls. The name it
+ * carries is for a screen reader, which has no caret to read.
+ *
+ * It keeps the outline at all times. A number takes the outline to say it is
+ * the page you are on; a step has no such state, so without the outline there
+ * would be nothing to show it is a control.
+ */
+function PaginationPrevious({ className, ...props }: React.ComponentProps<typeof PaginationLink>) {
   return (
     <PaginationLink
       aria-label="Go to previous page"
-      size="default"
-      className={cn('pl-1.5!', className)}
+      variant="outline"
+      className={className}
       {...props}
     >
-      <CaretLeftIcon data-icon="inline-start" />
-      <span className="hidden sm:block">{text}</span>
+      <CaretLeftIcon />
     </PaginationLink>
   )
 }
 
-function PaginationNext({
-  className,
-  text = 'Next',
-  ...props
-}: React.ComponentProps<typeof PaginationLink> & { text?: string }) {
+/** The step forward. It draws as `PaginationPrevious` does, the other way. */
+function PaginationNext({ className, ...props }: React.ComponentProps<typeof PaginationLink>) {
   return (
-    <PaginationLink
-      aria-label="Go to next page"
-      size="default"
-      className={cn('pr-1.5!', className)}
-      {...props}
-    >
-      <span className="hidden sm:block">{text}</span>
-      <CaretRightIcon data-icon="inline-end" />
+    <PaginationLink aria-label="Go to next page" variant="outline" className={className} {...props}>
+      <CaretRightIcon />
     </PaginationLink>
   )
 }

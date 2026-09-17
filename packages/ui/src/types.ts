@@ -288,28 +288,36 @@ export type IconRegistry = Record<string, IconComponent>
  * path, and the host is free to mount it under any URL scheme it likes. A
  * host with no router can return a plain anchor.
  *
- * `children` and `className` are passed through because the link is rendered
- * inside the design system's sidebar button, which supplies both.
+ * The five fields above name the view. Every other prop the host receives
+ * belongs on the anchor it draws, and the host puts it there ([[0179]]).
+ * `href` is not one of them: the host builds the address from the view, and
+ * the renderer never has one to give ([[0065]]).
+ * A control often draws the link in its own place — a sidebar row, a button,
+ * a menu item — and gives that element what the control needs to work: the
+ * class name and the children, and also a ref, the handlers, the role and the
+ * data attributes. A host that keeps only the fields it knows draws the right
+ * address with none of the behaviour, and a menu item that cannot close is
+ * worse than a button that could not be opened in a new tab.
  */
-export type LinkComponent = React.ComponentType<{
-  resource: string
-  view: string
-  /**
-   * The args the view is addressed with, in declared order — the address
-   * tail ([[0094]], [[0098]]). A relation renders through here, each link's
-   * args read off its related record.
-   */
-  args?: string[]
-  mode?: TargetMode
-  /**
-   * The state the view opens with ([[0169]]): the same object the search
-   * params adapter reads and writes. The host gives it to its router as the
-   * search object. Absent, the view opens with an empty state.
-   */
-  search?: SearchParams
-  children?: React.ReactNode
-  className?: string
-}>
+export type LinkComponent = React.ComponentType<
+  {
+    resource: string
+    view: string
+    /**
+     * The args the view is addressed with, in declared order — the address
+     * tail ([[0094]], [[0098]]). A relation renders through here, each link's
+     * args read off its related record.
+     */
+    args?: string[]
+    mode?: TargetMode
+    /**
+     * The state the view opens with ([[0169]]): the same object the search
+     * params adapter reads and writes. The host gives it to its router as the
+     * search object. Absent, the view opens with an empty state.
+     */
+    search?: SearchParams
+  } & Omit<React.ComponentPropsWithRef<'a'>, 'href'>
+>
 
 /**
  * Goes to a view through an interaction that cannot render the host's link —

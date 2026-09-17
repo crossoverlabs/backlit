@@ -33,7 +33,7 @@ export function BacklitNode({ node }: { node: BlockNode }): React.ReactNode {
     return null
   }
 
-  if ('reveal' in node && node.reveal !== undefined) {
+  if ('reveal' in node) {
     return (
       <Revealed condition={node.reveal}>
         <Block node={node} />

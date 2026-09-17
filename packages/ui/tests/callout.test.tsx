@@ -15,7 +15,7 @@ import { describe, expect, test } from 'vitest'
 import { BacklitNode } from '../src/node.tsx'
 import { BacklitProvider } from '../src/provider.tsx'
 import type { BacklitClientContract } from '../src/types.ts'
-import { testLink, testNavigate, testSearchParams } from './harness.tsx'
+import { elementFor, testLink, testNavigate, testSearchParams } from './harness.tsx'
 
 /** Neither block reads the client; the provider needs one all the same. */
 const client = {} as BacklitClientContract
@@ -164,13 +164,17 @@ describe('PanelBlock | header and footer', () => {
   })
 
   test('shows a badge tone without the payload naming a colour', () => {
+    // The variant is read through the badge's own hook rather than the class
+    // string: every badge carries `aria-invalid:border-destructive` in its base
+    // classes, so searching the string for a colour name answers for any badge.
     const toned = renderNode(panelNode({ title: 'Payout', badge: 'Draft', badgeTone: 'danger' }))
-    expect(screen.getByText('Draft').className).toContain('destructive')
+    expect(screen.getByText('Draft').className).toContain('cn-badge-variant-destructive')
     toned.unmount()
 
     // A badge declaring no tone reads as plain standing, not as bad news.
     renderNode(panelNode({ title: 'Payout', badge: 'Draft' }))
-    expect(screen.getByText('Draft').className).not.toContain('destructive')
+    expect(screen.getByText('Draft').className).toContain('cn-badge-variant-secondary')
+    expect(screen.getByText('Draft').className).not.toContain('cn-badge-variant-destructive')
   })
 
   test('draws the icon a title names, and none for a name the registry lacks', () => {
@@ -193,7 +197,7 @@ describe('PanelBlock | header and footer', () => {
 
     const position = screen
       .getByText('Inside')
-      .compareDocumentPosition(container.querySelector('[data-slot=card-frame-footer]')!)
+      .compareDocumentPosition(elementFor(container, '[data-slot=card-footer]'))
     expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })

@@ -9,9 +9,8 @@
 
 import type React from 'react'
 import { Fragment } from 'react'
-import { cn } from '@backlit/design-system'
+import { cn } from '@backlit/shadcn-design-system'
 import type {
-  EnumField,
   ItemTimelineNode,
   ListDensity,
   ListEntry,
@@ -85,7 +84,7 @@ function Line({
 function Marker({ entry }: { entry: ListEntry | undefined }): React.ReactElement {
   const option =
     entry !== undefined && entry.field.kind === 'enum' && !isEmptyValue(entry.value)
-      ? (entry.field as EnumField).options.find((candidate) => candidate.value === entry.value)
+      ? entry.field.options.find((candidate) => candidate.value === entry.value)
       : undefined
 
   return (
@@ -128,7 +127,9 @@ export function TimelineItems({
   const compact = density === 'compact'
 
   return (
-    <>
+    /* The events and their pagination are one child of whatever holds them, so
+       the rule above the pagination sits against the list. */
+    <div className="flex flex-col">
       <ol className="text-sm">
         {items.map((item, index) => {
           const to = item.click
@@ -218,7 +219,7 @@ export function TimelineItems({
       {pagination !== undefined && (
         <TablePagination pagination={pagination} rowCount={items.length} />
       )}
-    </>
+    </div>
   )
 }
 

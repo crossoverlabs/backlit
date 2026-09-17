@@ -18,7 +18,7 @@ import {
   SidebarHeader,
   SidebarInset,
   SidebarProvider,
-} from '@backlit/design-system'
+} from '@backlit/shadcn-design-system'
 import { BacklitShell } from '../src/elements/shell.tsx'
 import { BacklitBrand } from '../src/elements/sidebar/brand.tsx'
 import { BacklitNavigation } from '../src/elements/sidebar/navigation.tsx'

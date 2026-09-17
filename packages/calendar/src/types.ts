@@ -129,8 +129,11 @@ export type CalendarPlacement = {
  * across them.
  */
 export type CalendarWeek = {
-  /** The seven days, as `YYYY-MM-DD`. */
-  days: string[]
+  /**
+   * The seven days, as `YYYY-MM-DD`. A week is always seven days long, and the
+   * type says so, so a read of the first or the last day needs no check.
+   */
+  days: [string, string, string, string, string, string, string]
   /** Every event appearing in this week, already placed. */
   placements: CalendarPlacement[]
 }

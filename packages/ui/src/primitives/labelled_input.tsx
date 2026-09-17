@@ -11,7 +11,7 @@ import type React from 'react'
 import { get, useFormState } from 'react-hook-form'
 import type { FieldError as FieldErrorState } from 'react-hook-form'
 import type { Condition, Field as FieldNode, FieldRole } from '@backlit/contract'
-import { Field, FieldDescription, FieldError, FieldLabel } from '@backlit/design-system'
+import { Field, FieldDescription, FieldError, FieldLabel } from '@backlit/shadcn-design-system'
 
 import { useCondition } from '../hooks.ts'
 import { FieldInput } from './field_input.tsx'
@@ -91,7 +91,7 @@ function LabelledControl({
       ) : (
         <FieldInput field={field} name={name} role={role} disabled={disabled} />
       )}
-      {message !== undefined && <FieldError match>{message}</FieldError>}
+      {message !== undefined && <FieldError>{message}</FieldError>}
       {message === undefined && field.description !== undefined && (
         <FieldDescription>{field.description}</FieldDescription>
       )}

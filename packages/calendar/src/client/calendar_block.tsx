@@ -12,7 +12,14 @@ import { useMemo } from 'react'
 
 import { FieldValue } from '@backlit/ui/primitives'
 import type { Tone } from '@backlit/contract'
-import { Card, cn, Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@backlit/design-system'
+import {
+  Card,
+  cn,
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from '@backlit/shadcn-design-system'
 
 import type { CalendarNode, CalendarPlacement, CalendarWeek } from '../types.ts'
 import { dayOf, LANES_PER_DAY, overflowOf, toEvents, toWeeks } from './month.ts'
@@ -183,7 +190,9 @@ export function CalendarBlock({ node }: { node: CalendarNode }): React.ReactElem
   const inRange = (day: string) =>
     opens !== undefined && closes !== undefined ? day >= opens && day <= closes : true
 
-  if (weeks.length === 0) {
+  const [opening] = weeks
+
+  if (opening === undefined) {
     return (
       <Card className="p-0">
         <Empty>
@@ -198,7 +207,7 @@ export function CalendarBlock({ node }: { node: CalendarNode }): React.ReactElem
 
   return (
     <div className="overflow-hidden p-0">
-      <Weekdays week={weeks[0]!} />
+      <Weekdays week={opening} />
       {weeks.map((week) => (
         <Week key={week.days[0]} node={node} week={week} inRange={inRange} />
       ))}

@@ -10,7 +10,13 @@
 import type React from 'react'
 import { Controller, useFormContext } from 'react-hook-form'
 import type { EnumField } from '@backlit/contract'
-import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from '@backlit/design-system'
+import {
+  Select,
+  SelectItem,
+  SelectContent,
+  SelectTrigger,
+  SelectValue,
+} from '@backlit/shadcn-design-system'
 
 import { LookupSearchInput } from './lookup_search_input.tsx'
 import { LookupOptionsInput } from './lookup_options_input.tsx'
@@ -50,7 +56,8 @@ export function EnumInput({
     )
   }
 
-  if (typeof variant === 'object' && variant.kind === 'options') {
+  // Every object variant that is not a search is an options one.
+  if (typeof variant === 'object') {
     return <LookupOptionsInput name={name} variant={variant} disabled={disabled} />
   }
 
@@ -69,13 +76,13 @@ export function EnumInput({
           <SelectTrigger onBlur={wiring.onBlur}>
             <SelectValue placeholder="Select…" />
           </SelectTrigger>
-          <SelectPopup>
+          <SelectContent>
             {field.options.map((option) => (
               <SelectItem key={option.value} value={option.value}>
                 {option.label}
               </SelectItem>
             ))}
-          </SelectPopup>
+          </SelectContent>
         </Select>
       )}
     />

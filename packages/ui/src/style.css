@@ -4,9 +4,13 @@
  * (c) Backlit
  *
  * The stylesheet an application imports for the renderer. Tailwind is compiled
- * here: this pulls in the design system's theme and scans both that package's
- * components and this one's, so every utility class either of them uses ends up
- * in the shipped `dist/style.css`.
+ * here: the design system's stylesheet brings Tailwind, the theme and its own
+ * components, and this file adds the renderer's components, so every utility
+ * class either of them uses ends up in the shipped `dist/style.css`.
+ *
+ * Tailwind is not imported again here. The design system's stylesheet imports
+ * it first, with the fonts and the default theme, so a second import would
+ * bring it in twice.
  *
  * Shipping it compiled is what lets a page drop it in as a stylesheet and render
  * with no build at all. It is not a claim that an application has no build —
@@ -19,18 +23,18 @@
  * is built. Each one compiles and ships a stylesheet of its own.
  */
 
-@import 'tailwindcss';
-@import '@backlit/design-system/theme.css';
+@import '@backlit/shadcn-design-system/styles.css';
 /* The markdown renderer of the text field and the chat ([[0165]]). It reads the same design tokens. */
 @import 'streamdown/styles.css';
 
 /*
  * `@source` is explicit so component utilities land in the shipped CSS even when
- * the build has no JS module graph to scan (the CSS-only `vite build`). Both the
- * design system's components and Backlit's own source are scanned. Streamdown
- * ships built output only, so its classes are scanned from its dist, as its
- * setup asks.
+ * the build has no JS module graph to scan (the CSS-only `vite build`). Each
+ * path is read from this file, so an application that imports this stylesheet
+ * gets these classes and writes no path of its own. The design system scans its
+ * own components in its own stylesheet. Streamdown ships built output only, so
+ * its classes are scanned from its dist, as its setup asks. It is a dependency
+ * of this package, so it is read from this package's own modules.
  */
-@source '../../design-system/src/**/*.{ts,tsx}';
 @source './**/*.{ts,tsx}';
-@source '../../design-system/node_modules/streamdown/dist/*.js';
+@source '../node_modules/streamdown/dist/*.js';

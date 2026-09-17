@@ -10,7 +10,7 @@
 import type React from 'react'
 import { useFormContext } from 'react-hook-form'
 import type { NumberField } from '@backlit/contract'
-import { Input } from '@backlit/design-system'
+import { Input } from '@backlit/shadcn-design-system'
 
 import type { FieldInputProps } from '../types.ts'
 

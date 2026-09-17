@@ -9,7 +9,7 @@
 
 import type React from 'react'
 
-import { SidebarMenu, SidebarMenuItem, SidebarMenuSkeleton } from '@backlit/design-system'
+import { SidebarMenu, SidebarMenuItem, SidebarMenuSkeleton } from '@backlit/shadcn-design-system'
 
 // Fixed keys for the placeholder rows, so React never reorders them while the
 // real rows are loading.
@@ -28,7 +28,7 @@ export function SidebarSkeleton({ rows = ROWS.length }: { rows?: number }): Reac
     <SidebarMenu>
       {ROWS.slice(0, rows).map((row) => (
         <SidebarMenuItem key={row}>
-          <SidebarMenuSkeleton />
+          <SidebarMenuSkeleton showIcon />
         </SidebarMenuItem>
       ))}
     </SidebarMenu>

@@ -9,7 +9,7 @@
 
 import type React from 'react'
 import { useMemo, useState } from 'react'
-import { Badge, Tabs, TabsList, TabsPanel, TabsTab, cn } from '@backlit/design-system'
+import { Badge, Tabs, TabsList, TabsContent, TabsTrigger, cn } from '@backlit/shadcn-design-system'
 import type { TabNode, TabsNode, Tone } from '@backlit/contract'
 
 import { BacklitNode } from '../node.tsx'
@@ -25,7 +25,7 @@ const TONE_VARIANT = {
   info: 'info',
   success: 'success',
   warning: 'warning',
-  danger: 'error',
+  danger: 'destructive',
 } as const satisfies Record<Tone, string>
 
 const TONE_TEXT = {
@@ -57,7 +57,7 @@ function TabHeader({
       {tab.title}
       {tab.count !== undefined ? (
         tab.countVariant === 'badge' ? (
-          <Badge size="sm" variant={TONE_VARIANT[tone]} data-slot="tab-count">
+          <Badge variant={TONE_VARIANT[tone]} data-slot="tab-count">
             {format.format(tab.count)}
           </Badge>
         ) : (
@@ -95,29 +95,29 @@ export function TabsBlock({ node }: { node: TabsNode }): React.ReactElement {
       data-slot="tabs-block"
     >
       <TabsList
-        variant={compact ? 'underline' : 'default'}
+        variant={compact ? 'line' : 'default'}
         className={cn(full ? 'w-full' : 'w-fit', compact && 'gap-x-2')}
       >
         {node.slots.tabs.map((tab) => (
-          <TabsTab
+          <TabsTrigger
             key={tab.name}
             value={tab.name}
             className={cn(!full && 'grow-0', compact && 'h-7 px-2 text-sm sm:h-7 sm:text-xs')}
           >
             <TabHeader tab={tab} format={format} />
-          </TabsTab>
+          </TabsTrigger>
         ))}
       </TabsList>
 
       {node.slots.tabs.map((tab) => (
-        <TabsPanel key={tab.name} value={tab.name} className="flex flex-col gap-4">
+        <TabsContent key={tab.name} value={tab.name} className="flex flex-col gap-4">
           {tab.slots.content.map((block, index) => {
             // Content order is fixed per view and blocks carry no id, so the
             // index is a stable key here.
             // eslint-disable-next-line @eslint-react/no-array-index-key
             return <BacklitNode key={index} node={block} />
           })}
-        </TabsPanel>
+        </TabsContent>
       ))}
     </Tabs>
   )

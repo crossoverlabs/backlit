@@ -12,16 +12,14 @@ import {
   Dialog,
   DialogDescription,
   DialogHeader,
-  DialogPanel,
-  DialogPopup,
+  DialogContent,
   DialogTitle,
   Sheet,
   SheetDescription,
   SheetHeader,
-  SheetPanel,
-  SheetPopup,
+  SheetContent,
   SheetTitle,
-} from '@backlit/design-system'
+} from '@backlit/shadcn-design-system'
 
 import { useView } from '../hooks.ts'
 import { BacklitViewPage } from '../pages/view_page.tsx'
@@ -73,32 +71,32 @@ function OpenDialog({
   if (target.mode === 'drawer') {
     return (
       <Sheet open onOpenChange={close}>
-        <SheetPopup className="sm:max-w-2xl">
+        <SheetContent className="sm:max-w-2xl">
           <SheetHeader>
             <SheetTitle>{node?.title ?? ''}</SheetTitle>
             {node?.description !== undefined ? (
               <SheetDescription>{node.description}</SheetDescription>
             ) : null}
           </SheetHeader>
-          <SheetPanel>{body}</SheetPanel>
+          <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">{body}</div>
           {children}
-        </SheetPopup>
+        </SheetContent>
       </Sheet>
     )
   }
 
   return (
     <Dialog open onOpenChange={close}>
-      <DialogPopup className="sm:max-w-2xl">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{node?.title ?? ''}</DialogTitle>
           {node?.description !== undefined ? (
             <DialogDescription>{node.description}</DialogDescription>
           ) : null}
         </DialogHeader>
-        <DialogPanel>{body}</DialogPanel>
+        {body}
         {children}
-      </DialogPopup>
+      </DialogContent>
     </Dialog>
   )
 }

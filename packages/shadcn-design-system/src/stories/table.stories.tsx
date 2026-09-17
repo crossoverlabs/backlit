@@ -3,9 +3,17 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Badge } from '../components/ui/badge.tsx'
 import { Button } from '../components/ui/button.tsx'
 import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from '../components/ui/pagination.tsx'
+import {
   Table,
   TableBody,
-  TableCaption,
   TableCell,
   TableFooter,
   TableHead,
@@ -55,7 +63,6 @@ function InvoiceTable({
 }) {
   return (
     <Table bordered={bordered} striped={striped}>
-      <TableCaption>A list of recent invoices.</TableCaption>
       <TableHeader>
         <TableRow>
           <TableHead className="w-28">Invoice</TableHead>
@@ -110,13 +117,91 @@ export const Default: Story = {
   render: () => <InvoiceTable />,
 }
 
+/**
+ * A table with its pagination under it, and no card around either. This is the
+ * row a paginated table draws: the range on the left, the controls on the
+ * right, and a rule between the table and the row, which is what separates the
+ * records from the control of the page.
+ *
+ * A control that leads nowhere — Previous on the first page — is marked with
+ * aria-disabled and takes no presses.
+ */
+export const WithPagination: Story = {
+  render: () => (
+    <div className="flex flex-col">
+      <InvoiceTable />
+      <div className="flex flex-col gap-4 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <p className="flex min-h-8 items-center text-xs text-muted-foreground tabular-nums">
+          1–5 of 42
+        </p>
+        <Pagination className="mx-0 w-auto justify-end">
+          <PaginationContent>
+            <PaginationItem>
+              <PaginationPrevious
+                href="#"
+                aria-disabled
+                className="pointer-events-none opacity-50"
+              />
+            </PaginationItem>
+            <PaginationItem>
+              <PaginationLink href="#" isActive>
+                1
+              </PaginationLink>
+            </PaginationItem>
+            <PaginationItem>
+              <PaginationLink href="#">2</PaginationLink>
+            </PaginationItem>
+            <PaginationItem>
+              <PaginationEllipsis />
+            </PaginationItem>
+            <PaginationItem>
+              <PaginationLink href="#">9</PaginationLink>
+            </PaginationItem>
+            <PaginationItem>
+              <PaginationNext href="#" />
+            </PaginationItem>
+          </PaginationContent>
+        </Pagination>
+      </div>
+    </div>
+  ),
+}
+
+/**
+ * The same row with Previous and Next alone, for a table that knows the page it
+ * is on but not how many pages there are. Without a total there is no numbered
+ * page to link to, and the range reads the page instead.
+ */
+export const WithPreviousAndNext: Story = {
+  render: () => (
+    <div className="flex flex-col">
+      <InvoiceTable />
+      <div className="flex flex-col gap-4 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <p className="flex min-h-8 items-center text-xs text-muted-foreground tabular-nums">
+          Page 3
+        </p>
+        <Pagination className="mx-0 w-auto justify-end">
+          <PaginationContent>
+            <PaginationItem>
+              <PaginationPrevious href="#" />
+            </PaginationItem>
+            <PaginationItem>
+              <PaginationNext href="#" aria-disabled className="pointer-events-none opacity-50" />
+            </PaginationItem>
+          </PaginationContent>
+        </Pagination>
+      </div>
+    </div>
+  ),
+}
+
+/**
+ * Sort icons only. Invoice is ascending, Amount is descending, and the other
+ * columns are unsorted.
+ */
 export const SortIcons: Story = {
   render: () => (
     <Table>
-      <TableCaption>
-        Sort icons only. Invoice is ascending, Amount is descending, and the other columns are
-        unsorted.
-      </TableCaption>
       <TableHeader>
         <TableRow>
           <TableHead className="w-28" sortable sortDirection="asc">

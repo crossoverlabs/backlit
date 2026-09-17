@@ -104,7 +104,7 @@ describe('provider guard', () => {
 
     // React logs the thrown render error; silence it for this expected case.
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    expect(() => renderHook(() => useManifest(), { wrapper: onlyQuery })).toThrowError(
+    expect(() => renderHook(() => useManifest(), { wrapper: onlyQuery })).toThrow(
       /No Backlit context/
     )
     spy.mockRestore()

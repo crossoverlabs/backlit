@@ -13,7 +13,7 @@ import { PlusIcon, Trash2Icon } from 'lucide-react'
 import { get, useFieldArray, useFormContext, useFormState } from 'react-hook-form'
 import type { FieldError as FieldErrorState } from 'react-hook-form'
 import type { FormRepeaterNode } from '@backlit/contract'
-import { Button, Card, CardPanel, Field, FieldError } from '@backlit/design-system'
+import { Button, Card, CardContent, Field, FieldError } from '@backlit/shadcn-design-system'
 
 import { FormFieldsLayout } from './form_fields_block.tsx'
 
@@ -44,7 +44,7 @@ function RepeaterRow({
 
   return (
     <Card>
-      <CardPanel className="flex flex-col gap-4">
+      <CardContent className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-2">
           <span className="font-medium text-muted-foreground text-sm">{title}</span>
           <Button
@@ -65,7 +65,7 @@ function RepeaterRow({
           {...(node.roles !== undefined && { roles: node.roles })}
           row={row}
         />
-      </CardPanel>
+      </CardContent>
     </Card>
   )
 }
@@ -100,7 +100,7 @@ export function FormRepeaterBlock({ node }: { node: FormRepeaterNode }): React.R
   }, [rows.length, min, append])
 
   return (
-    <div className="flex flex-col gap-4 px-5 py-4">
+    <div className="flex flex-col gap-4">
       {rows.map((row, index) => (
         <RepeaterRow
           key={row.id}
@@ -113,8 +113,8 @@ export function FormRepeaterBlock({ node }: { node: FormRepeaterNode }): React.R
       {message !== undefined && (
         // An error at the key belongs to the rows as a whole, so it sits in a
         // field of its own rather than on any one control.
-        <Field invalid>
-          <FieldError match>{message}</FieldError>
+        <Field>
+          <FieldError>{message}</FieldError>
         </Field>
       )}
       <div>

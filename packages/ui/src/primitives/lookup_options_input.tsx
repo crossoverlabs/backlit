@@ -11,7 +11,13 @@ import type React from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { Controller, useFormContext } from 'react-hook-form'
 import type { OptionsInputVariant } from '@backlit/contract'
-import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from '@backlit/design-system'
+import {
+  Select,
+  SelectItem,
+  SelectContent,
+  SelectTrigger,
+  SelectValue,
+} from '@backlit/shadcn-design-system'
 
 import { useLookup, useLookupArgs } from '../hooks.ts'
 
@@ -92,13 +98,13 @@ export function LookupOptionsInput({
               }
             />
           </SelectTrigger>
-          <SelectPopup>
+          <SelectContent>
             {items.map((option) => (
               <SelectItem key={option.value} value={option.value}>
                 {option.label}
               </SelectItem>
             ))}
-          </SelectPopup>
+          </SelectContent>
         </Select>
       )}
     />

@@ -15,14 +15,14 @@ import {
   ComboboxChipsInput,
   ComboboxItem,
   ComboboxList,
-  ComboboxPopup,
+  ComboboxContent,
   ComboboxValue,
   Select,
   SelectItem,
-  SelectPopup,
+  SelectContent,
   SelectTrigger,
   SelectValue,
-} from '@backlit/design-system'
+} from '@backlit/shadcn-design-system'
 import type { FilterOption, SelectFilter } from '@backlit/contract'
 
 import type { FilterControlProps } from '../types.ts'
@@ -62,7 +62,7 @@ function ManySelect({
           )}
         </ComboboxValue>
       </ComboboxChips>
-      <ComboboxPopup>
+      <ComboboxContent>
         <ComboboxList>
           {filter.options.map((option) => (
             <ComboboxItem key={option.value} value={option}>
@@ -70,7 +70,7 @@ function ManySelect({
             </ComboboxItem>
           ))}
         </ComboboxList>
-      </ComboboxPopup>
+      </ComboboxContent>
     </Combobox>
   )
 }
@@ -97,13 +97,13 @@ export function SelectFilterControl(props: FilterControlProps<SelectFilter>): Re
       <SelectTrigger className="w-full">
         <SelectValue placeholder="All" />
       </SelectTrigger>
-      <SelectPopup>
+      <SelectContent>
         {filter.options.map((option) => (
           <SelectItem key={option.value} value={option.value}>
             {option.label}
           </SelectItem>
         ))}
-      </SelectPopup>
+      </SelectContent>
     </Select>
   )
 }

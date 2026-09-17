@@ -11,7 +11,7 @@ import { useEffect } from 'react'
 import type React from 'react'
 import type { RedirectResponse } from '@backlit/contract'
 
-import { Empty, Spinner } from '@backlit/design-system'
+import { Empty, Spinner } from '@backlit/shadcn-design-system'
 
 import { useBacklit } from '../context.ts'
 

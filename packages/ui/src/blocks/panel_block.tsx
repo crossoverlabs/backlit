@@ -12,14 +12,13 @@ import type React from 'react'
 import {
   Badge,
   Card,
-  CardFrame,
-  CardFrameAction,
-  CardFrameDescription,
-  CardFrameFooter,
-  CardFrameHeader,
-  CardFrameTitle,
-  CardPanel,
-} from '@backlit/design-system'
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@backlit/shadcn-design-system'
 import type { PanelNode, Tone } from '@backlit/contract'
 
 import { BacklitNode } from '../node.tsx'
@@ -35,7 +34,7 @@ const TONE_VARIANT = {
   info: 'info',
   success: 'success',
   warning: 'warning',
-  danger: 'error',
+  danger: 'destructive',
 } as const satisfies Record<Tone, string>
 
 /**
@@ -49,9 +48,9 @@ const TONE_VARIANT = {
  * than an empty one, which is how a panel bounding something already obvious
  * reads.
  *
- * It sets no padding of its own. Each block inside decides what it needs, which
- * is what lets a table run edge to edge in a panel while a list of values sits
- * inset.
+ * The content keeps the card's own inset and sets the space between the blocks
+ * it holds, which is how the dashboard story composes a card. A block inside
+ * adds no inset of its own, so every block in a panel lines up on one edge.
  *
  * Icons are named by the server and looked up in the icon registry; a name that
  * is not there draws no icon instead of failing. A badge's tone is a meaning, so
@@ -63,13 +62,13 @@ export function PanelBlock({ node }: { node: PanelNode }): React.ReactElement {
   const FootnoteIcon = node.footnoteIcon ? icons[node.footnoteIcon] : undefined
 
   return (
-    <CardFrame>
+    <Card>
       {node.title !== undefined ||
       node.badge !== undefined ||
       node.actions !== undefined ||
       node.slots.filters !== undefined ? (
-        <CardFrameHeader>
-          <CardFrameTitle className="flex items-center gap-2">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
             {TitleIcon ? <TitleIcon className="size-4 text-muted-foreground" /> : null}
             {node.title}
             {node.badge !== undefined ? (
@@ -77,34 +76,32 @@ export function PanelBlock({ node }: { node: PanelNode }): React.ReactElement {
                 {node.badge}
               </Badge>
             ) : null}
-          </CardFrameTitle>
+          </CardTitle>
           {node.description !== undefined ? (
-            <CardFrameDescription>{node.description}</CardFrameDescription>
+            <CardDescription>{node.description}</CardDescription>
           ) : null}
           {node.actions !== undefined || node.slots.filters !== undefined ? (
-            <CardFrameAction className="flex items-center gap-2">
+            <CardAction className="flex items-center gap-2">
               {node.actions !== undefined ? <BlockActions actions={node.actions} /> : null}
               {node.slots.filters !== undefined ? <BacklitNode node={node.slots.filters} /> : null}
-            </CardFrameAction>
+            </CardAction>
           ) : null}
-        </CardFrameHeader>
+        </CardHeader>
       ) : null}
-      <Card>
-        <CardPanel className="flex flex-col p-0">
-          {node.slots.content.map((block, index) => {
-            // Content order is fixed per view and blocks carry no id, so the
-            // index is a stable key here.
-            // eslint-disable-next-line @eslint-react/no-array-index-key
-            return <BacklitNode key={index} node={block} />
-          })}
-        </CardPanel>
-      </Card>
+      <CardContent className="flex flex-col gap-4">
+        {node.slots.content.map((block, index) => {
+          // Content order is fixed per view and blocks carry no id, so the
+          // index is a stable key here.
+          // eslint-disable-next-line @eslint-react/no-array-index-key
+          return <BacklitNode key={index} node={block} />
+        })}
+      </CardContent>
       {node.footnote !== undefined ? (
-        <CardFrameFooter className="flex items-center gap-2 text-muted-foreground text-sm">
+        <CardFooter className="flex items-center gap-2 text-muted-foreground text-sm">
           {FootnoteIcon ? <FootnoteIcon className="size-4 shrink-0" /> : null}
           {node.footnote}
-        </CardFrameFooter>
+        </CardFooter>
       ) : null}
-    </CardFrame>
+    </Card>
   )
 }

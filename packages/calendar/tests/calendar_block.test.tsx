@@ -43,7 +43,9 @@ const summaryPrimitives = {
 } satisfies FieldRolePrimitiveMap<'summary'>
 
 /** A link that navigates nowhere, which is all a calendar needs of one. */
-const link: LinkComponent = ({ children }) => <span>{children}</span>
+const link: LinkComponent = ({ resource, view, args, mode, search, children, ...rest }) => (
+  <span {...rest}>{children}</span>
+)
 
 /** Nor does a calendar ever ask to be sent somewhere; the provider requires one all the same. */
 const navigate: NavigateFunction = () => {}

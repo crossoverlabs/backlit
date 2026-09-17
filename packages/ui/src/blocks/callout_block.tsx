@@ -9,7 +9,7 @@
 
 import type React from 'react'
 
-import { Alert, AlertDescription, AlertTitle } from '@backlit/design-system'
+import { Alert, AlertDescription, AlertTitle } from '@backlit/shadcn-design-system'
 import type { CalloutNode, Tone } from '@backlit/contract'
 
 import { useBacklit } from '../context.ts'
@@ -23,7 +23,7 @@ const TONE_VARIANT = {
   info: 'info',
   success: 'success',
   warning: 'warning',
-  danger: 'error',
+  danger: 'destructive',
 } as const satisfies Record<Tone, string>
 
 /**
@@ -34,20 +34,18 @@ const TONE_VARIANT = {
  *
  * It draws its own tinted surface rather than taking one from a panel, because a
  * message that did not stand out from what surrounds it would not be read. The
- * space around that surface is its own too, so a callout sitting under a panel's
- * heading is not pressed against it.
+ * space around it comes from the panel, which insets its content and sets the
+ * space between the blocks it holds.
  */
 export function CalloutBlock({ node }: { node: CalloutNode }): React.ReactElement {
   const { icons } = useBacklit()
   const Icon = node.icon ? icons[node.icon] : undefined
 
   return (
-    <div className="p-4">
-      <Alert variant={TONE_VARIANT[node.tone ?? 'neutral']}>
-        {Icon ? <Icon className="size-4" /> : null}
-        {node.title ? <AlertTitle>{node.title}</AlertTitle> : null}
-        <AlertDescription>{node.text}</AlertDescription>
-      </Alert>
-    </div>
+    <Alert variant={TONE_VARIANT[node.tone ?? 'neutral']}>
+      {Icon ? <Icon className="size-4" /> : null}
+      {node.title ? <AlertTitle>{node.title}</AlertTitle> : null}
+      <AlertDescription>{node.text}</AlertDescription>
+    </Alert>
   )
 }

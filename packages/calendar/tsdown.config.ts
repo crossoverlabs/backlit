@@ -38,7 +38,7 @@ export default defineConfig({
       '@backlit/sdk',
       '@backlit/ui',
       '@backlit/contract',
-      '@backlit/design-system',
+      '@backlit/shadcn-design-system',
     ],
   },
 })

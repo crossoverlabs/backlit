@@ -10,7 +10,7 @@
 import type React from 'react'
 import { useFormContext, useWatch } from 'react-hook-form'
 import type { TextField, TextFormat } from '@backlit/contract'
-import { Input, Textarea } from '@backlit/design-system'
+import { Input, Textarea } from '@backlit/shadcn-design-system'
 
 import { useBacklit } from '../context.ts'
 import type { FieldInputProps } from '../types.ts'

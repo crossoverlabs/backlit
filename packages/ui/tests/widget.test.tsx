@@ -15,7 +15,7 @@ import { describe, expect, test, vi } from 'vitest'
 import { BacklitNode } from '../src/node.tsx'
 import { BacklitProvider } from '../src/provider.tsx'
 import type { BacklitClientContract } from '../src/types.ts'
-import { testLink, testNavigate, testSearchParams } from './harness.tsx'
+import { elementFor, testLink, testNavigate, testSearchParams } from './harness.tsx'
 
 function renderNode(node: WidgetNode) {
   const client: BacklitClientContract = {
@@ -66,7 +66,7 @@ describe('WidgetBlock stat', () => {
       stat: { value: 12480, field: subscribers, prior: 11900, delta: 'percent', tone: 'success' },
     })
 
-    const change = container.querySelector('[data-slot="widget-change"]')!
+    const change = elementFor(container, '[data-slot="widget-change"]')
     expect(change).toHaveTextContent('+4.9%')
     expect(change).toHaveClass('text-success-foreground')
     expect(change.querySelector('svg')).not.toBeNull()
@@ -83,7 +83,7 @@ describe('WidgetBlock stat', () => {
       },
     })
 
-    const stat = container.querySelector('[data-slot="widget-stat"]')!
+    const stat = elementFor(container, '[data-slot="widget-stat"]')
     expect(stat).toHaveTextContent('$1,240,000')
     expect(container.querySelector('[data-slot="widget-change"]')).toHaveTextContent('+$390,000')
   })
@@ -100,7 +100,7 @@ describe('WidgetBlock stat', () => {
       },
     })
 
-    const change = container.querySelector('[data-slot="widget-change"]')!
+    const change = elementFor(container, '[data-slot="widget-change"]')
     expect(change).toHaveTextContent('+2%')
     expect(change).toHaveClass('text-destructive-foreground')
   })
@@ -155,7 +155,7 @@ describe('WidgetBlock chart', () => {
       chart: { kind: 'sparkline', values: [12, 18, 15], label: 'Last 30 days' },
     })
 
-    const chart = container.querySelector('[data-slot="widget-chart"]')!
+    const chart = elementFor(container, '[data-slot="widget-chart"]')
     expect(chart.querySelector('.ts-chart-host svg path')).not.toBeNull()
     expect(chart).toHaveTextContent('Last 30 days')
   })
@@ -210,12 +210,12 @@ describe('WidgetBlock', () => {
       caption: 'Compared with the 30 days before',
     })
 
-    const head = container.querySelector('[data-slot="widget-head"]')!
+    const head = elementFor(container, '[data-slot="widget-head"]')
     expect(head).toHaveTextContent('Subscribers')
     expect(head).toHaveTextContent('Last 30 days')
     expect(head.querySelector('svg')).not.toBeNull()
 
-    const foot = container.querySelector('[data-slot="widget-foot"]')!
+    const foot = elementFor(container, '[data-slot="widget-foot"]')
     expect(foot).toHaveTextContent('Trending up this month')
     expect(foot).toHaveTextContent('Compared with the 30 days before')
     expect(foot.querySelector('svg')).not.toBeNull()

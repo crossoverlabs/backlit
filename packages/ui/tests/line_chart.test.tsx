@@ -15,7 +15,7 @@ import { describe, expect, test, vi } from 'vitest'
 import { BacklitNode } from '../src/node.tsx'
 import { BacklitProvider } from '../src/provider.tsx'
 import type { BacklitClientContract } from '../src/types.ts'
-import { testLink, testNavigate, testSearchParams } from './harness.tsx'
+import { itemAt, testLink, testNavigate, testSearchParams } from './harness.tsx'
 
 /** Revenue and refunds over three days. */
 function lineChart(extra: Partial<LineChart> = {}): LineChart {
@@ -78,10 +78,10 @@ describe('LineChart', () => {
   test('draws one line per series in the chart colour of its index', () => {
     const { container } = renderNode(widgetWith(lineChart()))
 
-    const [revenue, refunds] = lines(container)
-    expect(lines(container)).toHaveLength(2)
-    expect(revenue!.getAttribute('stroke')).toBe('var(--chart-1)')
-    expect(refunds!.getAttribute('stroke')).toBe('var(--chart-2)')
+    const drawn = lines(container)
+    expect(drawn).toHaveLength(2)
+    expect(itemAt(drawn, 0).getAttribute('stroke')).toBe('var(--chart-1)')
+    expect(itemAt(drawn, 1).getAttribute('stroke')).toBe('var(--chart-2)')
   })
 
   test('draws the x ticks through the date field and the y ticks through the first series', () => {

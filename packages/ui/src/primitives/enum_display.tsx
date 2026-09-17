@@ -10,7 +10,7 @@
 import type React from 'react'
 import type { EnumField, Tone } from '@backlit/contract'
 
-import { Badge } from '@backlit/design-system'
+import { Badge } from '@backlit/shadcn-design-system'
 import type { FieldPrimitiveProps } from '../types.ts'
 
 /**
@@ -23,7 +23,7 @@ const TONE_VARIANT = {
   info: 'info',
   success: 'success',
   warning: 'warning',
-  danger: 'error',
+  danger: 'destructive',
 } as const satisfies Record<Tone, string>
 
 /**

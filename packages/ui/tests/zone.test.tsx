@@ -154,4 +154,24 @@ describe('ZoneBlock', () => {
     await screen.findByText('This content could not be loaded')
     expect(screen.queryByText('$1.2M')).not.toBeInTheDocument()
   })
+
+  test('draws the fallback when a refetch answers a success that carries no node', async () => {
+    const client: BacklitClientContract = {
+      getManifest: vi.fn(),
+      getView: vi.fn(),
+      // The protocol says a zone request answers with a zone node ([[0100]]),
+      // so this response breaks it.
+      getZone: vi.fn().mockResolvedValue({ kind: 'success', status: 200 }),
+      runAction: vi.fn(),
+      getLookup: vi.fn(),
+    }
+
+    renderZone(client, zoneNode('$1.2M'))
+    await screen.findByText('$1.2M')
+
+    fireEvent.click(screen.getByRole('button', { name: 'refresh' }))
+
+    await screen.findByText('This content could not be loaded')
+    expect(screen.queryByText('$1.2M')).not.toBeInTheDocument()
+  })
 })

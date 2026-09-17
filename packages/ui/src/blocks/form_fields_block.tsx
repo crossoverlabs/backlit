@@ -51,6 +51,14 @@ function toPeerSets(fields: FieldNode[], sets: string[][]): FieldNode[][] {
   return grouped
 }
 
+/*
+ * The empty defaults are held here rather than written in the parameter list.
+ * A default written there is a new value on each render, which a member that
+ * compares by identity would read as a change.
+ */
+const NO_PEERS: string[][] = []
+const NO_ROLES: Partial<Record<string, FieldRole>> = {}
+
 /**
  * Draws a run of fields: one labelled control per field, in the order they
  * arrived, with declared peers sharing a line when there is room. It is the
@@ -60,8 +68,8 @@ function toPeerSets(fields: FieldNode[], sets: string[][]): FieldNode[][] {
  */
 export function FormFieldsLayout({
   fields,
-  peers = [],
-  roles = {},
+  peers = NO_PEERS,
+  roles = NO_ROLES,
   row,
 }: {
   fields: FieldNode[]
@@ -123,7 +131,7 @@ export function FormFieldsLayout({
  */
 export function FormFieldsBlock({ node }: { node: FormFieldsNode }): React.ReactElement {
   return (
-    <div className="@container flex flex-col gap-4 px-5 py-4">
+    <div className="@container flex flex-col gap-4">
       <FormFieldsLayout
         fields={node.fields}
         {...(node.peers !== undefined && { peers: node.peers })}

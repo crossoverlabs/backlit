@@ -8,8 +8,6 @@
  * without going through the fields the node declared.
  */
 
-import type { Tone } from '@backlit/contract'
-
 import type { CalendarEvent, CalendarNode, CalendarPlacement, CalendarWeek } from '../types.ts'
 
 /** How many events a day shows before the rest become a count. */
@@ -141,7 +139,7 @@ export function toEvents(node: CalendarNode): CalendarEvent[] {
       to: to < from ? from : to,
       allDay: fills,
       ...(time !== undefined && { time }),
-      ...(option?.tone !== undefined && { tone: option.tone as Tone }),
+      ...(option?.tone !== undefined && { tone: option.tone }),
       record,
     })
   }
@@ -189,8 +187,16 @@ export function toWeeks(node: CalendarNode, events: CalendarEvent[]): CalendarWe
   const weeks: CalendarWeek[] = []
 
   for (let day = first; day <= last; day = addDays(day, 7)) {
-    const days = Array.from({ length: 7 }, (_, offset) => addDays(day, offset))
-    const closesOn = days[6]!
+    const days: CalendarWeek['days'] = [
+      day,
+      addDays(day, 1),
+      addDays(day, 2),
+      addDays(day, 3),
+      addDays(day, 4),
+      addDays(day, 5),
+      addDays(day, 6),
+    ]
+    const closesOn = days[6]
     const placements: CalendarPlacement[] = []
 
     // Which columns each lane has already taken in this week, so a run can be
@@ -206,17 +212,22 @@ export function toWeeks(node: CalendarNode, events: CalendarEvent[]): CalendarWe
       const until = event.to > closesOn ? 6 : days.indexOf(event.to)
       const span = until - column + 1
 
-      let lane = lanes.findIndex((taken) =>
+      const free = lanes.findIndex((taken) =>
         days.every((_, index) => index < column || index > until || !taken[index])
       )
 
-      if (lane === -1) {
-        lane = lanes.length
-        lanes.push([])
+      // A lane that has room takes the run. Where none has, a new one opens at
+      // the end and is held here, so the columns below are marked on the lane
+      // itself rather than through its index.
+      const lane = free === -1 ? lanes.length : free
+      const taken = lanes[lane] ?? []
+
+      if (free === -1) {
+        lanes.push(taken)
       }
 
       for (let index = column; index <= until; index++) {
-        lanes[lane]![index] = true
+        taken[index] = true
       }
 
       placements.push({ event, column, span, lane })
@@ -249,8 +260,7 @@ function spanOf(event: CalendarEvent): number {
 export function overflowOf(week: CalendarWeek): number[] {
   return week.days.map((day) => {
     return week.placements.filter((placement) => {
-      const covers =
-        placement.event.from <= day && placement.event.to >= day && day >= week.days[0]!
+      const covers = placement.event.from <= day && placement.event.to >= day && day >= week.days[0]
       return covers && placement.lane >= LANES_PER_DAY
     }).length
   })

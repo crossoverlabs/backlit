@@ -9,6 +9,8 @@
 
 import type { SearchParams, SearchValues } from '@backlit/contract'
 
+import { omitKeys } from './utils.ts'
+
 /**
  * Reads one field's value out of a keyword's group ([[0124]]):
  * `search[keyword][zone][name]`, or `search[keyword][name]` at the view
@@ -58,25 +60,26 @@ export function setStateValue(
   let group: Record<string, string | string[] | SearchValues>
 
   if (zone === undefined) {
-    const { [name]: removed, ...rest } = current
-    group = rest
+    group = omitKeys(current, name)
     if (!holdsNothing(value)) {
       group[name] = value
     }
   } else {
     const scoped = current[zone]
-    const { [name]: removed, ...sub } =
-      typeof scoped === 'object' && !Array.isArray(scoped) ? scoped : {}
+    const sub: SearchValues = omitKeys(
+      typeof scoped === 'object' && !Array.isArray(scoped) ? scoped : {},
+      name
+    )
 
     if (!holdsNothing(value)) {
       sub[name] = value
     }
 
-    const { [zone]: removedScope, ...rest } = current
+    const rest = omitKeys(current, zone)
     group = Object.keys(sub).length === 0 ? rest : { ...rest, [zone]: sub }
   }
 
-  const { [keyword]: removedKeyword, ...rest } = search
+  const rest = omitKeys(search, keyword)
   return Object.keys(group).length === 0 ? rest : { ...rest, [keyword]: group }
 }
 
@@ -118,7 +121,7 @@ export function dropDependentState(
       continue
     }
 
-    const { [zone]: removed, ...rest } = group
+    const rest = omitKeys(group, zone)
     if (Object.keys(rest).length > 0) {
       next[keyword] = rest
     }

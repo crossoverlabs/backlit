@@ -15,7 +15,7 @@ import { describe, expect, test, vi } from 'vitest'
 import { BacklitNode } from '../src/node.tsx'
 import { BacklitProvider } from '../src/provider.tsx'
 import type { BacklitClientContract } from '../src/types.ts'
-import { testLink, testNavigate, testSearchParams } from './harness.tsx'
+import { itemAt, testLink, testNavigate, testSearchParams } from './harness.tsx'
 
 /** A pipeline: stages ranked by value, with the deal count beside it. */
 function barList(extra: Partial<BarListChart> = {}): BarListChart {
@@ -94,18 +94,20 @@ describe('BarListChart', () => {
   test('draws each bar by the first value against the largest row', () => {
     const { container } = renderNode(widgetWith(barList()))
 
-    const [inquiry, offer] = lengths(container)
+    const drawn = lengths(container)
+    const inquiry = itemAt(drawn, 0)
+
     expect(inquiry).toBeGreaterThan(0)
-    expect(offer! / inquiry!).toBeCloseTo(0.25, 2)
+    expect(itemAt(drawn, 1) / inquiry).toBeCloseTo(0.25, 2)
   })
 
   test('draws each bar against the max the node carries', () => {
     const { container } = renderNode(widgetWith(barList({ max: 800 })))
     const { container: free } = renderNode(widgetWith(barList()))
 
-    const [capped] = lengths(container)
-    const [full] = lengths(free)
-    expect(capped! / full!).toBeCloseTo(0.5, 2)
+    const capped = itemAt(lengths(container), 0)
+    const full = itemAt(lengths(free), 0)
+    expect(capped / full).toBeCloseTo(0.5, 2)
   })
 
   test('reads a per-record currency value as the quantity', () => {
@@ -124,8 +126,8 @@ describe('BarListChart', () => {
       )
     )
 
-    const [a, b] = lengths(container)
-    expect(a! / b!).toBeCloseTo(0.25, 2)
+    const drawn = lengths(container)
+    expect(itemAt(drawn, 0) / itemAt(drawn, 1)).toBeCloseTo(0.25, 2)
     expect(screen.getByText('₹200')).toBeInTheDocument()
   })
 

@@ -9,8 +9,8 @@ export const app = defineApp({
         subscribers: () => import('./resources/subscribers.ts'),
       },
       navigation: [
-        { label: 'Newsletters', resource: 'newsletters', view: 'list', icon: 'orders' },
-        { label: 'Subscribers', resource: 'subscribers', view: 'list', icon: 'customers' },
+        { label: 'Newsletters', resource: 'newsletters', view: 'list', icon: 'envelope-simple' },
+        { label: 'Subscribers', resource: 'subscribers', view: 'list', icon: 'users' },
       ],
     },
   },

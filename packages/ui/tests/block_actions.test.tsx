@@ -14,6 +14,7 @@ import { describe, expect, test, vi } from 'vitest'
 
 import { BacklitNode } from '../src/node.tsx'
 import { BacklitProvider } from '../src/provider.tsx'
+import { stringifySearchParams } from '../src/search_params.ts'
 import type { BacklitClientContract, NavigateFunction } from '../src/types.ts'
 import { testLink, testSearchParams } from './harness.tsx'
 
@@ -31,7 +32,7 @@ function renderNode(
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <BacklitProvider
-        client={{ ...client, ...overrides } as BacklitClientContract}
+        client={{ ...client, ...overrides }}
         icons={icons}
         link={testLink}
         navigate={navigate}
@@ -69,7 +70,7 @@ describe('BlockActions', () => {
     expect(runAction).not.toHaveBeenCalled()
   })
 
-  test('draws a panel action and navigates to its complete target', () => {
+  test('draws a panel action as a link to its complete target', () => {
     const navigate = vi.fn()
 
     renderNode(
@@ -92,9 +93,14 @@ describe('BlockActions', () => {
     )
 
     expect(screen.getByTestId('pencil-icon')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /Edit product/ }))
 
-    expect(navigate).toHaveBeenCalledWith({ resource: 'products', view: 'edit', args: ['7'] })
+    // A visit has an address, so it draws as a link and the address is the
+    // contract ([[0179]]). The host builds the URL; here that is the harness.
+    expect(screen.getByRole('link', { name: /Edit product/ })).toHaveAttribute(
+      'href',
+      '/products/edit/7'
+    )
+    expect(navigate).not.toHaveBeenCalled()
   })
 
   test('draws a section action beside the heading', () => {
@@ -110,9 +116,11 @@ describe('BlockActions', () => {
       navigate
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'New product' }))
-
-    expect(navigate).toHaveBeenCalledWith({ resource: 'products', view: 'create' })
+    expect(screen.getByRole('link', { name: 'New product' })).toHaveAttribute(
+      'href',
+      '/products/create'
+    )
+    expect(navigate).not.toHaveBeenCalled()
   })
 
   test('hands the search state of a visit to the host', () => {
@@ -135,13 +143,14 @@ describe('BlockActions', () => {
       navigate
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Archived' }))
-
-    expect(navigate).toHaveBeenCalledWith({
-      resource: 'products',
-      view: 'list',
-      search: { f: { status: 'archived' } },
-    })
+    // The query is built with the same function the host uses, so the test
+    // says the search state reaches the link, not how it is encoded.
+    const query = stringifySearchParams({ f: { status: 'archived' } })
+    expect(screen.getByRole('link', { name: 'Archived' })).toHaveAttribute(
+      'href',
+      `/products/list?${query}`
+    )
+    expect(navigate).not.toHaveBeenCalled()
   })
 
   test('submits a direct fieldless action without a form element', async () => {

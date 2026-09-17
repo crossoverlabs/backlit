@@ -25,11 +25,10 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogPanel,
-  DialogPopup,
+  DialogContent,
   DialogTitle,
   DialogTrigger,
-} from '@backlit/design-system'
+} from '@backlit/shadcn-design-system'
 
 import { DialogCloseContext, SurfaceContext, useBacklit } from '../context.ts'
 import { useActionSubmission } from '../hooks.ts'
@@ -167,18 +166,16 @@ function ActionDialogContent({
     <div className="contents" onClick={(event) => event.stopPropagation()}>
       <SurfaceContext value="modal">
         <DialogCloseContext value={onClose}>
-          <DialogPopup>
+          <DialogContent>
             <ActionDialogHeading target={target} />
             {actionFormHasFields(target.form) ? (
               <FormRoot node={target.form} className="flex min-h-0 flex-col">
                 {({ alert, content, isSubmitting }) => (
                   <>
-                    <DialogPanel>
-                      <div className="flex flex-col gap-4">
-                        {alert}
-                        {content}
-                      </div>
-                    </DialogPanel>
+                    <div className="flex flex-col gap-4">
+                      {alert}
+                      {content}
+                    </div>
                     <DialogFooter>
                       <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
                       <Button loading={isSubmitting} type="submit">
@@ -191,7 +188,7 @@ function ActionDialogContent({
             ) : (
               <FieldlessActionDialog target={target} />
             )}
-          </DialogPopup>
+          </DialogContent>
         </DialogCloseContext>
       </SurfaceContext>
     </div>
@@ -265,10 +262,6 @@ export function ActionTargetButton({ target }: { target: ActionTarget }): React.
         <ActionLabel target={target} />
       </Button>
     )
-  }
-
-  if (target.form === undefined) {
-    throw new Error('An enabled action target must contain a form.')
   }
 
   if (target.dialog !== undefined) {
