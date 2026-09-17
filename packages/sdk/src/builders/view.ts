@@ -7,12 +7,38 @@
  * file that was distributed with this source code.
  */
 
-import type { ViewNode, ZoneNode } from '@backlit/contract'
+import type { ViewBreadcrumb, ViewNode, ZoneNode } from '@backlit/contract'
 
-import { toNodes, toZoneNode } from '../utils.ts'
-import { RESOLVE, RESOLVE_FOR } from '../symbols.ts'
+import { warnOnDefect } from '../defect_reporters.ts'
+import { toActionNodes, toNodes, toZoneNode } from '../utils.ts'
+import { RESOLVE, RESOLVE_FOR, TO_NODE, VALUE_FOR } from '../symbols.ts'
 import type { RequestContext } from '../request_context.ts'
-import type { ExtractStateBindings, Producer, Resolvable, StateAtoms } from '../types.ts'
+import type { VisitTarget } from './visit_target.ts'
+import type {
+  ExtractStateBindings,
+  FieldBuilderContract,
+  Linkable,
+  Producer,
+  ReportDefect,
+  Resolvable,
+  StateAtoms,
+} from '../types.ts'
+
+/**
+ * The breadcrumb at the authoring layer ([[0184]]).
+ *
+ * The ancestors are visit controls, so `visitTo` builds them and each one gets
+ * a label and an address.
+ *
+ * The fields draw the page's own record. They are optional: a view with no
+ * record leaves them off, and the header names the page with the view's title
+ * instead. There is no role selection — a crumb only ever displays, and a
+ * status becomes a badge through the enum's own display variant.
+ */
+export type ViewBreadcrumbOptions<Row extends Record<string, unknown>> = {
+  ancestors: VisitTarget<Linkable, never>[]
+  fields?: FieldBuilderContract<string, unknown, Row>[]
+}
 
 /**
  * Builds the view node: the root of the tree a request returns. It carries the
@@ -32,6 +58,12 @@ export class ViewBuilder<Atoms extends StateAtoms = {}> implements Resolvable<Vi
 
   /** Line shown under the title. */
   #description?: string
+
+  /** Where the page sits, when the view says ([[0184]]). */
+  #breadcrumb?: ViewBreadcrumbOptions<Record<string, unknown>>
+
+  /** The record the breadcrumb's fields draw. */
+  #breadcrumbData: Record<string, unknown> = {}
 
   /** The state atoms registered on this view, keyed by code-side handles. */
   #atoms: Atoms
@@ -78,6 +110,32 @@ export class ViewBuilder<Atoms extends StateAtoms = {}> implements Resolvable<Vi
   }
 
   /**
+   * Sets where the page sits ([[0184]]).
+   *
+   * ```ts
+   * view.setBreadcrumb(order, {
+   *   ancestors: [visitTo(orderList, [], { text: 'Orders' })],
+   *   fields: [fields.text('number'), fields.enum('status', STATUSES, { displayVariant: 'badge' })],
+   * })
+   * ```
+   *
+   * The record comes first so its shape reaches every callback a field accepts
+   * ([[0127]]), the way a datalist binds its record. A view with no record
+   * passes an empty one and gives ancestors alone.
+   *
+   * The header draws the ancestors, and then the record's fields when there are
+   * fields and the view's title when there are none.
+   */
+  setBreadcrumb<Row extends Record<string, unknown>>(
+    data: Row,
+    breadcrumb: ViewBreadcrumbOptions<Row>
+  ) {
+    this.#breadcrumbData = data
+    this.#breadcrumb = breadcrumb as ViewBreadcrumbOptions<Record<string, unknown>>
+    return this
+  }
+
+  /**
    * Sets what the page shows, in the order given. This replaces the content, so
    * calling it twice keeps only the second list.
    */
@@ -91,6 +149,8 @@ export class ViewBuilder<Atoms extends StateAtoms = {}> implements Resolvable<Vi
    * entirely when they were never set.
    */
   async [RESOLVE](ctx: RequestContext<'view' | 'zone'>): Promise<ViewNode> {
+    const breadcrumb = this.#breadcrumbNode(ctx)
+
     return {
       kind: 'view',
       resource: ctx.resource,
@@ -98,10 +158,55 @@ export class ViewBuilder<Atoms extends StateAtoms = {}> implements Resolvable<Vi
       ...(ctx.args.length > 0 && { args: ctx.args }),
       ...(this.#title !== undefined && { title: this.#title }),
       ...(this.#description !== undefined && { description: this.#description }),
+      ...(breadcrumb !== undefined && { breadcrumb }),
       slots: {
         content: await toNodes(this.#content, ctx),
       },
     } satisfies ViewNode
+  }
+
+  /**
+   * Builds the breadcrumb node ([[0184]]).
+   *
+   * The ancestors resolve the way a block's action bar resolves its visits, so
+   * a crumb with neither text nor icon is reported and left out rather than
+   * drawn blank.
+   *
+   * Each field of the record produces its own value through `VALUE_FOR`
+   * ([[0131]]), the way a datalist's does. A value that cannot be built is
+   * reported and left out; the crumb keeps its other fields rather than the
+   * page losing its header.
+   */
+  #breadcrumbNode(ctx: RequestContext): ViewBreadcrumb | undefined {
+    if (this.#breadcrumb === undefined) {
+      return undefined
+    }
+
+    const ancestors = toActionNodes(this.#breadcrumb.ancestors, ctx)
+    const selected = this.#breadcrumb.fields
+    if (selected === undefined || selected.length === 0) {
+      return { ancestors }
+    }
+
+    const record = this.#breadcrumbData
+    const data: Record<string, unknown> = {}
+    const fields = selected.map((builder) => {
+      const node = builder[TO_NODE](ctx)
+
+      const report: ReportDefect = (reason) => {
+        warnOnDefect({ field: node.name, kind: node.kind, value: record[node.name], reason })
+        return undefined
+      }
+
+      const value = builder[VALUE_FOR](record as never, node, report, undefined as never)
+      if (value !== undefined) {
+        data[node.name] = value
+      }
+
+      return node
+    })
+
+    return { ancestors, record: { fields, data } }
   }
 
   /**

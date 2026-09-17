@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, test, vi } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import type { Manifest, ViewNode } from '@backlit/contract'
 
 import { renderApp } from './harness.tsx'
@@ -22,8 +22,6 @@ const manifest: Manifest = {
       resources: ['orders'],
       navigation: [
         { label: 'Orders', resource: 'orders', view: 'list', icon: 'orders' },
-        // The same resource with no icon on the entry, to prove the header takes
-        // the icon from the entry rather than from the resource.
         { label: 'Order detail', resource: 'orders', view: 'detail' },
       ],
     },
@@ -90,18 +88,13 @@ describe('BacklitPageHeader', () => {
     expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
   })
 
-  test('marks the page with the icon its menu entry names', async () => {
+  test('puts no icon beside the title, even when the menu entry names one', async () => {
     const { container } = renderShell(viewNode({ title: 'Orders' }))
 
     await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument())
-    // A direct child, to name the entry's icon and not the sidebar trigger's.
-    expect(container.querySelector('header > svg')).toBeInTheDocument()
-  })
-
-  test('draws no icon when the entry pointing at the view names none', async () => {
-    const { container } = renderShell(viewNode({ name: 'detail', title: 'Order #1007' }), 'detail')
-
-    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument())
+    // The navigation already marks the page and sits beside this bar, so the
+    // same picture twice says nothing. A direct child would be that icon; the
+    // sidebar trigger's own is nested inside its button.
     expect(container.querySelector('header > svg')).toBeNull()
   })
 
@@ -110,5 +103,98 @@ describe('BacklitPageHeader', () => {
 
     await waitFor(() => expect(screen.getByText('content')).toBeInTheDocument())
     expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
+  })
+
+  test('names the page with the record when the view sent one ([[0184]])', async () => {
+    renderShell(
+      viewNode({
+        name: 'detail',
+        title: 'Order detail',
+        breadcrumb: {
+          ancestors: [{ kind: 'visit', resource: 'orders', view: 'list', text: 'Orders' }],
+          record: {
+            fields: [{ kind: 'text', name: 'number', label: 'Number' }],
+            data: { number: 'INV-1042' },
+          },
+        },
+      }),
+      'detail'
+    )
+
+    await waitFor(() => expect(screen.getByLabelText('breadcrumb')).toBeInTheDocument())
+
+    // The sidebar names the same view, so the queries are scoped to the trail.
+    const trail = within(screen.getByLabelText('breadcrumb'))
+
+    // The ancestor leads back to its view, and the record names the page. The
+    // title is not drawn, because the record is the last crumb.
+    expect(trail.getByRole('link', { name: 'Orders' })).toHaveAttribute('href', '/orders/list')
+    expect(trail.getByText('INV-1042')).toBeInTheDocument()
+    expect(trail.queryByText('Order detail')).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
+  })
+
+  test('names the page with the title when the breadcrumb sent no record', async () => {
+    renderShell(
+      viewNode({
+        title: 'Members',
+        breadcrumb: {
+          ancestors: [{ kind: 'visit', resource: 'orders', view: 'list', text: 'Settings' }],
+        },
+      })
+    )
+
+    await waitFor(() => expect(screen.getByLabelText('breadcrumb')).toBeInTheDocument())
+
+    expect(screen.getByRole('link', { name: 'Settings' })).toBeInTheDocument()
+    // The page is never left unnamed: the title becomes the last crumb.
+    expect(screen.getByText('Members')).toHaveAttribute('aria-current', 'page')
+  })
+
+  test('leaves the description off when the view sent a breadcrumb', async () => {
+    renderShell(
+      viewNode({
+        title: 'Newsletters',
+        description: 'View your newsletters by status.',
+        breadcrumb: {
+          ancestors: [{ kind: 'visit', resource: 'orders', view: 'list', text: 'Orders' }],
+        },
+      })
+    )
+
+    await waitFor(() => expect(screen.getByLabelText('breadcrumb')).toBeInTheDocument())
+
+    // The trail is what the line is for. A sentence running on after it would
+    // leave the crumbs no room.
+    expect(screen.queryByText('View your newsletters by status.')).not.toBeInTheDocument()
+  })
+
+  test('keeps the plain title for a view that sent no breadcrumb', async () => {
+    renderShell(viewNode({ title: 'Orders' }))
+
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Orders')
+    )
+    expect(screen.queryByLabelText('breadcrumb')).not.toBeInTheDocument()
+  })
+
+  test('takes each crumb icon from the crumb and not from the menu entry', async () => {
+    const { container } = renderShell(
+      viewNode({
+        title: 'Orders',
+        breadcrumb: {
+          ancestors: [
+            { kind: 'visit', resource: 'orders', view: 'list', text: 'Orders', icon: 'orders' },
+          ],
+        },
+      })
+    )
+
+    await waitFor(() => expect(screen.getByLabelText('breadcrumb')).toBeInTheDocument())
+
+    // One icon, inside the crumb. The entry's icon is not drawn as well, so the
+    // same picture never appears twice on one line.
+    expect(within(screen.getByLabelText('breadcrumb')).getByTestId('test-icon')).toBeInTheDocument()
+    expect(container.querySelector('header > svg')).toBeNull()
   })
 })
