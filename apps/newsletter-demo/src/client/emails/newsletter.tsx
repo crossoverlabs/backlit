@@ -18,9 +18,7 @@ import {
   Text,
 } from 'react-email'
 import { barebonesBoxedTailwindConfig } from './theme.ts'
-import { BarebonesFonts } from './theme-fonts.tsx'
 
-const baseUrl = 'https://raw.githubusercontent.com/resend/react-email/canary/apps/demo/emails'
 const companyName = 'Backlit'
 const url = 'https://example.com/'
 
@@ -28,16 +26,24 @@ export const NewsletterEmail = ({
   subject,
   previewText,
   bodyMarkdown,
+  logoUrl,
 }: {
   subject: string
   previewText: string
   bodyMarkdown: string
+  /**
+   * The wordmark, as an address a mail client can reach. It is absolute
+   * because an email carries no page to resolve a relative one against, and
+   * because the preview draws in a sandboxed frame with no origin of its own.
+   */
+  logoUrl: string
 }) => (
   <Tailwind config={barebonesBoxedTailwindConfig}>
     <Html lang="en">
-      <Head>
-        <BarebonesFonts />
-      </Head>
+      {/* No web font is loaded. A font that arrives after the document has
+          painted reflows the text, which the preview shows as a flicker; the
+          Tailwind config's own stack draws the mail instead. */}
+      <Head />
 
       <Body className="bg-bg-2 m-0 text-center font-sans">
         <Preview>{previewText}</Preview>
@@ -47,16 +53,7 @@ export const NewsletterEmail = ({
               <Section className="mb-3 px-6">
                 <Row>
                   <Column className="w-1/2 py-[7px] align-middle">
-                    <Row>
-                      <Column className="w-[32px] align-middle">
-                        <Img
-                          src={`${baseUrl}/static/shared/logo-black.png`}
-                          alt=""
-                          width={23}
-                          className="block"
-                        />
-                      </Column>
-                    </Row>
+                    <Img src={logoUrl} alt={companyName} height={20} width={82} className="block" />
                   </Column>
                   <Column align="right" className="w-1/2 py-[7px] align-middle">
                     <Text className="font-13 m-0 text-right font-sans">
@@ -142,41 +139,6 @@ export const NewsletterEmail = ({
                     <Text className="font-13 text-fg-3 mx-auto mt-0 mb-8 max-w-[280px] text-center font-sans">
                       Product news and updates from {companyName}.
                     </Text>
-
-                    <Section className="mb-8">
-                      <Link href="https://example.com/" className="inline-block px-2 align-middle">
-                        <Img
-                          src={`${baseUrl}/static/shared/social-x-black.png`}
-                          alt="X"
-                          width={18}
-                          className="block"
-                        />
-                      </Link>
-                      <Link href="https://example.com/" className="inline-block px-2 align-middle">
-                        <Img
-                          src={`${baseUrl}/static/shared/social-in-black.png`}
-                          alt="LinkedIn"
-                          width={18}
-                          className="block"
-                        />
-                      </Link>
-                      <Link href="https://example.com/" className="inline-block px-2 align-middle">
-                        <Img
-                          src={`${baseUrl}/static/shared/social-yt-black.png`}
-                          alt="YouTube"
-                          width={18}
-                          className="block"
-                        />
-                      </Link>
-                      <Link href="https://example.com/" className="inline-block px-2 align-middle">
-                        <Img
-                          src={`${baseUrl}/static/shared/social-gh-black.png`}
-                          alt="GitHub"
-                          width={18}
-                          className="block"
-                        />
-                      </Link>
-                    </Section>
 
                     <Text className="font-11 text-fg-3 mt-4 mb-5 text-center font-sans">
                       123 Market Street, Floor 1
