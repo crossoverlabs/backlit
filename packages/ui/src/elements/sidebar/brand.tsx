@@ -36,6 +36,14 @@ import { useManifest } from '../../hooks.ts'
  * only constrained to a row-sized box here. When a name is shown beside it the
  * logo is decorative and its alt text is empty, so screen readers announce the
  * name once. With no name, the logo is what identifies the app and is labelled.
+ *
+ * `logoVariant` says what the image is. A mark is a square that stands beside
+ * the name. A wordmark holds the name already, so the row draws the image
+ * alone and the title becomes the text of the image.
+ *
+ * `logoHeight` is how tall the image is drawn, because one height does not
+ * suit every file: a wordmark with its own margin needs more than one that is
+ * trimmed. A row that is not tall enough for the value grows to hold it.
  */
 export function BacklitBrand(): React.ReactElement | null {
   const { data: manifest, isPending } = useManifest()
@@ -50,9 +58,32 @@ export function BacklitBrand(): React.ReactElement | null {
     )
   }
 
-  const { title, logo } = manifest?.preferences ?? {}
+  const { title, logo, logoVariant = 'mark', logoHeight = 32 } = manifest?.preferences ?? {}
   if (!title && !logo) {
     return null
+  }
+
+  /*
+   * A wordmark carries the name in the image, so no text stands beside it and
+   * the image keeps its own width. The rail of a collapsed sidebar is the
+   * width of one icon, and a wide image does not fit it, so the row is not
+   * drawn there. An app that wants a mark on the rail declares a mark.
+   */
+  if (logo !== undefined && logoVariant === 'wordmark') {
+    return (
+      <SidebarMenu className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
+        <SidebarMenuItem>
+          <SidebarMenuButton size="lg" className="h-auto min-h-12" render={<div />}>
+            <img
+              alt={title ?? 'App logo'}
+              className="w-auto max-w-full object-contain"
+              src={logo}
+              style={{ height: logoHeight }}
+            />
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      </SidebarMenu>
+    )
   }
 
   return (
@@ -60,7 +91,12 @@ export function BacklitBrand(): React.ReactElement | null {
       <SidebarMenuItem>
         <SidebarMenuButton size="lg" render={<div />}>
           {logo ? (
-            <img alt={title ? '' : 'App logo'} className="size-8 shrink-0 rounded-lg" src={logo} />
+            <img
+              alt={title ? '' : 'App logo'}
+              className="shrink-0 rounded-lg object-contain"
+              src={logo}
+              style={{ height: logoHeight, width: logoHeight }}
+            />
           ) : null}
           {title ? <span className="truncate font-heading font-semibold">{title}</span> : null}
         </SidebarMenuButton>

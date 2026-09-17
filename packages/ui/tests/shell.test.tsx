@@ -72,6 +72,43 @@ describe('BacklitShell', () => {
     expect(screen.getByRole('img')).toHaveAccessibleName('App logo')
   })
 
+  test('draws a wordmark alone, with the title as its name', async () => {
+    renderApp({
+      root: () => (
+        <BacklitShell resource="orders" view="list">
+          content
+        </BacklitShell>
+      ),
+      client: clientFor({
+        ...manifest,
+        preferences: { title: 'Backlit Commerce', logo: '/wordmark.svg', logoVariant: 'wordmark' },
+      }),
+    })
+
+    // The image carries the name, so the name is not drawn a second time
+    // beside it and stands as the text of the image.
+    await waitFor(() => expect(screen.getByRole('img')).toBeInTheDocument())
+    expect(screen.getByRole('img')).toHaveAccessibleName('Backlit Commerce')
+    expect(screen.queryByText('Backlit Commerce')).not.toBeInTheDocument()
+  })
+
+  test('draws the logo at the height the app declared', async () => {
+    renderApp({
+      root: () => (
+        <BacklitShell resource="orders" view="list">
+          content
+        </BacklitShell>
+      ),
+      client: clientFor({
+        ...manifest,
+        preferences: { logo: '/wordmark.svg', logoVariant: 'wordmark', logoHeight: 44 },
+      }),
+    })
+
+    await waitFor(() => expect(screen.getByRole('img')).toBeInTheDocument())
+    expect(screen.getByRole('img')).toHaveStyle({ height: '44px' })
+  })
+
   test("shows the addressed resource's area, not the primary one", async () => {
     renderApp({
       root: () => (

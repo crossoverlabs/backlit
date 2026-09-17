@@ -13,7 +13,25 @@
  */
 export type AppPreferences = {
   title?: string
+  /** The URL of the app's logo, served by the host. */
   logo?: string
+  /**
+   * What the logo is. A `mark` stands beside the title, and it is what the
+   * collapsed sidebar shows. A `wordmark` carries the name in the image, so
+   * the title is not drawn beside it and stands as the text of the image.
+   *
+   * The default is `mark`.
+   */
+  logoVariant?: 'mark' | 'wordmark'
+  /**
+   * How tall the logo is drawn, in pixels. Logos differ: one wordmark holds
+   * its letters edge to edge, and another holds them inside its own margin, so
+   * one height cannot suit every file. A mark stays square at this height.
+   *
+   * The default is 32. A row that is not tall enough for the value grows to
+   * hold it.
+   */
+  logoHeight?: number
 }
 
 /**

@@ -1,7 +1,7 @@
 import { defineApp } from '@backlit/sdk'
 
 export const app = defineApp({
-  preferences: { title: 'Newsletter' },
+  preferences: { title: 'Raven', logo: '/raven.svg', logoVariant: 'wordmark', logoHeight: 22 },
   areas: {
     main: {
       resources: {
