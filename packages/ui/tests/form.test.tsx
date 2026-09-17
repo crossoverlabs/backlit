@@ -146,7 +146,9 @@ describe('FormBlock', () => {
     const preview = elementFor(container, '[data-slot="markdown-preview"]')
     expect(preview.querySelector('h1')).toHaveTextContent('Hello')
 
-    fireEvent.change(control, { target: { value: 'Now **bold**' } })
+    // The editor listens for `input`, the event typing raises, and not for
+    // `change`, which a textarea raises only when it is left.
+    fireEvent.input(control, { target: { value: 'Now **bold**' } })
     expect(preview.querySelector('h1')).toBeNull()
     expect(preview.querySelector('[data-streamdown="strong"]')).toHaveTextContent('bold')
   })
@@ -266,7 +268,7 @@ describe('FormBlock', () => {
     expect(screen.queryByTestId('host-markdown')).toBeNull()
     expect(screen.getByTestId('host-preview')).toHaveTextContent('FOUR')
 
-    fireEvent.change(screen.getByLabelText('Body'), { target: { value: 'five' } })
+    fireEvent.input(screen.getByLabelText('Body'), { target: { value: 'five' } })
     expect(screen.getByTestId('host-preview')).toHaveTextContent('FIVE')
   })
 
@@ -373,7 +375,7 @@ describe('FormBlock', () => {
         expect(screen.getByText(`${label}: stored`)).toBeInTheDocument()
       }
       expect(screen.getByText(`${label}: four`)).toBeInTheDocument()
-      fireEvent.change(screen.getByLabelText('Body'), { target: { value: 'five' } })
+      fireEvent.input(screen.getByLabelText('Body'), { target: { value: 'five' } })
       expect(screen.getByText(`${label}: five`)).toBeInTheDocument()
     }
   )

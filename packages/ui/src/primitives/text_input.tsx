@@ -8,9 +8,10 @@
  */
 
 import type React from 'react'
-import { useFormContext, useWatch } from 'react-hook-form'
+import { useController, useFormContext, useWatch } from 'react-hook-form'
 import type { TextField, TextFormat } from '@backlit/contract'
 import { Input, Textarea } from '@backlit/shadcn-design-system'
+import { MarkdownEditor as MarkdownEditorControl } from '@backlit/shadcn-design-system/markdown'
 
 import { useBacklit } from '../context.ts'
 import type { FieldInputProps } from '../types.ts'
@@ -32,28 +33,47 @@ function inputTypeOf(field: TextField): string {
 }
 
 /**
- * The editor of a `markdown` field ([[0165]]): the textarea that owns the
- * value, and beside it a preview of what the textarea holds right now. The
+ * The editor of a `markdown` field ([[0165]]): the markdown editor of the
+ * design system, and beside it a preview of what it holds right now. The
  * preview subscribes to the path the way a condition does ([[0145]]) and
  * draws through the blocks registry's markdown preview ([[0171]]). A host's
  * preview renders inside the form, so it can read the other fields and draw
  * its chrome around the source.
  */
 function MarkdownEditor({
+  field,
   name,
   disabled,
-}: Pick<FieldInputProps<TextField>, 'name' | 'disabled'>): React.ReactElement {
-  const { register, control } = useFormContext()
+}: Pick<FieldInputProps<TextField>, 'field' | 'name' | 'disabled'>): React.ReactElement {
+  const { control } = useFormContext()
   const { blocks } = useBacklit()
   const Preview = blocks['markdown-preview']
   const source = useWatch({ control, name }) as unknown
 
+  /*
+   * This one control is controlled, where every other one on this page
+   * registers its path and leaves the value to the DOM. The editor of the
+   * design system draws a textarea over a preview of the same text, so it has
+   * to be told the text to colour it; there is no element to read it back off.
+   */
+  const { field: bound } = useController({ control, name, disabled })
+
   return (
     <div className="@container w-full" data-slot="markdown-editor">
       <div className="grid gap-3 @2xl:grid-cols-2">
-        <Textarea
-          className="[&_textarea]:min-h-64 [&_textarea]:font-mono"
-          {...register(name, { disabled })}
+        {/*
+          Every entry of `textareaProps` is written with `setAttribute`, which
+          turns any value into a string. So only what belongs on the element as
+          an attribute goes here, and `disabled` goes only when it is true: the
+          word "undefined" is an attribute like any other, and it would disable
+          the control.
+        */}
+        <MarkdownEditorControl
+          aria-label={field.label}
+          minHeight="16rem"
+          value={typeof bound.value === 'string' ? bound.value : ''}
+          onValueChange={bound.onChange}
+          textareaProps={{ name: bound.name, ...(disabled && { disabled: '' }) }}
         />
         <div
           className="min-h-64 overflow-auto rounded-lg border border-input px-3 py-2"
@@ -76,7 +96,9 @@ function MarkdownEditor({
  * The controls are uncontrolled: they register their path with the form, the
  * form's initial values seed them, and the DOM owns them from then on.
  * `disabled` goes to the form with the registration, so the form leaves the
- * value out of the payload ([[0152]]).
+ * value out of the payload ([[0152]]). The markdown editor is the exception,
+ * because it colours the text it is given and cannot be read back off an
+ * element.
  */
 export function TextInput({
   field,
@@ -90,7 +112,7 @@ export function TextInput({
   }
 
   if (field.format === 'markdown') {
-    return <MarkdownEditor name={name} disabled={disabled} />
+    return <MarkdownEditor field={field} name={name} disabled={disabled} />
   }
 
   return <Input type={inputTypeOf(field)} {...register(name, { disabled })} />
