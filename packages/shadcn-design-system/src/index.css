@@ -17,6 +17,13 @@
 @import '@fontsource-variable/jetbrains-mono';
 @import './themes/default.css';
 
+/*
+ * The design system scans its own components. A `@source` path is read from the
+ * file that holds it, so a package that imports this file gets these classes
+ * and writes no path of its own.
+ */
+@source './**/*.{ts,tsx}';
+
 @custom-variant dark (&:is(.dark *));
 @custom-variant not-dark (&:not(.dark *));
 
