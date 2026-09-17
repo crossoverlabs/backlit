@@ -123,4 +123,28 @@ describe('SegmentsBlock', () => {
 
     expect(screen.getByRole('button', { name: 'All, 250' })).toBeInTheDocument()
   })
+
+  test('draws a count of zero rather than no count at all', () => {
+    renderNode({ ...statusRow, counts: { draft: 0, scheduled: 0, sent: 0 } })
+
+    // A segment with no number reads as though the number were unknown. Zero
+    // is an answer, so it is drawn.
+    const labels = screen.getAllByRole('button').map((button) => button.textContent)
+    expect(labels).toEqual(['All0', 'Draft0', 'Scheduled0', 'Sent0'])
+  })
+
+  test('colours a count by the tone the node gives it', () => {
+    renderNode({
+      ...statusRow,
+      counts: { draft: 2, scheduled: 1, sent: 7 },
+      tones: { draft: 'warning', sent: 'success' },
+    })
+
+    const badges = [...document.querySelectorAll('[data-slot="segment-count"]')]
+    const variants = badges.map((badge) => badge.className.match(/cn-badge-variant-(\w+)/)?.[1])
+
+    // The All count and an untoned one stay secondary, so a count reads the
+    // way its value reads in the table below.
+    expect(variants).toEqual(['secondary', 'warning', 'secondary', 'success'])
+  })
 })

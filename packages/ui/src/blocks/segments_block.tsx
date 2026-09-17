@@ -9,7 +9,7 @@
 
 import type React from 'react'
 import { useMemo } from 'react'
-import type { SegmentsNode } from '@backlit/contract'
+import type { SegmentsNode, Tone } from '@backlit/contract'
 import { Badge, SegmentedControl, SegmentedControlItem } from '@backlit/shadcn-design-system'
 
 import { useBacklit, useDialogIndex } from '../context.ts'
@@ -24,7 +24,21 @@ type Segment = {
   value: string
   label: string
   count: number | undefined
+  tone: Tone | undefined
 }
+
+/**
+ * Maps the meaning a count declares to the badge style that shows it, the way
+ * an enum display maps an option's. A count that declares none falls through
+ * to the plain secondary badge.
+ */
+const TONE_VARIANT = {
+  neutral: 'secondary',
+  info: 'info',
+  success: 'success',
+  warning: 'warning',
+  danger: 'destructive',
+} as const satisfies Record<Tone, string>
 
 /**
  * The count of the "All" segment: the one the node names, else the sum of
@@ -52,11 +66,17 @@ function allCountOf(node: SegmentsNode): number | undefined {
 /** The row: "All" first, then the options in declared order, labels overridden where the node says. */
 function segmentsOf(node: SegmentsNode): Segment[] {
   return [
-    { value: ALL, label: node.labels?.[ALL] ?? 'All', count: allCountOf(node) },
+    {
+      value: ALL,
+      label: node.labels?.[ALL] ?? 'All',
+      count: allCountOf(node),
+      tone: node.tones?.[ALL],
+    },
     ...node.filter.options.map((option) => ({
       value: option.value,
       label: node.labels?.[option.value] ?? option.label,
       count: node.counts?.[option.value],
+      tone: node.tones?.[option.value],
     })),
   ]
 }
@@ -120,7 +140,10 @@ export function SegmentsBlock({ node }: { node: SegmentsNode }): React.ReactElem
           >
             {segment.label}
             {segment.count !== undefined ? (
-              <Badge variant="secondary" data-slot="segment-count">
+              <Badge
+                variant={segment.tone === undefined ? 'secondary' : TONE_VARIANT[segment.tone]}
+                data-slot="segment-count"
+              >
                 {numbers.format(segment.count)}
               </Badge>
             ) : null}

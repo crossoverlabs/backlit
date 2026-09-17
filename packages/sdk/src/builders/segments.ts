@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { SegmentsNode } from '@backlit/contract'
+import type { SegmentsNode, Tone } from '@backlit/contract'
 
 import { TO_NODE } from '../symbols.ts'
 import { toStateAddress } from '../utils.ts'
@@ -31,10 +31,13 @@ export type SegmentableFilters = readonly [FilterBuilderContract<string, string>
 /**
  * The per-request data a segments block carries ([[0168]]), keyed by option
  * value or `all` for the empty segment. `counts` draws a number beside each
- * segment; `labels` replaces an option's label or the "All" text.
+ * segment; `tones` says what each number means ([[0053]]), so it reads the way
+ * the value reads elsewhere; `labels` replaces an option's label or the "All"
+ * text.
  */
 export type SegmentsOptions<Value extends string> = {
   counts?: Partial<Record<Value | 'all', number>>
+  tones?: Partial<Record<Value | 'all', Tone>>
   labels?: Partial<Record<Value | 'all', string>>
 }
 
@@ -88,13 +91,14 @@ export class SegmentsBuilder<
       throw new E_SEGMENTS_RESERVED_ALL([filter.name])
     }
 
-    const { counts, labels } = this.#options
+    const { counts, tones, labels } = this.#options
 
     return {
       kind: 'segments',
       ...toStateAddress(this.#binding, ctx),
       filter,
       ...(counts !== undefined && { counts: counts as Record<string, number> }),
+      ...(tones !== undefined && { tones: tones as Record<string, Tone> }),
       ...(labels !== undefined && { labels: labels as Record<string, string> }),
     }
   }

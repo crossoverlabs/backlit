@@ -7,6 +7,7 @@
  * file that was distributed with this source code.
  */
 
+import type { Tone } from '../tone.ts'
 import type { SelectFilter } from '../filters/main.ts'
 
 /**
@@ -16,9 +17,9 @@ import type { SelectFilter } from '../filters/main.ts'
  * writes the same value under the same keyword in the same namespace, and
  * the reset rules of [[0126]] apply unchanged.
  *
- * `counts` and `labels` are keyed by option value, plus `all` for the empty
- * segment. Both are per-request data, which is why they ride on the block
- * and not on the declaration.
+ * `counts`, `tones` and `labels` are keyed by option value, plus `all` for the
+ * empty segment. All three are per-request data, which is why they ride on the
+ * block and not on the declaration.
  */
 export type SegmentsNode = {
   kind: 'segments'
@@ -44,6 +45,13 @@ export type SegmentsNode = {
   filter: SelectFilter
   /** A count beside a segment, keyed by option value or `all`. */
   counts?: Record<string, number>
+  /**
+   * The meaning of a count, keyed by option value or `all`; the theme picks
+   * the colour ([[0053]]). It is what lets a segment's count read the way the
+   * value reads everywhere else, so an "Active" count and an "Active" badge in
+   * the table below it agree. A count with no tone reads neutral.
+   */
+  tones?: Record<string, Tone>
   /** A label in place of an option's, keyed by option value or `all`. */
   labels?: Record<string, string>
 }
