@@ -1,4 +1,8 @@
-type EnumOption = { value: string; label: string }
+import type { Tone } from '@backlit/contract'
+
+// The tone is the option's own ([[0053]]): it says what the value means, and
+// the renderer maps it to the theme. An option without one reads neutral.
+type EnumOption = { value: string; label: string; tone?: Tone }
 type EnumOptions = readonly [EnumOption, ...EnumOption[]]
 type ExtractEnumValues<Options extends EnumOptions> = {
   [Index in keyof Options]: Options[Index]['value']
