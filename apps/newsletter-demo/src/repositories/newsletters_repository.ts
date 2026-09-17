@@ -14,14 +14,21 @@ export class NewslettersRepository {
     this.#db = db
   }
 
+  /** Matches a search term against the two fields the list searches. */
+  #matchesSearch(search?: string) {
+    const term = search?.trim()
+    if (!term) {
+      return undefined
+    }
+
+    const pattern = `%${term.replace(/[\\%_]/g, '\\$&')}%`
+    return or(ilike(newsletters.subject, pattern), ilike(newsletters.previewText, pattern))
+  }
+
   async list(query: { search?: string; status?: NewsletterStatus; page: number; perPage: number }) {
-    const search = query.search?.trim()
-    const pattern = search ? `%${search.replace(/[\\%_]/g, '\\$&')}%` : undefined
     const conditions = and(
       query.status === undefined ? undefined : eq(newsletters.status, query.status),
-      pattern
-        ? or(ilike(newsletters.subject, pattern), ilike(newsletters.previewText, pattern))
-        : undefined
+      this.#matchesSearch(query.search)
     )
     const [counted] = await this.#db.select({ total: count() }).from(newsletters).where(conditions)
     const rows = await this.#db
@@ -32,6 +39,30 @@ export class NewslettersRepository {
       .limit(query.perPage)
       .offset((query.page - 1) * query.perPage)
     return { rows, total: counted?.total ?? 0 }
+  }
+
+  /**
+   * How many newsletters each status holds, plus `all`.
+   *
+   * The selected status is not applied. A segment shows what it would hold if
+   * it were picked, so every number has to stand for the whole set the search
+   * leaves.
+   */
+  async countsByStatus(query: { search?: string } = {}) {
+    const conditions = this.#matchesSearch(query.search)
+    const rows = await this.#db
+      .select({ status: newsletters.status, total: count() })
+      .from(newsletters)
+      .where(conditions)
+      .groupBy(newsletters.status)
+
+    const counts: Partial<Record<NewsletterStatus | 'all', number>> = { all: 0 }
+    for (const row of rows) {
+      counts[row.status] = row.total
+      counts.all = (counts.all ?? 0) + row.total
+    }
+
+    return counts
   }
 
   async find(id: string) {

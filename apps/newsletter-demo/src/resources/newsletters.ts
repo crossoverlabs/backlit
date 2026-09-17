@@ -123,15 +123,20 @@ const newsletterList: ViewDefinition<
     view.setTitle('Newsletters')
 
     const { filters: applied, status: selected, paginator } = ctx.parse(view)
-    const { rows, total } = await repositories.newsletters.list({
-      ...(selected.status === undefined ? {} : { status: selected.status }),
-      ...(applied.search === undefined ? {} : { search: applied.search }),
-      ...paginator,
-    })
+    const [{ rows, total }, counts] = await Promise.all([
+      repositories.newsletters.list({
+        ...(selected.status === undefined ? {} : { status: selected.status }),
+        ...(applied.search === undefined ? {} : { search: applied.search }),
+        ...paginator,
+      }),
+      repositories.newsletters.countsByStatus({
+        ...(applied.search === undefined ? {} : { search: applied.search }),
+      }),
+    ])
     return section('Newsletters')
       .setContent([
         panel([
-          segments(view.state.status),
+          segments(view.state.status, { counts }),
           table(rows.map((row) => ({ ...row, subject: row.subject || 'Untitled draft' })))
             .setFields(newsletters.pick('subject', 'previewText', 'status', 'updatedAt'))
             .setPaginator(view.state.paginator, { total })
@@ -141,9 +146,8 @@ const newsletterList: ViewDefinition<
                 (row) => [row.id]
               )
             )
-            .setRowActions([visitTo(draftEdit, (row) => [row.id], { text: 'Edit', icon: 'edit' })]),
+            .setRowActions([visitTo(draftEdit, (row) => [row.id], { text: 'Edit' })]),
         ]),
-        // .setFilters(view.state.filters),
       ])
       .setActions([visitTo(draftCreate, [], { text: 'New draft', icon: 'add', primary: true })])
   }

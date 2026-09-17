@@ -1,9 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-// The icons this application names — its navigation entries and its actions.
-// The packages register what they draw for themselves, and an application
-// registers its own.
-import { EnvelopeSimpleIcon, PencilSimpleIcon, UsersIcon } from '@phosphor-icons/react'
+// The icons this application's navigation names. The packages register what
+// they draw for themselves, and an application registers its own.
+import { EnvelopeSimpleIcon, UsersIcon } from '@phosphor-icons/react'
 import {
   createRootRoute,
   createRoute,
@@ -265,13 +264,7 @@ createRoot(rootElement).render(
       navigate={navigate}
       searchParams={searchParams}
       blocks={{ 'markdown-preview': NewsletterPreview }}
-      icons={{
-        'envelope-simple': EnvelopeSimpleIcon,
-        'users': UsersIcon,
-        // `add` is in the default set; an edit pencil is not, so it is named
-        // here for the row action that uses it ([[0182]]).
-        'edit': PencilSimpleIcon,
-      }}
+      icons={{ 'envelope-simple': EnvelopeSimpleIcon, 'users': UsersIcon }}
     >
       <RouterProvider router={router} />
     </BacklitApp>
