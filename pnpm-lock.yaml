@@ -682,9 +682,6 @@ importers:
 
   packages/ui:
     dependencies:
-      '@poppinss/exception':
-        specifier: 'catalog:'
-        version: 1.2.3
       '@poppinss/types':
         specifier: 'catalog:'
         version: 1.2.1

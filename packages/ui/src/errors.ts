@@ -7,7 +7,22 @@
  * file that was distributed with this source code.
  */
 
-import { createError } from '@poppinss/exception'
+/**
+ * The base of every error this package throws. It runs in the browser, so it
+ * is a plain `Error` with a code, and not a `@poppinss/exception` error,
+ * which formats its message with `node:util`. The code is what a host matches
+ * on, and each error is exported under its code as well, so a call site reads
+ * `new E_REQUEST_FAILED(...)` the way the server-side packages do.
+ */
+class BacklitError extends Error {
+  readonly code: string
+
+  constructor(code: string, message: string) {
+    super(message)
+    this.name = code
+    this.code = code
+  }
+}
 
 /**
  * Thrown when a request does not produce a protocol response ([[0107]]): the
@@ -16,10 +31,11 @@ import { createError } from '@poppinss/exception'
  * this: it comes back as an error response. The arguments fill the message in
  * order — the method, the URL, what went wrong.
  */
-export const E_REQUEST_FAILED = createError<[method: string, url: string, reason: string]>(
-  'Backlit request failed: %s %s (%s).',
-  'E_REQUEST_FAILED'
-)
+class RequestFailedError extends BacklitError {
+  constructor([method, url, reason]: [method: string, url: string, reason: string]) {
+    super('E_REQUEST_FAILED', `Backlit request failed: ${method} ${url} (${reason}).`)
+  }
+}
 
 /**
  * Thrown when a success response to a view or a zone request carries no node
@@ -29,27 +45,41 @@ export const E_REQUEST_FAILED = createError<[method: string, url: string, reason
  * request, which is the one place the promise can still be checked. The
  * argument says what was asked for.
  */
-export const E_MISSING_NODE = createError<[asked: string]>(
-  'The %s response carried no node.',
-  'E_MISSING_NODE'
-)
+class MissingNodeError extends BacklitError {
+  constructor([asked]: [asked: string]) {
+    super('E_MISSING_NODE', `The ${asked} response carried no node.`)
+  }
+}
 
 /**
  * Thrown when a hook or component that needs the Backlit context renders
  * outside a provider. This is always a mistake in how the app is put together,
  * so it throws rather than degrading.
  */
-export const E_MISSING_BACKLIT_PROVIDER = createError(
-  'No Backlit context. Wrap the tree in <BacklitApp> or <BacklitProvider>.',
-  'E_MISSING_BACKLIT_PROVIDER'
-)
+class MissingBacklitProviderError extends BacklitError {
+  constructor() {
+    super(
+      'E_MISSING_BACKLIT_PROVIDER',
+      'No Backlit context. Wrap the tree in <BacklitApp> or <BacklitProvider>.'
+    )
+  }
+}
 
 /**
  * Thrown when `useFormValues` renders outside a form ([[0171]]). The hook is
  * for a markdown preview, and Backlit renders the preview inside the form
  * only, so a call outside one is a component in the wrong place.
  */
-export const E_MISSING_FORM = createError(
-  'No form. useFormValues reads the form a markdown preview renders inside.',
-  'E_MISSING_FORM'
-)
+class MissingFormError extends BacklitError {
+  constructor() {
+    super(
+      'E_MISSING_FORM',
+      'No form. useFormValues reads the form a markdown preview renders inside.'
+    )
+  }
+}
+
+export const E_REQUEST_FAILED = RequestFailedError
+export const E_MISSING_NODE = MissingNodeError
+export const E_MISSING_BACKLIT_PROVIDER = MissingBacklitProviderError
+export const E_MISSING_FORM = MissingFormError

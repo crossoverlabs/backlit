@@ -45,7 +45,6 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@poppinss/exception": "catalog:",
     "@poppinss/types": "catalog:",
     "@tanstack/charts": "0.18.0",
     "@tanstack/react-query": "catalog:",
