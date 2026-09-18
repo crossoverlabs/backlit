@@ -131,10 +131,14 @@ dashboard.view('overview', async (_, view) => {
         .setTitle('Subscribers by source')
         .setDescription('Active subscribers')
         .setChart(
-          charts.barList(sources).setFields({
-            label: fields.enum('source', subscriberSource.options, { label: 'Source' }),
-            value: fields.number('total', { label: 'Subscribers', format: 'integer' }),
-          })
+          charts
+            .barList(sources)
+            .setFields({
+              label: fields.enum('source', subscriberSource.options, { label: 'Source' }),
+              value: fields.number('total', { label: 'Subscribers', format: 'integer' }),
+            })
+            // Each source keeps its colour when the order of the bars changes.
+            .setColor((row) => (row.source === 'form' ? 1 : 3))
         ),
       widget()
         .setTitle('Top links')
@@ -149,7 +153,7 @@ dashboard.view('overview', async (_, view) => {
     panel([
       table([...rates].reverse())
         .setFields(
-          dashboard.pick('subject', 'sentAt', 'sent', 'openRate', 'clickRate', 'bounceRate')
+          dashboard.pick('subject', 'sent', 'openRate', 'clickRate', 'bounceRate', 'sentAt')
         )
         .onRowClick(
           linkTo(
