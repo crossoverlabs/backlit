@@ -9,7 +9,7 @@
 
 import type React from 'react'
 import { useEffect, useRef, useState } from 'react'
-import { Controller, useFormContext } from 'react-hook-form'
+import { Controller, useFormContext, useWatch } from 'react-hook-form'
 import type {
   Cardinality,
   Field,
@@ -170,24 +170,46 @@ export function LookupSearchInput({
   const { control, setValue } = useFormContext()
   const initial = useFormInitial()
   const [open, setOpen] = useState(false)
-
-  /*
-   * The options behind what the form holds — the form's value is each
-   * option's value half, and the combobox shows their labels. A form initial
-   * that arrived as a pair seeds this directly; selections replace it.
-   */
-  const [chosen, setChosen] = useState<SelectedOption[]>(() => getInitialInput(initial?.[name]))
-
-  /*
-   * The closed input's text is controlled, and the primitive only writes a
-   * label into it on a selection — so a seeded option's label has to start
-   * here, or a hydrated form opens looking empty.
-   */
-  const [text, setText] = useState(() =>
-    chosen[0] !== undefined && cardinality !== 'many' ? chosen[0].label : ''
-  )
-
   const many = cardinality === 'many'
+
+  /*
+   * The store holds the value half of each option, and the combobox shows
+   * the label half. The label is not in the store, so the input knows the
+   * labels from two places: the pairs the form's initial values carry, read
+   * on each render so that a new node brings new pairs, and the records the
+   * person picked in this session. What the input shows is derived from the
+   * store on each render ([[0187]]): a reset, a new node, or a pick changes
+   * the store, and the label follows. A pick is listed first, so a value
+   * picked again shows the label of the record as the lookup last had it.
+   */
+  const [picked, setPicked] = useState<SelectedOption[]>([])
+  const known = [...picked, ...getInitialInput(initial?.[name])]
+  const stored = useWatch({ control, name }) as unknown
+  const storedValues = Array.isArray(stored)
+    ? stored
+    : stored === undefined || stored === null
+      ? []
+      : [stored]
+  const chosen = storedValues.flatMap((value) => {
+    const option = known.find((candidate) => candidate.value === value)
+    return option === undefined ? [] : [option]
+  })
+
+  /*
+   * The closed input's text is controlled: it is the search text while the
+   * person types, and the chosen label otherwise. The primitive writes a
+   * label into it on a selection only, so when the chosen option changes for
+   * another reason, the label is written here. The write is a state
+   * adjustment during the render, which React renders again at once.
+   */
+  const label = many ? '' : (chosen[0]?.label ?? '')
+  const [text, setText] = useState(label)
+  const [shownLabel, setShownLabel] = useState(label)
+  if (shownLabel !== label) {
+    setShownLabel(label)
+    setText(label)
+  }
+
   const args = useLookupArgs(name, variant.lookup)
   const lookup = useLookup(variant.lookup, text, { args, enabled: open && args !== undefined })
 
@@ -200,10 +222,15 @@ export function LookupSearchInput({
       return
     }
     seenRef.current = argsKey
-    setChosen([])
-    setText('')
     setValue(name, undefined)
   }, [argsKey, name, setValue])
+
+  /** Remembers a taken option, so its label is known while it is the value. */
+  const remember = (options: SelectedOption[]) =>
+    setPicked((current) => [
+      ...options,
+      ...current.filter((held) => !options.some((option) => option.value === held.value)),
+    ])
 
   // The response as it came ([[0107]]): records render from a success
   // response's node, and an error response renders inline, where the
@@ -277,7 +304,7 @@ export function LookupSearchInput({
             value={chosen}
             onValueChange={(taken: unknown[]) => {
               const options = taken.map(asOption)
-              setChosen(options)
+              remember(options)
               wiring.onChange(options.map((option) => option.value))
             }}
           >
@@ -326,13 +353,12 @@ export function LookupSearchInput({
             value={chosen[0] ?? null}
             onValueChange={(taken) => {
               if (taken === null) {
-                setChosen([])
                 wiring.onChange(undefined)
                 return
               }
 
               const option = asOption(taken)
-              setChosen([option])
+              remember([option])
               wiring.onChange(option.value)
             }}
           >
