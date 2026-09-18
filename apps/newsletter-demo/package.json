@@ -9,6 +9,7 @@
     "dev:all": "turbo run dev dev:web --filter=@backlit/newsletter-demo...",
     "build": "vite build",
     "emails:build": "node bin/build_emails.ts",
+    "worker": "node --env-file-if-exists=.env bin/worker.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=.env src/db/migrate.ts",
     "db:seed": "node --env-file-if-exists=.env bin/seed.ts",

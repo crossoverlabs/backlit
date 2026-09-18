@@ -9,7 +9,12 @@ export type NewsletterEmailValues = {
   bodyMarkdown: string
   newsletterName: string
   postalAddress: string
-  unsubscribeUrl: string
+  /**
+   * Null leaves the placeholder of the link in the HTML. A send composes the
+   * email one time for a batch, and `fillUnsubscribeUrl` sets the link of each
+   * recipient.
+   */
+  unsubscribeUrl: string | null
 }
 
 /** The values of one confirmation email. Each value is plain text, not HTML. */
@@ -66,8 +71,15 @@ export function composeNewsletter(values: NewsletterEmailValues) {
     [NEWSLETTER_PLACEHOLDERS.body]: renderMarkdown(values.bodyMarkdown),
     [NEWSLETTER_PLACEHOLDERS.newsletterName]: escapeHtml(values.newsletterName),
     [NEWSLETTER_PLACEHOLDERS.postalAddress]: escapeLines(values.postalAddress),
-    [NEWSLETTER_PLACEHOLDERS.unsubscribeUrl]: escapeHtml(values.unsubscribeUrl),
+    ...(values.unsubscribeUrl !== null && {
+      [NEWSLETTER_PLACEHOLDERS.unsubscribeUrl]: escapeHtml(values.unsubscribeUrl),
+    }),
   })
+}
+
+/** Sets the unsubscribe link of one recipient in an email that was composed with no link. */
+export function fillUnsubscribeUrl(html: string, unsubscribeUrl: string) {
+  return html.replaceAll(NEWSLETTER_PLACEHOLDERS.unsubscribeUrl, () => escapeHtml(unsubscribeUrl))
 }
 
 /** Returns the HTML of a confirmation email. */

@@ -1,7 +1,11 @@
 import type { Resend } from 'resend'
 
 import { E_EMAIL_NOT_SENT, E_SENDER_NOT_CONFIGURED } from '../errors.ts'
-import { composeConfirmation, composeNewsletter } from '../shared/emails/compose.ts'
+import {
+  composeConfirmation,
+  composeNewsletter,
+  fillUnsubscribeUrl,
+} from '../shared/emails/compose.ts'
 import type { SettingsRepository } from '../repositories/settings_repository.ts'
 import {
   DEFAULT_CONFIRMATION_BODY,
@@ -89,5 +93,66 @@ export class Mailer {
       tags: [{ name: 'type', value: 'test' }],
     })
     if (error) throw new E_EMAIL_NOT_SENT(['test'], { cause: error })
+  }
+
+  /**
+   * Composes a newsletter one time for a batch of recipients. The HTML has no
+   * unsubscribe link yet. `sendNewsletter` sets the link of each recipient.
+   */
+  async prepareNewsletter(newsletter: {
+    id: string
+    subject: string
+    previewText: string
+    bodyMarkdown: string
+  }) {
+    const sender = await this.#sender()
+    const { newsletterName, postalAddress } = await this.#settings.emailValues()
+
+    return {
+      newsletterId: newsletter.id,
+      from: sender.from,
+      replyTo: sender.replyTo,
+      subject: newsletter.subject,
+      html: composeNewsletter({
+        subject: newsletter.subject,
+        previewText: newsletter.previewText,
+        bodyMarkdown: newsletter.bodyMarkdown,
+        newsletterName,
+        postalAddress,
+        unsubscribeUrl: null,
+      }),
+    }
+  }
+
+  /**
+   * Sends a prepared newsletter to one recipient, and returns the ID that
+   * Resend gave to the email. The delivery ID is the idempotency key, so a
+   * retry of the batch does not send a second email. The two headers give a
+   * mail client its unsubscribe button.
+   */
+  async sendNewsletter(
+    prepared: Awaited<ReturnType<Mailer['prepareNewsletter']>>,
+    recipient: { deliveryId: string; email: string; unsubscribeUrl: string }
+  ) {
+    const { data, error } = await this.#resend.emails.send(
+      {
+        from: prepared.from,
+        to: recipient.email,
+        ...(prepared.replyTo ? { replyTo: prepared.replyTo } : {}),
+        subject: prepared.subject,
+        html: fillUnsubscribeUrl(prepared.html, recipient.unsubscribeUrl),
+        headers: {
+          'List-Unsubscribe': `<${recipient.unsubscribeUrl}>`,
+          'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+        },
+        tags: [
+          { name: 'type', value: 'newsletter' },
+          { name: 'newsletter_id', value: prepared.newsletterId },
+        ],
+      },
+      { idempotencyKey: `delivery-${recipient.deliveryId}` }
+    )
+    if (error || !data) throw new E_EMAIL_NOT_SENT(['newsletter'], { cause: error })
+    return data.id
   }
 }

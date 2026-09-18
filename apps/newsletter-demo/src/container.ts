@@ -3,7 +3,9 @@ import { Resend } from 'resend'
 
 import { APP_NAME } from './config.ts'
 import { createDatabase } from './db/client.ts'
+import { Worker } from './services/worker.ts'
 import { Mailer } from './services/mailer.ts'
+import { IngestService } from './services/ingest_service.ts'
 import { SendService } from './services/send_service.ts'
 import { NewsletterService } from './services/newsletter_service.ts'
 import { SettingsRepository } from './repositories/settings_repository.ts'
@@ -41,16 +43,25 @@ const verification = new EmailVerificationService(db)
 const unsubscribeTokens = new UnsubscribeTokenService(requireEnv('APP_SECRET'))
 const mailer = new Mailer(new Resend(requireEnv('RESEND_API_KEY')), repositories.settings)
 
+const ingest = new IngestService(db)
+const subscriptions = new SubscriptionService(
+  repositories.subscribers,
+  verification,
+  unsubscribeTokens,
+  mailer,
+  { publicUrl: requireEnv('PUBLIC_URL') }
+)
+
 export const services = {
+  ingest,
   mailer,
   newsletters: new NewsletterService(repositories.newsletters),
   sends: new SendService(db),
-  subscriptions: new SubscriptionService(
-    repositories.subscribers,
-    verification,
-    unsubscribeTokens,
-    mailer,
-    { publicUrl: requireEnv('PUBLIC_URL') }
-  ),
+  subscriptions,
   verification,
+  worker: new Worker(db, ingest, {
+    mailer,
+    unsubscribeUrl: (subscriberId, newsletterId) =>
+      subscriptions.unsubscribeUrl(subscriberId, newsletterId),
+  }),
 }
