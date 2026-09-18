@@ -1,25 +1,56 @@
 import pg from 'pg'
+import { Resend } from 'resend'
 
+import { APP_NAME } from './config.ts'
 import { createDatabase } from './db/client.ts'
-import { SubscribersRepository } from './repositories/subscribers_repository.ts'
-import { NewslettersRepository } from './repositories/newsletters_repository.ts'
+import { Mailer } from './services/mailer.ts'
+import { SendService } from './services/send_service.ts'
 import { NewsletterService } from './services/newsletter_service.ts'
 import { SettingsRepository } from './repositories/settings_repository.ts'
+import { SubscriptionService } from './services/subscription_service.ts'
+import { UnsubscribeTokenService } from './services/unsubscribe_token.ts'
+import { DeliveriesRepository } from './repositories/deliveries_repository.ts'
+import { SubscribersRepository } from './repositories/subscribers_repository.ts'
+import { NewslettersRepository } from './repositories/newsletters_repository.ts'
+import { EmailVerificationService } from './services/email_verification_service.ts'
 
-const connectionString = process.env.DATABASE_URL?.trim()
-if (!connectionString) {
-  throw new Error('Set DATABASE_URL in apps/newsletter-demo/.env before starting the app.')
+/** Returns an environment variable, or stops the start of the app when it is absent. */
+function requireEnv(name: string) {
+  const value = process.env[name]?.trim()
+  if (!value) {
+    throw new Error(`Set ${name} in apps/newsletter-demo/.env before starting the app.`)
+  }
+  return value
 }
 
-export const pool = new pg.Pool({ connectionString, max: 4, connectionTimeoutMillis: 10_000 })
+export const pool = new pg.Pool({
+  connectionString: requireEnv('DATABASE_URL'),
+  max: 4,
+  connectionTimeoutMillis: 10_000,
+})
 const db = createDatabase(pool)
 
 export const repositories = {
+  deliveries: new DeliveriesRepository(db),
   newsletters: new NewslettersRepository(db),
-  settings: new SettingsRepository(db),
+  settings: new SettingsRepository(db, { fallbackNewsletterName: APP_NAME }),
   subscribers: new SubscribersRepository(db),
 }
 
+const verification = new EmailVerificationService(db)
+const unsubscribeTokens = new UnsubscribeTokenService(requireEnv('APP_SECRET'))
+const mailer = new Mailer(new Resend(requireEnv('RESEND_API_KEY')), repositories.settings)
+
 export const services = {
+  mailer,
   newsletters: new NewsletterService(repositories.newsletters),
+  sends: new SendService(db),
+  subscriptions: new SubscriptionService(
+    repositories.subscribers,
+    verification,
+    unsubscribeTokens,
+    mailer,
+    { publicUrl: requireEnv('PUBLIC_URL') }
+  ),
+  verification,
 }

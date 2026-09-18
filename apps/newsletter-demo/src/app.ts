@@ -1,8 +1,10 @@
 import { defineApp } from '@backlit/sdk'
 
+import { APP_NAME } from './config.ts'
+
 export const app = defineApp({
   preferences: {
-    title: 'Raven',
+    title: APP_NAME,
     logo: '/raven.svg',
     logoDark: '/raven-dark.svg',
     logoVariant: 'wordmark',
@@ -29,11 +31,18 @@ export const app = defineApp({
         newsletter_settings: () => import('./resources/newsletter_settings.ts'),
         sender_settings: () => import('./resources/sender_settings.ts'),
         team_settings: () => import('./resources/team_settings.ts'),
+        confirmation_settings: () => import('./resources/confirmation_settings.ts'),
       },
       navigation: [
         { label: 'Newsletter', resource: 'newsletter_settings', view: 'edit', icon: 'newspaper' },
         { label: 'Sender', resource: 'sender_settings', view: 'edit', icon: 'paper-plane' },
         { label: 'Team addresses', resource: 'team_settings', view: 'edit', icon: 'users-three' },
+        {
+          label: 'Confirmation email',
+          resource: 'confirmation_settings',
+          view: 'edit',
+          icon: 'envelope-simple',
+        },
       ],
     },
   },

@@ -3,10 +3,16 @@ import { serve } from '@hono/node-server'
 import { backlitRoutes } from '@backlit/hono'
 
 import { app } from './app.ts'
-import { pool } from './container.ts'
+import { pool, services } from './container.ts'
+import { publicRoutes } from './public_routes.ts'
 
 const server = new Hono()
 server.route('/api', backlitRoutes(app))
+// The signup, the confirmation link, and the unsubscribe link of a subscriber.
+server.route(
+  '/',
+  publicRoutes({ subscriptions: services.subscriptions, verification: services.verification })
+)
 
 // This host is for local development until editor authentication is added.
 const listener = serve({ fetch: server.fetch, hostname: '127.0.0.1', port: 3012 })

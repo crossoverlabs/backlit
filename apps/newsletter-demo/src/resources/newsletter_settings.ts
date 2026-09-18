@@ -1,7 +1,7 @@
-import { z } from 'zod'
 import { defineResource, fields, form, panel } from '@backlit/sdk'
 
 import { repositories } from '../container.ts'
+import { newsletterSettingsSchema } from '../schemas/main.ts'
 
 const newsletterSettings = defineResource('newsletter_settings', [
   fields.text('newsletterName', { label: 'Newsletter name' }),
@@ -10,10 +10,7 @@ const newsletterSettings = defineResource('newsletter_settings', [
 
 const updateNewsletterSettings = newsletterSettings.action(
   'update',
-  z.object({
-    newsletterName: z.string().trim().min(1),
-    postalAddress: z.string().trim().nullish(),
-  }),
+  newsletterSettingsSchema,
   async (ctx) => {
     await repositories.settings.save({
       newsletterName: ctx.data.newsletterName,

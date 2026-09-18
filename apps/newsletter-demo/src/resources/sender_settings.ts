@@ -1,7 +1,7 @@
-import { z } from 'zod'
 import { defineResource, fields, form, panel } from '@backlit/sdk'
 
 import { repositories } from '../container.ts'
+import { senderSettingsSchema } from '../schemas/main.ts'
 
 const senderSettings = defineResource('sender_settings', [
   fields.text('fromName', { label: 'From name' }),
@@ -9,23 +9,15 @@ const senderSettings = defineResource('sender_settings', [
   fields.text('replyToEmail', { label: 'Reply-to email', format: 'email' }),
 ])
 
-const updateSenderSettings = senderSettings.action(
-  'update',
-  z.object({
-    fromName: z.string().trim().min(1),
-    fromEmail: z.string().trim().pipe(z.email()),
-    replyToEmail: z.string().trim().pipe(z.email()).nullish(),
-  }),
-  async (ctx) => {
-    await repositories.settings.save({
-      fromName: ctx.data.fromName,
-      fromEmail: ctx.data.fromEmail,
-      replyToEmail: ctx.data.replyToEmail || null,
-    })
-    // The page stays and reloads the saved record.
-    return ctx.refresh().notify({ text: 'Sender settings saved.', tone: 'success' })
-  }
-)
+const updateSenderSettings = senderSettings.action('update', senderSettingsSchema, async (ctx) => {
+  await repositories.settings.save({
+    fromName: ctx.data.fromName,
+    fromEmail: ctx.data.fromEmail,
+    replyToEmail: ctx.data.replyToEmail || null,
+  })
+  // The page stays and reloads the saved record.
+  return ctx.refresh().notify({ text: 'Sender settings saved.', tone: 'success' })
+})
 
 senderSettings.view('edit', async (_, view) => {
   view.setTitle('Sender')

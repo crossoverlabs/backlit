@@ -8,19 +8,37 @@ export type SettingsValues = {
   replyToEmail: string | null
   postalAddress: string | null
   teamEmails: string[]
+  confirmationSubject: string | null
+  confirmationBody: string | null
 }
 
 export class SettingsRepository {
   #db: Database
 
-  constructor(db: Database) {
+  /** The name that an email shows until the editor saves a newsletter name. */
+  #fallbackNewsletterName: string
+
+  constructor(db: Database, options: { fallbackNewsletterName: string }) {
     this.#db = db
+    this.#fallbackNewsletterName = options.fallbackNewsletterName
   }
 
   /** Returns null until the editor saves a settings page the first time. */
   async get() {
     const [row] = await this.#db.select().from(settings)
     return row ?? null
+  }
+
+  /**
+   * Returns the settings values that each email shows around its body. An email
+   * can go out before the editor saves them, thus each value has a fallback.
+   */
+  async emailValues() {
+    const saved = await this.get()
+    return {
+      newsletterName: saved?.newsletterName ?? this.#fallbackNewsletterName,
+      postalAddress: saved?.postalAddress ?? '',
+    }
   }
 
   /**

@@ -72,8 +72,10 @@ creation time. An unsubscribed entry sets `unsubscribed_at` to the creation time
 Adding a subscriber sends no email. Duplicate email addresses are rejected
 without changing the existing subscriber.
 
-The import, verification HTTP routes, editor authentication, and email flows are
-not implemented.
+The public signup, the confirmation email, the confirm route, and the
+unsubscribe routes are implemented. See "Public routes", "Unsubscribe links",
+and "Email templates" below. The import, editor authentication, and the send of
+a newsletter are not implemented.
 
 ## Newsletter drafts
 
@@ -140,17 +142,19 @@ deferred. The audience of a send is all active subscribers.
 
 `settings` has one row. There is no publication record.
 
-| Column            | Type        | Rule                                                        |
-| ----------------- | ----------- | ----------------------------------------------------------- |
-| `id`              | integer     | Primary key. Default: 1. A check constraint permits only 1. |
-| `newsletter_name` | text        | Required before a send.                                     |
-| `from_name`       | text        | Required before a send.                                     |
-| `from_email`      | citext      | Required before a send. Resend must have a verified domain. |
-| `reply_to_email`  | citext      | Optional.                                                   |
-| `postal_address`  | text        | Required before a send.                                     |
-| `team_emails`     | citext[]    | The addresses that receive real email. Default: empty list. |
-| `created_at`      | timestamptz | Required. Default: current time.                            |
-| `updated_at`      | timestamptz | Required. Default: current time. Set on each save.          |
+| Column                 | Type        | Rule                                                            |
+| ---------------------- | ----------- | --------------------------------------------------------------- |
+| `id`                   | integer     | Primary key. Default: 1. A check constraint permits only 1.     |
+| `newsletter_name`      | text        | Required before a send.                                         |
+| `from_name`            | text        | Required before a send.                                         |
+| `from_email`           | citext      | Required before a send. Resend must have a verified domain.     |
+| `reply_to_email`       | citext      | Optional.                                                       |
+| `postal_address`       | text        | Required before a send.                                         |
+| `team_emails`          | citext[]    | The addresses that receive real email. Default: empty list.     |
+| `confirmation_subject` | text        | Null until saved. The app then uses the default subject.        |
+| `confirmation_body`    | text        | Markdown. Null until saved. The app then uses the default body. |
+| `created_at`           | timestamptz | Required. Default: current time.                                |
+| `updated_at`           | timestamptz | Required. Default: current time. Set on each save.              |
 
 The email template will read these values. The app will reject a send while a
 required value is absent.
@@ -159,8 +163,14 @@ The table, `SettingsRepository`, and the settings pages are implemented.
 
 Settings is an area of the app ([[0185]]). The editor opens it from the brand
 menu and returns with the back row of the sidebar. The area has one page for
-each kind of setting: Newsletter, Sender, and Team addresses. Each page is one
-resource with one `edit` view and one `update` action.
+each kind of setting: Newsletter, Sender, Team addresses, and Confirmation
+email. Each page is one resource with one `edit` view and one `update` action.
+
+The Confirmation email page has the subject and the Markdown body of the
+confirmation email. The editor can write `{{newsletter_name}}` and
+`{{confirm_url}}` in the two values. A save is rejected when the body does not
+contain `{{confirm_url}}`, because a subscriber cannot confirm without the link.
+The page shows the default text until the first save.
 
 Each page saves only its own columns. The first save of any page creates the
 row. Thus the database permits null in each column that a send requires, and the
@@ -293,6 +303,24 @@ These are plain Hono routes. They are not Backlit resources.
 | `POST /unsubscribe/:token` | Unsubscribe. Also serves the one-click unsubscribe header. |
 | `POST /webhooks/resend`    | Verify the signature and ingest the event.                 |
 
+The first four routes are implemented in `src/public_routes.ts`. The webhook
+route is not implemented.
+
+- `POST /subscribe` accepts a JSON body and the body of an HTML form. A JSON
+  request gets a JSON response, and a form gets an HTML page. An email that is
+  not valid gets status 422.
+- Each valid address gets the same response. A new address becomes a pending
+  subscriber with the source `form`. A pending address gets a new email. An
+  address with a different status gets nothing. Thus the signup does not show
+  which addresses are subscribed.
+- If the email cannot go out, the response stays the same, and the server
+  writes the error to its console. The editor can use the "Send confirmation"
+  action of a pending subscriber. The action opens a confirmation dialog first.
+- `GET /unsubscribe/:token` changes nothing, because mail scanners open each
+  link of an email. The page has a form that sends the `POST` request.
+- The routes have no rate limit and no CORS headers. This is acceptable for a
+  local demo only.
+
 ### Unsubscribe links
 
 An unsubscribe token contains the subscriber ID and the newsletter ID, signed
@@ -300,6 +328,42 @@ with an HMAC. There is no token table. Each email sets the `List-Unsubscribe`
 and `List-Unsubscribe-Post` headers. The unsubscribe route sets the subscriber
 status and writes an `unsubscribed` event for the delivery. Thus the report has
 an unsubscribe count for each newsletter.
+
+`UnsubscribeTokenService` is implemented. A token is the two IDs in base64url, a
+`.`, and the HMAC-SHA256 of them with `APP_SECRET`. A token does not expire,
+because a link in an old email must continue to work. A change of `APP_SECRET`
+makes each sent link not valid.
+
+The unsubscribe route sets the status of a `pending` or an `active` subscriber.
+A `bounced` or a `complained` status stays, because it is the suppression of the
+address. The route does not write the `unsubscribed` event yet. That comes with
+the deliveries of the send.
+
+### Email templates
+
+The templates are React Email files in `src/shared/emails/templates`. No email
+and no preview renders them at run time, because the Tailwind compiler is slow,
+and an Edge Function has a CPU limit of 2 seconds.
+
+- `pnpm emails:build` renders each template one time, with a placeholder such
+  as `%%BODY%%` in each prop. It writes the HTML, with Tailwind inlined, to
+  `src/shared/emails/generated/shells.ts`. This file is committed. Run the
+  command after each change to a template.
+- `compose.ts` fills the placeholders in one pass. It escapes each value, and it
+  renders the Markdown body with the React Email `Markdown` component. This is
+  the only render at run time.
+- The server, the email preview in the browser, and the Edge Function call the
+  same compose functions. Thus the preview shows the HTML that is sent.
+- `src/shared` has its own `tsconfig.json`. Its files have no JSX, apart from
+  the templates, and they use no Node API and no DOM API.
+- `tests/email_shells.spec.ts` fails when `shells.ts` does not agree with the
+  templates.
+
+The email preview is one component for each Markdown field of the app. It reads
+the address of its view ([[0189]]) and draws the confirmation layout on the
+Confirmation email page, and the newsletter layout in each other location. The
+views give the newsletter name and the postal address to the preview as the
+`emailValues` initial value of the form.
 
 ### Rates
 
@@ -317,6 +381,11 @@ arguments. The default counts are small.
 
 `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `APP_SECRET`, and `PUBLIC_URL`. The
 Resend webhook needs a public URL. Local development uses a tunnel.
+
+The app does not start without `DATABASE_URL`, `RESEND_API_KEY`, `APP_SECRET`,
+and `PUBLIC_URL`. `APP_SECRET` is our secret, not a value from Resend. It signs
+the unsubscribe tokens. `PUBLIC_URL` is the start of each link in an email, with
+no `/` at the end. `.env.example` has a comment for each variable.
 
 ### Known limits
 

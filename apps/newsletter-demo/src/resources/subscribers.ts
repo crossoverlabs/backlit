@@ -1,4 +1,3 @@
-import { z } from 'zod'
 import {
   defineFilters,
   definePaginator,
@@ -6,16 +5,25 @@ import {
   fields,
   filters,
   form,
+  linkTo,
   panel,
   section,
   segments,
+  submitTo,
   table,
   visitTo,
   type ViewDefinition,
 } from '@backlit/sdk'
 
-import { repositories } from '../container.ts'
 import { subscriberStatus } from '../enums/main.ts'
+import { repositories, services } from '../container.ts'
+import { E_EMAIL_NOT_SENT, E_SENDER_NOT_CONFIGURED } from '../errors.ts'
+import {
+  createSubscriberSchema,
+  sendConfirmationSchema,
+  updateSubscriberSchema,
+  uuidSchema,
+} from '../schemas/main.ts'
 
 const subscribers = defineResource('subscribers', [
   fields.text('id', { label: 'ID' }),
@@ -32,36 +40,24 @@ const statusFilters = defineFilters([
 ])
 const listPaginator = definePaginator({ perPage: 25 })
 
-const createSubscriber = subscribers.action(
-  'create',
-  z.object({
-    email: z.string().trim().pipe(z.email()),
-    name: z.string().trim().nullish(),
-    status: z.enum(subscriberStatus.values).default('pending'),
-  }),
-  async (ctx) => {
-    const subscriber = await repositories.subscribers.create({
-      email: ctx.data.email,
-      name: ctx.data.name || null,
-      status: ctx.data.status,
-    })
-    if (!subscriber) {
-      return ctx.fail('A subscriber with this email already exists.')
-    }
-    return ctx.redirectTo(subscriberList).notify({ text: 'Subscriber added.', tone: 'success' })
+const createSubscriber = subscribers.action('create', createSubscriberSchema, async (ctx) => {
+  const subscriber = await repositories.subscribers.create({
+    email: ctx.data.email,
+    name: ctx.data.name || null,
+    status: ctx.data.status,
+  })
+  if (!subscriber) {
+    return ctx.fail('A subscriber with this email already exists.')
   }
-)
+  return ctx.redirectTo(subscriberList).notify({ text: 'Subscriber added.', tone: 'success' })
+})
 
 const updateSubscriber = subscribers.action(
   'update',
   ['id'],
-  z.object({
-    email: z.string().trim().pipe(z.email()),
-    name: z.string().trim().nullish(),
-    status: z.enum(subscriberStatus.values),
-  }),
+  updateSubscriberSchema,
   async (ctx) => {
-    if (!z.uuid().safeParse(ctx.paramValues.id).success) {
+    if (!uuidSchema.safeParse(ctx.paramValues.id).success) {
       return ctx.fail('This subscriber does not exist.')
     }
 
@@ -82,11 +78,40 @@ const updateSubscriber = subscribers.action(
   }
 )
 
+const sendConfirmation = subscribers.action(
+  'send_confirmation',
+  ['id'],
+  sendConfirmationSchema,
+  async (ctx) => {
+    if (!uuidSchema.safeParse(ctx.paramValues.id).success) {
+      return ctx.fail('This subscriber does not exist.')
+    }
+
+    try {
+      const result = await services.subscriptions.sendConfirmation(ctx.paramValues.id)
+      if (result.kind === 'not_pending') {
+        return ctx.fail('This subscriber is not pending.')
+      }
+    } catch (error) {
+      if (error instanceof E_SENDER_NOT_CONFIGURED) {
+        return ctx.fail('Save the Sender settings before you send email.')
+      }
+      if (error instanceof E_EMAIL_NOT_SENT) {
+        console.error(error)
+        return ctx.fail('Resend did not accept the email.')
+      }
+      throw error
+    }
+
+    return ctx.notify({ text: 'Confirmation email sent.', tone: 'success' })
+  }
+)
+
 const subscriberEdit: ViewDefinition<'subscribers', 'edit', readonly ['id']> = subscribers.view(
   'edit',
   ['id'],
   async (ctx, view) => {
-    if (!z.uuid().safeParse(ctx.paramValues.id).success) {
+    if (!uuidSchema.safeParse(ctx.paramValues.id).success) {
       return ctx.fail('This subscriber does not exist.')
     }
 
@@ -150,10 +175,26 @@ const subscriberList: ViewDefinition<
       panel([
         segments(view.state.status, { counts, tones: subscriberStatus.tones }),
         table(rows)
-          .setFields(subscribers.pick('email', 'name', 'status', 'createdAt', 'subscribedAt'))
+          .setFields([
+            fields.group('user', subscribers.pick('name', 'email'), { label: 'User' }),
+            ...subscribers.pick('status', 'subscribedAt'),
+          ])
           .setPaginator(view.state.paginator, { total })
+          .onRowClick(linkTo(subscriberEdit, (row) => [row.id], { mode: 'drawer' }))
           .setRowActions([
-            visitTo(subscriberEdit, (row) => [row.id], { text: 'Edit', mode: 'drawer' }),
+            // Only a pending subscriber has a confirmation to send.
+            // The dialog prevents an email to a person after one wrong click.
+            // The call with `setDialog` gets no row type from the table, thus the
+            // first callback names it.
+            submitTo(
+              sendConfirmation,
+              (row: (typeof rows)[number]) => [row.id],
+              (row) => ({ text: 'Send confirmation', skip: row.status !== 'pending' })
+            ).setDialog((row) => ({
+              title: 'Send the confirmation email?',
+              description: `${row.email} gets an email with a link that confirms the subscription.`,
+              submitLabel: 'Send email',
+            })),
           ]),
       ])
         .setTitle('Subscribers')

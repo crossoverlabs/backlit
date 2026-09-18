@@ -1,8 +1,8 @@
-import { and, asc, count, desc, eq, ilike, or, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm'
 
 import type { Database } from '../db/client.ts'
 import { subscribers } from '../db/schema/main.ts'
-import { subscriberStatus } from '../enums/main.ts'
+import { subscriberSource, subscriberStatus } from '../enums/main.ts'
 
 export class SubscribersRepository {
   #db: Database
@@ -123,10 +123,35 @@ export class SubscribersRepository {
       : { kind: 'saved' as const, subscriber }
   }
 
+  async findByEmail(email: string) {
+    const [subscriber] = await this.#db
+      .select()
+      .from(subscribers)
+      .where(eq(subscribers.email, email))
+    return subscriber ?? null
+  }
+
+  /**
+   * Unsubscribes a pending or an active subscriber, and returns the row. It
+   * returns null for each other status. A `bounced` or a `complained` status
+   * stays, because it is the suppression of the address.
+   */
+  async unsubscribe(id: string) {
+    const [subscriber] = await this.#db
+      .update(subscribers)
+      .set({ status: 'unsubscribed', unsubscribedAt: new Date() })
+      .where(and(eq(subscribers.id, id), inArray(subscribers.status, ['pending', 'active'])))
+      .returning()
+    return subscriber ?? null
+  }
+
+  /** Returns null when another subscriber already has the email. */
   async create(input: {
     email: string
     name: string | null
     status: (typeof subscriberStatus.values)[number]
+    /** The default is `manual`. The public signup sets `form`. */
+    source?: (typeof subscriberSource.values)[number]
   }) {
     const now = new Date()
     const [subscriber] = await this.#db
