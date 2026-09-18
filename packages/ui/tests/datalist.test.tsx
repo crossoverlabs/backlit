@@ -363,6 +363,28 @@ describe('DatalistBlock', () => {
     expect(markdown).toHaveTextContent('A <b>raw</b> line')
   })
 
+  test('stacks a markdown field on the full width, and keeps a short field in a row', () => {
+    const { container } = renderNode(
+      propertiesNode({
+        fields: [
+          { kind: 'text', name: 'subject', label: 'Subject' },
+          { kind: 'text', name: 'body', label: 'Body', format: 'markdown' },
+        ],
+        data: { subject: 'Issue 42', body: 'A long text' },
+      })
+    )
+
+    const [subject, body] = [...container.querySelectorAll('dl > div')]
+    expect(subject).toHaveAttribute('data-layout', 'row')
+    expect(subject?.querySelector('dd')).toHaveClass('@md:text-end')
+
+    // Long text is never aligned to the end, at each width of the list.
+    expect(body).toHaveAttribute('data-layout', 'stacked')
+    expect(body).not.toHaveClass('@md:flex-row')
+    expect(body?.querySelector('dd')).not.toHaveClass('@md:text-end')
+    expect(body?.querySelector('dd')).not.toHaveClass('@md:shrink-0')
+  })
+
   test('formats currency with the locale supplied by the host', () => {
     renderNode(
       propertiesNode({

@@ -90,6 +90,11 @@ function Value({
   )
 }
 
+/** Tells if the value of a field is long text, which needs the full width of the list. */
+function isLongText(field: Field): boolean {
+  return field.kind === 'text' && field.format === 'markdown'
+}
+
 /**
  * Renders a `datalist` node: one record shown through the fields chosen for it.
  *
@@ -97,6 +102,12 @@ function Value({
  * value on the other — which is how a record's details are scanned. Fields the
  * node says are peers share a row instead, and stack their name over their value
  * so the row divides evenly.
+ *
+ * A Markdown field on its own is long text, and long text does not fit the
+ * value side of a row: it would be aligned to the end and would not shrink. It
+ * stacks its name over its value at each width, and the value takes the full
+ * width from the start edge. The renderer infers this from the format, so the
+ * node does not declare it ([[0002]]).
  *
  * Both layouts answer to the width of the list rather than the width of the
  * window, because the same list is a wide band on one page and a narrow column
@@ -117,9 +128,25 @@ export function DatalistBlock({ node }: { node: DatalistNode }): React.ReactElem
       {toPeerSets(node).map((run) => {
         const [alone] = run
 
+        if (alone !== undefined && run.length === 1 && isLongText(alone)) {
+          return (
+            <div className="flex flex-col gap-1 py-3" data-layout="stacked" key={alone.name}>
+              <Label field={alone} />
+              <dd className="min-w-0 text-foreground">
+                <Value
+                  field={alone}
+                  role={node.roles?.[alone.name] ?? 'display'}
+                  value={node.data[alone.name]}
+                />
+              </dd>
+            </div>
+          )
+        }
+
         return alone !== undefined && run.length === 1 ? (
           <div
             className="flex flex-col gap-1 py-3 @md:flex-row @md:items-baseline @md:justify-between @md:gap-6"
+            data-layout="row"
             key={alone.name}
           >
             <Label field={alone} />
