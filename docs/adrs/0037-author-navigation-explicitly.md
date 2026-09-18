@@ -1,6 +1,6 @@
 # 0037. Author navigation explicitly
 
-- Status: Accepted
+- Status: Accepted; groups of entries added by [[0193]]
 - Date: 2026-07-22
 
 ## Context

@@ -10,6 +10,8 @@
 import type {
   ManifestArea,
   ManifestExtension,
+  NavigationEntry,
+  NavigationItem,
   CurrencyFormatValue,
   ProgressFormatValue,
 } from '@backlit/contract'
@@ -17,12 +19,40 @@ import type {
 import type { BacklitClientExtension, SelectedOption } from './types.ts'
 
 /**
- * The address of an area: the first entry of its navigation ([[0185]]). A
- * navigation view has no parameters ([[0094]]), so the entry is a complete
- * address. An area with no navigation has no address.
+ * The navigation of an area as runs of entries, in the order of the list. A
+ * group of the navigation is one run with its label. The entries between two
+ * groups are one run with no label, so that a shell draws them together.
+ */
+export function getNavigationRuns(
+  navigation: NavigationItem[]
+): { label?: string; items: NavigationEntry[] }[] {
+  const runs: { label?: string; items: NavigationEntry[] }[] = []
+  let open: NavigationEntry[] | undefined
+
+  for (const item of navigation) {
+    if ('items' in item) {
+      runs.push({ label: item.label, items: item.items })
+      open = undefined
+      continue
+    }
+
+    if (open === undefined) {
+      open = []
+      runs.push({ items: open })
+    }
+    open.push(item)
+  }
+
+  return runs
+}
+
+/**
+ * The address of an area: the first entry of its navigation ([[0185]]), which
+ * can be in a group. A navigation view has no parameters ([[0094]]), so the
+ * entry is a complete address. An area with no entry has no address.
  */
 export function getAreaAddress(area: ManifestArea): { resource: string; view: string } | undefined {
-  const entry = area.navigation[0]
+  const entry = getNavigationRuns(area.navigation).flatMap((run) => run.items)[0]
   return entry && { resource: entry.resource, view: entry.view }
 }
 

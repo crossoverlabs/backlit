@@ -43,6 +43,38 @@ export const Default: Story = {
   render: () => <NavSidebar />,
 }
 
+/** A group of the navigation has a label. The entries before it have none. */
+export const Grouped: Story = {
+  render: () => <NavSidebar />,
+  parameters: {
+    backlit: {
+      client: mockClient({
+        manifest: {
+          preferences: { title: 'Backlit Admin' },
+          areas: {
+            main: {
+              label: 'Main',
+              resources: ['users', 'posts', 'sender', 'team'],
+              navigation: [
+                { label: 'Users', resource: 'users', view: 'list' },
+                { label: 'Posts', resource: 'posts', view: 'list' },
+                {
+                  label: 'Settings',
+                  items: [
+                    { label: 'Sender', resource: 'sender', view: 'edit' },
+                    { label: 'Team addresses', resource: 'team', view: 'edit' },
+                  ],
+                },
+              ],
+            },
+          },
+          extensions: [],
+        },
+      }),
+    },
+  },
+}
+
 /** The manifest is still loading, so the menu shows skeleton rows. */
 export const Loading: Story = {
   render: () => <NavSidebar />,

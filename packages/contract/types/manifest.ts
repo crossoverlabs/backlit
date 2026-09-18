@@ -60,6 +60,23 @@ export type NavigationEntry = {
 }
 
 /**
+ * A group of navigation entries with a label above them. A group has no icon,
+ * because a shell draws its label as text. A group cannot contain a group.
+ */
+export type NavigationGroup = {
+  label: string
+  items: NavigationEntry[]
+}
+
+/**
+ * One item in an area's navigation: an entry, or a group of entries. An item
+ * with `items` is a group, and an item with `resource` is an entry. The entries
+ * that are outside a group draw as one group with no label, at their position
+ * in the list.
+ */
+export type NavigationItem = NavigationEntry | NavigationGroup
+
+/**
  * One area of the app: a named region with its own resources and its own
  * navigation. An area is the unit a shell swaps between — a primary admin and
  * a settings area are two areas, not two apps.
@@ -81,7 +98,7 @@ export type ManifestArea = {
    */
   icon?: string
   resources: string[]
-  navigation: NavigationEntry[]
+  navigation: NavigationItem[]
 }
 
 /**

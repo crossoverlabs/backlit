@@ -122,6 +122,63 @@ test.group('App', () => {
     )
   })
 
+  test('carry a group of entries in its place between the entries', ({ assert }) => {
+    const app = defineApp({
+      areas: {
+        main: {
+          label: 'Main',
+          resources: { users: loader, senderSettings: loader, teamSettings: loader },
+          navigation: [
+            { label: 'Users', resource: 'users', view: 'list', icon: 'users' },
+            {
+              label: 'Settings',
+              items: [
+                { label: 'Sender', resource: 'senderSettings', view: 'edit', icon: 'paper-plane' },
+                { label: 'Team', resource: 'teamSettings', view: 'edit' },
+              ],
+            },
+          ],
+        },
+      },
+    })
+
+    assert.deepEqual(app.toManifest().areas.main, {
+      label: 'Main',
+      resources: ['users', 'senderSettings', 'teamSettings'],
+      navigation: [
+        { label: 'Users', resource: 'users', view: 'list', icon: 'users' },
+        {
+          label: 'Settings',
+          items: [
+            { label: 'Sender', resource: 'senderSettings', view: 'edit', icon: 'paper-plane' },
+            { label: 'Team', resource: 'teamSettings', view: 'edit' },
+          ],
+        },
+      ],
+    })
+  })
+
+  test('throw when an entry of a group points at an unregistered resource', ({ assert }) => {
+    assert.throws(
+      () =>
+        defineApp({
+          areas: {
+            main: {
+              label: 'Main',
+              resources: { users: loader },
+              navigation: [
+                {
+                  label: 'Settings',
+                  items: [{ label: 'Ghosts', resource: 'ghosts' as 'users', view: 'list' }],
+                },
+              ],
+            },
+          },
+        }),
+      'Navigation entry "Ghosts" points at resource "ghosts", which is not registered on the app.'
+    )
+  })
+
   test('throw when one resource name is registered in two areas', ({ assert }) => {
     assert.throws(
       () =>
@@ -147,6 +204,14 @@ test.group('App', () => {
               { label: 'Users', resource: 'users', view: 'list' },
               // @ts-expect-error 'ghosts' is not a registered resource
               { label: 'Ghosts', resource: 'ghosts', view: 'list' },
+              {
+                label: 'More',
+                items: [
+                  { label: 'Posts', resource: 'posts', view: 'list' },
+                  // @ts-expect-error 'ghosts' is not a registered resource, in a group also
+                  { label: 'Ghosts', resource: 'ghosts', view: 'list' },
+                ],
+              },
             ],
           },
           settings: {

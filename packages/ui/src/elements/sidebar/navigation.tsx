@@ -11,10 +11,12 @@ import {
   SidebarMenu,
   SidebarGroup,
   SidebarMenuItem,
+  SidebarGroupLabel,
   SidebarMenuButton,
   SidebarGroupContent,
 } from '@backlit/shadcn-design-system'
 import { useManifest } from '../../hooks.ts'
+import { getNavigationRuns } from '../../utils.ts'
 import { useBacklit } from '../../context.ts'
 import { SidebarSkeleton } from './sidebar_skeleton.tsx'
 
@@ -25,6 +27,10 @@ import { SidebarSkeleton } from './sidebar_skeleton.tsx'
  * and view it points at rather than storing a URL, so the host decides
  * what URL that becomes. No entry names an area: the area decides which navigation is
  * shown, not where a link goes.
+ *
+ * A group of the navigation draws as a sidebar group with its label. The
+ * entries that are outside a group draw as one sidebar group with no label,
+ * at their position in the list.
  *
  * `active` is the resource and view currently on screen, used to mark the
  * matching entry. It is compared field by field rather than as a URL.
@@ -60,27 +66,33 @@ export function BacklitNavigation({
   }
 
   return (
-    <SidebarGroup>
-      <SidebarGroupContent>
-        <SidebarMenu>
-          {declared.navigation.map((entry) => {
-            const Icon = entry.icon ? icons[entry.icon] : undefined
-            const isActive = active?.resource === entry.resource && active.view === entry.view
-            return (
-              <SidebarMenuItem key={`${entry.resource}/${entry.view}`}>
-                <SidebarMenuButton
-                  isActive={isActive}
-                  tooltip={entry.label}
-                  render={<Link resource={entry.resource} view={entry.view} />}
-                >
-                  {Icon ? <Icon /> : null}
-                  <span>{entry.label}</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            )
-          })}
-        </SidebarMenu>
-      </SidebarGroupContent>
-    </SidebarGroup>
+    <>
+      {getNavigationRuns(declared.navigation).map((run, index) => (
+        // eslint-disable-next-line @eslint-react/no-array-index-key -- A run with no label has no identity other than its position.
+        <SidebarGroup key={index}>
+          {run.label !== undefined ? <SidebarGroupLabel>{run.label}</SidebarGroupLabel> : null}
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {run.items.map((entry) => {
+                const Icon = entry.icon ? icons[entry.icon] : undefined
+                const isActive = active?.resource === entry.resource && active.view === entry.view
+                return (
+                  <SidebarMenuItem key={`${entry.resource}/${entry.view}`}>
+                    <SidebarMenuButton
+                      isActive={isActive}
+                      tooltip={entry.label}
+                      render={<Link resource={entry.resource} view={entry.view} />}
+                    >
+                      {Icon ? <Icon /> : null}
+                      <span>{entry.label}</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                )
+              })}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      ))}
+    </>
   )
 }

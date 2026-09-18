@@ -943,6 +943,19 @@ export type NavigationEntry<ResourceKey extends string> = {
 }
 
 /**
+ * A group of navigation entries with a label above them. A group has no icon
+ * and cannot contain a group.
+ */
+export type NavigationGroup<ResourceKey extends string> = {
+  label: string
+  items: NavigationEntry<ResourceKey>[]
+}
+
+/** One item in an area's navigation: an entry, or a group of entries. */
+export type NavigationItem<ResourceKey extends string> =
+  NavigationEntry<ResourceKey> | NavigationGroup<ResourceKey>
+
+/**
  * The shape passed to `defineApp`. Resources are registered inside an area and
  * not on the app itself, so every resource has an area — including one no
  * navigation points at.
@@ -975,7 +988,7 @@ export type AppConfig<Areas extends { [area: string]: { [resource: string]: Reso
       /** An icon name for the area. The brand menu draws it ([[0185]]). */
       icon?: string
       resources: Areas[Area]
-      navigation: NavigationEntry<keyof Areas[Area] & string>[]
+      navigation: NavigationItem<keyof Areas[Area] & string>[]
     }
   }
 }

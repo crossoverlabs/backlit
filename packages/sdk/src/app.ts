@@ -8,7 +8,13 @@
  */
 
 import type { UnWrapLazyImport } from '@poppinss/types'
-import type { AppPreferences, Manifest, ManifestArea, SearchParams } from '@backlit/contract'
+import type {
+  AppPreferences,
+  Manifest,
+  ManifestArea,
+  NavigationEntry as ManifestNavigationEntry,
+  SearchParams,
+} from '@backlit/contract'
 
 import {
   E_UNKNOWN_RESOURCE,
@@ -20,6 +26,7 @@ import type {
   Transport,
   ResourceLoader,
   NavigationEntry,
+  NavigationItem,
   MiddlewareLoader,
   BacklitExtension,
   ExtractResourceNames,
@@ -62,6 +69,23 @@ export class App<AreaResources extends Record<string, Record<string, ResourceLoa
   #kernel: Kernel
 
   /**
+   * Builds the manifest entry of one navigation entry. The entry must point at
+   * a resource of the area that holds it, whether it is in a group or not.
+   */
+  #toEntry(entry: NavigationEntry<string>): ManifestNavigationEntry {
+    if (!Object.hasOwn(this.#resources, entry.resource)) {
+      throw new E_UNKNOWN_NAVIGATION_RESOURCE([entry.label, entry.resource])
+    }
+
+    return {
+      label: entry.label,
+      resource: entry.resource,
+      view: entry.view,
+      ...(entry.icon !== undefined && { icon: entry.icon }),
+    }
+  }
+
+  /**
    * The config is taken at its erased shape, because registering areas is the
    * same work whichever resources they hold. The class keeps the generic for
    * `loadResource`, the one place the exact map is worth having.
@@ -76,7 +100,7 @@ export class App<AreaResources extends Record<string, Record<string, ResourceLoa
         label: string
         icon?: string
         resources: Record<string, ResourceLoader>
-        navigation: NavigationEntry<string>[]
+        navigation: NavigationItem<string>[]
       }
     >
   }) {
@@ -112,18 +136,11 @@ export class App<AreaResources extends Record<string, Record<string, ResourceLoa
         label,
         ...(icon !== undefined && { icon }),
         resources: resourceNames,
-        navigation: navigation.map((item) => {
-          if (!Object.hasOwn(this.#resources, item.resource)) {
-            throw new E_UNKNOWN_NAVIGATION_RESOURCE([item.label, item.resource])
-          }
-
-          return {
-            label: item.label,
-            resource: item.resource,
-            view: item.view,
-            ...(item.icon !== undefined && { icon: item.icon }),
-          }
-        }),
+        navigation: navigation.map((item) =>
+          'items' in item
+            ? { label: item.label, items: item.items.map((entry) => this.#toEntry(entry)) }
+            : this.#toEntry(item)
+        ),
       }
     }
 

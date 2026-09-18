@@ -58,6 +58,49 @@ describe('BacklitNavigation', () => {
     expect(screen.getByRole('link', { name: 'Posts' })).toHaveAttribute('href', '/posts/list')
   })
 
+  test('draws a group with its label, and the entries outside a group with no label', async () => {
+    const manifest: Manifest = {
+      preferences: {},
+      areas: {
+        main: {
+          label: 'Main',
+          resources: ['users', 'posts', 'sender', 'team'],
+          navigation: [
+            { label: 'Users', resource: 'users', view: 'list' },
+            { label: 'Posts', resource: 'posts', view: 'list' },
+            {
+              label: 'Settings',
+              items: [
+                { label: 'Sender', resource: 'sender', view: 'edit' },
+                { label: 'Team', resource: 'team', view: 'edit' },
+              ],
+            },
+          ],
+        },
+      },
+      extensions: [],
+    }
+    const client: BacklitClientContract = {
+      getManifest: vi.fn().mockResolvedValue(manifest),
+      getView: vi.fn(),
+      getZone: vi.fn(),
+      runAction: vi.fn(),
+      getLookup: vi.fn(),
+    }
+
+    const { container } = renderNav(client)
+
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Team' })).toBeInTheDocument())
+    const groups = [...container.querySelectorAll('[data-slot="sidebar-group"]')].map((group) => ({
+      label: group.querySelector('[data-slot="sidebar-group-label"]')?.textContent,
+      links: [...group.querySelectorAll('a')].map((link) => link.getAttribute('href')),
+    }))
+    expect(groups).toEqual([
+      { label: undefined, links: ['/users/list', '/posts/list'] },
+      { label: 'Settings', links: ['/sender/edit', '/team/edit'] },
+    ])
+  })
+
   test('shows skeleton rows while the manifest loads', async () => {
     const client: BacklitClientContract = {
       getManifest: vi.fn(() => new Promise<Manifest>(() => {})),
