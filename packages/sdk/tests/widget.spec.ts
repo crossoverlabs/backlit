@@ -16,14 +16,20 @@ import { E_WIDGET_EMPTY } from '../src/errors.ts'
 import { fields } from '../src/builders/fields/factory.ts'
 import { charts } from '../src/builders/charts/factory.ts'
 import { widget } from '../src/builders/widgets/widget.ts'
-import { ORG_LINK, ORG_LINK_NODE, viewContext } from './helpers.ts'
+import {
+  ONE_POINT_CHART_NODE,
+  onePointChart,
+  ORG_LINK,
+  ORG_LINK_NODE,
+  viewContext,
+} from './helpers.ts'
 
 const ctx = viewContext({ resource: 'dashboard', name: 'home', params: [] })
 
 const subscribers = fields.number('subscribers', { label: 'Subscribers', format: 'integer' })
 
-/** The smallest chart: a one-point sparkline. */
-const points = () => charts.sparkline([1])
+/** The smallest chart: a spark area chart with one point. */
+const points = onePointChart
 
 test.group('Widget', () => {
   test('refuse a widget with neither a stat nor a chart', ({ assert }) => {
@@ -49,7 +55,7 @@ test.group('Widget', () => {
       footnoteIcon: 'trending-up',
       footnoteTone: 'success',
       caption: 'Compared with the 30 days before',
-      chart: { kind: 'sparkline', values: [1] },
+      chart: ONE_POINT_CHART_NODE,
     } satisfies WidgetNode)
   })
 
@@ -64,7 +70,7 @@ test.group('Widget', () => {
       kind: 'widget',
       title: 'Subscribers',
       footnote: 'Flat this month',
-      chart: { kind: 'sparkline', values: [1] },
+      chart: ONE_POINT_CHART_NODE,
     })
   })
 
@@ -78,7 +84,7 @@ test.group('Widget', () => {
     assert.deepEqual(node, {
       kind: 'widget',
       footnote: 'Flat',
-      chart: { kind: 'sparkline', values: [1] },
+      chart: ONE_POINT_CHART_NODE,
     })
   })
 })
@@ -181,20 +187,37 @@ test.group('Widget stat', () => {
 })
 
 test.group('Widget chart', () => {
-  test('emit a sparkline with its values, and its label when one was given', ({ assert }) => {
-    const bare = widget()
-      .setChart(charts.sparkline([12, 18, 15]))
-      [TO_NODE]()
-    const labelled = widget()
-      .setChart(charts.sparkline([12, 18, 15], { label: 'Last 30 days' }))
-      [TO_NODE]()
+  test('build a spark area chart under the widget with the request context', ({ assert }) => {
+    const node = widget()
+      .setTitle('Subscribers')
+      .setChart(
+        charts
+          .sparkArea([
+            { day: '2026-09-01', active: 12 },
+            { day: '2026-09-02', active: 18 },
+          ])
+          .setFields({
+            x: fields.date('day', { precision: 'day' }),
+            series: fields.number('active', { label: 'Active' }),
+          })
+      )
+      [TO_NODE](ctx)
 
-    assert.deepEqual(bare.chart, { kind: 'sparkline', values: [12, 18, 15] })
-    assert.deepEqual(labelled.chart, {
-      kind: 'sparkline',
-      values: [12, 18, 15],
-      label: 'Last 30 days',
-    })
+    assert.deepEqual(node, {
+      kind: 'widget',
+      title: 'Subscribers',
+      chart: {
+        kind: 'spark-area',
+        fields: {
+          x: { kind: 'date', name: 'day', label: '', precision: 'day' },
+          series: [{ kind: 'number', name: 'active', label: 'Active' }],
+        },
+        data: [
+          { day: '2026-09-01', active: 12 },
+          { day: '2026-09-02', active: 18 },
+        ],
+      },
+    } satisfies WidgetNode)
   })
 
   test('build a bar list under the widget with the request context', ({ assert }) => {
@@ -203,7 +226,7 @@ test.group('Widget chart', () => {
       .setChart(
         charts
           .barList([{ id: '7', name: 'Acme', count: 3 }])
-          .setFields({ label: fields.text('name'), values: fields.number('count') })
+          .setFields({ label: fields.text('name'), value: fields.number('count') })
           .onClick(ORG_LINK)
       )
       [TO_NODE](ctx)
@@ -215,7 +238,7 @@ test.group('Widget chart', () => {
         kind: 'bar-list',
         fields: {
           label: { kind: 'text', name: 'name', label: '' },
-          values: [{ kind: 'number', name: 'count', label: '' }],
+          value: { kind: 'number', name: 'count', label: '' },
         },
         targets: [ORG_LINK_NODE],
         data: [{ name: 'Acme', count: 3, $click: { target: 0, args: ['7'] } }],
@@ -226,7 +249,7 @@ test.group('Widget chart', () => {
   test('carry a stat and a chart together', ({ assert }) => {
     const node = widget()
       .setStat({ value: 12_480, field: subscribers })
-      .setChart(charts.sparkline([1, 2, 3]))
+      .setChart(points())
       [TO_NODE]()
 
     assert.deepEqual(Object.keys(node), ['kind', 'stat', 'chart'])
@@ -234,10 +257,14 @@ test.group('Widget chart', () => {
 
   test('replace the chart on a second call', ({ assert }) => {
     const node = widget()
-      .setChart(charts.sparkline([1]))
-      .setChart(charts.sparkline([2]))
+      .setChart(
+        charts
+          .barList([{ name: 'Acme', count: 3 }])
+          .setFields({ label: fields.text('name'), value: fields.number('count') })
+      )
+      .setChart(points())
       [TO_NODE]()
 
-    assert.deepEqual(node.chart, { kind: 'sparkline', values: [2] })
+    assert.deepEqual(node.chart, ONE_POINT_CHART_NODE)
   })
 })

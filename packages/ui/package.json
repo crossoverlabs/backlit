@@ -46,12 +46,10 @@
   },
   "dependencies": {
     "@poppinss/types": "catalog:",
-    "@tanstack/charts": "0.18.0",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-table": "catalog:",
     "picoquery": "^2.5.0",
     "react-hook-form": "catalog:",
-    "recharts": "catalog:",
     "streamdown": "^2.6.0"
   },
   "peerDependencies": {

@@ -22,6 +22,30 @@ import { formatOptionsOf } from '../primitives/number_display.tsx'
 import type { NavigateFunction } from '../types.ts'
 
 /**
+ * The key under which a chart row holds the index of the node row that it
+ * came from. A click event of a chart component gives the chart row, and the
+ * index finds the node row with its target.
+ */
+export const ROW_INDEX = '$row'
+
+/**
+ * Gives the category name of each number field, in order. A chart component
+ * draws the name of a category in its legend and in its tooltip, so the name
+ * is the label of the field. A field with no label, or with a label that a
+ * field before it has, takes its field name, because two categories cannot
+ * have one name.
+ */
+export function categoriesOf(fields: NumberField[]): string[] {
+  const names: string[] = []
+  for (const field of fields) {
+    const label = field.label || field.name
+    names.push(names.includes(label) ? field.name : label)
+  }
+
+  return names
+}
+
+/**
  * Reads a series value as a quantity. A number field's wire value is a
  * number, or a number beside its per-record currency or total ([[0132]],
  * [[0166]]). Anything else is no quantity, and the point is a gap.
@@ -30,6 +54,24 @@ export function quantityOf(value: unknown): number | undefined {
   const amount = numberOf(value)
   const number = typeof amount === 'number' ? amount : Number(amount)
   return isEmptyValue(amount) || !Number.isFinite(number) ? undefined : number
+}
+
+/**
+ * Reads the series values of one row for a chart component: the quantity of
+ * each field under the name of its category. A value that is no quantity is
+ * `null`, which the component draws as a gap.
+ */
+export function seriesValuesOf(
+  row: RecordRow,
+  fields: NumberField[],
+  categories: string[]
+): Record<string, number | null> {
+  const values: Record<string, number | null> = {}
+  for (const [index, field] of fields.entries()) {
+    values[categories[index] ?? field.name] = quantityOf(row[field.name]) ?? null
+  }
+
+  return values
 }
 
 /**
@@ -55,6 +97,24 @@ export function formatNumberValue(
   }
 
   return new Intl.NumberFormat(locale, formatOptionsOf(field, currency)).format(quantity)
+}
+
+/**
+ * Makes the `valueFormatter` of a chart component from a number field. The
+ * component gives the formatter a plain number, so a currency that is in the
+ * record and not in the field ([[0132]]) is lost. `values` are the wire
+ * values of the field, and the first one that has a currency gives the
+ * currency of every number. The values of one chart have one currency.
+ */
+export function valueFormatterOf(
+  field: NumberField,
+  values: unknown[],
+  locale: string | undefined
+): (value: number) => string {
+  const sample = values.find((value) => isCurrencyFormatValue(value))
+
+  return (value) =>
+    formatNumberValue(field, isCurrencyFormatValue(sample) ? { ...sample, value } : value, locale)
 }
 
 /**

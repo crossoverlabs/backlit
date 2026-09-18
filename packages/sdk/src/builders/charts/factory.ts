@@ -9,8 +9,9 @@
 
 import Macroable from '@poppinss/macroable'
 
-import { SparklineChartBuilder } from './sparkline.ts'
+import { SparkAreaChartBuilder } from './spark_area.ts'
 import { BarListChartBuilder } from './bar_list.ts'
+import { CategoryBarChartBuilder } from './category_bar.ts'
 import { LineChartBuilder } from './line.ts'
 
 /**
@@ -23,11 +24,19 @@ import { LineChartBuilder } from './line.ts'
  */
 export class ChartsFactory extends Macroable {
   /**
-   * Defines a sparkline from its values: the shape behind a figure, with no
-   * axis and no field.
+   * Defines a spark area chart from the rows it plots, one point each: a
+   * small area chart next to a figure, with no axis and no tooltip.
    */
-  sparkline(values: number[], options: { label?: string } = {}) {
-    return new SparklineChartBuilder(values, options)
+  sparkArea<Row extends Record<string, unknown>>(data: Row[]) {
+    return new SparkAreaChartBuilder(data)
+  }
+
+  /**
+   * Defines a category bar from one record: the parts of one total, one
+   * segment for each number field.
+   */
+  categoryBar<Row extends Record<string, unknown>>(data: Row) {
+    return new CategoryBarChartBuilder(data)
   }
 
   /**

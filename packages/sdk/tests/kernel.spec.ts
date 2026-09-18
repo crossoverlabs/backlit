@@ -9,13 +9,12 @@
 
 import { test } from '@japa/runner'
 
-import { stubSchema } from './helpers.ts'
+import { onePointChart, stubSchema } from './helpers.ts'
 
 import { defineApp } from '../src/app.ts'
 import { zone } from '../src/builders/zone.ts'
 import { table } from '../src/builders/table.ts'
 import { widget } from '../src/builders/widgets/widget.ts'
-import { charts } from '../src/builders/charts/factory.ts'
 import { fields } from '../src/builders/fields/main.ts'
 import { defineResource } from '../src/resource.ts'
 import { HttpRequest } from '../src/http_request.ts'
@@ -41,11 +40,7 @@ function makeApp(middleware: MiddlewareLoader[] = []) {
   customers.view('detail', ['id'], () => table([]).setFields([fields.text('id')]))
 
   customers.view('overview', () => [
-    zone('stats', () =>
-      widget()
-        .setTitle('Revenue')
-        .setChart(charts.sparkline([1]))
-    ),
+    zone('stats', () => widget().setTitle('Revenue').setChart(onePointChart())),
   ])
 
   customers.action('create', stubSchema<{ name: string }>(), (ctx) =>

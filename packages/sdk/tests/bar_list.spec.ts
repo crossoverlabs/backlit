@@ -15,7 +15,6 @@ import { fields } from '../src/builders/fields/main.ts'
 import { charts } from '../src/builders/charts/factory.ts'
 import {
   E_BAR_LIST_VALUE_NOT_NUMBER,
-  E_BAR_LIST_VALUES_OVERFULL,
   E_BAR_LIST_WITHOUT_LABEL,
   E_BAR_LIST_WITHOUT_VALUE,
 } from '../src/errors.ts'
@@ -29,24 +28,21 @@ const stages = [
 ] as const
 
 test.group('Bar list | structure', () => {
-  test('emit a bar-list chart with its label and values', ({ assert }) => {
+  test('emit a bar-list chart with its label, its value, and its options', ({ assert }) => {
     const node = charts
       .barList([
-        { stage: 'inquiry', count: 10, value: '2718.5' },
-        { stage: 'offer', count: 6, value: '2256' },
+        { stage: 'inquiry', value: '2718.5' },
+        { stage: 'offer', value: '2256' },
       ])
       .setFields({
         label: fields.enum('stage', stages, { label: 'Stage' }),
-        values: [
-          fields.number('value', {
-            label: 'Value',
-            format: 'currency',
-            currency: 'INR',
-          }),
-          fields.number('count', { label: 'Deals', format: 'integer' }),
-        ],
+        value: fields.number('value', {
+          label: 'Value',
+          format: 'currency',
+          currency: 'INR',
+        }),
       })
-      .setMax(5000)
+      .setOptions({ sortOrder: 'none' })
       [TO_NODE](ctx)
 
     assert.deepEqual(node, {
@@ -61,40 +57,52 @@ test.group('Bar list | structure', () => {
             { value: 'offer', label: 'Offer', tone: 'info' },
           ],
         },
-        values: [
-          {
-            kind: 'number',
-            name: 'value',
-            label: 'Value',
-            format: 'currency',
-            currency: 'INR',
-          },
-          { kind: 'number', name: 'count', label: 'Deals', format: 'integer' },
-        ],
+        value: {
+          kind: 'number',
+          name: 'value',
+          label: 'Value',
+          format: 'currency',
+          currency: 'INR',
+        },
       },
-      max: 5000,
+      options: { sortOrder: 'none' },
       data: [
-        { stage: 'inquiry', value: 2718.5, count: 10 },
-        { stage: 'offer', value: 2256, count: 6 },
+        { stage: 'inquiry', value: 2718.5 },
+        { stage: 'offer', value: 2256 },
       ],
     })
   })
 
-  test('take one value without an array', ({ assert }) => {
+  test('leave the options and the targets off when none is set', ({ assert }) => {
     const node = charts
       .barList([{ source: 'web', count: 3 }])
-      .setFields({ label: fields.text('source'), values: fields.number('count') })
+      .setFields({ label: fields.text('source'), value: fields.number('count') })
       [TO_NODE](ctx)
 
-    assert.deepEqual(node.fields.values, [{ kind: 'number', name: 'count', label: '' }])
-    assert.notProperty(node, 'max')
-    assert.notProperty(node, 'targets')
+    assert.deepEqual(node, {
+      kind: 'bar-list',
+      fields: {
+        label: { kind: 'text', name: 'source', label: '' },
+        value: { kind: 'number', name: 'count', label: '' },
+      },
+      data: [{ source: 'web', count: 3 }],
+    })
+  })
+
+  test('leave empty options off', ({ assert }) => {
+    const node = charts
+      .barList([{ source: 'web', count: 3 }])
+      .setFields({ label: fields.text('source'), value: fields.number('count') })
+      .setOptions({})
+      [TO_NODE](ctx)
+
+    assert.notProperty(node, 'options')
   })
 
   test('hoist the bar click once and reference it from every row', ({ assert }) => {
     const node = charts
       .barList([{ id: '7', name: 'Acme', count: 3 }])
-      .setFields({ label: fields.text('name'), values: fields.number('count') })
+      .setFields({ label: fields.text('name'), value: fields.number('count') })
       .onClick(ORG_LINK)
       [TO_NODE](ctx)
 
@@ -113,29 +121,9 @@ test.group('Bar list | limits', () => {
       () =>
         charts
           .barList([])
-          .setFields({ label: fields.text('name'), values: [] })
+          .setFields({ label: fields.text('name'), value: undefined as never })
           [TO_NODE](ctx),
       new E_BAR_LIST_WITHOUT_VALUE().message
-    )
-  })
-
-  test('refuse more than four values', ({ assert }) => {
-    assert.throws(
-      () =>
-        charts
-          .barList([])
-          .setFields({
-            label: fields.text('name'),
-            values: [
-              fields.number('a'),
-              fields.number('b'),
-              fields.number('c'),
-              fields.number('d'),
-              fields.number('e'),
-            ],
-          })
-          [TO_NODE](ctx),
-      new E_BAR_LIST_VALUES_OVERFULL([4]).message
     )
   })
 
@@ -144,7 +132,7 @@ test.group('Bar list | limits', () => {
       () =>
         charts
           .barList([])
-          .setFields({ label: fields.text('name'), values: fields.text('count') as never })
+          .setFields({ label: fields.text('name'), value: fields.text('count') as never })
           [TO_NODE](ctx),
       new E_BAR_LIST_VALUE_NOT_NUMBER(['count', 'text']).message
     )
@@ -157,7 +145,7 @@ test.group('Bar list | defect reporting', () => {
 
     charts
       .barList([{ name: 'Acme', count: 'many' }])
-      .setFields({ label: fields.text('name'), values: fields.number('count') })
+      .setFields({ label: fields.text('name'), value: fields.number('count') })
       .onDefect(reporter)
       [TO_NODE](ctx)
 
@@ -171,7 +159,7 @@ test.group('Bar list | types', () => {
     expectTypeOf(
       charts
         .barList([{ name: 'Acme', count: 3 }])
-        .setFields({ label: fields.text('name'), values: fields.number('count') })
+        .setFields({ label: fields.text('name'), value: fields.number('count') })
         [TO_NODE](ctx)
     ).toExtend<BarListChart>()
   })

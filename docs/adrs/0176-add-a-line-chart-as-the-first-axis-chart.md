@@ -1,6 +1,7 @@
 # 0176. Add a line chart as the first axis chart
 
-- Status: Accepted; the first chart kind under [[0175]]
+- Status: Accepted; the first chart kind under [[0175]]; the component moved to the
+  design system and the options extended by [[0190]]
 - Date: 2026-09-12
 
 ## Context

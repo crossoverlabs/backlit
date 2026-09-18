@@ -9,15 +9,15 @@
 
 import type { BarListChart, WidgetNode } from '@backlit/contract'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, test, vi } from 'vitest'
 
 import { BacklitNode } from '../src/node.tsx'
 import { BacklitProvider } from '../src/provider.tsx'
-import type { BacklitClientContract } from '../src/types.ts'
+import type { BacklitClientContract, NavigateFunction } from '../src/types.ts'
 import { itemAt, testLink, testNavigate, testSearchParams } from './harness.tsx'
 
-/** A pipeline: stages ranked by value, with the deal count beside it. */
+/** A pipeline: stages with their value, the smaller stage first. */
 function barList(extra: Partial<BarListChart> = {}): BarListChart {
   return {
     kind: 'bar-list',
@@ -31,14 +31,11 @@ function barList(extra: Partial<BarListChart> = {}): BarListChart {
           { value: 'offer', label: 'Offer' },
         ],
       },
-      values: [
-        { kind: 'number', name: 'value', label: 'Value', format: 'integer' },
-        { kind: 'number', name: 'count', label: 'Deals', format: 'integer' },
-      ],
+      value: { kind: 'number', name: 'value', label: 'Value', format: 'integer' },
     },
     data: [
-      { stage: 'inquiry', value: 400, count: 10 },
-      { stage: 'offer', value: 100, count: 6 },
+      { stage: 'offer', value: 100 },
+      { stage: 'inquiry', value: 400 },
     ],
     ...extra,
   }
@@ -49,7 +46,7 @@ function widgetWith(chart: BarListChart, extra: Partial<WidgetNode> = {}): Widge
   return { kind: 'widget', chart, ...extra }
 }
 
-function renderNode(node: WidgetNode) {
+function renderNode(node: WidgetNode, navigate: NavigateFunction = testNavigate) {
   const client: BacklitClientContract = {
     getManifest: vi.fn(),
     getView: vi.fn(),
@@ -65,7 +62,7 @@ function renderNode(node: WidgetNode) {
         client={client}
         locale="en-US"
         link={testLink}
-        navigate={testNavigate}
+        navigate={navigate}
         searchParams={testSearchParams()}
       >
         <BacklitNode node={node} />
@@ -74,49 +71,37 @@ function renderNode(node: WidgetNode) {
   )
 }
 
-/** The bar lengths, in row order, as the chart drew them. */
-function lengths(container: HTMLElement): number[] {
-  return [...container.querySelectorAll<SVGRectElement>('[data-slot="bar-list"] rect')].map((bar) =>
-    Number(bar.getAttribute('width'))
-  )
+/** The rows as the chart drew them, in order: the name, the value, and the bar width. */
+function rows(container: HTMLElement) {
+  return [...container.querySelectorAll<HTMLElement>('[data-slot="bar-list-row"]')].map((row) => ({
+    text: row.textContent,
+    width: row.querySelector<HTMLElement>('[data-slot="bar-list-bar"]')?.style.width,
+  }))
 }
 
 describe('BarListChart', () => {
-  test('draws the label on the axis and the first value at the end of its bar', () => {
-    renderNode(widgetWith(barList()))
-
-    expect(screen.getByText('Inquiry')).toBeInTheDocument()
-    expect(screen.getByText('Offer')).toBeInTheDocument()
-    expect(screen.getByText('400')).toBeInTheDocument()
-    expect(screen.getByText('100')).toBeInTheDocument()
-  })
-
-  test('draws each bar by the first value against the largest row', () => {
+  test('draws the label through its field, the value, and the bar against the largest row', () => {
     const { container } = renderNode(widgetWith(barList()))
 
-    const drawn = lengths(container)
-    const inquiry = itemAt(drawn, 0)
-
-    expect(inquiry).toBeGreaterThan(0)
-    expect(itemAt(drawn, 1) / inquiry).toBeCloseTo(0.25, 2)
+    expect(rows(container)).toEqual([
+      { text: 'Inquiry400', width: '100%' },
+      { text: 'Offer100', width: '25%' },
+    ])
   })
 
-  test('draws each bar against the max the node carries', () => {
-    const { container } = renderNode(widgetWith(barList({ max: 800 })))
-    const { container: free } = renderNode(widgetWith(barList()))
+  test('keeps the order of the rows when the sort order is none', () => {
+    const { container } = renderNode(widgetWith(barList({ options: { sortOrder: 'none' } })))
 
-    const capped = itemAt(lengths(container), 0)
-    const full = itemAt(lengths(free), 0)
-    expect(capped / full).toBeCloseTo(0.5, 2)
+    expect(rows(container).map((row) => row.text)).toEqual(['Offer100', 'Inquiry400'])
   })
 
-  test('reads a per-record currency value as the quantity', () => {
+  test('formats every value in the currency of the record', () => {
     const { container } = renderNode(
       widgetWith(
         barList({
           fields: {
             label: { kind: 'text', name: 'stage', label: '' },
-            values: [{ kind: 'number', name: 'value', label: '', format: 'currency' }],
+            value: { kind: 'number', name: 'value', label: '', format: 'currency' },
           },
           data: [
             { stage: 'a', value: { value: 50, currency: 'INR' } },
@@ -126,9 +111,42 @@ describe('BarListChart', () => {
       )
     )
 
-    const drawn = lengths(container)
-    expect(itemAt(drawn, 0) / itemAt(drawn, 1)).toBeCloseTo(0.25, 2)
-    expect(screen.getByText('₹200')).toBeInTheDocument()
+    expect(rows(container)).toEqual([
+      { text: 'b₹200', width: '100%' },
+      { text: 'a₹50', width: '25%' },
+    ])
+  })
+
+  test('draws plain rows when the node has no target', () => {
+    renderNode(widgetWith(barList()))
+
+    expect(screen.queryAllByRole('button')).toHaveLength(0)
+  })
+
+  test('navigates to the target of the row that is clicked', () => {
+    const navigate = vi.fn()
+    renderNode(
+      widgetWith(
+        barList({
+          targets: [{ kind: 'link', resource: 'deals', view: 'list' }],
+          data: [
+            { stage: 'offer', value: 100, $click: { target: 0, args: ['offer'] } },
+            { stage: 'inquiry', value: 400, $click: { target: 0, args: ['inquiry'] } },
+          ],
+        })
+      ),
+      navigate
+    )
+
+    const buttons = screen.getAllByRole('button')
+    expect(buttons).toHaveLength(2)
+
+    fireEvent.click(itemAt(buttons, 1))
+    expect(navigate).toHaveBeenCalledExactlyOnceWith({
+      resource: 'deals',
+      view: 'list',
+      args: ['offer'],
+    })
   })
 
   test('draws under the title of the widget that holds it', () => {

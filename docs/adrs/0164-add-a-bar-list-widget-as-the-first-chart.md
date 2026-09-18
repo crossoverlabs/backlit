@@ -2,7 +2,8 @@
 
 - Status: Accepted; `onBarClick` renamed to `onClick` and the link to a filtered list
   added by [[0169]]; moved under the widget's chart by [[0172]]; drawn on the chart
-  library, with its value columns in the tooltip, by [[0173]]
+  library, with its value columns in the tooltip, by [[0173]]; one value, no max, and
+  the sort order by [[0190]]
 - Date: 2026-09-05
 
 ## Context

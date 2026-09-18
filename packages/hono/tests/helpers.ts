@@ -51,7 +51,11 @@ export function makeApp() {
     zone('stats', () =>
       widget()
         .setTitle('Revenue')
-        .setChart(charts.sparkline([1]))
+        .setChart(
+          charts
+            .sparkArea([{ day: 1, revenue: 1 }])
+            .setFields({ x: fields.number('day'), series: fields.number('revenue') })
+        )
     ),
   ])
 

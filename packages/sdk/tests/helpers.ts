@@ -13,6 +13,7 @@ import type { Defect, FieldRemapperMap, ParamNames, ReportDefect } from '../src/
 import { defineResource } from '../src/resource.ts'
 import { FieldRemappers } from '../src/field_remappers/main.ts'
 import { fields } from '../src/builders/fields/main.ts'
+import { charts } from '../src/builders/charts/factory.ts'
 import { linkTo } from '../src/builders/link_target.ts'
 import { RequestContext } from '../src/request_context.ts'
 import { VALUE_FOR } from '../src/symbols.ts'
@@ -151,6 +152,26 @@ export const ORG_LINK_NODE = {
   kind: 'link' as const,
   resource: 'orgs',
   view: 'detail',
+}
+
+/**
+ * The smallest chart, for a spec where the chart itself is not the point: a
+ * spark area chart with one point.
+ */
+export function onePointChart() {
+  return charts
+    .sparkArea([{ day: 1, count: 1 }])
+    .setFields({ x: fields.number('day'), series: fields.number('count') })
+}
+
+/** The node that `onePointChart()` emits. */
+export const ONE_POINT_CHART_NODE = {
+  kind: 'spark-area' as const,
+  fields: {
+    x: { kind: 'number' as const, name: 'day', label: '' },
+    series: [{ kind: 'number' as const, name: 'count', label: '' }],
+  },
+  data: [{ day: 1, count: 1 }],
 }
 
 /**

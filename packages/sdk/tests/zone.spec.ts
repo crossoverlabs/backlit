@@ -9,7 +9,13 @@
 
 import { test } from '@japa/runner'
 
-import { nodeOfKind, viewContext, zoneContext } from './helpers.ts'
+import {
+  nodeOfKind,
+  ONE_POINT_CHART_NODE,
+  onePointChart,
+  viewContext,
+  zoneContext,
+} from './helpers.ts'
 
 import { zone } from '../src/builders/zone.ts'
 import { fields } from '../src/builders/fields/main.ts'
@@ -17,7 +23,6 @@ import { table } from '../src/builders/table.ts'
 import { section } from '../src/builders/section.ts'
 import { widgets } from '../src/builders/widgets/factory.ts'
 import { widget } from '../src/builders/widgets/widget.ts'
-import { charts } from '../src/builders/charts/factory.ts'
 import { defineResource } from '../src/resource.ts'
 import { RESOLVE, RESOLVE_FOR } from '../src/symbols.ts'
 import { E_DUPLICATE_ZONE } from '../src/errors.ts'
@@ -27,11 +32,8 @@ import type { ValidZoneResponse } from '../src/types.ts'
 /** The view these zones are resolved under; each stamps itself with it. */
 const request = { kind: 'view' as const, resource: 'orders', name: 'overview' }
 
-/** The smallest widget: a title over a one-point sparkline. */
-const figure = (label: string) =>
-  widget()
-    .setTitle(label)
-    .setChart(charts.sparkline([1]))
+/** The smallest widget: a title over a spark area chart with one point. */
+const figure = (label: string) => widget().setTitle(label).setChart(onePointChart())
 
 /** A widget builder with a spy on whether its zone's callback ever ran. */
 function countingZone(id: string, label = id) {
@@ -55,7 +57,7 @@ test.group('Zone', () => {
       resource: 'orders',
       view: 'overview',
       slots: {
-        content: [{ kind: 'widget', title: 'Revenue', chart: { kind: 'sparkline', values: [1] } }],
+        content: [{ kind: 'widget', title: 'Revenue', chart: ONE_POINT_CHART_NODE }],
       },
     })
   })

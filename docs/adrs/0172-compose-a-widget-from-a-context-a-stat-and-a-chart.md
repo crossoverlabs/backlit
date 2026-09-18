@@ -1,7 +1,7 @@
 # 0172. Compose a widget from a context, a stat, and a chart
 
 - Status: Accepted; amends [[0058]] and [[0164]]; applies [[0018]], [[0020]], [[0031]],
-  and [[0074]] to charts; closes newsletter gap 8
+  and [[0074]] to charts; closes newsletter gap 8; the sparkline replaced by [[0192]]
 - Date: 2026-09-11
 
 ## Context

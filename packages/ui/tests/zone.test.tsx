@@ -17,14 +17,14 @@ import { useZoneRefresh } from '../src/hooks.ts'
 import { BacklitNode } from '../src/node.tsx'
 import { BacklitProvider } from '../src/provider.tsx'
 import type { BacklitClientContract } from '../src/types.ts'
-import { testLink, testNavigate, testSearchParams } from './harness.tsx'
+import { sparkAreaOf, testLink, testNavigate, testSearchParams } from './harness.tsx'
 
 function stat(value: string): WidgetNode {
   return {
     kind: 'widget',
     title: 'Revenue',
     description: value,
-    chart: { kind: 'sparkline', values: [1, 2] },
+    chart: sparkAreaOf([1, 2]),
   }
 }
 

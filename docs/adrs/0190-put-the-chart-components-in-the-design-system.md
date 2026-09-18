@@ -47,7 +47,15 @@ the types, and the defaults are those of Tremor. A component does not take these
 Each component adds one prop that Tremor does not have: `pending`, a boolean, which
 gives the chart the pending look of [[0186]].
 
-**The first set has three components.**
+**The charts have their own tokens.** A theme gives `--chart-1` to `--chart-10` for the
+series, by index. The eleventh series takes the first token again. The order of the
+default theme keeps each colour apart from the next one for a person with a colour
+vision deficiency. A theme also gives `--chart-foreground` for the tick text and the
+legend text, `--chart-label` for the axis labels, `--chart-grid`, `--chart-cursor`,
+`--chart-bar`, and `--chart-bar-hover`. A component uses only these tokens for its
+parts. The tooltip is a popover and uses the popover tokens.
+
+**The first set has four components.**
 
 `LineChart` takes `data`, `index`, `categories`, `valueFormatter`, `xAxisLabel`,
 `yAxisLabel`, `showXAxis`, `showYAxis`, `showGridLines`, `showLegend`, `showTooltip`,
@@ -63,13 +71,20 @@ series.
 An item of `data` has a `name`, a `value`, and an optional `key` and `href`. The
 component draws with elements and does not use Recharts, as the Tremor component does.
 
+`CategoryBar` takes `values`, `marker`, `showLabels`, and `pending`, and the three props
+of [[0191]]. The component draws with elements and does not use Recharts.
+
 The area chart, the donut chart, and the other spark charts are not in the first set,
 because no dashboard needs them. Each one gets its record when a dashboard does.
 
-**The wire follows the component.** An option of a chart node has the name and the
-default of the component prop. The rule of [[0175]] for the wire does not change: no
-colour, no formatter, no axis label, and no pixel value is on the wire. `@backlit/ui`
-makes these from the theme and from the fields.
+**The options of the wire follow the component. The fields keep the chart words.** An
+option of a chart node has the name and the default of the component prop. The fields
+do not take the names `index` and `categories` of Tremor. They are `x` and `series`
+for an axis chart, `label` and `value` for the bar list, and `values` for the category
+bar, because these are the words that most chart libraries use. `@backlit/ui` changes
+them into the props. The rule of [[0175]] for the wire does not change: no colour, no
+formatter, no axis label, and no pixel value is on the wire. `@backlit/ui` makes these
+from the theme and from the fields.
 
 ## Consequences
 

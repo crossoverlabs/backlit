@@ -9,139 +9,86 @@
 
 import type React from 'react'
 import { useMemo } from 'react'
-import { CartesianGrid, Line, LineChart as RechartsLineChart, XAxis, YAxis } from 'recharts'
-import type { LineChart, LineChartOptions } from '@backlit/contract'
-import {
-  type ChartConfig,
-  ChartContainer,
-  ChartLegend,
-  ChartLegendContent,
-  ChartTooltip,
-  ChartTooltipContent,
-} from './chart.tsx'
+import type { LineChart as LineChartNode } from '@backlit/contract'
+import { LineChart as LineChartComponent } from '@backlit/shadcn-design-system/charts'
 
 import { useBacklit } from '../context.ts'
-import { chartLinkOf, formatAxisValue, formatNumberValue, quantityOf } from './helpers.ts'
-
-/** How many colours the chart family has in the theme. */
-const COLOURS = 5
-
-/** The options Tremor's `LineChart` defaults to, applied where the node is silent. */
-const DEFAULTS: Required<LineChartOptions> = {
-  showXAxis: true,
-  showYAxis: true,
-  showGridLines: true,
-  showLegend: true,
-  curveType: 'linear',
-}
+import {
+  categoriesOf,
+  chartLinkOf,
+  formatAxisValue,
+  ROW_INDEX,
+  seriesValuesOf,
+  valueFormatterOf,
+} from './helpers.ts'
 
 /**
- * Draws a `line` chart ([[0176]]): one point per row and one line per
- * series, in Tremor's look on Recharts ([[0175]]). The x axis draws the x
- * field's values through the field, and the y axis and the tooltip draw
- * the series through theirs, so a currency series reads as the currency
- * column beside it. Each series takes the chart colour of its index, which
- * the theme sets in CSS. A point whose series value is no quantity is a gap.
- * A point that leads somewhere navigates on click.
+ * Connects a `line` chart node ([[0176]]) to the `LineChart` of the design
+ * system ([[0190]]). It draws nothing itself. It changes the node into the
+ * props of the component:
  *
- * The widget around it names it and bounds it.
+ * - The x field gives `index`. Each x value becomes text through the field,
+ *   because the component draws the index as it is.
+ * - Each series field gives one category. The name of a category is the
+ *   label of its field, because the component draws the name in the legend
+ *   and in the tooltip.
+ * - The first series field gives `valueFormatter`, so a currency series
+ *   makes a currency axis.
+ * - The options of the node are the props of the same name.
+ * - A click on a point navigates to the target of its row.
+ *
+ * A series value that is no quantity is a gap in the line. A chart with no
+ * rows draws the empty state.
  */
-export function LineChart({ node }: { node: LineChart }): React.ReactElement {
+export function LineChart({ node }: { node: LineChartNode }): React.ReactElement {
   const { locale, timeZone: contextZone, navigate } = useBacklit()
   const { x, series } = node.fields
-  const options = { ...DEFAULTS, ...node.options }
   const [first] = series
   const timeZone = contextZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
-  const linked = node.targets !== undefined
-
-  const config = useMemo<ChartConfig>(
-    () =>
-      Object.fromEntries(
-        series.map((field, index) => [
-          field.name,
-          { label: field.label || field.name, color: `var(--chart-${(index % COLOURS) + 1})` },
-        ])
-      ),
-    [series]
-  )
+  const categories = useMemo(() => categoriesOf(series), [series])
 
   const data = useMemo(
     () =>
-      node.data.map((row) => ({
-        ...row,
-        ...Object.fromEntries(series.map((field) => [field.name, quantityOf(row[field.name])])),
+      node.data.map((row, index): Record<string, unknown> => ({
+        ...seriesValuesOf(row, series, categories),
+        [ROW_INDEX]: index,
+        [x.name]: formatAxisValue(x, row[x.name], locale, timeZone, 'tick'),
       })),
-    [node.data, series]
+    [node.data, x, series, categories, locale, timeZone]
   )
 
-  if (data.length === 0 || first === undefined) {
+  const valueFormatter = useMemo(
+    () =>
+      first === undefined
+        ? undefined
+        : valueFormatterOf(
+            first,
+            node.data.map((row) => row[first.name]),
+            locale
+          ),
+    [node.data, first, locale]
+  )
+
+  if (data.length === 0 || valueFormatter === undefined) {
     return <p className="py-6 text-center text-sm text-muted-foreground">No data.</p>
   }
 
   return (
-    <div data-slot="line-chart">
-      <ChartContainer className="aspect-auto h-64 w-full">
-        <RechartsLineChart
-          accessibilityLayer
-          className={linked ? 'cursor-pointer' : ''}
-          data={data}
-          margin={{ top: 4, right: 4, bottom: 0, left: 0 }}
-          onClick={(state) => {
-            const index = Number(state.activeTooltipIndex)
-            const row = Number.isInteger(index) ? node.data[index] : undefined
-            const to = row === undefined ? undefined : chartLinkOf(node.targets, row)
-            if (to !== undefined) {
-              navigate(to)
-            }
-          }}
-        >
-          {options.showGridLines ? <CartesianGrid vertical={false} /> : null}
-          <XAxis
-            axisLine={false}
-            dataKey={x.name}
-            hide={!options.showXAxis}
-            minTickGap={24}
-            tickFormatter={(value) => formatAxisValue(x, value, locale, timeZone, 'tick')}
-            tickLine={false}
-            tickMargin={8}
-          />
-          <YAxis
-            axisLine={false}
-            hide={!options.showYAxis}
-            tickFormatter={(value) => formatNumberValue(first, value, locale)}
-            tickLine={false}
-            width="auto"
-          />
-          <ChartTooltip
-            content={
-              <ChartTooltipContent
-                config={config}
-                formatLabel={(label) => formatAxisValue(x, label, locale, timeZone, 'title')}
-                formatValue={(value, name) => {
-                  const field = series.find((candidate) => candidate.name === name) ?? first
-                  return formatNumberValue(field, value, locale)
-                }}
-              />
-            }
-            cursor={{ strokeDasharray: '3 3' }}
-          />
-          {options.showLegend ? (
-            <ChartLegend position="top" content={<ChartLegendContent config={config} />} />
-          ) : null}
-          {series.map((field, index) => (
-            <Line
-              activeDot={{ r: 4 }}
-              dataKey={field.name}
-              dot={false}
-              isAnimationActive={false}
-              key={field.name}
-              stroke={`var(--chart-${(index % COLOURS) + 1})`}
-              strokeWidth={2}
-              type={options.curveType}
-            />
-          ))}
-        </RechartsLineChart>
-      </ChartContainer>
-    </div>
+    <LineChartComponent
+      {...node.options}
+      categories={categories}
+      data={data}
+      index={x.name}
+      valueFormatter={valueFormatter}
+      {...(node.targets !== undefined && {
+        onValueChange: (event) => {
+          const row = event?.eventType === 'dot' ? node.data[Number(event[ROW_INDEX])] : undefined
+          const to = row === undefined ? undefined : chartLinkOf(node.targets, row)
+          if (to !== undefined) {
+            navigate(to)
+          }
+        },
+      })}
+    />
   )
 }

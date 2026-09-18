@@ -13,27 +13,41 @@ import type { NumberField } from '../../fields/number.ts'
 import type { TargetDefinition } from '../../targets.ts'
 
 /**
- * The fields a bar reads. `label` names the bar and draws as text; an enum
- * draws its option label. `values` are number fields: the first drives the
- * fill, and every one draws as a column at the end of the row, in order.
- * Their labels form the header row.
+ * The fields a bar reads. `label` names the bar and draws as text on the
+ * bar; an enum draws its option label. `value` is a number field: it gives
+ * the width of the bar, and it draws at the end of the row in the format of
+ * the field.
  */
 export type BarListFields = {
   label: Field
-  values: NumberField[]
+  value: NumberField
 }
 
 /**
- * A ranked list of quantities ([[0164]]): one bar per row, its fill the
- * first value's share of `max`. It takes the series shape the chart kinds
- * share, rows of aggregates read through fields, and draws itself with no
- * axis, no tick, and no tooltip. The widget around it names it ([[0172]]).
+ * The options of a bar list ([[0190]]): the props of the `BarList` of the
+ * design system, less what a field decides. Each option has the name and the
+ * default of its prop. Every member is optional and the node carries only
+ * what the author set.
+ */
+export type BarListOptions = {
+  /**
+   * The order of the bars by their value. `none` keeps the order of the
+   * rows. Absent means `descending`.
+   */
+  sortOrder?: 'ascending' | 'descending' | 'none'
+}
+
+/**
+ * A ranked list of quantities ([[0164]], [[0190]]): one bar per row, its
+ * width the share of the value in the largest value. It takes the series
+ * shape the chart kinds share, rows of aggregates read through fields, and
+ * draws itself with no axis, no tick, and no tooltip. The widget around it
+ * names it ([[0172]]).
  */
 export type BarListChart = {
   kind: 'bar-list'
   fields: BarListFields
-  /** The value a full bar stands for. Absent means the largest row's value. */
-  max?: number
+  options?: BarListOptions
   /**
    * The distinct target nodes that occurred anywhere in this chart's data,
    * in first-occurrence order ([[0129]]). A row's `$click` references a

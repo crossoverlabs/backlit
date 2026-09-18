@@ -90,8 +90,9 @@ export class LineChartBuilder<
   }
 
   /**
-   * Sets the options: which parts of the chart draw, and how the line
-   * joins its points. This replaces the options.
+   * Sets the options: which parts of the chart draw, how the line joins its
+   * points, the ticks of the x axis, and the scale of the y axis. This
+   * replaces the options.
    */
   setOptions(options: LineChartOptions) {
     this.#options = options

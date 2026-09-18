@@ -24,7 +24,13 @@ import {
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Decorator } from '@storybook/react-vite'
-import type { Manifest, SuccessResponse, TableNode, ViewNode } from '@backlit/contract'
+import type {
+  Manifest,
+  SparkAreaChart,
+  SuccessResponse,
+  TableNode,
+  ViewNode,
+} from '@backlit/contract'
 import { ThemeProvider } from '@backlit/shadcn-design-system'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
@@ -39,6 +45,19 @@ import type {
   SearchParamsAdapter,
 } from '../src/types.ts'
 import { omitKeys } from '../src/utils.ts'
+
+/** Makes a spark area chart node with one series from a list of values. */
+export function sparkAreaOf(values: number[], label: string): SparkAreaChart {
+  return {
+    kind: 'spark-area',
+    fields: {
+      x: { kind: 'number', name: 'point', label: '' },
+      series: [{ kind: 'number', name: 'value', label }],
+    },
+    options: { autoMinValue: true },
+    data: values.map((value, point) => ({ point, value })),
+  }
+}
 
 /**
  * The application's link. An anchor is enough: a story never navigates. It
@@ -250,11 +269,8 @@ export const dashboardView: ViewNode = {
                       delta: 'percent',
                       tone: 'success',
                     },
-                    chart: {
-                      kind: 'sparkline',
-                      values: [12, 18, 15, 22, 19, 26, 24, 31, 28, 35],
-                      label: 'Last 30 days',
-                    },
+                    caption: 'Last 30 days',
+                    chart: sparkAreaOf([12, 18, 15, 22, 19, 26, 24, 31, 28, 35], 'Revenue'),
                   },
                   {
                     kind: 'widget',

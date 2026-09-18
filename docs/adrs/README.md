@@ -195,3 +195,5 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0188](0188-drop-cached-data-after-an-action.md)                                        | Drop cached data after an action                                        |
 | [0189](0189-give-a-host-component-the-address-of-its-view.md)                           | Give a host component the address of its view                           |
 | [0190](0190-put-the-chart-components-in-the-design-system.md)                           | Put the chart components in the design system                           |
+| [0191](0191-add-a-category-bar-chart.md)                                                | Add a category bar chart                                                |
+| [0192](0192-replace-the-sparkline-with-a-spark-area-chart.md)                           | Replace the sparkline with a spark area chart                           |

@@ -15,7 +15,7 @@ import { describe, expect, test, vi } from 'vitest'
 import { BacklitNode } from '../src/node.tsx'
 import { BacklitProvider } from '../src/provider.tsx'
 import type { BacklitClientContract } from '../src/types.ts'
-import { elementFor, testLink, testNavigate, testSearchParams } from './harness.tsx'
+import { elementFor, sparkAreaOf, testLink, testNavigate, testSearchParams } from './harness.tsx'
 
 /** Stands in for an icon an application registers. */
 function testIcon({ className }: { className?: string | undefined }) {
@@ -156,25 +156,28 @@ describe('WidgetBlock stat', () => {
 })
 
 describe('WidgetBlock chart', () => {
-  test('draws a sparkline through the chart registry, on the chart library, with its label', () => {
+  test('draws a spark area chart through the chart registry, named by its series', () => {
     const { container } = renderNode({
       kind: 'widget',
       stat: { value: 12480, field: subscribers, delta: 'absolute', tone: 'success' },
-      chart: { kind: 'sparkline', values: [12, 18, 15], label: 'Last 30 days' },
+      chart: sparkAreaOf([12, 18, 15], 'Subscribers'),
     })
 
     const chart = elementFor(container, '[data-slot="widget-chart"]')
-    expect(chart.querySelector('.ts-chart-host svg path')).not.toBeNull()
-    expect(chart).toHaveTextContent('Last 30 days')
+    const spark = elementFor(chart, '[data-slot="spark-area-chart"]')
+    expect(spark).toHaveAttribute('aria-label', 'Subscribers')
+    expect(spark.querySelector('.recharts-area-curve')?.getAttribute('stroke')).toBe(
+      'var(--chart-1)'
+    )
   })
 
-  test('draws no sparkline for fewer than two values', () => {
+  test('draws no spark area chart for fewer than two rows', () => {
     const { container } = renderNode({
       kind: 'widget',
-      chart: { kind: 'sparkline', values: [12] },
+      chart: sparkAreaOf([12]),
     })
 
-    expect(container.querySelector('.ts-chart-host')).toBeNull()
+    expect(container.querySelector('[data-slot="spark-area-chart"]')).toBeNull()
   })
 
   test('draws the fallback in the place of a chart kind nothing can draw', () => {
@@ -195,7 +198,7 @@ describe('WidgetBlock chart', () => {
     const { container } = renderNode({
       kind: 'widget',
       stat: { value: 12480, field: subscribers, delta: 'absolute' },
-      chart: { kind: 'sparkline', values: [1, 2, 3] },
+      chart: sparkAreaOf([1, 2, 3]),
     })
 
     const slots = [...container.querySelectorAll('[data-slot^="widget-"]')].map((element) =>

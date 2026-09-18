@@ -257,31 +257,69 @@ export const E_BAR_LIST_WITHOUT_LABEL = createError(
 )
 
 /**
- * Thrown at emit when a bar list has no value field. The first value drives
- * the fill, so a bar list without one has no bars.
+ * Thrown at emit when a bar list has no value field. The value gives the
+ * width of each bar, so a bar list without one has no bars.
  */
 export const E_BAR_LIST_WITHOUT_VALUE = createError(
-  'A bar list must have a value. Pass at least one number field as `values` to setFields().',
+  'A bar list must have a value. Pass one number field as `value` to setFields().',
   'E_BAR_LIST_WITHOUT_VALUE'
 )
 
 /**
- * Thrown at emit when a bar list holds more value columns than it draws.
- * Past four the display is a table. Args fill the message: the limit.
+ * Thrown at emit when the value of a bar list is not a number field. The
+ * width of a bar reads the value as a quantity. Args fill the message: the
+ * field name, then its kind.
  */
-export const E_BAR_LIST_VALUES_OVERFULL = createError<[limit: number]>(
-  'A bar list holds more than %d values.',
-  'E_BAR_LIST_VALUES_OVERFULL'
+export const E_BAR_LIST_VALUE_NOT_NUMBER = createError<[name: string, kind: string]>(
+  'Bar list value "%s" is a %s field. The value must be a number field.',
+  'E_BAR_LIST_VALUE_NOT_NUMBER'
 )
 
 /**
- * Thrown at emit when a bar list value is not a number field. The fill
- * reads the first value as a quantity, and every column is a quantity.
- * Args fill the message: the field name, then its kind.
+ * Thrown at emit when a spark area chart has no x field. The x field gives
+ * the position of each row, so a chart without one has no points.
  */
-export const E_BAR_LIST_VALUE_NOT_NUMBER = createError<[name: string, kind: string]>(
-  'Bar list value "%s" is a %s field. Values must be number fields.',
-  'E_BAR_LIST_VALUE_NOT_NUMBER'
+export const E_SPARK_AREA_CHART_WITHOUT_X = createError(
+  'A spark area chart must have an x field. Pass one field as `x` to setFields().',
+  'E_SPARK_AREA_CHART_WITHOUT_X'
+)
+
+/**
+ * Thrown at emit when a spark area chart has no series. Each series is an
+ * area, so a chart without one draws nothing.
+ */
+export const E_SPARK_AREA_CHART_WITHOUT_SERIES = createError(
+  'A spark area chart must have a series. Pass at least one number field as `series` to setFields().',
+  'E_SPARK_AREA_CHART_WITHOUT_SERIES'
+)
+
+/**
+ * Thrown at emit when a spark area chart series is not a number field. An
+ * area is a quantity over the positions. Args fill the message: the field
+ * name, then its kind.
+ */
+export const E_SPARK_AREA_CHART_SERIES_NOT_NUMBER = createError<[name: string, kind: string]>(
+  'Spark area chart series "%s" is a %s field. Series must be number fields.',
+  'E_SPARK_AREA_CHART_SERIES_NOT_NUMBER'
+)
+
+/**
+ * Thrown at emit when a category bar has no values. Each value is a segment,
+ * so a bar without one draws nothing.
+ */
+export const E_CATEGORY_BAR_WITHOUT_VALUES = createError(
+  'A category bar must have values. Pass at least one number field as `values` to setFields().',
+  'E_CATEGORY_BAR_WITHOUT_VALUES'
+)
+
+/**
+ * Thrown at emit when a category bar value is not a number field. The width
+ * of a segment reads the value as a quantity. Args fill the message: the
+ * field name, then its kind.
+ */
+export const E_CATEGORY_BAR_VALUE_NOT_NUMBER = createError<[name: string, kind: string]>(
+  'Category bar value "%s" is a %s field. Values must be number fields.',
+  'E_CATEGORY_BAR_VALUE_NOT_NUMBER'
 )
 
 /**

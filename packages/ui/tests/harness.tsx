@@ -22,6 +22,7 @@ import {
 } from '@tanstack/react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
+import type { SparkAreaChart } from '@backlit/contract'
 
 import { BacklitProvider } from '../src/provider.tsx'
 import { BacklitViewPage } from '../src/pages/view_page.tsx'
@@ -34,6 +35,18 @@ import type {
   SearchParams,
   SearchParamsAdapter,
 } from '../src/types.ts'
+
+/** Makes a spark area chart node with one series from a list of values. */
+export function sparkAreaOf(values: number[], label = 'Trend'): SparkAreaChart {
+  return {
+    kind: 'spark-area',
+    fields: {
+      x: { kind: 'number', name: 'point', label: '' },
+      series: [{ kind: 'number', name: 'value', label }],
+    },
+    data: values.map((value, point) => ({ point, value })),
+  }
+}
 
 /**
  * The host's link. A plain anchor is enough here: the tests navigate by

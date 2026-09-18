@@ -25,9 +25,10 @@ export type LineChartFields = {
 }
 
 /**
- * The options of a line chart ([[0176]]): Tremor's `LineChart` props, less
- * what a field or the theme decides. Every member is optional and the node
- * carries only what the author set.
+ * The options of a line chart ([[0176]], [[0190]]): the props of the
+ * `LineChart` of the design system, less what a field or the theme decides.
+ * Each option has the name and the default of its prop. Every member is
+ * optional and the node carries only what the author set.
  */
 export type LineChartOptions = {
   /** Draws the x axis ticks. Absent means true. */
@@ -38,6 +39,29 @@ export type LineChartOptions = {
   showGridLines?: boolean
   /** Draws the legend above the plot. Absent means true. */
   showLegend?: boolean
+  /** Shows the tooltip on hover. Absent means true. */
+  showTooltip?: boolean
+  /** Draws only the first and the last tick of the x axis. Absent means false. */
+  startEndOnly?: boolean
+  /**
+   * How the x axis selects the ticks that it has space for. Absent means
+   * `equidistantPreserveStart`.
+   */
+  intervalType?: 'equidistantPreserveStart' | 'preserveStartEnd'
+  /**
+   * Fits the start of the y axis to the data. Absent means false, and the
+   * axis starts at zero.
+   */
+  autoMinValue?: boolean
+  /** The start of the y axis. Absent means zero. */
+  minValue?: number
+  /** The end of the y axis. Absent means the largest value. */
+  maxValue?: number
+  /**
+   * Draws a line across a point that has no value. Absent means false, and
+   * the line has a gap.
+   */
+  connectNulls?: boolean
   /** How the line joins its points. Absent means `linear`. */
   curveType?: 'linear' | 'monotone' | 'step'
 }

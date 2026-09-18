@@ -10,7 +10,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import type { WidgetGroupNode, WidgetNode } from '@backlit/contract'
 
-import { withBacklit } from './story_support.tsx'
+import { sparkAreaOf, withBacklit } from './story_support.tsx'
 import { WidgetGroupBlock } from '../src/blocks/widget_group_block.tsx'
 
 const integer = (name: string, label: string) =>
@@ -27,11 +27,8 @@ const revenue: WidgetNode = {
     delta: 'percent',
     tone: 'success',
   },
-  chart: {
-    kind: 'sparkline',
-    values: [12, 18, 15, 22, 19, 26, 24, 31, 28, 35],
-    label: 'Last 30 days',
-  },
+  caption: 'Last 30 days',
+  chart: sparkAreaOf([12, 18, 15, 22, 19, 26, 24, 31, 28, 35], 'Revenue'),
 }
 
 const orders: WidgetNode = {

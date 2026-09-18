@@ -8,8 +8,9 @@
  */
 
 import type { WidgetNode } from './widget.ts'
-import type { SparklineChart } from './sparkline.ts'
+import type { SparkAreaChart } from './spark_area.ts'
 import type { BarListChart } from './bar_list.ts'
+import type { CategoryBarChart } from './category_bar.ts'
 import type { LineChart } from './line.ts'
 
 /**
@@ -27,8 +28,9 @@ import type { LineChart } from './line.ts'
  * ```
  */
 export interface Charts {
-  'sparkline': SparklineChart
+  'spark-area': SparkAreaChart
   'bar-list': BarListChart
+  'category-bar': CategoryBarChart
   'line': LineChart
 }
 
@@ -44,6 +46,7 @@ export type Chart = Charts[keyof Charts]
 export type Widget = WidgetNode
 
 export * from './widget.ts'
-export * from './sparkline.ts'
+export * from './spark_area.ts'
 export * from './bar_list.ts'
+export * from './category_bar.ts'
 export * from './line.ts'

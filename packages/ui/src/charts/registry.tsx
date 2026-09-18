@@ -12,8 +12,9 @@ import type React from 'react'
 import type { Chart } from '@backlit/contract'
 
 import { useBacklit } from '../context.ts'
-import { SparklineChart } from './sparkline_chart.tsx'
+import { SparkAreaChart } from './spark_area_chart.tsx'
 import { BarListChart } from './bar_list_chart.tsx'
+import { CategoryBarChart } from './category_bar_chart.tsx'
 import { LineChart } from './line_chart.tsx'
 import type { ChartRegistry } from '../types.ts'
 
@@ -52,8 +53,9 @@ function FallbackChart({ node }: { node: Chart }): React.ReactElement {
  * widget block looks its kind up here and never through `BacklitNode`.
  */
 export const builtinCharts: ChartRegistry = {
-  'sparkline': SparklineChart,
+  'spark-area': SparkAreaChart,
   'bar-list': BarListChart,
+  'category-bar': CategoryBarChart,
   'line': LineChart,
   'fallback': FallbackChart,
 }

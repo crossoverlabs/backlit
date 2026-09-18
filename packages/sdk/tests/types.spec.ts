@@ -27,7 +27,7 @@ import { section } from '../src/builders/section.ts'
 import { RESOLVE, RESOLVE_FOR, TO_NODE } from '../src/symbols.ts'
 import { widgets } from '../src/builders/widgets/factory.ts'
 import { widget } from '../src/builders/widgets/widget.ts'
-import { charts } from '../src/builders/charts/factory.ts'
+import { onePointChart } from './helpers.ts'
 import { zone, type ZoneBuilder } from '../src/builders/zone.ts'
 import { toNodes, toZoneNode } from '../src/utils.ts'
 import { RequestContext } from '../src/request_context.ts'
@@ -41,11 +41,8 @@ import type { Nodeable, Producer, Resolvable } from '../src/types.ts'
  */
 const ctx = new RequestContext({ kind: 'view' as const, resource: 'orders', name: 'overview' })
 
-/** The smallest widget: a title over a one-point sparkline. */
-const figure = (label: string) =>
-  widget()
-    .setTitle(label)
-    .setChart(charts.sparkline([1]))
+/** The smallest widget: a title over a spark area chart with one point. */
+const figure = (label: string) => widget().setTitle(label).setChart(onePointChart())
 
 test.group('Types | the block family', () => {
   test('reach Block through the one widget kind', ({ expectTypeOf }) => {
