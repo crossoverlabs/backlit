@@ -105,6 +105,227 @@ with either selection. `NewsletterService` creates drafts and limits draft edits
 whose status is still `draft`. The update query checks that status during the
 write.
 
+## Planned: send, delivery, and report
+
+These decisions were approved on 17 September 2026. A subsection is not
+implemented unless it says that it is.
+
+### Features
+
+The first set lets one newsletter go from draft to sent:
+
+1. Settings for the newsletter name, the from address, and the postal address.
+2. A public signup, a confirmation email, and a confirm route. The editor can
+   send a confirmation email to a pending subscriber.
+3. An unsubscribe link in each email, and a public unsubscribe route.
+4. A test send of a draft to one address.
+5. A send with a review step. The editor confirms the audience count, the from
+   address, and the subject.
+6. One delivery record for each recipient, and the send progress on the
+   newsletter page.
+7. Seed data.
+
+The second set shows the result of a send:
+
+8. Provider events: delivered, bounced, complained, opened, and clicked.
+9. A newsletter report with totals, rates, and top links.
+10. Suppression of addresses that bounce or complain.
+11. A subscriber page with the status, the statistics, and a timeline of
+    deliveries and events.
+
+CSV import, scheduling, the dashboard, editor authentication, and tags are
+deferred. The audience of a send is all active subscribers.
+
+### Settings
+
+`settings` has one row. There is no publication record.
+
+| Column            | Type        | Rule                                                        |
+| ----------------- | ----------- | ----------------------------------------------------------- |
+| `id`              | integer     | Primary key. Default: 1. A check constraint permits only 1. |
+| `newsletter_name` | text        | Required before a send.                                     |
+| `from_name`       | text        | Required before a send.                                     |
+| `from_email`      | citext      | Required before a send. Resend must have a verified domain. |
+| `reply_to_email`  | citext      | Optional.                                                   |
+| `postal_address`  | text        | Required before a send.                                     |
+| `team_emails`     | citext[]    | The addresses that receive real email. Default: empty list. |
+| `created_at`      | timestamptz | Required. Default: current time.                            |
+| `updated_at`      | timestamptz | Required. Default: current time. Set on each save.          |
+
+The email template will read these values. The app will reject a send while a
+required value is absent.
+
+The table, `SettingsRepository`, and the settings pages are implemented.
+
+Settings is an area of the app ([[0185]]). The editor opens it from the brand
+menu and returns with the back row of the sidebar. The area has one page for
+each kind of setting: Newsletter, Sender, and Team addresses. Each page is one
+resource with one `edit` view and one `update` action.
+
+Each page saves only its own columns. The first save of any page creates the
+row. Thus the database permits null in each column that a send requires, and the
+form of the page makes the value required. The Team addresses page uses a
+repeater. A save removes repeated team addresses and ignores their case.
+
+### Subscriber changes
+
+`subscriber_status` gets two values: `bounced` and `complained`. A hard bounce
+sets `bounced`. A complaint sets `complained`. A soft bounce does not change the
+status. A send selects only `active` subscribers, thus these two values are the
+suppression. There is no suppressions table.
+
+`source` is a new required column of type `subscriber_source`. Its values are
+`form` and `manual`. The public signup sets `form`. The Add subscriber form sets
+`manual`. The import will add `import`.
+
+### Newsletter changes
+
+`newsletter_status` has the values `draft`, `sending`, and `sent`. A newsletter
+that is not a draft is read-only.
+
+| Column               | Type        | Rule                                            |
+| -------------------- | ----------- | ----------------------------------------------- |
+| `recipient_count`    | integer     | Null until the editor confirms the send.        |
+| `sending_started_at` | timestamptz | Null until the editor confirms the send.        |
+| `sent_at`            | timestamptz | Null until no delivery has the status `queued`. |
+
+### Deliveries
+
+`deliveries` has one row for each recipient of each newsletter.
+
+| Column                | Type              | Rule                                                                                                   |
+| --------------------- | ----------------- | ------------------------------------------------------------------------------------------------------ |
+| `id`                  | UUID              | Primary key. Generate a random UUID by default.                                                        |
+| `newsletter_id`       | UUID              | Required. References `newsletters.id`.                                                                 |
+| `subscriber_id`       | UUID              | Required. References `subscribers.id`.                                                                 |
+| `email`               | citext            | Required. A copy of the subscriber address at send time.                                               |
+| `provider`            | delivery_provider | Required. Values: `resend`, `simulator`.                                                               |
+| `provider_message_id` | text              | Unique. Null until the provider accepts the email.                                                     |
+| `status`              | delivery_status   | Required. Values: `queued`, `sent`, `delivered`, `bounced`, `complained`, `failed`. Default: `queued`. |
+| `bounce_type`         | bounce_type       | Values: `hard`, `soft`. Null unless the delivery bounced.                                              |
+| `error`               | text              | Null unless the delivery failed.                                                                       |
+| `sent_at`             | timestamptz       | Null until sent.                                                                                       |
+| `delivered_at`        | timestamptz       | Null until delivered.                                                                                  |
+| `bounced_at`          | timestamptz       | Null until bounced.                                                                                    |
+| `complained_at`       | timestamptz       | Null until complained.                                                                                 |
+| `first_opened_at`     | timestamptz       | Null until the first open.                                                                             |
+| `first_clicked_at`    | timestamptz       | Null until the first click.                                                                            |
+| `created_at`          | timestamptz       | Required. Default: current time.                                                                       |
+
+The pair `newsletter_id` and `subscriber_id` is unique. The report counts the
+timestamp columns. It does not read `delivery_events` for totals.
+
+### Delivery events
+
+`delivery_events` is append-only.
+
+| Column              | Type                | Rule                                                                                                                      |
+| ------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `id`                | UUID                | Primary key. Generate a random UUID by default.                                                                           |
+| `delivery_id`       | UUID                | Required. References `deliveries.id`.                                                                                     |
+| `type`              | delivery_event_type | Required. Values: `sent`, `delivered`, `delayed`, `bounced`, `complained`, `opened`, `clicked`, `failed`, `unsubscribed`. |
+| `url`               | text                | The clicked link. Null unless the type is `clicked`.                                                                      |
+| `provider_event_id` | text                | Unique. Null for an event that the app writes.                                                                            |
+| `occurred_at`       | timestamptz         | Required. The time that the provider reports.                                                                             |
+| `created_at`        | timestamptz         | Required. Default: current time.                                                                                          |
+
+A provider can deliver one event more than one time. The unique
+`provider_event_id` makes a repeated event a no-op. The top links of a newsletter
+are the `clicked` events grouped by `url`.
+
+### Providers
+
+Resend tracks opens and clicks and reports them through its webhook. The app
+does not rewrite links and has no tracking route.
+
+A send uses two providers:
+
+- A recipient whose address is in `settings.team_emails` gets real email through
+  Resend. The Resend webhook reports the events.
+- All other recipients go to the simulator. The simulator sends no email. It
+  builds events in the shape of the Resend webhook and puts them on a queue,
+  each with a delay.
+
+One ingest service accepts the events of the two providers. It writes
+`delivery_events`, updates `deliveries`, and sets the subscriber status for a
+hard bounce or a complaint. The interface reads only these tables.
+
+### Send
+
+The confirm action does these steps in one transaction:
+
+1. Set the newsletter status to `sending` and set `sending_started_at`.
+2. Insert one `queued` delivery for each active subscriber.
+3. Set `recipient_count`.
+4. Put one message on the send queue for each batch of 100 deliveries.
+
+The worker sets the status to `sent` and sets `sent_at` when no delivery of the
+newsletter has the status `queued`.
+
+A test send goes directly to Resend with a `test` tag. It writes no delivery.
+The webhook ignores events that have this tag.
+
+### Worker
+
+Supabase runs the jobs. No worker process runs on the app host.
+
+- Supabase Queues holds two queues: `newsletter_send` for send batches, and
+  `provider_events` for simulated events.
+- The worker is a Supabase Edge Function in `supabase/functions/`. Supabase Cron
+  calls it at a fixed interval.
+- The function reads messages, does the work, and deletes each completed
+  message. A message that fails stays in the queue for a retry.
+- The function imports the email template and the ingest service from the app
+  source. There is one copy of each.
+- An Edge Function has a CPU limit of 2 seconds for each call. The worker
+  renders the email one time for each batch and sets the unsubscribe link for
+  each recipient in the rendered text.
+
+### Public routes
+
+These are plain Hono routes. They are not Backlit resources.
+
+| Route                      | Function                                                   |
+| -------------------------- | ---------------------------------------------------------- |
+| `POST /subscribe`          | Add a pending subscriber and send the confirmation email.  |
+| `GET /confirm/:token`      | Confirm a subscription. Return an HTML result page.        |
+| `GET /unsubscribe/:token`  | Show the unsubscribe page.                                 |
+| `POST /unsubscribe/:token` | Unsubscribe. Also serves the one-click unsubscribe header. |
+| `POST /webhooks/resend`    | Verify the signature and ingest the event.                 |
+
+### Unsubscribe links
+
+An unsubscribe token contains the subscriber ID and the newsletter ID, signed
+with an HMAC. There is no token table. Each email sets the `List-Unsubscribe`
+and `List-Unsubscribe-Post` headers. The unsubscribe route sets the subscriber
+status and writes an `unsubscribed` event for the delivery. Thus the report has
+an unsubscribe count for each newsletter.
+
+### Rates
+
+- Open rate: deliveries with `first_opened_at`, divided by delivered.
+- Click rate: deliveries with `first_clicked_at`, divided by delivered.
+- Bounce rate: bounced, divided by sent.
+
+### Seed data
+
+A `db:seed` script writes subscribers, sent newsletters, deliveries, and events
+with `generate_series`. The subscriber count and the newsletter count are
+arguments. The default counts are small.
+
+### Environment
+
+`RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `APP_SECRET`, and `PUBLIC_URL`. The
+Resend webhook needs a public URL. Local development uses a tunnel.
+
+### Known limits
+
+- The send progress does not refresh by itself. Gap 4 (live zone refresh) is
+  deferred. The editor reloads the page.
+- A newsletter does not keep a copy of the from address.
+- The app does not keep the raw webhook payload.
+- A hard bounce suppresses only an address that has a subscriber row.
+
 ## Apply the migration
 
 Copy `.env.example` to `.env` in `apps/newsletter-demo`. Set `DATABASE_URL` to the

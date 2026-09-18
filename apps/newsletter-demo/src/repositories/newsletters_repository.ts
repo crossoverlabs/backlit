@@ -2,6 +2,7 @@ import { and, asc, count, desc, eq, ilike, or } from 'drizzle-orm'
 
 import type { Database } from '../db/client.ts'
 import { newsletters } from '../db/schema/main.ts'
+import { newsletterStatus } from '../enums/main.ts'
 
 export type NewsletterContent = { subject: string; previewText: string; bodyMarkdown: string }
 type NewsletterStatus = (typeof newsletters.$inferSelect)['status']
@@ -59,7 +60,9 @@ export class NewslettersRepository {
     // Every status starts at zero. A status the query returned no row for still
     // has a segment, and a segment with no number reads as though the number
     // were unknown rather than none.
-    const counts: Record<NewsletterStatus | 'all', number> = { all: 0, draft: 0 }
+    const counts = Object.fromEntries(
+      ['all', ...newsletterStatus.values].map((status) => [status, 0])
+    ) as Record<NewsletterStatus | 'all', number>
     for (const row of rows) {
       counts[row.status] = row.total
       counts.all += row.total

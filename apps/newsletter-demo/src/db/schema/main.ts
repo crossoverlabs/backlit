@@ -1,4 +1,7 @@
 export * from './enums.ts'
+export * from './settings.ts'
+export * from './deliveries.ts'
 export * from './newsletters.ts'
 export * from './subscribers.ts'
+export * from './delivery_events.ts'
 export * from './email_verification_tokens.ts'

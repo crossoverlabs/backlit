@@ -4,6 +4,7 @@ import { createDatabase } from './db/client.ts'
 import { SubscribersRepository } from './repositories/subscribers_repository.ts'
 import { NewslettersRepository } from './repositories/newsletters_repository.ts'
 import { NewsletterService } from './services/newsletter_service.ts'
+import { SettingsRepository } from './repositories/settings_repository.ts'
 
 const connectionString = process.env.DATABASE_URL?.trim()
 if (!connectionString) {
@@ -15,6 +16,7 @@ const db = createDatabase(pool)
 
 export const repositories = {
   newsletters: new NewslettersRepository(db),
+  settings: new SettingsRepository(db),
   subscribers: new SubscribersRepository(db),
 }
 

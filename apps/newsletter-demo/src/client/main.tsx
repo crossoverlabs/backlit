@@ -2,7 +2,14 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 // The icons this application's navigation names. The packages register what
 // they draw for themselves, and an application registers its own.
-import { EnvelopeSimpleIcon, UsersIcon } from '@phosphor-icons/react'
+import {
+  GearIcon,
+  UsersIcon,
+  NewspaperIcon,
+  UsersThreeIcon,
+  EnvelopeSimpleIcon,
+  PaperPlaneTiltIcon,
+} from '@phosphor-icons/react'
 import {
   createRootRoute,
   createRoute,
@@ -264,7 +271,14 @@ createRoot(rootElement).render(
       navigate={navigate}
       searchParams={searchParams}
       blocks={{ 'markdown-preview': NewsletterPreview }}
-      icons={{ 'envelope-simple': EnvelopeSimpleIcon, 'users': UsersIcon }}
+      icons={{
+        'envelope-simple': EnvelopeSimpleIcon,
+        'gear': GearIcon,
+        'newspaper': NewspaperIcon,
+        'paper-plane': PaperPlaneTiltIcon,
+        'users': UsersIcon,
+        'users-three': UsersThreeIcon,
+      }}
     >
       <RouterProvider router={router} />
     </BacklitApp>

@@ -2,7 +2,7 @@ import { and, asc, count, desc, eq, ilike, or, sql } from 'drizzle-orm'
 
 import type { Database } from '../db/client.ts'
 import { subscribers } from '../db/schema/main.ts'
-import type { subscriberStatus } from '../enums/main.ts'
+import { subscriberStatus } from '../enums/main.ts'
 
 export class SubscribersRepository {
   #db: Database
@@ -61,12 +61,9 @@ export class SubscribersRepository {
     // Every status starts at zero. A status the query returned no row for still
     // has a segment, and a segment with no number reads as though the number
     // were unknown rather than none.
-    const counts: Record<(typeof subscriberStatus.values)[number] | 'all', number> = {
-      all: 0,
-      pending: 0,
-      active: 0,
-      unsubscribed: 0,
-    }
+    const counts = Object.fromEntries(
+      ['all', ...subscriberStatus.values].map((status) => [status, 0])
+    ) as Record<(typeof subscriberStatus.values)[number] | 'all', number>
     for (const row of rows) {
       counts[row.status] = row.total
       counts.all += row.total
