@@ -10,6 +10,7 @@
 import type {
   BarListChart,
   BarListOptions,
+  ChartColor,
   NumberField,
   RecordRow,
   TargetDefinition,
@@ -68,6 +69,9 @@ export class BarListChartBuilder<
   /** Where a clicked bar leads, when the chart declares one. */
   #click: LinkTarget<Linkable, Row> | undefined
 
+  /** The colour of the bars: one token number for all, or one that a callback reads from each row. */
+  #color: ChartColor | ((row: Row) => ChartColor | undefined) | undefined
+
   /** Where a value that could not be remapped gets reported. */
   #onDefect: DefectReporter = warnOnDefect
 
@@ -93,6 +97,17 @@ export class BarListChartBuilder<
    */
   setOptions(options: BarListOptions) {
     this.#options = options
+    return this
+  }
+
+  /**
+   * Sets the colour of the bars. A colour is the number of a series colour
+   * token of the theme, from 1 to 10, and not a colour value. Give one number
+   * for all the bars, or a callback that gives the number of each row. A row
+   * for which the callback gives nothing draws in the first colour.
+   */
+  setColor(color: ChartColor | ((row: Row) => ChartColor | undefined)) {
+    this.#color = color
     return this
   }
 
@@ -178,6 +193,11 @@ export class BarListChartBuilder<
 
       if (this.#click !== undefined) {
         remappedRow.$click = { target: 0, ...this.#click.valueFor(row) }
+      }
+
+      const color = typeof this.#color === 'function' ? this.#color(row) : this.#color
+      if (color !== undefined) {
+        remappedRow.$color = color
       }
 
       return remappedRow

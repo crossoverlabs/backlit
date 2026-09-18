@@ -99,7 +99,7 @@ function ProgressDisplay({
   const share = max > 0 ? Math.min(value / max, 1) : 0
 
   return (
-    <span className="inline-flex items-center gap-2 tabular-nums" data-slot="progress">
+    <span className="inline-flex items-center gap-2 font-mono tabular-nums" data-slot="progress">
       <span
         aria-valuemax={max}
         aria-valuemin={0}
@@ -155,7 +155,7 @@ export function NumberDisplay({ field, value }: FieldPrimitiveProps<NumberField>
     return <ProgressDisplay value={number} max={max} count={formatter} locale={locale} />
   }
 
-  const className = format === 'currency' ? 'font-mono tabular-nums' : 'tabular-nums'
-
-  return <span className={className}>{formatter.format(number)}</span>
+  // Every number draws in the mono font, so that the figures of a column, of a
+  // stat, and of a chart have one look.
+  return <span className="font-mono tabular-nums">{formatter.format(number)}</span>
 }

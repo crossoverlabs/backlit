@@ -8,6 +8,7 @@
  */
 
 import type {
+  ChartColor,
   DateField,
   Field,
   LinkTargetValue,
@@ -27,6 +28,17 @@ import type { NavigateFunction } from '../types.ts'
  * index finds the node row with its target.
  */
 export const ROW_INDEX = '$row'
+
+/**
+ * Reads the `$color` of a chart row as the `color` prop of a chart component.
+ * The value is the number of a series colour token, from 1 to 10. Any other
+ * value gives no prop, and the component draws its default colour.
+ */
+export function chartColorOf(value: unknown): { color?: ChartColor } {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 10
+    ? { color: value as ChartColor }
+    : {}
+}
 
 /**
  * Gives the category name of each number field, in order. A chart component

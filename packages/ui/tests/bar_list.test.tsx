@@ -71,11 +71,16 @@ function renderNode(node: WidgetNode, navigate: NavigateFunction = testNavigate)
   )
 }
 
+/** The bar of a row. Its width and its colour are custom properties, so that the bar can grow in. */
+function barOf(row: HTMLElement) {
+  return row.querySelector<HTMLElement>('[data-slot="bar-list-bar"]')
+}
+
 /** The rows as the chart drew them, in order: the name, the value, and the bar width. */
 function rows(container: HTMLElement) {
   return [...container.querySelectorAll<HTMLElement>('[data-slot="bar-list-row"]')].map((row) => ({
     text: row.textContent,
-    width: row.querySelector<HTMLElement>('[data-slot="bar-list-bar"]')?.style.width,
+    width: barOf(row)?.style.getPropertyValue('--bar-width'),
   }))
 }
 
@@ -115,6 +120,25 @@ describe('BarListChart', () => {
       { text: 'b₹200', width: '100%' },
       { text: 'a₹50', width: '25%' },
     ])
+  })
+
+  test('draws a bar in the series colour that its row names, and in the first colour without one', () => {
+    const { container } = renderNode(
+      widgetWith(
+        barList({
+          data: [
+            { stage: 'offer', value: 100, $color: 3 },
+            { stage: 'inquiry', value: 400 },
+            { stage: 'lost', value: 50, $color: 'red' },
+          ],
+        })
+      )
+    )
+
+    const colours = [...container.querySelectorAll<HTMLElement>('[data-slot="bar-list-row"]')].map(
+      (row) => barOf(row)?.style.getPropertyValue('--bar-color')
+    )
+    expect(colours).toEqual(['var(--chart-1)', 'var(--chart-3)', 'var(--chart-1)'])
   })
 
   test('draws plain rows when the node has no target', () => {

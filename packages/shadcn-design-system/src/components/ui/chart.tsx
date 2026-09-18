@@ -87,6 +87,8 @@ function ChartContainer({
   const variantClasses = getVariantClasses('cn-chart', {})
   const classes = cn(
     "flex aspect-video justify-center text-xs text-chart-foreground transition-opacity duration-200 data-pending:pointer-events-none data-pending:opacity-60 data-pending:delay-200 motion-reduce:duration-0 [&_.recharts-cartesian-axis-tick_text]:fill-chart-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-chart-grid [&_.recharts-curve.recharts-tooltip-cursor]:stroke-chart-cursor [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-hidden [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-chart-grid [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted [&_.recharts-reference-line_[stroke='#ccc']]:stroke-chart-grid [&_.recharts-sector]:outline-hidden [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-surface]:outline-hidden",
+    // The ticks of the value axis are numbers, and numbers draw in the mono font.
+    '[&_.recharts-yAxis_text]:font-mono',
     className,
     variantClasses
   )
@@ -181,7 +183,7 @@ function ChartTooltipContent({
                 <div className="flex flex-1 items-center justify-between gap-4 leading-none">
                   <span className="text-muted-foreground">{itemConfig?.label ?? item.name}</span>
                   {item.value !== undefined ? (
-                    <span className="font-medium text-foreground tabular-nums">
+                    <span className="font-mono font-medium text-foreground tabular-nums">
                       {formatValue !== undefined
                         ? formatValue(item.value, key)
                         : typeof item.value === 'number'

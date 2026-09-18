@@ -61,7 +61,11 @@ function renderNode(node: WidgetNode) {
 /** The segments as the chart drew them, in order: the width and the colour. */
 function segments(container: HTMLElement) {
   return [...container.querySelectorAll<HTMLElement>('[data-slot="category-bar-segment"]')].map(
-    (segment) => ({ width: segment.style.width, color: segment.style.backgroundColor })
+    (segment) => ({
+      // The width is a custom property, so that the segment can grow in.
+      width: segment.style.getPropertyValue('--segment-width'),
+      color: segment.style.backgroundColor,
+    })
   )
 }
 

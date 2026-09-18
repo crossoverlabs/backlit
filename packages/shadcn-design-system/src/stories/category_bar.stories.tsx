@@ -38,7 +38,7 @@ export const Default: Story = {
       '[data-slot="category-bar-segment"]'
     )
     await expect(segments).toHaveLength(3)
-    await expect(segments[0]?.style.width).toBe('76.4%')
+    await expect(segments[0]?.style.getPropertyValue('--segment-width')).toBe('76.4%')
   },
 }
 

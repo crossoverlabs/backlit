@@ -42,8 +42,10 @@
   --chart-label: var(--foreground);
   --chart-grid: var(--border);
   --chart-cursor: var(--border);
-  --chart-bar: color-mix(in oklab, var(--chart-1) 25%, transparent);
-  --chart-bar-hover: color-mix(in oklab, var(--chart-1) 40%, transparent);
+  /* The strength of a bar that has text on it. The bar is its series colour at
+     this share, so that the text stays readable. */
+  --chart-bar-opacity: 25%;
+  --chart-bar-hover-opacity: 40%;
   --radius: 0.625rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
@@ -98,8 +100,8 @@
   --chart-label: var(--foreground);
   --chart-grid: var(--border);
   --chart-cursor: var(--border);
-  --chart-bar: color-mix(in oklab, var(--chart-1) 30%, transparent);
-  --chart-bar-hover: color-mix(in oklab, var(--chart-1) 45%, transparent);
+  --chart-bar-opacity: 30%;
+  --chart-bar-hover-opacity: 45%;
   --sidebar: color-mix(in srgb, var(--color-neutral-950) 97%, var(--color-white));
   --sidebar-foreground: color-mix(in srgb, var(--color-neutral-100) 80%, var(--sidebar));
   --sidebar-primary: color-mix(in oklab, var(--color-white) 7%, transparent);

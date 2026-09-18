@@ -100,7 +100,7 @@ function CategoryBarLabels({
   return (
     <div
       data-slot="category-bar-labels"
-      className="relative mb-2 flex h-5 w-full text-sm font-medium text-chart-foreground tabular-nums"
+      className="relative mb-2 flex h-5 w-full font-mono text-sm font-medium text-chart-foreground tabular-nums"
     >
       <span className="absolute bottom-0 left-0">0</span>
       {labels.map((label, index) => (
@@ -124,7 +124,8 @@ function CategoryBarLabels({
  * `CategoryBar` of Tremor: the same prop names, types, and defaults.
  *
  * The colour of a segment is the chart token of the theme at its index. A
- * value of zero has no segment.
+ * value of zero has no segment. A segment grows to its width when it enters,
+ * and with reduced motion it does not move.
  *
  * `categories`, `legendLayout`, and `valueFormatter` are not props of Tremor.
  * With `categories` the bar has a legend below it, with the name and the
@@ -163,7 +164,7 @@ function CategoryBar({
           label: (
             <span className="inline-flex gap-1.5">
               {category}
-              <span className="font-medium text-foreground tabular-nums">
+              <span className="font-mono font-medium text-foreground tabular-nums">
                 {valueFormatter(values[index] ?? 0)}
               </span>
             </span>
@@ -220,13 +221,17 @@ function CategoryBar({
             value > 0 && total > 0 ? (
               <div
                 data-slot="category-bar-segment"
-                className="h-full"
+                // The width is a custom property, because an inline `width` has priority
+                // over the starting style, and the segment then does not grow.
+                className="h-full w-(--segment-width) transition-[width] duration-500 ease-out motion-reduce:transition-none starting:w-0"
                 // eslint-disable-next-line @eslint-react/no-array-index-key -- The segments have no identity other than their position.
                 key={index}
-                style={{
-                  width: `${(value / total) * 100}%`,
-                  backgroundColor: getChartColor(index),
-                }}
+                style={
+                  {
+                    '--segment-width': `${(value / total) * 100}%`,
+                    'backgroundColor': getChartColor(index),
+                  } as React.CSSProperties
+                }
               />
             ) : null
           )}
@@ -268,7 +273,7 @@ function CategoryBar({
                     />
                     <span className="truncate">{item.value}</span>
                   </span>
-                  <span className="font-medium text-foreground tabular-nums">
+                  <span className="font-mono font-medium text-foreground tabular-nums">
                     {valueFormatter(values[index] ?? 0)}
                   </span>
                 </li>

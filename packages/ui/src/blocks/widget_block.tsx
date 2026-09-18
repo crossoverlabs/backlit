@@ -90,11 +90,11 @@ function WidgetStat({ stat }: { stat: Stat }): React.ReactElement {
   return (
     <div className="flex flex-col gap-2" data-slot="widget-stat">
       <div className="flex flex-wrap items-baseline gap-2">
-        <span className="font-heading font-semibold text-2xl text-foreground tabular-nums tracking-tight">
+        <span className="font-mono font-semibold text-2xl text-foreground tabular-nums tracking-tight">
           <FieldValue field={stat.field} role="display" value={stat.value} />
         </span>
         {change !== undefined ? (
-          <Badge variant={TONE_VARIANT[tone]} data-slot="widget-change">
+          <Badge className="font-mono" variant={TONE_VARIANT[tone]} data-slot="widget-change">
             {ChangeIcon ? <ChangeIcon /> : null}
             {change}
           </Badge>

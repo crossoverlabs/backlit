@@ -12,7 +12,9 @@ import type { ActiveDotProps, DotItemDotProps } from 'recharts'
 
 import { ChartContainer, ChartLegendContent, ChartTooltip, ChartTooltipContent } from './chart.tsx'
 import { PendingRegion } from './pending_region.tsx'
+import { useReducedMotion } from '../../hooks/use_reduced_motion.ts'
 import {
+  CHART_ANIMATION_DURATION,
   defaultValueFormatter,
   getChartColor,
   getChartConfig,
@@ -81,6 +83,9 @@ type ActiveDot = {
  * category. The chart has a height of `h-64`. Set a different height with
  * `className`.
  *
+ * The lines draw from the start to the end when the chart enters. With
+ * reduced motion they do not move.
+ *
  * With `onValueChange` a click on a point or on a legend item selects it, and
  * the other lines dim. A second click, or a click on the plot, removes the
  * selection.
@@ -123,6 +128,7 @@ function LineChart({
     [categories]
   )
   const selectable = onValueChange !== undefined
+  const reducedMotion = useReducedMotion()
 
   function clearSelection() {
     setActiveDot(undefined)
@@ -292,7 +298,8 @@ function LineChart({
                     <g key={dot.index} />
                   )
                 }
-                isAnimationActive={false}
+                animationDuration={CHART_ANIMATION_DURATION}
+                isAnimationActive={!reducedMotion}
                 key={category}
                 stroke={color}
                 strokeOpacity={dimmed ? 0.3 : 1}

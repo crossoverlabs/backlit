@@ -4,6 +4,19 @@ import type { ChartConfig } from '../components/ui/chart.tsx'
 const CHART_COLORS = 10
 
 /**
+ * How long a chart draws its marks when it enters, in milliseconds. The bars
+ * of the charts that draw with elements use the same time in their classes.
+ */
+export const CHART_ANIMATION_DURATION = 500
+
+/**
+ * The number of a series colour token: `3` is `--chart-3`. A chart part that
+ * takes a colour takes this number and not a colour value, so that the theme
+ * decides the colour.
+ */
+export type ChartColor = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10
+
+/**
  * Gives the colour of a series from its index. The colour is a theme token,
  * and the eleventh series uses the first token again.
  */

@@ -70,8 +70,8 @@
   --chart-label: var(--foreground);
   --chart-grid: var(--border);
   --chart-cursor: var(--border);
-  --chart-bar: color-mix(in oklab, var(--chart-1) 25%, transparent);
-  --chart-bar-hover: color-mix(in oklab, var(--chart-1) 40%, transparent);
+  --chart-bar-opacity: 25%;
+  --chart-bar-hover-opacity: 40%;
 
   --sidebar: var(--color-taupe-200);
   --sidebar-foreground: oklch(0.3 0.01 100);
@@ -131,8 +131,8 @@
   --chart-label: var(--foreground);
   --chart-grid: var(--border);
   --chart-cursor: var(--border);
-  --chart-bar: color-mix(in oklab, var(--chart-1) 30%, transparent);
-  --chart-bar-hover: color-mix(in oklab, var(--chart-1) 45%, transparent);
+  --chart-bar-opacity: 30%;
+  --chart-bar-hover-opacity: 45%;
 
   --sidebar: var(--color-taupe-900);
   --sidebar-foreground: oklch(0.855 0.008 100);

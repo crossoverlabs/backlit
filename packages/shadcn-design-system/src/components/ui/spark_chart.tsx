@@ -2,7 +2,8 @@ import { useId } from 'react'
 import { Area, AreaChart as RechartsAreaChart, XAxis, YAxis } from 'recharts'
 
 import { ChartContainer } from './chart.tsx'
-import { getChartColor, getYAxisDomain } from '../../lib/chart_utils.ts'
+import { useReducedMotion } from '../../hooks/use_reduced_motion.ts'
+import { CHART_ANIMATION_DURATION, getChartColor, getYAxisDomain } from '../../lib/chart_utils.ts'
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
 
@@ -32,6 +33,9 @@ type SparkAreaChartProps = Omit<React.ComponentProps<'div'>, 'children'> & {
  * reading of values. It follows the `SparkAreaChart` of Tremor: the same prop
  * names, types, and defaults.
  *
+ * The area draws from the start to the end when the chart enters. With
+ * reduced motion it does not move.
+ *
  * The chart has no text, so give it an `aria-label` when the figure next to
  * it does not tell the same thing. The size is `h-12 w-28`. Set a different
  * size with `className`.
@@ -52,6 +56,7 @@ function SparkAreaChart({
 }: SparkAreaChartProps) {
   // The id of React can contain characters that a `url(#id)` reference does not accept.
   const gradientId = `spark-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
+  const reducedMotion = useReducedMotion()
   const variantClasses = getVariantClasses('cn-spark-area-chart', {})
 
   return (
@@ -92,7 +97,8 @@ function SparkAreaChart({
               dot={false}
               fill={fill === 'gradient' ? `url(#${gradientId}-${categoryIndex})` : color}
               fillOpacity={fill === 'gradient' ? 1 : fill === 'solid' ? 0.3 : 0}
-              isAnimationActive={false}
+              animationDuration={CHART_ANIMATION_DURATION}
+              isAnimationActive={!reducedMotion}
               key={category}
               stroke={color}
               strokeWidth={2}

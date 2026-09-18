@@ -1,18 +1,21 @@
 import { useMemo } from 'react'
 
-import { defaultValueFormatter } from '../../lib/chart_utils.ts'
+import { type ChartColor, defaultValueFormatter } from '../../lib/chart_utils.ts'
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
 
 /**
  * One bar. `key` identifies the bar when two bars have the same name. With
- * `href` the name is a link.
+ * `href` the name is a link. `color` is the number of the series colour token
+ * of the bar, and a bar without it has the first colour. Tremor does not have
+ * `color`.
  */
 type Bar<T> = T & {
   key?: string
   href?: string
   name: string
   value: number
+  color?: ChartColor
 }
 
 type BarListProps<T> = Omit<React.ComponentProps<'div'>, 'children'> & {
@@ -36,8 +39,11 @@ const MIN_WIDTH = 2
  * names, types, and defaults. It draws with elements and does not use
  * Recharts.
  *
- * The bars have the first chart colour of the theme. A value of zero has no
- * bar.
+ * A bar has the first chart colour of the theme, or the colour that its
+ * `color` names. The bar is that colour at the strength of the
+ * `--chart-bar-opacity` token, so that the name on it stays readable. A value
+ * of zero has no bar. A bar grows to its width when it enters, and with
+ * reduced motion it does not move.
  *
  * With `onValueChange` each row is a button, and the name is text, because a
  * link in a button is not valid. The handler receives the bar with its
@@ -86,13 +92,21 @@ function BarList<T = unknown>({
         const content = (
           <>
             <span className="relative flex h-8 min-w-0 flex-1 items-center">
+              {/* The width and the colour are custom properties, because an inline `width`
+                  has priority over the starting style, and the bar then does not grow. */}
               <span
                 data-slot="bar-list-bar"
                 className={cn(
-                  'absolute inset-y-0 left-0 rounded-sm bg-chart-bar',
-                  onValueChange !== undefined && 'group-hover:bg-chart-bar-hover'
+                  'absolute inset-y-0 left-0 w-(--bar-width) rounded-sm bg-[color-mix(in_oklab,var(--bar-color)_var(--chart-bar-opacity),transparent)] transition-[width,background-color] duration-500 ease-out motion-reduce:transition-none starting:w-0',
+                  onValueChange !== undefined &&
+                    'group-hover:bg-[color-mix(in_oklab,var(--bar-color)_var(--chart-bar-hover-opacity),transparent)]'
                 )}
-                style={{ width: `${width}%` }}
+                style={
+                  {
+                    '--bar-width': `${width}%`,
+                    '--bar-color': `var(--chart-${bar.color ?? 1})`,
+                  } as React.CSSProperties
+                }
               />
               {bar.href !== undefined && onValueChange === undefined ? (
                 <a
@@ -105,7 +119,7 @@ function BarList<T = unknown>({
                 <span className="relative truncate px-2 text-foreground">{bar.name}</span>
               )}
             </span>
-            <span className="shrink-0 text-foreground tabular-nums">
+            <span className="shrink-0 font-mono text-foreground tabular-nums">
               {valueFormatter(bar.value)}
             </span>
           </>

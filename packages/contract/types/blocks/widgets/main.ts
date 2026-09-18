@@ -34,6 +34,13 @@ export interface Charts {
   'line': LineChart
 }
 
+/**
+ * The number of a series colour token of the theme: `3` is `--chart-3`. It is
+ * not a colour value. The theme decides the colour, so no colour is on the
+ * wire ([[0175]]).
+ */
+export type ChartColor = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10
+
 /** Every chart kind. */
 export type Chart = Charts[keyof Charts]
 

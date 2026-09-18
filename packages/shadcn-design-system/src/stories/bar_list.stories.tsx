@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { fn } from 'storybook/test'
+import { expect, fn } from 'storybook/test'
 
 import { BarList } from '../components/ui/bar_list.tsx'
 
@@ -43,6 +43,23 @@ const links = [
 
 export const Default: Story = {
   args: { data: sources },
+}
+
+/** Each bar names the series colour token that it draws in. */
+export const RowColors: Story = {
+  args: {
+    data: [
+      { name: 'Website', value: 2140, color: 1 },
+      { name: 'Referral', value: 1260, color: 3 },
+      { name: 'Import', value: 640, color: 4 },
+      { name: 'Twitter', value: 310, color: 8 },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const bars = canvasElement.querySelectorAll<HTMLElement>('[data-slot="bar-list-bar"]')
+    await expect(bars[1]?.style.getPropertyValue('--bar-color')).toBe('var(--chart-3)')
+    await expect(bars[1]?.style.getPropertyValue('--bar-width')).toBe('58.87850467289719%')
+  },
 }
 
 export const ValueFormatter: Story = {

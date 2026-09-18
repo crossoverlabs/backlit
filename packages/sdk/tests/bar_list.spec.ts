@@ -99,6 +99,34 @@ test.group('Bar list | structure', () => {
     assert.notProperty(node, 'options')
   })
 
+  test('give each row the colour that the callback reads from it', ({ assert }) => {
+    const node = charts
+      .barList([
+        { source: 'form', count: 3 },
+        { source: 'manual', count: 2 },
+        { source: 'api', count: 1 },
+      ])
+      .setFields({ label: fields.text('source'), value: fields.number('count') })
+      .setColor((row) => (row.source === 'form' ? 1 : row.source === 'manual' ? 3 : undefined))
+      [TO_NODE](ctx)
+
+    assert.deepEqual(node.data, [
+      { source: 'form', count: 3, $color: 1 },
+      { source: 'manual', count: 2, $color: 3 },
+      { source: 'api', count: 1 },
+    ])
+  })
+
+  test('give every row the one colour', ({ assert }) => {
+    const node = charts
+      .barList([{ source: 'form', count: 3 }])
+      .setFields({ label: fields.text('source'), value: fields.number('count') })
+      .setColor(4)
+      [TO_NODE](ctx)
+
+    assert.deepEqual(node.data, [{ source: 'form', count: 3, $color: 4 }])
+  })
+
   test('hoist the bar click once and reference it from every row', ({ assert }) => {
     const node = charts
       .barList([{ id: '7', name: 'Acme', count: 3 }])

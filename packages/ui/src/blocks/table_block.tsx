@@ -238,9 +238,18 @@ export function TableBlock({ node }: { node: TableNode }): React.ReactElement {
   const columnCount = table.getAllColumns().length
 
   // Numeric columns align right so a column of figures reads down its ones place.
+  // A date column aligns right also, because a date is a figure of fixed parts.
   // Keyed by field name, which is the TanStack column id set in `useTableModel`.
   const alignEnd = new Set(
-    node.fields.filter((field) => field.kind === 'number').map((field) => field.name)
+    node.fields
+      .filter((field) => field.kind === 'number' || field.kind === 'date')
+      .map((field) => field.name)
+  )
+
+  // A date tells when the row happened and not what the row is, so its column
+  // draws in the muted colour.
+  const muted = new Set(
+    node.fields.filter((field) => field.kind === 'date').map((field) => field.name)
   )
 
   // A header is sortable when the node's sorting member declares its column.
@@ -361,7 +370,10 @@ export function TableBlock({ node }: { node: TableNode }): React.ReactElement {
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell
-                      className={alignEnd.has(cell.column.id) ? 'text-end' : ''}
+                      className={cn(
+                        alignEnd.has(cell.column.id) && 'text-end',
+                        muted.has(cell.column.id) && 'text-muted-foreground'
+                      )}
                       key={cell.id}
                     >
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}

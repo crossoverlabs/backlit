@@ -42,7 +42,8 @@ the types, and the defaults are those of Tremor. A component does not take these
 - `yAxisWidth`, `tickGap`, `barCategoryGap`, and each other prop in pixels. The
   component measures and decides them.
 - `enableLegendSlider`, `showAnimation`, and `animationDuration`. The component
-  decides them.
+  decides them. The charts draw their marks in 500 ms when they enter, and with reduced
+  motion they do not move.
 
 Each component adds one prop that Tremor does not have: `pending`, a boolean, which
 gives the chart the pending look of [[0186]].
@@ -52,8 +53,15 @@ series, by index. The eleventh series takes the first token again. The order of 
 default theme keeps each colour apart from the next one for a person with a colour
 vision deficiency. A theme also gives `--chart-foreground` for the tick text and the
 legend text, `--chart-label` for the axis labels, `--chart-grid`, `--chart-cursor`,
-`--chart-bar`, and `--chart-bar-hover`. A component uses only these tokens for its
+`--chart-bar-opacity`, and `--chart-bar-hover-opacity`. A bar that has text on it draws
+in its series colour at this strength. A component uses only these tokens for its
 parts. The tooltip is a popover and uses the popover tokens.
+
+**A chart part takes a token number and not a colour.** A bar of the `BarList` has an
+optional `color` from 1 to 10, which is the number of a series colour token. On the
+wire a row of a bar list has `$color` with the same number, and the SDK sets it with
+`setColor()`. The theme decides the colour, so the rule of [[0175]] stays: no colour
+value is on the wire.
 
 **The first set has four components.**
 

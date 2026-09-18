@@ -43,6 +43,10 @@ export type BarListOptions = {
  * shape the chart kinds share, rows of aggregates read through fields, and
  * draws itself with no axis, no tick, and no tooltip. The widget around it
  * names it ([[0172]]).
+ *
+ * A row can have a `$color`, which is a `ChartColor`: the number of the
+ * series colour token that its bar draws in. A row without it draws in the
+ * first colour.
  */
 export type BarListChart = {
   kind: 'bar-list'

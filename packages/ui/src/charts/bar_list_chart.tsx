@@ -13,7 +13,13 @@ import type { BarListChart as BarListChartNode, RecordRow } from '@backlit/contr
 import { BarList } from '@backlit/shadcn-design-system/charts'
 
 import { useBacklit } from '../context.ts'
-import { chartLinkOf, formatAxisValue, quantityOf, valueFormatterOf } from './helpers.ts'
+import {
+  chartColorOf,
+  chartLinkOf,
+  formatAxisValue,
+  quantityOf,
+  valueFormatterOf,
+} from './helpers.ts'
 
 /**
  * Connects a `bar-list` chart node ([[0164]]) to the `BarList` of the design
@@ -21,7 +27,8 @@ import { chartLinkOf, formatAxisValue, quantityOf, valueFormatterOf } from './he
  * of each bar as text, the value field gives its value and formats it, and
  * the options of the node are the props of the same name.
  *
- * A value that is no quantity draws as zero, with no bar. When the node has
+ * A row with a `$color` draws its bar in that series colour token. A value
+ * that is no quantity draws as zero, with no bar. When the node has
  * targets each row is a button, and a click navigates to the target of its
  * row. A chart with no rows draws the empty state.
  */
@@ -37,6 +44,7 @@ export function BarListChart({ node }: { node: BarListChartNode }): React.ReactE
         name: formatAxisValue(label, row[label.name], locale, timeZone, 'tick'),
         value: quantityOf(row[value.name]) ?? 0,
         row,
+        ...chartColorOf(row.$color),
       })),
     [node.data, label, value, locale, timeZone]
   )
