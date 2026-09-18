@@ -134,9 +134,16 @@ export function BacklitViewPage({
   // The page is a pending scope ([[0186]]): it shows its previous response
   // while a new request runs. A refetch of the same request has no placeholder
   // data, so it is not pending.
+  //
+  // The content is keyed by the address. A host draws every view through one
+  // route component, so a change of address re-renders this page in place,
+  // and React keeps the block instances at each position. A form keeps its
+  // values from its first render, and a cached response arrives with no
+  // spinner in between, so a form of the next view would show the values of
+  // the previous one. A new address is a new tree.
   return (
     <PendingScope pending={query.isPlaceholderData && query.isFetching}>
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-8" key={[resource, view, ...(args ?? [])].join('/')}>
         {node.slots.content.map((block, index) => {
           // Content order is fixed per view and blocks carry no id, so the index
           // is a stable key here.
