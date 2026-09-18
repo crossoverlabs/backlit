@@ -1,6 +1,6 @@
 # 0175. Draw the chart family on Recharts with Tremor as the model
 
-- Status: Accepted; supersedes [[0173]]
+- Status: Accepted; supersedes [[0173]]; [[0190]] amends the library location and the bar list
 - Date: 2026-09-12
 
 ## Context

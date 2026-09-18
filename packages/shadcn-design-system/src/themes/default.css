@@ -25,11 +25,25 @@
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  /* The series colours, by series index. The order keeps each colour apart
+     from the next one for a person with a colour vision deficiency, so do not
+     change the order without a new check. */
+  --chart-1: #2a78d6;
+  --chart-2: #eb6834;
+  --chart-3: #1baf7a;
+  --chart-4: #eda100;
+  --chart-5: #e87ba4;
+  --chart-6: #008300;
+  --chart-7: #4a3aa7;
+  --chart-8: #e34948;
+  --chart-9: #0e8ea8;
+  --chart-10: #a0561a;
+  --chart-foreground: var(--muted-foreground);
+  --chart-label: var(--foreground);
+  --chart-grid: var(--border);
+  --chart-cursor: var(--border);
+  --chart-bar: color-mix(in oklab, var(--chart-1) 25%, transparent);
+  --chart-bar-hover: color-mix(in oklab, var(--chart-1) 40%, transparent);
   --radius: 0.625rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
@@ -69,11 +83,23 @@
   --border: color-mix(in oklab, var(--color-white) 5%, transparent);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  /* The same ten hues as the light mode, at the steps for a dark surface. */
+  --chart-1: #3987e5;
+  --chart-2: #d95926;
+  --chart-3: #199e70;
+  --chart-4: #c98500;
+  --chart-5: #d55181;
+  --chart-6: #008300;
+  --chart-7: #9085e9;
+  --chart-8: #e66767;
+  --chart-9: #1b9fba;
+  --chart-10: #b8702f;
+  --chart-foreground: var(--muted-foreground);
+  --chart-label: var(--foreground);
+  --chart-grid: var(--border);
+  --chart-cursor: var(--border);
+  --chart-bar: color-mix(in oklab, var(--chart-1) 30%, transparent);
+  --chart-bar-hover: color-mix(in oklab, var(--chart-1) 45%, transparent);
   --sidebar: color-mix(in srgb, var(--color-neutral-950) 97%, var(--color-white));
   --sidebar-foreground: color-mix(in srgb, var(--color-neutral-100) 80%, var(--sidebar));
   --sidebar-primary: color-mix(in oklab, var(--color-white) 7%, transparent);

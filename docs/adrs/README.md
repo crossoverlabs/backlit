@@ -194,3 +194,4 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0187](0187-react-to-a-new-node-inside-the-block.md)                                    | React to a new node inside the block                                    |
 | [0188](0188-drop-cached-data-after-an-action.md)                                        | Drop cached data after an action                                        |
 | [0189](0189-give-a-host-component-the-address-of-its-view.md)                           | Give a host component the address of its view                           |
+| [0190](0190-put-the-chart-components-in-the-design-system.md)                           | Put the chart components in the design system                           |
