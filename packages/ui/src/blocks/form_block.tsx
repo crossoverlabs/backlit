@@ -8,6 +8,7 @@
  */
 
 import type React from 'react'
+import { useEffect, useRef } from 'react'
 import { Button } from '@backlit/shadcn-design-system'
 import { FormProvider, useForm } from 'react-hook-form'
 import type { FormNode, ValidationError } from '@backlit/contract'
@@ -95,6 +96,25 @@ export function FormRoot({
     ...(node.initial !== undefined && { defaultValues: toDefaultValues(node.initial) }),
   })
 
+  /*
+   * The form library copies the defaults into its store on the first render
+   * only. A refresh of the page or the zone brings a new node with new initial
+   * values to this same instance, so the store is reset to them. A value the
+   * person is editing is kept: a refetch that the person did not ask for, such
+   * as one on window focus, must not take their typing away.
+   */
+  const lastInitialRef = useRef(node.initial)
+  useEffect(() => {
+    if (lastInitialRef.current === node.initial) {
+      return
+    }
+
+    lastInitialRef.current = node.initial
+    form.reset(node.initial === undefined ? {} : toDefaultValues(node.initial), {
+      keepDirtyValues: true,
+    })
+  }, [form, node.initial])
+
   const { errors, isSubmitting } = form.formState
 
   /**
@@ -145,6 +165,11 @@ export function FormRoot({
                 place(response.errors ?? [])
                 return
               }
+
+              // The server holds these values now, so no control is dirty
+              // against it. A refresh that follows can then put the saved
+              // record, as the server normalised it, into every control.
+              form.reset(undefined, { keepValues: true })
             })(event)
           }
         >

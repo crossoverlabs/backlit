@@ -8,7 +8,7 @@
  */
 
 import { get, useFormContext, useWatch } from 'react-hook-form'
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useToastManager } from '@backlit/shadcn-design-system'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
@@ -309,27 +309,26 @@ export function useZone(node: ZoneNode) {
   ]
   const seed = { kind: 'success', status: 200, node } as SuccessResponse & { node: ZoneNode }
 
-  // The one write that must land before the query below runs, which is why
-  // it happens during the first render rather than in an effect: an effect
-  // runs after the first render, and the query would fetch what the view
-  // already paid for.
-  const seededRef = useRef<boolean | null>(null)
-
-  if (seededRef.current === null) {
-    seededRef.current = true
+  // The write must land before the query below reads, which is why it happens
+  // during the render and not in an effect: an effect runs after the render,
+  // and the query would fetch what the view already paid for.
+  //
+  // It runs on the first render and on each render where the node changed
+  // ([[0187]]): a refetched view brings fresh content for the same zone, and
+  // a view whose content list changed can put a different zone at this
+  // position. On every other render the node is the one already written, and
+  // the cache is left alone, so a newer refresh is not overwritten with it.
+  // The guard is the node's identity and not the key: a change of the zone's
+  // own values is a new ask for which the node in hand is not the answer.
+  //
+  // The node last written is state and not a ref, because a ref cannot be
+  // read during a render. Setting state during a render is how React adjusts
+  // state to a new prop: it renders again at once with the new value.
+  const [written, setWritten] = useState<ZoneNode | null>(null)
+  if (written !== node) {
+    setWritten(node)
     queryClient.setQueryData(key, seed)
   }
-
-  // A new node means the view was refetched and brought fresh zone content.
-  // The guard is the node's identity: without it, this would also run when
-  // the values change, writing the old node under the new ask's key.
-  const lastNodeRef = useRef(node)
-  useEffect(() => {
-    if (lastNodeRef.current !== node) {
-      lastNodeRef.current = node
-      queryClient.setQueryData(key, seed)
-    }
-  })
 
   return useQuery({
     queryKey: key,

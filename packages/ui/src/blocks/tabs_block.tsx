@@ -72,9 +72,10 @@ function TabHeader({
 
 /**
  * Renders a `tabs` node ([[0174]]): a header of named tabs and the content
- * of the active one. The active tab is local state, from `initial` or the
- * first tab. Only the active panel's content is in the tree, so a zone in a
- * closed tab neither fetches nor renders until the tab opens.
+ * of the active one. The active tab is the one the person chose, or the
+ * `initial` tab, or the first tab. Only the active panel's content is in the
+ * tree, so a zone in a closed tab neither fetches nor renders until the tab
+ * opens.
  *
  * `full` stretches the tabs across the list and `condensed` hugs them;
  * `compact` draws smaller tabs under a line instead of pills. The look of
@@ -82,7 +83,17 @@ function TabHeader({
  */
 export function TabsBlock({ node }: { node: TabsNode }): React.ReactElement {
   const { locale } = useBacklit()
-  const [active, setActive] = useState(node.initial ?? node.slots.tabs[0]?.name)
+
+  // The state is the tab the person chose, and nothing from the node. The
+  // active tab is derived on each render ([[0187]]): the choice stays while
+  // the new tab set has a tab with that name, and the node's initial tab
+  // takes over when it does not. A refetch with new tabs thus keeps the
+  // person where they are, or moves them to a tab that exists.
+  const [chosen, setChosen] = useState<string | undefined>(undefined)
+  const active =
+    chosen !== undefined && node.slots.tabs.some((tab) => tab.name === chosen)
+      ? chosen
+      : (node.initial ?? node.slots.tabs[0]?.name)
   const format = useMemo(() => new Intl.NumberFormat(locale), [locale])
   const compact = node.density === 'compact'
   const full = node.width === 'full'
@@ -90,7 +101,7 @@ export function TabsBlock({ node }: { node: TabsNode }): React.ReactElement {
   return (
     <Tabs
       value={active}
-      onValueChange={(value) => setActive(String(value))}
+      onValueChange={(value) => setChosen(String(value))}
       className="gap-4"
       data-slot="tabs-block"
     >
