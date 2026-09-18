@@ -10,7 +10,13 @@
 import { get, useFormContext, useWatch } from 'react-hook-form'
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useToastManager } from '@backlit/shadcn-design-system'
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+  type Query,
+  type QueryClient,
+} from '@tanstack/react-query'
 import type {
   Condition,
   FormActionAddress,
@@ -464,7 +470,9 @@ export function useLookup(
  *
  * There is only ever one response kind, so this is a choice and never an
  * order of operations: a handler that redirects cannot also have asked for a
- * refresh.
+ * refresh. A redirect still drops the cached data ([[0188]]), because the
+ * action ran and the data changed. The refresh kinds say where a refetch
+ * goes; the drop is for every kind that follows an action that ran.
  *
  * Refreshing names zones by name alone. A zone name is unique within its view
  * and a page shows one view, so matching on the name is enough — and it means
@@ -479,6 +487,28 @@ export function useLookup(
  * through unchanged: the navigation is a location change, and the dialog
  * lives in the location's state, so it closes by itself.
  */
+/**
+ * Whether a query shows data: a view, a zone, or a lookup. The manifest
+ * describes the app, and no data action changes it, so an action leaves it
+ * alone.
+ */
+function showsData(query: Query): boolean {
+  return query.queryKey[1] !== 'manifest'
+}
+
+/**
+ * Drops what the cache holds for the queries an action changed. The ones on
+ * screen refetch. The ones that are not on screen are removed, not marked
+ * stale: a stale entry is shown first and refetched after, and a person who
+ * opens that page would see the data from before the action, then a change
+ * to the data from after it. With no entry, the page shows its placeholder
+ * as pending ([[0186]]) and then the fresh response.
+ */
+function dropStaleData(queryClient: QueryClient, predicate: (query: Query) => boolean = showsData) {
+  queryClient.removeQueries({ queryKey: ['backlit'], type: 'inactive', predicate })
+  void queryClient.invalidateQueries({ queryKey: ['backlit'], type: 'active', predicate })
+}
+
 export function useActionResponse() {
   const { navigate } = useBacklit()
   const surface = useSurface()
@@ -520,6 +550,10 @@ export function useActionResponse() {
           return
         }
 
+        // The action ran before the redirect, so the data changed ([[0188]]).
+        // The destination is fetched fresh when it is a new key, and refetched
+        // when it is the page under a dialog, which stays on screen.
+        dropStaleData(queryClient)
         navigate({
           resource: response.target.resource,
           view: response.target.view,
@@ -533,7 +567,7 @@ export function useActionResponse() {
         // total, since the dialog cannot know which parts of the page its
         // work changed.
         closeDialog()
-        void queryClient.invalidateQueries({ queryKey: ['backlit'] })
+        dropStaleData(queryClient)
         return
       }
 
@@ -543,15 +577,13 @@ export function useActionResponse() {
 
       const named = response.zones
       if (named === undefined || named.length === 0) {
-        void queryClient.invalidateQueries({ queryKey: ['backlit'] })
+        dropStaleData(queryClient)
         return
       }
 
-      void queryClient.invalidateQueries({
-        predicate: (query) => {
-          const [, kind, , , zone] = query.queryKey as string[]
-          return kind === 'zone' && zone !== undefined && named.includes(zone)
-        },
+      dropStaleData(queryClient, (query) => {
+        const [, kind, , , zone] = query.queryKey as string[]
+        return kind === 'zone' && zone !== undefined && named.includes(zone)
       })
     },
     [navigate, closeDialog, surface, toast, queryClient]
