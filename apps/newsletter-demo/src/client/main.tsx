@@ -47,25 +47,20 @@ declare module '@tanstack/react-router' {
 import './app.css'
 import { NewsletterPreview } from './components/newsletter_preview.tsx'
 
+/** The splat of an address: the args as path segments, or empty for none. */
+const splatOf = (args: string[] | undefined) => args?.map(encodeURIComponent).join('/') ?? ''
+
 /*
  * A dialog's own URL, shown in the address bar while it is open: the view's
  * address with the dialog's search. A reload loads it for real and draws the
  * view as a page.
  */
-const maskFor = ({ resource, view, args, search }: DialogRequest) =>
-  args && args.length > 0
-    ? {
-        to: '/$resource/$view/$' as const,
-        params: { resource, view, _splat: args.map(encodeURIComponent).join('/') },
-        search: (search ?? {}) as never,
-        unmaskOnReload: true,
-      }
-    : {
-        to: '/$resource/$view' as const,
-        params: { resource, view },
-        search: (search ?? {}) as never,
-        unmaskOnReload: true,
-      }
+const maskFor = ({ resource, view, args, search }: DialogRequest) => ({
+  to: '/$resource/$view/$' as const,
+  params: { resource, view, _splat: splatOf(args) },
+  search: (search ?? {}) as never,
+  unmaskOnReload: true,
+})
 
 /** The target of a dialog, as the entry its history state carries. */
 const dialogEntry = (
@@ -126,8 +121,8 @@ const link: LinkComponent = ({
       {...anchorProps}
       {...(target !== undefined && { target })}
       className={className}
-      to={args?.length ? '/$resource/$view/$' : '/$resource/$view'}
-      params={{ resource, view, _splat: args?.map(encodeURIComponent).join('/') ?? '' }}
+      to="/$resource/$view/$"
+      params={{ resource, view, _splat: splatOf(args) }}
       search={(search ?? {}) as never}
     >
       {children}
@@ -155,8 +150,8 @@ const navigate: NavigateFunction = ({ resource, view, args, mode, search }) => {
   }
 
   void router.navigate({
-    to: args?.length ? '/$resource/$view/$' : '/$resource/$view',
-    params: { resource, view, _splat: args?.map(encodeURIComponent).join('/') ?? '' },
+    to: '/$resource/$view/$',
+    params: { resource, view, _splat: splatOf(args) },
     search: (search ?? {}) as never,
   })
 }
@@ -220,19 +215,19 @@ const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
   beforeLoad: () => {
-    throw redirect({ to: '/$resource/$view', params: { resource: 'subscribers', view: 'list' } })
+    throw redirect({
+      to: '/$resource/$view/$',
+      params: { resource: 'subscribers', view: 'list', _splat: '' },
+    })
   },
 })
 
-const bareViewRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/$resource/$view',
-  component: function View() {
-    const { resource, view } = bareViewRoute.useParams()
-    return <BacklitViewPage resource={resource} view={view} />
-  },
-})
-
+/*
+ * One route template draws every view. The splat holds the args, and it is
+ * empty for a view without them, so `/subscribers/list` and
+ * `/subscribers/edit/42` are one template. A second template for the bare
+ * address would resolve the same URL, and the router warns about that.
+ */
 const viewRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/$resource/$view/$',
@@ -244,7 +239,7 @@ const viewRoute = createRoute({
 })
 
 const router = createRouter({
-  routeTree: rootRoute.addChildren([indexRoute, bareViewRoute, viewRoute]),
+  routeTree: rootRoute.addChildren([indexRoute, viewRoute]),
   parseSearch: parseSearchParams,
   stringifySearch: (search) => {
     const text = stringifySearchParams(search as SearchParams)
