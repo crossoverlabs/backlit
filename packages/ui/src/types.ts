@@ -499,6 +499,17 @@ export type MarkdownPreviewComponent = React.ComponentType<{
 }>
 
 /**
+ * The address of one view: the resource, the name of the view, and the args
+ * the view was addressed with, in declared order. A view without params has
+ * an empty list.
+ */
+export type ViewAddress = {
+  resource: string
+  view: string
+  args: string[]
+}
+
+/**
  * Everything the renderer needs, shared through one React context: the client it
  * fetches through, the link it navigates with, the components it renders fields,
  * nodes and icons with, and the extensions those came from.

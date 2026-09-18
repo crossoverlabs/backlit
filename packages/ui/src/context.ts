@@ -11,7 +11,7 @@ import { createContext, use } from 'react'
 import type { TargetMode } from '@backlit/contract'
 
 import { E_MISSING_BACKLIT_PROVIDER } from './errors.ts'
-import type { BacklitContextValue } from './types.ts'
+import type { BacklitContextValue, ViewAddress } from './types.ts'
 
 /**
  * Holds the client, the link and the component registries for everything
@@ -93,6 +93,30 @@ export const FormInitialContext = createContext<Record<string, unknown> | undefi
  */
 export function useFormInitial(): Record<string, unknown> | undefined {
   return use(FormInitialContext)
+}
+
+/**
+ * The address of the nearest view, plus the name of the nearest zone inside it
+ * ([[0189]]). `ViewAddressScope` provides the value for a view page and for a
+ * zone. A view in a dialog or a drawer is drawn by the view page, so it
+ * provides its own address, and that address applies below it.
+ *
+ * It is separate from `PendingContext`, although the two have providers in the
+ * same locations. The pending state changes with each request, and the address
+ * changes only on navigation. A reader of one must not render again for the
+ * other.
+ */
+export const ViewAddressContext = createContext<(ViewAddress & { zone?: string }) | undefined>(
+  undefined
+)
+
+/**
+ * Reads the address of the nearest view, or `undefined` outside a view. A host
+ * component calls it to select its behaviour from its location. For example,
+ * one Markdown preview draws a different email layout for each resource.
+ */
+export function useViewAddress(): (ViewAddress & { zone?: string }) | undefined {
+  return use(ViewAddressContext)
 }
 
 /**

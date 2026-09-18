@@ -15,6 +15,7 @@ import { useZone } from '../hooks.ts'
 import { BacklitNode } from '../node.tsx'
 import { BacklitRedirect } from '../elements/redirect.tsx'
 import { PendingScope } from '../elements/pending_scope.tsx'
+import { ViewAddressScope } from '../elements/view_address_scope.tsx'
 import type { ZoneNode } from '@backlit/contract'
 
 /**
@@ -83,14 +84,19 @@ export function ZoneBlock({ node }: { node: ZoneNode }): React.ReactElement {
 
   // The zone is a pending scope ([[0186]]): it shows its previous content
   // while a new request runs. The scope adds no element.
+  //
+  // The zone node has the address of its view, so the zone adds its name to
+  // that address for the components below it ([[0189]]).
   return (
-    <PendingScope pending={query.isPlaceholderData && query.isFetching}>
-      {zone.node.slots.content.map((child, index) => {
-        // A zone's content is fixed per response and blocks carry no id, so the
-        // index is a stable key here.
-        // eslint-disable-next-line @eslint-react/no-array-index-key
-        return <BacklitNode key={index} node={child} />
-      })}
-    </PendingScope>
+    <ViewAddressScope resource={node.resource} view={node.view} args={node.args} zone={node.name}>
+      <PendingScope pending={query.isPlaceholderData && query.isFetching}>
+        {zone.node.slots.content.map((child, index) => {
+          // A zone's content is fixed per response and blocks carry no id, so the
+          // index is a stable key here.
+          // eslint-disable-next-line @eslint-react/no-array-index-key
+          return <BacklitNode key={index} node={child} />
+        })}
+      </PendingScope>
+    </ViewAddressScope>
   )
 }

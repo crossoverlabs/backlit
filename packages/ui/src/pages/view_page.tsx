@@ -26,6 +26,7 @@ import { useView } from '../hooks.ts'
 import { BacklitNode } from '../node.tsx'
 import { BacklitRedirect } from '../elements/redirect.tsx'
 import { PendingScope } from '../elements/pending_scope.tsx'
+import { ViewAddressScope } from '../elements/view_address_scope.tsx'
 
 /**
  * The fallback the page renders from an error response ([[0107]]): the state
@@ -141,16 +142,21 @@ export function BacklitViewPage({
   // values from its first render, and a cached response arrives with no
   // spinner in between, so a form of the next view would show the values of
   // the previous one. A new address is a new tree.
+  //
+  // The page gives its address to the components below it ([[0189]]). A view
+  // in a dialog or a drawer is drawn by this page too, so it gives its own.
   return (
-    <PendingScope pending={query.isPlaceholderData && query.isFetching}>
-      <div className="flex flex-col gap-8" key={[resource, view, ...(args ?? [])].join('/')}>
-        {node.slots.content.map((block, index) => {
-          // Content order is fixed per view and blocks carry no id, so the index
-          // is a stable key here.
-          // eslint-disable-next-line @eslint-react/no-array-index-key
-          return <BacklitNode key={index} node={block} />
-        })}
-      </div>
-    </PendingScope>
+    <ViewAddressScope resource={resource} view={view} args={args}>
+      <PendingScope pending={query.isPlaceholderData && query.isFetching}>
+        <div className="flex flex-col gap-8" key={[resource, view, ...(args ?? [])].join('/')}>
+          {node.slots.content.map((block, index) => {
+            // Content order is fixed per view and blocks carry no id, so the index
+            // is a stable key here.
+            // eslint-disable-next-line @eslint-react/no-array-index-key
+            return <BacklitNode key={index} node={block} />
+          })}
+        </div>
+      </PendingScope>
+    </ViewAddressScope>
   )
 }
