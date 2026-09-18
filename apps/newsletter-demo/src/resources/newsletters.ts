@@ -1,5 +1,6 @@
 import type { z } from 'zod'
 import {
+  charts,
   datalist,
   defineFilters,
   definePaginator,
@@ -208,6 +209,18 @@ const draftEdit: ViewDefinition<'newsletters', 'edit', readonly ['id']> = newsle
 /** The format of each count in the send progress. */
 const deliveryCount = fields.number('count')
 
+/** The format of each rate in the report. `0.42` shows as 42%. */
+const deliveryRate = fields.number('rate', { format: 'percent', decimals: 1 })
+
+/** The smallest open rate and the smallest click rate that the report shows as good. */
+const GOOD_OPEN_RATE = 0.4
+const GOOD_CLICK_RATE = 0.02
+
+/** The tone of a rate in the report: success above its threshold, and danger at or below it. */
+function rateTone(value: number, threshold: number) {
+  return value > threshold ? 'success' : 'danger'
+}
+
 /**
  * The page of a newsletter that is not a draft. It is read-only. The send
  * progress does not refresh by itself, so the editor reloads the page.
@@ -224,22 +237,84 @@ const newsletterShow: ViewDefinition<'newsletters', 'show', readonly ['id']> = n
     // A draft has an editor and no progress.
     if (newsletter.status === 'draft') return ctx.redirectTo(draftEdit, [newsletter.id])
 
-    const counts = await repositories.deliveries.countsByStatus(newsletter.id)
+    const [counts, report, topLinks] = await Promise.all([
+      repositories.deliveries.countsByStatus(newsletter.id),
+      repositories.deliveries.report(newsletter.id),
+      repositories.deliveries.topLinks(newsletter.id),
+    ])
     view.setTitle(newsletter.subject).setBreadcrumb(newsletter, {
       ancestors: [visitTo(newsletterList, [], { text: 'Newsletters' })],
       fields: newsletters.pick('subject', 'status'),
     })
 
-    const stat = (title: string, value: number) =>
-      widget().setTitle(title).setStat({ value, field: deliveryCount })
+    // The send progress. Each delivery has one status, so the three parts
+    // add up to the recipients.
+    const progress = {
+      sent: counts.sent + counts.delivered + counts.complained,
+      queued: counts.queued,
+      bounced: counts.bounced + counts.failed,
+    }
 
     return section().setContent([
       widgets.group([
-        stat('Recipients', newsletter.recipientCount ?? counts.all),
-        stat('Queued', counts.queued),
-        stat('Sent', counts.sent + counts.delivered + counts.complained),
-        stat('Bounced or failed', counts.bounced + counts.failed),
+        widget()
+          .setTitle('Send progress')
+          .setStat({
+            value: newsletter.recipientCount ?? counts.all,
+            field: deliveryCount,
+            description: 'recipients',
+          })
+          .setChart(
+            charts
+              .categoryBar(progress)
+              .setFields({
+                values: [
+                  fields.number('sent', { label: 'Sent', format: 'integer' }),
+                  fields.number('queued', { label: 'Queued', format: 'integer' }),
+                  fields.number('bounced', { label: 'Bounced or failed', format: 'integer' }),
+                ],
+              })
+              .setOptions({ showLabels: false })
+          ),
       ]),
+      // The report. The open rate and the click rate are shares of the
+      // delivered emails, and the bounce rate is a share of the sent emails.
+      widgets.group([
+        widget()
+          .setTitle('Delivered')
+          .setStat({
+            value: report.delivered,
+            field: deliveryCount,
+            description: `of ${report.sent} sent`,
+          }),
+        widget()
+          .setTitle('Open rate')
+          .setStat({
+            value: report.openRate,
+            field: deliveryRate,
+            tone: rateTone(report.openRate, GOOD_OPEN_RATE),
+            description: `${report.opened} opened`,
+          }),
+        widget()
+          .setTitle('Click rate')
+          .setStat({
+            value: report.clickRate,
+            field: deliveryRate,
+            tone: rateTone(report.clickRate, GOOD_CLICK_RATE),
+            description: `${report.clicked} clicked`,
+          }),
+        widget()
+          .setTitle('Bounce rate')
+          .setStat({
+            value: report.bounceRate,
+            field: deliveryRate,
+            // A bounce is always a loss, thus the tone does not depend on the value.
+            tone: 'danger',
+            description: `${report.bounced} bounced, ${report.complained} complained`,
+          }),
+      ]),
+      // A newsletter with no link, or with no click yet, has no chart to show.
+      ...(topLinks.length === 0 ? [] : [topLinksGroup(topLinks)]),
       panel([
         datalist(newsletter).setFields(
           newsletters.pick('subject', 'previewText', 'status', 'sendingStartedAt', 'sentAt')
@@ -249,6 +324,21 @@ const newsletterShow: ViewDefinition<'newsletters', 'show', readonly ['id']> = n
     ])
   }
 )
+
+/** The links of a newsletter that got the most clicks, as a bar list. */
+function topLinksGroup(topLinks: { url: string; clicks: number; recipients: number }[]) {
+  return widgets.group([
+    widget()
+      .setTitle('Top links')
+      .setDescription('The links that got the most clicks.')
+      .setChart(
+        charts.barList(topLinks).setFields({
+          label: fields.text('url', { label: 'Link' }),
+          value: fields.number('clicks', { label: 'Clicks', format: 'integer' }),
+        })
+      ),
+  ])
+}
 
 const listFilters = defineFilters([filters.text('search').setLabel('Search')])
 const statusFilters = defineFilters([
@@ -307,5 +397,8 @@ const newsletterList: ViewDefinition<
       .setFilters(view.state.filters)
   }
 )
+
+// The dashboard links a newsletter to its page.
+export { newsletterShow }
 
 export default newsletters

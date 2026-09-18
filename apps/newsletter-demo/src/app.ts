@@ -15,10 +15,12 @@ export const app = defineApp({
       label: 'Newsletter',
       icon: 'envelope-simple',
       resources: {
+        dashboard: () => import('./resources/dashboard.ts'),
         newsletters: () => import('./resources/newsletters.ts'),
         subscribers: () => import('./resources/subscribers.ts'),
       },
       navigation: [
+        { label: 'Dashboard', resource: 'dashboard', view: 'overview', icon: 'chart-line' },
         { label: 'Newsletters', resource: 'newsletters', view: 'list', icon: 'envelope-simple' },
         { label: 'Subscribers', resource: 'subscribers', view: 'list', icon: 'users' },
       ],

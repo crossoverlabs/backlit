@@ -6,6 +6,7 @@ import {
   GearIcon,
   UsersIcon,
   NewspaperIcon,
+  ChartLineIcon,
   UsersThreeIcon,
   EnvelopeSimpleIcon,
   PaperPlaneTiltIcon,
@@ -267,6 +268,7 @@ createRoot(rootElement).render(
       searchParams={searchParams}
       blocks={{ 'markdown-preview': EmailPreview }}
       icons={{
+        'chart-line': ChartLineIcon,
         'envelope-simple': EnvelopeSimpleIcon,
         'gear': GearIcon,
         'newspaper': NewspaperIcon,

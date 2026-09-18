@@ -165,4 +165,81 @@ export class SubscribersRepository {
       .returning()
     return subscriber ?? null
   }
+
+  /**
+   * How many subscribers were subscribed at the end of each of the last
+   * `days` days, the oldest day first. A subscriber counts from the day of the
+   * subscription to the day before the unsubscription. The dashboard reads it.
+   */
+  async activeByDay(days = 30) {
+    const result = await this.#db.execute<{ day: string; active: number }>(sql`
+      select
+        to_char(day, 'YYYY-MM-DD') as day,
+        (
+          select count(*)::int
+          from ${subscribers}
+          where ${subscribers.subscribedAt} < day + interval '1 day'
+            and (
+              ${subscribers.unsubscribedAt} is null
+              or ${subscribers.unsubscribedAt} >= day + interval '1 day'
+            )
+        ) as active
+      from generate_series(
+        current_date - make_interval(days => ${days - 1}),
+        current_date,
+        interval '1 day'
+      ) as day
+      order by day
+    `)
+    return result.rows
+  }
+
+  /**
+   * How many people subscribed and how many unsubscribed in each of the last
+   * `weeks` weeks, the oldest week first. `week` is the first day of the week.
+   * A week with no change has the count 0.
+   */
+  async growthByWeek(weeks = 12) {
+    const result = await this.#db.execute<{
+      week: string
+      subscribed: number
+      unsubscribed: number
+    }>(sql`
+      select
+        to_char(week, 'YYYY-MM-DD') as week,
+        (
+          select count(*)::int
+          from ${subscribers}
+          where ${subscribers.subscribedAt} >= week
+            and ${subscribers.subscribedAt} < week + interval '1 week'
+        ) as subscribed,
+        (
+          select count(*)::int
+          from ${subscribers}
+          where ${subscribers.unsubscribedAt} >= week
+            and ${subscribers.unsubscribedAt} < week + interval '1 week'
+        ) as unsubscribed
+      from generate_series(
+        date_trunc('week', current_date) - make_interval(weeks => ${weeks - 1}),
+        date_trunc('week', current_date),
+        interval '1 week'
+      ) as week
+      order by week
+    `)
+    return result.rows
+  }
+
+  /** How many active subscribers each source has. A source with no subscriber has the count 0. */
+  async countsBySource() {
+    const rows = await this.#db
+      .select({ source: subscribers.source, total: count() })
+      .from(subscribers)
+      .where(eq(subscribers.status, 'active'))
+      .groupBy(subscribers.source)
+
+    return subscriberSource.values.map((source) => ({
+      source,
+      total: rows.find((row) => row.source === source)?.total ?? 0,
+    }))
+  }
 }
