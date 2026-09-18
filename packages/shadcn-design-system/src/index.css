@@ -34,6 +34,21 @@
   --font-heading: var(--font-sans);
 }
 
+/* The indicator of an indeterminate progress bar is one third of the track.
+   It enters from the left edge and leaves at the right edge. */
+@theme {
+  --animate-progress-indeterminate: progress-indeterminate 1.2s ease-in-out infinite;
+
+  @keyframes progress-indeterminate {
+    from {
+      translate: -100% 0;
+    }
+    to {
+      translate: 300% 0;
+    }
+  }
+}
+
 /* Each utility reads a token through `var()`, so a theme changes the value. */
 @theme inline {
   --color-sidebar-ring: var(--sidebar-ring);

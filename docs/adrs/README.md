@@ -189,3 +189,5 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0182](0182-draw-every-icon-through-one-registry.md)                              | Draw every icon through one registry                                  |
 | [0183](0183-give-an-action-an-intent-and-a-primary-flag.md)                       | Give an action an intent and a primary flag                           |
 | [0184](0184-fill-the-breadcrumb-from-the-view.md)                                 | Fill the breadcrumb from the view                                     |
+| [0185](0185-switch-areas-from-the-brand-menu.md)                                  | Switch areas from the brand menu                                      |
+| [0186](0186-mark-stale-content-as-pending.md)                                     | Mark stale content as pending                                         |

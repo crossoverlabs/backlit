@@ -27,6 +27,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  PendingRegion,
 } from '@backlit/shadcn-design-system'
 import type {
   Field,
@@ -36,7 +37,7 @@ import type {
   TableRow as TableRowNode,
 } from '@backlit/contract'
 
-import { useBacklit, useDialogIndex } from '../context.ts'
+import { useBacklit, useDialogIndex, usePending } from '../context.ts'
 import { TableRowActions } from './table_actions.tsx'
 import { TablePagination } from './table_pagination.tsx'
 import { FieldValue } from '../primitives/field_value.tsx'
@@ -230,6 +231,7 @@ export function TableBlock({ node }: { node: TableNode }): React.ReactElement {
   const { navigate } = useBacklit()
   const search = useSearchParams()
   const dialog = useDialogIndex()
+  const pending = usePending()
   const synchronizer = useStateControl(node.sorting)
   const table = useTableModel(node)
   const rows = table.getRowModel().rows
@@ -285,6 +287,10 @@ export function TableBlock({ node }: { node: TableNode }): React.ReactElement {
        rule above the pagination sits against the table rather than floating in
        the space a panel puts between its blocks. */
     <div className="flex flex-col">
+      {/* The rows and the totals are stale while a new response loads
+          ([[0186]]), so the body and the footer are each a pending region. The
+          header holds the sort controls, and the pagination is a control, so
+          they stay outside and stay usable. */}
       <Table>
         <TableHeader className="bg-transparent">
           {table.getHeaderGroups().map((headerGroup) => (
@@ -312,7 +318,7 @@ export function TableBlock({ node }: { node: TableNode }): React.ReactElement {
             </TableRow>
           ))}
         </TableHeader>
-        <TableBody>
+        <PendingRegion pending={pending} render={<TableBody />}>
           {rows.length ? (
             rows.map((row) => {
               const target = navigationTarget(node.targets, row.original)
@@ -371,10 +377,10 @@ export function TableBlock({ node }: { node: TableNode }): React.ReactElement {
               </TableCell>
             </TableRow>
           )}
-        </TableBody>
+        </PendingRegion>
 
         {node.footer?.length ? (
-          <TableFooter>
+          <PendingRegion pending={pending} render={<TableFooter />}>
             {node.footer.map((row) => {
               // The label occupies the columns drawn before the earliest field
               // this footer row names, so one naming only the last field spans
@@ -404,7 +410,7 @@ export function TableBlock({ node }: { node: TableNode }): React.ReactElement {
                 </TableRow>
               )
             })}
-          </TableFooter>
+          </PendingRegion>
         ) : null}
       </Table>
 

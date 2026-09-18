@@ -94,3 +94,28 @@ export const FormInitialContext = createContext<Record<string, unknown> | undefi
 export function useFormInitial(): Record<string, unknown> | undefined {
   return use(FormInitialContext)
 }
+
+/**
+ * Whether the content of the current subtree is stale: it is the previous
+ * response, and a new response is on its way ([[0186]]). `PendingScope`
+ * provides the value for a view page and for a zone. No component writes it.
+ * The scope reads it from the request that it already holds.
+ */
+export const PendingContext = createContext(false)
+
+/**
+ * Reads the pending state of the nearest scope. A data block calls it and puts
+ * its content in a `PendingRegion`. A control block and a container block do
+ * not call it, so they stay sharp and usable.
+ */
+export function usePending(): boolean {
+  return use(PendingContext)
+}
+
+/**
+ * How a scope below the root scope says that it is pending. The root scope
+ * draws the one progress bar of the view, so it must know about each scope
+ * below it. The argument is `1` when the scope becomes pending and `-1` when
+ * it stops.
+ */
+export const PendingReportContext = createContext<((change: 1 | -1) => void) | undefined>(undefined)

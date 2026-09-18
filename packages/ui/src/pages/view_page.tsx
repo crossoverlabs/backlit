@@ -25,6 +25,7 @@ import {
 import { useView } from '../hooks.ts'
 import { BacklitNode } from '../node.tsx'
 import { BacklitRedirect } from '../elements/redirect.tsx'
+import { PendingScope } from '../elements/pending_scope.tsx'
 
 /**
  * The fallback the page renders from an error response ([[0107]]): the state
@@ -129,14 +130,20 @@ export function BacklitViewPage({
   //
   // The view's title and the line under it are drawn by the shell, not here, so
   // they hold still while this scrolls.
+  //
+  // The page is a pending scope ([[0186]]): it shows its previous response
+  // while a new request runs. A refetch of the same request has no placeholder
+  // data, so it is not pending.
   return (
-    <div className="flex flex-col gap-8">
-      {node.slots.content.map((block, index) => {
-        // Content order is fixed per view and blocks carry no id, so the index
-        // is a stable key here.
-        // eslint-disable-next-line @eslint-react/no-array-index-key
-        return <BacklitNode key={index} node={block} />
-      })}
-    </div>
+    <PendingScope pending={query.isPlaceholderData && query.isFetching}>
+      <div className="flex flex-col gap-8">
+        {node.slots.content.map((block, index) => {
+          // Content order is fixed per view and blocks carry no id, so the index
+          // is a stable key here.
+          // eslint-disable-next-line @eslint-react/no-array-index-key
+          return <BacklitNode key={index} node={block} />
+        })}
+      </div>
+    </PendingScope>
   )
 }

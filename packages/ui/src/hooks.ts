@@ -13,7 +13,6 @@ import { useToastManager } from '@backlit/shadcn-design-system'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
   Condition,
-  ErrorResponse,
   FormActionAddress,
   LookupTarget,
   Response,
@@ -282,10 +281,9 @@ export function useView(resource: string, view: string, args?: string[]) {
 
 /**
  * Holds the current content of one zone. It refetches just this zone when
- * the zone is refreshed, and when the zone's own search values change.
- * Everything rendered below a zone is a plain function of the response this
- * returns: a success response that contains the zone node, or an error
- * response the zone renders its fallback from, in its own region ([[0107]]).
+ * the zone is refreshed, and when the zone's own search values change. It
+ * returns the query, the same as `useView`, and the zone block reads the
+ * response, the failure, and the pending state ([[0186]]) from it.
  *
  * The node passed in already came down with the view, so it seeds the cache
  * and the first render costs no request. The seed is written once, on
@@ -333,7 +331,7 @@ export function useZone(node: ZoneNode) {
     }
   })
 
-  const query = useQuery({
+  return useQuery({
     queryKey: key,
     queryFn: () =>
       requireNode(
@@ -347,19 +345,6 @@ export function useZone(node: ZoneNode) {
     staleTime: Infinity,
     placeholderData: keepPreviousData,
   })
-
-  // A request that produces no protocol response — the network failed, the
-  // body was not one, or it carried no node — is answered as the failure it
-  // is, so the zone draws its fallback in its own region ([[0107]]) instead
-  // of the content the view seeded it with.
-  if (query.isError) {
-    return { kind: 'error', status: 500, code: 'E_REQUEST_FAILED' } satisfies ErrorResponse
-  }
-
-  // The cache is seeded before the query first runs, so data exists from the
-  // first render on; the seed stands in for the type's sake, and for the
-  // moment between a new ask and its previous content being carried over.
-  return query.data ?? seed
 }
 
 /**

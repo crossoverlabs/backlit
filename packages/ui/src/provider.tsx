@@ -24,6 +24,7 @@ import type {
 import { BannerStore } from './banner.ts'
 import { E_REQUEST_FAILED } from './errors.ts'
 import { BacklitContext } from './context.ts'
+import { PendingBar } from './elements/pending_bar.tsx'
 import { SearchParamsSynchronizer } from './synchronizer.ts'
 import { builtinBlocks } from './blocks/registry.ts'
 import { builtinCharts } from './charts/registry.tsx'
@@ -204,10 +205,16 @@ export function BacklitProvider({
    * component of the design system draws for itself. An application that
    * replaces the set replaces both.
    */
+  /*
+   * The pending bar is here and not in the shell, so each host gets the one
+   * progress bar of the app, and a view in a dialog reports to it ([[0186]]).
+   */
   return (
     <IconsProvider icons={value.icons}>
       <Toaster>
-        <BacklitContext value={value}>{children}</BacklitContext>
+        <BacklitContext value={value}>
+          <PendingBar>{children}</PendingBar>
+        </BacklitContext>
       </Toaster>
     </IconsProvider>
   )

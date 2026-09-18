@@ -9,10 +9,10 @@
 
 import type React from 'react'
 import { useMemo } from 'react'
-import { Badge } from '@backlit/shadcn-design-system'
+import { Badge, PendingRegion } from '@backlit/shadcn-design-system'
 import type { Stat, Tone, WidgetNode } from '@backlit/contract'
 
-import { useBacklit } from '../context.ts'
+import { useBacklit, usePending } from '../context.ts'
 import type { ChartComponent } from '../types.ts'
 import { FieldValue } from '../primitives/field_value.tsx'
 import { formatOptionsOf } from '../primitives/number_display.tsx'
@@ -133,6 +133,7 @@ function WidgetStat({ stat }: { stat: Stat }): React.ReactElement {
  */
 export function WidgetBlock({ node }: { node: WidgetNode }): React.ReactElement {
   const { icons, charts } = useBacklit()
+  const pending = usePending()
   const TitleIcon = node.titleIcon ? icons[node.titleIcon] : undefined
   const FootnoteIcon = node.footnoteIcon ? icons[node.footnoteIcon] : undefined
   const head = node.title !== undefined || node.description !== undefined
@@ -143,8 +144,10 @@ export function WidgetBlock({ node }: { node: WidgetNode }): React.ReactElement 
       : (((charts as Record<string, unknown>)[node.chart.kind] as ChartComponent | undefined) ??
         charts.fallback)
 
+  // The widget is stale while a new response loads, so it is its own region
+  // ([[0186]]). The region is the root element, and it keeps the `widget` slot.
   return (
-    <div className="flex flex-col gap-4 p-5" data-slot="widget">
+    <PendingRegion className="flex flex-col gap-4 p-5" data-slot="widget" pending={pending}>
       {head ? (
         <div className="flex flex-col gap-1" data-slot="widget-head">
           {node.title !== undefined ? (
@@ -182,6 +185,6 @@ export function WidgetBlock({ node }: { node: WidgetNode }): React.ReactElement 
           ) : null}
         </div>
       ) : null}
-    </div>
+    </PendingRegion>
   )
 }

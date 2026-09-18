@@ -14,6 +14,7 @@ import { Alert, AlertDescription, AlertTitle } from '@backlit/shadcn-design-syst
 import { useZone } from '../hooks.ts'
 import { BacklitNode } from '../node.tsx'
 import { BacklitRedirect } from '../elements/redirect.tsx'
+import { PendingScope } from '../elements/pending_scope.tsx'
 import type { ZoneNode } from '@backlit/contract'
 
 /**
@@ -58,7 +59,19 @@ function ZoneFallback({ status }: { status: number }) {
  * resolver, so the zone answers what the view would.
  */
 export function ZoneBlock({ node }: { node: ZoneNode }): React.ReactElement {
-  const zone = useZone(node)
+  const query = useZone(node)
+
+  // A request that produces no protocol response — the network failed, the
+  // body was not one, or it carried no node — is the failure it is, so the
+  // zone draws its fallback in its own region ([[0107]]) instead of the
+  // content the view seeded it with.
+  if (query.isError) {
+    return <ZoneFallback status={500} />
+  }
+
+  // The cache is seeded before the query first runs, so data exists from the
+  // first render on. The node stands in for the type's sake.
+  const zone = query.data ?? { kind: 'success', status: 200, node }
 
   if (zone.kind === 'error') {
     return <ZoneFallback status={zone.status} />
@@ -68,14 +81,16 @@ export function ZoneBlock({ node }: { node: ZoneNode }): React.ReactElement {
     return <BacklitRedirect response={zone} />
   }
 
+  // The zone is a pending scope ([[0186]]): it shows its previous content
+  // while a new request runs. The scope adds no element.
   return (
-    <>
+    <PendingScope pending={query.isPlaceholderData && query.isFetching}>
       {zone.node.slots.content.map((child, index) => {
         // A zone's content is fixed per response and blocks carry no id, so the
         // index is a stable key here.
         // eslint-disable-next-line @eslint-react/no-array-index-key
         return <BacklitNode key={index} node={child} />
       })}
-    </>
+    </PendingScope>
   )
 }
