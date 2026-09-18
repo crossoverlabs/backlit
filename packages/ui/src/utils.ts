@@ -7,9 +7,46 @@
  * file that was distributed with this source code.
  */
 
-import type { CurrencyFormatValue, ManifestExtension, ProgressFormatValue } from '@backlit/contract'
+import type {
+  ManifestArea,
+  ManifestExtension,
+  CurrencyFormatValue,
+  ProgressFormatValue,
+} from '@backlit/contract'
 
 import type { BacklitClientExtension, SelectedOption } from './types.ts'
+
+/**
+ * The address of an area: the first entry of its navigation ([[0185]]). A
+ * navigation view has no parameters ([[0094]]), so the entry is a complete
+ * address. An area with no navigation has no address.
+ */
+export function getAreaAddress(area: ManifestArea): { resource: string; view: string } | undefined {
+  const entry = area.navigation[0]
+  return entry && { resource: entry.resource, view: entry.view }
+}
+
+/**
+ * Where the back row of an area goes, and the label of that place ([[0185]]).
+ * It is the main area, which is the first authored area ([[0066]]).
+ *
+ * The answer is `undefined` for the main area, for an area the app did not
+ * declare, and when the main area has no address. The sidebar draws the brand
+ * row in those cases.
+ */
+export function getAreaBack(
+  areas: Record<string, ManifestArea> | undefined,
+  area: string | undefined
+): { label: string; address: { resource: string; view: string } } | undefined {
+  const [mainKey] = Object.keys(areas ?? {})
+  const main = mainKey === undefined ? undefined : areas?.[mainKey]
+  if (!main || area === undefined || area === mainKey || !areas?.[area]) {
+    return undefined
+  }
+
+  const address = getAreaAddress(main)
+  return address && { label: main.label, address }
+}
 
 /**
  * The record without the named keys.

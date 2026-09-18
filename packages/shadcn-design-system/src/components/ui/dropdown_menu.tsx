@@ -247,6 +247,54 @@ function DropdownMenuRadioItem({
   )
 }
 
+/**
+ * A radio group that a menu row shows as one compact control: the items sit
+ * side by side in a pill, and each item is an icon. Use it for a setting with
+ * few values, for example the colour mode. Put it in a `DropdownMenuGroup`
+ * with a `DropdownMenuLabel`, which gives the group its name.
+ */
+function DropdownMenuSegmentedRadioGroup({ className, ...props }: MenuPrimitive.RadioGroup.Props) {
+  const variantClasses = getVariantClasses('cn-dropdown-menu-segmented-radio-group', {})
+  const classes = cn(
+    'flex shrink-0 items-center gap-0.5 rounded-full bg-muted p-0.5',
+    className,
+    variantClasses
+  )
+
+  return (
+    <MenuPrimitive.RadioGroup
+      data-slot="dropdown-menu-segmented-radio-group"
+      className={classes}
+      {...props}
+    />
+  )
+}
+
+/**
+ * One value of a segmented radio group. The item shows an icon only, so it
+ * requires an `aria-label`. The selected item has a raised background. The
+ * item does not close the menu, so a person sees the result of the selection.
+ */
+function DropdownMenuSegmentedRadioItem({
+  className,
+  ...props
+}: MenuPrimitive.RadioItem.Props & { 'aria-label': string }) {
+  const variantClasses = getVariantClasses('cn-dropdown-menu-segmented-radio-item', {})
+  const classes = cn(
+    "flex size-7 cursor-default items-center justify-center rounded-full text-muted-foreground outline-hidden select-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-checked:bg-background data-checked:text-foreground data-checked:shadow-xs data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+    className,
+    variantClasses
+  )
+
+  return (
+    <MenuPrimitive.RadioItem
+      data-slot="dropdown-menu-segmented-radio-item"
+      className={classes}
+      {...props}
+    />
+  )
+}
+
 function DropdownMenuSeparator({ className, ...props }: MenuPrimitive.Separator.Props) {
   const variantClasses = getVariantClasses('cn-dropdown-menu-separator', {})
   const classes = cn('-mx-1 my-1 h-px bg-border', className, variantClasses)
@@ -278,6 +326,8 @@ export {
   DropdownMenuCheckboxItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuSegmentedRadioGroup,
+  DropdownMenuSegmentedRadioItem,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuSub,

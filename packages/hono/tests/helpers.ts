@@ -80,6 +80,7 @@ export function makeApp() {
   return defineApp({
     areas: {
       main: {
+        label: 'Main',
         resources: { customers: async () => ({ default: customers }) },
         navigation: [],
       },

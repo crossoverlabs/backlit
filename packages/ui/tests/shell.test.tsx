@@ -19,10 +19,12 @@ const manifest: Manifest = {
   preferences: { title: 'Backlit Commerce', logo: '/logo.svg' },
   areas: {
     main: {
+      label: 'Main',
       resources: ['orders'],
       navigation: [{ label: 'Orders', resource: 'orders', view: 'list' }],
     },
     settings: {
+      label: 'Settings',
       resources: ['preferences'],
       navigation: [{ label: 'Preferences', resource: 'preferences', view: 'list' }],
     },

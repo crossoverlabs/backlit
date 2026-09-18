@@ -482,7 +482,7 @@ test.group('Extensions | the app installs them', () => {
 
     const app = defineApp({
       extensions: [extension('calendar'), extension('charts')],
-      areas: { main: { resources: {}, navigation: [] } },
+      areas: { main: { label: 'Main', resources: {}, navigation: [] } },
     })
 
     assert.deepEqual(ran, ['calendar', 'charts'])
@@ -493,7 +493,7 @@ test.group('Extensions | the app installs them', () => {
   })
 
   test('report no extensions when the app installs none', ({ assert }) => {
-    const app = defineApp({ areas: { main: { resources: {}, navigation: [] } } })
+    const app = defineApp({ areas: { main: { label: 'Main', resources: {}, navigation: [] } } })
 
     assert.deepEqual(app.toManifest().extensions, [])
   })
@@ -513,6 +513,7 @@ test.group('Extensions | the app installs them', () => {
       ],
       areas: {
         main: {
+          label: 'Main',
           resources: { orders: async () => ({ default: {} }) },
           navigation: [{ label: 'Orders', resource: 'orders', view: 'list' }],
         },
@@ -528,11 +529,11 @@ test.group('Extensions | the app installs them', () => {
 
     const first = defineApp({
       extensions: [calendar],
-      areas: { main: { resources: {}, navigation: [] } },
+      areas: { main: { label: 'Main', resources: {}, navigation: [] } },
     })
     const second = defineApp({
       extensions: [calendar, charts],
-      areas: { main: { resources: {}, navigation: [] } },
+      areas: { main: { label: 'Main', resources: {}, navigation: [] } },
     })
 
     assert.deepEqual(first.toManifest().extensions, [{ name: 'calendar' }])

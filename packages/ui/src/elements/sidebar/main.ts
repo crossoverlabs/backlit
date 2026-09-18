@@ -9,5 +9,6 @@
 
 export * from './brand.tsx'
 export * from './sidebar.tsx'
+export * from './area_back.tsx'
 export * from './navigation.tsx'
 export * from './sidebar_skeleton.tsx'

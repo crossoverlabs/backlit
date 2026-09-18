@@ -13,6 +13,9 @@ export * from './node.tsx'
 export * from './context.ts'
 export * from './elements/main.ts'
 export { BacklitApp } from './app.tsx'
+// `BacklitApp` mounts the theme provider ([[0185]]). The host puts this script
+// in its document, because only the document can set the mode before the first paint.
+export { getThemeScript } from '@backlit/shadcn-design-system'
 export { BacklitViewPage } from './pages/view_page.tsx'
 export { builtinCharts } from './charts/registry.tsx'
 export {

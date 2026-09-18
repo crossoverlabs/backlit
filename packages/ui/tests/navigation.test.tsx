@@ -34,6 +34,7 @@ describe('BacklitNavigation', () => {
       preferences: {},
       areas: {
         main: {
+          label: 'Main',
           resources: ['users', 'posts'],
           navigation: [
             { label: 'Users', resource: 'users', view: 'list' },

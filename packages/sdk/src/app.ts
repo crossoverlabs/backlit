@@ -72,7 +72,12 @@ export class App<AreaResources extends Record<string, Record<string, ResourceLoa
     middleware?: MiddlewareLoader[]
     areas: Record<
       string,
-      { resources: Record<string, ResourceLoader>; navigation: NavigationEntry<string>[] }
+      {
+        label: string
+        icon?: string
+        resources: Record<string, ResourceLoader>
+        navigation: NavigationEntry<string>[]
+      }
     >
   }) {
     this.#preferences = config.preferences ?? {}
@@ -91,7 +96,7 @@ export class App<AreaResources extends Record<string, Record<string, ResourceLoa
      * Creating a flat map of resources, while also ensuring that two
      * areas do not register the same resource.
      */
-    for (const [area, { resources, navigation }] of Object.entries(config.areas)) {
+    for (const [area, { label, icon, resources, navigation }] of Object.entries(config.areas)) {
       const resourceNames = Object.keys(resources)
 
       for (const name of resourceNames) {
@@ -104,6 +109,8 @@ export class App<AreaResources extends Record<string, Record<string, ResourceLoa
       }
 
       this.#areas[area] = {
+        label,
+        ...(icon !== undefined && { icon }),
         resources: resourceNames,
         navigation: navigation.map((item) => {
           if (!Object.hasOwn(this.#resources, item.resource)) {

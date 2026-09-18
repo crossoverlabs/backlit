@@ -16,6 +16,13 @@ export type AppPreferences = {
   /** The URL of the app's logo, served by the host. */
   logo?: string
   /**
+   * The URL of the logo for the dark colour mode. The shell draws the logo as
+   * an image, so the colours of the page cannot change it. An app whose logo
+   * has dark parts gives a second file. Without it, the shell draws `logo` in
+   * the two modes.
+   */
+  logoDark?: string
+  /**
    * What the logo is. A `mark` stands beside the title, and it is what the
    * collapsed sidebar shows. A `wordmark` carries the name in the image, so
    * the title is not drawn beside it and stands as the text of the image.
@@ -62,8 +69,17 @@ export type NavigationEntry = {
  * including one that appears in no navigation. Membership is total because a
  * resource is registered *into* an area, so the answer is a lookup and never a
  * guess.
+ *
+ * `label` is the text a person reads for the area ([[0185]]). The key of the
+ * area identifies it and is not shown.
  */
 export type ManifestArea = {
+  label: string
+  /**
+   * An icon name for the area, resolved through the icon registry the same
+   * way as the icon of a navigation entry ([[0052]]). The brand menu draws it.
+   */
+  icon?: string
   resources: string[]
   navigation: NavigationEntry[]
 }

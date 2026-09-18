@@ -18,12 +18,18 @@ import {
   useSidebar,
 } from '@backlit/shadcn-design-system'
 import { BacklitBrand } from './brand.tsx'
+import { useManifest } from '../../hooks.ts'
+import { getAreaBack } from '../../utils.ts'
+import { BacklitAreaBack } from './area_back.tsx'
 import { BacklitNavigation } from './navigation.tsx'
 
 /**
  * The sidebar for one area: the app's brand, then that area's navigation. Both come
  * from the manifest, so an application changes what appears here by declaring it
  * on the server, not by passing anything in.
+ *
+ * The brand row opens the menu that lists the other areas. An area that is not
+ * the main area gets a back row in the place of the brand row ([[0185]]).
  *
  * It does not decide which area to show — that is resolved by whatever renders
  * it — and the navigation is whatever that area declared, so adding an area needs no
@@ -50,12 +56,20 @@ export function BacklitSidebar({
   active?: { resource: string; view: string }
 }): React.ReactElement {
   const { state } = useSidebar()
+  const { data: manifest } = useManifest()
+  const hasBackRow = getAreaBack(manifest?.areas, area) !== undefined
 
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
-        <div className="flex items-center gap-1">
-          <BacklitBrand />
+        {/* The brand row is taller than the back row. The minimum height keeps
+            the header the same size in each area. */}
+        <div className="flex min-h-12 items-center gap-1">
+          {hasBackRow ? (
+            <BacklitAreaBack {...(area && { area })} />
+          ) : (
+            <BacklitBrand {...(area && { area })} />
+          )}
           {state === 'expanded' && <SidebarTrigger className="hidden shrink-0 md:flex" />}
         </div>
       </SidebarHeader>

@@ -970,6 +970,10 @@ export type AppConfig<Areas extends { [area: string]: { [resource: string]: Reso
   middleware?: MiddlewareLoader[]
   areas: {
     [Area in keyof Areas]: {
+      /** The text a person reads for the area ([[0185]]). */
+      label: string
+      /** An icon name for the area. The brand menu draws it ([[0185]]). */
+      icon?: string
       resources: Areas[Area]
       navigation: NavigationEntry<keyof Areas[Area] & string>[]
     }

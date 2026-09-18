@@ -19,6 +19,7 @@ const manifest: Manifest = {
   preferences: { title: 'Backlit Commerce' },
   areas: {
     main: {
+      label: 'Main',
       resources: ['orders'],
       navigation: [
         { label: 'Orders', resource: 'orders', view: 'list', icon: 'orders' },

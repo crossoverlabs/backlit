@@ -2,8 +2,12 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import {
   CopyIcon,
+  MonitorIcon,
+  MoonIcon,
+  PaletteIcon,
   PencilSimpleIcon,
   ShareNetworkIcon,
+  SunIcon,
   TrashIcon,
   UserIcon,
 } from '@phosphor-icons/react'
@@ -18,6 +22,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuSegmentedRadioGroup,
+  DropdownMenuSegmentedRadioItem,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuSub,
@@ -131,6 +137,48 @@ export const WithRadioItems: Story = {
               <DropdownMenuRadioItem value="bottom">Bottom</DropdownMenuRadioItem>
               <DropdownMenuRadioItem value="right">Right</DropdownMenuRadioItem>
             </DropdownMenuRadioGroup>
+          </DropdownMenuGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    )
+  },
+}
+
+/**
+ * A setting with few values as one row: the name of the setting, then a
+ * segmented radio group with one icon for each value.
+ */
+export const WithSegmentedRadio: Story = {
+  render: function Render() {
+    const [theme, setTheme] = useState('system')
+
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button variant="outline" />}>Account</DropdownMenuTrigger>
+        <DropdownMenuContent className="min-w-56">
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>Account</DropdownMenuLabel>
+            <DropdownMenuItem>
+              <UserIcon data-icon="inline-start" />
+              Profile
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
+          <DropdownMenuGroup className="flex items-center justify-between gap-4 py-0.5 pr-0.5 pl-1.5">
+            <DropdownMenuLabel className="flex items-center gap-1.5 p-0 text-sm font-normal text-foreground">
+              <PaletteIcon className="size-4 shrink-0" />
+              Theme
+            </DropdownMenuLabel>
+            <DropdownMenuSegmentedRadioGroup value={theme} onValueChange={setTheme}>
+              <DropdownMenuSegmentedRadioItem value="light" aria-label="Light">
+                <SunIcon />
+              </DropdownMenuSegmentedRadioItem>
+              <DropdownMenuSegmentedRadioItem value="dark" aria-label="Dark">
+                <MoonIcon />
+              </DropdownMenuSegmentedRadioItem>
+              <DropdownMenuSegmentedRadioItem value="system" aria-label="System">
+                <MonitorIcon />
+              </DropdownMenuSegmentedRadioItem>
+            </DropdownMenuSegmentedRadioGroup>
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>

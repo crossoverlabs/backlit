@@ -25,6 +25,7 @@ test.group('App', () => {
       preferences: { title: 'Admin', logo: '/logo.svg' },
       areas: {
         main: {
+          label: 'Main',
           resources: { users: loader },
           navigation: [{ label: 'Users', resource: 'users', view: 'list' }],
         },
@@ -35,6 +36,7 @@ test.group('App', () => {
       preferences: { title: 'Admin', logo: '/logo.svg' },
       areas: {
         main: {
+          label: 'Main',
           resources: ['users'],
           navigation: [{ label: 'Users', resource: 'users', view: 'list' }],
         },
@@ -47,10 +49,14 @@ test.group('App', () => {
     const app = defineApp({
       areas: {
         main: {
+          label: 'Main',
           resources: { users: loader },
           navigation: [{ label: 'Users', resource: 'users', view: 'list' }],
         },
+        // An area with an icon carries it, and an area without one has no key.
         settings: {
+          label: 'Settings',
+          icon: 'gear',
           resources: { taxRegions: loader },
           navigation: [{ label: 'Tax regions', resource: 'taxRegions', view: 'list' }],
         },
@@ -59,10 +65,13 @@ test.group('App', () => {
 
     assert.deepEqual(app.toManifest().areas, {
       main: {
+        label: 'Main',
         resources: ['users'],
         navigation: [{ label: 'Users', resource: 'users', view: 'list' }],
       },
       settings: {
+        label: 'Settings',
+        icon: 'gear',
         resources: ['taxRegions'],
         navigation: [{ label: 'Tax regions', resource: 'taxRegions', view: 'list' }],
       },
@@ -72,20 +81,27 @@ test.group('App', () => {
   test('list a resource in its area even when no menu names it', ({ assert }) => {
     const app = defineApp({
       areas: {
-        settings: { resources: { taxRegions: loader, apiKeys: loader }, navigation: [] },
+        settings: {
+          label: 'Settings',
+          resources: { taxRegions: loader, apiKeys: loader },
+          navigation: [],
+        },
       },
     })
 
     // Membership is total: registering a resource into an area is what puts it
     // there, not appearing in that area's menu.
     assert.deepEqual(app.toManifest().areas.settings, {
+      label: 'Settings',
       resources: ['taxRegions', 'apiKeys'],
       navigation: [],
     })
   })
 
   test('default preferences to an empty object', ({ assert }) => {
-    const app = defineApp({ areas: { main: { resources: { users: loader }, navigation: [] } } })
+    const app = defineApp({
+      areas: { main: { label: 'Main', resources: { users: loader }, navigation: [] } },
+    })
 
     assert.deepEqual(app.toManifest().preferences, {})
   })
@@ -96,6 +112,7 @@ test.group('App', () => {
         defineApp({
           areas: {
             main: {
+              label: 'Main',
               resources: { users: loader },
               navigation: [{ label: 'Ghosts', resource: 'ghosts' as 'users', view: 'list' }],
             },
@@ -110,8 +127,8 @@ test.group('App', () => {
       () =>
         defineApp({
           areas: {
-            main: { resources: { users: loader }, navigation: [] },
-            settings: { resources: { users: loader }, navigation: [] },
+            main: { label: 'Main', resources: { users: loader }, navigation: [] },
+            settings: { label: 'Settings', resources: { users: loader }, navigation: [] },
           },
         }),
       'Resource "users" is registered in both the "main" and "settings" areas. Resource names must be unique across areas.'
@@ -124,6 +141,7 @@ test.group('App', () => {
       defineApp({
         areas: {
           main: {
+            label: 'Main',
             resources: { users: loader, posts: loader },
             navigation: [
               { label: 'Users', resource: 'users', view: 'list' },
@@ -132,6 +150,7 @@ test.group('App', () => {
             ],
           },
           settings: {
+            label: 'Settings',
             resources: { taxRegions: loader },
             navigation: [
               // @ts-expect-error 'users' belongs to the main area, not settings
@@ -145,7 +164,9 @@ test.group('App', () => {
   })
 
   test('manifest is assignable to the contract type', ({ expectTypeOf }) => {
-    const app = defineApp({ areas: { main: { resources: { users: loader }, navigation: [] } } })
+    const app = defineApp({
+      areas: { main: { label: 'Main', resources: { users: loader }, navigation: [] } },
+    })
 
     expectTypeOf(app.toManifest()).toExtend<Manifest>()
   })
@@ -160,8 +181,13 @@ test.group('App', () => {
 
     const app = defineApp({
       areas: {
-        main: { resources: { users: async () => ({ default: users }) }, navigation: [] },
+        main: {
+          label: 'Main',
+          resources: { users: async () => ({ default: users }) },
+          navigation: [],
+        },
         settings: {
+          label: 'Settings',
           resources: { taxRegions: async () => ({ default: taxRegions }) },
           navigation: [],
         },
@@ -184,6 +210,7 @@ test.group('App', () => {
     const app = defineApp({
       areas: {
         main: {
+          label: 'Main',
           resources: {
             users: async () => {
               imported = true
@@ -204,6 +231,7 @@ test.group('App', () => {
     const app = defineApp({
       areas: {
         main: {
+          label: 'Main',
           resources: { users: async () => ({ default: defineResource('users', []) }) },
           navigation: [],
         },

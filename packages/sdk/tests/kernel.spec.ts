@@ -66,6 +66,7 @@ function makeApp(middleware: MiddlewareLoader[] = []) {
     middleware,
     areas: {
       main: {
+        label: 'Main',
         resources: { customers: async () => ({ default: customers }) },
         navigation: [],
       },
@@ -278,7 +279,11 @@ test.group('Kernel | middleware', () => {
     const app = defineApp({
       middleware: [load(reader)],
       areas: {
-        main: { resources: { customers: async () => ({ default: customers }) }, navigation: [] },
+        main: {
+          label: 'Main',
+          resources: { customers: async () => ({ default: customers }) },
+          navigation: [],
+        },
       },
     })
 

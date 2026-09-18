@@ -16,9 +16,13 @@ import {
   InfoIcon,
   LockIcon,
   MagnifyingGlassIcon,
+  MonitorIcon,
+  MoonIcon,
+  PaletteIcon,
   PlusIcon,
   SidebarIcon,
   StarIcon,
+  SunIcon,
   TrashIcon,
   TrendDownIcon,
   TrendUpIcon,
@@ -76,6 +80,9 @@ function StarFilledIcon(props: IconProps): React.ReactElement {
  */
 export const defaultIcons: IconRegistry = {
   'add': PlusIcon,
+  // The back row of a sidebar that shows an area other than the main one ([[0185]]).
+  /* The same picture as `caret-left`, under the name of the job it does here. */
+  'back': CaretLeftIcon,
   'calendar': CalendarBlankIcon,
   'caret-down': CaretDownIcon,
   'caret-left': CaretLeftIcon,
@@ -101,6 +108,11 @@ export const defaultIcons: IconRegistry = {
   'star': StarIcon,
   'star-filled': StarFilledIcon,
   'success': CheckCircleIcon,
+  // The colour mode control of the brand menu, and its three values ([[0185]]).
+  'theme': PaletteIcon,
+  'theme-dark': MoonIcon,
+  'theme-light': SunIcon,
+  'theme-system': MonitorIcon,
   // The two a widget draws for the direction of a change ([[0172]]).
   'trending-down': TrendDownIcon,
   'trending-up': TrendUpIcon,

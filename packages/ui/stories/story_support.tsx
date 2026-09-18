@@ -25,6 +25,7 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Decorator } from '@storybook/react-vite'
 import type { Manifest, SuccessResponse, TableNode, ViewNode } from '@backlit/contract'
+import { ThemeProvider } from '@backlit/shadcn-design-system'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import { BacklitProvider } from '../src/provider.tsx'
@@ -136,6 +137,7 @@ export const manifest: Manifest = {
   preferences: { title: 'Backlit Admin' },
   areas: {
     main: {
+      label: 'Main',
       resources: ['users', 'posts', 'settings'],
       navigation: [
         { label: 'Users', resource: 'users', view: 'list' },
@@ -370,17 +372,21 @@ function BacklitStoryHarness({
     })
   })
 
+  // The same provider stack as `BacklitApp`. The brand menu reads the colour
+  // mode from the theme provider ([[0185]]).
   return (
-    <QueryClientProvider client={queryClient}>
-      <BacklitProvider
-        client={client}
-        link={storyLink}
-        navigate={storyNavigate}
-        searchParams={storySearchParams()}
-      >
-        <RouterProvider router={router} />
-      </BacklitProvider>
-    </QueryClientProvider>
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <BacklitProvider
+          client={client}
+          link={storyLink}
+          navigate={storyNavigate}
+          searchParams={storySearchParams()}
+        >
+          <RouterProvider router={router} />
+        </BacklitProvider>
+      </QueryClientProvider>
+    </ThemeProvider>
   )
 }
 
