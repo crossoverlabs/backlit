@@ -1,24 +1,53 @@
 import { useEffect, useRef, useState } from 'react'
-import { useFormValues } from '@backlit/ui'
-import { render } from 'react-email'
+import { useFormInitial, useFormValues, useViewAddress } from '@backlit/ui'
 
-import { NewsletterEmail } from '../emails/newsletter.tsx'
+import { fillPlaceholders } from '../../shared/emails/confirmation_template.ts'
+import { composeConfirmation, composeNewsletter } from '../../shared/emails/compose.ts'
 
 /** How long the typing has to stop before the preview is built again. */
 const SETTLE_MS = 300
 
-/** The wordmark this host serves, as an address the email can reach. */
-const LOGO_URL = new URL('/raven.svg', window.location.origin).href
+/**
+ * The unsubscribe link and the confirm link each belong to one recipient, and a
+ * preview has none.
+ */
+const SAMPLE_URL = '#'
+
+/** The resource whose Markdown field is the body of the confirmation email. */
+const CONFIRMATION_RESOURCE = 'confirmation_settings'
 
 /** The two frames, by index: one on show, one loading the next document. */
 type Frame = 0 | 1
 
 const other = (frame: Frame): Frame => (frame === 0 ? 1 : 0)
 
-export function NewsletterPreview({ source }: { source: string }) {
+/**
+ * Reads the settings values that each view with a preview gives as the `emailValues`
+ * initial value. They are not in the form values, because no control holds them.
+ */
+function useEmailValues() {
+  const initial = useFormInitial()?.emailValues
+  const held: { newsletterName?: unknown; postalAddress?: unknown } =
+    typeof initial === 'object' && initial !== null ? initial : {}
+
+  return {
+    newsletterName: typeof held.newsletterName === 'string' ? held.newsletterName : '',
+    postalAddress: typeof held.postalAddress === 'string' ? held.postalAddress : '',
+  }
+}
+
+/**
+ * The preview of each Markdown field of the app. An app has one preview
+ * component, so it selects the email layout from the address of its view
+ * ([[0189]]): the confirmation email on its settings page, and the newsletter
+ * email in each other location.
+ */
+export function EmailPreview({ source }: { source: string }) {
   const values = useFormValues()
   const subject = typeof values.subject === 'string' ? values.subject : ''
   const previewText = typeof values.previewText === 'string' ? values.previewText : ''
+  const { newsletterName, postalAddress } = useEmailValues()
+  const isConfirmation = useViewAddress()?.resource === CONFIRMATION_RESOURCE
 
   // Two frames hold two documents. The email pulls its fonts and its images
   // over the network, so a document paints its heading, then reflows as each
@@ -36,46 +65,50 @@ export function NewsletterPreview({ source }: { source: string }) {
   showing.current = shown
 
   useEffect(() => {
-    let cancelled = false
-
     // The preview is built after the typing settles, not on every keystroke.
     const timer = setTimeout(() => {
-      void render(
-        <NewsletterEmail
-          subject={subject}
-          previewText={previewText}
-          bodyMarkdown={source}
-          logoUrl={LOGO_URL}
-        />
-      ).then(
-        (html) => {
-          if (cancelled) return
-          setFailed(false)
+      let html: string
+      try {
+        // The same functions compose the email that is sent.
+        html = isConfirmation
+          ? composeConfirmation({
+              bodyMarkdown: fillPlaceholders(source, {
+                newsletter_name: newsletterName,
+                confirm_url: SAMPLE_URL,
+              }),
+              newsletterName,
+              postalAddress,
+            })
+          : composeNewsletter({
+              subject: subject || 'Untitled draft',
+              previewText,
+              bodyMarkdown: source,
+              newsletterName,
+              postalAddress,
+              unsubscribeUrl: SAMPLE_URL,
+            })
+      } catch {
+        setFailed(true)
+        return
+      }
+      setFailed(false)
 
-          // An edit that changes nothing in the output leaves both frames
-          // alone, so nothing loads and nothing moves.
-          if (html === built.current) return
-          built.current = html
+      // An edit that changes nothing in the output leaves both frames
+      // alone, so nothing loads and nothing moves.
+      if (html === built.current) return
+      built.current = html
 
-          const next = other(showing.current)
-          awaiting.current = next
-          setDocuments((held) => {
-            const staged: [string, string] = [...held]
-            staged[next] = html
-            return staged
-          })
-        },
-        () => {
-          if (!cancelled) setFailed(true)
-        }
-      )
+      const next = other(showing.current)
+      awaiting.current = next
+      setDocuments((held) => {
+        const staged: [string, string] = [...held]
+        staged[next] = html
+        return staged
+      })
     }, SETTLE_MS)
 
-    return () => {
-      cancelled = true
-      clearTimeout(timer)
-    }
-  }, [subject, previewText, source])
+    return () => clearTimeout(timer)
+  }, [isConfirmation, subject, previewText, source, newsletterName, postalAddress])
 
   /** Puts a frame on show once the document it was given has loaded. */
   const settle = (frame: Frame) => {
@@ -101,7 +134,7 @@ export function NewsletterPreview({ source }: { source: string }) {
       {([0, 1] as const).map((frame) => (
         <iframe
           key={frame}
-          title="Newsletter email preview"
+          title="Email preview"
           // The frame carries the page's own background. A document that loads
           // paints its background first, so a frame with none flashes white.
           className={`absolute inset-0 h-full w-full border-0 bg-background ${

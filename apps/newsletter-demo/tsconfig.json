@@ -3,6 +3,6 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["src", "tests", "drizzle.config.ts", "vite.config.ts"],
-  "exclude": ["src/client"]
+  "include": ["src", "bin", "tests", "drizzle.config.ts", "vite.config.ts"],
+  "exclude": ["src/client", "src/shared"]
 }

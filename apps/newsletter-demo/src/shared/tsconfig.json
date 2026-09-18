@@ -1,0 +1,7 @@
+{
+  "extends": "@backlit/tsconfig/server",
+  "compilerOptions": {
+    "jsx": "react-jsx"
+  },
+  "include": ["."]
+}

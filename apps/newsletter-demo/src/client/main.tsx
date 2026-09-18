@@ -45,7 +45,7 @@ declare module '@tanstack/react-router' {
 }
 
 import './app.css'
-import { NewsletterPreview } from './components/newsletter_preview.tsx'
+import { EmailPreview } from './components/email_preview.tsx'
 
 /** The splat of an address: the args as path segments, or empty for none. */
 const splatOf = (args: string[] | undefined) => args?.map(encodeURIComponent).join('/') ?? ''
@@ -265,7 +265,7 @@ createRoot(rootElement).render(
       link={link}
       navigate={navigate}
       searchParams={searchParams}
-      blocks={{ 'markdown-preview': NewsletterPreview }}
+      blocks={{ 'markdown-preview': EmailPreview }}
       icons={{
         'envelope-simple': EnvelopeSimpleIcon,
         'gear': GearIcon,
