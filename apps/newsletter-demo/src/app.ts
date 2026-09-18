@@ -18,32 +18,41 @@ export const app = defineApp({
         dashboard: () => import('./resources/dashboard.ts'),
         newsletters: () => import('./resources/newsletters.ts'),
         subscribers: () => import('./resources/subscribers.ts'),
-      },
-      navigation: [
-        { label: 'Dashboard', resource: 'dashboard', view: 'overview', icon: 'chart-line' },
-        { label: 'Newsletters', resource: 'newsletters', view: 'list', icon: 'envelope-simple' },
-        { label: 'Subscribers', resource: 'subscribers', view: 'list', icon: 'users' },
-      ],
-    },
-    // One page for each kind of setting. The pages save to the one settings row.
-    settings: {
-      label: 'Settings',
-      icon: 'gear',
-      resources: {
         newsletter_settings: () => import('./resources/newsletter_settings.ts'),
         sender_settings: () => import('./resources/sender_settings.ts'),
         team_settings: () => import('./resources/team_settings.ts'),
         confirmation_settings: () => import('./resources/confirmation_settings.ts'),
       },
       navigation: [
-        { label: 'Newsletter', resource: 'newsletter_settings', view: 'edit', icon: 'newspaper' },
-        { label: 'Sender', resource: 'sender_settings', view: 'edit', icon: 'paper-plane' },
-        { label: 'Team addresses', resource: 'team_settings', view: 'edit', icon: 'users-three' },
+        { label: 'Dashboard', resource: 'dashboard', view: 'overview', icon: 'chart-line' },
+        { label: 'Newsletters', resource: 'newsletters', view: 'list', icon: 'envelope-simple' },
+        { label: 'Subscribers', resource: 'subscribers', view: 'list', icon: 'users' },
+        // One page for each kind of setting. The pages save to the one settings
+        // row. The app has few pages, so the settings are a group of this area
+        // and not an area of their own.
         {
-          label: 'Confirmation email',
-          resource: 'confirmation_settings',
-          view: 'edit',
-          icon: 'envelope-simple',
+          label: 'Settings',
+          items: [
+            {
+              label: 'Newsletter',
+              resource: 'newsletter_settings',
+              view: 'edit',
+              icon: 'newspaper',
+            },
+            { label: 'Sender', resource: 'sender_settings', view: 'edit', icon: 'paper-plane' },
+            {
+              label: 'Team addresses',
+              resource: 'team_settings',
+              view: 'edit',
+              icon: 'users-three',
+            },
+            {
+              label: 'Confirmation email',
+              resource: 'confirmation_settings',
+              view: 'edit',
+              icon: 'envelope-open',
+            },
+          ],
         },
       ],
     },

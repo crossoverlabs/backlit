@@ -3,11 +3,11 @@ import { createRoot } from 'react-dom/client'
 // The icons this application's navigation names. The packages register what
 // they draw for themselves, and an application registers its own.
 import {
-  GearIcon,
   UsersIcon,
   NewspaperIcon,
   ChartLineIcon,
   UsersThreeIcon,
+  EnvelopeOpenIcon,
   EnvelopeSimpleIcon,
   PaperPlaneTiltIcon,
 } from '@phosphor-icons/react'
@@ -269,8 +269,8 @@ createRoot(rootElement).render(
       blocks={{ 'markdown-preview': EmailPreview }}
       icons={{
         'chart-line': ChartLineIcon,
+        'envelope-open': EnvelopeOpenIcon,
         'envelope-simple': EnvelopeSimpleIcon,
-        'gear': GearIcon,
         'newspaper': NewspaperIcon,
         'paper-plane': PaperPlaneTiltIcon,
         'users': UsersIcon,
