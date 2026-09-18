@@ -36,6 +36,20 @@
       "when": 1789649081946,
       "tag": "0004_settings_pages",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1789714924935,
+      "tag": "0005_steady_polaris",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1789725921177,
+      "tag": "0006_queues",
+      "breakpoints": true
     }
   ]
 }

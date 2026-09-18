@@ -23,6 +23,9 @@ export const settings = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'::citext[]`),
+    // Null means that the app uses the default text of the confirmation email.
+    confirmationSubject: text(),
+    confirmationBody: text(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true })
       .notNull()
