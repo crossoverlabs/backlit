@@ -48,7 +48,11 @@ export function makeApp() {
   })
 
   customers.view('overview', () => [
-    zone('stats', () => widget().setTitle('Revenue').setChart(charts.sparkline([1]))),
+    zone('stats', () =>
+      widget()
+        .setTitle('Revenue')
+        .setChart(charts.sparkline([1]))
+    ),
   ])
 
   customers.action('create', stubSchema<{ name: string }>(), (ctx) =>
