@@ -1,4 +1,4 @@
-import { defineResource, fields, form, panel } from '@backlit/sdk'
+import { defineResource, fields, form, panel, section } from '@backlit/sdk'
 
 import { repositories } from '../container.ts'
 import { teamSettingsSchema } from '../schemas/main.ts'
@@ -25,16 +25,17 @@ teamSettings.view('edit', async (_, view) => {
     .setAddAction({ label: 'Add address' })
     .setRemoveAction({ label: 'Remove' })
 
-  return builder
-    .setContent([
-      panel([teamEmails])
-        .setTitle('Team addresses')
-        .setDescription(
-          'These addresses get real email on each send. The app simulates delivery to all other subscribers.'
-        ),
-    ])
+  builder
+    .setContent([panel([teamEmails])])
     .withInitialData({ teamEmails: (saved?.teamEmails ?? []).map((email) => ({ email })) })
     .setSubmitAction({ label: 'Save addresses' })
+
+  // The section gives the page title and the description, and the panel is the box.
+  return section('Team addresses')
+    .setDescription(
+      'These addresses get real email on each send. The app simulates delivery to all other subscribers.'
+    )
+    .setContent([builder])
 })
 
 export default teamSettings

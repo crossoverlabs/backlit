@@ -8,7 +8,7 @@ export const app = defineApp({
     logo: '/raven.svg',
     logoDark: '/raven-dark.svg',
     logoVariant: 'wordmark',
-    logoHeight: 20,
+    logoHeight: 22,
   },
   areas: {
     main: {

@@ -2,6 +2,7 @@ import {
   charts,
   defineResource,
   fields,
+  group,
   linkTo,
   panel,
   section,
@@ -14,8 +15,11 @@ import { subscriberSource } from '../enums/main.ts'
 import { repositories } from '../container.ts'
 import { newsletterShow } from './newsletters.ts'
 
-/** How many days the two spark charts and their stats show. */
-const TREND_DAYS = 30
+/**
+ * The one period of the page. Each stat compares it with the period before
+ * it, and each section shows it.
+ */
+const PERIOD_DAYS = 30
 
 /** A rate of the report. `0.42` shows as 42%. */
 const rate = (name: string, label: string) =>
@@ -24,145 +28,242 @@ const rate = (name: string, label: string) =>
 const dashboard = defineResource('dashboard', [
   fields.text('id', { label: 'ID' }),
   fields.text('subject', { label: 'Newsletter' }),
-  fields.date('sentAt', { label: 'Sent', displayVariant: 'datetime' }),
-  fields.number('sent', { label: 'Emails', format: 'integer' }),
+  fields.date('sentAt', { label: 'Date', displayVariant: 'date' }),
+  fields.number('sent', { label: 'Emails sent', format: 'integer' }),
   rate('openRate', 'Open rate'),
   rate('clickRate', 'Click rate'),
   rate('bounceRate', 'Bounce rate'),
 ])
 
-/** The sum of the `sent` counts of a list of days. */
-function sumOfSent(days: { sent: number }[]) {
-  return days.reduce((sum, day) => sum + day.sent, 0)
+const countFormat = new Intl.NumberFormat('en-GB')
+const percentFormat = new Intl.NumberFormat('en-GB', {
+  style: 'percent',
+  maximumFractionDigits: 0,
+})
+
+/**
+ * The tone of a change: success when it goes the good way, danger when it
+ * goes the bad way, and neutral when it stays.
+ */
+function changeTone(value: number, prior: number, higherIsBetter = true) {
+  if (value === prior) return 'neutral'
+  return value > prior === higherIsBetter ? 'success' : 'danger'
+}
+
+/** Where the new subscribers of each source came from, as the end of a sentence. */
+const SOURCE_PHRASES: Record<(typeof subscriberSource.values)[number], string> = {
+  form: 'came from the signup form',
+  manual: 'were added by the editor',
 }
 
 dashboard.view('overview', async (_, view) => {
   view.setTitle('Dashboard')
 
-  const [activeByDay, sentByDay, growth, sources, rates, topLinks] = await Promise.all([
-    repositories.subscribers.activeByDay(TREND_DAYS),
-    // Two periods, so that the stat can compare the last period with the one before it.
-    repositories.deliveries.sentByDay(TREND_DAYS * 2),
-    repositories.subscribers.growthByWeek(12),
-    repositories.subscribers.countsBySource(),
-    repositories.deliveries.ratesByNewsletter(12),
-    repositories.deliveries.topLinksOverall(5),
+  const [activeByDay, movement, engagement, growth, sources, sends, topLinks] = await Promise.all([
+    // One day more than the period, so the first day is the day before it.
+    repositories.subscribers.activeByDay(PERIOD_DAYS + 1),
+    repositories.subscribers.movement(PERIOD_DAYS),
+    repositories.deliveries.engagement(PERIOD_DAYS),
+    repositories.subscribers.growthByDay(PERIOD_DAYS),
+    repositories.subscribers.countsBySource(PERIOD_DAYS),
+    repositories.deliveries.ratesByNewsletter(PERIOD_DAYS),
+    repositories.deliveries.topLinksOverall(PERIOD_DAYS),
   ])
 
-  const day = fields.date('day', { label: 'Day', precision: 'day' })
-  const active = fields.number('active', { label: 'Active subscribers', format: 'integer' })
-  const sent = fields.number('sent', { label: 'Emails sent', format: 'integer' })
-  const sentBefore = sentByDay.slice(0, TREND_DAYS)
-  const sentNow = sentByDay.slice(TREND_DAYS)
+  const activeNow = activeByDay.at(-1)?.active ?? 0
+  const activeBefore = activeByDay.at(0)?.active ?? 0
+  const latest = sends.at(-1)
+  const topSource = [...sources].sort((a, b) => b.total - a.total)[0]
+  const topLink = topLinks[0]
 
-  return section().setContent([
-    widgets.group([
-      widget()
-        .setTitle('Active subscribers')
-        .setStat({
-          value: activeByDay.at(-1)?.active ?? 0,
-          field: active,
-          prior: activeByDay.at(0)?.active ?? 0,
-          delta: 'percent',
-          tone: 'success',
-        })
-        .setChart(
-          charts
-            .sparkArea(activeByDay)
-            .setFields({ x: day, series: active })
-            .setOptions({ autoMinValue: true })
+  return section('Dashboard')
+    .setDescription(`Last ${PERIOD_DAYS} days, compared with the ${PERIOD_DAYS} days before`)
+    .setContent([
+      // How the newsletter does, in four numbers.
+      widgets.group([
+        widget()
+          .setTitle('Subscribers')
+          .setStat({
+            value: activeNow,
+            field: fields.number('active', { format: 'integer' }),
+            prior: activeBefore,
+            delta: 'percent',
+            tone: changeTone(activeNow, activeBefore),
+          }),
+        widget()
+          .setTitle('Open rate')
+          .setStat({
+            value: engagement.openRate,
+            field: rate('openRate', 'Open rate'),
+            prior: engagement.priorOpenRate,
+            delta: 'absolute',
+            tone: changeTone(engagement.openRate, engagement.priorOpenRate),
+          }),
+        widget()
+          .setTitle('Click rate')
+          .setStat({
+            value: engagement.clickRate,
+            field: rate('clickRate', 'Click rate'),
+            prior: engagement.priorClickRate,
+            delta: 'absolute',
+            tone: changeTone(engagement.clickRate, engagement.priorClickRate),
+          }),
+        widget()
+          .setTitle('Unsubscribes')
+          .setStat({
+            value: movement.unsubscribed,
+            field: fields.number('unsubscribed', { format: 'integer' }),
+            prior: movement.priorUnsubscribed,
+            delta: 'absolute',
+            tone: changeTone(movement.unsubscribed, movement.priorUnsubscribed, false),
+          }),
+      ]),
+
+      // Is the audience growing?
+      section('Audience')
+        .setDescription(
+          movement.subscribed === 0 && movement.unsubscribed === 0
+            ? 'No new subscribers and no unsubscribes'
+            : `${countFormat.format(movement.subscribed)} new, ${countFormat.format(movement.unsubscribed)} unsubscribed`
         )
-        .setCaption(`Last ${TREND_DAYS} days`),
-      widget()
-        .setTitle('Emails sent')
-        .setStat({
-          value: sumOfSent(sentNow),
-          field: sent,
-          prior: sumOfSent(sentBefore),
-          delta: 'percent',
-        })
-        .setChart(charts.sparkArea(sentNow).setFields({ x: day, series: sent }))
-        .setCaption(`Last ${TREND_DAYS} days, compared with the ${TREND_DAYS} days before`),
-    ]),
-    widgets.group([
-      widget()
-        .setTitle('Subscriber growth')
-        .setDescription('By week, the last 12 weeks')
-        .setChart(
-          charts
-            .line(growth)
-            .setFields({
-              x: fields.date('week', { label: 'Week', precision: 'day' }),
-              series: [
-                fields.number('subscribed', { label: 'Subscribed', format: 'integer' }),
-                fields.number('unsubscribed', { label: 'Unsubscribed', format: 'integer' }),
-              ],
-            })
-            .setOptions({ curveType: 'monotone' })
-        ),
-    ]),
-    widgets.group([
-      widget()
-        .setTitle('Rates by newsletter')
-        .setDescription('The last 12 sent newsletters, the oldest first')
-        .setChart(
-          charts
-            .line(rates)
-            .setFields({
-              x: fields.text('subject', { label: 'Newsletter' }),
-              series: [
-                rate('openRate', 'Open rate'),
-                rate('clickRate', 'Click rate'),
-                rate('bounceRate', 'Bounce rate'),
-              ],
-            })
-            // A fixed axis, so that a small bounce rate does not fill the plot.
-            .setOptions({ minValue: 0, maxValue: 1, startEndOnly: true })
-            .onClick(
-              linkTo(
-                () => newsletterShow,
-                (row) => [row.id]
-              )
-            )
-        ),
-    ]),
-    widgets.group([
-      widget()
-        .setTitle('Subscribers by source')
-        .setDescription('Active subscribers')
-        .setChart(
-          charts
-            .barList(sources)
-            .setFields({
-              label: fields.enum('source', subscriberSource.options, { label: 'Source' }),
-              value: fields.number('total', { label: 'Subscribers', format: 'integer' }),
-            })
-            // Each source keeps its colour when the order of the bars changes.
-            .setColor((row) => (row.source === 'form' ? 1 : 3))
-        ),
-      widget()
-        .setTitle('Top links')
-        .setDescription('The links of all newsletters that got the most clicks')
-        .setChart(
-          charts.barList(topLinks).setFields({
-            label: fields.text('url', { label: 'Link' }),
-            value: fields.number('clicks', { label: 'Clicks', format: 'integer' }),
-          })
-        ),
-    ]),
-    panel([
-      table([...rates].reverse())
-        .setFields(
-          dashboard.pick('subject', 'sent', 'openRate', 'clickRate', 'bounceRate', 'sentAt')
+        .setContent([
+          widgets.group([
+            widget().setChart(
+              charts
+                .line(growth)
+                .setFields({
+                  x: fields.date('day', { label: 'Day', precision: 'day' }),
+                  series: [
+                    fields.number('subscribed', { label: 'New', format: 'integer' }),
+                    fields.number('unsubscribed', { label: 'Unsubscribed', format: 'integer' }),
+                  ],
+                })
+                .setOptions({ curveType: 'monotone' })
+            ),
+          ]),
+        ]),
+
+      // Do people read what the editor sends?
+      section('Engagement')
+        .setDescription(
+          latest === undefined
+            ? 'No newsletter sent'
+            : `Latest issue: ${percentFormat.format(latest.openRate)} opened, ${percentFormat.format(latest.clickRate)} clicked`
         )
-        .onRowClick(
-          linkTo(
-            () => newsletterShow,
-            (row) => [row.id]
+        .setContent(
+          sends.length === 0
+            ? []
+            : [
+                widgets.group([
+                  widget().setChart(
+                    charts
+                      .line(sends)
+                      .setFields({
+                        x: fields.text('subject', { label: 'Newsletter' }),
+                        series: [
+                          rate('openRate', 'Opens'),
+                          rate('clickRate', 'Clicks'),
+                          rate('bounceRate', 'Bounces'),
+                        ],
+                      })
+                      // A fixed axis, so that a small bounce rate does not fill the plot.
+                      .setOptions({ minValue: 0, maxValue: 1, startEndOnly: true })
+                      .onClick(
+                        linkTo(
+                          () => newsletterShow,
+                          (row) => [row.id]
+                        )
+                      )
+                  ),
+                ]),
+              ]
+        ),
+
+      // Which channel brings subscribers, and what readers click.
+      group([
+        section('Sources')
+          .setDescription(
+            topSource === undefined || topSource.total === 0
+              ? 'No new subscribers'
+              : `Most new subscribers ${SOURCE_PHRASES[topSource.source]}`
           )
+          .setContent([
+            widgets.group([
+              widget().setChart(
+                charts
+                  .barList(sources)
+                  .setFields({
+                    label: fields.enum('source', subscriberSource.options, { label: 'Source' }),
+                    value: fields.number('total', { label: 'Subscribers', format: 'integer' }),
+                  })
+                  // Each source keeps its colour when the order of the bars changes.
+                  .setColor((row) => (row.source === 'form' ? 1 : 2))
+              ),
+            ]),
+          ]),
+        section('Top links')
+          .setDescription(
+            topLink === undefined
+              ? 'No clicks'
+              : `${topLink.url.replace(/^https?:\/\//, '')} got the most clicks`
+          )
+          .setContent(
+            topLinks.length === 0
+              ? []
+              : [
+                  widgets.group([
+                    widget().setChart(
+                      // The bar shows the link without its protocol, as the report does.
+                      charts
+                        .barList(
+                          topLinks.map((link) => ({
+                            ...link,
+                            url: link.url.replace(/^https?:\/\//, ''),
+                          }))
+                        )
+                        .setFields({
+                          label: fields.text('url', { label: 'Link' }),
+                          value: fields.number('clicks', { label: 'Clicks', format: 'integer' }),
+                        })
+                    ),
+                  ]),
+                ]
+          ),
+      ]),
+
+      // What the editor sent, and how each one did.
+      section('Recent newsletters')
+        .setDescription(
+          sends.length === 0
+            ? 'No newsletter sent'
+            : `${countFormat.format(sends.length)} ${sends.length === 1 ? 'newsletter' : 'newsletters'} sent`
+        )
+        .setContent(
+          sends.length === 0
+            ? []
+            : [
+                panel([
+                  table([...sends].reverse())
+                    .setFields(
+                      dashboard.pick(
+                        'subject',
+                        'sent',
+                        'openRate',
+                        'clickRate',
+                        'bounceRate',
+                        'sentAt'
+                      )
+                    )
+                    .onRowClick(
+                      linkTo(
+                        () => newsletterShow,
+                        (row) => [row.id]
+                      )
+                    ),
+                ]),
+              ]
         ),
-    ]).setTitle('Latest newsletters'),
-  ])
+    ])
 })
 
 export default dashboard

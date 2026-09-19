@@ -9,11 +9,11 @@ import {
   filters,
   form,
   linkTo,
+  list,
   panel,
   section,
   segments,
   submitTo,
-  table,
   visitTo,
   widget,
   widgets,
@@ -118,15 +118,10 @@ const draftCreate = newsletters.view('create', async (_, view) => {
     // No record yet, so the view's title becomes the last crumb.
     .setBreadcrumb({}, { ancestors: [visitTo(newsletterList, [], { text: 'Newsletters' })] })
   const builder = form(createDraft)
-  return builder
+  builder
     .setContent([
-      panel([
-        builder.fields(
-          newsletters.get('subject'),
-          newsletters.get('previewText'),
-          newsletters.get('bodyMarkdown')
-        ),
-      ]).setTitle('Newsletter draft'),
+      panel([builder.fields(newsletters.get('subject'), newsletters.get('previewText'))]),
+      panel([builder.fields(newsletters.get('bodyMarkdown'))]),
     ])
     .withInitialData({
       subject: '',
@@ -135,6 +130,10 @@ const draftCreate = newsletters.view('create', async (_, view) => {
       emailValues: await repositories.settings.emailValues(),
     })
     .setSubmitAction({ label: 'Save draft' })
+
+  // The form has the structure of the settings pages: the section gives the
+  // page title, and the panels are the boxes.
+  return section('New draft').setContent([builder])
 })
 
 const draftEdit: ViewDefinition<'newsletters', 'edit', readonly ['id']> = newsletters.view(
@@ -164,17 +163,16 @@ const draftEdit: ViewDefinition<'newsletters', 'edit', readonly ['id']> = newsle
     const builder = form(updateDraft)
     builder
       .setContent([
-        panel([
-          builder.fields(newsletters.get('subject'), newsletters.get('previewText')),
-        ]).setTitle('Basic details'),
-        panel([builder.fields(newsletters.get('bodyMarkdown'))]).setTitle('Content'),
+        panel([builder.fields(newsletters.get('subject'), newsletters.get('previewText'))]),
+        panel([builder.fields(newsletters.get('bodyMarkdown'))]),
       ])
       .withInitialData({ ...draft, emailValues })
       .setSubmitAction({ label: 'Save draft' })
 
-    // The Send test action is outside the form, because its dialog has a form
-    // of its own, and a form cannot contain a form.
-    return section()
+    // The section gives the page title, as on the create page. The Send test
+    // action is outside the form, because its dialog has a form of its own,
+    // and a form cannot contain a form.
+    return section(draft.subject || 'Untitled draft')
       .setContent([builder])
       .setActions([
         submitTo(sendTest, [draft.id], { text: 'Send test', icon: 'paper-plane' })
@@ -255,89 +253,119 @@ const newsletterShow: ViewDefinition<'newsletters', 'show', readonly ['id']> = n
       bounced: counts.bounced + counts.failed,
     }
 
-    return section().setContent([
-      widgets.group([
-        widget()
-          .setTitle('Send progress')
-          .setStat({
-            value: newsletter.recipientCount ?? counts.all,
-            field: deliveryCount,
-            description: 'recipients',
-          })
-          .setChart(
-            charts
-              .categoryBar(progress)
-              .setFields({
-                values: [
-                  fields.number('sent', { label: 'Sent', format: 'integer' }),
-                  fields.number('queued', { label: 'Queued', format: 'integer' }),
-                  fields.number('bounced', { label: 'Bounced or failed', format: 'integer' }),
-                ],
-              })
-              .setOptions({ showLabels: false })
-          ),
-      ]),
-      // The report. The open rate and the click rate are shares of the
-      // delivered emails, and the bounce rate is a share of the sent emails.
-      widgets.group([
-        widget()
-          .setTitle('Delivered')
-          .setStat({
-            value: report.delivered,
-            field: deliveryCount,
-            description: `of ${report.sent} sent`,
-          }),
-        widget()
-          .setTitle('Open rate')
-          .setStat({
-            value: report.openRate,
-            field: deliveryRate,
-            tone: rateTone(report.openRate, GOOD_OPEN_RATE),
-            description: `${report.opened} opened`,
-          }),
-        widget()
-          .setTitle('Click rate')
-          .setStat({
-            value: report.clickRate,
-            field: deliveryRate,
-            tone: rateTone(report.clickRate, GOOD_CLICK_RATE),
-            description: `${report.clicked} clicked`,
-          }),
-        widget()
-          .setTitle('Bounce rate')
-          .setStat({
-            value: report.bounceRate,
-            field: deliveryRate,
-            // A bounce is always a loss, thus the tone does not depend on the value.
-            tone: 'danger',
-            description: `${report.bounced} bounced, ${report.complained} complained`,
-          }),
-      ]),
-      // A newsletter with no link, or with no click yet, has no chart to show.
-      ...(topLinks.length === 0 ? [] : [topLinksGroup(topLinks)]),
-      panel([
-        datalist(newsletter).setFields(
-          newsletters.pick('subject', 'previewText', 'status', 'sendingStartedAt', 'sentAt')
-        ),
-      ]).setTitle('Details'),
-      panel([datalist(newsletter).setFields(newsletters.pick('bodyMarkdown'))]).setTitle('Content'),
-    ])
+    return (
+      section(newsletter.subject || 'Untitled draft')
+        // Each part of the report is a section: the section gives the heading and
+        // the space, and the widget or the panel is the box.
+        .setContent([
+          section('Delivery').setContent([
+            widgets.group([
+              widget().setChart(
+                charts
+                  .categoryBar(progress)
+                  .setFields({
+                    values: [
+                      fields.number('sent', { label: 'Sent', format: 'integer' }),
+                      fields.number('queued', { label: 'Queued', format: 'integer' }),
+                      fields.number('bounced', { label: 'Bounced or failed', format: 'integer' }),
+                    ],
+                  })
+                  .setOptions({ showLabels: false })
+              ),
+            ]),
+          ]),
+          // The report. The open rate and the click rate are shares of the
+          // delivered emails, and the bounce rate is a share of the sent emails.
+          widgets.group([
+            widget()
+              .setTitle('Delivered')
+              .setStat({
+                value: report.delivered,
+                field: deliveryCount,
+                description: `of ${countFormat.format(report.sent)} sent`,
+              }),
+            widget()
+              .setTitle('Open rate')
+              .setStat({
+                value: report.openRate,
+                field: deliveryRate,
+                tone: rateTone(report.openRate, GOOD_OPEN_RATE),
+                description: `${countFormat.format(report.opened)} opened`,
+              }),
+            widget()
+              .setTitle('Click rate')
+              .setStat({
+                value: report.clickRate,
+                field: deliveryRate,
+                tone: rateTone(report.clickRate, GOOD_CLICK_RATE),
+                description: `${countFormat.format(report.clicked)} clicked`,
+              }),
+            widget()
+              .setTitle('Bounce rate')
+              .setStat({
+                value: report.bounceRate,
+                field: deliveryRate,
+                // A bounce is always a loss, thus the tone does not depend on the value.
+                tone: 'danger',
+                description: `${countFormat.format(report.bounced)} bounced, ${countFormat.format(report.complained)} complained`,
+              }),
+          ]),
+          // A newsletter with no link, or with no click yet, has no chart to show.
+          ...(topLinks.length === 0 ? [] : [topLinksSection(topLinks)]),
+          section('Details').setContent([
+            panel([
+              datalist(newsletter).setFields(
+                newsletters.pick('subject', 'previewText', 'status', 'sendingStartedAt', 'sentAt')
+              ),
+            ]),
+          ]),
+          section('Email').setContent([
+            panel([datalist(newsletter).setFields(newsletters.pick('bodyMarkdown'))]),
+          ]),
+        ])
+    )
   }
 )
 
+/** The format of a count in a sentence, for example "4,516". */
+const countFormat = new Intl.NumberFormat('en-GB')
+
 /** The links of a newsletter that got the most clicks, as a bar list. */
-function topLinksGroup(topLinks: { url: string; clicks: number; recipients: number }[]) {
-  return widgets.group([
-    widget()
-      .setTitle('Top links')
-      .setDescription('The links that got the most clicks.')
-      .setChart(
-        charts.barList(topLinks).setFields({
+function topLinksSection(topLinks: { url: string; clicks: number; recipients: number }[]) {
+  // The bar shows the link without its protocol, as the design does.
+  const rows = topLinks.map((link) => ({ ...link, url: link.url.replace(/^https?:\/\//, '') }))
+  return section('Top links').setContent([
+    widgets.group([
+      widget().setChart(
+        charts.barList(rows).setFields({
           label: fields.text('url', { label: 'Link' }),
           value: fields.number('clicks', { label: 'Clicks', format: 'integer' }),
         })
       ),
+    ]),
   ])
+}
+
+/** The date in a list row. The row shows the day only. */
+const listDate = fields.date('updatedAt', { label: 'Last edited', displayVariant: 'date' })
+
+/** The format of the edit time on the draft card, for example "18 Sept 2026, 11:11 am". */
+const editedFormat = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+  hour12: true,
+})
+
+/** The card of the newest draft. The panel has no content: its header is the card. */
+function draftCard(draft: { id: string; subject: string; updatedAt: Date }) {
+  return panel([])
+    .setTitle(draft.subject || 'Untitled draft')
+    .setBadge('Draft', { tone: 'warning' })
+    .setDescription(`Edited ${editedFormat.format(draft.updatedAt)}`)
+    .setActions([visitTo(draftEdit, [draft.id], { text: 'Continue writing' })])
 }
 
 const listFilters = defineFilters([filters.text('search').setLabel('Search')])
@@ -358,7 +386,7 @@ const newsletterList: ViewDefinition<
     view.setTitle('Newsletters')
 
     const { filters: applied, status: selected, paginator } = ctx.parse(view)
-    const [{ rows, total }, counts] = await Promise.all([
+    const [{ rows, total }, counts, drafts] = await Promise.all([
       repositories.newsletters.list({
         ...(selected.status === undefined ? {} : { status: selected.status }),
         ...(applied.search === undefined ? {} : { search: applied.search }),
@@ -367,30 +395,43 @@ const newsletterList: ViewDefinition<
       repositories.newsletters.countsByStatus({
         ...(applied.search === undefined ? {} : { search: applied.search }),
       }),
+      repositories.newsletters.list({ status: 'draft', page: 1, perPage: 1 }),
     ])
+    const draft = drafts.rows[0]
+
     return section('Newsletters')
       .setContent([
-        panel([
+        // The newest draft is above the list, so the editor can continue it.
+        ...(draft === undefined ? [] : [draftCard(draft)]),
+        // The tabs are on the page and the panel is the box of the rows. The
+        // untitled section keeps the two close together.
+        section().setContent([
           segments(view.state.status, { counts }),
-          table(rows.map((row) => ({ ...row, subject: row.subject || 'Untitled draft' })))
-            .setFields(newsletters.pick('subject', 'previewText', 'status', 'updatedAt'))
-            .setPaginator(view.state.paginator, { total })
-            // The page of a draft redirects to its editor, so one link serves
-            // each status.
-            .onRowClick(
-              linkTo(
-                () => newsletterShow,
-                (row) => [row.id]
-              )
+          panel([
+            // Few newsletters exist, and each has a long text. A list row shows
+            // the text better than a table column.
+            list(
+              rows.map((row) => ({
+                ...row,
+                subject: row.subject || 'Untitled draft',
+                previewText: row.previewText || 'No preview text',
+              }))
             )
-            // A newsletter that is not a draft is read-only.
-            .setRowActions([
-              visitTo(
-                draftEdit,
-                (row) => [row.id],
-                (row) => ({ text: 'Edit', skip: row.status !== 'draft' })
+              .setFields({
+                title: newsletters.pick('subject'),
+                description: newsletters.pick('previewText'),
+                trailing: [newsletters.get('status'), listDate],
+              })
+              .setPaginator(view.state.paginator, { total })
+              // The page of a draft redirects to its editor, so one link serves
+              // each status, and a row needs no Edit action.
+              .onRowClick(
+                linkTo(
+                  () => newsletterShow,
+                  (row) => [row.id]
+                )
               ),
-            ]),
+          ]),
         ]),
       ])
       .setActions([visitTo(draftCreate, [], { text: 'New draft', icon: 'add', primary: true })])

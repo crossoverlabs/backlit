@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Confirmation email settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&display=swap">
+<style>
+body{margin:0;font-family:Geist,system-ui,sans-serif;background:#F7F6F3}
+a{color:inherit;text-decoration:none}a:hover{color:#D9480F}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1160px; box-sizing: border-box; display: flex; background: #F7F6F3; color: #1F1D1A; font-family: Geist, system-ui, sans-serif; font-size: 14px;">
+<nav aria-label="Main" style="width: 248px; box-sizing: border-box; padding: 24px 16px; display: flex; flex-direction: column; gap: 28px;">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 10px; height: 32px;">
+<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8.5 5v10L12 22l-8.5-5V7z" fill="#E8590C"></path><path d="M8 14l4-5 4 5z" fill="#F7F6F3"></path></svg>
+<span style="font-family: Newsreader, Georgia, serif; font-size: 22px; font-weight: 500; letter-spacing: -0.01em;">raven</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<sc-for list="{{main}}" as="item" hint-placeholder-count="3">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 10px; border-radius: 10px; font-weight: 500; background: {{item.bg}}; color: {{item.fg}}; box-shadow: {{item.ring}};">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{item.icon}}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{item.d}}"></path></svg>
+<span>{{item.label}}</span>
+</a>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<div style="padding: 0 10px 8px; font-size: 12px; font-weight: 500; color: #7A756C;">Settings</div>
+<sc-for list="{{settings}}" as="item" hint-placeholder-count="4">
+<a href="{{item.href}}" style="display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 10px; border-radius: 10px; font-weight: 500; background: {{item.bg}}; color: {{item.fg}}; box-shadow: {{item.ring}};">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{item.icon}}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{item.d}}"></path></svg>
+<span>{{item.label}}</span>
+</a>
+</sc-for>
+</div>
+</nav>
+<main id="page" style="flex-grow: 1; display: flex; justify-content: center; padding: 64px 40px 0;">
+<div style="width: 840px; display: flex; flex-direction: column; gap: 36px;">
+<header style="display: flex; flex-direction: column; gap: 8px;">
+<div style="font-size: 13px; font-weight: 500; color: #6B675F;">Settings</div>
+<h1 style="margin: 0; font-family: Newsreader, Georgia, serif; font-size: 44px; font-weight: 400; line-height: 48px; letter-spacing: -0.02em;">Confirmation email</h1>
+<p style="margin: 4px 0 0; max-width: 640px; font-size: 16px; line-height: 24px; color: #6B675F;">A new subscriber gets this email and confirms the address with its link.</p>
+</header>
+<form style="display: flex; flex-direction: column; gap: 20px;">
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 32px; border: 1px solid #E8E5DE; border-radius: 16px; background: #FFFFFF;">
+<label for="subject" style="font-weight: 600;">Subject</label>
+<input id="subject" type="text" value="{{subject}}" style="height: 44px; box-sizing: border-box; padding: 0 14px; border: 1px solid #E8E5DE; border-radius: 12px; background: #FBFAF8; font: inherit; color: #1F1D1A;">
+</div>
+<div style="display: flex; flex-direction: column; gap: 16px; padding: 32px; border: 1px solid #E8E5DE; border-radius: 16px; background: #FFFFFF;">
+<div style="display: flex; flex-direction: column; gap: 4px;">
+<div style="font-weight: 600;">Body</div>
+<div style="font-size: 13px; line-height: 20px; color: #6B675F;">{{hint}}</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;">
+<div style="min-height: 460px; box-sizing: border-box; padding: 20px 22px; border: 1px solid #E8E5DE; border-radius: 12px; background: #FBFAF8; font-family: 'Geist Mono', ui-monospace, monospace; font-size: 13px; line-height: 24px; color: #3A3732; white-space: pre-wrap;">{{body}}</div>
+<div style="display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; padding: 28px; border: 1px solid #E8E5DE; border-radius: 12px; background: #FFFFFF;">
+<div style="font-size: 13px; font-weight: 500; color: #6B675F;">Backlit - Weekly</div>
+<div style="font-family: Newsreader, Georgia, serif; font-size: 26px; line-height: 32px; letter-spacing: -0.01em;">Confirm your subscription</div>
+<p style="margin: 0; font-size: 15px; line-height: 24px;">You asked to subscribe to Backlit - Weekly. Confirm your email address to get the newsletter.</p>
+<p style="margin: 0; font-size: 15px; line-height: 24px; color: #D9480F; text-decoration: underline; text-underline-offset: 3px;">Confirm your subscription</p>
+<p style="margin: 0; font-size: 15px; line-height: 24px;">The link stops working after 24 hours. If you did not ask to subscribe, ignore this email.</p>
+</div>
+</div>
+</div>
+<div style="display: flex; justify-content: flex-end;">
+<button type="button" style="height: 44px; padding: 0 18px; border: 0; border-radius: 12px; background: #1F1D1A; color: #FFFFFF; font: inherit; font-weight: 600;">Save settings</button>
+</div>
+</form>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1160}}'>
+class Component extends DCLogic {
+renderVals() {
+const open = '{' + '{';
+const close = '}' + '}';
+const name = open + 'newsletter_name' + close;
+const url = open + 'confirm_url' + close;
+const subject = 'Confirm your subscription to ' + name;
+const hint = 'Use ' + name + ' and ' + url + ' in the subject and the body. The body must contain ' + url + '.';
+const body = [
+'## Confirm your subscription',
+'',
+'You asked to subscribe to ' + name + '. Confirm your email address to get the newsletter.',
+'',
+'[Confirm your subscription](' + url + ')',
+'',
+'The link stops working after 24 hours. If you did not ask to subscribe, ignore this email.'
+].join('\n');
+const off = { bg: 'transparent', fg: '#6B675F', icon: '#6B675F', ring: 'none' };
+const on = { bg: '#FFFFFF', fg: '#1F1D1A', icon: '#E8590C', ring: '0 0 0 1px #E8E5DE' };
+const main = [
+{ label: 'Dashboard', d: 'M3 3v18h18M7 15l4-4 3 3 5-6', ...off },
+{ label: 'Newsletters', d: 'M3 6h18v12H3zM3 7l9 6 9-6', ...off },
+{ label: 'Subscribers', d: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 19c0-3 3-5 6-5s6 2 6 5M17 11a3 3 0 000-6M21 19c0-2-1-4-4-5', ...off }
+];
+const settings = [
+{ label: 'Newsletter', href: 'SettingsNewsletter.dc.html', d: 'M4 5h13v14H4zM17 9h3v10h-3M7 9h7M7 13h7', ...off },
+{ label: 'Sender', href: 'SettingsSender.dc.html', d: 'M21 3L10 14M21 3l-7 18-4-7-7-4z', ...off },
+{ label: 'Team addresses', href: 'SettingsTeam.dc.html', d: 'M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-4 7.5', ...off },
+{ label: 'Confirmation email', href: 'SettingsConfirmation.dc.html', d: 'M21 12V6H3v12h10M3 7l9 6 9-6M16 18l2 2 4-4', ...on }
+];
+return { subject, hint, body, main, settings };
+}
+}
+</script>
+</body>
+</html>

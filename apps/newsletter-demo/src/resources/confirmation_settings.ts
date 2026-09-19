@@ -1,4 +1,4 @@
-import { defineResource, fields, form, panel } from '@backlit/sdk'
+import { defineResource, fields, form, panel, section } from '@backlit/sdk'
 
 import { repositories } from '../container.ts'
 import { confirmationSettingsSchema } from '../schemas/main.ts'
@@ -9,7 +9,12 @@ import {
 
 const confirmationSettings = defineResource('confirmation_settings', [
   fields.text('confirmationSubject', { label: 'Subject' }),
-  fields.text('confirmationBody', { label: 'Body', format: 'markdown' }),
+  fields.text('confirmationBody', {
+    label: 'Body',
+    format: 'markdown',
+    description:
+      'Use {{newsletter_name}} and {{confirm_url}} in the subject and the body. The body must contain {{confirm_url}}.',
+  }),
 ])
 
 const updateConfirmationSettings = confirmationSettings.action(
@@ -33,16 +38,10 @@ confirmationSettings.view('edit', async (_, view) => {
   ])
 
   const builder = form(updateConfirmationSettings)
-  return builder
+  builder
     .setContent([
-      panel([builder.fields(confirmationSettings.get('confirmationSubject'))])
-        .setTitle('Subject')
-        .setDescription('A new subscriber gets this email and confirms the address with its link.'),
-      panel([builder.fields(confirmationSettings.get('confirmationBody'))])
-        .setTitle('Content')
-        .setDescription(
-          'Use {{newsletter_name}} and {{confirm_url}} in the subject and the body. The body must contain {{confirm_url}}.'
-        ),
+      panel([builder.fields(confirmationSettings.get('confirmationSubject'))]),
+      panel([builder.fields(confirmationSettings.get('confirmationBody'))]),
     ])
     .withInitialData({
       // The editor sees the default text until a save.
@@ -51,6 +50,11 @@ confirmationSettings.view('edit', async (_, view) => {
       emailValues,
     })
     .setSubmitAction({ label: 'Save settings' })
+
+  // The section gives the page title and the description, and the panels are the boxes.
+  return section('Confirmation email')
+    .setDescription('A new subscriber gets this email and confirms the address with its link.')
+    .setContent([builder])
 })
 
 export default confirmationSettings

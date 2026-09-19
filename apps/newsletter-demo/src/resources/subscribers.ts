@@ -171,34 +171,10 @@ const subscriberList: ViewDefinition<
         ...(applied.search === undefined ? {} : { search: applied.search }),
       }),
     ])
-    return section().setContent([
-      panel([
-        segments(view.state.status, { counts, tones: subscriberStatus.tones }),
-        table(rows)
-          .setFields([
-            fields.group('user', subscribers.pick('name', 'email'), { label: 'User' }),
-            ...subscribers.pick('status', 'subscribedAt'),
-          ])
-          .setPaginator(view.state.paginator, { total })
-          .onRowClick(linkTo(subscriberEdit, (row) => [row.id], { mode: 'drawer' }))
-          .setRowActions([
-            // Only a pending subscriber has a confirmation to send.
-            // The dialog prevents an email to a person after one wrong click.
-            // The call with `setDialog` gets no row type from the table, thus the
-            // first callback names it.
-            submitTo(
-              sendConfirmation,
-              (row: (typeof rows)[number]) => [row.id],
-              (row) => ({ text: 'Send confirmation', skip: row.status !== 'pending' })
-            ).setDialog((row) => ({
-              title: 'Send the confirmation email?',
-              description: `${row.email} gets an email with a link that confirms the subscription.`,
-              submitLabel: 'Send email',
-            })),
-          ]),
-      ])
-        .setTitle('Subscribers')
-        .setDescription(`${total} ${total === 1 ? 'subscriber' : 'subscribers'}`)
+    // The section has the title, the filters, and the actions, as the list
+    // of newsletters has. Thus the two list pages have one structure.
+    return (
+      section('Subscribers')
         .setFilters(view.state.filters)
         .setActions([
           visitTo(subscriberCreate, [], {
@@ -207,8 +183,39 @@ const subscriberList: ViewDefinition<
             mode: 'drawer',
             primary: true,
           }),
-        ]),
-    ])
+        ])
+        // The tabs are on the page and the panel is the box of the rows, as on
+        // the list of newsletters.
+        .setContent([
+          section().setContent([
+            segments(view.state.status, { counts, tones: subscriberStatus.tones }),
+            panel([
+              table(rows)
+                .setFields([
+                  fields.group('user', subscribers.pick('name', 'email'), { label: 'User' }),
+                  ...subscribers.pick('status', 'subscribedAt'),
+                ])
+                .setPaginator(view.state.paginator, { total })
+                .onRowClick(linkTo(subscriberEdit, (row) => [row.id], { mode: 'drawer' }))
+                .setRowActions([
+                  // Only a pending subscriber has a confirmation to send.
+                  // The dialog prevents an email to a person after one wrong click.
+                  // The call with `setDialog` gets no row type from the table, thus the
+                  // first callback names it.
+                  submitTo(
+                    sendConfirmation,
+                    (row: (typeof rows)[number]) => [row.id],
+                    (row) => ({ text: 'Send confirmation', skip: row.status !== 'pending' })
+                  ).setDialog((row) => ({
+                    title: 'Send the confirmation email?',
+                    description: `${row.email} gets an email with a link that confirms the subscription.`,
+                    submitLabel: 'Send email',
+                  })),
+                ]),
+            ]),
+          ]),
+        ])
+    )
   }
 )
 

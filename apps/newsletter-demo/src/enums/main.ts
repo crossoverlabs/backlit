@@ -1,8 +1,8 @@
 import { defineEnum } from './define_enum.ts'
 
 export const newsletterStatus = defineEnum('newsletter_status', [
-  // A draft is unfinished work and not a fault, so it stays neutral.
-  { value: 'draft', label: 'Draft' },
+  // A draft waits on the editor, so it has the warning tone of the design.
+  { value: 'draft', label: 'Draft', tone: 'warning' },
   { value: 'sending', label: 'Sending', tone: 'info' },
   { value: 'sent', label: 'Sent', tone: 'success' },
 ])

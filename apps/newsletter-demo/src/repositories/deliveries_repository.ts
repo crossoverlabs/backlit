@@ -100,35 +100,39 @@ export class DeliveriesRepository {
   }
 
   /**
-   * How many emails the provider accepted on each of the last `days` days, the
-   * oldest day first. A day with no email has the count 0. The dashboard reads
-   * it.
+   * The open rate and the click rate of the emails sent in the last `days`
+   * days, and of the emails sent in the `days` days before them. The rates
+   * have the same rules as `report()`.
    */
-  async sentByDay(days = 30) {
-    const result = await this.#db.execute<{ day: string; sent: number }>(sql`
-      select
-        to_char(day, 'YYYY-MM-DD') as day,
-        (
-          select count(*)::int
-          from ${deliveries}
-          where ${deliveries.sentAt} >= day
-            and ${deliveries.sentAt} < day + interval '1 day'
-        ) as sent
-      from generate_series(
-        current_date - make_interval(days => ${days - 1}),
-        current_date,
-        interval '1 day'
-      ) as day
-      order by day
-    `)
-    return result.rows
+  async engagement(days = 30) {
+    const since = sql`now() - make_interval(days => ${days})`
+    const before = sql`now() - make_interval(days => ${days * 2})`
+    const inNow = sql`${deliveries.sentAt} >= ${since}`
+    const inPrior = sql`${deliveries.sentAt} >= ${before} and ${deliveries.sentAt} < ${since}`
+    const rate = (column: ReturnType<typeof sql>, window: ReturnType<typeof sql>) =>
+      sql<number>`coalesce(
+        (count(${column}) filter (where ${window}))::float
+          / nullif(count(${deliveries.deliveredAt}) filter (where ${window}), 0),
+        0
+      )`
+
+    const [row] = await this.#db
+      .select({
+        openRate: rate(sql`${deliveries.firstOpenedAt}`, inNow),
+        clickRate: rate(sql`${deliveries.firstClickedAt}`, inNow),
+        priorOpenRate: rate(sql`${deliveries.firstOpenedAt}`, inPrior),
+        priorClickRate: rate(sql`${deliveries.firstClickedAt}`, inPrior),
+      })
+      .from(deliveries)
+
+    return row ?? { openRate: 0, clickRate: 0, priorOpenRate: 0, priorClickRate: 0 }
   }
 
   /**
-   * The report of each of the last `limit` sent newsletters, the oldest first.
-   * The rates have the same rules as `report()`.
+   * The report of each newsletter sent in the last `days` days, the oldest
+   * first. The rates have the same rules as `report()`.
    */
-  async ratesByNewsletter(limit = 12) {
+  async ratesByNewsletter(days = 30) {
     const sent = sql<number>`count(*) filter (where ${deliveries.status} not in ('queued', 'failed'))::int`
     const delivered = sql<number>`count(${deliveries.deliveredAt})::int`
     const share = (part: ReturnType<typeof sql>, total: ReturnType<typeof sql>) =>
@@ -147,23 +151,36 @@ export class DeliveriesRepository {
       })
       .from(newsletters)
       .innerJoin(deliveries, eq(deliveries.newsletterId, newsletters.id))
-      .where(eq(newsletters.status, 'sent'))
+      .where(
+        and(
+          eq(newsletters.status, 'sent'),
+          sql`${newsletters.sentAt} >= now() - make_interval(days => ${days})`
+        )
+      )
       .groupBy(newsletters.id)
-      .orderBy(desc(newsletters.sentAt), asc(newsletters.id))
-      .limit(limit)
+      .orderBy(asc(newsletters.sentAt), asc(newsletters.id))
 
-    return rows.reverse()
+    return rows
   }
 
-  /** The links of all newsletters that got the most clicks. `clicks` counts each click. */
-  async topLinksOverall(limit = 5) {
+  /**
+   * The links that got the most clicks in the last `days` days, in all
+   * newsletters. `clicks` counts each click.
+   */
+  async topLinksOverall(days = 30, limit = 5) {
     return this.#db
       .select({
         url: sql<string>`${deliveryEvents.url}`,
         clicks: sql<number>`count(*)::int`,
       })
       .from(deliveryEvents)
-      .where(and(eq(deliveryEvents.type, 'clicked'), isNotNull(deliveryEvents.url)))
+      .where(
+        and(
+          eq(deliveryEvents.type, 'clicked'),
+          isNotNull(deliveryEvents.url),
+          sql`${deliveryEvents.occurredAt} >= now() - make_interval(days => ${days})`
+        )
+      )
       .groupBy(deliveryEvents.url)
       .orderBy(desc(sql`count(*)`), asc(deliveryEvents.url))
       .limit(limit)

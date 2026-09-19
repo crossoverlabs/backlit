@@ -1,16 +1,5 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-// The icons this application's navigation names. The packages register what
-// they draw for themselves, and an application registers its own.
-import {
-  UsersIcon,
-  NewspaperIcon,
-  ChartLineIcon,
-  UsersThreeIcon,
-  EnvelopeOpenIcon,
-  EnvelopeSimpleIcon,
-  PaperPlaneTiltIcon,
-} from '@phosphor-icons/react'
 import {
   createRootRoute,
   createRoute,
@@ -46,6 +35,8 @@ declare module '@tanstack/react-router' {
 }
 
 import './app.css'
+// The Heroicons set of this application. It replaces the default icons.
+import { icons } from './icons.ts'
 import { EmailPreview } from './components/email_preview.tsx'
 
 /** The splat of an address: the args as path segments, or empty for none. */
@@ -267,15 +258,7 @@ createRoot(rootElement).render(
       navigate={navigate}
       searchParams={searchParams}
       blocks={{ 'markdown-preview': EmailPreview }}
-      icons={{
-        'chart-line': ChartLineIcon,
-        'envelope-open': EnvelopeOpenIcon,
-        'envelope-simple': EnvelopeSimpleIcon,
-        'newspaper': NewspaperIcon,
-        'paper-plane': PaperPlaneTiltIcon,
-        'users': UsersIcon,
-        'users-three': UsersThreeIcon,
-      }}
+      icons={icons}
     >
       <RouterProvider router={router} />
     </BacklitApp>

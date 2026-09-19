@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Newsletter report</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Geist:wght@400;500;600&display=swap">
+<style>
+body{margin:0;font-family:Geist,system-ui,sans-serif;background:#F7F6F3}
+a{color:inherit;text-decoration:none}a:hover{color:#D9480F}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1240px; box-sizing: border-box; display: flex; background: #F7F6F3; color: #1F1D1A; font-family: Geist, system-ui, sans-serif; font-size: 14px;">
+<nav aria-label="Main" style="width: 248px; box-sizing: border-box; padding: 24px 16px; display: flex; flex-direction: column; gap: 28px;">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 10px; height: 32px;">
+<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8.5 5v10L12 22l-8.5-5V7z" fill="#E8590C"></path><path d="M8 14l4-5 4 5z" fill="#F7F6F3"></path></svg>
+<span style="font-family: Newsreader, Georgia, serif; font-size: 22px; font-weight: 500; letter-spacing: -0.01em;">raven</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<sc-for list="{{main}}" as="item" hint-placeholder-count="3">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 10px; border-radius: 10px; font-weight: 500; background: {{item.bg}}; color: {{item.fg}}; box-shadow: {{item.ring}};">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{item.icon}}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{item.d}}"></path></svg>
+<span>{{item.label}}</span>
+</a>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<div style="padding: 0 10px 8px; font-size: 12px; font-weight: 500; color: #7A756C;">Settings</div>
+<sc-for list="{{settings}}" as="item" hint-placeholder-count="4">
+<a href="#page" style="display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 10px; border-radius: 10px; font-weight: 500; color: #6B675F;">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{item.d}}"></path></svg>
+<span>{{item.label}}</span>
+</a>
+</sc-for>
+</div>
+</nav>
+<main id="page" style="flex-grow: 1; display: flex; justify-content: center; padding: 40px 40px 0;">
+<div style="width: 840px; display: flex; flex-direction: column; gap: 36px;">
+<header style="display: flex; flex-direction: column; gap: 14px;">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 6px; height: 24px; font-size: 13px; font-weight: 500; color: #6B675F;">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+<span>Newsletters</span>
+</a>
+<h1 style="margin: 0; font-family: Newsreader, Georgia, serif; font-size: 44px; font-weight: 400; line-height: 48px; letter-spacing: -0.02em;">[Seed] Issue 12</h1>
+<div style="display: flex; align-items: center; gap: 12px; color: #6B675F;">
+<span style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: #2F7D57;"><span style="width: 7px; height: 7px; border-radius: 999px; background: #2F7D57;"></span>Sent</span>
+<span>11 Sept 2026, 3:28 pm</span>
+<span>4,516 recipients</span>
+</div>
+</header>
+<section aria-label="Results" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid #E8E5DE; border-radius: 16px; background: #FFFFFF;">
+<sc-for list="{{stats}}" as="stat" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 24px 28px; border-left: 1px solid {{stat.rule}};">
+<div style="font-size: 13px; font-weight: 500; color: #6B675F;">{{stat.label}}</div>
+<div style="font-family: Newsreader, Georgia, serif; font-size: 40px; line-height: 44px; letter-spacing: -0.02em; font-variant-numeric: lining-nums;">{{stat.value}}</div>
+<div style="font-size: 13px; color: {{stat.tone}};">{{stat.note}}</div>
+</div>
+</sc-for>
+</section>
+<section aria-label="Delivery" style="display: flex; flex-direction: column; gap: 14px;">
+<h2 style="margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.01em;">Delivery</h2>
+<div style="display: flex; flex-direction: column; gap: 16px; padding: 24px 28px; border: 1px solid #E8E5DE; border-radius: 16px; background: #FFFFFF;">
+<div style="display: flex; gap: 3px; height: 10px;">
+<div style="flex-grow: 4432; border-radius: 999px; background: #1F1D1A;"></div>
+<div style="flex-grow: 84; min-width: 10px; border-radius: 999px; background: #B4412F;"></div>
+</div>
+<div style="display: flex; gap: 32px; font-size: 13px; color: #6B675F;">
+<span style="display: flex; align-items: center; gap: 8px;"><span style="width: 7px; height: 7px; border-radius: 999px; background: #1F1D1A;"></span>Sent <span style="font-weight: 600; color: #1F1D1A; font-variant-numeric: tabular-nums;">4,432</span></span>
+<span style="display: flex; align-items: center; gap: 8px;"><span style="width: 7px; height: 7px; border-radius: 999px; background: #C9C4B9;"></span>Queued <span style="font-weight: 600; color: #1F1D1A;">0</span></span>
+<span style="display: flex; align-items: center; gap: 8px;"><span style="width: 7px; height: 7px; border-radius: 999px; background: #B4412F;"></span>Bounced or failed <span style="font-weight: 600; color: #1F1D1A;">84</span></span>
+</div>
+</div>
+</section>
+<section aria-label="Top links" style="display: flex; flex-direction: column; gap: 14px;">
+<h2 style="margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.01em;">Top links</h2>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 20px 28px; border: 1px solid #E8E5DE; border-radius: 16px; background: #FFFFFF;">
+<sc-for list="{{links}}" as="link" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 16px;">
+<div style="flex-grow: 1;">
+<div style="width: {{link.width}}; box-sizing: border-box; height: 40px; padding: 0 14px; display: flex; align-items: center; border-radius: 10px; background: #FCEBE2;">{{link.url}}</div>
+</div>
+<div style="width: 40px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums;">{{link.clicks}}</div>
+</div>
+</sc-for>
+</div>
+</section>
+<section aria-label="Email" style="display: flex; flex-direction: column; gap: 14px;">
+<h2 style="margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.01em;">Email</h2>
+<div style="padding: 48px 72px; border: 1px solid #E8E5DE; border-radius: 16px; background: #FFFFFF; display: flex; flex-direction: column; gap: 14px;">
+<div style="font-size: 13px; font-weight: 500; color: #6B675F;">Backlit - Weekly</div>
+<div style="font-family: Newsreader, Georgia, serif; font-size: 32px; line-height: 38px; letter-spacing: -0.015em;">What is new</div>
+<p style="margin: 0; font-size: 16px; line-height: 26px;">This is a seed newsletter. It shows how a sent issue looks in the report.</p>
+<ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 16px; line-height: 26px; color: #D9480F;">
+<li><span style="text-decoration: underline; text-underline-offset: 3px;">Read the release notes</span></li>
+<li><span style="text-decoration: underline; text-underline-offset: 3px;">Open the guide</span></li>
+<li><span style="text-decoration: underline; text-underline-offset: 3px;">See the pricing</span></li>
+</ul>
+</div>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1240}}'>
+class Component extends DCLogic {
+renderVals() {
+const muted = '#6B675F';
+const rule = '#EFECE6';
+const stats = [
+{ label: 'Delivered', value: '4,432', note: 'of 4,516 sent', tone: muted, rule: 'transparent' },
+{ label: 'Open rate', value: '43.1%', note: '1,910 opened', tone: '#2F7D57', rule },
+{ label: 'Click rate', value: '11.7%', note: '517 clicked', tone: '#2F7D57', rule },
+{ label: 'Bounce rate', value: '1.9%', note: '84 bounced, 11 complained', tone: '#B4412F', rule }
+];
+const links = [
+{ url: 'example.invalid/guide', clicks: '181', width: '100%' },
+{ url: 'example.invalid/release-notes', clicks: '169', width: '93%' },
+{ url: 'example.invalid/pricing', clicks: '167', width: '92%' }
+];
+const off = { bg: 'transparent', fg: '#6B675F', icon: '#6B675F', ring: 'none' };
+const on = { bg: '#FFFFFF', fg: '#1F1D1A', icon: '#E8590C', ring: '0 0 0 1px #E8E5DE' };
+const main = [
+{ label: 'Dashboard', d: 'M3 3v18h18M7 15l4-4 3 3 5-6', ...off },
+{ label: 'Newsletters', d: 'M3 6h18v12H3zM3 7l9 6 9-6', ...on },
+{ label: 'Subscribers', d: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 19c0-3 3-5 6-5s6 2 6 5M17 11a3 3 0 000-6M21 19c0-2-1-4-4-5', ...off }
+];
+const settings = [
+{ label: 'Newsletter', d: 'M4 5h13v14H4zM17 9h3v10h-3M7 9h7M7 13h7' },
+{ label: 'Sender', d: 'M21 3L10 14M21 3l-7 18-4-7-7-4z' },
+{ label: 'Team addresses', d: 'M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-4 7.5' },
+{ label: 'Confirmation email', d: 'M21 12V6H3v12h10M3 7l9 6 9-6M16 18l2 2 4-4' }
+];
+return { stats, links, main, settings };
+}
+}
+</script>
+</body>
+</html>
