@@ -58,7 +58,11 @@ export function BlockActions({ actions }: { actions: Target[] }): React.ReactNod
             // text, so the index is the stable key here.
             // eslint-disable-next-line @eslint-react/no-array-index-key
             key={index}
-            className={cn(buttonVariants({ variant: buttonVariantFor(visit), size: 'sm' }))}
+            // `buttonVariants` gives no theme class, so the link has its own.
+            className={cn(
+              'bl-action',
+              buttonVariants({ variant: buttonVariantFor(visit), size: 'sm' })
+            )}
             resource={visit.resource}
             view={visit.view}
             {...(args.length > 0 && { args })}

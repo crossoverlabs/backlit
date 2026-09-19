@@ -43,21 +43,23 @@ export function SectionBlock({ node }: { node: SectionNode }): React.ReactElemen
     // The section is its own size container, so the aside split answers to
     // the width the section actually has — a drawer, a dialog, a narrow
     // column — rather than to the viewport.
-    <section className="@container flex flex-col gap-4">
+    <section className="bl-section @container flex flex-col gap-4">
       {node.title ||
       node.description ||
       node.actions !== undefined ||
       node.slots.filters !== undefined ? (
-        <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+        <header className="bl-section-header flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
           {node.title || node.description ? (
             <div className="flex flex-col gap-1">
               {node.title ? (
-                <h2 className="font-heading font-semibold text-foreground text-lg tracking-tight">
+                <h2 className="bl-section-title font-heading font-semibold text-foreground text-lg tracking-tight">
                   {node.title}
                 </h2>
               ) : null}
               {node.description ? (
-                <p className="text-muted-foreground text-sm">{node.description}</p>
+                <p className="bl-section-description text-muted-foreground text-sm">
+                  {node.description}
+                </p>
               ) : null}
             </div>
           ) : null}

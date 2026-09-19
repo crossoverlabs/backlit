@@ -67,8 +67,14 @@ export function BacklitShell({
           />
         ) : null}
         {/* The layout story wraps this in `main`, but `SidebarInset` is already
-            a `main` element, so a plain `div` keeps one landmark. */}
-        <div className="flex flex-1 flex-col gap-6 p-6">{children}</div>
+            a `main` element, so a plain `div` keeps one landmark.
+
+            A theme sets the width and the padding of the content with
+            `--bl-content-max-width` and `--bl-content-padding`, and adds
+            other rules through the `bl-shell-content` class. */}
+        <div className="bl-shell-content mx-auto flex w-full max-w-[var(--bl-content-max-width,none)] flex-1 flex-col gap-6 p-[var(--bl-content-padding,1.5rem)]">
+          {children}
+        </div>
       </SidebarInset>
     </SidebarProvider>
   )

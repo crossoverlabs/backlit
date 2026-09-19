@@ -145,7 +145,7 @@ export function ListItems({
     /* The items and their pagination are one child of whatever holds them, so
        the rule above the pagination sits against the list. */
     <div className="flex flex-col">
-      <ul className="grid text-sm" style={{ gridTemplateColumns: columns.join(' ') }}>
+      <ul className="bl-list grid text-sm" style={{ gridTemplateColumns: columns.join(' ') }}>
         {items.map((item, index) => {
           const to = item.click
           const args = (to?.args ?? []).map(String)
@@ -153,7 +153,7 @@ export function ListItems({
           return (
             <li
               className={cn(
-                'col-span-full grid grid-cols-subgrid items-center gap-x-4 border-t border-border/60 first:border-t-0 hover:bg-muted/40',
+                'bl-list-item col-span-full grid grid-cols-subgrid items-center gap-x-4 border-t border-border/60 first:border-t-0 hover:bg-muted/40',
                 compact ? 'py-1.5' : 'py-2.5'
               )}
               // The items are fixed per response and carry no key of their own.
@@ -168,7 +168,10 @@ export function ListItems({
 
               <div className="flex min-w-0 flex-col gap-0.5">
                 {to === undefined ? (
-                  <Line entries={item.title} className="font-medium text-foreground" />
+                  <Line
+                    entries={item.title}
+                    className="bl-list-title font-medium text-foreground"
+                  />
                 ) : (
                   <Link
                     resource={to.resource}
@@ -178,11 +181,17 @@ export function ListItems({
                     {...(to.search !== undefined && { search: to.search })}
                     className="min-w-0 hover:underline"
                   >
-                    <Line entries={item.title} className="font-medium text-foreground" />
+                    <Line
+                      entries={item.title}
+                      className="bl-list-title font-medium text-foreground"
+                    />
                   </Link>
                 )}
                 {!compact && item.description !== undefined && (
-                  <Line entries={item.description} className="text-xs text-muted-foreground" />
+                  <Line
+                    entries={item.description}
+                    className="bl-list-description text-xs text-muted-foreground"
+                  />
                 )}
                 {item.meta !== undefined && filled(item.meta).length > 0 && (
                   <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">

@@ -180,7 +180,7 @@ export function BacklitPageHeader({
   }
 
   return (
-    <header className="flex h-16 shrink-0 items-center gap-2 border-b px-6">
+    <header className="bl-page-header flex h-16 shrink-0 items-center gap-2 border-b px-6">
       <SidebarTrigger className={state === 'collapsed' ? '-ml-1' : '-ml-1 md:hidden'} />
       {breadcrumb ? (
         <PageBreadcrumb breadcrumb={breadcrumb} {...(node.title && { title: node.title })} />
