@@ -1,25 +1,17 @@
 // Get the full source code, including the theme and Tailwind config:
 // https://github.com/resend/react-email/tree/canary/apps/demo/emails
 
-import {
-  Body,
-  Column,
-  Container,
-  Head,
-  Heading,
-  Html,
-  Link,
-  Row,
-  Section,
-  Tailwind,
-  Text,
-} from 'react-email'
-import { barebonesBoxedTailwindConfig } from './theme.ts'
+import { Body, Container, Head, Heading, Html, Link, Section, Tailwind, Text } from 'react-email'
+import { emailTailwindConfig } from './theme.ts'
 
 /**
  * The shell of a newsletter email. The build renders it one time with a
  * placeholder in each prop, and the compose module fills the placeholders for
  * each send. Thus no send and no preview runs Tailwind.
+ *
+ * It has the look of the application: a white card on the warm page, the
+ * newsletter name above the subject, the subject in the display font, and the
+ * footer below a line.
  */
 export const NewsletterEmail = ({
   subject,
@@ -37,14 +29,14 @@ export const NewsletterEmail = ({
   postalAddress: string
   unsubscribeUrl: string
 }) => (
-  <Tailwind config={barebonesBoxedTailwindConfig}>
+  <Tailwind config={emailTailwindConfig}>
     <Html lang="en">
       {/* No web font is loaded. A font that arrives after the document has
           painted reflows the text, which the preview shows as a flicker; the
           Tailwind config's own stack draws the mail instead. */}
       <Head />
 
-      <Body className="bg-bg-2 m-0 text-center font-sans">
+      <Body className="bg-page m-0 font-sans">
         {/* The inbox shows this text after the subject. The Preview component
             is not used, because it calculates its padding from the length of
             the text, and the text here is a placeholder. */}
@@ -61,49 +53,27 @@ export const NewsletterEmail = ({
         >
           {previewText}
         </div>
-        <Container className="mobile:mt-0 mx-auto mt-8 w-full max-w-[640px]">
-          <Section>
-            <Section className="bg-bg mobile:px-2 px-6 py-4">
-              <Section className="mb-3 px-6">
-                <Row>
-                  <Column className="py-[7px] align-middle">
-                    <Text className="font-13 text-fg m-0 text-left font-sans font-semibold">
-                      {newsletterName}
-                    </Text>
-                  </Column>
-                </Row>
-              </Section>
+        <Container className="mobile:my-0 mx-auto my-8 w-full max-w-[640px]">
+          <Section className="bg-card border-border mobile:rounded-none mobile:px-6 mobile:py-8 rounded-[16px] border border-solid px-12 py-11 text-left">
+            <Text className="font-13 text-fg-2 m-0 mb-4 font-sans">{newsletterName}</Text>
+            <Heading as="h1" className="font-32 text-fg m-0 mb-4 font-serif">
+              {subject}
+            </Heading>
 
-              <Section className="bg-bg-2 mobile:px-6 mobile:py-12 rounded-[8px] px-[40px] py-20 text-left">
-                <Section className="mb-8">
-                  <Heading as="h1" className="font-28 text-fg m-0 text-left font-sans">
-                    {subject}
-                  </Heading>
-                </Section>
+            {body}
 
-                {body}
-              </Section>
-
-              {/* Footer */}
-              <Section className="bg-bg">
-                <Row>
-                  <Column className="px-6 py-10 text-center">
-                    <Text className="font-13 text-fg-3 mx-auto mt-0 mb-8 max-w-[280px] text-center font-sans">
-                      You get this email because you subscribed to {newsletterName}.
-                    </Text>
-
-                    <Text className="font-11 text-fg-3 mt-4 mb-5 text-center font-sans">
-                      {postalAddress}
-                    </Text>
-                    <Text className="font-11 text-fg-3 m-0 text-center font-sans">
-                      <Link href={unsubscribeUrl} className="text-fg-3">
-                        Unsubscribe
-                      </Link>{' '}
-                      from {newsletterName}.
-                    </Text>
-                  </Column>
-                </Row>
-              </Section>
+            {/* Footer */}
+            <Section className="border-rule mt-4 border-0 border-t border-solid pt-5">
+              <Text className="font-12 text-fg-3 m-0 mb-2 font-sans">
+                You get this email because you subscribed to {newsletterName}.
+              </Text>
+              <Text className="font-12 text-fg-3 m-0 mb-2 font-sans">{postalAddress}</Text>
+              <Text className="font-12 text-fg-3 m-0 font-sans">
+                <Link href={unsubscribeUrl} className="text-fg-3 underline">
+                  Unsubscribe
+                </Link>{' '}
+                from {newsletterName}.
+              </Text>
             </Section>
           </Section>
         </Container>
