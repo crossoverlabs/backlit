@@ -17,9 +17,9 @@ export default defineConfig({
     },
   ],
   deployment: {
-    site: 'https://usebacklit.dev',
-    base: '/docs',
+    site: 'https://usebacklit.com',
   },
+  basePath: '/docs',
   description: 'Reference documentation for the Backlit SDK and protocol.',
   content: { root: 'docs' },
   navigation: {
