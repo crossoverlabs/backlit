@@ -5,7 +5,11 @@ allowBuilds:
   # Only used by the Tailwind CLI's --watch mode, which the build does not use.
   '@parcel/watcher': false
   core-js: false
+  # Optional telemetry in the docs dependency tree.
+  '@scarf/scarf': false
   esbuild: true
+  # BullMQ uses the JavaScript fallback in this demo.
+  msgpackr-extract: false
 
 # Single source of truth for dependency versions across every workspace package.
 # Packages reference these with "catalog:" instead of a literal version range.
@@ -110,3 +114,4 @@ minimumReleaseAgeExclude:
   - eslint-plugin-react-rsc@5.14.7
   - eslint-plugin-react-web-api@5.14.7
   - eslint-plugin-react-x@5.14.7
+  - bullmq@6.3.8

@@ -1,0 +1,35 @@
+{
+  "name": "@backlit/docs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Public documentation for Backlit",
+  "scripts": {
+    "dev": "node scripts/api_reference.ts && blume dev",
+    "build": "node scripts/api_reference.ts --check && blume build",
+    "typecheck": "tsc --noEmit && blume check --isolated",
+    "format": "prettier --write .",
+    "lint": "eslint .",
+    "docs:generate": "node scripts/api_reference.ts",
+    "docs:check": "node scripts/api_reference.ts --check && node scripts/check_docs.ts",
+    "test": "node scripts/api_reference.ts --check && node scripts/check_docs.ts && node scripts/check_runtime.ts"
+  },
+  "dependencies": {
+    "@backlit/sdk": "workspace:*",
+    "blume": "^1.4.3",
+    "zod": "catalog:",
+    "@backlit/contract": "workspace:*"
+  },
+  "devDependencies": {
+    "@adonisjs/prettier-config": "^1.5.0",
+    "@backlit/eslint-config": "workspace:*",
+    "@backlit/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "astro": "^7.1.0",
+    "eslint": "catalog:",
+    "eslint-plugin-astro": "^3.1.0",
+    "prettier": "catalog:",
+    "prettier-plugin-astro": "^0.14.1",
+    "typescript": "catalog:"
+  }
+}

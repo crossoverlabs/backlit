@@ -1,0 +1,6 @@
+.blume/
+.blume-verify/
+dist/
+docs/reference/api/sdk.mdx
+docs/reference/api/types.mdx
+docs/reference/api/symbols.mdx

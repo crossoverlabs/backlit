@@ -1,0 +1,313 @@
+/* =========================================================================
+   THEME: "Taupe Terminal" — mission-control / monitoring dashboard.
+
+   Every rule is scoped to `data-theme="taupe"` on the `html` element, so this
+   theme and the default theme can be in the same page, and a page can change
+   between them at run time.
+
+   The file has two parts: the token values, and the rules that give the theme
+   its type scale and its flat surfaces. The rules use the `cn-*` classes that
+   `getVariantClasses` writes on each component part.
+   ========================================================================= */
+
+/* ------------------------------ LIGHT: day shift ------------------------------ */
+:root[data-theme='taupe'] {
+  /* ---- the taupe ramp: warm grey-brown with a faint olive cast ---- */
+  --color-taupe-50: oklch(0.98 0.004 100);
+  --color-taupe-100: oklch(0.955 0.006 100);
+  --color-taupe-200: oklch(0.918 0.008 100);
+  --color-taupe-300: oklch(0.868 0.009 100);
+  --color-taupe-400: oklch(0.72 0.012 100);
+  --color-taupe-500: oklch(0.59 0.012 100);
+  --color-taupe-600: oklch(0.47 0.011 100);
+  --color-taupe-700: oklch(0.345 0.01 100);
+  --color-taupe-800: oklch(0.255 0.009 100);
+  --color-taupe-900: oklch(0.196 0.008 100);
+  --color-taupe-950: oklch(0.152 0.007 100);
+
+  /* ---- khaki: the single brand hue, from the same warm family ---- */
+  --color-khaki-400: oklch(0.86 0.11 105);
+  --color-khaki-500: oklch(0.815 0.118 106);
+  --color-khaki-600: oklch(0.74 0.12 106);
+  --color-khaki-700: oklch(0.66 0.115 108);
+
+  /* ---- type: one monospace family for the whole product ---- */
+  --font-sans: var(--font-mono);
+  --font-heading: var(--font-mono);
+
+  --background: var(--color-taupe-100);
+  --foreground: oklch(0.23 0.01 100);
+  --card: oklch(0.99 0.003 100);
+  --card-foreground: oklch(0.23 0.01 100);
+  --popover: oklch(0.99 0.003 100);
+  --popover-foreground: oklch(0.23 0.01 100);
+  --primary: var(--color-khaki-600);
+  --primary-foreground: oklch(0.235 0.02 100);
+  --secondary: var(--color-taupe-200);
+  --secondary-foreground: oklch(0.28 0.01 100);
+  --muted: var(--color-taupe-200);
+  --muted-foreground: var(--color-taupe-600);
+  --accent: var(--color-khaki-600);
+  --accent-foreground: oklch(0.235 0.02 100);
+  --destructive: oklch(0.56 0.2 20);
+  --destructive-foreground: oklch(0.47 0.18 20);
+  --border: var(--color-taupe-300);
+  --input: var(--color-taupe-300);
+  --ring: var(--color-khaki-700);
+  --radius: 0rem;
+
+  --chart-1: var(--color-khaki-700);
+  --chart-2: oklch(0.56 0.13 150);
+  --chart-3: oklch(0.54 0.11 240);
+  --chart-4: oklch(0.58 0.13 40);
+  --chart-5: var(--color-taupe-500);
+  --chart-6: oklch(0.56 0.13 350);
+  --chart-7: oklch(0.5 0.12 295);
+  --chart-8: oklch(0.7 0.13 85);
+  --chart-9: oklch(0.58 0.09 200);
+  --chart-10: oklch(0.55 0.15 20);
+  --chart-foreground: var(--muted-foreground);
+  --chart-label: var(--foreground);
+  --chart-grid: var(--border);
+  --chart-cursor: var(--border);
+  --chart-bar-opacity: 25%;
+  --chart-bar-hover-opacity: 40%;
+
+  --sidebar: var(--color-taupe-200);
+  --sidebar-foreground: oklch(0.3 0.01 100);
+  --sidebar-primary: color-mix(in oklab, var(--color-taupe-900) 8%, transparent);
+  --sidebar-primary-foreground: oklch(0.23 0.01 100);
+  --sidebar-accent: color-mix(in oklab, var(--color-taupe-900) 7%, transparent);
+  --sidebar-accent-foreground: oklch(0.2 0.01 100);
+  --sidebar-border: var(--color-taupe-300);
+  --sidebar-ring: var(--color-khaki-700);
+
+  --success: oklch(0.56 0.13 150);
+  --success-foreground: oklch(0.42 0.11 150);
+  --info: oklch(0.54 0.11 240);
+  --info-foreground: oklch(0.41 0.1 240);
+  --warning: oklch(0.72 0.135 82);
+  --warning-foreground: oklch(0.45 0.1 70);
+  --invert: oklch(0.23 0.01 100);
+  --invert-foreground: var(--color-taupe-50);
+
+  --scrollbar-thumb: var(--color-taupe-400);
+}
+
+/* ------------------------------ DARK: night ops ------------------------------ */
+:root[data-theme='taupe'].dark {
+  --background: var(--color-taupe-950);
+  --foreground: oklch(0.93 0.006 100);
+  --card: var(--color-taupe-900);
+  --card-foreground: oklch(0.93 0.006 100);
+  --popover: oklch(0.225 0.009 100);
+  --popover-foreground: oklch(0.93 0.006 100);
+  --primary: var(--color-khaki-500);
+  --primary-foreground: oklch(0.205 0.02 100);
+  --secondary: var(--color-taupe-800);
+  --secondary-foreground: oklch(0.93 0.006 100);
+  --muted: oklch(0.245 0.009 100);
+  --muted-foreground: oklch(0.64 0.012 100);
+  --accent: var(--color-khaki-500);
+  --accent-foreground: oklch(0.205 0.02 100);
+  --destructive: oklch(0.66 0.19 18);
+  --destructive-foreground: oklch(0.745 0.17 18);
+  --border: color-mix(in oklab, oklch(0.9 0.02 100) 10%, transparent);
+  --input: color-mix(in oklab, oklch(0.9 0.02 100) 15%, transparent);
+  --ring: var(--color-khaki-600);
+  --radius: 0rem;
+
+  --chart-1: var(--color-khaki-500);
+  --chart-2: oklch(0.76 0.14 150);
+  --chart-3: oklch(0.7 0.11 235);
+  --chart-4: oklch(0.7 0.13 40);
+  --chart-5: var(--color-taupe-500);
+  --chart-6: oklch(0.72 0.13 350);
+  --chart-7: oklch(0.7 0.12 295);
+  --chart-8: oklch(0.8 0.13 85);
+  --chart-9: oklch(0.72 0.09 200);
+  --chart-10: oklch(0.68 0.15 20);
+  --chart-foreground: var(--muted-foreground);
+  --chart-label: var(--foreground);
+  --chart-grid: var(--border);
+  --chart-cursor: var(--border);
+  --chart-bar-opacity: 30%;
+  --chart-bar-hover-opacity: 45%;
+
+  --sidebar: var(--color-taupe-900);
+  --sidebar-foreground: oklch(0.855 0.008 100);
+  --sidebar-primary: color-mix(in oklab, oklch(0.9 0.02 100) 8%, transparent);
+  --sidebar-primary-foreground: oklch(0.96 0.005 100);
+  --sidebar-accent: color-mix(in oklab, oklch(0.9 0.02 100) 8%, transparent);
+  --sidebar-accent-foreground: oklch(0.965 0.005 100);
+  --sidebar-border: color-mix(in oklab, oklch(0.9 0.02 100) 9%, transparent);
+  --sidebar-ring: var(--color-khaki-600);
+
+  --success: oklch(0.78 0.15 150);
+  --success-foreground: oklch(0.83 0.14 150);
+  --info: oklch(0.7 0.11 235);
+  --info-foreground: oklch(0.78 0.1 235);
+  --warning: oklch(0.82 0.14 88);
+  --warning-foreground: oklch(0.87 0.13 90);
+  --invert: var(--color-taupe-800);
+  --invert-foreground: oklch(0.96 0.005 100);
+
+  --scrollbar-thumb: oklch(0.32 0.01 100);
+}
+
+/* =========================================================================
+   Theme rules. They are unlayered on purpose, so they win over the Tailwind
+   utilities, which sit in the `utilities` layer. Monospace type needs a
+   tighter scale and tighter tracking than the sans default, so sizes are
+   set again for each part. Layout is not changed.
+   ========================================================================= */
+
+:root[data-theme='taupe'] body {
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-theme='taupe'] ::selection {
+  background-color: color-mix(in oklab, var(--accent) 30%, transparent);
+}
+
+:root[data-theme='taupe'] * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+/* --- titles: mono is wide, so pull the tracking in --- */
+:root[data-theme='taupe']
+  :is(
+    .cn-card-title,
+    .cn-dialog-title,
+    .cn-alert-dialog-title,
+    .cn-sheet-title,
+    .cn-popover-title,
+    .cn-empty-title,
+    .cn-alert-title,
+    .cn-timeline-title,
+    .cn-field-legend
+  ) {
+  letter-spacing: -0.02em;
+}
+
+:root[data-theme='taupe']
+  :is(
+    .cn-card-description,
+    .cn-dialog-description,
+    .cn-alert-dialog-description,
+    .cn-sheet-description,
+    .cn-popover-description,
+    .cn-empty-description,
+    .cn-field-description,
+    .cn-timeline-date
+  ) {
+  font-size: 0.75rem;
+  letter-spacing: -0.01em;
+}
+
+/* --- controls --- */
+:root[data-theme='taupe']
+  :is(
+    .cn-button,
+    .cn-pagination-link,
+    .cn-tabs-trigger,
+    .cn-breadcrumb-list,
+    .cn-sidebar-menu-button,
+    .cn-sidebar-menu-sub-button,
+    .cn-dropdown-menu-item,
+    .cn-select-item,
+    .cn-combobox-item,
+    .cn-label,
+    .cn-field-label,
+    .cn-input,
+    .cn-textarea,
+    .cn-select-trigger,
+    .cn-combobox-input
+  ) {
+  letter-spacing: -0.01em;
+}
+
+:root[data-theme='taupe']
+  :is(.cn-sidebar-menu-button, .cn-sidebar-menu-sub-button, .cn-tabs-trigger, .cn-breadcrumb-list) {
+  font-size: 0.8125rem;
+}
+
+/* --- quiet section labels --- */
+:root[data-theme='taupe']
+  :is(.cn-sidebar-group-label, .cn-dropdown-menu-label, .cn-select-label, .cn-combobox-label) {
+  font-size: 0.6875rem;
+  letter-spacing: 0.01em;
+  color: var(--muted-foreground);
+}
+
+/* --- data table: roomier rows, quiet header --- */
+:root[data-theme='taupe'] .cn-table {
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+:root[data-theme='taupe'] .cn-table-head {
+  height: 2.5rem;
+  padding-inline: 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+
+:root[data-theme='taupe'] .cn-table-cell {
+  padding-block: 0.625rem;
+  padding-inline: 0.75rem;
+}
+
+/* --- pills: sentence case, mono, tabular --- */
+:root[data-theme='taupe'] .cn-badge {
+  font-size: 0.6875rem;
+  letter-spacing: -0.01em;
+  padding-inline: 0.5rem;
+}
+
+/* A default pill is metadata, not a call to action, so it keeps the khaki
+   for buttons only. */
+:root[data-theme='taupe'] .cn-badge-variant-default {
+  background-color: color-mix(in oklab, var(--foreground) 9%, transparent);
+  color: var(--foreground);
+  border-color: var(--border);
+}
+
+:root[data-theme='taupe'] .cn-sidebar-menu-badge {
+  font-size: 0.6875rem;
+}
+
+/* --- sharp edges: `--radius: 0` flattens the scale, but components and the
+       shadcn base stylesheet also write `rounded-full` and pixel radii, so
+       every corner is squared off here. --- */
+:root[data-theme='taupe'] *,
+:root[data-theme='taupe'] *::before,
+:root[data-theme='taupe'] *::after {
+  border-radius: 0 !important;
+}
+
+/* The radio stays round, or it becomes a checkbox. */
+:root[data-theme='taupe']
+  :is(.cn-radio-group-item, .cn-radio-group-indicator, .cn-radio-group-indicator > *) {
+  border-radius: 9999px !important;
+}
+
+/* --- surfaces: a hairline lift in place of a soft shadow --- */
+:root[data-theme='taupe'].dark
+  :is(
+    .cn-card,
+    .cn-popover-content,
+    .cn-dropdown-menu-content,
+    .cn-select-content,
+    .cn-combobox-content,
+    .cn-dialog-content,
+    .cn-alert-dialog-content,
+    .cn-sheet-content
+  ) {
+  box-shadow:
+    inset 0 1px 0 0 color-mix(in oklab, oklch(1 0 0) 4%, transparent),
+    0 1px 2px 0 oklch(0 0 0 / 0.5);
+}

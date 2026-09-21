@@ -1,0 +1,10 @@
+services:
+  redis:
+    image: redis:7.4-alpine
+    ports:
+      - '127.0.0.1:6381:6379'
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
+    volumes:
+      - bullmq-data:/data
+volumes:
+  bullmq-data:

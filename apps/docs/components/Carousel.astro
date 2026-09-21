@@ -1,0 +1,245 @@
+---
+interface Slide {
+  src: string
+  alt: string
+}
+
+interface Props {
+  label: string
+  slides: Slide[]
+}
+
+const { label, slides } = Astro.props
+
+// A public file is below the base path of the site.
+const base = import.meta.env.BASE_URL.replace(/\/$/, '')
+
+const arrowClass =
+  'absolute top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background/90 text-foreground shadow-sm backdrop-blur hover:bg-background'
+const previousPath = 'm15 18-6-6 6-6'
+const nextPath = 'm9 18 6-6-6-6'
+---
+
+<backlit-carousel
+  aria-label={label}
+  aria-roledescription="carousel"
+  class="not-prose relative my-6 block"
+  role="region"
+>
+  <div
+    class="flex snap-x snap-mandatory items-start overflow-x-auto overflow-y-hidden scroll-smooth rounded-blume border border-border bg-muted/30 transition-[height] duration-200 [scrollbar-width:none]"
+    data-track
+    tabindex="0"
+  >
+    {
+      slides.map((slide, index) => (
+        <div
+          aria-label={`${index + 1} of ${slides.length}`}
+          aria-roledescription="slide"
+          class="w-full shrink-0 snap-center"
+          data-slide
+          role="group"
+        >
+          {/* `data-no-zoom` turns off the zoom of the site for this image. The
+              carousel has a zoom of its own, which can go to the next image. */}
+          <img
+            alt={slide.alt}
+            class="block h-auto w-full cursor-zoom-in"
+            data-no-zoom
+            decoding="async"
+            loading={index === 0 ? 'eager' : 'lazy'}
+            src={`${base}${slide.src}`}
+          />
+        </div>
+      ))
+    }
+  </div>
+  <button aria-label="Previous image" class={`${arrowClass} left-3`} data-previous type="button">
+    <svg
+      aria-hidden="true"
+      class="size-4"
+      fill="none"
+      stroke="currentColor"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      stroke-width="2"
+      viewBox="0 0 24 24"
+    >
+      <path d={previousPath}></path>
+    </svg>
+  </button>
+  <button aria-label="Next image" class={`${arrowClass} right-3`} data-next type="button">
+    <svg
+      aria-hidden="true"
+      class="size-4"
+      fill="none"
+      stroke="currentColor"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      stroke-width="2"
+      viewBox="0 0 24 24"
+    >
+      <path d={nextPath}></path>
+    </svg>
+  </button>
+  <p aria-live="polite" class="sr-only" data-status>
+    Image 1 of {slides.length}
+  </p>
+
+  <dialog
+    aria-label={label}
+    class="m-0 h-dvh max-h-none w-screen max-w-none items-center justify-center bg-transparent p-0 backdrop:bg-black/85 open:flex"
+    data-lightbox
+  >
+    <img
+      alt=""
+      class="max-h-[92dvh] max-w-[92vw] cursor-zoom-out rounded-blume object-contain"
+      data-lightbox-image
+    />
+    <button
+      aria-label="Previous image"
+      class={`${arrowClass} left-4`}
+      data-lightbox-previous
+      type="button"
+    >
+      <svg
+        aria-hidden="true"
+        class="size-4"
+        fill="none"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="2"
+        viewBox="0 0 24 24"
+      >
+        <path d={previousPath}></path>
+      </svg>
+    </button>
+    <button
+      aria-label="Next image"
+      class={`${arrowClass} right-4`}
+      data-lightbox-next
+      type="button"
+    >
+      <svg
+        aria-hidden="true"
+        class="size-4"
+        fill="none"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="2"
+        viewBox="0 0 24 24"
+      >
+        <path d={nextPath}></path>
+      </svg>
+    </button>
+  </dialog>
+</backlit-carousel>
+
+<script>
+  class BacklitCarousel extends HTMLElement {
+    connectedCallback() {
+      const track = this.querySelector<HTMLElement>('[data-track]')!
+      const slides = Array.from(
+        this.querySelectorAll<HTMLElement>('[data-slide]')
+      )
+      const images = slides.map((slide) => slide.querySelector('img')!)
+      const status = this.querySelector<HTMLElement>('[data-status]')!
+      const lightbox = this.querySelector<HTMLDialogElement>('[data-lightbox]')!
+      const lightboxImage = this.querySelector<HTMLImageElement>(
+        '[data-lightbox-image]'
+      )!
+
+      const current = () =>
+        Math.round(track.scrollLeft / Math.max(track.clientWidth, 1))
+
+      // The images are a cycle. The image after the last one is the first one.
+      const wrap = (index: number) => (index + slides.length) % slides.length
+
+      const show = (index: number, behavior: ScrollBehavior = 'smooth') => {
+        track.scrollTo({ left: wrap(index) * track.clientWidth, behavior })
+      }
+
+      // The scroll position is the state. A swipe, a key, and a button all
+      // change the scroll position, and this function reads it.
+      const update = () => {
+        const index = current()
+        status.textContent = `Image ${index + 1} of ${slides.length}`
+
+        // The images have different aspect ratios. The track takes the height
+        // of the current image, so a short image leaves no empty space.
+        const height = slides[index]?.offsetHeight
+        if (height) track.style.height = `${height}px`
+      }
+
+      let zoomed = 0
+      const zoom = (index: number) => {
+        zoomed = wrap(index)
+        lightboxImage.src = images[zoomed].src
+        lightboxImage.alt = images[zoomed].alt
+        if (!lightbox.open) lightbox.showModal()
+      }
+
+      const onArrowKeys = (
+        event: KeyboardEvent,
+        previous: () => void,
+        next: () => void
+      ) => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+        event.preventDefault()
+        if (event.key === 'ArrowLeft') previous()
+        else next()
+      }
+
+      this.querySelector('[data-previous]')!.addEventListener('click', () =>
+        show(current() - 1)
+      )
+      this.querySelector('[data-next]')!.addEventListener('click', () =>
+        show(current() + 1)
+      )
+      track.addEventListener('scroll', update, { passive: true })
+      track.addEventListener('keydown', (event) =>
+        onArrowKeys(
+          event,
+          () => show(current() - 1),
+          () => show(current() + 1)
+        )
+      )
+
+      images.forEach((image, index) => {
+        // An image has no height until it loads.
+        image.addEventListener('load', update)
+        image.addEventListener('click', () => zoom(index))
+      })
+      // A change of the page width changes the height of each image.
+      new ResizeObserver(update).observe(track)
+
+      this.querySelector('[data-lightbox-previous]')!.addEventListener(
+        'click',
+        () => zoom(zoomed - 1)
+      )
+      this.querySelector('[data-lightbox-next]')!.addEventListener('click', () =>
+        zoom(zoomed + 1)
+      )
+      lightbox.addEventListener('keydown', (event) =>
+        onArrowKeys(
+          event,
+          () => zoom(zoomed - 1),
+          () => zoom(zoomed + 1)
+        )
+      )
+      // A click on the image or on the area around it closes the zoom. A click
+      // on an arrow does not. The Escape key closes a dialog by default.
+      lightbox.addEventListener('click', (event) => {
+        if (!(event.target as HTMLElement).closest('button')) lightbox.close()
+      })
+      // The carousel shows the image that the zoom showed last.
+      lightbox.addEventListener('close', () => show(zoomed, 'instant'))
+
+      update()
+    }
+  }
+
+  customElements.define('backlit-carousel', BacklitCarousel)
+</script>
