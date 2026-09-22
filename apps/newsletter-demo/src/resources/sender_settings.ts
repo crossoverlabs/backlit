@@ -9,17 +9,19 @@ const senderSettings = defineResource('sender_settings', [
   fields.text('replyToEmail', { label: 'Reply-to email', format: 'email' }),
 ])
 
-const updateSenderSettings = senderSettings.action('update', senderSettingsSchema, async (ctx) => {
-  await repositories.settings.save({
-    fromName: ctx.data.fromName,
-    fromEmail: ctx.data.fromEmail,
-    replyToEmail: ctx.data.replyToEmail || null,
+const updateSenderSettings = senderSettings
+  .action('update', senderSettingsSchema)
+  .use(async (ctx) => {
+    await repositories.settings.save({
+      fromName: ctx.data.fromName,
+      fromEmail: ctx.data.fromEmail,
+      replyToEmail: ctx.data.replyToEmail || null,
+    })
+    // The page stays and reloads the saved record.
+    return ctx.refresh().notify({ text: 'Sender settings saved.', tone: 'success' })
   })
-  // The page stays and reloads the saved record.
-  return ctx.refresh().notify({ text: 'Sender settings saved.', tone: 'success' })
-})
 
-senderSettings.view('edit', async (_, view) => {
+senderSettings.view('edit').use(async (_, view) => {
   view.setTitle('Sender')
   const saved = await repositories.settings.get()
 

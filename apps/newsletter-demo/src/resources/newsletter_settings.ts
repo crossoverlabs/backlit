@@ -8,20 +8,18 @@ const newsletterSettings = defineResource('newsletter_settings', [
   fields.text('postalAddress', { label: 'Postal address', inputVariant: 'textarea' }),
 ])
 
-const updateNewsletterSettings = newsletterSettings.action(
-  'update',
-  newsletterSettingsSchema,
-  async (ctx) => {
+const updateNewsletterSettings = newsletterSettings
+  .action('update', newsletterSettingsSchema)
+  .use(async (ctx) => {
     await repositories.settings.save({
       newsletterName: ctx.data.newsletterName,
       postalAddress: ctx.data.postalAddress || null,
     })
     // The page stays and reloads the saved record.
     return ctx.refresh().notify({ text: 'Newsletter settings saved.', tone: 'success' })
-  }
-)
+  })
 
-newsletterSettings.view('edit', async (_, view) => {
+newsletterSettings.view('edit').use(async (_, view) => {
   view.setTitle('Newsletter')
   const saved = await repositories.settings.get()
 

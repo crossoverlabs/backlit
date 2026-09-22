@@ -85,8 +85,9 @@ See [Fields](/reference/fields) and [Field roles](/advanced/field-roles).
 
 ## Views
 
-A view is one screen of a resource. You register it with `resource.view(name,
-callback)`. The callback is a resolver: it runs on your server for each request,
+A view is one screen of a resource. You register it with `resource.view(name)`
+and attach its callback with `use`. The callback is a resolver: it runs on your
+server for each request,
 reads the data through your own data layer, and returns the content of the screen.
 
 The address of a view is the resource name, the view name, and the args. A view can

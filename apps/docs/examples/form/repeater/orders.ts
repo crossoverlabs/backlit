@@ -5,25 +5,26 @@ import {
 } from '@backlit/sdk'
 import { z } from 'zod'
 const orders = defineResource('orders', [])
-const save = orders.action(
-  'save',
-  z.object({
-    lines: z
-      .array(
-        z.object({
-          title: z.string(),
-          quantity: z.number(),
-          isGift: z.boolean(),
-          giftNote: z.string().optional(),
-        })
-      )
-      .min(1)
-      .max(5),
-  }),
-  () => {}
-)
+const save = orders
+  .action(
+    'save',
+    z.object({
+      lines: z
+        .array(
+          z.object({
+            title: z.string(),
+            quantity: z.number(),
+            isGift: z.boolean(),
+            giftNote: z.string().optional(),
+          })
+        )
+        .min(1)
+        .max(5),
+    })
+  )
+  .use(() => {})
 // [!code highlight]
-orders.view('create', () => {
+orders.view('create').use(() => {
   const editor = blocks.form(save)
   const lines = editor
     .repeater('lines', (row) => [

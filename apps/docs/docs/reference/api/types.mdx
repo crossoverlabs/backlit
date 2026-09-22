@@ -93,6 +93,13 @@ type AppConfig<Areas extends {
 };
 ```
 
+## ApplyCallback
+
+```ts title="@backlit/sdk/types"
+type ApplyCallback<Value, Acc, Extra extends unknown[] = [
+]> = (values: Value, acc: Acc, ...extra: Extra) => Acc;
+```
+
 ## BacklitExtension
 
 ```ts title="@backlit/sdk/types"
@@ -232,7 +239,7 @@ type ExtractStateBindings<Atoms extends StateAtoms> = {
 ## ExtractViewFilters
 
 ```ts title="@backlit/sdk/types"
-type ExtractViewFilters<Atoms extends StateAtoms> = Atoms[keyof Atoms] extends (infer Atom) ? Atom extends FilterBar<infer Filters> ? Filters : never : never;
+type ExtractViewFilters<Atoms extends StateAtoms> = Atoms[keyof Atoms] extends (infer Atom) ? Atom extends FilterBar<infer Filters, any> ? Filters : never : never;
 ```
 
 ## FieldBuilderContract
@@ -426,6 +433,18 @@ type PaginatorState = {
 type ParamNames = readonly string[];
 ```
 
+## ParseAtom
+
+```ts title="@backlit/sdk/types"
+type ParseAtom<Atom extends StateAtomContract> = Atom extends StateAtomContract<infer Value> ? Prettify<{
+    readonly values: Value;
+} & (Atom extends {
+    readonly [APPLY]: ApplyCallback<Value, infer Acc, infer Extra>;
+} ? {
+    apply(acc: Acc, ...extra: Extra): Acc;
+} : {})> : never;
+```
+
 ## ParseFilters
 
 ```ts title="@backlit/sdk/types"
@@ -438,7 +457,7 @@ type ParseFilters<Filters extends readonly FilterBuilderContract<string>[]> = {
 
 ```ts title="@backlit/sdk/types"
 type ParseState<Atoms extends StateAtoms> = {
-    readonly [Key in keyof Atoms]: Atoms[Key] extends StateAtomContract<infer Value> ? Value : never;
+    readonly [Key in keyof Atoms]: ParseAtom<Atoms[Key]>;
 };
 ```
 
@@ -527,6 +546,7 @@ interface StateAtomContract<Value = unknown> {
     readonly dependsOnResult: boolean;
     fieldNames(): string[];
     [PARSE](values: SearchValues): Value;
+    readonly [APPLY]: ApplyCallback<any, any, any[]> | undefined;
 }
 ```
 

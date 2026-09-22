@@ -12,18 +12,22 @@ const orders = defineResource('orders', [
 const rows = [{ id: '42', title: 'Notebook' }]
 
 // [!code highlight]
-orders.view('list', () =>
-  blocks.zone('summary', () =>
-    blocks.callout(`${rows.length} order`)
-  )
-)
 orders
-  .view('detail', ['id'], (ctx) =>
+  .view('list')
+  .use(() =>
+    blocks.zone('summary', () =>
+      blocks.callout(`${rows.length} order`)
+    )
+  )
+orders
+  .view('detail', ['id'])
+  .use((ctx) =>
     blocks.callout(`Order ${ctx.paramValues.id}`)
   )
   .setAgentOptions({ description: 'Open an order by ID.' })
 orders
-  .lookup('search', (ctx, lookup) =>
+  .lookup('search')
+  .use((ctx, lookup) =>
     lookup
       .setFields(orders.pick('id', 'title'))
       .withData(
@@ -36,15 +40,16 @@ orders
     description: 'Find orders.',
     search: true,
   })
-orders.action(
-  'rename',
-  ['id'],
-  z.object({ title: z.string().min(1) }),
-  (ctx) => {
+orders
+  .action(
+    'rename',
+    ['id'],
+    z.object({ title: z.string().min(1) })
+  )
+  .use((ctx) => {
     if (ctx.paramValues.id !== '42')
       return ctx.error(404, 'E_ORDER_NOT_FOUND')
     return ctx.notify(`Accepted: ${ctx.data.title}`)
-  }
-)
+  })
 
 export default orders

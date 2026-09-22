@@ -11,7 +11,7 @@ const orders = defineResource('orders', [
   fields.text('postcode', { label: 'Postcode' }),
 ])
 
-orders.view('detail', () =>
+orders.view('detail').use(() =>
   blocks
     .datalist({
       recipient: 'A. Customer',

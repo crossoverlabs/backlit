@@ -17,11 +17,9 @@ const total = fields.number('total', {
 })
 
 // [!code highlight:20]
-orders.view(
-  'detail',
-  ['id'],
-  { filters: orderFilters },
-  (ctx, view) => {
+orders
+  .view('detail', ['id'], { filters: orderFilters })
+  .use((ctx, view) => {
     view
       .setTitle(`Order ${ctx.paramValues.id}`)
       .setDescription('Order status and totals.')
@@ -36,7 +34,6 @@ orders.view(
             .setStat({ value: 128, field: total })
         ),
       ])
-  }
-)
+  })
 
 export default orders

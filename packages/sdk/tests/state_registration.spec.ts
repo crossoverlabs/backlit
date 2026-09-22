@@ -150,7 +150,7 @@ test.group('State registration | zone scope through a view', () => {
     let parsed:
       { sorter: { values: SorterState }; paginator: { values: PaginatorState } } | undefined
 
-    const definition = reports.view('overview', () => [
+    const definition = reports.view('overview').use(() => [
       zone(
         'queue',
         {

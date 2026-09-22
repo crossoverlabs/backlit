@@ -47,7 +47,7 @@ const newsletters = defineResource('newsletters', [
   fields.number('openRate', { label: 'Open rate', format: 'percent' }),
 ])
 
-newsletters.view('list', async () => {
+newsletters.view('list').use(async () => {
   // Each row has `subject`, `recipients`, and `openRate`. The query calculates the
   // last two from the deliveries table.
   const rows = await db.newsletters.listWithDeliveryStats()

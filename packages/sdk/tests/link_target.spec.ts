@@ -27,9 +27,8 @@ const STAGES = [
 
 /* A list with two filter declarations and a paginator, the shape a segments block needs. */
 const deals = defineResource('deals', [fields.text('id')])
-const dealList = deals.view(
-  'list',
-  {
+const dealList = deals
+  .view('list', {
     filters: defineFilters([
       filters.text('search'),
       filters.select('stage', STAGES).setCardinality('many'),
@@ -38,10 +37,9 @@ const dealList = deals.view(
     ]),
     status: defineFilters([filters.select('status', STAGES)]),
     paginator: definePaginator({ perPage: 10 }),
-  },
-  () => []
-)
-const bare = deals.view('bare', () => [])
+  })
+  .use(() => [])
+const bare = deals.view('bare').use(() => [])
 
 /** The view a visit control is resolved under. */
 const request = { kind: 'view' as const, resource: 'dashboard', name: 'home' }

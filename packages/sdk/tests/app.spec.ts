@@ -241,7 +241,7 @@ test.group('App', () => {
     expectTypeOf,
   }) => {
     const users = defineResource('users', [fields.number('id')])
-    users.view('list', () => table([]).setFields([fields.number('id')]))
+    users.view('list').use(() => table([]).setFields([fields.number('id')]))
     const taxRegions = defineResource('taxRegions', [fields.text('code')])
 
     const app = defineApp({
@@ -306,6 +306,26 @@ test.group('App', () => {
     await assert.rejects(
       () => app.loadResource('ghosts' as 'users'),
       'Resource "ghosts" is not registered on the app.'
+    )
+  })
+
+  test('reject a loaded resource with a definition that has no callback', async ({ assert }) => {
+    const users = defineResource('users', [fields.number('id')])
+    users.view('list').use(() => table([]).setFields([]))
+    users.view('edit', ['id'])
+    const app = defineApp({
+      areas: {
+        main: {
+          label: 'Main',
+          resources: { users: async () => ({ default: users }) },
+          navigation: [],
+        },
+      },
+    })
+
+    await assert.rejects(
+      () => app.loadResource('users'),
+      'The view "edit" on resource "users" has no callback. Call use() on it.'
     )
   })
 })

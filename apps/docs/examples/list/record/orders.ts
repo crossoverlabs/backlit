@@ -12,7 +12,7 @@ const rows = [
   { title: 'Order B', total: 25 },
 ]
 // [!code highlight]
-orders.view('list', () =>
+orders.view('list').use(() =>
   blocks.list(rows).setFields({
     title: orders.get('title'),
     meta: orders.get('total'),

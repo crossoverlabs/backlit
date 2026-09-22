@@ -6,7 +6,7 @@ import {
 } from '@backlit/sdk'
 const orders = defineResource('orders', [])
 // [!code highlight]
-orders.view('overview', () =>
+orders.view('overview').use(() =>
   widget()
     .setTitle('Paid orders')
     .setChart(

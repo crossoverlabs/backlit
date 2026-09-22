@@ -11,12 +11,12 @@ replace the routes and the controllers of an admin API.
 This introduction explains what each endpoint does and how they work together. The
 page for each endpoint has the full API.
 
-| Endpoint                         | Purpose                                          | Request         |
-| -------------------------------- | ------------------------------------------------ | --------------- |
-| [View](/reference/views/view)     | Reads data and returns the blocks of one screen  | `GET`           |
-| [Zone](/reference/views/zone)     | Returns one part of a view again                 | `GET`, partial  |
-| [Action](/reference/views/action) | Validates a payload and changes data             | `POST`          |
-| [Lookup](/reference/views/lookup) | Supplies records to a search or an options input | `GET`           |
+| Endpoint                          | Purpose                                          | Request        |
+| --------------------------------- | ------------------------------------------------ | -------------- |
+| [View](/reference/views/view)     | Reads data and returns the blocks of one screen  | `GET`          |
+| [Zone](/reference/views/zone)     | Returns one part of a view again                 | `GET`, partial |
+| [Action](/reference/views/action) | Validates a payload and changes data             | `POST`         |
+| [Lookup](/reference/views/lookup) | Supplies records to a search or an options input | `GET`          |
 
 ## Addresses, params, and args
 
@@ -41,14 +41,16 @@ of blocks. It can also return a redirect, or an error for a failure that you exp
 such as a record that does not exist.
 
 ```ts
-const orderDetail = orders.view('detail', ['id'], async (ctx, view) => {
+const orderDetail = orders.view('detail', ['id']).use(async (ctx, view) => {
   const order = await db.orders.find(ctx.paramValues.id)
   if (!order) {
     return ctx.fail('This order does not exist.')
   }
 
   view.setTitle(`Order ${order.reference}`)
-  return datalist(order).setFields(orders.pick('reference', 'customer', 'total'))
+  return datalist(order).setFields(
+    orders.pick('reference', 'customer', 'total')
+  )
 })
 ```
 
@@ -67,14 +69,18 @@ redirect to a view, refresh the current view or some of its zones, show a
 notification, or fail with a message.
 
 ```ts
-const updateOrder = orders.action('update', ['id'], updateOrderSchema, async (ctx) => {
-  const saved = await db.orders.update(ctx.paramValues.id, ctx.data)
-  if (!saved) {
-    return ctx.fail('This order no longer exists.')
-  }
+const updateOrder = orders
+  .action('update', ['id'], updateOrderSchema)
+  .use(async (ctx) => {
+    const saved = await db.orders.update(ctx.paramValues.id, ctx.data)
+    if (!saved) {
+      return ctx.fail('This order no longer exists.')
+    }
 
-  return ctx.redirectTo(orderList).notify({ text: 'Order saved.', tone: 'success' })
-})
+    return ctx
+      .redirectTo(orderList)
+      .notify({ text: 'Order saved.', tone: 'success' })
+  })
 ```
 
 An action does not belong to one form. A form, a row action of a table, and an agent

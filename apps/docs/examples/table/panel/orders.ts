@@ -14,7 +14,7 @@ const orders = defineResource('orders', [
   }),
 ])
 
-orders.view('list', () =>
+orders.view('list').use(() =>
   // [!code highlight:18]
   blocks
     .panel([

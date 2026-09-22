@@ -1,4 +1,3 @@
-import type { ViewDefinition } from '@backlit/sdk'
 import type { Block } from '@backlit/contract'
 import { z } from 'zod'
 import { blocks, defineResource, fields, submitTo, visitTo } from '@backlit/sdk'
@@ -7,11 +6,9 @@ import { queueShow } from './queues.ts'
 import { code, dateField, jobStates, message } from './shared.ts'
 import { jobTimeline, timelineEvents } from '../services/job_timeline.ts'
 const resource = defineResource('jobs', [])
-const retry = resource.action(
-  'retry',
-  ['queue', 'id'],
-  z.object({ reset: z.boolean().default(false) }),
-  async (ctx) => {
+const retry = resource
+  .action('retry', ['queue', 'id'], z.object({ reset: z.boolean().default(false) }))
+  .use(async (ctx) => {
     try {
       return ctx
         .refresh()
@@ -21,9 +18,8 @@ const retry = resource.action(
     } catch (error) {
       return ctx.fail(message(error))
     }
-  }
-)
-const rerun = resource.action('rerun', ['queue', 'id'], z.object({}), async (ctx) => {
+  })
+const rerun = resource.action('rerun', ['queue', 'id'], z.object({})).use(async (ctx) => {
   try {
     return ctx
       .refresh()
@@ -32,7 +28,7 @@ const rerun = resource.action('rerun', ['queue', 'id'], z.object({}), async (ctx
     return ctx.fail(message(error))
   }
 })
-const promote = resource.action('promote', ['queue', 'id'], z.object({}), async (ctx) => {
+const promote = resource.action('promote', ['queue', 'id'], z.object({})).use(async (ctx) => {
   try {
     return ctx
       .refresh()
@@ -41,7 +37,7 @@ const promote = resource.action('promote', ['queue', 'id'], z.object({}), async 
     return ctx.fail(message(error))
   }
 })
-const cancel = resource.action('cancel', ['queue', 'id'], z.object({}), async (ctx) => {
+const cancel = resource.action('cancel', ['queue', 'id'], z.object({})).use(async (ctx) => {
   try {
     const result = await queues.operate(ctx.paramValues.queue, ctx.paramValues.id, 'cancel')
     return ctx.redirectTo(queueShow, [ctx.paramValues.queue]).notify(result)
@@ -49,27 +45,27 @@ const cancel = resource.action('cancel', ['queue', 'id'], z.object({}), async (c
     return ctx.fail(message(error))
   }
 })
-const enqueue = resource.action(
-  'add',
-  ['queue'],
-  z.object({
-    to: z.email(),
-    delay: z.coerce.number().min(0).max(86400),
-    attempts: z.coerce.number().int().min(1).max(10),
-  }),
-  async (ctx) => {
+const enqueue = resource
+  .action(
+    'add',
+    ['queue'],
+    z.object({
+      to: z.email(),
+      delay: z.coerce.number().min(0).max(86400),
+      attempts: z.coerce.number().int().min(1).max(10),
+    })
+  )
+  .use(async (ctx) => {
     try {
       const job = await queues.enqueue(ctx.paramValues.queue, ctx.data)
       return ctx.redirectTo(jobShow, [ctx.paramValues.queue, job.id!]).notify('Demo job added.')
     } catch (error) {
       return ctx.fail(message(error))
     }
-  }
-)
-export const jobCreate: ViewDefinition<'jobs', 'create', readonly ['queue']> = resource.view(
-  'create',
-  ['queue'],
-  (ctx, view) => {
+  })
+export const jobCreate = resource
+  .view('create', ['queue'])
+  .use((ctx, view) => {
     queues.queue(ctx.paramValues.queue)
     view.setTitle('Add demo job')
     const builder = blocks.form(enqueue)
@@ -90,12 +86,10 @@ export const jobCreate: ViewDefinition<'jobs', 'create', readonly ['queue']> = r
           .withInitialData({ to: 'alice@example.com', delay: 0, attempts: 1 })
           .setSubmitAction({ label: 'Add job' }),
       ])
-  }
-)
-export const jobShow: ViewDefinition<'jobs', 'show', readonly ['queue', 'id']> = resource.view(
-  'show',
-  ['queue', 'id'],
-  (ctx, view) => {
+  })
+export const jobShow = resource
+  .view('show', ['queue', 'id'])
+  .use((ctx, view) => {
     const { queue: name, id } = ctx.paramValues
     queues.queue(name)
     view.setTitle(`Job ${id}`)
@@ -335,6 +329,5 @@ export const jobShow: ViewDefinition<'jobs', 'show', readonly ['queue', 'id']> =
         return blocks.section().setContent([blocks.callout(message(error)).setTone('danger')])
       }
     })
-  }
-)
+  })
 export default resource

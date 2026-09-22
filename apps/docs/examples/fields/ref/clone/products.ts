@@ -24,7 +24,7 @@ const products = defineResource('products', [
   }),
 ])
 
-products.view('detail', () =>
+products.view('detail').use(() =>
   blocks
     .datalist({
       category: { id: 7, name: 'Lighting' },

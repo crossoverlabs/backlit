@@ -7,11 +7,11 @@ import {
 const orders = defineResource('orders', [
   fields.text('number'),
 ])
-const list = orders.view('list', () =>
-  blocks.callout('Orders')
-)
+const list = orders
+  .view('list')
+  .use(() => blocks.callout('Orders'))
 // [!code highlight]
-orders.view('detail', ['id'], (ctx, view) => {
+orders.view('detail', ['id']).use((ctx, view) => {
   view.setTitle('Order details').setBreadcrumb(
     { number: `ORD-${ctx.paramValues.id}` },
     {

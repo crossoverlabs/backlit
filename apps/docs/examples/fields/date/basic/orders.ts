@@ -9,7 +9,7 @@ const orders = defineResource('orders', [
   fields.date('placedAt', { label: 'Placed' }),
 ])
 
-orders.view('detail', () =>
+orders.view('detail').use(() =>
   blocks
     .datalist({
       placedAt: '2026-08-12T09:30:00.000Z',

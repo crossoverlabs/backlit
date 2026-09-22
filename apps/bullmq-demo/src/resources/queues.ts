@@ -1,4 +1,3 @@
-import type { ViewDefinition } from '@backlit/sdk'
 import type { Block } from '@backlit/contract'
 import { z } from 'zod'
 import {
@@ -39,7 +38,7 @@ const metricFilters = defineFilters([
     ])
     .setLabel('Period'),
 ])
-resource.action('pause', ['queue'], z.object({}), async (ctx) => {
+resource.action('pause', ['queue'], z.object({})).use(async (ctx) => {
   try {
     await queues.connectedQueue(ctx.paramValues.queue).pause()
     store.log(ctx.paramValues.queue, 'queue', 'pause', 'completed')
@@ -49,7 +48,7 @@ resource.action('pause', ['queue'], z.object({}), async (ctx) => {
     return ctx.fail(message(error))
   }
 })
-resource.action('resume', ['queue'], z.object({}), async (ctx) => {
+resource.action('resume', ['queue'], z.object({})).use(async (ctx) => {
   try {
     await queues.connectedQueue(ctx.paramValues.queue).resume()
     store.log(ctx.paramValues.queue, 'queue', 'resume', 'completed')
@@ -69,7 +68,7 @@ const settingsSchema = z
     message: 'Set a period greater than zero for the rate limit.',
     path: ['duration'],
   })
-const save = resource.action('configure', ['queue'], settingsSchema, async (ctx) => {
+const save = resource.action('configure', ['queue'], settingsSchema).use(async (ctx) => {
   const name = ctx.paramValues.queue
   try {
     const queue = queues.connectedQueue(name)
@@ -98,8 +97,9 @@ const save = resource.action('configure', ['queue'], settingsSchema, async (ctx)
     )
   }
 })
-export const queueSettings: ViewDefinition<'queues', 'settings', readonly ['queue']> =
-  resource.view('settings', ['queue'], async (ctx, view) => {
+export const queueSettings = resource
+  .view('settings', ['queue'])
+  .use(async (ctx, view) => {
     const snapshot = await queues.snapshot(ctx.paramValues.queue)
     view.setTitle(`Configure ${snapshot.name}`)
     if (!snapshot.online)
@@ -129,10 +129,9 @@ export const queueSettings: ViewDefinition<'queues', 'settings', readonly ['queu
           .setSubmitAction({ label: 'Save limits' }),
       ])
   })
-export const queueShow: ViewDefinition<'queues', 'show', readonly ['queue']> = resource.view(
-  'show',
-  ['queue'],
-  (ctx, view) => {
+export const queueShow = resource
+  .view('show', ['queue'])
+  .use((ctx, view) => {
     const name = ctx.paramValues.queue
     queues.queue(name)
     view.setTitle(name)
@@ -348,9 +347,8 @@ export const queueShow: ViewDefinition<'queues', 'show', readonly ['queue']> = r
         }
       ),
     ]
-  }
-)
-export const queueList = resource.view('list', (_ctx, view) => {
+  })
+export const queueList = resource.view('list').use((_ctx, view) => {
   view.setTitle('Queues')
   return blocks.zone<Block>('live', async () =>
     blocks

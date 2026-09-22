@@ -12,7 +12,7 @@ const customers = defineResource('customers', [
   }),
 ])
 
-customers.view('detail', () =>
+customers.view('detail').use(() =>
   // [!code highlight:6]
   blocks
     .datalist({

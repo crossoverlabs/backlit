@@ -17,10 +17,12 @@ import type {
 } from '@backlit/contract'
 
 import {
+  E_MISSING_CALLBACK,
   E_UNKNOWN_RESOURCE,
   E_DUPLICATE_RESOURCE,
   E_UNKNOWN_NAVIGATION_RESOURCE,
 } from './errors.ts'
+import type { Resource } from './resource.ts'
 import type {
   AppConfig,
   Transport,
@@ -204,6 +206,10 @@ export class App<AreaResources extends Record<string, Record<string, ResourceLoa
   /**
    * Runs a resource's import and returns it, typed as it was registered. Until
    * this is called the app holds only the name, so no resource module has run.
+   *
+   * A view, an action, or a lookup of the loaded resource that has no
+   * callback is refused here ([[0195]]), so a forgotten `use` fails at the
+   * first request to the resource and names the definition.
    */
   async loadResource<Name extends ExtractResourceNames<AreaResources>>(
     name: Name
@@ -214,7 +220,21 @@ export class App<AreaResources extends Record<string, Record<string, ResourceLoa
     }
 
     const module = await loader()
-    return module.default as UnWrapLazyImport<ExtractResourceLoader<AreaResources, Name>>
+    const resource = module.default as Resource<string, readonly []>
+
+    for (const [kind, definitions] of [
+      ['view', resource.views()],
+      ['action', resource.actions()],
+      ['lookup', resource.lookups()],
+    ] as const) {
+      for (const definition of definitions) {
+        if (!definition.hasCallback) {
+          throw new E_MISSING_CALLBACK([kind, definition.name, resource.name])
+        }
+      }
+    }
+
+    return resource as UnWrapLazyImport<ExtractResourceLoader<AreaResources, Name>>
   }
 
   /**

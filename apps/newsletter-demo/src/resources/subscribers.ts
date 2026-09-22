@@ -8,7 +8,6 @@ import {
   linkTo,
   submitTo,
   visitTo,
-  type ViewDefinition,
 } from '@backlit/sdk'
 
 import { subscriberStatus } from '../enums/main.ts'
@@ -36,7 +35,7 @@ const statusFilters = defineFilters([
 ])
 const listPaginator = definePaginator({ perPage: 25 })
 
-const createSubscriber = subscribers.action('create', createSubscriberSchema, async (ctx) => {
+const createSubscriber = subscribers.action('create', createSubscriberSchema).use(async (ctx) => {
   const subscriber = await repositories.subscribers.create({
     email: ctx.data.email,
     name: ctx.data.name || null,
@@ -48,11 +47,9 @@ const createSubscriber = subscribers.action('create', createSubscriberSchema, as
   return ctx.redirectTo(subscriberList).notify({ text: 'Subscriber added.', tone: 'success' })
 })
 
-const updateSubscriber = subscribers.action(
-  'update',
-  ['id'],
-  updateSubscriberSchema,
-  async (ctx) => {
+const updateSubscriber = subscribers
+  .action('update', ['id'], updateSubscriberSchema)
+  .use(async (ctx) => {
     if (!uuidSchema.safeParse(ctx.paramValues.id).success) {
       return ctx.fail('This subscriber does not exist.')
     }
@@ -71,14 +68,11 @@ const updateSubscriber = subscribers.action(
     }
 
     return ctx.redirectTo(subscriberList).notify({ text: 'Subscriber saved.', tone: 'success' })
-  }
-)
+  })
 
-const sendConfirmation = subscribers.action(
-  'send_confirmation',
-  ['id'],
-  sendConfirmationSchema,
-  async (ctx) => {
+const sendConfirmation = subscribers
+  .action('send_confirmation', ['id'], sendConfirmationSchema)
+  .use(async (ctx) => {
     if (!uuidSchema.safeParse(ctx.paramValues.id).success) {
       return ctx.fail('This subscriber does not exist.')
     }
@@ -100,13 +94,11 @@ const sendConfirmation = subscribers.action(
     }
 
     return ctx.notify({ text: 'Confirmation email sent.', tone: 'success' })
-  }
-)
+  })
 
-const subscriberEdit: ViewDefinition<'subscribers', 'edit', readonly ['id']> = subscribers.view(
-  'edit',
-  ['id'],
-  async (ctx, view) => {
+const subscriberEdit = subscribers
+  .view('edit', ['id'])
+  .use(async (ctx, view) => {
     if (!uuidSchema.safeParse(ctx.paramValues.id).success) {
       return ctx.fail('This subscriber does not exist.')
     }
@@ -128,10 +120,9 @@ const subscriberEdit: ViewDefinition<'subscribers', 'edit', readonly ['id']> = s
       ])
       .withInitialData(subscriber)
       .setSubmitAction({ label: 'Save subscriber' })
-  }
-)
+  })
 
-const subscriberCreate = subscribers.view('create', (_, view) => {
+const subscriberCreate = subscribers.view('create').use((_, view) => {
   view.setTitle('Add subscriber')
   const builder = blocks.form(createSubscriber)
   return builder
@@ -142,19 +133,9 @@ const subscriberCreate = subscribers.view('create', (_, view) => {
     .setSubmitAction({ label: 'Add subscriber' })
 })
 
-const subscriberList: ViewDefinition<
-  'subscribers',
-  'list',
-  readonly [],
-  {
-    filters: typeof listFilters
-    status: typeof statusFilters
-    paginator: typeof listPaginator
-  }
-> = subscribers.view(
-  'list',
-  { filters: listFilters, status: statusFilters, paginator: listPaginator },
-  async (ctx, view) => {
+const subscriberList = subscribers
+  .view('list', { filters: listFilters, status: statusFilters, paginator: listPaginator })
+  .use(async (ctx, view) => {
     view.setTitle('Subscribers')
     const { filters, status, paginator } = ctx.parse(view)
     const applied = filters.values
@@ -216,7 +197,6 @@ const subscriberList: ViewDefinition<
           ]),
         ])
     )
-  }
-)
+  })
 
 export default subscribers

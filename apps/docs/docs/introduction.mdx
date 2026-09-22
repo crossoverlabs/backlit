@@ -75,7 +75,7 @@ import { db } from '../db.ts'
 
 // ...the resource from the previous step
 
-subscribers.view('list', async (ctx, view) => {
+subscribers.view('list').use(async (ctx, view) => {
   view.setTitle('Subscribers')
 
   // Your query. It runs on the server with the privileges of your admin area.

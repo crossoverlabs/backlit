@@ -5,7 +5,7 @@ import { teamSettingsSchema } from '../schemas/main.ts'
 
 const teamSettings = defineResource('team_settings', [])
 
-const updateTeamSettings = teamSettings.action('update', teamSettingsSchema, async (ctx) => {
+const updateTeamSettings = teamSettings.action('update', teamSettingsSchema).use(async (ctx) => {
   // The column compares without case sensitivity, so one address in two
   // cases is one address.
   const teamEmails = [...new Set(ctx.data.teamEmails.map((row) => row.email.toLowerCase()))]
@@ -15,7 +15,7 @@ const updateTeamSettings = teamSettings.action('update', teamSettingsSchema, asy
   return ctx.refresh().notify({ text: 'Team addresses saved.', tone: 'success' })
 })
 
-teamSettings.view('edit', async (_, view) => {
+teamSettings.view('edit').use(async (_, view) => {
   view.setTitle('Team addresses')
   const saved = await repositories.settings.get()
 

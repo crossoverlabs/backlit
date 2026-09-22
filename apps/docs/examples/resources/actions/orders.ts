@@ -3,9 +3,9 @@ import { z } from 'zod'
 
 const orders = defineResource('orders', [])
 
-orders.action('create', z.object({}), () => {})
+orders.action('create', z.object({})).use(() => {})
 
-orders.view('overview', () => {
+orders.view('overview').use(() => {
   // [!code highlight]
   const createAction = orders.getAction('create')
   return blocks.callout(

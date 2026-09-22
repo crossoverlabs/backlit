@@ -18,7 +18,7 @@ import { fields, type HasFieldBuilder } from '../../src/builders/fields/main.ts'
 
 /** The resource whose records point back, and the view a link leads into. */
 const POSTS = defineResource('posts', [fields.text('id'), fields.text('title')])
-const POST_DETAIL = POSTS.view('detail', ['id'], () => [])
+const POST_DETAIL = POSTS.view('detail', ['id']).use(() => [])
 
 /** A has declaration: direction and display, nothing else. */
 const POSTS_HAS = { of: () => POSTS, display: 'title' as const }

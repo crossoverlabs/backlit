@@ -26,6 +26,8 @@ import {
   E_ACTION_VALIDATION_FAILED,
   E_AGENT_PARAM_COLLISION,
   E_AGENT_SCHEMA_WITHOUT_JSON,
+  E_DUPLICATE_CALLBACK,
+  E_MISSING_CALLBACK,
   E_MISSING_PARAMS,
 } from './errors.ts'
 
@@ -70,28 +72,45 @@ export class ActionDefinition<
   /** Validates every payload, whoever the caller is. */
   readonly schema: Schema
 
-  /** Runs with the action request context. */
-  #handler: ActionHandler<Schema, Params>
+  /** Runs with the action request context; `undefined` until `use`. */
+  #handler: ActionHandler<Schema, Params> | undefined
 
   /** What an author said about this action for agents, when they said anything. */
   #agentOptions: AgentOptions | undefined
 
   /**
    * Takes the resource this action belongs to, the action's name, its declared
-   * params, its schema and its handler.
+   * params and its schema. The handler comes through `use` ([[0195]]).
    */
-  constructor(
-    resource: Resource,
-    name: Name,
-    params: Params,
-    schema: Schema,
-    handler: ActionHandler<Schema, Params>
-  ) {
+  constructor(resource: Resource, name: Name, params: Params, schema: Schema) {
     this.resource = resource
     this.name = name
     this.params = params
     this.schema = schema
+  }
+
+  /**
+   * Attaches the handler ([[0195]]). This method has no type parameters and
+   * the definition's are fixed, so the constant that holds the result gets
+   * its type before the handler's body is looked at. A handler can then
+   * redirect to a view whose resolver builds a form from this action.
+   *
+   * ```ts
+   * const update = customers.action('update', ['id'], schema).use(async (ctx) => { ... })
+   * ```
+   */
+  use(handler: ActionHandler<Schema, Params>): ActionDefinition<Resource, Name, Schema, Params> {
+    if (this.#handler !== undefined) {
+      throw new E_DUPLICATE_CALLBACK(['action', this.name, this.resource])
+    }
+
     this.#handler = handler
+    return this
+  }
+
+  /** Whether `use` gave this action its handler. The app checks it at load. */
+  get hasCallback(): boolean {
+    return this.#handler !== undefined
   }
 
   /**
@@ -218,6 +237,10 @@ export class ActionDefinition<
   async execute(
     ctx: RequestContext<'action', Params, StandardSchemaV1.InferOutput<Schema>>
   ): Promise<ValidActionResponse> {
+    if (this.#handler === undefined) {
+      throw new E_MISSING_CALLBACK(['action', this.name, this.resource])
+    }
+
     // The params are filled first. An action reached without its declared
     // params was never addressed at all, which is different from a
     // payload that does not pass — and validating first would report the

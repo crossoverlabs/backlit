@@ -10,7 +10,7 @@ const orders = defineResource('orders', [
   fields.number('postcode', { format: 'integer' }),
 ])
 
-orders.view('detail', () =>
+orders.view('detail').use(() =>
   blocks
     .datalist({
       line1: '12 Market Street',

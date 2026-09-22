@@ -11,15 +11,14 @@ const revenue = fields.number('revenue', {
   currency: 'USD',
 })
 
-orders.view(
-  'overview',
-  // [!code highlight:6]
-  () =>
+orders
+  .view('overview')
+  .use(() =>
     blocks.zone('revenue', () =>
       widget()
         .setTitle('Revenue')
         .setStat({ value: 48_120, field: revenue })
     )
-)
+  )
 
 export default orders

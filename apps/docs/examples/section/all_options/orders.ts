@@ -10,10 +10,9 @@ const orderFilters = defineFilters([
   filters.text('search').setLabel('Search activity'),
 ])
 
-orders.view(
-  'detail',
-  { filters: orderFilters },
-  (_ctx, view) =>
+orders
+  .view('detail', { filters: orderFilters })
+  .use((_ctx, view) =>
     // [!code highlight:15]
     blocks
       .section('Order activity')
@@ -35,6 +34,6 @@ orders.view(
           .panel([blocks.callout('A. Customer')])
           .setTitle('Customer'),
       ])
-)
+  )
 
 export default orders

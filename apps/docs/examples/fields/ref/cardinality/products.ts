@@ -21,7 +21,7 @@ const products = defineResource('products', [
   }),
 ])
 
-products.view('detail', () =>
+products.view('detail').use(() =>
   blocks
     .datalist({
       primaryTag: { name: 'Lighting' },

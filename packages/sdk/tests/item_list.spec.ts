@@ -35,12 +35,9 @@ function makeOrders() {
     fields.number('amount'),
     fields.text('reason'),
   ])
-  const refund = orders.action(
-    'refund',
-    ['id'],
-    stubSchema<{ amount: number; reason: string }>(),
-    () => {}
-  )
+  const refund = orders
+    .action('refund', ['id'], stubSchema<{ amount: number; reason: string }>())
+    .use(() => {})
 
   return { orders, refund }
 }

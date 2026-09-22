@@ -10,16 +10,17 @@ const orders = defineResource('orders', [
   fields.number('quantity', { label: 'Quantity' }),
 ])
 
-const updateOrder = orders.action(
-  'update',
-  z.object({
-    customerName: z.string(),
-    quantity: z.number(),
-  }),
-  () => {}
-)
+const updateOrder = orders
+  .action(
+    'update',
+    z.object({
+      customerName: z.string(),
+      quantity: z.number(),
+    })
+  )
+  .use(() => {})
 
-orders.view('edit', () => {
+orders.view('edit').use(() => {
   const formBuilder = blocks.form(updateOrder)
 
   // [!code highlight:14]

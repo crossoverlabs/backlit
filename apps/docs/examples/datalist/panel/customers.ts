@@ -16,7 +16,7 @@ const customers = defineResource('customers', [
   }),
 ])
 
-customers.view('detail', () =>
+customers.view('detail').use(() =>
   // [!code highlight:9]
   blocks
     .panel([

@@ -19,11 +19,9 @@ const cities = defineResource("cities", [
  */
 export const citiesLookup = cities.lookup(
   "byState",
-  { params: ["state"] },
-  (ctx, lookup) =>
+  { params: ["state"] }).use((ctx, lookup) =>
     lookup
       .setFields(cities.pick("code", "name"))
-      .withData(from("cities").where("state", ctx.paramValues.state).all()),
-);
+      .withData(from("cities").where("state", ctx.paramValues.state).all()));
 
 export default cities;

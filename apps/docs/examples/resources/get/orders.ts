@@ -11,7 +11,7 @@ const orders = defineResource('orders', [
   ]),
 ])
 
-orders.view('overview', () => {
+orders.view('overview').use(() => {
   // [!code highlight:2]
   const labels = orders.get('status').getOptionLabels()
   return blocks.callout(`Statuses: ${labels.join(', ')}`)

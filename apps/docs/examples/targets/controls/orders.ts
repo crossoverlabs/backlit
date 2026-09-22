@@ -11,23 +11,23 @@ const orders = defineResource('orders', [
   fields.text('id'),
   fields.text('title'),
 ])
-const detail = orders.view('detail', ['id'], (ctx) =>
-  blocks.callout(`Order ${ctx.paramValues.id}`)
-)
-const archive = orders.action(
-  'archive',
-  ['id'],
-  z.object({}),
-  (ctx) => ctx.refresh()
-)
-const rename = orders.action(
-  'rename',
-  ['id'],
-  z.object({ title: z.string().min(1) }),
-  (ctx) => ctx.notify(ctx.data.title)
-)
+const detail = orders
+  .view('detail', ['id'])
+  .use((ctx) =>
+    blocks.callout(`Order ${ctx.paramValues.id}`)
+  )
+const archive = orders
+  .action('archive', ['id'], z.object({}))
+  .use((ctx) => ctx.refresh())
+const rename = orders
+  .action(
+    'rename',
+    ['id'],
+    z.object({ title: z.string().min(1) })
+  )
+  .use((ctx) => ctx.notify(ctx.data.title))
 // [!code highlight]
-orders.view('list', () =>
+orders.view('list').use(() =>
   blocks
     .panel([
       blocks

@@ -28,9 +28,6 @@ import type {
   ExtractRecordOf,
   ExtractFieldByName,
   FieldBuilderContract,
-  ViewResolver,
-  ActionHandler,
-  LookupResolver,
   PickFieldBuilders,
   ExtractFieldNames,
 } from './types.ts'
@@ -161,38 +158,35 @@ export class Resource<
    * bindings on `view.state`, whose values live at the view scope of each
    * keyword's group.
    *
+   * The resolver is attached with `use` ([[0195]]), so a view's constant has
+   * its type before the resolver's body is read, and two views can reference
+   * each other without an annotation.
+   *
    * ```ts
-   * customers.view('list', (ctx, view) => { ... })
-   * customers.view('detail', ['id'], (ctx, view) => { ... })
-   * customers.view('list', { filters, paginator }, (ctx, view) => { ... })
-   * customers.view('detail', ['id'], { filters }, (ctx, view) => { ... })
+   * customers.view('list').use((ctx, view) => { ... })
+   * customers.view('detail', ['id']).use((ctx, view) => { ... })
+   * customers.view('list', { filters, paginator }).use((ctx, view) => { ... })
+   * customers.view('detail', ['id'], { filters }).use((ctx, view) => { ... })
    * ```
    */
-  view<ViewName extends string>(
-    name: ViewName,
-    resolver: ViewResolver<readonly []>
-  ): ViewDefinition<Name, ViewName>
+  view<ViewName extends string>(name: ViewName): ViewDefinition<Name, ViewName>
   view<ViewName extends string, const Params extends ParamNames>(
     name: ViewName,
-    params: Params,
-    resolver: ViewResolver<Params>
+    params: Params
   ): ViewDefinition<Name, ViewName, Params>
   view<ViewName extends string, Atoms extends StateAtoms>(
     name: ViewName,
-    atoms: Atoms,
-    resolver: ViewResolver<readonly [], Atoms>
+    atoms: Atoms
   ): ViewDefinition<Name, ViewName, readonly [], Atoms>
   view<ViewName extends string, const Params extends ParamNames, Atoms extends StateAtoms>(
     name: ViewName,
     params: Params,
-    atoms: Atoms,
-    resolver: ViewResolver<Params, Atoms>
+    atoms: Atoms
   ): ViewDefinition<Name, ViewName, Params, Atoms>
   view(
     name: string,
-    second: ParamNames | StateAtoms | ViewResolver<ParamNames, any>,
-    third?: StateAtoms | ViewResolver<ParamNames, any>,
-    fourth?: ViewResolver<ParamNames, any>
+    second?: ParamNames | StateAtoms,
+    third?: StateAtoms
   ): ViewDefinition<Name, string, ParamNames, any> {
     if (this.#views.has(name)) {
       throw new E_DUPLICATE_VIEW([name, this.#name])
@@ -200,19 +194,11 @@ export class Resource<
 
     // Params are an array and atoms are an object, so the two optional
     // middles never look alike.
-    const params = Array.isArray(second) ? second : ([] as ParamNames)
-    const atoms =
-      fourth !== undefined
-        ? (third as StateAtoms)
-        : !Array.isArray(second) && typeof second === 'object'
-          ? second
-          : undefined
-    const resolver = (fourth ?? (typeof third === 'function' ? third : second)) as ViewResolver<
-      ParamNames,
-      any
-    >
+    const [params, atoms] = Array.isArray(second)
+      ? [second as ParamNames, third]
+      : [[] as ParamNames, second as StateAtoms | undefined]
 
-    const definition = new ViewDefinition(this.#name, name, params, resolver, atoms)
+    const definition = new ViewDefinition(this.#name, name, params, atoms)
     this.#views.set(name, definition)
     return definition
   }
@@ -247,15 +233,16 @@ export class Resource<
    * view is. The handler reads the address values from `ctx.paramValues` and
    * validated data from `ctx.data`.
    *
+   * The handler is attached with `use` ([[0195]]).
+   *
    * ```ts
-   * customers.action('create', schema, async (ctx) => { ... })
-   * customers.action('update', ['id'], schema, async (ctx) => { ... })
+   * customers.action('create', schema).use(async (ctx) => { ... })
+   * customers.action('update', ['id'], schema).use(async (ctx) => { ... })
    * ```
    */
   action<ActionName extends string, Schema extends StandardSchemaV1>(
     name: ActionName,
-    schema: Schema,
-    handler: ActionHandler<Schema, readonly []>
+    schema: Schema
   ): ActionDefinition<Name, ActionName, Schema>
   action<
     ActionName extends string,
@@ -264,24 +251,22 @@ export class Resource<
   >(
     name: ActionName,
     params: Params,
-    schema: Schema,
-    handler: ActionHandler<Schema, Params>
+    schema: Schema
   ): ActionDefinition<Name, ActionName, Schema, Params>
   action(
     name: string,
     paramsOrSchema: ParamNames | StandardSchemaV1,
-    schemaOrHandler: StandardSchemaV1 | ActionHandler<any, ParamNames>,
-    maybeHandler?: ActionHandler<any, ParamNames>
+    maybeSchema?: StandardSchemaV1
   ): ActionDefinition<Name, string, any, ParamNames> {
     if (this.#actions.has(name)) {
       throw new E_DUPLICATE_ACTION([name, this.#name])
     }
 
-    const [params, schema, handler] = Array.isArray(paramsOrSchema)
-      ? [paramsOrSchema, schemaOrHandler as StandardSchemaV1, maybeHandler!]
-      : [[] as ParamNames, paramsOrSchema, schemaOrHandler as ActionHandler<any, ParamNames>]
+    const [params, schema] = Array.isArray(paramsOrSchema)
+      ? [paramsOrSchema as ParamNames, maybeSchema!]
+      : [[] as ParamNames, paramsOrSchema as StandardSchemaV1]
 
-    const definition = new ActionDefinition(this.#name, name, params, schema, handler)
+    const definition = new ActionDefinition(this.#name, name, params, schema)
     this.#actions.set(name, definition)
     return definition
   }
@@ -311,11 +296,13 @@ export class Resource<
    * carries the resolver's declared fields for the consumer's narrowing to
    * check against.
    *
-   * The resolver is handed the builder the definition mints, the same way a
-   * view resolver is handed its view builder:
+   * The resolver is attached with `use` ([[0195]]) and is handed the builder
+   * the definition mints, the same way a view resolver is handed its view
+   * builder. The fields the resolver sets become the definition's declared
+   * fields:
    *
    * ```ts
-   * const customersLookup = customers.lookup('picker', async (ctx, lookup) => {
+   * const customersLookup = customers.lookup('picker').use(async (ctx, lookup) => {
    *   return lookup
    *     .setFields(customers.pick('id', 'avatar', 'name'))
    *     .withData(await search(ctx.searchQuery))
@@ -327,44 +314,34 @@ export class Resource<
    * the form:
    *
    * ```ts
-   * const statesLookup = states.lookup('picker', { params: ['country'] }, (ctx, lookup) => {
+   * const statesLookup = states.lookup('picker', { params: ['country'] }).use((ctx, lookup) => {
    *   return lookup
    *     .setFields(states.pick('code', 'name'))
    *     .withData(statesOf(ctx.paramValues.country))
    * })
    * ```
    */
-  lookup<
-    LookupName extends string,
-    const LookupFields extends readonly FieldBuilderContract<string, unknown, never>[],
-  >(
+  lookup<LookupName extends string>(
+    name: LookupName
+  ): LookupDefinition<Name, LookupName, readonly FieldBuilderContract<string, unknown, never>[]>
+  lookup<LookupName extends string, const Params extends ParamNames>(
     name: LookupName,
-    resolver: LookupResolver<LookupFields>
-  ): LookupDefinition<Name, LookupName, LookupFields>
-  lookup<
-    LookupName extends string,
-    const LookupFields extends readonly FieldBuilderContract<string, unknown, never>[],
-    const Params extends ParamNames,
-  >(
-    name: LookupName,
-    options: { params: Params },
-    resolver: LookupResolver<LookupFields, Params>
-  ): LookupDefinition<Name, LookupName, LookupFields, Params>
+    options: { params: Params }
+  ): LookupDefinition<
+    Name,
+    LookupName,
+    readonly FieldBuilderContract<string, unknown, never>[],
+    Params
+  >
   lookup(
     name: string,
-    optionsOrResolver: { params: ParamNames } | LookupResolver<any, ParamNames>,
-    maybeResolver?: LookupResolver<any, ParamNames>
+    options?: { params: ParamNames }
   ): LookupDefinition<Name, string, any, ParamNames> {
     if (this.#lookups.has(name)) {
       throw new E_DUPLICATE_LOOKUP([name, this.#name])
     }
 
-    const [params, resolver] =
-      typeof optionsOrResolver === 'function'
-        ? [[] as ParamNames, optionsOrResolver]
-        : [optionsOrResolver.params, maybeResolver!]
-
-    const definition = new LookupDefinition(this.#name, name, params, resolver)
+    const definition = new LookupDefinition(this.#name, name, options?.params ?? [])
     this.#lookups.set(name, definition)
     return definition
   }

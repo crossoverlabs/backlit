@@ -5,8 +5,6 @@ export const posts = defineResource('posts', [
   fields.number('id'),
   fields.text('title'),
 ])
-export const postDetail = posts.view(
-  'detail',
-  ['id'],
-  () => []
-)
+export const postDetail = posts
+  .view('detail', ['id'])
+  .use(() => [])

@@ -124,8 +124,7 @@ const completeViewing = viewings.action(
   z.object({
     interestLevel: z.enum(interestLevel.values),
     feedback: z.string().trim().nullish(),
-  }),
-  async (ctx) => {
+  })).use(async (ctx) => {
     try {
       await services.viewings.complete(ctx.agent.id, ctx.paramValues.id, {
         interestLevel: ctx.data.interestLevel,
@@ -135,24 +134,21 @@ const completeViewing = viewings.action(
     } catch (error) {
       rejectWith(ctx, error)
     }
-  }
-)
+  })
 
 const cancelViewing = viewings.action(
   'cancel',
   ['id'],
-  z.object({ cancelReason: z.string().trim().min(3) }),
-  async (ctx) => {
+  z.object({ cancelReason: z.string().trim().min(3) })).use(async (ctx) => {
     try {
       await services.viewings.cancel(ctx.agent.id, ctx.paramValues.id, ctx.data.cancelReason)
       return ctx.refresh().notify({ text: 'Viewing cancelled.', tone: 'neutral' })
     } catch (error) {
       rejectWith(ctx, error)
     }
-  }
-)
+  })
 
-const markNoShow = viewings.action('noShow', ['id'], z.object({}), async (ctx) => {
+const markNoShow = viewings.action('noShow', ['id'], z.object({})).use(async (ctx) => {
   try {
     await services.viewings.noShow(ctx.agent.id, ctx.paramValues.id)
     return ctx.refresh().notify({ text: 'Marked as no show.', tone: 'neutral' })
@@ -164,8 +160,7 @@ const markNoShow = viewings.action('noShow', ['id'], z.object({}), async (ctx) =
 const rescheduleViewing = viewings.action(
   'reschedule',
   ['id'],
-  z.object({ scheduledAt: isoTime, durationMinutes: z.number().int().min(15).max(240) }),
-  async (ctx) => {
+  z.object({ scheduledAt: isoTime, durationMinutes: z.number().int().min(15).max(240) })).use(async (ctx) => {
     try {
       await services.viewings.reschedule(
         ctx.agent.id,
@@ -177,8 +172,7 @@ const rescheduleViewing = viewings.action(
     } catch (error) {
       rejectWith(ctx, error)
     }
-  }
-)
+  })
 
 /** The row actions of a viewing. Only a scheduled one can change. */
 export function viewingActions() {
@@ -249,7 +243,7 @@ function defaultSlot() {
 
 /* Views */
 
-export const viewingCreate = viewings.view('create', (ctx, view) => {
+export const viewingCreate = viewings.view('create').use((ctx, view) => {
   view.setTitle('Schedule a viewing').setDescription('Book a slot with the contact.')
 
   const formBuilder = blocks.form(scheduleViewing)
@@ -266,8 +260,7 @@ export const viewingCreate = viewings.view('create', (ctx, view) => {
 /** The same form with the property and the contact filled in, opened from a listing or a deal. */
 export const viewingScheduleFor = viewings.view(
   'scheduleFor',
-  ['propertyId', 'contactId'],
-  async (ctx, view) => {
+  ['propertyId', 'contactId']).use(async (ctx, view) => {
     const property = await repositories.properties.find(ctx.paramValues.propertyId)
     const contact = await repositories.contacts.find(ctx.paramValues.contactId)
     if (property === null || contact === null) {
@@ -290,13 +283,11 @@ export const viewingScheduleFor = viewings.view(
         durationMinutes: 45,
       })
       .setSubmitAction({ label: 'Schedule' })
-  }
-)
+  })
 
 export const viewingList = viewings.view(
   'list',
-  { filters: listFilters, sorter: listSorter, paginator: listPaginator },
-  async (ctx, view) => {
+  { filters: listFilters, sorter: listSorter, paginator: listPaginator }).use(async (ctx, view) => {
     view.setTitle('Viewings').setDescription('Appointments, soonest first.')
 
     const { filters: applied, sorter, paginator } = ctx.parse(view)
@@ -340,13 +331,11 @@ export const viewingList = viewings.view(
       .setDescription(`${total} viewings`)
       .setActions([visitTo(viewingCreate, [], { text: 'Schedule viewing', mode: 'drawer' })])
       .setFilters(view.state.filters)
-  }
-)
+  })
 
 export const viewingDetail: ViewDefinition<'viewings', 'detail', readonly ['id']> = viewings.view(
   'detail',
-  ['id'],
-  async (ctx, view) => {
+  ['id']).use(async (ctx, view) => {
     const viewing = await repositories.viewings.find(ctx.paramValues.id)
     if (viewing === null) {
       view.setTitle('Viewing not found')
@@ -393,7 +382,6 @@ export const viewingDetail: ViewDefinition<'viewings', 'detail', readonly ['id']
             ]
           : []
       )
-  }
-)
+  })
 
 export default viewings

@@ -30,32 +30,36 @@ function makeApp(middleware: MiddlewareLoader[] = []) {
   const customers = defineResource('customers', [fields.text('id'), fields.text('name')])
   const contexts: RequestContext<'view' | 'zone'>[] = []
 
-  customers.view('list', (ctx) => {
+  customers.view('list').use((ctx) => {
     contexts.push(ctx)
     return table([{ id: '1' }])
       .setFields([fields.text('id')])
       .onDefect(() => {})
   })
 
-  customers.view('detail', ['id'], () => table([]).setFields([fields.text('id')]))
+  customers.view('detail', ['id']).use(() => table([]).setFields([fields.text('id')]))
 
-  customers.view('overview', () => [
-    zone('stats', () => widget().setTitle('Revenue').setChart(onePointChart())),
-  ])
+  customers
+    .view('overview')
+    .use(() => [zone('stats', () => widget().setTitle('Revenue').setChart(onePointChart()))])
 
-  customers.action('create', stubSchema<{ name: string }>(), (ctx) =>
-    ctx.notify(`Created ${ctx.data.name}.`)
-  )
+  customers
+    .action('create', stubSchema<{ name: string }>())
+    .use((ctx) => ctx.notify(`Created ${ctx.data.name}.`))
 
-  customers.lookup('picker', (_, lookup) =>
-    lookup.setFields(customers.pick('id', 'name')).withData([{ id: '1', name: 'Ada' }])
-  )
+  customers
+    .lookup('picker')
+    .use((_, lookup) =>
+      lookup.setFields(customers.pick('id', 'name')).withData([{ id: '1', name: 'Ada' }])
+    )
 
-  customers.lookup('byCountry', { params: ['country'] }, (ctx, lookup) =>
-    lookup
-      .setFields(customers.pick('id', 'name'))
-      .withData([{ id: ctx.paramValues.country, name: ctx.searchQuery }])
-  )
+  customers
+    .lookup('byCountry', { params: ['country'] })
+    .use((ctx, lookup) =>
+      lookup
+        .setFields(customers.pick('id', 'name'))
+        .withData([{ id: ctx.paramValues.country, name: ctx.searchQuery }])
+    )
 
   const app = defineApp({
     middleware,
@@ -261,15 +265,16 @@ test.group('Kernel | middleware', () => {
     }
 
     const customers = defineResource('customers', [])
-    customers.action(
-      'create',
-      stubSchema<{ name: string }>((value) => ({
-        value: { name: String((value as { name: unknown }).name).toUpperCase() },
-      })),
-      (ctx) => {
+    customers
+      .action(
+        'create',
+        stubSchema<{ name: string }>((value) => ({
+          value: { name: String((value as { name: unknown }).name).toUpperCase() },
+        }))
+      )
+      .use((ctx) => {
         seen.push(ctx.data)
-      }
-    )
+      })
 
     const app = defineApp({
       middleware: [load(reader)],

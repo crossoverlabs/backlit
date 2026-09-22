@@ -12,22 +12,26 @@ const orders = defineResource('orders', [
 ])
 
 // [!code highlight]
-orders.action('create', z.object({}), () => {})
+orders.action('create', z.object({})).use(() => {})
 
 // [!code highlight:5]
-orders.lookup('picker', (_ctx, lookup) =>
-  lookup
-    .setFields(orders.pick('id', 'customer'))
-    .withData([])
-)
+orders
+  .lookup('picker')
+  .use((_ctx, lookup) =>
+    lookup
+      .setFields(orders.pick('id', 'customer'))
+      .withData([])
+  )
 
 // [!code highlight]
-orders.view('list', () => blocks.callout('Order list'))
+orders.view('list').use(() => blocks.callout('Order list'))
 
-orders.view('overview', () =>
-  blocks.callout(
-    `${orders.name}: ${orders.getView('list')?.name}, ${orders.getAction('create')?.name}, ${orders.getLookup('picker')?.name}`
+orders
+  .view('overview')
+  .use(() =>
+    blocks.callout(
+      `${orders.name}: ${orders.getView('list')?.name}, ${orders.getAction('create')?.name}, ${orders.getLookup('picker')?.name}`
+    )
   )
-)
 
 export default orders

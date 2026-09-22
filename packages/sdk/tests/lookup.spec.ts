@@ -40,7 +40,7 @@ function customersResource() {
  */
 function customersWithPicker() {
   const customers = customersResource()
-  const picker = customers.lookup('picker', (_, lookup) => {
+  const picker = customers.lookup('picker').use((_, lookup) => {
     return lookup.setFields(customers.pick('id', 'name')).withData([])
   })
   return { customers, picker }
@@ -65,9 +65,25 @@ test.group('Resource | lookup', () => {
     const { customers } = customersWithPicker()
 
     assert.throws(
-      () => customers.lookup('picker', (_, lookup) => lookup),
+      () => customers.lookup('picker').use((_, lookup) => lookup),
       E_DUPLICATE_LOOKUP,
       'Duplicate lookup "picker" defined on resource "customers".'
+    )
+  })
+})
+
+test.group('LookupDefinition | use', () => {
+  test('refuse a second use, and refuse to resolve with none', async ({ assert }) => {
+    const { customers, picker } = customersWithPicker()
+    const bare = customers.lookup('bare')
+
+    assert.throws(
+      () => picker.use((_, lookup) => lookup.setFields(customers.pick('id')).withData([])),
+      'The lookup "picker" on resource "customers" already has a callback. Call use() one time.'
+    )
+    await assert.rejects(
+      () => bare.resolve(lookupContext(bare)),
+      'The lookup "bare" on resource "customers" has no callback. Call use() on it.'
     )
   })
 })
@@ -75,7 +91,7 @@ test.group('Resource | lookup', () => {
 test.group('LookupDefinition | resolve', () => {
   test('return the complete node with declared fields and remapped records', async ({ assert }) => {
     const customers = customersResource()
-    const picker = customers.lookup('picker', (ctx, lookup) => {
+    const picker = customers.lookup('picker').use((ctx, lookup) => {
       return lookup.setFields(customers.pick('id', 'name')).withData([
         { id: '1', name: `Acaia ${ctx.searchQuery}`, email: 'kept@off.the.wire' },
         { id: '2', name: 'Bonavita', rating: 4 },
@@ -101,7 +117,7 @@ test.group('LookupDefinition | resolve', () => {
 
   test('return data for an empty query', async ({ assert }) => {
     const customers = customersResource()
-    const picker = customers.lookup('picker', (ctx, lookup) => {
+    const picker = customers.lookup('picker').use((ctx, lookup) => {
       return lookup
         .setFields(customers.pick('id'))
         .withData(ctx.searchQuery === '' ? [{ id: 'first' }] : [])
@@ -120,7 +136,7 @@ test.group('LookupDefinition | resolve', () => {
 
   test('carry field role selections', async ({ assert }) => {
     const customers = customersResource()
-    const picker = customers.lookup('picker', (_, lookup) => {
+    const picker = customers.lookup('picker').use((_, lookup) => {
       return lookup
         .setFields(customers.pick('id', 'name'))
         .setRoles({ name: 'input' })
@@ -136,7 +152,7 @@ test.group('LookupDefinition | resolve', () => {
 
   test('return the error response the resolver returned', async ({ assert }) => {
     const customers = customersResource()
-    const picker = customers.lookup('picker', (ctx) => ctx.error(503, 'E_SEARCH_UNAVAILABLE'))
+    const picker = customers.lookup('picker').use((ctx) => ctx.error(503, 'E_SEARCH_UNAVAILABLE'))
 
     assert.deepEqual(await picker.resolve(lookupContext(picker, 'coffee')), {
       kind: 'error',
@@ -147,7 +163,7 @@ test.group('LookupDefinition | resolve', () => {
 
   test('declare params and read their values from the args', async ({ assert, expectTypeOf }) => {
     const customers = customersResource()
-    const byCountry = customers.lookup('byCountry', { params: ['country'] }, (ctx, lookup) => {
+    const byCountry = customers.lookup('byCountry', { params: ['country'] }).use((ctx, lookup) => {
       expectTypeOf(ctx.paramValues).toEqualTypeOf<{ readonly country: string }>()
 
       return lookup
@@ -331,9 +347,9 @@ test.group('Lookup args', () => {
   /** A states lookup with a country param, and a country field to feed it. */
   function statesWithCountry() {
     const states = defineResource('states', [fields.text('code'), fields.text('name')])
-    const byCountry = states.lookup('byCountry', { params: ['country'] }, (_, lookup) =>
-      lookup.setFields(states.pick('code', 'name')).withData([])
-    )
+    const byCountry = states
+      .lookup('byCountry', { params: ['country'] })
+      .use((_, lookup) => lookup.setFields(states.pick('code', 'name')).withData([]))
     const country = fields.text('country')
 
     return { states, byCountry, country }
@@ -396,7 +412,9 @@ test.group('Lookup args', () => {
       inputVariant: optionsVia(byCountry, [country], { value: 'code', label: 'name' }),
     })
     const orders = defineResource('orders', [country, state])
-    const place = orders.action('place', stubSchema<{ country: string; state: string }>(), () => {})
+    const place = orders
+      .action('place', stubSchema<{ country: string; state: string }>())
+      .use(() => {})
 
     const complete = form(place)
     complete.setContent([complete.fields(...orders.pick('country', 'state'))])
@@ -428,7 +446,7 @@ test.group('Form | the value binding', () => {
     ])
 
     const schema = stubSchema<{ customer: string; total: number }>()
-    const place = orders.action('place', schema, () => {})
+    const place = orders.action('place', schema).use(() => {})
     const formBuilder = form(place)
 
     expectTypeOf(
@@ -446,7 +464,7 @@ test.group('Form | the value binding', () => {
     ])
 
     const schema = stubSchema<{ customer: { id: string; label: string } }>()
-    const place = orders.action('place', schema, () => {})
+    const place = orders.action('place', schema).use(() => {})
     const formBuilder = form(place)
 
     // @ts-expect-error the value field writes a string, the action wants an object
@@ -460,7 +478,7 @@ test.group('Form | the value binding', () => {
     ])
 
     const schema = stubSchema<{ customer: { anything: string[] } }>()
-    const place = orders.action('place', schema, () => {})
+    const place = orders.action('place', schema).use(() => {})
 
     form(place).fields(...orders.pick('customer'))
   })
@@ -469,7 +487,7 @@ test.group('Form | the value binding', () => {
     const orders = defineResource('orders', [fields.text('note')])
 
     const schema = stubSchema<{ note: number }>()
-    const place = orders.action('place', schema, () => {})
+    const place = orders.action('place', schema).use(() => {})
 
     // @ts-expect-error a text field puts a string on the wire, the action wants a number
     form(place).fields(...orders.pick('note'))
@@ -491,7 +509,7 @@ test.group('Form | initial values of a looked-up ref', () => {
     const orders = defineResource('orders', [
       cardinality === 'many' ? customer.configure({ cardinality: 'many' }) : customer,
     ])
-    const place = orders.action('place', stubSchema(), () => {})
+    const place = orders.action('place', stubSchema()).use(() => {})
     const formBuilder = form(place)
 
     return formBuilder

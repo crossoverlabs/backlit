@@ -25,12 +25,9 @@ function makeOrders() {
     fields.number('amount'),
     fields.text('reason'),
   ])
-  const refund = orders.action(
-    'refund',
-    ['id'],
-    stubSchema<{ amount: number; reason: string }>(),
-    () => {}
-  )
+  const refund = orders
+    .action('refund', ['id'], stubSchema<{ amount: number; reason: string }>())
+    .use(() => {})
 
   return { orders, refund }
 }
@@ -375,7 +372,7 @@ test.group('submitTo', () => {
 
   test('makes the table row available to fixed field configuration', ({ assert }) => {
     const orders = defineResource('orders', [fields.number('amount')])
-    const archive = orders.action('archive', stubSchema<{ amount: number }>(), () => {})
+    const archive = orders.action('archive', stubSchema<{ amount: number }>()).use(() => {})
 
     const node = table([{ amount: 10, currency: 'USD' }])
       .setFields(orders.pick('amount'))

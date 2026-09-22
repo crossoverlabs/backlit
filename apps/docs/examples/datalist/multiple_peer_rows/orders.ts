@@ -11,7 +11,7 @@ const orders = defineResource('orders', [
   fields.text('tracking', { label: 'Tracking number' }),
 ])
 
-orders.view('detail', () =>
+orders.view('detail').use(() =>
   blocks
     .datalist({
       reference: 'ORD-1042',

@@ -41,7 +41,7 @@ query string, and a zone filter uses `f[zone][name]`, so two zones on one page c
 each have a `status` filter.
 
 ```ts
-orders.view('list', { filters: listFilters }, async (ctx, view) => {
+orders.view('list', { filters: listFilters }).use(async (ctx, view) => {
   // ...
 })
 ```
@@ -94,12 +94,12 @@ zone. See [Binding and placement](/reference/filters/binding).
 
 | Your need                                                 | Filter                                          |
 | --------------------------------------------------------- | ----------------------------------------------- |
-| Search with free text                                     | [Text](/reference/filters/text)                  |
-| Select yes, no, or no selection                           | [Toggle](/reference/filters/toggle)              |
-| Select one or more values from a fixed set                | [Select](/reference/filters/select)              |
-| Select the records between two calendar dates             | [Date range](/reference/filters/date-range)      |
-| Select the records between two numbers                    | [Number range](/reference/filters/number-range)  |
-| Select the grouping unit of a chart, such as day or month | [Period](/reference/filters/period)              |
+| Search with free text                                     | [Text](/reference/filters/text)                 |
+| Select yes, no, or no selection                           | [Toggle](/reference/filters/toggle)             |
+| Select one or more values from a fixed set                | [Select](/reference/filters/select)             |
+| Select the records between two calendar dates             | [Date range](/reference/filters/date-range)     |
+| Select the records between two numbers                    | [Number range](/reference/filters/number-range) |
+| Select the grouping unit of a chart, such as day or month | [Period](/reference/filters/period)             |
 
 A select filter with one value can also render as a row of buttons above a list. See
 the [segments block](/reference/blocks/segments).

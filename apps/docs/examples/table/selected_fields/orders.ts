@@ -16,7 +16,7 @@ const orders = defineResource('orders', [
   }),
 ])
 
-orders.view('list', () =>
+orders.view('list').use(() =>
   blocks
     .table([
       {

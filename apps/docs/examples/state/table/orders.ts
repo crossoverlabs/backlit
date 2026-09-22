@@ -21,10 +21,9 @@ const sorter = defineSorter({
   columns: orders.pick('title', 'total'),
 })
 // [!code highlight]
-orders.view(
-  'list',
-  { filters: search, paginator, sorter },
-  (ctx, view) => {
+orders
+  .view('list', { filters: search, paginator, sorter })
+  .use((ctx, view) => {
     const state = ctx.parse(view)
     const selected = rows.filter((row) =>
       row.title.includes(state.filters.values.query ?? '')
@@ -59,6 +58,5 @@ orders.view(
           .setSorter(view.state.sorter),
       ])
       .setFilters(view.state.filters)
-  }
-)
+  })
 export default orders

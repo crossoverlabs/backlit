@@ -10,8 +10,7 @@ const areas = defineResource('areas', [
 ])
 
 /** Every locality as a closed list, for area pickers. */
-export const areasLookup = areas.lookup('options', async (_, lookup) =>
-  lookup.setFields(areas.pick('id', 'name')).withData(await repositories.areas.options())
-)
+export const areasLookup = areas.lookup('options').use(async (_, lookup) =>
+  lookup.setFields(areas.pick('id', 'name')).withData(await repositories.areas.options()))
 
 export default areas

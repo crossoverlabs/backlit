@@ -46,7 +46,7 @@ const bookings = defineResource("bookings", [
 const OPENS = new Date(Date.UTC(2026, 6, 1));
 const CLOSES = new Date(Date.UTC(2026, 6, 31, 23, 59, 59));
 
-bookings.view("calendar", (_, view) => {
+bookings.view("calendar").use((_, view) => {
   view.setTitle("Bookings").setDescription("Every appointment for July 2026.");
 
   const rows = from("bookings")
@@ -95,7 +95,7 @@ bookings.view("calendar", (_, view) => {
   ];
 });
 
-bookings.view("list", (_, view) => {
+bookings.view("list").use((_, view) => {
   view.setTitle("Bookings").setDescription("The same appointments, as a list.");
 
   const rows = from("bookings").sort("startsAt").all();

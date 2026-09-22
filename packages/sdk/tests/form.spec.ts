@@ -47,7 +47,7 @@ function makeOrder() {
     channel: string
   }>()
 
-  const place = orders.action('place', schema, () => {})
+  const place = orders.action('place', schema).use(() => {})
   return { orders, place }
 }
 
@@ -326,7 +326,9 @@ test.group('Form | initial values', () => {
 test.group('Form | the schema binding', () => {
   test('accept a field only when the action input has its name', ({ assert }) => {
     const orders = defineResource('orders', [fields.text('taxId'), fields.text('shipCity')])
-    const place = orders.action('place', stubSchema<{ taxId: string; channel: string }>(), () => {})
+    const place = orders
+      .action('place', stubSchema<{ taxId: string; channel: string }>())
+      .use(() => {})
     const formBuilder = form(place)
 
     formBuilder.fields(...orders.pick('taxId'))
@@ -339,11 +341,9 @@ test.group('Form | the schema binding', () => {
 
   test('accept a field the schema alone licenses, with no resource behind it', ({ assert }) => {
     const users = defineResource('users', [fields.text('password')])
-    const register = users.action(
-      'register',
-      stubSchema<{ password: string; confirmPassword: string }>(),
-      () => {}
-    )
+    const register = users
+      .action('register', stubSchema<{ password: string; confirmPassword: string }>())
+      .use(() => {})
     const formBuilder = form(register)
 
     formBuilder.fields(...users.pick('password'), fields.text('confirmPassword'))

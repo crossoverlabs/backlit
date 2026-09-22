@@ -21,11 +21,10 @@ const contacts = defineResource('contacts', [
 ])
 
 /** Contacts by name, phone, or email, for pickers. */
-export const contactsLookup = contacts.lookup('picker', async (ctx, lookup) =>
+export const contactsLookup = contacts.lookup('picker').use(async (ctx, lookup) =>
   lookup
     .setFields(contacts.pick('id', 'name', 'phone'))
-    .withData(await repositories.contacts.search(ctx.searchQuery))
-)
+    .withData(await repositories.contacts.search(ctx.searchQuery)))
 
 const contactInput = z.object({
   kind: z.enum(contactKind.values),
@@ -40,7 +39,7 @@ const contactInput = z.object({
  * Adds a contact. From the lead form's picker it opens in a drawer, so the
  * action reports success and the picker refreshes ([[0139]]).
  */
-const createContact = contacts.action('create', contactInput, async (ctx) => {
+const createContact = contacts.action('create', contactInput).use(async (ctx) => {
   try {
     const contact = await repositories.contacts.create({
       ...ctx.data,
@@ -53,7 +52,7 @@ const createContact = contacts.action('create', contactInput, async (ctx) => {
   }
 })
 
-export const contactCreate = contacts.view('create', (_, view) => {
+export const contactCreate = contacts.view('create').use((_, view) => {
   view.setTitle('New contact').setDescription('Add a person or a company.')
 
   const formBuilder = blocks.form(createContact)

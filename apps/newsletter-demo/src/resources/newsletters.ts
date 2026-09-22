@@ -12,7 +12,6 @@ import {
   visitTo,
   widget,
   widgets,
-  type ViewDefinition,
 } from '@backlit/sdk'
 
 import { newsletterStatus } from '../enums/main.ts'
@@ -40,12 +39,12 @@ function draftContent(data: z.output<typeof draftSchema>) {
   }
 }
 
-const createDraft = newsletters.action('create', draftSchema, async (ctx) => {
+const createDraft = newsletters.action('create', draftSchema).use(async (ctx) => {
   const draft = await services.newsletters.createDraft(draftContent(ctx.data))
   return ctx.redirectTo(draftEdit, [draft.id]).notify({ text: 'Draft saved.', tone: 'success' })
 })
 
-const updateDraft = newsletters.action('update', ['id'], draftSchema, async (ctx) => {
+const updateDraft = newsletters.action('update', ['id'], draftSchema).use(async (ctx) => {
   if (!uuidSchema.safeParse(ctx.paramValues.id).success) {
     return ctx.fail('This draft does not exist.')
   }
@@ -57,7 +56,7 @@ const updateDraft = newsletters.action('update', ['id'], draftSchema, async (ctx
 /** The field of the Send test dialog. It is not a column of a newsletter. */
 const testEmail = fields.text('email', { label: 'Send to', format: 'email' })
 
-const sendTest = newsletters.action('send_test', ['id'], sendTestSchema, async (ctx) => {
+const sendTest = newsletters.action('send_test', ['id'], sendTestSchema).use(async (ctx) => {
   if (!uuidSchema.safeParse(ctx.paramValues.id).success) {
     return ctx.fail('This draft does not exist.')
   }
@@ -89,7 +88,7 @@ function missingMessage(missing: string[]) {
   return `Before a send, save ${values}.`
 }
 
-const sendNewsletter = newsletters.action('send', ['id'], confirmSendSchema, async (ctx) => {
+const sendNewsletter = newsletters.action('send', ['id'], confirmSendSchema).use(async (ctx) => {
   if (!uuidSchema.safeParse(ctx.paramValues.id).success) {
     return ctx.fail('This draft does not exist.')
   }
@@ -107,7 +106,7 @@ const sendNewsletter = newsletters.action('send', ['id'], confirmSendSchema, asy
   })
 })
 
-const draftCreate = newsletters.view('create', async (_, view) => {
+const draftCreate = newsletters.view('create').use(async (_, view) => {
   view
     .setTitle('New draft')
     // No record yet, so the view's title becomes the last crumb.
@@ -131,10 +130,9 @@ const draftCreate = newsletters.view('create', async (_, view) => {
   return blocks.section('New draft').setContent([builder])
 })
 
-const draftEdit: ViewDefinition<'newsletters', 'edit', readonly ['id']> = newsletters.view(
-  'edit',
-  ['id'],
-  async (ctx, view) => {
+const draftEdit = newsletters
+  .view('edit', ['id'])
+  .use(async (ctx, view) => {
     if (!uuidSchema.safeParse(ctx.paramValues.id).success) {
       return ctx.fail('This draft does not exist.')
     }
@@ -197,8 +195,7 @@ const draftEdit: ViewDefinition<'newsletters', 'edit', readonly ['id']> = newsle
               submitLabel: `Send to ${review.recipientCount}`,
             }),
       ])
-  }
-)
+  })
 
 /** The format of each count in the send progress. */
 const deliveryCount = fields.number('count')
@@ -219,10 +216,9 @@ function rateTone(value: number, threshold: number) {
  * The page of a newsletter that is not a draft. It is read-only. The send
  * progress does not refresh by itself, so the editor reloads the page.
  */
-const newsletterShow: ViewDefinition<'newsletters', 'show', readonly ['id']> = newsletters.view(
-  'show',
-  ['id'],
-  async (ctx, view) => {
+const newsletterShow = newsletters
+  .view('show', ['id'])
+  .use(async (ctx, view) => {
     if (!uuidSchema.safeParse(ctx.paramValues.id).success) {
       return ctx.fail('This newsletter does not exist.')
     }
@@ -335,8 +331,7 @@ const newsletterShow: ViewDefinition<'newsletters', 'show', readonly ['id']> = n
             ]),
         ])
     )
-  }
-)
+  })
 
 /** The format of a count in a sentence, for example "4,516". */
 const countFormat = new Intl.NumberFormat('en-GB')
@@ -386,15 +381,9 @@ const statusFilters = defineFilters([
 ])
 const listPaginator = definePaginator({ perPage: 25 })
 
-const newsletterList: ViewDefinition<
-  'newsletters',
-  'list',
-  readonly [],
-  { filters: typeof listFilters; status: typeof statusFilters; paginator: typeof listPaginator }
-> = newsletters.view(
-  'list',
-  { filters: listFilters, status: statusFilters, paginator: listPaginator },
-  async (ctx, view) => {
+const newsletterList = newsletters
+  .view('list', { filters: listFilters, status: statusFilters, paginator: listPaginator })
+  .use(async (ctx, view) => {
     view.setTitle('Newsletters')
 
     const { filters, status, paginator } = ctx.parse(view)
@@ -452,8 +441,7 @@ const newsletterList: ViewDefinition<
       ])
       .setActions([visitTo(draftCreate, [], { text: 'New draft', icon: 'add', primary: true })])
       .setFilters(view.state.filters)
-  }
-)
+  })
 
 // The dashboard links a newsletter to its page.
 export { newsletterShow }

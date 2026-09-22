@@ -1,5 +1,4 @@
 import type { Block } from '@backlit/contract'
-import type { ViewDefinition } from '@backlit/sdk'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { blocks, defineResource, fields, submitTo, visitTo } from '@backlit/sdk'
@@ -56,13 +55,13 @@ const ruleFields = [
     { label: 'Severity' }
   ),
 ]
-const create = resource.action('create', schema, (ctx) => {
+const create = resource.action('create', schema).use((ctx) => {
   const id = randomUUID()
   store.saveRule({ ...ctx.data, id, enabled: 1 })
   store.log(ctx.data.queue, id, 'create alert', 'completed', ctx.data.name)
   return ctx.redirectTo(alertList).notify('Alert rule created.')
 })
-const update = resource.action('update', ['id'], schema, (ctx) => {
+const update = resource.action('update', ['id'], schema).use((ctx) => {
   const existing = store.rules().find((r) => r.id === ctx.paramValues.id)
   if (!existing) return ctx.fail('This rule no longer exists.')
   store.saveRule({ ...ctx.data, id: existing.id, enabled: existing.enabled })
@@ -75,7 +74,7 @@ const update = resource.action('update', ['id'], schema, (ctx) => {
   )
   return ctx.redirectTo(alertList).notify('Alert rule saved. Evaluation starts again.')
 })
-const toggle = resource.action('toggle', ['id'], z.object({}), (ctx) => {
+const toggle = resource.action('toggle', ['id'], z.object({})).use((ctx) => {
   try {
     store.toggleRule(ctx.paramValues.id)
     store.log('alerts', ctx.paramValues.id, 'toggle rule', 'completed')
@@ -84,7 +83,7 @@ const toggle = resource.action('toggle', ['id'], z.object({}), (ctx) => {
     return ctx.fail(message(error))
   }
 })
-const acknowledge = resource.action('acknowledge', ['id'], z.object({}), (ctx) => {
+const acknowledge = resource.action('acknowledge', ['id'], z.object({})).use((ctx) => {
   try {
     store.acknowledge(ctx.paramValues.id)
     store.log('alerts', ctx.paramValues.id, 'acknowledge', 'completed')
@@ -93,9 +92,9 @@ const acknowledge = resource.action('acknowledge', ['id'], z.object({}), (ctx) =
     return ctx.fail(message(error))
   }
 })
-const createView: ViewDefinition<'alerts', 'create', readonly []> = resource.view(
-  'create',
-  (_ctx, view) => {
+const createView = resource
+  .view('create')
+  .use((_ctx, view) => {
     view.setTitle('Create alert rule')
     const builder = blocks.form(create)
     return blocks
@@ -119,12 +118,10 @@ const createView: ViewDefinition<'alerts', 'create', readonly []> = resource.vie
           })
           .setSubmitAction({ label: 'Create rule' }),
       ])
-  }
-)
-const editView: ViewDefinition<'alerts', 'edit', readonly ['id']> = resource.view(
-  'edit',
-  ['id'],
-  (ctx, view) => {
+  })
+const editView = resource
+  .view('edit', ['id'])
+  .use((ctx, view) => {
     view.setTitle('Edit alert rule')
     const rule = store.rules().find((r) => r.id === ctx.paramValues.id)
     if (!rule) return blocks.callout('This rule no longer exists.').setTone('warning')
@@ -140,11 +137,10 @@ const editView: ViewDefinition<'alerts', 'edit', readonly ['id']> = resource.vie
           .withInitialData(rule)
           .setSubmitAction({ label: 'Save rule' }),
       ])
-  }
-)
-export const alertList: ViewDefinition<'alerts', 'list', readonly []> = resource.view(
-  'list',
-  (_ctx, view) => {
+  })
+export const alertList = resource
+  .view('list')
+  .use((_ctx, view) => {
     view.setTitle('Alerts')
     return blocks
       .section('Alerts')
@@ -233,6 +229,5 @@ export const alertList: ViewDefinition<'alerts', 'list', readonly []> = resource
           ]
         }),
       ])
-  }
-)
+  })
 export default resource

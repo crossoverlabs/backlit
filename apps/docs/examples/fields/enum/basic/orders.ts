@@ -17,10 +17,12 @@ const orders = defineResource('orders', [
   ),
 ])
 
-orders.view('detail', () =>
-  blocks
-    .datalist({ status: 'shipped' })
-    .setFields(orders.pick('status'))
-)
+orders
+  .view('detail')
+  .use(() =>
+    blocks
+      .datalist({ status: 'shipped' })
+      .setFields(orders.pick('status'))
+  )
 
 export default orders

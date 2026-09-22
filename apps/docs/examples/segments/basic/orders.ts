@@ -12,7 +12,7 @@ const status = defineFilters([
   ]),
 ])
 // [!code highlight]
-orders.view('list', { status }, (_ctx, view) =>
+orders.view('list', { status }).use((_ctx, view) =>
   blocks.segments(view.state.status, {
     counts: { all: 12, open: 5, closed: 7 },
     tones: { open: 'info' },

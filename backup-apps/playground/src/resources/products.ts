@@ -56,8 +56,7 @@ const products = defineResource("products", [
  */
 export const productDetail = products.view(
   "detail",
-  ["id"],
-  (ctx, view) => {
+  ["id"]).use((ctx, view) => {
     const product = from("products")
       .where("id", Number(ctx.paramValues.id))
       .first();
@@ -76,15 +75,14 @@ export const productDetail = products.view(
         .setFields(products.pick("name", "sku", "category", "price", "stock"))
         .peers(["name", "sku"]),
     ]).setTitle("Product", { icon: "products" });
-  },
-);
+  });
 
 /** One filter, so the bar draws the control inline rather than collapsing. */
 const catalogueFilters = defineFilters([
   filters.text("search").setLabel("Search products"),
 ]);
 
-products.view("list", { filters: catalogueFilters }, (ctx, view) => {
+products.view("list", { filters: catalogueFilters }).use((ctx, view) => {
   view
     .setTitle("Products")
     .setDescription("Your catalog — everything available for sale.");

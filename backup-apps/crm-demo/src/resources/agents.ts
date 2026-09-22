@@ -22,9 +22,8 @@ const agents = defineResource('agents', [
 ])
 
 /** The active agents as a closed list, for assignment pickers. */
-export const agentsLookup = agents.lookup('options', async (_, lookup) =>
-  lookup.setFields(agents.pick('id', 'name')).withData(await repositories.agents.options())
-)
+export const agentsLookup = agents.lookup('options').use(async (_, lookup) =>
+  lookup.setFields(agents.pick('id', 'name')).withData(await repositories.agents.options()))
 
 const listFilters = defineFilters([
   filters.text('search').setLabel('Search'),
@@ -36,8 +35,7 @@ const listPaginator = definePaginator({ perPage: 25 })
 
 agents.view(
   'list',
-  { filters: listFilters, sorter: listSorter, paginator: listPaginator },
-  async (ctx, view) => {
+  { filters: listFilters, sorter: listSorter, paginator: listPaginator }).use(async (ctx, view) => {
     view.setTitle('Agents').setDescription(`Signed in as ${ctx.agent.name}.`)
 
     const { filters: applied, sorter, paginator } = ctx.parse(view)
@@ -61,7 +59,6 @@ agents.view(
       .setTitle('Staff', { icon: 'teams' })
       .setDescription(`${total} agents`)
       .setFilters(view.state.filters)
-  }
-)
+  })
 
 export default agents

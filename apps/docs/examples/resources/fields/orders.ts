@@ -11,10 +11,12 @@ const orders = defineResource('orders', [
   fields.date('placedAt', { label: 'Placed' }),
 ])
 
-orders.view('list', () =>
-  blocks
-    .table([])
-    .setFields(orders.pick('id', 'customer', 'placedAt'))
-)
+orders
+  .view('list')
+  .use(() =>
+    blocks
+      .table([])
+      .setFields(orders.pick('id', 'customer', 'placedAt'))
+  )
 
 export default orders

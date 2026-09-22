@@ -15,7 +15,7 @@ const status = fields.enum(
 
 const orders = defineResource('orders', [status])
 
-orders.view('detail', (_ctx, view) => {
+orders.view('detail').use((_ctx, view) => {
   // [!code highlight:2]
   const values = status.getOptionValues()
   const labels = status.getOptionLabels()

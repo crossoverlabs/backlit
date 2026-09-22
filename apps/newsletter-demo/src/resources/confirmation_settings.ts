@@ -17,20 +17,18 @@ const confirmationSettings = defineResource('confirmation_settings', [
   }),
 ])
 
-const updateConfirmationSettings = confirmationSettings.action(
-  'update',
-  confirmationSettingsSchema,
-  async (ctx) => {
+const updateConfirmationSettings = confirmationSettings
+  .action('update', confirmationSettingsSchema)
+  .use(async (ctx) => {
     await repositories.settings.save({
       confirmationSubject: ctx.data.confirmationSubject,
       confirmationBody: ctx.data.confirmationBody,
     })
     // The page stays and reloads the saved record.
     return ctx.refresh().notify({ text: 'Confirmation email saved.', tone: 'success' })
-  }
-)
+  })
 
-confirmationSettings.view('edit', async (_, view) => {
+confirmationSettings.view('edit').use(async (_, view) => {
   view.setTitle('Confirmation email')
   const [saved, emailValues] = await Promise.all([
     repositories.settings.get(),

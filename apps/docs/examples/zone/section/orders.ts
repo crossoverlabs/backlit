@@ -11,7 +11,7 @@ const revenue = fields.number('revenue', {
   currency: 'USD',
 })
 
-orders.view('overview', () =>
+orders.view('overview').use(() =>
   blocks.section('Sales').setContent([
     // [!code highlight:5]
     blocks.zone('revenue', () =>

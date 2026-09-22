@@ -11,7 +11,7 @@ const revenue = fields.number('revenue', {
   currency: 'USD',
 })
 
-orders.view('overview', () =>
+orders.view('overview').use(() =>
   // [!code highlight:3]
   widgets.group([
     widget()

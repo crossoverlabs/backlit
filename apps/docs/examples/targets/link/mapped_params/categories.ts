@@ -5,8 +5,6 @@ export const categories = defineResource('categories', [
   fields.text('slug'),
   fields.text('name', { label: 'Category' }),
 ])
-export const categoryDetail = categories.view(
-  'detail',
-  ['category'],
-  () => []
-)
+export const categoryDetail = categories
+  .view('detail', ['category'])
+  .use(() => [])

@@ -103,6 +103,27 @@ export const E_DUPLICATE_LOOKUP = createError<[name: string, resource: string]>(
 )
 
 /**
+ * Thrown when a resource loads with a view, an action, or a lookup that has
+ * no callback ([[0195]]). The definition was created and `use` was never
+ * called on it, so a request to it would have nothing to run. Args fill the
+ * message: the kind, the name, then the resource name.
+ */
+export const E_MISSING_CALLBACK = createError<[kind: string, name: string, resource: string]>(
+  'The %s "%s" on resource "%s" has no callback. Call use() on it.',
+  'E_MISSING_CALLBACK'
+)
+
+/**
+ * Thrown when `use` is called a second time on one definition ([[0195]]).
+ * A definition runs one callback, and a second would replace the first in
+ * silence. Args fill the message: the kind, the name, then the resource name.
+ */
+export const E_DUPLICATE_CALLBACK = createError<[kind: string, name: string, resource: string]>(
+  'The %s "%s" on resource "%s" already has a callback. Call use() one time.',
+  'E_DUPLICATE_CALLBACK'
+)
+
+/**
  * Thrown when a payload does not pass an action's schema. The schema's errors
  * ride on `cause`, so whoever catches this — a host turning it into a response,
  * a form mapping errors back onto fields — has the full report rather than a

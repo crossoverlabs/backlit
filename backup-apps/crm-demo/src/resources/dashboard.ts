@@ -56,7 +56,7 @@ const activityFields = {
   ],
 }
 
-dashboard.view('home', async (ctx, view) => {
+dashboard.view('home').use(async (ctx, view) => {
   view.setTitle('Dashboard').setDescription(`Good day, ${ctx.agent.name}.`)
 
   const startOfToday = new Date()

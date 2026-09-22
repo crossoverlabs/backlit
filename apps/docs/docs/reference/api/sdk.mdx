@@ -19,7 +19,9 @@ declare class ActionDefinition<Resource extends string, Name extends string, Sch
     readonly name: Name;
     readonly params: Params;
     readonly schema: Schema;
-    constructor(resource: Resource, name: Name, params: Params, schema: Schema, handler: ActionHandler<Schema, Params>);
+    constructor(resource: Resource, name: Name, params: Params, schema: Schema);
+    use(handler: ActionHandler<Schema, Params>): ActionDefinition<Resource, Name, Schema, Params>;
+    get hasCallback(): boolean;
     setAgentOptions(options: AgentOptions): this;
     get agentOptions(): AgentOptions | undefined;
     toAgentTool(): AgentTool | undefined;
@@ -129,6 +131,35 @@ type BarListFieldsInput<Row> = {
 };
 ```
 
+## blocks
+
+```ts title="@backlit/sdk"
+declare const blocks: BlocksFactory;
+```
+
+## BlocksFactory
+
+```ts title="@backlit/sdk"
+declare class BlocksFactory extends Macroable {
+    section(title?: string): SectionBuilder;
+    panel(content: Producer[]): PanelBuilder;
+    group(content: Producer[]): GroupBuilder;
+    callout(text: string): CalloutBuilder;
+    datalist<Row extends Record<string, unknown>>(data: Row): DatalistBuilder<Row>;
+    table<Row extends Record<string, unknown>>(data: Row[]): TableBuilder<Row>;
+    list<Row extends Record<string, unknown>>(data: Row[]): RecordListBuilder<Row>;
+    list<Row extends Record<string, unknown>>(data: Row[], configure: (item: ListItemBuilder<Row>, row: Row) => void): ItemListBuilder<Row>;
+    timeline<Row extends Record<string, unknown>>(data: Row[]): RecordTimelineBuilder<Row>;
+    timeline<Row extends Record<string, unknown>>(data: Row[], configure: (item: TimelineItemBuilder<Row>, row: Row) => void): ItemTimelineBuilder<Row>;
+    segments<const Filters extends SegmentableFilters>(binding: StateBinding<FilterBar<Filters>>, options?: SegmentsOptions<ExtractFilterValue<Filters[0]> & string>): SegmentsBuilder<Filters>;
+    tab(name: string, title: string): TabBuilder;
+    tabs(items: TabBuilder[]): TabsBuilder;
+    form<Schema extends StandardSchemaV1<Record<string, unknown>, unknown>>(action: ActionDefinition<string, string, Schema, ParamNames>): FormBuilder<StandardSchemaV1.InferInput<Schema>>;
+    zone<Node extends Block>(name: string, resolver: ZoneResolver<Node>): ZoneBuilder<Node>;
+    zone<Node extends Block, Atoms extends StateAtoms>(name: string, atoms: Atoms, resolver: ZoneResolver<Node, Atoms>): ZoneBuilder<Node, Atoms>;
+}
+```
+
 ## BooleanFieldBuilder
 
 ```ts title="@backlit/sdk"
@@ -165,12 +196,6 @@ type BooleanFieldOptions<Row = unknown> = Prettify<ConditionableOptions<Partial<
     link?: LinkTarget<Linkable, Row>;
     displayVariant?: BooleanDisplayVariant;
 }>>;
-```
-
-## callout
-
-```ts title="@backlit/sdk"
-declare function callout(text: string): CalloutBuilder;
 ```
 
 ## CalloutBuilder
@@ -254,12 +279,6 @@ declare class ConditionComposer<Scope extends object> {
     any(first: ConditionBuilder<Scope>, ...rest: ConditionBuilder<Scope>[]): ConditionBuilder<Scope>;
     none(first: ConditionBuilder<Scope>, ...rest: ConditionBuilder<Scope>[]): ConditionBuilder<Scope>;
 }
-```
-
-## datalist
-
-```ts title="@backlit/sdk"
-declare function datalist<Row extends Record<string, unknown>>(data: Row): DatalistBuilder<Row>;
 ```
 
 ## DatalistBuilder
@@ -357,7 +376,9 @@ declare function defineApp<AreaResources extends Record<string, Record<string, R
 ## defineFilters
 
 ```ts title="@backlit/sdk"
-declare function defineFilters<const Filters extends readonly FilterBuilderContract<string>[]>(filters: Filters): FilterBar<Filters>;
+declare function defineFilters<const Filters extends readonly FilterBuilderContract<string>[]>(filters: Filters): FilterBar<Filters, undefined>;
+declare function defineFilters<const Filters extends readonly FilterBuilderContract<string>[], Acc, Extra extends unknown[] = [
+]>(filters: Filters, apply: ApplyCallback<ParseFilters<Filters>, Acc, Extra>): FilterBar<Filters, ApplyCallback<ParseFilters<Filters>, Acc, Extra>>;
 ```
 
 ## definePaginator
@@ -366,7 +387,12 @@ declare function defineFilters<const Filters extends readonly FilterBuilderContr
 declare function definePaginator(options: {
     perPage: number;
     param?: string;
-}): Paginator;
+}): Paginator<undefined>;
+declare function definePaginator<Acc, Extra extends unknown[] = [
+]>(options: {
+    perPage: number;
+    param?: string;
+}, apply: ApplyCallback<PaginatorState, Acc, Extra>): Paginator<ApplyCallback<PaginatorState, Acc, Extra>>;
 ```
 
 ## defineResource
@@ -381,7 +407,12 @@ declare function defineResource<Name extends string, const Fields extends readon
 declare function defineSorter<const Fields extends readonly FieldBuilderContract<string, unknown, never>[]>(options: {
     columns: Fields;
     param?: string;
-}): Sorter<ExtractFieldNames<Fields>[]>;
+}): Sorter<ExtractFieldNames<Fields>[], undefined>;
+declare function defineSorter<const Fields extends readonly FieldBuilderContract<string, unknown, never>[], Acc, Extra extends unknown[] = [
+]>(options: {
+    columns: Fields;
+    param?: string;
+}, apply: ApplyCallback<SorterState<ExtractFieldNames<Fields>[]>, Acc, Extra>): Sorter<ExtractFieldNames<Fields>[], ApplyCallback<SorterState<ExtractFieldNames<Fields>[]>, Acc, Extra>>;
 ```
 
 ## E_ACTION_FAILED
@@ -486,6 +517,16 @@ declare const E_CONDITION_PATH_WITHOUT_FIELD: new (args: [
 
 ```ts title="@backlit/sdk"
 declare const E_DUPLICATE_ACTION: new (args: [
+    name: string,
+    resource: string
+], options?: ErrorOptions) => import("@poppinss/exception").Exception;
+```
+
+## E_DUPLICATE_CALLBACK
+
+```ts title="@backlit/sdk"
+declare const E_DUPLICATE_CALLBACK: new (args: [
+    kind: string,
     name: string,
     resource: string
 ], options?: ErrorOptions) => import("@poppinss/exception").Exception;
@@ -668,6 +709,16 @@ declare const E_LIST_WITHOUT_TITLE: new (args?: any, options?: ErrorOptions) => 
 declare const E_LOOKUP_ARG_WITHOUT_FIELD: new (args: [
     arg: string,
     input: string
+], options?: ErrorOptions) => import("@poppinss/exception").Exception;
+```
+
+## E_MISSING_CALLBACK
+
+```ts title="@backlit/sdk"
+declare const E_MISSING_CALLBACK: new (args: [
+    kind: string,
+    name: string,
+    resource: string
 ], options?: ErrorOptions) => import("@poppinss/exception").Exception;
 ```
 
@@ -1045,11 +1096,12 @@ declare class FieldsFactory extends Macroable {
 ## FilterBar
 
 ```ts title="@backlit/sdk"
-declare class FilterBar<Filters extends readonly FilterBuilderContract<string>[] = readonly FilterBuilderContract<string>[]> implements StateAtomContract<ParseFilters<Filters>> {
+declare class FilterBar<Filters extends readonly FilterBuilderContract<string>[] = readonly FilterBuilderContract<string>[], Apply extends ApplyCallback<ParseFilters<Filters>, any, any[]> | undefined = ApplyCallback<ParseFilters<Filters>, any, any[]> | undefined> implements StateAtomContract<ParseFilters<Filters>> {
     readonly [KEYWORD] = "f";
     readonly definesResult = true;
     readonly dependsOnResult = false;
-    constructor(filters: Filters);
+    readonly [APPLY]: Apply;
+    constructor(filters: Filters, apply: Apply);
     fieldNames(): string[];
     list(): Filters;
     get<Name extends ExtractFilterNames<Filters>>(name: Name): ExtractFilterByName<Filters, Name>;
@@ -1074,12 +1126,6 @@ declare class FiltersFactory extends Macroable {
     numberRange<Name extends string>(name: Name, options: NumberRangeOptions): NumberRangeFilterBuilder<Name>;
     period<Name extends string, const Units extends readonly PeriodFilter['units'][number][]>(name: Name, units: Units): PeriodFilterBuilder<Name, Units>;
 }
-```
-
-## form
-
-```ts title="@backlit/sdk"
-declare function form<Schema extends StandardSchemaV1<Record<string, unknown>, unknown>>(action: ActionDefinition<string, string, Schema, ParamNames>): FormBuilder<StandardSchemaV1.InferInput<Schema>>;
 ```
 
 ## FormBuilder
@@ -1175,12 +1221,6 @@ type GetRefFieldValueFor<Options, Fallback = never> = Options extends {
 } ? Value : Options extends {
     inputVariant: OptionsInputVariant<infer Value>;
 } ? Value : Fallback;
-```
-
-## group
-
-```ts title="@backlit/sdk"
-declare function group(content: Producer[]): GroupBuilder;
 ```
 
 ## GroupBuilder
@@ -1364,13 +1404,6 @@ declare function linkTo<View extends Linkable, Row = unknown>(view: View | (() =
 ]): LinkTarget<View, Row>;
 ```
 
-## list
-
-```ts title="@backlit/sdk"
-declare function list<Row extends Record<string, unknown>>(data: Row[]): RecordListBuilder<Row>;
-declare function list<Row extends Record<string, unknown>>(data: Row[], configure: (item: ListItemBuilder<Row>, row: Row) => void): ItemListBuilder<Row>;
-```
-
 ## ListItemBuilder
 
 ```ts title="@backlit/sdk"
@@ -1386,11 +1419,11 @@ declare class ListItemBuilder<Row extends Record<string, unknown> = Record<strin
 
 ```ts title="@backlit/sdk"
 type ListItemFieldsInput<Row> = {
-    leading?: PositionInput$2<Row> | undefined;
-    title: PositionInput$2<Row>;
-    description?: PositionInput$2<Row> | undefined;
-    meta?: PositionInput$2<Row> | undefined;
-    trailing?: PositionInput$2<Row> | undefined;
+    leading?: PositionInput$1<Row> | undefined;
+    title: PositionInput$1<Row>;
+    description?: PositionInput$1<Row> | undefined;
+    meta?: PositionInput$1<Row> | undefined;
+    trailing?: PositionInput$1<Row> | undefined;
 };
 ```
 
@@ -1414,7 +1447,9 @@ declare class LookupDefinition<Resource extends string, Name extends string, Fie
     readonly resource: Resource;
     readonly name: Name;
     readonly params: Params;
-    constructor(resource: Resource, name: Name, params: Params, resolver: LookupResolver<Fields, Params>);
+    constructor(resource: Resource, name: Name, params: Params);
+    use<const LookupFields extends readonly FieldBuilderContract<string, unknown, never>[]>(resolver: LookupResolver<LookupFields, Params>): LookupDefinition<Resource, Name, LookupFields, Params>;
+    get hasCallback(): boolean;
     setAgentOptions(options: AgentOptions): this;
     get agentOptions(): AgentOptions | undefined;
     toAgentTool(): AgentTool | undefined;
@@ -1577,25 +1612,20 @@ declare function optionsVia<Fields extends readonly FieldBuilderContract<string>
 ## Paginator
 
 ```ts title="@backlit/sdk"
-declare class Paginator implements StateAtomContract<PaginatorState> {
+declare class Paginator<Apply extends ApplyCallback<PaginatorState, any, any[]> | undefined = ApplyCallback<PaginatorState, any, any[]> | undefined> implements StateAtomContract<PaginatorState> {
     readonly [KEYWORD] = "p";
     readonly definesResult = false;
     readonly dependsOnResult = true;
+    readonly [APPLY]: Apply;
     constructor(options: {
         perPage: number;
         param?: string;
-    });
+    }, apply: Apply);
     fieldNames(): string[];
     param(): string;
     perPage(): number;
     [PARSE](values: SearchValues): PaginatorState;
 }
-```
-
-## panel
-
-```ts title="@backlit/sdk"
-declare function panel(content: Producer[]): PanelBuilder;
 ```
 
 ## PanelBuilder
@@ -1703,9 +1733,9 @@ declare class RecordTimelineBuilder<Row extends Record<string, unknown> = Record
 type RecordTimelineFieldsInput<Row> = {
     marker?: FieldBuilderContract<string, unknown, Row>;
     time: FieldBuilderContract<string, unknown, Row>;
-    title: PositionInput$1<Row>;
-    description?: PositionInput$1<Row>;
-    meta?: PositionInput$1<Row>;
+    title: PositionInput$2<Row>;
+    description?: PositionInput$2<Row>;
+    meta?: PositionInput$2<Row>;
     body?: FieldBuilderContract<string, unknown, Row>;
 };
 ```
@@ -1837,24 +1867,21 @@ declare class Resource<Name extends string, Fields extends readonly FieldBuilder
     pick<const Names extends readonly ExtractFieldNames<Fields>[]>(...names: Names): PickFieldBuilders<Fields, Names>;
     get<FieldName extends ExtractFieldNames<Fields>>(name: FieldName): ExtractFieldByName<Fields, FieldName>;
     group(fields: FieldBuilderContract<string, unknown, ExtractRecordOf<Fields>>[]): GroupFieldBuilder<'', ExtractRecordOf<Fields>>;
-    view<ViewName extends string>(name: ViewName, resolver: ViewResolver<readonly [
-    ]>): ViewDefinition<Name, ViewName>;
-    view<ViewName extends string, const Params extends ParamNames>(name: ViewName, params: Params, resolver: ViewResolver<Params>): ViewDefinition<Name, ViewName, Params>;
-    view<ViewName extends string, Atoms extends StateAtoms>(name: ViewName, atoms: Atoms, resolver: ViewResolver<readonly [
-    ], Atoms>): ViewDefinition<Name, ViewName, readonly [
+    view<ViewName extends string>(name: ViewName): ViewDefinition<Name, ViewName>;
+    view<ViewName extends string, const Params extends ParamNames>(name: ViewName, params: Params): ViewDefinition<Name, ViewName, Params>;
+    view<ViewName extends string, Atoms extends StateAtoms>(name: ViewName, atoms: Atoms): ViewDefinition<Name, ViewName, readonly [
     ], Atoms>;
-    view<ViewName extends string, const Params extends ParamNames, Atoms extends StateAtoms>(name: ViewName, params: Params, atoms: Atoms, resolver: ViewResolver<Params, Atoms>): ViewDefinition<Name, ViewName, Params, Atoms>;
+    view<ViewName extends string, const Params extends ParamNames, Atoms extends StateAtoms>(name: ViewName, params: Params, atoms: Atoms): ViewDefinition<Name, ViewName, Params, Atoms>;
     getView(name: string): ViewDefinition<Name, string, ParamNames> | undefined;
     views(): ViewDefinition<Name, string, ParamNames>[];
-    action<ActionName extends string, Schema extends StandardSchemaV1>(name: ActionName, schema: Schema, handler: ActionHandler<Schema, readonly [
-    ]>): ActionDefinition<Name, ActionName, Schema>;
-    action<ActionName extends string, const Params extends ParamNames, Schema extends StandardSchemaV1>(name: ActionName, params: Params, schema: Schema, handler: ActionHandler<Schema, Params>): ActionDefinition<Name, ActionName, Schema, Params>;
+    action<ActionName extends string, Schema extends StandardSchemaV1>(name: ActionName, schema: Schema): ActionDefinition<Name, ActionName, Schema>;
+    action<ActionName extends string, const Params extends ParamNames, Schema extends StandardSchemaV1>(name: ActionName, params: Params, schema: Schema): ActionDefinition<Name, ActionName, Schema, Params>;
     getAction(name: string): ActionDefinition<Name, string, any, ParamNames> | undefined;
     actions(): ActionDefinition<Name, string, any, ParamNames>[];
-    lookup<LookupName extends string, const LookupFields extends readonly FieldBuilderContract<string, unknown, never>[]>(name: LookupName, resolver: LookupResolver<LookupFields>): LookupDefinition<Name, LookupName, LookupFields>;
-    lookup<LookupName extends string, const LookupFields extends readonly FieldBuilderContract<string, unknown, never>[], const Params extends ParamNames>(name: LookupName, options: {
+    lookup<LookupName extends string>(name: LookupName): LookupDefinition<Name, LookupName, readonly FieldBuilderContract<string, unknown, never>[]>;
+    lookup<LookupName extends string, const Params extends ParamNames>(name: LookupName, options: {
         params: Params;
-    }, resolver: LookupResolver<LookupFields, Params>): LookupDefinition<Name, LookupName, LookupFields, Params>;
+    }): LookupDefinition<Name, LookupName, readonly FieldBuilderContract<string, unknown, never>[], Params>;
     getLookup(name: string): LookupDefinition<Name, string, readonly FieldBuilderContract<string, unknown, never>[], ParamNames> | undefined;
     lookups(): LookupDefinition<Name, string, readonly FieldBuilderContract<string, unknown, never>[], ParamNames>[];
     toAgentTools(): AgentTool[];
@@ -1870,12 +1897,6 @@ declare class SearchInputVariant<Value = unknown> implements Nodeable<SearchInpu
     [TO_NODE](ctx: RequestContext): SearchInputVariant$1;
     [VALUE_FOR](value: unknown, node: SearchInputVariant$1, report: ReportDefect): unknown;
 }
-```
-
-## section
-
-```ts title="@backlit/sdk"
-declare function section(title?: string): SectionBuilder;
 ```
 
 ## SectionBuilder
@@ -1900,12 +1921,6 @@ declare class SectionBuilder implements Resolvable<SectionNode> {
 type SegmentableFilters = readonly [
     FilterBuilderContract<string, string>
 ];
-```
-
-## segments
-
-```ts title="@backlit/sdk"
-declare function segments<const Filters extends SegmentableFilters>(binding: StateBinding<FilterBar<Filters>>, options?: SegmentsOptions<ExtractFilterValue<Filters[0]> & string>): SegmentsBuilder<Filters>;
 ```
 
 ## SegmentsBuilder
@@ -1951,14 +1966,15 @@ declare class SelectFilterBuilder<Name extends string = string, Options extends 
 ## Sorter
 
 ```ts title="@backlit/sdk"
-declare class Sorter<Columns extends readonly string[] = readonly string[]> implements StateAtomContract<SorterState<Columns>> {
+declare class Sorter<Columns extends readonly string[] = readonly string[], Apply extends ApplyCallback<SorterState<Columns>, any, any[]> | undefined = ApplyCallback<SorterState<Columns>, any, any[]> | undefined> implements StateAtomContract<SorterState<Columns>> {
     readonly [KEYWORD] = "s";
     readonly definesResult = true;
     readonly dependsOnResult = false;
+    readonly [APPLY]: Apply;
     constructor(options: {
         columns: readonly FieldBuilderContract<string, unknown, never>[];
         param?: string;
-    });
+    }, apply: Apply);
     fieldNames(): string[];
     param(): string;
     columns(): Columns;
@@ -2028,12 +2044,6 @@ declare class SuccessResponseBuilder extends BaseResponseBuilder implements Resp
 }
 ```
 
-## tab
-
-```ts title="@backlit/sdk"
-declare function tab(name: string, title: string): TabBuilder;
-```
-
 ## TabBuilder
 
 ```ts title="@backlit/sdk"
@@ -2049,12 +2059,6 @@ declare class TabBuilder {
     [RESOLVE](ctx: RequestContext<'view' | 'zone'>): Promise<TabNode>;
     [RESOLVE_FOR](ctx: RequestContext<'view' | 'zone'>, zone: string): Promise<ZoneNode | undefined>;
 }
-```
-
-## table
-
-```ts title="@backlit/sdk"
-declare function table<Row extends Record<string, unknown>>(data: Row[]): TableBuilder<Row>;
 ```
 
 ## TableBuilder
@@ -2074,12 +2078,6 @@ declare class TableBuilder<Row extends Record<string, unknown> = Record<string, 
     setSorter(binding: StateBinding<Sorter>): this;
     [TO_NODE](ctx: RequestContext): TableNode;
 }
-```
-
-## tabs
-
-```ts title="@backlit/sdk"
-declare function tabs(items: TabBuilder[]): TabsBuilder;
 ```
 
 ## TabsBuilder
@@ -2151,13 +2149,6 @@ declare class TextFilterBuilder<Name extends string = string> implements Nodeabl
         label: string;
     };
 }
-```
-
-## timeline
-
-```ts title="@backlit/sdk"
-declare function timeline<Row extends Record<string, unknown>>(data: Row[]): RecordTimelineBuilder<Row>;
-declare function timeline<Row extends Record<string, unknown>>(data: Row[], configure: (item: TimelineItemBuilder<Row>, row: Row) => void): ItemTimelineBuilder<Row>;
 ```
 
 ## TimelineItemBuilder
@@ -2307,7 +2298,9 @@ declare class ViewDefinition<Resource extends string, Name extends string, Param
     readonly resource: Resource;
     readonly name: Name;
     readonly params: Params;
-    constructor(resource: Resource, name: Name, params: Params, resolver: ViewResolver<Params, Atoms>, atoms?: Atoms);
+    constructor(resource: Resource, name: Name, params: Params, atoms?: Atoms);
+    use(resolver: ViewResolver<Params, Atoms>): ViewDefinition<Resource, Name, Params, Atoms>;
+    get hasCallback(): boolean;
     setAgentOptions(options: AgentOptions): this;
     get agentOptions(): AgentOptions | undefined;
     get atoms(): Atoms | undefined;
@@ -2403,13 +2396,6 @@ declare const widgets: WidgetsFactory;
 declare class WidgetsFactory extends Macroable {
     group(widgets: Producer<Widget>[]): WidgetGroupBuilder;
 }
-```
-
-## zone
-
-```ts title="@backlit/sdk"
-declare function zone<Node extends Block>(name: string, resolver: ZoneResolver<Node>): ZoneBuilder<Node>;
-declare function zone<Node extends Block, Atoms extends StateAtoms>(name: string, atoms: Atoms, resolver: ZoneResolver<Node, Atoms>): ZoneBuilder<Node, Atoms>;
 ```
 
 ## ZoneBuilder

@@ -28,10 +28,9 @@ const properties = defineResource('properties', [
 ])
 
 /** Listings by reference, title, or address, for pickers. */
-export const propertiesLookup = properties.lookup('picker', async (ctx, lookup) =>
+export const propertiesLookup = properties.lookup('picker').use(async (ctx, lookup) =>
   lookup
     .setFields(properties.pick('id', 'reference', 'title'))
-    .withData(await repositories.properties.search(ctx.searchQuery))
-)
+    .withData(await repositories.properties.search(ctx.searchQuery)))
 
 export default properties

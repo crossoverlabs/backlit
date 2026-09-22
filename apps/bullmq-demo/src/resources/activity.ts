@@ -3,7 +3,7 @@ import { store } from '../runtime.ts'
 import { dateField } from './shared.ts'
 const resource = defineResource('activity', [])
 const paginator = definePaginator({ perPage: 25 })
-resource.view('list', (_ctx, view) => {
+resource.view('list').use((_ctx, view) => {
   view.setTitle('Activity')
   return blocks.zone('live', { paginator }, (ctx, block) => {
     const { paginator } = ctx.parse(block)

@@ -13,7 +13,7 @@ const sources = [
   { source: 'Direct', count: 128 },
 ]
 
-orders.view('overview', () =>
+orders.view('overview').use(() =>
   // [!code highlight:9]
   widget()
     .setTitle('Orders by source')

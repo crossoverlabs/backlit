@@ -12,10 +12,9 @@ export const states = defineResource('states', [
 ])
 
 // [!code highlight:13]
-export const statePicker = states.lookup(
-  'byCountry',
-  { params: ['country'] },
-  (ctx, lookup) =>
+export const statePicker = states
+  .lookup('byCountry', { params: ['country'] })
+  .use((ctx, lookup) =>
     lookup
       .setFields(states.pick('code', 'name'))
       .withData(
@@ -24,4 +23,4 @@ export const statePicker = states.lookup(
             state.country === ctx.paramValues.country
         )
       )
-)
+  )

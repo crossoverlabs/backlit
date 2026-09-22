@@ -85,13 +85,13 @@ type Presented = ReturnType<typeof present>
 
 /* Actions */
 
-const markRead = notifications.action('read', ['id'], z.object({}), async (ctx) => {
+const markRead = notifications.action('read', ['id'], z.object({})).use(async (ctx) => {
   const row = await repositories.notifications.markRead(ctx.paramValues.id)
   if (row === null) ctx.fail('This notification no longer exists.')
   return ctx.refresh()
 })
 
-const markAllRead = notifications.action('read-all', z.object({}), async (ctx) => {
+const markAllRead = notifications.action('read-all', z.object({})).use(async (ctx) => {
   const count = await repositories.notifications.markAllRead(ctx.agent.id)
   return ctx.refresh().notify({
     text: count === 0 ? 'Nothing was unread.' : `${count} marked as read.`,
@@ -103,8 +103,7 @@ const markAllRead = notifications.action('read-all', z.object({}), async (ctx) =
 
 notifications.view(
   'list',
-  { filters: listFilters, paginator: listPaginator },
-  async (ctx, view) => {
+  { filters: listFilters, paginator: listPaginator }).use(async (ctx, view) => {
     view.setTitle('Notifications').setDescription('What happened around your work.')
 
     const { filters: applied, paginator } = ctx.parse(view)
@@ -245,7 +244,6 @@ notifications.view(
       .setDescription(unread === 0 ? 'All read.' : `${unread} unread`)
       .setActions([submitTo(markAllRead, [], { text: 'Mark all read' })])
       .setFilters(view.state.filters)
-  }
-)
+  })
 
 export default notifications

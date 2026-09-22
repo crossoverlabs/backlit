@@ -12,7 +12,7 @@ const address = fields.group(
 
 const orders = defineResource('orders', [])
 
-orders.view('detail', () =>
+orders.view('detail').use(() =>
   blocks
     .datalist({
       line1: '12 Market Street',

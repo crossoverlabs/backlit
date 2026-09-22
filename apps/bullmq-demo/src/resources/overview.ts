@@ -4,7 +4,7 @@ import { queueShow } from './queues.ts'
 import { dateField, historyChart } from './shared.ts'
 
 const overview = defineResource('overview', [])
-overview.view('show', (_ctx, view) => {
+overview.view('show').use((_ctx, view) => {
   view.setTitle('Overview')
   return blocks.zone('live', async () => {
     const snapshots = await queues.snapshots()

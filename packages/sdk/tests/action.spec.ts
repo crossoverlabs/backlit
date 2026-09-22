@@ -15,11 +15,27 @@ import { RequestContext } from '../src/request_context.ts'
 import { fields } from '../src/builders/fields/main.ts'
 
 test.group('Actions | registration', () => {
+  test('refuse a second use, and refuse to execute with none', async ({ assert }) => {
+    const orders = defineResource('orders', [fields.text('taxId')])
+    const schema = stubSchema<{ taxId: string }>()
+    const bare = orders.action('bare', schema)
+    const place = orders.action('place', schema).use(() => {})
+
+    assert.throws(
+      () => place.use(() => {}),
+      'The action "place" on resource "orders" already has a callback. Call use() one time.'
+    )
+    await assert.rejects(
+      () => bare.execute(actionContext(bare, { taxId: 'ABCDE1234F' })),
+      'The action "bare" on resource "orders" has no callback. Call use() on it.'
+    )
+  })
+
   test('register an action under its name, addressed with its resource', ({ assert }) => {
     const orders = defineResource('orders', [fields.text('taxId')])
     const schema = stubSchema<{ taxId: string }>()
 
-    const place = orders.action('place', schema, () => {})
+    const place = orders.action('place', schema).use(() => {})
 
     assert.equal(place.resource, 'orders')
     assert.equal(place.name, 'place')
@@ -34,17 +50,17 @@ test.group('Actions | registration', () => {
 
   test('refuse two actions under one name', ({ assert }) => {
     const orders = defineResource('orders', [])
-    orders.action('place', stubSchema(), () => {})
+    orders.action('place', stubSchema()).use(() => {})
 
     assert.throws(
-      () => orders.action('place', stubSchema(), () => {}),
+      () => orders.action('place', stubSchema()).use(() => {}),
       'Duplicate action "place" defined on resource "orders".'
     )
   })
 
   test('return a registered action by name, and undefined for an unknown one', ({ assert }) => {
     const orders = defineResource('orders', [])
-    const place = orders.action('place', stubSchema(), () => {})
+    const place = orders.action('place', stubSchema()).use(() => {})
 
     assert.strictEqual(orders.getAction('place'), place)
     assert.isUndefined(orders.getAction('cancel'))
@@ -56,7 +72,7 @@ test.group('Actions | execution', () => {
     const orders = defineResource('orders', [])
     const seen: unknown[] = []
 
-    const place = orders.action('place', stubSchema<{ taxId: string }>(), (ctx) => {
+    const place = orders.action('place', stubSchema<{ taxId: string }>()).use((ctx) => {
       seen.push(ctx)
       return ctx.notify('Placed.')
     })
@@ -82,15 +98,16 @@ test.group('Actions | execution', () => {
   }) => {
     const orders = defineResource('orders', [])
     let seen: unknown
-    const place = orders.action(
-      'place',
-      stubSchema<{ taxId: string }>((value) => ({
-        value: { taxId: String((value as { taxId: unknown }).taxId).toUpperCase() },
-      })),
-      (ctx) => {
+    const place = orders
+      .action(
+        'place',
+        stubSchema<{ taxId: string }>((value) => ({
+          value: { taxId: String((value as { taxId: unknown }).taxId).toUpperCase() },
+        }))
+      )
+      .use((ctx) => {
         seen = ctx.data
-      }
-    )
+      })
 
     await place.execute(actionContext(place, { taxId: 'abcde1234f' }))
     assert.deepEqual(seen, { taxId: 'ABCDE1234F' })
@@ -100,15 +117,16 @@ test.group('Actions | execution', () => {
     assert,
   }) => {
     const orders = defineResource('orders', [])
-    const place = orders.action(
-      'place',
-      stubSchema<{ taxId: string }>(() => ({
-        issues: [{ message: 'taxId is required', path: ['taxId'] }],
-      })),
-      () => {
+    const place = orders
+      .action(
+        'place',
+        stubSchema<{ taxId: string }>(() => ({
+          issues: [{ message: 'taxId is required', path: ['taxId'] }],
+        }))
+      )
+      .use(() => {
         throw new Error('never reached')
-      }
-    )
+      })
 
     try {
       await place.execute(actionContext(place, {}))
@@ -121,7 +139,7 @@ test.group('Actions | execution', () => {
 
   test('report a run that succeeded, carrying nothing back with it', async ({ assert }) => {
     const orders = defineResource('orders', [])
-    const place = orders.action('place', stubSchema<{ taxId: string }>(), () => {})
+    const place = orders.action('place', stubSchema<{ taxId: string }>()).use(() => {})
 
     assert.deepEqual(await place.attempt(actionContext(place, { taxId: 'ABCDE1234F' })), {
       kind: 'success',
@@ -131,10 +149,10 @@ test.group('Actions | execution', () => {
 
   test('carry what a handler said and where it sent the person, together', async ({ assert }) => {
     const customers = defineResource('customers', [])
-    const detail = customers.view('detail', ['id'], () => [])
-    const create = customers.action('create', stubSchema<{ name: string }>(), (ctx) =>
-      ctx.redirectTo(detail, [42]).notify('Customer created.')
-    )
+    const detail = customers.view('detail', ['id']).use(() => [])
+    const create = customers
+      .action('create', stubSchema<{ name: string }>())
+      .use((ctx) => ctx.redirectTo(detail, [42]).notify('Customer created.'))
 
     assert.deepEqual(await create.attempt(actionContext(create, { name: 'Ada' })), {
       kind: 'redirect',
@@ -146,8 +164,8 @@ test.group('Actions | execution', () => {
 
   test('check a redirect against the target view params', ({ assert }) => {
     const orders = defineResource('orders', [])
-    const list = orders.view('list', () => [])
-    const detail = orders.view('detail', ['account', 'id'], () => [])
+    const list = orders.view('list').use(() => [])
+    const detail = orders.view('detail', ['account', 'id']).use(() => [])
     const ctx = actionContext({ resource: 'orders', name: 'create', params: [] }, {})
 
     ctx.redirectTo(list)
@@ -172,10 +190,14 @@ test.group('Actions | execution', () => {
 
   test('name the zones a refresh asked for, and none for the whole page', async ({ assert }) => {
     const orders = defineResource('orders', [])
-    const recalculate = orders.action('recalculate', stubSchema<{ id: string }>(), (ctx) =>
-      ctx.refreshZones(['basket', 'totals']).notify({ text: 'Recalculated.', tone: 'success' })
-    )
-    const archive = orders.action('archive', stubSchema<{ id: string }>(), (ctx) => ctx.refresh())
+    const recalculate = orders
+      .action('recalculate', stubSchema<{ id: string }>())
+      .use((ctx) =>
+        ctx.refreshZones(['basket', 'totals']).notify({ text: 'Recalculated.', tone: 'success' })
+      )
+    const archive = orders
+      .action('archive', stubSchema<{ id: string }>())
+      .use((ctx) => ctx.refresh())
     const ctx = actionContext({ resource: 'orders', name: 'refresh', params: [] }, {})
 
     const invalidRefreshes = () => {
@@ -204,9 +226,11 @@ test.group('Actions | execution', () => {
     assert,
   }) => {
     const drafts = defineResource('drafts', [])
-    const save = drafts.action('save', stubSchema<{ body: string }>(), (ctx) =>
-      ctx.notify('Draft saved.').notify({ text: 'Two lines were trimmed.', tone: 'warning' })
-    )
+    const save = drafts
+      .action('save', stubSchema<{ body: string }>())
+      .use((ctx) =>
+        ctx.notify('Draft saved.').notify({ text: 'Two lines were trimmed.', tone: 'warning' })
+      )
 
     assert.deepEqual(await save.attempt(actionContext(save, { body: 'x' })), {
       kind: 'success',
@@ -222,23 +246,24 @@ test.group('Actions | execution', () => {
     assert,
   }) => {
     const orders = defineResource('orders', [])
-    const place = orders.action(
-      'place',
-      stubSchema<{ taxId: string }>(() => ({
-        issues: [
-          { message: 'taxId is required', path: ['taxId'] },
-          { message: 'Quantity is too low', path: ['lines', 0, 'qty'] },
-          {
-            message: 'Postcode is not in the region',
-            path: [{ key: 'shipTo' }, { key: 'postcode' }],
-          },
-          { message: 'Delivery must follow the order date' },
-        ],
-      })),
-      () => {
+    const place = orders
+      .action(
+        'place',
+        stubSchema<{ taxId: string }>(() => ({
+          issues: [
+            { message: 'taxId is required', path: ['taxId'] },
+            { message: 'Quantity is too low', path: ['lines', 0, 'qty'] },
+            {
+              message: 'Postcode is not in the region',
+              path: [{ key: 'shipTo' }, { key: 'postcode' }],
+            },
+            { message: 'Delivery must follow the order date' },
+          ],
+        }))
+      )
+      .use(() => {
         throw new Error('never reached')
-      }
-    )
+      })
 
     assert.deepEqual(await place.attempt(actionContext(place, {})), {
       kind: 'error',
@@ -257,9 +282,9 @@ test.group('Actions | execution', () => {
     assert,
   }) => {
     const customers = defineResource('customers', [])
-    const create = customers.action('create', stubSchema<{ email: string }>(), (ctx) =>
-      ctx.fail({ email: 'A customer with this email already exists.' })
-    )
+    const create = customers
+      .action('create', stubSchema<{ email: string }>())
+      .use((ctx) => ctx.fail({ email: 'A customer with this email already exists.' }))
 
     assert.deepEqual(await create.attempt(actionContext(create, { email: 'ada@example.com' })), {
       kind: 'error',
@@ -273,9 +298,9 @@ test.group('Actions | execution', () => {
     assert,
   }) => {
     const orders = defineResource('orders', [])
-    const place = orders.action('place', stubSchema<{ card: string }>(), (ctx) =>
-      ctx.fail('Payment was declined by the issuer.', { code: 'E_PAYMENT_DECLINED' })
-    )
+    const place = orders
+      .action('place', stubSchema<{ card: string }>())
+      .use((ctx) => ctx.fail('Payment was declined by the issuer.', { code: 'E_PAYMENT_DECLINED' }))
 
     assert.deepEqual(await place.attempt(actionContext(place, { card: '4242' })), {
       kind: 'error',
@@ -289,7 +314,7 @@ test.group('Actions | execution', () => {
     assert,
   }) => {
     const orders = defineResource('orders', [])
-    const place = orders.action('place', stubSchema<{ taxId: string }>(), () => {
+    const place = orders.action('place', stubSchema<{ taxId: string }>()).use(() => {
       throw new Error('the database is on fire')
     })
 
@@ -305,7 +330,7 @@ test.group('Actions | execution', () => {
     const customers = defineResource('customers', [])
     const seen: unknown[] = []
 
-    const update = customers.action('update', ['id'], stubSchema<{ name: string }>(), (ctx) => {
+    const update = customers.action('update', ['id'], stubSchema<{ name: string }>()).use((ctx) => {
       seen.push(ctx.data, ctx.paramValues.id, ctx.args)
       return ctx.notify('Saved.')
     })
@@ -327,17 +352,18 @@ test.group('Actions | execution', () => {
     const customers = defineResource('customers', [])
     const validated: unknown[] = []
 
-    const update = customers.action(
-      'update',
-      ['id'],
-      stubSchema<{ name: string }>((value) => {
-        validated.push(value)
-        return { value: value as { name: string } }
-      }),
-      () => {
+    const update = customers
+      .action(
+        'update',
+        ['id'],
+        stubSchema<{ name: string }>((value) => {
+          validated.push(value)
+          return { value: value as { name: string } }
+        })
+      )
+      .use(() => {
         throw new Error('never reached')
-      }
-    )
+      })
 
     await assert.rejects(
       () => update.attempt(actionContext(update, { name: 'Ada' })),
@@ -351,7 +377,7 @@ test.group('Actions | execution', () => {
 
   test('build a complete address only when every declared value is given', ({ assert }) => {
     const customers = defineResource('customers', [])
-    const update = customers.action('update', ['id'], stubSchema<{ name: string }>(), () => {})
+    const update = customers.action('update', ['id'], stubSchema<{ name: string }>()).use(() => {})
 
     assert.deepEqual(update.getAddress([42]), {
       resource: 'customers',
@@ -367,11 +393,12 @@ test.group('Actions | execution', () => {
 
   test('return issues from validate without throwing', async ({ assert }) => {
     const orders = defineResource('orders', [])
-    const place = orders.action(
-      'place',
-      stubSchema<{ taxId: string }>(() => ({ issues: [{ message: 'nope' }] })),
-      () => {}
-    )
+    const place = orders
+      .action(
+        'place',
+        stubSchema<{ taxId: string }>(() => ({ issues: [{ message: 'nope' }] }))
+      )
+      .use(() => {})
 
     const result = await place.validate({})
     assert.deepEqual(result.issues, [{ message: 'nope' }])

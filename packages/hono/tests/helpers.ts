@@ -35,7 +35,7 @@ export function stubSchema<Input extends Record<string, unknown>>(
 export function makeApp() {
   const customers = defineResource('customers', [fields.text('id'), fields.text('name')])
 
-  customers.view('list', (_, view) => {
+  customers.view('list').use((_, view) => {
     view.setTitle('Customers')
     return blocks
       .table([{ id: '1' }])
@@ -43,12 +43,12 @@ export function makeApp() {
       .onDefect(() => {})
   })
 
-  const detail = customers.view('detail', ['id'], (ctx, view) => {
+  const detail = customers.view('detail', ['id']).use((ctx, view) => {
     view.setTitle(ctx.paramValues.id)
     return blocks.table([]).setFields([fields.text('id')])
   })
 
-  customers.view('overview', () => [
+  customers.view('overview').use(() => [
     blocks.zone('stats', () =>
       widget()
         .setTitle('Revenue')
@@ -60,31 +60,36 @@ export function makeApp() {
     ),
   ])
 
-  customers.action('create', stubSchema<{ name: string }>(), (ctx) =>
-    ctx.notify(`Created ${ctx.data.name}.`)
-  )
+  customers
+    .action('create', stubSchema<{ name: string }>())
+    .use((ctx) => ctx.notify(`Created ${ctx.data.name}.`))
 
-  customers.action('rename', ['id'], stubSchema<{ name: string }>(), (ctx) =>
-    ctx.redirectTo(detail, [ctx.paramValues.id])
-  )
+  customers
+    .action('rename', ['id'], stubSchema<{ name: string }>())
+    .use((ctx) => ctx.redirectTo(detail, [ctx.paramValues.id]))
 
-  customers.action(
-    'reject',
-    stubSchema<{ name: string }>(() => ({ issues: [{ message: 'name is required' }] })),
-    () => {}
-  )
+  customers
+    .action(
+      'reject',
+      stubSchema<{ name: string }>(() => ({ issues: [{ message: 'name is required' }] }))
+    )
+    .use(() => {})
 
-  customers.lookup('picker', (_, lookup) =>
-    lookup.setFields(customers.pick('id', 'name')).withData([{ id: '1', name: 'Ada' }])
-  )
+  customers
+    .lookup('picker')
+    .use((_, lookup) =>
+      lookup.setFields(customers.pick('id', 'name')).withData([{ id: '1', name: 'Ada' }])
+    )
 
   // A lookup with a param echoes its value as the id, so a spec can read back
   // what the address tail delivered ([[0154]]).
-  customers.lookup('byCountry', { params: ['country'] }, (ctx, lookup) =>
-    lookup
-      .setFields(customers.pick('id', 'name'))
-      .withData([{ id: ctx.paramValues.country, name: ctx.searchQuery }])
-  )
+  customers
+    .lookup('byCountry', { params: ['country'] })
+    .use((ctx, lookup) =>
+      lookup
+        .setFields(customers.pick('id', 'name'))
+        .withData([{ id: ctx.paramValues.country, name: ctx.searchQuery }])
+    )
 
   return defineApp({
     areas: {

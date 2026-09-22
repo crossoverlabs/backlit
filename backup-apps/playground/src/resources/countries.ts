@@ -16,10 +16,9 @@ const countries = defineResource("countries", [
  * The complete country list, for a closed select ([[0154]]). It takes no
  * params and ignores the search query: three records need no search.
  */
-export const countriesLookup = countries.lookup("picker", (_, lookup) =>
+export const countriesLookup = countries.lookup("picker").use((_, lookup) =>
   lookup
     .setFields(countries.pick("code", "name"))
-    .withData(from("countries").all()),
-);
+    .withData(from("countries").all()));
 
 export default countries;

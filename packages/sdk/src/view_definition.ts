@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import { E_MISSING_PARAMS } from './errors.ts'
+import { E_DUPLICATE_CALLBACK, E_MISSING_CALLBACK, E_MISSING_PARAMS } from './errors.ts'
 import { view, ViewBuilder } from './builders/view.ts'
 import type { RequestContext } from './request_context.ts'
 import { RESOLVE, RESOLVE_FOR, TO_RESPONSE } from './symbols.ts'
@@ -50,8 +50,8 @@ export class ViewDefinition<
    */
   readonly params: Params
 
-  /** Runs on each request to build the view's content. */
-  #resolver: ViewResolver<Params, Atoms>
+  /** Runs on each request to build the view's content; `undefined` until `use`. */
+  #resolver: ViewResolver<Params, Atoms> | undefined
 
   /** The state atoms this view registered, when there are any ([[0123]]). */
   #atoms: Atoms | undefined
@@ -61,21 +61,39 @@ export class ViewDefinition<
 
   /**
    * Takes the resource this view belongs to, the view's name, its declared
-   * params, its resolver, and the state atoms registered on it when there
-   * are any.
+   * params, and the state atoms registered on it when there are any. The
+   * resolver comes through `use` ([[0195]]).
    */
-  constructor(
-    resource: Resource,
-    name: Name,
-    params: Params,
-    resolver: ViewResolver<Params, Atoms>,
-    atoms?: Atoms
-  ) {
+  constructor(resource: Resource, name: Name, params: Params, atoms?: Atoms) {
     this.resource = resource
     this.name = name
     this.params = params
-    this.#resolver = resolver
     this.#atoms = atoms
+  }
+
+  /**
+   * Attaches the resolver ([[0195]]). This method has no type parameters and
+   * the definition's are fixed, so the constant that holds the result gets
+   * its type before the resolver's body is looked at. A resolver can then
+   * name another view's constant, and that view's resolver can name this
+   * one, without an annotation on either.
+   *
+   * ```ts
+   * const edit = customers.view('edit', ['id']).use(async (ctx, view) => { ... })
+   * ```
+   */
+  use(resolver: ViewResolver<Params, Atoms>): ViewDefinition<Resource, Name, Params, Atoms> {
+    if (this.#resolver !== undefined) {
+      throw new E_DUPLICATE_CALLBACK(['view', this.name, this.resource])
+    }
+
+    this.#resolver = resolver
+    return this
+  }
+
+  /** Whether `use` gave this view its resolver. The app checks it at load. */
+  get hasCallback(): boolean {
+    return this.#resolver !== undefined
   }
 
   /**
@@ -134,6 +152,10 @@ export class ViewDefinition<
    * so every zone the resolver declares registers against them.
    */
   async #compose(ctx: RequestContext<'view' | 'zone', Params>) {
+    if (this.#resolver === undefined) {
+      throw new E_MISSING_CALLBACK(['view', this.name, this.resource])
+    }
+
     const viewBuilder = view<Atoms>(this.name, this.#atoms)
 
     if (this.#atoms !== undefined) {

@@ -132,7 +132,7 @@ function toLeadValues(data: z.output<typeof requirement>) {
   }
 }
 
-const createLead = leads.action('create', requirement, async (ctx) => {
+const createLead = leads.action('create', requirement).use(async (ctx) => {
   try {
     const lead = await services.leads.create(
       ctx.agent.id,
@@ -147,7 +147,7 @@ const createLead = leads.action('create', requirement, async (ctx) => {
   }
 })
 
-const updateLead = leads.action('update', ['id'], requirement, async (ctx) => {
+const updateLead = leads.action('update', ['id'], requirement).use(async (ctx) => {
   try {
     await services.leads.update(
       ctx.agent.id,
@@ -166,18 +166,16 @@ const updateLead = leads.action('update', ['id'], requirement, async (ctx) => {
 const assignLead = leads.action(
   'assign',
   ['id'],
-  z.object({ assignedAgent: z.uuid() }),
-  async (ctx) => {
+  z.object({ assignedAgent: z.uuid() })).use(async (ctx) => {
     try {
       await services.leads.assign(ctx.agent.id, ctx.paramValues.id, ctx.data.assignedAgent)
       return ctx.refresh().notify({ text: 'Lead assigned.', tone: 'success' })
     } catch (error) {
       rejectWith(ctx, error)
     }
-  }
-)
+  })
 
-const qualifyLead = leads.action('qualify', ['id'], z.object({}), async (ctx) => {
+const qualifyLead = leads.action('qualify', ['id'], z.object({})).use(async (ctx) => {
   try {
     await services.leads.qualify(ctx.agent.id, ctx.paramValues.id)
     return ctx.refresh().notify({ text: 'Lead qualified.', tone: 'success' })
@@ -189,16 +187,14 @@ const qualifyLead = leads.action('qualify', ['id'], z.object({}), async (ctx) =>
 const disqualifyLead = leads.action(
   'disqualify',
   ['id'],
-  z.object({ unqualifiedReason: z.string().trim().min(3) }),
-  async (ctx) => {
+  z.object({ unqualifiedReason: z.string().trim().min(3) })).use(async (ctx) => {
     try {
       await services.leads.disqualify(ctx.agent.id, ctx.paramValues.id, ctx.data.unqualifiedReason)
       return ctx.refresh().notify({ text: 'Lead marked unqualified.', tone: 'success' })
     } catch (error) {
       rejectWith(ctx, error)
     }
-  }
-)
+  })
 
 const logLeadCall = leads.action(
   'logCall',
@@ -206,8 +202,7 @@ const logLeadCall = leads.action(
   z.object({
     summary: z.string().trim().min(3),
     outcome: z.enum(['answered', 'no_answer', 'busy']),
-  }),
-  async (ctx) => {
+  })).use(async (ctx) => {
     const outcomes = { answered: 'Answered', no_answer: 'No answer', busy: 'Busy, call later' }
     try {
       await services.leads.logCall(
@@ -220,10 +215,9 @@ const logLeadCall = leads.action(
     } catch (error) {
       rejectWith(ctx, error)
     }
-  }
-)
+  })
 
-const convertLead = leads.action('convert', ['id', 'propertyId'], z.object({}), async (ctx) => {
+const convertLead = leads.action('convert', ['id', 'propertyId'], z.object({})).use(async (ctx) => {
   try {
     const deal = await services.leads.convert(
       ctx.agent.id,
@@ -307,7 +301,7 @@ function requirementPanels(formBuilder: FormBuilder<z.input<typeof requirement>>
 
 /* Views */
 
-export const leadCreate = leads.view('create', (ctx, view) => {
+export const leadCreate = leads.view('create').use((ctx, view) => {
   view.setTitle('New lead').setDescription('Record an inquiry.')
 
   const formBuilder = blocks.form(createLead)
@@ -322,7 +316,7 @@ export const leadCreate = leads.view('create', (ctx, view) => {
     .setSubmitAction({ label: 'Add lead' })
 })
 
-export const leadEdit = leads.view('edit', ['id'], async (ctx, view) => {
+export const leadEdit = leads.view('edit', ['id']).use(async (ctx, view) => {
   const lead = await repositories.leads.find(ctx.paramValues.id)
   if (lead === null) {
     view.setTitle('Lead not found')
@@ -383,8 +377,7 @@ function leadActions(lead: Pick<LeadRow, 'id' | 'status'>) {
 
 export const leadList = leads.view(
   'list',
-  { filters: listFilters, sorter: listSorter, paginator: listPaginator },
-  async (ctx, view) => {
+  { filters: listFilters, sorter: listSorter, paginator: listPaginator }).use(async (ctx, view) => {
     view.setTitle('Leads').setDescription('Every inquiry, newest first.')
 
     const { filters: applied, sorter, paginator } = ctx.parse(view)
@@ -437,8 +430,7 @@ export const leadList = leads.view(
       .setDescription(`${total} leads`)
       .setActions([visitTo(leadCreate, [], { text: 'New lead', mode: 'drawer' })])
       .setFilters(view.state.filters)
-  }
-)
+  })
 
 /** The same actions as `leadActions`, reading the row instead of one lead. */
 function leadActionsForRow() {
@@ -498,8 +490,7 @@ const timelineFields = {
 // another in a cycle ([[0121]]).
 export const leadDetail: ViewDefinition<'leads', 'detail', readonly ['id']> = leads.view(
   'detail',
-  ['id'],
-  async (ctx, view) => {
+  ['id']).use(async (ctx, view) => {
     const lead = await repositories.leads.find(ctx.paramValues.id)
     if (lead === null) {
       view.setTitle('Lead not found')
@@ -600,7 +591,6 @@ export const leadDetail: ViewDefinition<'leads', 'detail', readonly ['id']> = le
           .setTitle('Timeline', { icon: 'activity' })
           .setDescription(`${entries.length} entries`),
       ])
-  }
-)
+  })
 
 export default leads

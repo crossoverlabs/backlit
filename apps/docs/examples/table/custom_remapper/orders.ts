@@ -21,7 +21,7 @@ const orders = defineResource('orders', [
   }),
 ])
 
-orders.view('list', () =>
+orders.view('list').use(() =>
   blocks
     .table([
       { reference: 'ORD-1042', placedAt: 1_775_987_400 },

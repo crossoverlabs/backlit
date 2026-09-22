@@ -17,7 +17,7 @@ const preferences = defineResource("preferences", [
   fields.text("value", { label: "Value" }),
 ]);
 
-preferences.view("list", (_, view) => {
+preferences.view("list").use((_, view) => {
   view.setTitle("Preferences").setDescription("How this app presents itself.");
 
   const authored = app.toManifest().preferences;

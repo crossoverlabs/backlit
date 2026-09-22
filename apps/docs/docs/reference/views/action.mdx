@@ -13,15 +13,12 @@ their typed submission target.
 ## API
 
 ```ts
-resource.action(name, schema, handler): ActionDefinition
-
-resource.action(
-  name,
-  params: string[],
-  schema,
-  handler
-): ActionDefinition
+resource.action(name, schema).use(handler): ActionDefinition
+resource.action(name, params: string[], schema).use(handler): ActionDefinition
 ```
+
+The handler is attached with `use`, the same as a view resolver. An action with
+no `use` fails when the app loads its resource.
 
 The schema can use any Standard Schema validator. These examples use Zod.
 

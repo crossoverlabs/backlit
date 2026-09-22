@@ -11,7 +11,7 @@ const revenue = fields.number('revenue', {
   currency: 'USD',
 })
 
-orders.view('overview', () =>
+orders.view('overview').use(() =>
   // [!code highlight:7]
   blocks.zone('revenue', async () => {
     const total = await Promise.resolve(48_120)

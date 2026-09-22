@@ -40,14 +40,23 @@ same way that they describe the columns of a table. This is the usual case of a
 field that has no database column.
 
 ```ts
-const revenue = fields.number('revenue', { format: 'currency', currency: 'USD' })
+const revenue = fields.number('revenue', {
+  format: 'currency',
+  currency: 'USD',
+})
 
-orders.view('overview', async () => {
+orders.view('overview').use(async () => {
   const { current, prior } = await db.orders.revenueByMonth()
 
   return widget()
     .setTitle('Revenue')
-    .setStat({ value: current, prior, field: revenue, delta: 'percent', tone: 'success' })
+    .setStat({
+      value: current,
+      prior,
+      field: revenue,
+      delta: 'percent',
+      tone: 'success',
+    })
 })
 ```
 
@@ -57,12 +66,12 @@ A chart is not a block. It always goes inside a widget, and the widget gives it 
 title and its context. You give a chart your rows and the fields that read them. The
 number fields give the format of the axis values and the tooltips.
 
-| Your need                                           | Chart                                                  |
-| --------------------------------------------------- | ------------------------------------------------------ |
-| Rank rows by one value, such as the top ten pages   | [Bar list](/reference/widgets/charts#bar-list)          |
-| Show one or more series against time or a category  | [Line](/reference/widgets/charts#line)                  |
-| Show a small trend next to a figure, without axes   | [Spark area](/reference/widgets/charts#spark-area)      |
-| Show the parts of one total, such as plan shares    | [Category bar](/reference/widgets/charts#category-bar)  |
+| Your need                                          | Chart                                                  |
+| -------------------------------------------------- | ------------------------------------------------------ |
+| Rank rows by one value, such as the top ten pages  | [Bar list](/reference/widgets/charts#bar-list)         |
+| Show one or more series against time or a category | [Line](/reference/widgets/charts#line)                 |
+| Show a small trend next to a figure, without axes  | [Spark area](/reference/widgets/charts#spark-area)     |
+| Show the parts of one total, such as plan shares   | [Category bar](/reference/widgets/charts#category-bar) |
 
 Chart colors are tokens from `1` through `5` and not color values, so a chart
 follows the theme of your app in light mode and in dark mode.
@@ -91,8 +100,8 @@ grouping unit of a chart, such as day or month.
 
 ## Pages of this category
 
-| Page                                   | Content                                                     |
-| -------------------------------------- | ----------------------------------------------------------- |
-| [Widget](/reference/widgets/widget)     | The stat, the change from a prior period, tone, and context |
-| [Group](/reference/widgets/group)       | Sets of widgets, and zones inside a group                   |
-| [Charts](/reference/widgets/charts)     | The four chart types and their options                      |
+| Page                                | Content                                                     |
+| ----------------------------------- | ----------------------------------------------------------- |
+| [Widget](/reference/widgets/widget) | The stat, the change from a prior period, tone, and context |
+| [Group](/reference/widgets/group)   | Sets of widgets, and zones inside a group                   |
+| [Charts](/reference/widgets/charts) | The four chart types and their options                      |

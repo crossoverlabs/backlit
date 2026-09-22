@@ -9,13 +9,15 @@ const orders = defineResource('orders', [
   fields.text('customer'),
 ])
 
-orders.lookup('picker', (_ctx, lookup) =>
-  lookup
-    .setFields(orders.pick('id', 'customer'))
-    .withData([])
-)
+orders
+  .lookup('picker')
+  .use((_ctx, lookup) =>
+    lookup
+      .setFields(orders.pick('id', 'customer'))
+      .withData([])
+  )
 
-orders.view('overview', () => {
+orders.view('overview').use(() => {
   // [!code highlight]
   const picker = orders.getLookup('picker')
   return blocks.callout(

@@ -13,13 +13,17 @@ does not create a success response.
 ## API
 
 ```ts
-resource.view(name, resolver)
-resource.view(name, params, resolver)
-resource.view(name, atoms, resolver)
-resource.view(name, params, atoms, resolver)
+resource.view(name).use(resolver)
+resource.view(name, params).use(resolver)
+resource.view(name, atoms).use(resolver)
+resource.view(name, params, atoms).use(resolver)
 ```
 
-The resolver receives the request context and a `ViewBuilder`.
+The resolver receives the request context and a `ViewBuilder`. It is attached
+with `use`, so the constant that holds the view has its type before the
+resolver runs through the checker. Two views can then reference each other, for
+a link one way and a redirect the other, without a type annotation. A view with
+no `use` fails when the app loads its resource.
 
 | Method           | Input    | Result                                |
 | ---------------- | -------- | ------------------------------------- |

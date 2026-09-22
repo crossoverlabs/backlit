@@ -17,7 +17,7 @@ select a target. The page for each target has the full API.
 You pass that definition to the target function, and not a string or a URL.
 
 ```ts
-const orderEdit = orders.view('edit', ['id'], async (ctx, view) => {
+const orderEdit = orders.view('edit', ['id']).use(async (ctx, view) => {
   // ...
 })
 
@@ -37,13 +37,13 @@ for a table or a list, where each row links to its own record.
 
 ## Select a target
 
-| Your need                                                     | Target                                              |
-| ------------------------------------------------------------- | --------------------------------------------------- |
-| Make a field value or a table row open a view                 | [`linkTo`](/reference/targets/link)                  |
-| Add a button that opens a view, such as "Add customer"        | [`visitTo`](/reference/targets/visit)                |
-| Add a button that runs an action, with an optional dialog     | [`submitTo`](/reference/targets/action)              |
-| Let an input search for a record, such as a customer          | [`lookupVia`](/reference/targets/lookup)             |
-| Let an input show a closed list of records, such as the plans | [`optionsVia`](/reference/targets/lookup)            |
+| Your need                                                     | Target                                    |
+| ------------------------------------------------------------- | ----------------------------------------- |
+| Make a field value or a table row open a view                 | [`linkTo`](/reference/targets/link)       |
+| Add a button that opens a view, such as "Add customer"        | [`visitTo`](/reference/targets/visit)     |
+| Add a button that runs an action, with an optional dialog     | [`submitTo`](/reference/targets/action)   |
+| Let an input search for a record, such as a customer          | [`lookupVia`](/reference/targets/lookup)  |
+| Let an input show a closed list of records, such as the plans | [`optionsVia`](/reference/targets/lookup) |
 
 `linkTo` and `visitTo` both open a view. The difference is the content. `linkTo`
 makes content that exists clickable, such as the value of a field. `visitTo` creates
@@ -56,7 +56,12 @@ view does not change. The same `edit` view can open as a page from one screen an
 a drawer from a table row, so the user does not leave the list.
 
 ```ts
-visitTo(customerCreate, [], { text: 'Add customer', icon: 'add', mode: 'drawer', primary: true })
+visitTo(customerCreate, [], {
+  text: 'Add customer',
+  icon: 'add',
+  mode: 'drawer',
+  primary: true,
+})
 ```
 
 A target can also open a view with filters set, such as a link from a dashboard

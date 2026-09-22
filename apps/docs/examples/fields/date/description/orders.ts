@@ -13,7 +13,7 @@ const orders = defineResource('orders', [
   }),
 ])
 
-orders.view('detail', () =>
+orders.view('detail').use(() =>
   blocks
     .datalist({
       deliverBy: '2026-08-14T17:00:00.000Z',

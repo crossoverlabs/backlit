@@ -10,7 +10,7 @@ const orders = defineResource('orders', [
   fields.text('title'),
   fields.text('note', { summaryVariant: 'excerpt' }),
 ])
-orders.view('list', () =>
+orders.view('list').use(() =>
   blocks
     .table([
       {

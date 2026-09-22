@@ -11,7 +11,7 @@ const rate = fields.number('rate', {
   decimals: 1,
 })
 
-orders.view('overview', () => [
+orders.view('overview').use(() => [
   // [!code highlight:14]
   widget().setTitle('Subscribers').setStat({
     value: 12_480,

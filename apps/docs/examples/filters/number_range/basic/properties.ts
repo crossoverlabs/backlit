@@ -15,13 +15,12 @@ const propertyFilters = defineFilters([
   }),
 ])
 
-properties.view(
-  'list',
-  { filters: propertyFilters },
-  (_ctx, view) =>
+properties
+  .view('list', { filters: propertyFilters })
+  .use((_ctx, view) =>
     blocks
       .section('Properties')
       .setFilters(view.state.filters)
-)
+  )
 
 export default properties

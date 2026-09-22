@@ -14,15 +14,14 @@ const orders = defineResource('orders', [
   }),
 ])
 
-orders.view(
-  'list',
-  () =>
+orders
+  .view('list')
+  .use(() =>
     blocks
       .table([])
       .setFields(
         orders.pick('reference', 'customer', 'total')
       )
-  // [!code highlight]
-)
+  )
 
 export default orders

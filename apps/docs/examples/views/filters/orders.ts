@@ -11,11 +11,10 @@ const orderFilters = defineFilters([
 ])
 
 // [!code highlight:5]
-orders.view(
-  'list',
-  { filters: orderFilters },
-  (_ctx, view) =>
+orders
+  .view('list', { filters: orderFilters })
+  .use((_ctx, view) =>
     blocks.section('Orders').setFilters(view.state.filters)
-)
+  )
 
 export default orders

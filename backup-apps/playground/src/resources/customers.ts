@@ -46,7 +46,7 @@ const customers = defineResource("customers", [
  * It is exported because consumers reference the definition itself, the same
  * way links target `customerDetail` rather than a string.
  */
-export const customersLookup = customers.lookup("picker", (ctx, lookup) => {
+export const customersLookup = customers.lookup("picker").use((ctx, lookup) => {
   const searchQuery = ctx.searchQuery.trim().toLowerCase();
   const rows = (
     from("customers").all() as { name: string; email: string }[]
@@ -79,16 +79,7 @@ const createCustomer = customers.action(
     // The option set is the field's; the validator restates nothing.
     status: z.enum(customers.get("status").getOptionValues()),
     notes: z.string().optional(),
-  }),
-  // The email check is the half of validation a schema cannot do: it is a
-  // question about what is already stored, and the result changes between one
-  // submission and the next. `ctx.fail` is how the handler says so in the same
-  // terms the schema refuses in, keyed by the field the person has to fix.
-  //
-  // Nowhere to write yet — the data set is a JSON file — so a payload that
-  // survives the check lands on the list rather than being persisted. The
-  // notice travels with the redirect and is read on the page it arrives at.
-  async (ctx) => {
+  })).use(async (ctx) => {
     const taken = from("customers").all() as { email: string }[];
 
     if (taken.some((customer) => customer.email === ctx.data.email)) {
@@ -101,8 +92,7 @@ const createCustomer = customers.action(
     return ctx
       .redirectTo(customerList)
       .notify({ text: `${ctx.data.name} was added.`, tone: "success" });
-  },
-);
+  });
 
 /**
  * What an edit submits. The action declares the param it is addressed with
@@ -117,19 +107,15 @@ const updateCustomer = customers.action(
     name: z.string().min(2),
     email: z.email(),
     status: z.enum(customers.get("status").getOptionValues()),
-  }),
-  // Nowhere to write yet, the same as create. The notification proves the
-  // address reached the handler, which is the whole point of it carrying one.
-  async (ctx) =>
+  })).use(async (ctx) =>
     ctx.refresh().notify({
       text: `Saved ${ctx.data.name} (#${ctx.paramValues.id}).`,
       tone: "success",
-    }),
-).setAgentOptions({
+    })).setAgentOptions({
   description: "Change a customer's name, email, or status. Needs the customer id.",
 });
 
-customers.view("create", (_, view) => {
+customers.view("create").use((_, view) => {
   view
     .setTitle("New customer")
     .setDescription("Add someone to the customer list.");
@@ -167,8 +153,7 @@ customers.view("create", (_, view) => {
  */
 export const customerDetail = customers.view(
   "detail",
-  ["id"],
-  (ctx, view) => {
+  ["id"]).use((ctx, view) => {
     const customer = from("customers")
       .where("id", Number(ctx.paramValues.id))
       .first();
@@ -200,12 +185,11 @@ export const customerDetail = customers.view(
         status: customer.status,
       })
       .setSubmitAction({ label: "Save changes" });
-  },
-).setAgentOptions({
+  }).setAgentOptions({
   description: "Open one customer's profile page. Needs the customer id.",
 });
 
-const customerList = customers.view("list", (_, view) => {
+const customerList = customers.view("list").use((_, view) => {
   view.setTitle("Customers").setDescription("People who've bought from you.");
 
   const rows = from("customers").sort("spent", "desc").all();

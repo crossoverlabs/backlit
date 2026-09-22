@@ -13,10 +13,12 @@ const products = defineResource('products', [
   }),
 ])
 
-products.view('detail', () =>
-  blocks
-    .datalist({ reorderAt: 20 })
-    .setFields(products.pick('reorderAt'))
-)
+products
+  .view('detail')
+  .use(() =>
+    blocks
+      .datalist({ reorderAt: 20 })
+      .setFields(products.pick('reorderAt'))
+  )
 
 export default products

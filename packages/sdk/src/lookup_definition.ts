@@ -9,6 +9,7 @@
 
 import { TO_NODE, TO_RESPONSE } from './symbols.ts'
 import type { RequestContext } from './request_context.ts'
+import { E_DUPLICATE_CALLBACK, E_MISSING_CALLBACK } from './errors.ts'
 import { LookupBuilder } from './builders/lookup.ts'
 import { toAgentInputSchema, toAgentParamKeys } from './utils.ts'
 import type {
@@ -32,8 +33,8 @@ import type {
  *
  * The resource name, the lookup name, the declared fields and the params
  * are type parameters, so a consumer's narrowing is checked against what the
- * resolver declares. Break a reference cycle by writing the type out:
- * `LookupDefinition<'customers', 'picker', Fields>`.
+ * resolver declares. The resolver comes through `use` ([[0195]]), so a
+ * reference cycle between definitions needs no annotation.
  */
 export class LookupDefinition<
   Resource extends string,
@@ -50,26 +51,50 @@ export class LookupDefinition<
   /** The params this lookup declares ([[0154]]), in address order. */
   readonly params: Params
 
-  /** Runs on each request to build the lookup response. */
-  #resolver: LookupResolver<Fields, Params>
+  /** Runs on each request to build the lookup response; `undefined` until `use`. */
+  #resolver: LookupResolver<Fields, Params> | undefined
 
   /** What an author said about this lookup for agents, when they said anything. */
   #agentOptions: AgentOptions | undefined
 
   /**
-   * Takes the resource this lookup belongs to, the lookup's name, its
-   * declared params, and its resolver.
+   * Takes the resource this lookup belongs to, the lookup's name, and its
+   * declared params. The resolver comes through `use` ([[0195]]).
    */
-  constructor(
-    resource: Resource,
-    name: Name,
-    params: Params,
-    resolver: LookupResolver<Fields, Params>
-  ) {
+  constructor(resource: Resource, name: Name, params: Params) {
     this.resource = resource
     this.name = name
     this.params = params
-    this.#resolver = resolver
+  }
+
+  /**
+   * Attaches the resolver ([[0195]]). The declared fields are a type
+   * parameter of the definition, and a lookup's fields come from what its
+   * resolver sets, so this is the one `use` that infers: the fields come off
+   * the resolver's return, which is the builder it was handed. A lookup is
+   * referenced by a field's input variant and not by another resolver, so
+   * the inference does not meet a cycle.
+   *
+   * ```ts
+   * const picker = customers.lookup('picker').use(async (ctx, lookup) =>
+   *   lookup.setFields(customers.pick('id', 'name')).withData(await search(ctx.searchQuery))
+   * )
+   * ```
+   */
+  use<const LookupFields extends readonly FieldBuilderContract<string, unknown, never>[]>(
+    resolver: LookupResolver<LookupFields, Params>
+  ): LookupDefinition<Resource, Name, LookupFields, Params> {
+    if (this.#resolver !== undefined) {
+      throw new E_DUPLICATE_CALLBACK(['lookup', this.name, this.resource])
+    }
+
+    this.#resolver = resolver as unknown as LookupResolver<Fields, Params>
+    return this as unknown as LookupDefinition<Resource, Name, LookupFields, Params>
+  }
+
+  /** Whether `use` gave this lookup its resolver. The app checks it at load. */
+  get hasCallback(): boolean {
+    return this.#resolver !== undefined
   }
 
   /**
@@ -123,6 +148,10 @@ export class LookupDefinition<
    * An error response the resolver returned passes through unchanged.
    */
   async resolve(ctx: RequestContext<'lookup', Params>): Promise<ValidLookupResponse> {
+    if (this.#resolver === undefined) {
+      throw new E_MISSING_CALLBACK(['lookup', this.name, this.resource])
+    }
+
     ctx.fillParams(this.params)
 
     const builder = new LookupBuilder()

@@ -3,9 +3,10 @@ title: Lookup definition
 description: Return fields and records for search and options inputs.
 ---
 
-Register a lookup with `resource.lookup(name, resolver)` or
-`resource.lookup(name, { params }, resolver)`. A name must be unique within
-its resource. The resolver receives `ctx` and a `LookupBuilder`.
+Register a lookup with `resource.lookup(name).use(resolver)` or
+`resource.lookup(name, { params }).use(resolver)`. A name must be unique within
+its resource. The resolver receives `ctx` and a `LookupBuilder`. The fields it
+sets on the builder become the declared fields of the lookup.
 
 <BacklitExample path="targets/lookup/params" view="create" />
 

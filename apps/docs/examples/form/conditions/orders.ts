@@ -5,17 +5,18 @@ import {
 } from '@backlit/sdk'
 import { z } from 'zod'
 const orders = defineResource('orders', [])
-const save = orders.action(
-  'save',
-  z.object({
-    gift: z.boolean(),
-    note: z.string().optional(),
-    approved: z.boolean(),
-  }),
-  () => {}
-)
+const save = orders
+  .action(
+    'save',
+    z.object({
+      gift: z.boolean(),
+      note: z.string().optional(),
+      approved: z.boolean(),
+    })
+  )
+  .use(() => {})
 // [!code highlight]
-orders.view('create', () => {
+orders.view('create').use(() => {
   const editor = blocks.form(save)
   return editor
     .setContent([

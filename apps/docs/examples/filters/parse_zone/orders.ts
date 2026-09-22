@@ -10,7 +10,7 @@ const activityFilters = defineFilters([
   filters.text('search').setLabel('Search activity'),
 ])
 
-orders.view('detail', () =>
+orders.view('detail').use(() =>
   blocks.zone(
     'activity',
     { filters: activityFilters },

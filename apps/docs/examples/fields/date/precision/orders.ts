@@ -17,7 +17,7 @@ const orders = defineResource('orders', [
   }),
   fields.date('time', { precision: 'time' }),
 ])
-orders.view('detail', () =>
+orders.view('detail').use(() =>
   blocks
     .datalist({
       day: '2026-09-19',

@@ -10,10 +10,9 @@ const lostReasons = defineResource('lostReasons', [
 ])
 
 /** The active reasons as a closed list, for the close-lost dialog. */
-export const lostReasonsLookup = lostReasons.lookup('options', async (_, lookup) =>
+export const lostReasonsLookup = lostReasons.lookup('options').use(async (_, lookup) =>
   lookup
     .setFields(lostReasons.pick('id', 'name'))
-    .withData(await repositories.lostReasons.options())
-)
+    .withData(await repositories.lostReasons.options()))
 
 export default lostReasons

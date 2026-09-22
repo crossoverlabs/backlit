@@ -30,7 +30,7 @@ const STATUSES = [
 
 /** A param-less list view, the shape an ancestor crumb points at. */
 const orders = defineResource('orders', [fields.text('id')])
-const orderList = orders.view('list', () => [])
+const orderList = orders.view('list').use(() => [])
 
 test.group('View', () => {
   test('emit a view node carrying its address and a content slot', async ({ assert }) => {

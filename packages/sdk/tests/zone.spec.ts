@@ -240,7 +240,7 @@ test.group('Zone | through a view', () => {
     const orders = defineResource('orders', [fields.number('id')])
     const calls = { composition: 0, revenue: 0, queue: 0 }
 
-    const view = orders.view('overview', () => {
+    const view = orders.view('overview').use(() => {
       calls.composition += 1
       return section('Last 30 days').setContent([
         zone('revenue', () => {

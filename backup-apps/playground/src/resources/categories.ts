@@ -29,8 +29,7 @@ const categories = defineResource("categories", [
  */
 export const categoryDetail = categories.view(
   "detail",
-  ["id"],
-  (ctx, view) => {
+  ["id"]).use((ctx, view) => {
     const category = from("categories")
       .where("id", Number(ctx.paramValues.id))
       .first();
@@ -48,8 +47,7 @@ export const categoryDetail = categories.view(
       datalist(category)
         .setFields(categories.pick("name", "slug", "products")),
     ]).setTitle("Category", { icon: "categories" });
-  },
-);
+  });
 
 /**
  * How categories are found by name. An agent searches here before it adds
@@ -57,7 +55,7 @@ export const categoryDetail = categories.view(
  * returns the first few, so the agent can also list them.
  */
 categories
-  .lookup("search", (ctx, lookup) => {
+  .lookup("search").use((ctx, lookup) => {
     const searchQuery = ctx.searchQuery.trim().toLowerCase();
     const rows = (from("categories").all() as { name: string }[]).filter(
       (category) =>
@@ -85,8 +83,7 @@ categories
     z.object({
       name: z.string().min(2),
       slug: z.string().min(2).optional(),
-    }),
-    async (ctx) => {
+    })).use(async (ctx) => {
       const taken = from("categories").all() as { name: string }[];
       const name = ctx.data.name.trim().toLowerCase();
 
@@ -101,14 +98,13 @@ categories
         text: `${ctx.data.name} was added.`,
         tone: "success",
       });
-    },
-  )
+    })
   .setAgentOptions({
     description:
       "Add a new product category. Search first; a name that exists is refused.",
   });
 
-categories.view("list", (_, view) => {
+categories.view("list").use((_, view) => {
   view.setTitle("Categories").setDescription("How your catalog is organised.");
 
   const rows = from("categories").all();

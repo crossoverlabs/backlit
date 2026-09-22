@@ -111,7 +111,7 @@ const orders = defineResource("orders", [
  * into a date and asks here.
  */
 orders
-  .lookup("recent", { params: ["since"] }, (ctx, lookup) => {
+  .lookup("recent", { params: ["since"] }).use((ctx, lookup) => {
     const since = new Date(ctx.paramValues.since);
     const searchQuery = ctx.searchQuery.trim().toLowerCase();
     const rows = (
@@ -242,16 +242,11 @@ const placeOrder = orders.action(
       )
       .min(1),
     giftWrap: z.boolean().optional(),
-  }),
-  // Nowhere to write yet — the data set is a JSON file — so a payload that
-  // validates lands back on the list. The notification lists the keys that
-  // arrived, which is how the effect of each condition on the payload shows.
-  async (ctx) =>
+  })).use(async (ctx) =>
     ctx.redirectTo(orderList).notify({
       text: `Order placed for customer #${ctx.data.customer} with ${Object.keys(ctx.data).join(", ")}.`,
       tone: "success",
-    }),
-);
+    }));
 
 /**
  * The order form, built to exercise every form of condition ([[0149]],
@@ -259,7 +254,7 @@ const placeOrder = orders.action(
  * a field and a whole block of fields that disable; a nested path, an `all`
  * group, and a comparison of two controls through a path operand.
  */
-orders.view("create", (_, view) => {
+orders.view("create").use((_, view) => {
   view
     .setTitle("New order")
     .setDescription(
@@ -544,46 +539,37 @@ const updateOrder = orders.action(
     customer: z.number(),
     status: z.enum(orders.get("status").getOptionValues()),
     note: z.string().nullish(),
-  }),
-  // Nowhere to write yet — the notification carries the address and the
-  // picked id, which together are the proof the whole chain ran.
-  async (ctx) =>
+  })).use(async (ctx) =>
     ctx.redirectTo(orderList).notify({
       text: `Order #${ctx.paramValues.id} saved for customer #${ctx.data.customer}.`,
       tone: "success",
-    }),
-);
+    }));
 
 const markOrderPaid = orders.action(
   "markPaid",
   ["id"],
-  z.object({}),
-  async (ctx) =>
+  z.object({})).use(async (ctx) =>
     ctx.refresh().notify({
       text: `Marked order #${ctx.paramValues.id} as paid.`,
       tone: "success",
-    }),
-);
+    }));
 
-const cancelOrder = orders.action("cancel", ["id"], z.object({}), async (ctx) =>
+const cancelOrder = orders.action("cancel", ["id"], z.object({})).use(async (ctx) =>
   ctx.refresh().notify({
     text: `Cancelled order #${ctx.paramValues.id}.`,
     tone: "success",
-  }),
-);
+  }));
 
 const changeOrderStatus = orders.action(
   "changeStatus",
   ["id"],
   z.object({
     status: z.enum(orders.get("status").getOptionValues()),
-  }),
-  async (ctx) =>
+  })).use(async (ctx) =>
     ctx.refresh().notify({
       text: `Changed order #${ctx.paramValues.id} to ${ctx.data.status}.`,
       tone: "success",
-    }),
-);
+    }));
 
 type OrderActionRow = Record<string, unknown> & {
   id: number;
@@ -598,7 +584,7 @@ type OrderActionRow = Record<string, unknown> & {
  * from, and the payload's number is what the schema validates on the way
  * back.
  */
-orders.view("edit", ["id"], (ctx, view) => {
+orders.view("edit", ["id"]).use((ctx, view) => {
   const order = from("orders").where("id", Number(ctx.paramValues.id)).first();
 
   if (!order) {
@@ -630,7 +616,7 @@ orders.view("edit", ["id"], (ctx, view) => {
     .setSubmitAction({ label: "Save order" });
 });
 
-const orderList = orders.view("list", (_, view) => {
+const orderList = orders.view("list").use((_, view) => {
   view
     .setTitle("Orders")
     .setDescription("Every order placed, and where it is in fulfilment.");
@@ -732,7 +718,7 @@ const queueFilters = defineFilters([
     .setLabel("Status"),
 ]);
 
-orders.view("overview", { filters: overviewFilters }, (ctx, view) => {
+orders.view("overview", { filters: overviewFilters }).use((ctx, view) => {
   view
     .setTitle("Overview")
     .setDescription("How the store performed over the last 30 days.");
@@ -939,7 +925,7 @@ orders.view("overview", { filters: overviewFilters }, (ctx, view) => {
  * nothing owns state that changes what is fetched, so there is not a zone on
  * the page — a record that is read and not filtered reloads as one thing.
  */
-export const orderDetail = orders.view("detail", ["id"], (ctx, view) => {
+export const orderDetail = orders.view("detail", ["id"]).use((ctx, view) => {
   const order = from("orders").where("id", Number(ctx.paramValues.id)).first();
 
   if (!order) {

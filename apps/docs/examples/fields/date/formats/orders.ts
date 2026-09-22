@@ -27,7 +27,7 @@ const orders = defineResource('orders', [
   }),
 ])
 
-orders.view('detail', () =>
+orders.view('detail').use(() =>
   blocks
     .datalist({
       placedDate: '2026-08-12T09:30:00.000Z',

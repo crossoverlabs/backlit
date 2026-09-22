@@ -15,7 +15,7 @@ const authors = defineResource('authors', [
   }),
 ])
 
-authors.view('detail', () =>
+authors.view('detail').use(() =>
   blocks
     .datalist({
       posts: [

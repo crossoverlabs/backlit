@@ -100,8 +100,7 @@ const moveDealStage = deals.action(
   'moveStage',
   ['id'],
   // The service refuses a closed stage; the dialog only offers open ones.
-  z.object({ stage: z.enum(dealStage.values) }),
-  async (ctx) => {
+  z.object({ stage: z.enum(dealStage.values) })).use(async (ctx) => {
     try {
       await services.deals.moveStage(ctx.agent.id, ctx.paramValues.id, ctx.data.stage)
       return ctx
@@ -110,8 +109,7 @@ const moveDealStage = deals.action(
     } catch (error) {
       rejectWith(ctx, error)
     }
-  }
-)
+  })
 
 const recordDealOffer = deals.action(
   'recordOffer',
@@ -121,8 +119,7 @@ const recordDealOffer = deals.action(
     amount: z.number().positive(),
     conditions: z.string().trim().nullish(),
     expiresAt: z.iso.datetime().nullish(),
-  }),
-  async (ctx) => {
+  })).use(async (ctx) => {
     try {
       await services.deals.recordOffer(ctx.agent.id, ctx.paramValues.id, {
         side: ctx.data.side,
@@ -134,14 +131,12 @@ const recordDealOffer = deals.action(
     } catch (error) {
       rejectWith(ctx, error)
     }
-  }
-)
+  })
 
 const respondToDealOffer = deals.action(
   'respondToOffer',
   ['id', 'offerId', 'response'],
-  z.object({}),
-  async (ctx) => {
+  z.object({})).use(async (ctx) => {
     const response = ctx.paramValues.response
     if (response !== 'accept' && response !== 'reject' && response !== 'withdraw') {
       return ctx.fail('Unknown response.')
@@ -152,8 +147,7 @@ const respondToDealOffer = deals.action(
     } catch (error) {
       rejectWith(ctx, error)
     }
-  }
-)
+  })
 
 const closeDealWon = deals.action(
   'closeWon',
@@ -162,8 +156,7 @@ const closeDealWon = deals.action(
     agreedPrice: z.number().positive().nullish(),
     closedOn: z.iso.date(),
     commissionRate: z.number().min(0).max(10).nullish(),
-  }),
-  async (ctx) => {
+  })).use(async (ctx) => {
     try {
       const deal = await services.deals.closeWon(ctx.agent.id, ctx.paramValues.id, {
         ...(ctx.data.agreedPrice ? { agreedPrice: ctx.data.agreedPrice } : {}),
@@ -177,14 +170,12 @@ const closeDealWon = deals.action(
     } catch (error) {
       rejectWith(ctx, error)
     }
-  }
-)
+  })
 
 const closeDealLost = deals.action(
   'closeLost',
   ['id'],
-  z.object({ lostReason: z.uuid(), lostNote: z.string().trim().nullish() }),
-  async (ctx) => {
+  z.object({ lostReason: z.uuid(), lostNote: z.string().trim().nullish() })).use(async (ctx) => {
     try {
       await services.deals.closeLost(ctx.agent.id, ctx.paramValues.id, {
         lostReasonId: ctx.data.lostReason,
@@ -194,15 +185,13 @@ const closeDealLost = deals.action(
     } catch (error) {
       rejectWith(ctx, error)
     }
-  }
-)
+  })
 
 /* Views */
 
 export const dealList = deals.view(
   'list',
-  { filters: listFilters, sorter: listSorter, paginator: listPaginator },
-  async (ctx, view) => {
+  { filters: listFilters, sorter: listSorter, paginator: listPaginator }).use(async (ctx, view) => {
     view.setTitle('Deals').setDescription('Every deal in the pipeline, most recently moved first.')
 
     const { filters: applied, sorter, paginator } = ctx.parse(view)
@@ -245,8 +234,7 @@ export const dealList = deals.view(
       .setTitle('Pipeline', { icon: 'workflows' })
       .setDescription(`${total} deals`)
       .setFilters(view.state.filters)
-  }
-)
+  })
 
 /** The action bar of one deal. Closed deals offer nothing. */
 function dealActions(deal: DealRow) {
@@ -342,8 +330,7 @@ function offerActions(dealId: string) {
 // resource reference one another ([[0121]]).
 export const dealDetail: ViewDefinition<'deals', 'detail', readonly ['id']> = deals.view(
   'detail',
-  ['id'],
-  async (ctx, view) => {
+  ['id']).use(async (ctx, view) => {
     const deal = await repositories.deals.find(ctx.paramValues.id)
     if (deal === null) {
       view.setTitle('Deal not found')
@@ -413,7 +400,6 @@ export const dealDetail: ViewDefinition<'deals', 'detail', readonly ['id']> = de
               : `${deal.offers.length} offers, newest first.`
           ),
       ])
-  }
-)
+  })
 
 export default deals

@@ -10,10 +10,9 @@ const orderFilters = defineFilters([
   filters.text('search').setLabel('Search orders'),
 ])
 
-orders.view(
-  'detail',
-  { filters: orderFilters },
-  (_ctx, view) =>
+orders
+  .view('detail', { filters: orderFilters })
+  .use((_ctx, view) =>
     blocks
       .section('Orders')
       // [!code highlight]
@@ -23,6 +22,6 @@ orders.view(
           'Three orders match the current search.'
         ),
       ])
-)
+  )
 
 export default orders

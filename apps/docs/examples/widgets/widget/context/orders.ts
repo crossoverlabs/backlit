@@ -7,7 +7,7 @@ import {
 const orders = defineResource('orders', [])
 const count = fields.number('count', { format: 'integer' })
 
-orders.view('overview', () =>
+orders.view('overview').use(() =>
   // [!code highlight:9]
   widget()
     .setTitle('Subscribers', { icon: 'users' })

@@ -101,14 +101,13 @@ values from `ctx.paramValues`. The search query stays on the context and can be
 empty.
 
 ```ts
-const statePicker = states.lookup(
-  'byCountry',
-  { params: ['country'] },
-  (ctx, lookup) =>
+const statePicker = states
+  .lookup('byCountry', { params: ['country'] })
+  .use((ctx, lookup) =>
     lookup
       .setFields(states.pick('code', 'name'))
       .withData(statesOf(ctx.paramValues.country))
-)
+  )
 ```
 
 See [Lookup target](/reference/targets/lookup) for how an input supplies the

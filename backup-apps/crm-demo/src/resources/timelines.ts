@@ -240,13 +240,13 @@ const incidentEvents: IncidentEvent[] = [
   },
 ]
 
-const deleteNote = timelines.action('delete-note', ['id'], z.object({}), async (ctx) => {
+const deleteNote = timelines.action('delete-note', ['id'], z.object({})).use(async (ctx) => {
   return ctx.notify({ text: `This page is a study. Note ${ctx.paramValues.id} stays.` })
 })
 
 /* The view */
 
-timelines.view('studies', async (_, view) => {
+timelines.view('studies').use(async (_, view) => {
   view.setTitle('Timelines').setDescription('One timeline per kind of panel Backlit will build.')
 
   const { rows: leads } = await repositories.leads.list({

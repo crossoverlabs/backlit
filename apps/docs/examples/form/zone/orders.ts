@@ -9,13 +9,11 @@ const orders = defineResource('orders', [
   fields.text('customerName', { label: 'Customer' }),
 ])
 
-const updateOrder = orders.action(
-  'update',
-  z.object({ customerName: z.string() }),
-  () => {}
-)
+const updateOrder = orders
+  .action('update', z.object({ customerName: z.string() }))
+  .use(() => {})
 
-orders.view('edit', () =>
+orders.view('edit').use(() =>
   // [!code highlight:6]
   blocks.zone('order-form', () => {
     const formBuilder = blocks.form(updateOrder)

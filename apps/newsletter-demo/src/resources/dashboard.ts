@@ -45,7 +45,7 @@ const SOURCE_PHRASES: Record<(typeof subscriberSource.values)[number], string> =
   manual: 'were added by the editor',
 }
 
-dashboard.view('overview', async (_, view) => {
+dashboard.view('overview').use(async (_, view) => {
   view.setTitle('Dashboard')
 
   const [activeByDay, movement, engagement, growth, sources, sends, topLinks] = await Promise.all([

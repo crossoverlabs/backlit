@@ -11,10 +11,9 @@ const orderFilters = defineFilters([
   filters.toggle('paid').setLabel('Paid'),
 ])
 
-orders.view(
-  'list',
-  { filters: orderFilters },
-  (ctx, view) => {
+orders
+  .view('list', { filters: orderFilters })
+  .use((ctx, view) => {
     // [!code highlight]
     const { search, paid } = ctx.parse(view).filters.values
 
@@ -26,7 +25,6 @@ orders.view(
           `Search: ${search ?? 'all'}; paid: ${paid ?? 'all'}`
         ),
       ])
-  }
-)
+  })
 
 export default orders

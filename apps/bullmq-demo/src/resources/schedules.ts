@@ -1,4 +1,3 @@
-import type { ViewDefinition } from '@backlit/sdk'
 import type { Block } from '@backlit/contract'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
@@ -74,7 +73,7 @@ async function saveSchedule(input: z.infer<typeof schema>) {
     )
   store.log(name, id, 'save schedule', 'completed', JSON.stringify(input))
 }
-const create = resource.action('create', schema, async (ctx) => {
+const create = resource.action('create', schema).use(async (ctx) => {
   try {
     if (await queues.connectedQueue(ctx.data.queue).getJobScheduler(ctx.data.id))
       return ctx.fail('This schedule ID already exists. Open it to make changes.')
@@ -85,7 +84,7 @@ const create = resource.action('create', schema, async (ctx) => {
     return ctx.fail(message(error))
   }
 })
-const update = resource.action('update', ['queue', 'id'], schema, async (ctx) => {
+const update = resource.action('update', ['queue', 'id'], schema).use(async (ctx) => {
   try {
     if (ctx.data.queue !== ctx.paramValues.queue || ctx.data.id !== ctx.paramValues.id)
       return ctx.fail('The queue and schedule ID cannot change. Create another schedule instead.')
@@ -98,7 +97,7 @@ const update = resource.action('update', ['queue', 'id'], schema, async (ctx) =>
     return ctx.fail(message(error))
   }
 })
-const remove = resource.action('remove', ['queue', 'id'], z.object({}), async (ctx) => {
+const remove = resource.action('remove', ['queue', 'id'], z.object({})).use(async (ctx) => {
   try {
     const removed = await queues
       .connectedQueue(ctx.paramValues.queue)
@@ -110,9 +109,9 @@ const remove = resource.action('remove', ['queue', 'id'], z.object({}), async (c
     return ctx.fail(message(error))
   }
 })
-const scheduleCreate: ViewDefinition<'schedules', 'create', readonly []> = resource.view(
-  'create',
-  (_ctx, view) => {
+const scheduleCreate = resource
+  .view('create')
+  .use((_ctx, view) => {
     view.setTitle('Create schedule')
     const builder = blocks.form(create)
     return blocks
@@ -135,10 +134,10 @@ const scheduleCreate: ViewDefinition<'schedules', 'create', readonly []> = resou
           })
           .setSubmitAction({ label: 'Create schedule' }),
       ])
-  }
-)
-export const scheduleEdit: ViewDefinition<'schedules', 'edit', readonly ['queue', 'id']> =
-  resource.view('edit', ['queue', 'id'], async (ctx, view) => {
+  })
+export const scheduleEdit = resource
+  .view('edit', ['queue', 'id'])
+  .use(async (ctx, view) => {
     const { queue: name, id } = ctx.paramValues
     view.setTitle(`Schedule ${id}`)
     try {
@@ -185,9 +184,9 @@ export const scheduleEdit: ViewDefinition<'schedules', 'edit', readonly ['queue'
       return blocks.callout(message(error)).setTone('danger')
     }
   })
-export const scheduleList: ViewDefinition<'schedules', 'list', readonly []> = resource.view(
-  'list',
-  (_ctx, view) => {
+export const scheduleList = resource
+  .view('list')
+  .use((_ctx, view) => {
     view.setTitle('Schedules')
     return blocks
       .section('Job schedules')
@@ -252,6 +251,5 @@ export const scheduleList: ViewDefinition<'schedules', 'list', readonly []> = re
           ]
         }),
       ])
-  }
-)
+  })
 export default resource

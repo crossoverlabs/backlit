@@ -13,7 +13,7 @@ const orders = defineResource('orders', [
   updatedAt.configure({ displayVariant: 'relative' }),
 ])
 
-orders.view('detail', () =>
+orders.view('detail').use(() =>
   blocks
     .datalist({
       updatedAt: '2026-08-13T09:30:00.000Z',

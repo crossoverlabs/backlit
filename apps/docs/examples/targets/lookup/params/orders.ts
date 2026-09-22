@@ -30,13 +30,14 @@ const state = fields.ref('state', () => states, {
 
 const orders = defineResource('orders', [country, state])
 
-const placeOrder = orders.action(
-  'place',
-  z.object({ country: z.string(), state: z.string() }),
-  () => {}
-)
+const placeOrder = orders
+  .action(
+    'place',
+    z.object({ country: z.string(), state: z.string() })
+  )
+  .use(() => {})
 
-orders.view('create', () => {
+orders.view('create').use(() => {
   const formBuilder = blocks.form(placeOrder)
 
   return formBuilder.setContent([

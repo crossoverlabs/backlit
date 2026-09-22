@@ -10,7 +10,7 @@ const orders = defineResource('orders', [
   fields.text('status', { label: 'Status' }),
 ])
 
-orders.view('list', () =>
+orders.view('list').use(() =>
   blocks
     .table([{ id: 42, customer: 'Acme', status: 'Open' }])
     // [!code highlight]

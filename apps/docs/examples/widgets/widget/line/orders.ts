@@ -15,7 +15,7 @@ const days = [
   { day: '2026-09-05', revenue: 1780, refunds: 60 },
 ]
 
-orders.view('overview', () =>
+orders.view('overview').use(() =>
   // [!code highlight:13]
   widget()
     .setTitle('Revenue')

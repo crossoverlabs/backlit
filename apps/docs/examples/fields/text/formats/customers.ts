@@ -24,7 +24,7 @@ const customers = defineResource('customers', [
   }),
 ])
 
-customers.view('detail', () =>
+customers.view('detail').use(() =>
   blocks
     .datalist({
       email: 'customer@example.com',

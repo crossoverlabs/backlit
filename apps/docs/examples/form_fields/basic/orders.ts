@@ -12,18 +12,19 @@ const orders = defineResource('orders', [
   fields.boolean('expedited', { label: 'Expedited' }),
 ])
 
-const createOrder = orders.action(
-  'create',
-  z.object({
-    customerName: z.string(),
-    quantity: z.number(),
-    placedAt: z.string(),
-    expedited: z.boolean(),
-  }),
-  () => {}
-)
+const createOrder = orders
+  .action(
+    'create',
+    z.object({
+      customerName: z.string(),
+      quantity: z.number(),
+      placedAt: z.string(),
+      expedited: z.boolean(),
+    })
+  )
+  .use(() => {})
 
-orders.view('create', () => {
+orders.view('create').use(() => {
   const formBuilder = blocks.form(createOrder)
 
   return formBuilder.setContent([

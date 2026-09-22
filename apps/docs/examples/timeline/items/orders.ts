@@ -16,7 +16,7 @@ const rows = [
   },
 ]
 // [!code highlight]
-orders.view('activity', () =>
+orders.view('activity').use(() =>
   blocks.timeline(rows, (item, row) => {
     item.setFields({
       time: orders.get('at'),

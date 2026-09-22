@@ -10,16 +10,17 @@ const orders = defineResource('orders', [
   fields.text('notes', { label: 'Notes' }),
 ])
 
-const createOrder = orders.action(
-  'create',
-  z.object({
-    customerName: z.string(),
-    notes: z.string(),
-  }),
-  () => {}
-)
+const createOrder = orders
+  .action(
+    'create',
+    z.object({
+      customerName: z.string(),
+      notes: z.string(),
+    })
+  )
+  .use(() => {})
 
-orders.view('create', () => {
+orders.view('create').use(() => {
   const formBuilder = blocks.form(createOrder)
 
   // [!code highlight:8]

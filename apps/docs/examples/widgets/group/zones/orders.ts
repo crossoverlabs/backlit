@@ -13,7 +13,7 @@ const revenue = fields.number('revenue', {
 })
 const count = fields.number('count', { format: 'integer' })
 
-orders.view('overview', () =>
+orders.view('overview').use(() =>
   // [!code highlight:12]
   widgets.group([
     blocks.zone('revenue', () =>

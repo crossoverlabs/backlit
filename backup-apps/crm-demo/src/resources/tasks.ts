@@ -71,7 +71,7 @@ const taskInput = z.object({
   assignee: z.uuid(),
 })
 
-const createTask = tasks.action('create', taskInput, async (ctx) => {
+const createTask = tasks.action('create', taskInput).use(async (ctx) => {
   try {
     await repositories.tasks.create({
       title: ctx.data.title,
@@ -89,19 +89,19 @@ const createTask = tasks.action('create', taskInput, async (ctx) => {
   }
 })
 
-const completeTask = tasks.action('complete', ['id'], z.object({}), async (ctx) => {
+const completeTask = tasks.action('complete', ['id'], z.object({})).use(async (ctx) => {
   const task = await repositories.tasks.complete(ctx.paramValues.id)
   if (task === null) ctx.fail('This task no longer exists.')
   return ctx.refresh().notify({ text: 'Task done.', tone: 'success' })
 })
 
-const reopenTask = tasks.action('reopen', ['id'], z.object({}), async (ctx) => {
+const reopenTask = tasks.action('reopen', ['id'], z.object({})).use(async (ctx) => {
   const task = await repositories.tasks.reopen(ctx.paramValues.id)
   if (task === null) ctx.fail('This task no longer exists.')
   return ctx.refresh().notify({ text: 'Task reopened.', tone: 'neutral' })
 })
 
-const snoozeTask = tasks.action('snooze', ['id'], z.object({ dueAt: isoTime }), async (ctx) => {
+const snoozeTask = tasks.action('snooze', ['id'], z.object({ dueAt: isoTime })).use(async (ctx) => {
   const task = await repositories.tasks.update(ctx.paramValues.id, {
     dueAt: new Date(ctx.data.dueAt),
   })
@@ -112,17 +112,15 @@ const snoozeTask = tasks.action('snooze', ['id'], z.object({ dueAt: isoTime }), 
 const reassignTask = tasks.action(
   'reassign',
   ['id'],
-  z.object({ assignee: z.uuid() }),
-  async (ctx) => {
+  z.object({ assignee: z.uuid() })).use(async (ctx) => {
     const task = await repositories.tasks.update(ctx.paramValues.id, {
       assigneeId: ctx.data.assignee,
     })
     if (task === null) ctx.fail('This task no longer exists.')
     return ctx.refresh().notify({ text: 'Task reassigned.', tone: 'success' })
-  }
-)
+  })
 
-const deleteTask = tasks.action('delete', ['id'], z.object({}), async (ctx) => {
+const deleteTask = tasks.action('delete', ['id'], z.object({})).use(async (ctx) => {
   const deleted = await repositories.tasks.delete(ctx.paramValues.id)
   if (!deleted) ctx.fail('This task no longer exists.')
   return ctx.refresh().notify({ text: 'Task deleted.', tone: 'neutral' })
@@ -163,7 +161,7 @@ export function taskActions() {
 
 /* Views */
 
-export const taskCreate = tasks.view('create', (ctx, view) => {
+export const taskCreate = tasks.view('create').use((ctx, view) => {
   view.setTitle('New task').setDescription('A follow-up for an agent.')
 
   const formBuilder = blocks.form(createTask)
@@ -198,8 +196,7 @@ export const taskCreate = tasks.view('create', (ctx, view) => {
 // The type is written out because the create action redirects here ([[0121]]).
 export const taskList: ViewDefinition<'tasks', 'list', readonly []> = tasks.view(
   'list',
-  { filters: listFilters, sorter: listSorter, paginator: listPaginator },
-  async (ctx, view) => {
+  { filters: listFilters, sorter: listSorter, paginator: listPaginator }).use(async (ctx, view) => {
     view.setTitle('Tasks').setDescription('Follow-ups, soonest due first.')
 
     const { filters: applied, sorter, paginator } = ctx.parse(view)
@@ -238,7 +235,6 @@ export const taskList: ViewDefinition<'tasks', 'list', readonly []> = tasks.view
       .setDescription(`${total} tasks`)
       .setActions([visitTo(taskCreate, [], { text: 'New task', mode: 'drawer' })])
       .setFilters(view.state.filters)
-  }
-)
+  })
 
 export default tasks

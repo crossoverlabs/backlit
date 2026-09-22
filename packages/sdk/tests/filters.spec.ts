@@ -344,9 +344,9 @@ test.group('Zone | names', () => {
     const reports = defineResource('reports', [])
     const viewBar = defineFilters([filters.text('queue')])
     const zoneBar = defineFilters([filters.text('search')])
-    const definition = reports.view('overview', { filters: viewBar }, () => [
-      zone('queue', { filters: zoneBar }, () => table([]).setFields([])),
-    ])
+    const definition = reports
+      .view('overview', { filters: viewBar })
+      .use(() => [zone('queue', { filters: zoneBar }, () => table([]).setFields([]))])
 
     await assert.rejects(
       () => definition.resolve(new RequestContext(request)),

@@ -20,7 +20,7 @@ const orders = defineResource('orders', [
   }),
 ])
 
-orders.view('detail', () =>
+orders.view('detail').use(() =>
   // [!code highlight:17]
   blocks
     .datalist({

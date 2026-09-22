@@ -15,10 +15,12 @@ const products = defineResource('products', [
   }),
 ])
 
-products.view('detail', () =>
-  blocks
-    .datalist({ price: 149.5 })
-    .setFields(products.pick('price'))
-)
+products
+  .view('detail')
+  .use(() =>
+    blocks
+      .datalist({ price: 149.5 })
+      .setFields(products.pick('price'))
+  )
 
 export default products

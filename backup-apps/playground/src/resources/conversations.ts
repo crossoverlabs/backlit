@@ -26,25 +26,23 @@ const conversations = defineResource("conversations", [
  */
 export const conversationChat = conversations.view(
   "chat",
-  ["threadId"],
-  (ctx, view) => {
+  ["threadId"]).use((ctx, view) => {
     view.setTitle("Conversation");
     return agentChat("support", ctx.paramValues.threadId);
-  },
-);
+  });
 
 /**
  * A conversation that does not exist yet. The block mints the thread id when
  * the first message is sent and moves to the stored address.
  */
-conversations.view("new", (_, view) => {
+conversations.view("new").use((_, view) => {
   view
     .setTitle("New conversation")
     .setDescription("Ask the support assistant.");
   return agentChat("support");
 });
 
-conversations.view("list", async (_, view) => {
+conversations.view("list").use(async (_, view) => {
   const user = currentUser.getStore();
   view
     .setTitle("Conversations")
