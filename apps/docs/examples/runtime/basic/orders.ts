@@ -1,8 +1,7 @@
 import {
-  callout,
+  blocks,
   defineResource,
   fields,
-  zone,
 } from '@backlit/sdk'
 import { z } from 'zod'
 
@@ -14,11 +13,13 @@ const rows = [{ id: '42', title: 'Notebook' }]
 
 // [!code highlight]
 orders.view('list', () =>
-  zone('summary', () => callout(`${rows.length} order`))
+  blocks.zone('summary', () =>
+    blocks.callout(`${rows.length} order`)
+  )
 )
 orders
   .view('detail', ['id'], (ctx) =>
-    callout(`Order ${ctx.paramValues.id}`)
+    blocks.callout(`Order ${ctx.paramValues.id}`)
   )
   .setAgentOptions({ description: 'Open an order by ID.' })
 orders

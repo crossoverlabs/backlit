@@ -1,8 +1,7 @@
 import {
-  form,
+  blocks,
   defineResource,
   fields,
-  zone,
 } from '@backlit/sdk'
 import { z } from 'zod'
 
@@ -18,8 +17,8 @@ const updateOrder = orders.action(
 
 orders.view('edit', () =>
   // [!code highlight:6]
-  zone('order-form', () => {
-    const formBuilder = form(updateOrder)
+  blocks.zone('order-form', () => {
+    const formBuilder = blocks.form(updateOrder)
     return formBuilder.setContent([
       formBuilder.fields(...orders.pick('customerName')),
     ])

@@ -1,17 +1,15 @@
 import { z } from 'zod'
 import {
-  form,
-  panel,
-  list,
+  blocks,
+  defineFilters,
+  definePaginator,
+  defineResource,
+  defineSorter,
   fields,
   filters,
-  visitTo,
-  submitTo,
   optionsVia,
-  defineSorter,
-  defineFilters,
-  defineResource,
-  definePaginator,
+  submitTo,
+  visitTo,
   type ViewDefinition,
 } from '@backlit/sdk'
 
@@ -168,24 +166,26 @@ export function taskActions() {
 export const taskCreate = tasks.view('create', (ctx, view) => {
   view.setTitle('New task').setDescription('A follow-up for an agent.')
 
-  const formBuilder = form(createTask)
+  const formBuilder = blocks.form(createTask)
   const due = new Date()
   due.setDate(due.getDate() + 1)
   due.setHours(10, 0, 0, 0)
 
   return formBuilder
     .setContent([
-      panel([
-        formBuilder
-          .fields(
-            tasks.get('title'),
-            tasks.get('description'),
-            tasks.get('dueAt'),
-            tasks.get('priority'),
-            tasks.get('assignee')
-          )
-          .peers(['dueAt', 'priority', 'assignee']),
-      ]).setTitle('Task', { icon: 'availability' }),
+      blocks
+        .panel([
+          formBuilder
+            .fields(
+              tasks.get('title'),
+              tasks.get('description'),
+              tasks.get('dueAt'),
+              tasks.get('priority'),
+              tasks.get('assignee')
+            )
+            .peers(['dueAt', 'priority', 'assignee']),
+        ])
+        .setTitle('Task', { icon: 'availability' }),
     ])
     .withInitialData({
       dueAt: due.toISOString(),
@@ -219,16 +219,21 @@ export const taskList: ViewDefinition<'tasks', 'list', readonly []> = tasks.view
       ...paginator,
     })
 
-    return panel([
-      list(rows.map(toTaskRow))
-        .setFields({
-          title: tasks.get('title'),
-          description: [tasks.get('subjectLabel'), tasks.get('priority'), tasks.get('assignee')],
-          trailing: [tasks.get('dueAt').configure({ displayVariant: 'relative' }), tasks.get('status')],
-        })
-        .setPaginator(view.state.paginator, { total })
-        .setRowActions(taskActions()),
-    ])
+    return blocks
+      .panel([
+        blocks
+          .list(rows.map(toTaskRow))
+          .setFields({
+            title: tasks.get('title'),
+            description: [tasks.get('subjectLabel'), tasks.get('priority'), tasks.get('assignee')],
+            trailing: [
+              tasks.get('dueAt').configure({ displayVariant: 'relative' }),
+              tasks.get('status'),
+            ],
+          })
+          .setPaginator(view.state.paginator, { total })
+          .setRowActions(taskActions()),
+      ])
       .setTitle('Follow-ups', { icon: 'availability' })
       .setDescription(`${total} tasks`)
       .setActions([visitTo(taskCreate, [], { text: 'New task', mode: 'drawer' })])

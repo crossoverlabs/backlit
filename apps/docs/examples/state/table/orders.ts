@@ -1,12 +1,11 @@
 import {
-  defineResource,
+  blocks,
   defineFilters,
   definePaginator,
+  defineResource,
   defineSorter,
   fields,
   filters,
-  panel,
-  table,
 } from '@backlit/sdk'
 const orders = defineResource('orders', [
   fields.text('title'),
@@ -47,14 +46,19 @@ orders.view(
     })
     const page = state.paginator.values
     const start = (page.page - 1) * page.perPage
-    return panel([
-      table(selected.slice(start, start + page.perPage))
-        .setFields(orders.pick('title', 'total'))
-        .setPaginator(view.state.paginator, {
-          total: selected.length,
-        })
-        .setSorter(view.state.sorter),
-    ]).setFilters(view.state.filters)
+    return blocks
+      .panel([
+        blocks
+          .table(
+            selected.slice(start, start + page.perPage)
+          )
+          .setFields(orders.pick('title', 'total'))
+          .setPaginator(view.state.paginator, {
+            total: selected.length,
+          })
+          .setSorter(view.state.sorter),
+      ])
+      .setFilters(view.state.filters)
   }
 )
 export default orders

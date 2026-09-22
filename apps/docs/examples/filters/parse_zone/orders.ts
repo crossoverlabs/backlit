@@ -1,10 +1,8 @@
 import {
-  callout,
+  blocks,
   defineFilters,
   defineResource,
   filters,
-  section,
-  zone,
 } from '@backlit/sdk'
 
 const orders = defineResource('orders', [])
@@ -13,7 +11,7 @@ const activityFilters = defineFilters([
 ])
 
 orders.view('detail', () =>
-  zone(
+  blocks.zone(
     'activity',
     { filters: activityFilters },
     (ctx, currentZone) => {
@@ -21,10 +19,13 @@ orders.view('detail', () =>
       const { search } =
         ctx.parse(currentZone).filters.values
 
-      return section('Activity')
+      return blocks
+        .section('Activity')
         .setFilters(currentZone.state.filters)
         .setContent([
-          callout(`Search: ${search ?? 'all activity'}`),
+          blocks.callout(
+            `Search: ${search ?? 'all activity'}`
+          ),
         ])
     }
   )

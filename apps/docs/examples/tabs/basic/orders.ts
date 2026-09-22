@@ -1,21 +1,16 @@
-import {
-  callout,
-  defineResource,
-  tab,
-  tabs,
-} from '@backlit/sdk'
+import { blocks, defineResource } from '@backlit/sdk'
 
 const orders = defineResource('orders', [])
 
 orders.view('detail', () =>
   // [!code highlight:4]
-  tabs([
-    tab('summary', 'Summary').setContent([
-      callout('The totals.'),
-    ]),
-    tab('items', 'Items').setContent([
-      callout('The lines.'),
-    ]),
+  blocks.tabs([
+    blocks
+      .tab('summary', 'Summary')
+      .setContent([blocks.callout('The totals.')]),
+    blocks
+      .tab('items', 'Items')
+      .setContent([blocks.callout('The lines.')]),
   ])
 )
 

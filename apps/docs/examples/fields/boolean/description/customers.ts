@@ -1,5 +1,5 @@
 import {
-  datalist,
+  blocks,
   defineResource,
   fields,
 } from '@backlit/sdk'
@@ -14,9 +14,9 @@ const customers = defineResource('customers', [
 ])
 
 customers.view('detail', () =>
-  datalist({ verified: true }).setFields(
-    customers.pick('verified')
-  )
+  blocks
+    .datalist({ verified: true })
+    .setFields(customers.pick('verified'))
 )
 
 export default customers

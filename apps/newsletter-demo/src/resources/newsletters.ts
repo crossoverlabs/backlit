@@ -1,18 +1,13 @@
 import type { z } from 'zod'
 import {
+  blocks,
   charts,
-  datalist,
   defineFilters,
   definePaginator,
   defineResource,
   fields,
   filters,
-  form,
   linkTo,
-  list,
-  panel,
-  section,
-  segments,
   submitTo,
   visitTo,
   widget,
@@ -117,11 +112,11 @@ const draftCreate = newsletters.view('create', async (_, view) => {
     .setTitle('New draft')
     // No record yet, so the view's title becomes the last crumb.
     .setBreadcrumb({}, { ancestors: [visitTo(newsletterList, [], { text: 'Newsletters' })] })
-  const builder = form(createDraft)
+  const builder = blocks.form(createDraft)
   builder
     .setContent([
-      panel([builder.fields(newsletters.get('subject'), newsletters.get('previewText'))]),
-      panel([builder.fields(newsletters.get('bodyMarkdown'))]),
+      blocks.panel([builder.fields(newsletters.get('subject'), newsletters.get('previewText'))]),
+      blocks.panel([builder.fields(newsletters.get('bodyMarkdown'))]),
     ])
     .withInitialData({
       subject: '',
@@ -133,7 +128,7 @@ const draftCreate = newsletters.view('create', async (_, view) => {
 
   // The form has the structure of the settings pages: the section gives the
   // page title, and the panels are the boxes.
-  return section('New draft').setContent([builder])
+  return blocks.section('New draft').setContent([builder])
 })
 
 const draftEdit: ViewDefinition<'newsletters', 'edit', readonly ['id']> = newsletters.view(
@@ -160,11 +155,11 @@ const draftEdit: ViewDefinition<'newsletters', 'edit', readonly ['id']> = newsle
       services.sends.review(draft.id),
     ])
 
-    const builder = form(updateDraft)
+    const builder = blocks.form(updateDraft)
     builder
       .setContent([
-        panel([builder.fields(newsletters.get('subject'), newsletters.get('previewText'))]),
-        panel([builder.fields(newsletters.get('bodyMarkdown'))]),
+        blocks.panel([builder.fields(newsletters.get('subject'), newsletters.get('previewText'))]),
+        blocks.panel([builder.fields(newsletters.get('bodyMarkdown'))]),
       ])
       .withInitialData({ ...draft, emailValues })
       .setSubmitAction({ label: 'Save draft' })
@@ -172,7 +167,8 @@ const draftEdit: ViewDefinition<'newsletters', 'edit', readonly ['id']> = newsle
     // The section gives the page title, as on the create page. The Send test
     // action is outside the form, because its dialog has a form of its own,
     // and a form cannot contain a form.
-    return section(draft.subject || 'Untitled draft')
+    return blocks
+      .section(draft.subject || 'Untitled draft')
       .setContent([builder])
       .setActions([
         submitTo(sendTest, [draft.id], { text: 'Send test', icon: 'paper-plane' })
@@ -254,11 +250,12 @@ const newsletterShow: ViewDefinition<'newsletters', 'show', readonly ['id']> = n
     }
 
     return (
-      section(newsletter.subject || 'Untitled draft')
+      blocks
+        .section(newsletter.subject || 'Untitled draft')
         // Each part of the report is a section: the section gives the heading and
         // the space, and the widget or the panel is the box.
         .setContent([
-          section('Delivery').setContent([
+          blocks.section('Delivery').setContent([
             widgets.group([
               widget().setChart(
                 charts
@@ -312,16 +309,30 @@ const newsletterShow: ViewDefinition<'newsletters', 'show', readonly ['id']> = n
           ]),
           // A newsletter with no link, or with no click yet, has no chart to show.
           ...(topLinks.length === 0 ? [] : [topLinksSection(topLinks)]),
-          section('Details').setContent([
-            panel([
-              datalist(newsletter).setFields(
-                newsletters.pick('subject', 'previewText', 'status', 'sendingStartedAt', 'sentAt')
-              ),
+          blocks
+            .section('Details')
+            .setContent([
+              blocks.panel([
+                blocks
+                  .datalist(newsletter)
+                  .setFields(
+                    newsletters.pick(
+                      'subject',
+                      'previewText',
+                      'status',
+                      'sendingStartedAt',
+                      'sentAt'
+                    )
+                  ),
+              ]),
             ]),
-          ]),
-          section('Email').setContent([
-            panel([datalist(newsletter).setFields(newsletters.pick('bodyMarkdown'))]),
-          ]),
+          blocks
+            .section('Email')
+            .setContent([
+              blocks.panel([
+                blocks.datalist(newsletter).setFields(newsletters.pick('bodyMarkdown')),
+              ]),
+            ]),
         ])
     )
   }
@@ -334,7 +345,7 @@ const countFormat = new Intl.NumberFormat('en-GB')
 function topLinksSection(topLinks: { url: string; clicks: number; recipients: number }[]) {
   // The bar shows the link without its protocol, as the design does.
   const rows = topLinks.map((link) => ({ ...link, url: link.url.replace(/^https?:\/\//, '') }))
-  return section('Top links').setContent([
+  return blocks.section('Top links').setContent([
     widgets.group([
       widget().setChart(
         charts.barList(rows).setFields({
@@ -361,7 +372,8 @@ const editedFormat = new Intl.DateTimeFormat('en-GB', {
 
 /** The card of the newest draft. The panel has no content: its header is the card. */
 function draftCard(draft: { id: string; subject: string; updatedAt: Date }) {
-  return panel([])
+  return blocks
+    .panel([])
     .setTitle(draft.subject || 'Untitled draft')
     .setBadge('Draft', { tone: 'warning' })
     .setDescription(`Edited ${editedFormat.format(draft.updatedAt)}`)
@@ -401,24 +413,26 @@ const newsletterList: ViewDefinition<
     ])
     const draft = drafts.rows[0]
 
-    return section('Newsletters')
+    return blocks
+      .section('Newsletters')
       .setContent([
         // The newest draft is above the list, so the editor can continue it.
         ...(draft === undefined ? [] : [draftCard(draft)]),
         // The tabs are on the page and the panel is the box of the rows. The
         // untitled section keeps the two close together.
-        section().setContent([
-          segments(view.state.status, { counts }),
-          panel([
+        blocks.section().setContent([
+          blocks.segments(view.state.status, { counts }),
+          blocks.panel([
             // Few newsletters exist, and each has a long text. A list row shows
             // the text better than a table column.
-            list(
-              rows.map((row) => ({
-                ...row,
-                subject: row.subject || 'Untitled draft',
-                previewText: row.previewText || 'No preview text',
-              }))
-            )
+            blocks
+              .list(
+                rows.map((row) => ({
+                  ...row,
+                  subject: row.subject || 'Untitled draft',
+                  previewText: row.previewText || 'No preview text',
+                }))
+              )
               .setFields({
                 title: newsletters.pick('subject'),
                 description: newsletters.pick('previewText'),

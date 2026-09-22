@@ -1,22 +1,7 @@
 import type { ViewDefinition } from '@backlit/sdk'
 import type { Block } from '@backlit/contract'
 import { z } from 'zod'
-import {
-  callout,
-  datalist,
-  defineResource,
-  fields,
-  form,
-  panel,
-  section,
-  submitTo,
-  table,
-  tab,
-  tabs,
-  timeline,
-  visitTo,
-  zone,
-} from '@backlit/sdk'
+import { blocks, defineResource, fields, submitTo, visitTo } from '@backlit/sdk'
 import { queues, store } from '../runtime.ts'
 import { queueShow } from './queues.ts'
 import { code, dateField, jobStates, message } from './shared.ts'
@@ -87,8 +72,9 @@ export const jobCreate: ViewDefinition<'jobs', 'create', readonly ['queue']> = r
   (ctx, view) => {
     queues.queue(ctx.paramValues.queue)
     view.setTitle('Add demo job')
-    const builder = form(enqueue)
-    return section('Add demo job')
+    const builder = blocks.form(enqueue)
+    return blocks
+      .section('Add demo job')
       .setDescription(
         'These workers simulate work. They do not send email or call external services.'
       )
@@ -114,7 +100,7 @@ export const jobShow: ViewDefinition<'jobs', 'show', readonly ['queue', 'id']> =
     queues.queue(name)
     view.setTitle(`Job ${id}`)
     view.setBreadcrumb({}, { ancestors: [visitTo(queueShow, [name], { text: name })] })
-    return zone<Block>('live', async () => {
+    return blocks.zone<Block>('live', async () => {
       try {
         const job = await queues.job(name, id)
         const row = await queues.jobRow(job)
@@ -184,136 +170,159 @@ export const jobShow: ViewDefinition<'jobs', 'show', readonly ['queue', 'id']> =
         const notices = [
           ...(protectedJob
             ? [
-                callout(
-                  'This job belongs to a flow or schedule. Change it through its owner.'
-                ).setTone('info'),
+                blocks
+                  .callout('This job belongs to a flow or schedule. Change it through its owner.')
+                  .setTone('info'),
               ]
             : []),
           ...(row.error.startsWith('Cancelled:')
             ? [
-                callout(
-                  'The worker confirmed cancellation. BullMQ stores the job in the failed state.'
-                ).setTone('warning'),
+                blocks
+                  .callout(
+                    'The worker confirmed cancellation. BullMQ stores the job in the failed state.'
+                  )
+                  .setTone('warning'),
               ]
             : []),
           ...(queues.eventErrors.has(name)
             ? [
-                callout('Event recording is reconnecting. New events may be delayed.').setTone(
-                  'warning'
-                ),
+                blocks
+                  .callout('Event recording is reconnecting. New events may be delayed.')
+                  .setTone('warning'),
               ]
             : []),
           ...(events.length && (!events.some((event) => event.type === 'added') || gaps.length)
-            ? [callout('Some earlier events are unavailable.').setTone('warning')]
+            ? [blocks.callout('Some earlier events are unavailable.').setTone('warning')]
             : []),
         ]
         return [
-          ...(notices.length ? [section().setContent(notices)] : []),
-          section()
+          ...(notices.length ? [blocks.section().setContent(notices)] : []),
+          blocks
+            .section()
             .setActions(actions)
             .setAside([
-              panel([
-                datalist({
-                  ...row,
-                  maximum: job.opts.attempts ?? 1,
-                  parent: job.parentKey ?? 'None',
-                  schedule: job.repeatJobKey ?? 'None',
-                }).setFields([
-                  fields.enum('state', jobStates, { label: 'State', displayVariant: 'badge' }),
-                  fields.text('progress', { label: 'Progress' }),
-                  fields.number('attempts', { label: 'Attempts made' }),
-                  fields.number('maximum', { label: 'Maximum attempts' }),
-                  fields.text('parent', { label: 'Parent' }),
-                  fields.text('schedule', { label: 'Schedule' }),
-                ]),
+              blocks.panel([
+                blocks
+                  .datalist({
+                    ...row,
+                    maximum: job.opts.attempts ?? 1,
+                    parent: job.parentKey ?? 'None',
+                    schedule: job.repeatJobKey ?? 'None',
+                  })
+                  .setFields([
+                    fields.enum('state', jobStates, { label: 'State', displayVariant: 'badge' }),
+                    fields.text('progress', { label: 'Progress' }),
+                    fields.number('attempts', { label: 'Attempts made' }),
+                    fields.number('maximum', { label: 'Maximum attempts' }),
+                    fields.text('parent', { label: 'Parent' }),
+                    fields.text('schedule', { label: 'Schedule' }),
+                  ]),
               ]),
             ])
             .setContent([
-              panel([
-                ...(history.length
-                  ? [
-                      timeline(history, (item, event) =>
-                        item.setFields({
-                          time: dateField('time', 'Time'),
-                          title: fields.enum('type', timelineEvents, { displayVariant: 'text' }),
-                          marker: fields.enum('type', timelineEvents),
-                          description: event.detail
-                            ? fields.text('detail', { label: 'Reason' })
-                            : undefined,
-                          meta: [
-                            ...(event.attempts
-                              ? [fields.text('attempts', { label: 'Attempts' })]
-                              : []),
-                            ...(event.due !== null ? [dateField('due', 'Scheduled for')] : []),
-                          ],
-                        })
-                      ),
-                    ]
-                  : [callout('No recorded events are available for this job.')]),
-              ]).setTitle('Timeline'),
-              panel([
-                tabs([
-                  tab('logs', 'Logs')
+              blocks
+                .panel([
+                  ...(history.length
+                    ? [
+                        blocks.timeline(history, (item, event) =>
+                          item.setFields({
+                            time: dateField('time', 'Time'),
+                            title: fields.enum('type', timelineEvents, { displayVariant: 'text' }),
+                            marker: fields.enum('type', timelineEvents),
+                            description: event.detail
+                              ? fields.text('detail', { label: 'Reason' })
+                              : undefined,
+                            meta: [
+                              ...(event.attempts
+                                ? [fields.text('attempts', { label: 'Attempts' })]
+                                : []),
+                              ...(event.due !== null ? [dateField('due', 'Scheduled for')] : []),
+                            ],
+                          })
+                        ),
+                      ]
+                    : [blocks.callout('No recorded events are available for this job.')]),
+                ])
+                .setTitle('Timeline'),
+              blocks.panel([
+                blocks.tabs([
+                  blocks
+                    .tab('logs', 'Logs')
                     .setCount(logs.count)
                     .setContent(
                       logs.logs.length
                         ? [
-                            datalist({ logs: code(logs.logs.join('\n')) }).setFields([
+                            blocks.datalist({ logs: code(logs.logs.join('\n')) }).setFields([
                               fields.text('logs', {
                                 label: 'Latest 100 log lines',
                                 format: 'markdown',
                               }),
                             ]),
                           ]
-                        : [callout('This job has no log entries.')]
+                        : [blocks.callout('This job has no log entries.')]
                     ),
-                  tab('error', 'Error').setContent(
+                  blocks.tab('error', 'Error').setContent(
                     row.error || job.stacktrace?.length
                       ? [
-                          datalist({
-                            error: code({ reason: job.failedReason, stacktrace: job.stacktrace }),
-                          }).setFields([
-                            fields.text('error', { label: 'Failure', format: 'markdown' }),
-                          ]),
+                          blocks
+                            .datalist({
+                              error: code({ reason: job.failedReason, stacktrace: job.stacktrace }),
+                            })
+                            .setFields([
+                              fields.text('error', { label: 'Failure', format: 'markdown' }),
+                            ]),
                         ]
-                      : [callout('This job has no recorded error.')]
+                      : [blocks.callout('This job has no recorded error.')]
                   ),
-                  tab('payload', 'Payload').setContent([
-                    datalist({ payload: code(job.data) }).setFields([
-                      fields.text('payload', { label: 'Payload', format: 'markdown' }),
+                  blocks
+                    .tab('payload', 'Payload')
+                    .setContent([
+                      blocks
+                        .datalist({ payload: code(job.data) })
+                        .setFields([
+                          fields.text('payload', { label: 'Payload', format: 'markdown' }),
+                        ]),
                     ]),
+                  blocks.tab('options', 'Options').setContent([
+                    blocks
+                      .datalist({
+                        options: code(job.opts),
+                        dependencies: code(dependencies),
+                      })
+                      .setFields([
+                        fields.text('options', { label: 'Options', format: 'markdown' }),
+                        fields.text('dependencies', {
+                          label: 'Dependency counts',
+                          format: 'markdown',
+                        }),
+                      ]),
                   ]),
-                  tab('options', 'Options').setContent([
-                    datalist({
-                      options: code(job.opts),
-                      dependencies: code(dependencies),
-                    }).setFields([
-                      fields.text('options', { label: 'Options', format: 'markdown' }),
-                      fields.text('dependencies', {
-                        label: 'Dependency counts',
-                        format: 'markdown',
-                      }),
-                    ]),
-                  ]),
-                  tab('result', 'Result').setContent(
-                    row.state === 'completed'
-                      ? [
-                          datalist({ result: code(job.returnvalue) }).setFields([
-                            fields.text('result', { label: 'Result', format: 'markdown' }),
-                          ]),
-                        ]
-                      : [callout('This job has no completed result.')]
-                  ),
+                  blocks
+                    .tab('result', 'Result')
+                    .setContent(
+                      row.state === 'completed'
+                        ? [
+                            blocks
+                              .datalist({ result: code(job.returnvalue) })
+                              .setFields([
+                                fields.text('result', { label: 'Result', format: 'markdown' }),
+                              ]),
+                          ]
+                        : [blocks.callout('This job has no completed result.')]
+                    ),
                 ]),
               ]),
               ...(childRows.length
                 ? [
-                    panel([
-                      table(childRows).setFields([
-                        fields.text('key', { label: 'Redis job key' }),
-                        fields.text('state', { label: 'Dependency state' }),
-                      ]),
-                    ])
+                    blocks
+                      .panel([
+                        blocks
+                          .table(childRows)
+                          .setFields([
+                            fields.text('key', { label: 'Redis job key' }),
+                            fields.text('state', { label: 'Dependency state' }),
+                          ]),
+                      ])
                       .setTitle('Child references')
                       .setDescription(
                         'Up to 100 child references. Dependency counts show the full totals.'
@@ -323,7 +332,7 @@ export const jobShow: ViewDefinition<'jobs', 'show', readonly ['queue', 'id']> =
             ]),
         ]
       } catch (error) {
-        return section().setContent([callout(message(error)).setTone('danger')])
+        return blocks.section().setContent([blocks.callout(message(error)).setTone('danger')])
       }
     })
   }

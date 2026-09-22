@@ -1,8 +1,7 @@
 import {
-  datalist,
+  blocks,
   defineResource,
   fields,
-  panel,
 } from '@backlit/sdk'
 
 const orders = defineResource('orders', [
@@ -12,25 +11,29 @@ const orders = defineResource('orders', [
 ])
 
 orders.view('detail', () =>
-  panel([
-    datalist({
-      line1: '12 Market Street',
-      city: 'London',
-      postcode: 'SW1A 1AA',
-    }).setFields([
-      fields
-        // [!code highlight:4]
-        .group(
-          'address',
-          orders.pick('line1', 'city', 'postcode'),
-          {
-            label: 'Shipping address',
-            description:
-              'The address printed on the shipping label.',
-          }
-        ),
-    ]),
-  ]).setTitle('Delivery')
+  blocks
+    .panel([
+      blocks
+        .datalist({
+          line1: '12 Market Street',
+          city: 'London',
+          postcode: 'SW1A 1AA',
+        })
+        .setFields([
+          fields
+            // [!code highlight:4]
+            .group(
+              'address',
+              orders.pick('line1', 'city', 'postcode'),
+              {
+                label: 'Shipping address',
+                description:
+                  'The address printed on the shipping label.',
+              }
+            ),
+        ]),
+    ])
+    .setTitle('Delivery')
 )
 
 export default orders

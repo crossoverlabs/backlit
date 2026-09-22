@@ -1,15 +1,14 @@
 import { z } from 'zod'
 import {
-  list,
-  panel,
-  fields,
-  linkTo,
-  filters,
-  visitTo,
-  submitTo,
+  blocks,
   defineFilters,
-  defineResource,
   definePaginator,
+  defineResource,
+  fields,
+  filters,
+  linkTo,
+  submitTo,
+  visitTo,
 } from '@backlit/sdk'
 
 import { rupees } from './support.ts'
@@ -125,120 +124,123 @@ notifications.view(
     const read = (row: Presented) =>
       submitTo(markRead, [row.id], { text: 'Mark read', skip: row.readAt !== null })
 
-    const feed = list(rows.map(present), (item, row) => {
-      switch (row.kind) {
-        case 'lead_assigned':
-          item
-            .setFields({
-              ...shared,
-              description: fields.text('kindLabel'),
-              meta: [
-                unreadBadge,
-                fields.enum('source', leadSource.options),
-                fields.enum('intent', leadIntent.options, { displayVariant: 'badge' }),
-              ],
-            })
-            .onClick(linkTo(() => leadDetail, [row.subject.id]))
-            .setActions([read(row), visitTo(leadDetail, [row.subject.id], { text: 'Open lead' })])
-          return
+    const feed = blocks
+      .list(rows.map(present), (item, row) => {
+        switch (row.kind) {
+          case 'lead_assigned':
+            item
+              .setFields({
+                ...shared,
+                description: fields.text('kindLabel'),
+                meta: [
+                  unreadBadge,
+                  fields.enum('source', leadSource.options),
+                  fields.enum('intent', leadIntent.options, { displayVariant: 'badge' }),
+                ],
+              })
+              .onClick(linkTo(() => leadDetail, [row.subject.id]))
+              .setActions([read(row), visitTo(leadDetail, [row.subject.id], { text: 'Open lead' })])
+            return
 
-        case 'lead_replied':
-          item
-            .setFields({
-              ...shared,
-              description: fields.text('message'),
-              meta: [unreadBadge, fields.text('subjectLabel')],
-            })
-            .onClick(linkTo(() => leadDetail, [row.subject.id]))
-            .setActions([read(row), visitTo(leadDetail, [row.subject.id], { text: 'Open lead' })])
-          return
+          case 'lead_replied':
+            item
+              .setFields({
+                ...shared,
+                description: fields.text('message'),
+                meta: [unreadBadge, fields.text('subjectLabel')],
+              })
+              .onClick(linkTo(() => leadDetail, [row.subject.id]))
+              .setActions([read(row), visitTo(leadDetail, [row.subject.id], { text: 'Open lead' })])
+            return
 
-        case 'deal_stage_changed':
-          item
-            .setFields({
-              ...shared,
-              description: fields.text('kindLabel'),
-              meta: [
-                unreadBadge,
-                fields.enum('stage', dealStage.options, { displayVariant: 'badge' }),
-              ],
-            })
-            .onClick(linkTo(() => dealDetail, [row.subject.id]))
-            .setActions([read(row), visitTo(dealDetail, [row.subject.id], { text: 'Open deal' })])
-          return
+          case 'deal_stage_changed':
+            item
+              .setFields({
+                ...shared,
+                description: fields.text('kindLabel'),
+                meta: [
+                  unreadBadge,
+                  fields.enum('stage', dealStage.options, { displayVariant: 'badge' }),
+                ],
+              })
+              .onClick(linkTo(() => dealDetail, [row.subject.id]))
+              .setActions([read(row), visitTo(dealDetail, [row.subject.id], { text: 'Open deal' })])
+            return
 
-        case 'offer_received':
-          item
-            .setFields({
-              ...shared,
-              description: fields.text('kindLabel'),
-              meta: [
-                unreadBadge,
-                fields.enum('offerStatus', offerStatus.options, { displayVariant: 'badge' }),
-              ],
-            })
-            .onClick(linkTo(() => dealDetail, [row.subject.id]))
-            .setActions([read(row), visitTo(dealDetail, [row.subject.id], { text: 'Open deal' })])
-          return
+          case 'offer_received':
+            item
+              .setFields({
+                ...shared,
+                description: fields.text('kindLabel'),
+                meta: [
+                  unreadBadge,
+                  fields.enum('offerStatus', offerStatus.options, { displayVariant: 'badge' }),
+                ],
+              })
+              .onClick(linkTo(() => dealDetail, [row.subject.id]))
+              .setActions([read(row), visitTo(dealDetail, [row.subject.id], { text: 'Open deal' })])
+            return
 
-        case 'viewing_scheduled':
-          item
-            .setFields({
-              ...shared,
-              description: fields.text('kindLabel'),
-              meta: [
-                unreadBadge,
-                fields.date('scheduledAt', { displayVariant: 'datetime', label: 'Scheduled' }),
-              ],
-            })
-            .onClick(linkTo(() => viewingDetail, [row.subject.id]))
-            .setActions([
-              read(row),
-              visitTo(viewingDetail, [row.subject.id], { text: 'Open viewing' }),
-            ])
-          return
+          case 'viewing_scheduled':
+            item
+              .setFields({
+                ...shared,
+                description: fields.text('kindLabel'),
+                meta: [
+                  unreadBadge,
+                  fields.date('scheduledAt', { displayVariant: 'datetime', label: 'Scheduled' }),
+                ],
+              })
+              .onClick(linkTo(() => viewingDetail, [row.subject.id]))
+              .setActions([
+                read(row),
+                visitTo(viewingDetail, [row.subject.id], { text: 'Open viewing' }),
+              ])
+            return
 
-        case 'viewing_cancelled':
-          item
-            .setFields({
-              ...shared,
-              description: fields.text('reason'),
-              meta: [unreadBadge, fields.date('scheduledAt', { displayVariant: 'datetime' })],
-            })
-            .onClick(linkTo(() => viewingDetail, [row.subject.id]))
-            .setActions([
-              read(row),
-              visitTo(viewingDetail, [row.subject.id], { text: 'Open viewing' }),
-            ])
-          return
+          case 'viewing_cancelled':
+            item
+              .setFields({
+                ...shared,
+                description: fields.text('reason'),
+                meta: [unreadBadge, fields.date('scheduledAt', { displayVariant: 'datetime' })],
+              })
+              .onClick(linkTo(() => viewingDetail, [row.subject.id]))
+              .setActions([
+                read(row),
+                visitTo(viewingDetail, [row.subject.id], { text: 'Open viewing' }),
+              ])
+            return
 
-        case 'task_assigned':
-          item
-            .setFields({
-              ...shared,
-              description: fields.text('kindLabel'),
-              meta: [
-                unreadBadge,
-                fields.enum('priority', taskPriority.options, { displayVariant: 'badge' }),
-                fields.date('dueAt', { displayVariant: 'relative' }),
-              ],
-            })
-            .setActions([read(row)])
-          return
+          case 'task_assigned':
+            item
+              .setFields({
+                ...shared,
+                description: fields.text('kindLabel'),
+                meta: [
+                  unreadBadge,
+                  fields.enum('priority', taskPriority.options, { displayVariant: 'badge' }),
+                  fields.date('dueAt', { displayVariant: 'relative' }),
+                ],
+              })
+              .setActions([read(row)])
+            return
 
-        case 'task_due':
-          item
-            .setFields({
-              ...shared,
-              description: fields.text('kindLabel'),
-              meta: [unreadBadge, fields.date('dueAt', { displayVariant: 'relative' })],
-            })
-            .setActions([read(row)])
-          return
-      }
-    }).setPaginator(view.state.paginator, { total })
+          case 'task_due':
+            item
+              .setFields({
+                ...shared,
+                description: fields.text('kindLabel'),
+                meta: [unreadBadge, fields.date('dueAt', { displayVariant: 'relative' })],
+              })
+              .setActions([read(row)])
+            return
+        }
+      })
+      .setPaginator(view.state.paginator, { total })
 
-    return panel([feed])
+    return blocks
+      .panel([feed])
       .setTitle('Inbox', { icon: 'activity' })
       .setDescription(unread === 0 ? 'All read.' : `${unread} unread`)
       .setActions([submitTo(markAllRead, [], { text: 'Mark all read' })])

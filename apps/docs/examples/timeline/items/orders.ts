@@ -1,7 +1,7 @@
 import {
+  blocks,
   defineResource,
   fields,
-  timeline,
 } from '@backlit/sdk'
 const orders = defineResource('orders', [
   fields.date('at'),
@@ -17,7 +17,7 @@ const rows = [
 ]
 // [!code highlight]
 orders.view('activity', () =>
-  timeline(rows, (item, row) => {
+  blocks.timeline(rows, (item, row) => {
     item.setFields({
       time: orders.get('at'),
       title: orders.get('title'),

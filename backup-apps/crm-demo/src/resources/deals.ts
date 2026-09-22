@@ -1,22 +1,16 @@
 import { z } from 'zod'
 import {
-  panel,
-  table,
-  list,
+  blocks,
+  defineFilters,
+  definePaginator,
+  defineResource,
+  defineSorter,
   fields,
   filters,
-  callout,
   linkTo,
-  section,
-  visitTo,
-  submitTo,
-  datalist,
-  timeline,
   optionsVia,
-  defineSorter,
-  defineFilters,
-  defineResource,
-  definePaginator,
+  submitTo,
+  visitTo,
   type ViewDefinition,
 } from '@backlit/sdk'
 
@@ -223,29 +217,31 @@ export const dealList = deals.view(
       ...paginator,
     })
 
-    return panel([
-      table(rows)
-        .setFields(
-          deals.pick(
-            'reference',
-            'property',
-            'contact',
-            'stage',
-            'agreedPrice',
-            'expectedCloseOn',
-            'agent',
-            'stageChangedAt'
+    return blocks
+      .panel([
+        blocks
+          .table(rows)
+          .setFields(
+            deals.pick(
+              'reference',
+              'property',
+              'contact',
+              'stage',
+              'agreedPrice',
+              'expectedCloseOn',
+              'agent',
+              'stageChangedAt'
+            )
           )
-        )
-        .setSorter(view.state.sorter)
-        .setPaginator(view.state.paginator, { total })
-        .onRowClick(
-          linkTo(
-            () => dealDetail,
-            (row) => [row.id]
-          )
-        ),
-    ])
+          .setSorter(view.state.sorter)
+          .setPaginator(view.state.paginator, { total })
+          .onRowClick(
+            linkTo(
+              () => dealDetail,
+              (row) => [row.id]
+            )
+          ),
+      ])
       .setTitle('Pipeline', { icon: 'workflows' })
       .setDescription(`${total} deals`)
       .setFilters(view.state.filters)
@@ -351,7 +347,7 @@ export const dealDetail: ViewDefinition<'deals', 'detail', readonly ['id']> = de
     const deal = await repositories.deals.find(ctx.paramValues.id)
     if (deal === null) {
       view.setTitle('Deal not found')
-      return callout(`No deal with id ${ctx.paramValues.id}.`).setTone('warning')
+      return blocks.callout(`No deal with id ${ctx.paramValues.id}.`).setTone('warning')
     }
 
     view
@@ -363,17 +359,21 @@ export const dealDetail: ViewDefinition<'deals', 'detail', readonly ['id']> = de
     const entries = await services.timeline.forSubject({ dealId: deal.id }, 30)
     const closed = deal.stage === 'closed_won' || deal.stage === 'closed_lost'
 
-    return section()
+    return blocks
+      .section()
       .setContent([
-        panel([
-          datalist(deal).setFields([
-            ...deals.pick('reference', 'property', 'contact', 'agent', 'stage'),
-            ...deals.pick('agreedPrice', 'commissionRate', 'commissionAmount'),
-            ...(closed ? deals.pick('closedOn') : deals.pick('expectedCloseOn')),
-            ...(deal.stage === 'closed_lost' ? deals.pick('lostReason', 'lostNote') : []),
-            ...deals.pick('stageChangedAt', 'createdAt'),
-          ]),
-        ])
+        blocks
+          .panel([
+            blocks
+              .datalist(deal)
+              .setFields([
+                ...deals.pick('reference', 'property', 'contact', 'agent', 'stage'),
+                ...deals.pick('agreedPrice', 'commissionRate', 'commissionAmount'),
+                ...(closed ? deals.pick('closedOn') : deals.pick('expectedCloseOn')),
+                ...(deal.stage === 'closed_lost' ? deals.pick('lostReason', 'lostNote') : []),
+                ...deals.pick('stageChangedAt', 'createdAt'),
+              ]),
+          ])
           .setTitle('Deal', { icon: 'workflows' })
           .setActions([
             visitTo(viewingScheduleFor, [deal.propertyId, deal.contactId], {
@@ -384,22 +384,28 @@ export const dealDetail: ViewDefinition<'deals', 'detail', readonly ['id']> = de
             ...dealActions(deal),
           ]),
 
-        panel([timeline(entries).setFields(timelineFields)])
+        blocks
+          .panel([blocks.timeline(entries).setFields(timelineFields)])
           .setTitle('Timeline', { icon: 'activity' })
           .setDescription(`${entries.length} entries`),
       ])
       .setAside([
-        panel([
-          list(deal.parties.map((party) => ({ ...party, phone: party.contact.phone })))
-            .setFields(partyFields)
-            .setDensity('compact'),
-        ]).setTitle('Parties', { icon: 'customers' }),
+        blocks
+          .panel([
+            blocks
+              .list(deal.parties.map((party) => ({ ...party, phone: party.contact.phone })))
+              .setFields(partyFields)
+              .setDensity('compact'),
+          ])
+          .setTitle('Parties', { icon: 'customers' }),
 
-        panel([
-          list(deal.offers)
-            .setFields(offerFields)
-            .setRowActions(closed ? [] : offerActions(deal.id)),
-        ])
+        blocks
+          .panel([
+            blocks
+              .list(deal.offers)
+              .setFields(offerFields)
+              .setRowActions(closed ? [] : offerActions(deal.id)),
+          ])
           .setTitle('Offers', { icon: 'payments' })
           .setDescription(
             deal.offers.length === 0

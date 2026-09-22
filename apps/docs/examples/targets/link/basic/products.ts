@@ -1,5 +1,5 @@
 import {
-  datalist,
+  blocks,
   defineResource,
   fields,
   linkTo,
@@ -21,9 +21,11 @@ const products = defineResource('products', [
 ])
 
 products.view('detail', () =>
-  datalist({
-    category: { id: 7, name: 'Lighting' },
-  }).setFields(products.pick('category'))
+  blocks
+    .datalist({
+      category: { id: 7, name: 'Lighting' },
+    })
+    .setFields(products.pick('category'))
 )
 
 export default products

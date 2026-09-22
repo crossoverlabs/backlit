@@ -1,5 +1,5 @@
 import {
-  datalist,
+  blocks,
   defineResource,
   fields,
 } from '@backlit/sdk'
@@ -10,17 +10,23 @@ const orders = defineResource('orders', [
 ])
 
 orders.view('detail', () =>
-  datalist({
-    line1: '12 Market Street',
-    city: 'London',
-  }).setFields([
-    fields.group('address', orders.pick('line1', 'city'), {
-      label: 'Address',
-      // [!code highlight:2]
-      description:
-        'The address printed on the shipping label.',
-    }),
-  ])
+  blocks
+    .datalist({
+      line1: '12 Market Street',
+      city: 'London',
+    })
+    .setFields([
+      fields.group(
+        'address',
+        orders.pick('line1', 'city'),
+        {
+          label: 'Address',
+          // [!code highlight:2]
+          description:
+            'The address printed on the shipping label.',
+        }
+      ),
+    ])
 )
 
 export default orders

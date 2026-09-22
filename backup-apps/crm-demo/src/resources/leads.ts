@@ -1,24 +1,17 @@
 import { z } from 'zod'
 import {
-  form,
-  panel,
-  table,
-  list,
+  blocks,
+  defineFilters,
+  definePaginator,
+  defineResource,
+  defineSorter,
   fields,
   filters,
-  callout,
   linkTo,
-  section,
-  visitTo,
-  submitTo,
-  datalist,
-  timeline,
   lookupVia,
   optionsVia,
-  defineSorter,
-  defineFilters,
-  defineResource,
-  definePaginator,
+  submitTo,
+  visitTo,
   type FormBuilder,
   type ViewDefinition,
 } from '@backlit/sdk'
@@ -268,40 +261,44 @@ function requirementPanels(formBuilder: FormBuilder<z.input<typeof requirement>>
   const offering = formBuilder.when('intent').isOneOf(['sell', 'let'])
 
   return [
-    panel([
-      formBuilder
-        .fields(
-          leads.get('contact').configure({
-            inputVariant: lookupVia(contactsLookup, {
-              value: 'id',
-              label: 'name',
-              create: visitTo(contactCreate, [], { text: 'New contact', mode: 'drawer' }),
+    blocks
+      .panel([
+        formBuilder
+          .fields(
+            leads.get('contact').configure({
+              inputVariant: lookupVia(contactsLookup, {
+                value: 'id',
+                label: 'name',
+                create: visitTo(contactCreate, [], { text: 'New contact', mode: 'drawer' }),
+              }),
             }),
-          }),
-          leads.get('source'),
-          leads.get('intent').configure({ inputVariant: 'radio' }),
-          leads.get('assignedAgent'),
-          leads.get('message')
-        )
-        .peers(['contact', 'source'], ['intent', 'assignedAgent']),
-    ]).setTitle('Inquiry', { icon: 'customers' }),
+            leads.get('source'),
+            leads.get('intent').configure({ inputVariant: 'radio' }),
+            leads.get('assignedAgent'),
+            leads.get('message')
+          )
+          .peers(['contact', 'source'], ['intent', 'assignedAgent']),
+      ])
+      .setTitle('Inquiry', { icon: 'customers' }),
 
-    panel([
-      formBuilder
-        .fields(
-          leads.get('propertyType'),
-          leads.get('bedroomsMin'),
-          leads.get('budgetMin'),
-          leads.get('budgetMax'),
-          leads.get('preferredAreas')
-        )
-        .peers(['propertyType', 'bedroomsMin'], ['budgetMin', 'budgetMax']),
-    ])
+    blocks
+      .panel([
+        formBuilder
+          .fields(
+            leads.get('propertyType'),
+            leads.get('bedroomsMin'),
+            leads.get('budgetMin'),
+            leads.get('budgetMax'),
+            leads.get('preferredAreas')
+          )
+          .peers(['propertyType', 'bedroomsMin'], ['budgetMin', 'budgetMax']),
+      ])
       .setTitle('Requirement', { icon: 'products' })
       .setDescription('What the contact is looking for.')
       .revealWhen(seeking),
 
-    panel([formBuilder.fields(leads.get('property'))])
+    blocks
+      .panel([formBuilder.fields(leads.get('property'))])
       .setTitle('Their property', { icon: 'products' })
       .setDescription('The listing the contact wants to sell or let.')
       .revealWhen(offering),
@@ -313,7 +310,7 @@ function requirementPanels(formBuilder: FormBuilder<z.input<typeof requirement>>
 export const leadCreate = leads.view('create', (ctx, view) => {
   view.setTitle('New lead').setDescription('Record an inquiry.')
 
-  const formBuilder = form(createLead)
+  const formBuilder = blocks.form(createLead)
   return formBuilder
     .setContent(requirementPanels(formBuilder))
     .withInitialData({
@@ -329,12 +326,12 @@ export const leadEdit = leads.view('edit', ['id'], async (ctx, view) => {
   const lead = await repositories.leads.find(ctx.paramValues.id)
   if (lead === null) {
     view.setTitle('Lead not found')
-    return callout(`No lead with id ${ctx.paramValues.id}.`).setTone('warning')
+    return blocks.callout(`No lead with id ${ctx.paramValues.id}.`).setTone('warning')
   }
 
   view.setTitle(`Edit ${lead.contact.name}`).setDescription('Change the requirement.')
 
-  const formBuilder = form(updateLead)
+  const formBuilder = blocks.form(updateLead)
   return formBuilder
     .setContent(requirementPanels(formBuilder))
     .withInitialData({
@@ -408,32 +405,34 @@ export const leadList = leads.view(
       ...paginator,
     })
 
-    return panel([
-      table(rows)
-        .setFields(
-          leads.pick(
-            'contact',
-            'intent',
-            'status',
-            'source',
-            'budgetMax',
-            'assignedAgent',
-            'createdAt'
+    return blocks
+      .panel([
+        blocks
+          .table(rows)
+          .setFields(
+            leads.pick(
+              'contact',
+              'intent',
+              'status',
+              'source',
+              'budgetMax',
+              'assignedAgent',
+              'createdAt'
+            )
           )
-        )
-        .setSorter(view.state.sorter)
-        .setPaginator(view.state.paginator, { total })
-        .onRowClick(
-          linkTo(
-            () => leadDetail,
-            (row) => [row.id]
+          .setSorter(view.state.sorter)
+          .setPaginator(view.state.paginator, { total })
+          .onRowClick(
+            linkTo(
+              () => leadDetail,
+              (row) => [row.id]
+            )
           )
-        )
-        .setRowActions([
-          visitTo(leadEdit, (row: LeadRow) => [row.id], { text: 'Edit' }),
-          ...leadActionsForRow(),
-        ]),
-    ])
+          .setRowActions([
+            visitTo(leadEdit, (row: LeadRow) => [row.id], { text: 'Edit' }),
+            ...leadActionsForRow(),
+          ]),
+      ])
       .setTitle('Inquiries', { icon: 'customers' })
       .setDescription(`${total} leads`)
       .setActions([visitTo(leadCreate, [], { text: 'New lead', mode: 'drawer' })])
@@ -504,7 +503,7 @@ export const leadDetail: ViewDefinition<'leads', 'detail', readonly ['id']> = le
     const lead = await repositories.leads.find(ctx.paramValues.id)
     if (lead === null) {
       view.setTitle('Lead not found')
-      return callout(`No lead with id ${ctx.paramValues.id}.`).setTone('warning')
+      return blocks.callout(`No lead with id ${ctx.paramValues.id}.`).setTone('warning')
     }
 
     const seeking = lead.intent === 'buy' || lead.intent === 'rent'
@@ -523,52 +522,69 @@ export const leadDetail: ViewDefinition<'leads', 'detail', readonly ['id']> = le
       : { rows: [], total: 0 }
     const entries = await services.timeline.forSubject({ leadId: lead.id }, 30)
 
-    return section()
+    return blocks
+      .section()
       .setContent([
-        panel([
-          datalist(lead).setFields([
-            ...leads.pick('contact', 'intent', 'status', 'source', 'assignedAgent', 'createdAt'),
-            ...(seeking
-              ? leads.pick(
-                  'propertyType',
-                  'bedroomsMin',
-                  'budgetMin',
-                  'budgetMax',
-                  'preferredAreas'
-                )
-              : leads.pick('property')),
-            ...leads.pick('message'),
-            ...(lead.status === 'unqualified' ? leads.pick('unqualifiedReason') : []),
-          ]),
-        ])
+        blocks
+          .panel([
+            blocks
+              .datalist(lead)
+              .setFields([
+                ...leads.pick(
+                  'contact',
+                  'intent',
+                  'status',
+                  'source',
+                  'assignedAgent',
+                  'createdAt'
+                ),
+                ...(seeking
+                  ? leads.pick(
+                      'propertyType',
+                      'bedroomsMin',
+                      'budgetMin',
+                      'budgetMax',
+                      'preferredAreas'
+                    )
+                  : leads.pick('property')),
+                ...leads.pick('message'),
+                ...(lead.status === 'unqualified' ? leads.pick('unqualifiedReason') : []),
+              ]),
+          ])
           .setTitle('Requirement', { icon: 'customers' })
           .setActions([visitTo(leadEdit, [lead.id], { text: 'Edit' }), ...leadActions(lead)]),
 
         ...(seeking
           ? [
-              panel([
-                list(matches.rows)
-                  .setFields({
-                    title: properties.get('title'),
-                    description: [properties.get('area'), properties.get('bedrooms')],
-                    meta: [properties.get('listingAgent'), properties.get('reference')],
-                    trailing: properties.get('price'),
-                  })
-                  .setRowActions([
-                    submitTo(convertLead, (row: { id: string }) => [lead.id, row.id], {
-                      text: 'Open a deal',
-                      skip: lead.status === 'converted',
-                    }).setDialog((row: { reference: string; title: string }) => ({
-                      title: `Open a deal on ${row.reference}?`,
-                      description: `${lead.contact.name} will be the ${lead.intent === 'buy' ? 'buyer' : 'tenant'} of ${row.title}.`,
-                      submitLabel: 'Open deal',
-                    })),
-                    visitTo(viewingScheduleFor, (row: { id: string }) => [row.id, lead.contactId], {
-                      text: 'Schedule viewing',
-                      mode: 'drawer',
-                    }),
-                  ]),
-              ])
+              blocks
+                .panel([
+                  blocks
+                    .list(matches.rows)
+                    .setFields({
+                      title: properties.get('title'),
+                      description: [properties.get('area'), properties.get('bedrooms')],
+                      meta: [properties.get('listingAgent'), properties.get('reference')],
+                      trailing: properties.get('price'),
+                    })
+                    .setRowActions([
+                      submitTo(convertLead, (row: { id: string }) => [lead.id, row.id], {
+                        text: 'Open a deal',
+                        skip: lead.status === 'converted',
+                      }).setDialog((row: { reference: string; title: string }) => ({
+                        title: `Open a deal on ${row.reference}?`,
+                        description: `${lead.contact.name} will be the ${lead.intent === 'buy' ? 'buyer' : 'tenant'} of ${row.title}.`,
+                        submitLabel: 'Open deal',
+                      })),
+                      visitTo(
+                        viewingScheduleFor,
+                        (row: { id: string }) => [row.id, lead.contactId],
+                        {
+                          text: 'Schedule viewing',
+                          mode: 'drawer',
+                        }
+                      ),
+                    ]),
+                ])
                 .setTitle('Matching listings', { icon: 'products' })
                 .setDescription(
                   matches.total === 0
@@ -579,7 +595,8 @@ export const leadDetail: ViewDefinition<'leads', 'detail', readonly ['id']> = le
           : []),
       ])
       .setAside([
-        panel([timeline(entries).setFields(timelineFields)])
+        blocks
+          .panel([blocks.timeline(entries).setFields(timelineFields)])
           .setTitle('Timeline', { icon: 'activity' })
           .setDescription(`${entries.length} entries`),
       ])

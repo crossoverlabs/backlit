@@ -1,4 +1,8 @@
-import { form, defineResource, fields } from '@backlit/sdk'
+import {
+  blocks,
+  defineResource,
+  fields,
+} from '@backlit/sdk'
 import type { Defect } from '@backlit/sdk/types'
 import { z } from 'zod'
 
@@ -15,7 +19,7 @@ const updateOrder = orders.action(
 const defects: Defect[] = []
 
 orders.view('edit', () => {
-  const formBuilder = form(updateOrder)
+  const formBuilder = blocks.form(updateOrder)
 
   return (
     formBuilder

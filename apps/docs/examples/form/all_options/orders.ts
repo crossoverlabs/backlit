@@ -1,8 +1,7 @@
 import {
-  form,
+  blocks,
   defineResource,
   fields,
-  panel,
 } from '@backlit/sdk'
 import { z } from 'zod'
 
@@ -21,18 +20,20 @@ const updateOrder = orders.action(
 )
 
 orders.view('edit', () => {
-  const formBuilder = form(updateOrder)
+  const formBuilder = blocks.form(updateOrder)
 
   // [!code highlight:14]
   return formBuilder
     .setContent([
-      panel([
-        formBuilder
-          .fields(
-            ...orders.pick('customerName', 'quantity')
-          )
-          .peers(['customerName', 'quantity']),
-      ]).setTitle('Order'),
+      blocks
+        .panel([
+          formBuilder
+            .fields(
+              ...orders.pick('customerName', 'quantity')
+            )
+            .peers(['customerName', 'quantity']),
+        ])
+        .setTitle('Order'),
     ])
     .withInitialData({
       customerName: '  Acme  ',

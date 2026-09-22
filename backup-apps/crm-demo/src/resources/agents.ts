@@ -1,12 +1,11 @@
 import {
-  panel,
-  table,
+  blocks,
+  defineFilters,
+  definePaginator,
+  defineResource,
+  defineSorter,
   fields,
   filters,
-  defineSorter,
-  defineFilters,
-  defineResource,
-  definePaginator,
 } from '@backlit/sdk'
 
 import { agentRole } from '../enums/main.ts'
@@ -51,12 +50,14 @@ agents.view(
       ...paginator,
     })
 
-    return panel([
-      table(rows)
-        .setFields(agents.pick('name', 'email', 'phone', 'role', 'active'))
-        .setSorter(view.state.sorter)
-        .setPaginator(view.state.paginator, { total }),
-    ])
+    return blocks
+      .panel([
+        blocks
+          .table(rows)
+          .setFields(agents.pick('name', 'email', 'phone', 'role', 'active'))
+          .setSorter(view.state.sorter)
+          .setPaginator(view.state.paginator, { total }),
+      ])
       .setTitle('Staff', { icon: 'teams' })
       .setDescription(`${total} agents`)
       .setFilters(view.state.filters)

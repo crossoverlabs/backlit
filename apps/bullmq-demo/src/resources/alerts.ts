@@ -2,17 +2,7 @@ import type { Block } from '@backlit/contract'
 import type { ViewDefinition } from '@backlit/sdk'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
-import {
-  callout,
-  defineResource,
-  fields,
-  form,
-  section,
-  submitTo,
-  table,
-  visitTo,
-  zone,
-} from '@backlit/sdk'
+import { blocks, defineResource, fields, submitTo, visitTo } from '@backlit/sdk'
 import { store } from '../runtime.ts'
 import { dateField, message, queueOptions } from './shared.ts'
 const resource = defineResource('alerts', [])
@@ -107,8 +97,9 @@ const createView: ViewDefinition<'alerts', 'create', readonly []> = resource.vie
   'create',
   (_ctx, view) => {
     view.setTitle('Create alert rule')
-    const builder = form(create)
-    return section('Create alert rule')
+    const builder = blocks.form(create)
+    return blocks
+      .section('Create alert rule')
       .setDescription(
         'The monitor runs every 5 seconds. Alerts appear in this app. No email or webhook is sent. For connection and worker checks, use zero for both thresholds.'
       )
@@ -136,9 +127,10 @@ const editView: ViewDefinition<'alerts', 'edit', readonly ['id']> = resource.vie
   (ctx, view) => {
     view.setTitle('Edit alert rule')
     const rule = store.rules().find((r) => r.id === ctx.paramValues.id)
-    if (!rule) return callout('This rule no longer exists.').setTone('warning')
-    const builder = form(update)
-    return section(rule.name)
+    if (!rule) return blocks.callout('This rule no longer exists.').setTone('warning')
+    const builder = blocks.form(update)
+    return blocks
+      .section(rule.name)
       .setDescription(
         'Saving closes the current incident and starts evaluation with the new settings.'
       )
@@ -154,22 +146,24 @@ export const alertList: ViewDefinition<'alerts', 'list', readonly []> = resource
   'list',
   (_ctx, view) => {
     view.setTitle('Alerts')
-    return section('Alerts')
+    return blocks
+      .section('Alerts')
       .setDescription('The server evaluates rules even when the browser is closed.')
       .setActions([
         visitTo(createView, [], { text: 'Create alert rule', mode: 'drawer', primary: true }),
       ])
       .setContent([
-        zone<Block>('live', () => {
+        blocks.zone<Block>('live', () => {
           const rules = store
             .rules()
             .map((r) => ({ ...r, state: r.enabled ? 'Enabled' : 'Disabled' }))
           const incidents = store.incidents()
           return [
-            section('Rules').setContent(
+            blocks.section('Rules').setContent(
               rules.length
                 ? [
-                    table(rules)
+                    blocks
+                      .table(rules)
                       .setFields([
                         fields.text('name', { label: 'Rule' }),
                         fields.text('queue', { label: 'Queue' }),
@@ -191,19 +185,21 @@ export const alertList: ViewDefinition<'alerts', 'list', readonly []> = resource
                       ]),
                   ]
                 : [
-                    callout(
+                    blocks.callout(
                       'No alert rules. Create a rule to monitor waiting jobs, failures, or connection health.'
                     ),
                   ]
             ),
-            section('Incidents')
+            blocks
+              .section('Incidents')
               .setDescription(
                 'Latest 100 incidents. Acknowledged incidents stay open until the metric recovers.'
               )
               .setContent(
                 incidents.length
                   ? [
-                      table(incidents)
+                      blocks
+                        .table(incidents)
                         .setFields([
                           fields.text('name', { label: 'Alert' }),
                           fields.text('queue', { label: 'Queue' }),
@@ -229,9 +225,9 @@ export const alertList: ViewDefinition<'alerts', 'list', readonly []> = resource
                           ),
                         ]),
                     ]
-                  : [callout('No incidents recorded.')]
+                  : [blocks.callout('No incidents recorded.')]
               ),
-            callout(
+            blocks.callout(
               'Failure rate uses observed terminal events and excludes operator cancellations. A full observation window is required after startup or a connection failure. Active duration checks inspect up to 100 active jobs per queue.'
             ),
           ]

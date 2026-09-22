@@ -1,11 +1,10 @@
 import {
+  blocks,
   defineFilters,
   defineResource,
   fields,
   filters,
-  section,
   widget,
-  zone,
 } from '@backlit/sdk'
 
 const orders = defineResource('orders', [])
@@ -27,10 +26,11 @@ orders.view(
       .setTitle(`Order ${ctx.paramValues.id}`)
       .setDescription('Order status and totals.')
 
-    return section('Summary')
+    return blocks
+      .section('Summary')
       .setFilters(view.state.filters)
       .setContent([
-        zone('total', () =>
+        blocks.zone('total', () =>
           widget()
             .setTitle('Total')
             .setStat({ value: 128, field: total })

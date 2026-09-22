@@ -1,8 +1,8 @@
 import {
+  blocks,
   defineFilters,
   defineResource,
   filters,
-  section,
 } from '@backlit/sdk'
 
 const properties = defineResource('properties', [])
@@ -19,7 +19,9 @@ properties.view(
   'list',
   { filters: propertyFilters },
   (_ctx, view) =>
-    section('Properties').setFilters(view.state.filters)
+    blocks
+      .section('Properties')
+      .setFilters(view.state.filters)
 )
 
 export default properties

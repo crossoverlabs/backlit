@@ -1,5 +1,9 @@
 import type { Defect } from '@backlit/sdk/types'
-import { defineResource, fields, table } from '@backlit/sdk'
+import {
+  blocks,
+  defineResource,
+  fields,
+} from '@backlit/sdk'
 
 const defects = new Set<Defect>()
 const orders = defineResource('orders', [
@@ -12,10 +16,11 @@ const orders = defineResource('orders', [
 ])
 
 orders.view('list', () =>
-  table([
-    { reference: 'ORD-1042', total: 149.5 },
-    { reference: 'ORD-1043', total: 'not available' },
-  ])
+  blocks
+    .table([
+      { reference: 'ORD-1042', total: 149.5 },
+      { reference: 'ORD-1043', total: 'not available' },
+    ])
     .setFields(orders.pick('reference', 'total'))
     // [!code highlight]
     .onDefect((defect) => defects.add(defect))

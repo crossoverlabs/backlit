@@ -1,16 +1,14 @@
-import {
-  callout,
-  defineResource,
-  section,
-} from '@backlit/sdk'
+import { blocks, defineResource } from '@backlit/sdk'
 
 const orders = defineResource('orders', [])
 
 orders.view('detail', () =>
   // [!code highlight:3]
-  section().setContent([
-    callout('This order is ready to ship.'),
-  ])
+  blocks
+    .section()
+    .setContent([
+      blocks.callout('This order is ready to ship.'),
+    ])
 )
 
 export default orders

@@ -1,9 +1,8 @@
 import {
-  callout,
+  blocks,
   defineFilters,
   defineResource,
   filters,
-  section,
 } from '@backlit/sdk'
 
 const orders = defineResource('orders', [])
@@ -19,10 +18,11 @@ orders.view(
     // [!code highlight]
     const { search, paid } = ctx.parse(view).filters.values
 
-    return section('Orders')
+    return blocks
+      .section('Orders')
       .setFilters(view.state.filters)
       .setContent([
-        callout(
+        blocks.callout(
           `Search: ${search ?? 'all'}; paid: ${paid ?? 'all'}`
         ),
       ])

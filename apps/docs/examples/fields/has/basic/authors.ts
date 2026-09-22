@@ -1,5 +1,5 @@
 import {
-  datalist,
+  blocks,
   defineResource,
   fields,
 } from '@backlit/sdk'
@@ -15,12 +15,14 @@ const authors = defineResource('authors', [
 ])
 
 authors.view('detail', () =>
-  datalist({
-    posts: [
-      { title: 'First post' },
-      { title: 'Second post' },
-    ],
-  }).setFields(authors.pick('posts'))
+  blocks
+    .datalist({
+      posts: [
+        { title: 'First post' },
+        { title: 'Second post' },
+      ],
+    })
+    .setFields(authors.pick('posts'))
 )
 
 export default authors

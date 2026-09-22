@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { panel, fields, linkTo, section, timeline, submitTo, defineResource } from '@backlit/sdk'
+import { blocks, defineResource, fields, linkTo, submitTo } from '@backlit/sdk'
 
 import { leadDetail } from './leads.ts'
 import { services, repositories } from '../container.ts'
@@ -265,135 +265,141 @@ timelines.view('studies', async (_, view) => {
         }))
 
   return [
-    section().setContent([
-      panel([
-        timeline(entries)
-          .setFields({
-            marker: fields.enum('kind', entryKinds),
-            time: fields.date('at', { displayVariant: 'relative' }),
-            title: fields.text('title'),
-            description: fields.text('agentName'),
-            meta: fields.text('status'),
-            body: fields.text('body'),
-          })
-          .onRowClick(
-            linkTo(
-              () => leadDetail,
-              () => [lead?.id ?? '']
-            )
-          ),
-      ])
+    blocks.section().setContent([
+      blocks
+        .panel([
+          blocks
+            .timeline(entries)
+            .setFields({
+              marker: fields.enum('kind', entryKinds),
+              time: fields.date('at', { displayVariant: 'relative' }),
+              title: fields.text('title'),
+              description: fields.text('agentName'),
+              meta: fields.text('status'),
+              body: fields.text('body'),
+            })
+            .onRowClick(
+              linkTo(
+                () => leadDetail,
+                () => [lead?.id ?? '']
+              )
+            ),
+        ])
         .setTitle(`CRM: ${lead?.contact.name ?? 'a lead'}`, { icon: 'customers' })
         .setDescription('A record timeline over the lead timeline service. Real rows.'),
     ]),
 
-    section().setContent([
-      panel([
-        timeline(orderEvents, (item, row) => {
-          switch (row.kind) {
-            case 'fulfilled':
-              item.setFields({
-                marker: fields.enum('kind', orderEventKinds),
-                time: fields.date('at', { displayVariant: 'relative' }),
-                title: fields.text('sentence'),
-                meta: [fields.text('carrier'), fields.text('tracking')],
-              })
-              return
-            case 'customer':
-              item.setFields({
-                marker: fields.enum('kind', orderEventKinds),
-                time: fields.date('at', { displayVariant: 'relative' }),
-                title: fields.text('sentence'),
-                description: fields.text('detail'),
-              })
-              return
-            case 'comment':
-              item.setFields({
-                marker: fields.enum('kind', orderEventKinds),
-                time: fields.date('at', { displayVariant: 'relative' }),
-                title: fields.text('sentence'),
-                body: fields.text('comment'),
-              })
-              return
-            case 'paid':
-              item.setFields({
-                marker: fields.enum('kind', orderEventKinds),
-                time: fields.date('at', { displayVariant: 'relative' }),
-                title: fields.text('sentence'),
-                meta: [fields.text('gateway'), fields.text('reference')],
-              })
-              return
-            case 'placed':
-              item.setFields({
-                marker: fields.enum('kind', orderEventKinds),
-                time: fields.date('at', { displayVariant: 'relative' }),
-                title: fields.text('sentence'),
-                description: fields.text('channel'),
-              })
-          }
-        }),
-      ])
+    blocks.section().setContent([
+      blocks
+        .panel([
+          blocks.timeline(orderEvents, (item, row) => {
+            switch (row.kind) {
+              case 'fulfilled':
+                item.setFields({
+                  marker: fields.enum('kind', orderEventKinds),
+                  time: fields.date('at', { displayVariant: 'relative' }),
+                  title: fields.text('sentence'),
+                  meta: [fields.text('carrier'), fields.text('tracking')],
+                })
+                return
+              case 'customer':
+                item.setFields({
+                  marker: fields.enum('kind', orderEventKinds),
+                  time: fields.date('at', { displayVariant: 'relative' }),
+                  title: fields.text('sentence'),
+                  description: fields.text('detail'),
+                })
+                return
+              case 'comment':
+                item.setFields({
+                  marker: fields.enum('kind', orderEventKinds),
+                  time: fields.date('at', { displayVariant: 'relative' }),
+                  title: fields.text('sentence'),
+                  body: fields.text('comment'),
+                })
+                return
+              case 'paid':
+                item.setFields({
+                  marker: fields.enum('kind', orderEventKinds),
+                  time: fields.date('at', { displayVariant: 'relative' }),
+                  title: fields.text('sentence'),
+                  meta: [fields.text('gateway'), fields.text('reference')],
+                })
+                return
+              case 'placed':
+                item.setFields({
+                  marker: fields.enum('kind', orderEventKinds),
+                  time: fields.date('at', { displayVariant: 'relative' }),
+                  title: fields.text('sentence'),
+                  description: fields.text('channel'),
+                })
+            }
+          }),
+        ])
         .setTitle('Ecommerce: order #1042', { icon: 'orders' })
         .setDescription('An item timeline. System, staff, and customer events.'),
     ]),
 
-    section().setContent([
-      panel([
-        timeline(employeeHistory, (item, row) => {
-          item.setFields({
-            marker: fields.enum('kind', historyKinds),
-            time: fields.date('effectiveOn', { precision: 'day' }),
-            title: fields.text('sentence'),
-            description: fields.text('changedBy'),
-            meta:
-              row.kind === 'compensation'
-                ? fields.number('salary', {
-                    format: 'currency',
-                    currency: 'INR',
-                  })
-                : row.kind === 'leave'
-                  ? undefined
-                  : fields.enum('department', departments, { displayVariant: 'badge' }),
-          })
-        }),
-      ])
+    blocks.section().setContent([
+      blocks
+        .panel([
+          blocks.timeline(employeeHistory, (item, row) => {
+            item.setFields({
+              marker: fields.enum('kind', historyKinds),
+              time: fields.date('effectiveOn', { precision: 'day' }),
+              title: fields.text('sentence'),
+              description: fields.text('changedBy'),
+              meta:
+                row.kind === 'compensation'
+                  ? fields.number('salary', {
+                      format: 'currency',
+                      currency: 'INR',
+                    })
+                  : row.kind === 'leave'
+                    ? undefined
+                    : fields.enum('department', departments, { displayVariant: 'badge' }),
+            })
+          }),
+        ])
         .setTitle('HR: Ananya Rao', { icon: 'teams' })
         .setDescription('An item timeline. Effective dates, one in the future.'),
     ]),
 
-    section().setContent([
-      panel([
-        timeline(paymentAttempts).setFields({
-          marker: fields.enum('status', paymentStatuses),
-          time: fields.date('at', { displayVariant: 'datetime' }),
-          title: fields.text('sentence'),
-          meta: [
-            fields.number('amount', { format: 'currency', currency: 'USD' }),
-            fields.text('reference'),
-          ],
-          body: fields.text('failure'),
-        }),
-      ])
+    blocks.section().setContent([
+      blocks
+        .panel([
+          blocks.timeline(paymentAttempts).setFields({
+            marker: fields.enum('status', paymentStatuses),
+            time: fields.date('at', { displayVariant: 'datetime' }),
+            title: fields.text('sentence'),
+            meta: [
+              fields.number('amount', { format: 'currency', currency: 'USD' }),
+              fields.text('reference'),
+            ],
+            body: fields.text('failure'),
+          }),
+        ])
         .setTitle('Finance: payment pi_3NkQ2a', { icon: 'payments' })
         .setDescription('A record timeline, oldest first.'),
     ]),
 
-    section().setContent([
-      panel([
-        timeline(incidentEvents, (item, row) => {
-          item.setFields({
-            marker: fields.enum('kind', incidentKinds),
-            time: fields.date('at', { displayVariant: 'time' }),
-            title: fields.text('sentence'),
-            description: 'source' in row ? fields.text('source') : undefined,
-            meta: 'sinceTrigger' in row ? fields.text('sinceTrigger') : undefined,
-            body: row.kind === 'note' ? fields.text('note') : undefined,
-          })
-          if (row.kind === 'note') {
-            item.setActions([submitTo(deleteNote, [row.id], { text: 'Delete note' })])
-          }
-        }),
-      ])
+    blocks.section().setContent([
+      blocks
+        .panel([
+          blocks.timeline(incidentEvents, (item, row) => {
+            item.setFields({
+              marker: fields.enum('kind', incidentKinds),
+              time: fields.date('at', { displayVariant: 'time' }),
+              title: fields.text('sentence'),
+              description: 'source' in row ? fields.text('source') : undefined,
+              meta: 'sinceTrigger' in row ? fields.text('sinceTrigger') : undefined,
+              body: row.kind === 'note' ? fields.text('note') : undefined,
+            })
+            if (row.kind === 'note') {
+              item.setActions([submitTo(deleteNote, [row.id], { text: 'Delete note' })])
+            }
+          }),
+        ])
         .setTitle('Operations: INC-4021', { icon: 'activity' })
         .setDescription('An item timeline, oldest first. A note carries an action.'),
     ]),

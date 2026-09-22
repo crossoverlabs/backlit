@@ -1,9 +1,8 @@
 import {
-  callout,
+  blocks,
   defineFilters,
   defineResource,
   filters,
-  panel,
 } from '@backlit/sdk'
 
 const orders = defineResource('orders', [])
@@ -16,9 +15,13 @@ orders.view(
   { filters: orderFilters },
   (_ctx, view) =>
     // [!code highlight:3]
-    panel([
-      callout('Three orders match the current search.'),
-    ]).setFilters(view.state.filters)
+    blocks
+      .panel([
+        blocks.callout(
+          'Three orders match the current search.'
+        ),
+      ])
+      .setFilters(view.state.filters)
 )
 
 export default orders

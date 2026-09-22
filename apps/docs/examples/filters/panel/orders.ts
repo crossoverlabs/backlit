@@ -1,8 +1,8 @@
 import {
+  blocks,
   defineFilters,
   defineResource,
   filters,
-  panel,
 } from '@backlit/sdk'
 
 const orders = defineResource('orders', [])
@@ -14,7 +14,8 @@ orders.view(
   'list',
   { filters: orderFilters },
   (_ctx, view) =>
-    panel([])
+    blocks
+      .panel([])
       .setTitle('Orders')
       // [!code highlight]
       .setFilters(view.state.filters)

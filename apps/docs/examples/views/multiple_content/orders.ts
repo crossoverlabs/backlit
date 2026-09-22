@@ -1,8 +1,4 @@
-import {
-  callout,
-  defineResource,
-  section,
-} from '@backlit/sdk'
+import { blocks, defineResource } from '@backlit/sdk'
 
 const orders = defineResource('orders', [])
 
@@ -10,8 +6,8 @@ orders.view(
   'list',
   // [!code highlight:4]
   () => [
-    section('Open orders'),
-    callout('12 orders need attention.'),
+    blocks.section('Open orders'),
+    blocks.callout('12 orders need attention.'),
   ]
 )
 

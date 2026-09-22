@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { form, panel, fields, defineResource } from '@backlit/sdk'
+import { blocks, defineResource, fields } from '@backlit/sdk'
 
 import { rejectWith } from './support.ts'
 import { contactKind } from '../enums/main.ts'
@@ -56,23 +56,25 @@ const createContact = contacts.action('create', contactInput, async (ctx) => {
 export const contactCreate = contacts.view('create', (_, view) => {
   view.setTitle('New contact').setDescription('Add a person or a company.')
 
-  const formBuilder = form(createContact)
+  const formBuilder = blocks.form(createContact)
   const company = formBuilder.when('kind').equals('company')
 
   return formBuilder
     .setContent([
-      panel([
-        formBuilder
-          .fields(
-            contacts.get('kind'),
-            contacts.get('firstName'),
-            contacts.get('lastName'),
-            contacts.get('companyName').revealWhen(company),
-            contacts.get('phone'),
-            contacts.get('email')
-          )
-          .peers(['firstName', 'lastName'], ['phone', 'email']),
-      ]).setTitle('Contact', { icon: 'customers' }),
+      blocks
+        .panel([
+          formBuilder
+            .fields(
+              contacts.get('kind'),
+              contacts.get('firstName'),
+              contacts.get('lastName'),
+              contacts.get('companyName').revealWhen(company),
+              contacts.get('phone'),
+              contacts.get('email')
+            )
+            .peers(['firstName', 'lastName'], ['phone', 'email']),
+        ])
+        .setTitle('Contact', { icon: 'customers' }),
     ])
     .withInitialData({ kind: 'person' })
     .setSubmitAction({ label: 'Add contact' })

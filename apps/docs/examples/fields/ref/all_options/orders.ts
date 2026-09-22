@@ -1,5 +1,5 @@
 import {
-  datalist,
+  blocks,
   defineResource,
   fields,
   linkTo,
@@ -32,12 +32,14 @@ const orders = defineResource('orders', [
 ])
 
 orders.view('detail', () =>
-  datalist({
-    customers: [
-      { id: 42, name: 'A. Customer' },
-      { id: 43, name: 'B. Customer' },
-    ],
-  }).setFields(orders.pick('customers'))
+  blocks
+    .datalist({
+      customers: [
+        { id: 42, name: 'A. Customer' },
+        { id: 43, name: 'B. Customer' },
+      ],
+    })
+    .setFields(orders.pick('customers'))
 )
 
 export default orders

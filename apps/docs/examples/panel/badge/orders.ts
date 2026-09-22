@@ -1,16 +1,12 @@
-import {
-  callout,
-  defineResource,
-  panel,
-} from '@backlit/sdk'
+import { blocks, defineResource } from '@backlit/sdk'
 
 const orders = defineResource('orders', [])
 
 orders.view('detail', () =>
   // [!code highlight:3]
-  panel([callout('This order is ready to ship.')]).setBadge(
-    'Priority'
-  )
+  blocks
+    .panel([blocks.callout('This order is ready to ship.')])
+    .setBadge('Priority')
 )
 
 export default orders

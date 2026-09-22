@@ -1,8 +1,8 @@
 import {
+  blocks,
   defineResource,
   fields,
   widget,
-  zone,
 } from '@backlit/sdk'
 
 const orders = defineResource('orders', [])
@@ -13,7 +13,7 @@ const revenue = fields.number('revenue', {
 
 orders.view('overview', () =>
   // [!code highlight:7]
-  zone('revenue', async () => {
+  blocks.zone('revenue', async () => {
     const total = await Promise.resolve(48_120)
 
     return widget()

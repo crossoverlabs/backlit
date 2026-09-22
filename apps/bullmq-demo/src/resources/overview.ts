@@ -1,15 +1,4 @@
-import {
-  callout,
-  defineResource,
-  fields,
-  linkTo,
-  panel,
-  section,
-  table,
-  widget,
-  widgets,
-  zone,
-} from '@backlit/sdk'
+import { blocks, defineResource, fields, linkTo, widget, widgets } from '@backlit/sdk'
 import { queues, store } from '../runtime.ts'
 import { queueShow } from './queues.ts'
 import { dateField, historyChart } from './shared.ts'
@@ -17,7 +6,7 @@ import { dateField, historyChart } from './shared.ts'
 const overview = defineResource('overview', [])
 overview.view('show', (_ctx, view) => {
   view.setTitle('Overview')
-  return zone('live', async () => {
+  return blocks.zone('live', async () => {
     const snapshots = await queues.snapshots()
     const online = snapshots.filter((s) => s.online)
     const incidents = store.openIncidents()
@@ -34,16 +23,19 @@ overview.view('show', (_ctx, view) => {
       active: s.online ? s.active : null,
       failed: s.online ? s.failed : null,
     }))
-    return section('Queue operations')
+    return blocks
+      .section('Queue operations')
       .setDescription(
         `Last checked ${new Date().toISOString().slice(11, 19)} UTC. Data refreshes every 5 seconds.`
       )
       .setContent([
         ...(online.length < snapshots.length
           ? [
-              callout(
-                'Redis is unavailable for one or more queues. Counts for those queues are unknown.'
-              ).setTone('danger'),
+              blocks
+                .callout(
+                  'Redis is unavailable for one or more queues. Counts for those queues are unknown.'
+                )
+                .setTone('danger'),
             ]
           : []),
         widgets.group([
@@ -70,8 +62,9 @@ overview.view('show', (_ctx, view) => {
             .setTitle('Open incidents')
             .setStat({ value: incidents.length, field: fields.number('incidents') }),
         ]),
-        panel([
-          table(rows)
+        blocks.panel([
+          blocks
+            .table(rows)
             .setFields([
               fields.text('name', { label: 'Queue' }),
               fields.enum(
@@ -96,22 +89,26 @@ overview.view('show', (_ctx, view) => {
             ),
         ]),
         widgets.group([historyChart()]),
-        section('Open incidents').setContent(
-          incidents.length
-            ? [
-                table(incidents).setFields([
-                  fields.text('name', { label: 'Alert' }),
-                  fields.text('queue', { label: 'Queue' }),
-                  fields.text('status', { label: 'Status' }),
-                  dateField('opened', 'Opened'),
-                ]),
-              ]
-            : [
-                callout('No open incidents. Create an alert rule to monitor a queue.').setTone(
-                  'success'
-                ),
-              ]
-        ),
+        blocks
+          .section('Open incidents')
+          .setContent(
+            incidents.length
+              ? [
+                  blocks
+                    .table(incidents)
+                    .setFields([
+                      fields.text('name', { label: 'Alert' }),
+                      fields.text('queue', { label: 'Queue' }),
+                      fields.text('status', { label: 'Status' }),
+                      dateField('opened', 'Opened'),
+                    ]),
+                ]
+              : [
+                  blocks
+                    .callout('No open incidents. Create an alert rule to monitor a queue.')
+                    .setTone('success'),
+                ]
+          ),
       ])
   })
 })

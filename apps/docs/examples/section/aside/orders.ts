@@ -1,22 +1,22 @@
-import {
-  callout,
-  defineResource,
-  panel,
-  section,
-} from '@backlit/sdk'
+import { blocks, defineResource } from '@backlit/sdk'
 
 const orders = defineResource('orders', [])
 
 orders.view('detail', () =>
-  section('Order')
+  blocks
+    .section('Order')
     .setContent([
-      panel([
-        callout('The order is ready to ship.'),
-      ]).setTitle('Activity'),
+      blocks
+        .panel([
+          blocks.callout('The order is ready to ship.'),
+        ])
+        .setTitle('Activity'),
     ])
     // [!code highlight:3]
     .setAside([
-      panel([callout('A. Customer')]).setTitle('Customer'),
+      blocks
+        .panel([blocks.callout('A. Customer')])
+        .setTitle('Customer'),
     ])
 )
 

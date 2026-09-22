@@ -1,15 +1,12 @@
 import {
-  panel,
-  list,
+  blocks,
+  charts,
+  defineResource,
   fields,
   linkTo,
-  charts,
-  section,
+  visitTo,
   widget,
   widgets,
-  visitTo,
-  timeline,
-  defineResource,
 } from '@backlit/sdk'
 
 import agents from './agents.ts'
@@ -93,58 +90,67 @@ dashboard.view('home', async (ctx, view) => {
   })
 
   return [
-    section().setContent([
-      panel([
-        widgets.group([
-          widget()
-            .setTitle('Active listings', { icon: 'products' })
-            .setStat({
-              value: summary.activeListings,
-              field: count,
-              description: `${summary.underOffer} under offer`,
-            }),
-          widget()
-            .setTitle('New leads', { icon: 'customers' })
-            .setStat({ value: summary.newLeadsLast7Days, field: count, description: 'Last 7 days' }),
-          widget()
-            .setTitle('Viewings today', { icon: 'bookings' })
-            .setStat({ value: summary.viewingsToday, field: count }),
-          widget()
-            .setTitle('Overdue tasks', { icon: 'availability' })
-            .setStat({
-              value: summary.overdueTasks,
-              field: count,
-              tone: summary.overdueTasks > 0 ? 'warning' : 'success',
-            }),
-          widget()
-            .setTitle('Won this month', { icon: 'revenue' })
-            .setStat({
-              value: summary.wonThisMonth.count,
-              field: count,
-              description: `${rupees.format(summary.wonThisMonth.commission)} commission`,
-            }),
-        ]),
-      ]).setTitle('Today', { icon: 'insights' }),
+    blocks.section().setContent([
+      blocks
+        .panel([
+          widgets.group([
+            widget()
+              .setTitle('Active listings', { icon: 'products' })
+              .setStat({
+                value: summary.activeListings,
+                field: count,
+                description: `${summary.underOffer} under offer`,
+              }),
+            widget()
+              .setTitle('New leads', { icon: 'customers' })
+              .setStat({
+                value: summary.newLeadsLast7Days,
+                field: count,
+                description: 'Last 7 days',
+              }),
+            widget()
+              .setTitle('Viewings today', { icon: 'bookings' })
+              .setStat({ value: summary.viewingsToday, field: count }),
+            widget()
+              .setTitle('Overdue tasks', { icon: 'availability' })
+              .setStat({
+                value: summary.overdueTasks,
+                field: count,
+                tone: summary.overdueTasks > 0 ? 'warning' : 'success',
+              }),
+            widget()
+              .setTitle('Won this month', { icon: 'revenue' })
+              .setStat({
+                value: summary.wonThisMonth.count,
+                field: count,
+                description: `${rupees.format(summary.wonThisMonth.commission)} commission`,
+              }),
+          ]),
+        ])
+        .setTitle('Today', { icon: 'insights' }),
     ]),
 
-    section()
+    blocks
+      .section()
       .setContent([
-        panel([
-          list(viewingsToday.rows)
-            .setFields({
-              leading: viewings.get('scheduledAt').configure({ displayVariant: 'time' }),
-              title: viewings.get('property'),
-              description: viewings.get('contact'),
-              trailing: viewings.get('status'),
-            })
-            .onRowClick(
-              linkTo(
-                () => viewingDetail,
-                (row) => [row.id]
+        blocks
+          .panel([
+            blocks
+              .list(viewingsToday.rows)
+              .setFields({
+                leading: viewings.get('scheduledAt').configure({ displayVariant: 'time' }),
+                title: viewings.get('property'),
+                description: viewings.get('contact'),
+                trailing: viewings.get('status'),
+              })
+              .onRowClick(
+                linkTo(
+                  () => viewingDetail,
+                  (row) => [row.id]
+                )
               )
-            )
-            .setRowActions(viewingActions()),
-        ])
+              .setRowActions(viewingActions()),
+          ])
           .setTitle('My viewings today', { icon: 'bookings' })
           .setDescription(
             viewingsToday.total === 0
@@ -153,50 +159,57 @@ dashboard.view('home', async (ctx, view) => {
           )
           .setActions([visitTo(viewingList, [], { text: 'All viewings' })]),
 
-        panel([
-          list(overdue.rows.map(toTaskRow))
-            .setFields({
-              title: tasks.get('title'),
-              description: [tasks.get('subjectLabel'), tasks.get('priority')],
-              trailing: tasks.get('dueAt').configure({ displayVariant: 'relative' }),
-            })
-            .setRowActions(taskActions()),
-        ])
+        blocks
+          .panel([
+            blocks
+              .list(overdue.rows.map(toTaskRow))
+              .setFields({
+                title: tasks.get('title'),
+                description: [tasks.get('subjectLabel'), tasks.get('priority')],
+                trailing: tasks.get('dueAt').configure({ displayVariant: 'relative' }),
+              })
+              .setRowActions(taskActions()),
+          ])
           .setTitle('My overdue tasks', { icon: 'availability' })
           .setDescription(
             overdue.total === 0 ? 'Nothing overdue.' : `${overdue.total} past due, oldest first.`
           )
           .setActions([visitTo(taskList, [], { text: 'All tasks' })]),
 
-        panel([timeline(recent.rows).setFields(activityFields).setDensity('compact')])
+        blocks
+          .panel([blocks.timeline(recent.rows).setFields(activityFields).setDensity('compact')])
           .setTitle('Recent activity', { icon: 'activity' })
           .setDescription('Across the agency.'),
       ])
       .setAside([
-        panel([
-          widget().setChart(
-            charts
-              .barList(summary.pipeline)
-              .setFields(stageFields)
-              .onClick(
-                linkTo(() => dealList, [], {
-                  mode: 'drawer',
-                  filters: (row) => ({ stage: [row.stage] }),
-                })
-              )
-          ),
-        ])
+        blocks
+          .panel([
+            widget().setChart(
+              charts
+                .barList(summary.pipeline)
+                .setFields(stageFields)
+                .onClick(
+                  linkTo(() => dealList, [], {
+                    mode: 'drawer',
+                    filters: (row) => ({ stage: [row.stage] }),
+                  })
+                )
+            ),
+          ])
           .setTitle('My pipeline', { icon: 'workflows' })
           .setDescription('Open deals by stage.'),
 
-        panel([
-          widget().setChart(
-            charts
-              .barList(summary.leadSourcesLast30Days)
-              .setFields(sourceFields)
-              .onClick(linkTo(() => leadList, [], { filters: (row) => ({ source: [row.source] }) }))
-          ),
-        ])
+        blocks
+          .panel([
+            widget().setChart(
+              charts
+                .barList(summary.leadSourcesLast30Days)
+                .setFields(sourceFields)
+                .onClick(
+                  linkTo(() => leadList, [], { filters: (row) => ({ source: [row.source] }) })
+                )
+            ),
+          ])
           .setTitle('Lead sources', { icon: 'conversion' })
           .setDescription('Last 30 days, agency wide.'),
       ]),

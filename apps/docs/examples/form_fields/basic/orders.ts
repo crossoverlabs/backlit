@@ -1,4 +1,8 @@
-import { form, defineResource, fields } from '@backlit/sdk'
+import {
+  blocks,
+  defineResource,
+  fields,
+} from '@backlit/sdk'
 import { z } from 'zod'
 
 const orders = defineResource('orders', [
@@ -20,7 +24,7 @@ const createOrder = orders.action(
 )
 
 orders.view('create', () => {
-  const formBuilder = form(createOrder)
+  const formBuilder = blocks.form(createOrder)
 
   return formBuilder.setContent([
     // [!code highlight:8]

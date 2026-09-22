@@ -1,5 +1,5 @@
 import {
-  datalist,
+  blocks,
   defineResource,
   fields,
 } from '@backlit/sdk'
@@ -14,11 +14,12 @@ const orders = defineResource('orders', [
 ])
 
 orders.view('detail', () =>
-  datalist({
-    reference: 'ORD-1042',
-    status: 'Shipped',
-    placedAt: '2026-08-12T09:30:00.000Z',
-  })
+  blocks
+    .datalist({
+      reference: 'ORD-1042',
+      status: 'Shipped',
+      placedAt: '2026-08-12T09:30:00.000Z',
+    })
     .setFields(
       orders.pick('reference', 'status', 'placedAt')
     )

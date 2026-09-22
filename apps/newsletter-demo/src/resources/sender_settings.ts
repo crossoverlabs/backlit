@@ -1,4 +1,4 @@
-import { defineResource, fields, form, panel, section } from '@backlit/sdk'
+import { blocks, defineResource, fields } from '@backlit/sdk'
 
 import { repositories } from '../container.ts'
 import { senderSettingsSchema } from '../schemas/main.ts'
@@ -23,10 +23,10 @@ senderSettings.view('edit', async (_, view) => {
   view.setTitle('Sender')
   const saved = await repositories.settings.get()
 
-  const builder = form(updateSenderSettings)
+  const builder = blocks.form(updateSenderSettings)
   builder
     .setContent([
-      panel([
+      blocks.panel([
         builder.fields(
           senderSettings.get('fromName'),
           senderSettings.get('fromEmail'),
@@ -42,7 +42,8 @@ senderSettings.view('edit', async (_, view) => {
     .setSubmitAction({ label: 'Save settings' })
 
   // The section gives the page title and the description, and the panel is the box.
-  return section('Sender')
+  return blocks
+    .section('Sender')
     .setDescription('Resend must have a verified domain for the from email.')
     .setContent([builder])
 })

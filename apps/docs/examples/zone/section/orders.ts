@@ -1,9 +1,8 @@
 import {
+  blocks,
   defineResource,
   fields,
-  section,
   widget,
-  zone,
 } from '@backlit/sdk'
 
 const orders = defineResource('orders', [])
@@ -13,9 +12,9 @@ const revenue = fields.number('revenue', {
 })
 
 orders.view('overview', () =>
-  section('Sales').setContent([
+  blocks.section('Sales').setContent([
     // [!code highlight:5]
-    zone('revenue', () =>
+    blocks.zone('revenue', () =>
       widget()
         .setTitle('Total revenue')
         .setStat({ value: 48_120, field: revenue })

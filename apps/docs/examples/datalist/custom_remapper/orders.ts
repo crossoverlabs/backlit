@@ -1,5 +1,5 @@
 import {
-  datalist,
+  blocks,
   defineResource,
   fields,
   remappers,
@@ -22,10 +22,12 @@ const orders = defineResource('orders', [
 ])
 
 orders.view('detail', () =>
-  datalist({
-    reference: 'ORD-1042',
-    placedAt: 1_775_987_400,
-  }).setFields(orders.pick('reference', 'placedAt'))
+  blocks
+    .datalist({
+      reference: 'ORD-1042',
+      placedAt: 1_775_987_400,
+    })
+    .setFields(orders.pick('reference', 'placedAt'))
 )
 
 export default orders

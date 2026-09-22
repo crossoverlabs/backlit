@@ -1,25 +1,25 @@
-import {
-  callout,
-  defineResource,
-  tab,
-  tabs,
-} from '@backlit/sdk'
+import { blocks, defineResource } from '@backlit/sdk'
 
 const orders = defineResource('orders', [])
 
 orders.view('detail', () =>
   // [!code highlight:9]
-  tabs([
-    tab('summary', 'Summary')
+  blocks.tabs([
+    blocks
+      .tab('summary', 'Summary')
       .setIcon('receipt')
-      .setContent([callout('The totals.')]),
-    tab('items', 'Items')
+      .setContent([blocks.callout('The totals.')]),
+    blocks
+      .tab('items', 'Items')
       .setCount(4)
-      .setContent([callout('The lines.')]),
-    tab('returns', 'Returns')
+      .setContent([blocks.callout('The lines.')]),
+    blocks
+      .tab('returns', 'Returns')
       .setCount(1, { tone: 'danger', variant: 'badge' })
       .setContent([
-        callout('One line came back.').setTone('danger'),
+        blocks
+          .callout('One line came back.')
+          .setTone('danger'),
       ]),
   ])
 )

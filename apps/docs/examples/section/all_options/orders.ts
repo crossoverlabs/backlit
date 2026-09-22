@@ -1,10 +1,8 @@
 import {
-  callout,
+  blocks,
   defineFilters,
   defineResource,
   filters,
-  panel,
-  section,
 } from '@backlit/sdk'
 
 const orders = defineResource('orders', [])
@@ -17,20 +15,25 @@ orders.view(
   { filters: orderFilters },
   (_ctx, view) =>
     // [!code highlight:15]
-    section('Order activity')
+    blocks
+      .section('Order activity')
       .setDescription(
         'Payment and shipment updates for this order.'
       )
       .setFilters(view.state.filters)
       .setContent([
-        panel([
-          callout('The order left the warehouse at 09:30.'),
-        ]).setTitle('Timeline'),
+        blocks
+          .panel([
+            blocks.callout(
+              'The order left the warehouse at 09:30.'
+            ),
+          ])
+          .setTitle('Timeline'),
       ])
       .setAside([
-        panel([callout('A. Customer')]).setTitle(
-          'Customer'
-        ),
+        blocks
+          .panel([blocks.callout('A. Customer')])
+          .setTitle('Customer'),
       ])
 )
 

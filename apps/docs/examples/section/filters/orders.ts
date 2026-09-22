@@ -1,9 +1,8 @@
 import {
-  callout,
+  blocks,
   defineFilters,
   defineResource,
   filters,
-  section,
 } from '@backlit/sdk'
 
 const orders = defineResource('orders', [])
@@ -15,11 +14,14 @@ orders.view(
   'detail',
   { filters: orderFilters },
   (_ctx, view) =>
-    section('Orders')
+    blocks
+      .section('Orders')
       // [!code highlight]
       .setFilters(view.state.filters)
       .setContent([
-        callout('Three orders match the current search.'),
+        blocks.callout(
+          'Three orders match the current search.'
+        ),
       ])
 )
 

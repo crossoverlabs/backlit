@@ -1,5 +1,5 @@
 import {
-  callout,
+  blocks,
   defineResource,
   fields,
   visitTo,
@@ -7,7 +7,9 @@ import {
 const orders = defineResource('orders', [
   fields.text('number'),
 ])
-const list = orders.view('list', () => callout('Orders'))
+const list = orders.view('list', () =>
+  blocks.callout('Orders')
+)
 // [!code highlight]
 orders.view('detail', ['id'], (ctx, view) => {
   view.setTitle('Order details').setBreadcrumb(
@@ -17,6 +19,6 @@ orders.view('detail', ['id'], (ctx, view) => {
       fields: orders.pick('number'),
     }
   )
-  return callout('Paid in full.')
+  return blocks.callout('Paid in full.')
 })
 export default orders

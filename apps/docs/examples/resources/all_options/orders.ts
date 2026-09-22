@@ -1,5 +1,5 @@
 import {
-  callout,
+  blocks,
   defineResource,
   fields,
 } from '@backlit/sdk'
@@ -22,10 +22,10 @@ orders.lookup('picker', (_ctx, lookup) =>
 )
 
 // [!code highlight]
-orders.view('list', () => callout('Order list'))
+orders.view('list', () => blocks.callout('Order list'))
 
 orders.view('overview', () =>
-  callout(
+  blocks.callout(
     `${orders.name}: ${orders.getView('list')?.name}, ${orders.getAction('create')?.name}, ${orders.getLookup('picker')?.name}`
   )
 )

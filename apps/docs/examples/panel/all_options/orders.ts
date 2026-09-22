@@ -1,9 +1,8 @@
 import {
-  callout,
+  blocks,
   defineFilters,
   defineResource,
   filters,
-  panel,
 } from '@backlit/sdk'
 
 const orders = defineResource('orders', [])
@@ -16,11 +15,14 @@ orders.view(
   { filters: orderFilters },
   (_ctx, view) =>
     // [!code highlight:23]
-    panel([
-      callout(
-        'This order left the warehouse at 09:30.'
-      ).setTone('success'),
-    ])
+    blocks
+      .panel([
+        blocks
+          .callout(
+            'This order left the warehouse at 09:30.'
+          )
+          .setTone('success'),
+      ])
       .setTitle('Order 1042', { icon: 'orders' })
       .setDescription(
         'Placed by A. Customer on 12 August 2026.',

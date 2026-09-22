@@ -1,10 +1,8 @@
 import {
+  blocks,
   defineFilters,
   defineResource,
   filters,
-  section,
-  table,
-  zone,
 } from '@backlit/sdk'
 
 const orders = defineResource('orders', [])
@@ -14,13 +12,14 @@ const activityFilters = defineFilters([
 
 orders.view('detail', () =>
   // [!code highlight:8]
-  zone(
+  blocks.zone(
     'activity',
     { filters: activityFilters },
     (_ctx, currentZone) =>
-      section('Activity')
+      blocks
+        .section('Activity')
         .setFilters(currentZone.state.filters)
-        .setContent([table([]).setFields([])])
+        .setContent([blocks.table([]).setFields([])])
   )
 )
 

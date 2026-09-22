@@ -1,4 +1,4 @@
-import { defineResource, fields, form, panel, section } from '@backlit/sdk'
+import { blocks, defineResource, fields } from '@backlit/sdk'
 
 import { repositories } from '../container.ts'
 import { newsletterSettingsSchema } from '../schemas/main.ts'
@@ -25,10 +25,10 @@ newsletterSettings.view('edit', async (_, view) => {
   view.setTitle('Newsletter')
   const saved = await repositories.settings.get()
 
-  const builder = form(updateNewsletterSettings)
+  const builder = blocks.form(updateNewsletterSettings)
   builder
     .setContent([
-      panel([
+      blocks.panel([
         builder.fields(
           newsletterSettings.get('newsletterName'),
           newsletterSettings.get('postalAddress')
@@ -42,7 +42,8 @@ newsletterSettings.view('edit', async (_, view) => {
     .setSubmitAction({ label: 'Save settings' })
 
   // The section gives the page title and the description, and the panel is the box.
-  return section('Newsletter')
+  return blocks
+    .section('Newsletter')
     .setDescription('The email footer shows the name and the postal address.')
     .setContent([builder])
 })

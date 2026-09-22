@@ -1,4 +1,4 @@
-import { callout, defineResource } from '@backlit/sdk'
+import { blocks, defineResource } from '@backlit/sdk'
 
 const orders = defineResource('orders', [])
 
@@ -6,7 +6,7 @@ const orders = defineResource('orders', [])
 orders.view('list', async () => {
   const count = await Promise.resolve(12)
 
-  return callout(`${count} orders need attention.`)
+  return blocks.callout(`${count} orders need attention.`)
 })
 
 export default orders

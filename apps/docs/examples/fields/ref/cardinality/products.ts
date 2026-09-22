@@ -1,5 +1,5 @@
 import {
-  datalist,
+  blocks,
   defineResource,
   fields,
 } from '@backlit/sdk'
@@ -22,10 +22,12 @@ const products = defineResource('products', [
 ])
 
 products.view('detail', () =>
-  datalist({
-    primaryTag: { name: 'Lighting' },
-    tags: [{ name: 'Lighting' }, { name: 'Home' }],
-  }).setFields(products.pick('primaryTag', 'tags'))
+  blocks
+    .datalist({
+      primaryTag: { name: 'Lighting' },
+      tags: [{ name: 'Lighting' }, { name: 'Home' }],
+    })
+    .setFields(products.pick('primaryTag', 'tags'))
 )
 
 export default products

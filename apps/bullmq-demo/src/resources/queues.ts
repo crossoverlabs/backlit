@@ -2,22 +2,16 @@ import type { ViewDefinition } from '@backlit/sdk'
 import type { Block } from '@backlit/contract'
 import { z } from 'zod'
 import {
-  callout,
+  blocks,
   charts,
   defineFilters,
   definePaginator,
   defineResource,
   fields,
   filters,
-  form,
   linkTo,
-  panel,
-  section,
-  segments,
-  table,
-  widgets,
   widget,
-  zone,
+  widgets,
 } from '@backlit/sdk'
 import { queues, store } from '../runtime.ts'
 import { jobShow } from './jobs.ts'
@@ -109,9 +103,12 @@ export const queueSettings: ViewDefinition<'queues', 'settings', readonly ['queu
     const snapshot = await queues.snapshot(ctx.paramValues.queue)
     view.setTitle(`Configure ${snapshot.name}`)
     if (!snapshot.online)
-      return callout('Redis is unavailable. Start Redis, then reload this page.').setTone('danger')
-    const builder = form(save)
-    return section('Queue limits')
+      return blocks
+        .callout('Redis is unavailable. Start Redis, then reload this page.')
+        .setTone('danger')
+    const builder = blocks.form(save)
+    return blocks
+      .section('Queue limits')
       .setDescription(
         'These limits apply across all workers. Set a limit to 0 to remove it. Worker settings can impose a lower limit.'
       )
@@ -140,9 +137,9 @@ export const queueShow: ViewDefinition<'queues', 'show', readonly ['queue']> = r
     queues.queue(name)
     view.setTitle(name)
     return [
-      zone('summary', { filters: metricFilters }, async (ctx, block) => {
+      blocks.zone('summary', { filters: metricFilters }, async (ctx, block) => {
         const period = ctx.parse(block).filters.values.period ?? 'day'
-        const frame = section('Queue performance').setFilters(block.state.filters)
+        const frame = blocks.section('Queue performance').setFilters(block.state.filters)
         try {
           const queue = queues.connectedQueue(name)
           const [metrics, workers, paused] = await Promise.all([
@@ -214,9 +211,11 @@ export const queueShow: ViewDefinition<'queues', 'show', readonly ['queue']> = r
             ]),
             ...(workers === null
               ? [
-                  callout(
-                    'Worker count is unavailable. Redis did not provide worker connection records.'
-                  ).setTone('warning'),
+                  blocks
+                    .callout(
+                      'Worker count is unavailable. Redis did not provide worker connection records.'
+                    )
+                    .setTone('warning'),
                 ]
               : []),
             widgets.group([
@@ -262,28 +261,33 @@ export const queueShow: ViewDefinition<'queues', 'show', readonly ['queue']> = r
             ]),
             ...(metrics.total === 0
               ? [
-                  callout(
-                    'No retained jobs finished in this period. Success rate, failure rate, and execution times are unavailable.'
-                  ).setIcon('info'),
+                  blocks
+                    .callout(
+                      'No retained jobs finished in this period. Success rate, failure rate, and execution times are unavailable.'
+                    )
+                    .setIcon('info'),
                 ]
               : metrics.durationCount < metrics.total
                 ? [
-                    callout(
-                      `${metrics.total - metrics.durationCount} jobs have no valid execution timestamps and are excluded from execution-time metrics.`
-                    ).setTone('warning'),
+                    blocks
+                      .callout(
+                        `${metrics.total - metrics.durationCount} jobs have no valid execution timestamps and are excluded from execution-time metrics.`
+                      )
+                      .setTone('warning'),
                   ]
                 : []),
           ])
         } catch (error) {
-          return frame.setContent([callout(message(error)).setTone('danger')])
+          return frame.setContent([blocks.callout(message(error)).setTone('danger')])
         }
       }),
-      zone(
+      blocks.zone(
         'jobs',
         { filters: jobFilters, status: jobStatus, paginator: pager },
         async (ctx, block) => {
           const { filters, status, paginator } = ctx.parse(block)
-          const frame = section('Jobs')
+          const frame = blocks
+            .section('Jobs')
             .setDescription('All retained jobs, across all dates.')
             .setFilters(block.state.filters)
           try {
@@ -305,7 +309,7 @@ export const queueShow: ViewDefinition<'queues', 'show', readonly ['queue']> = r
               }
             })
             return frame.setContent([
-              segments(block.state.status, {
+              blocks.segments(block.state.status, {
                 counts: result.counts,
                 tones: {
                   failed: 'danger',
@@ -315,8 +319,9 @@ export const queueShow: ViewDefinition<'queues', 'show', readonly ['queue']> = r
                 },
                 labels: { all: 'All jobs' },
               }),
-              panel([
-                table(rows)
+              blocks.panel([
+                blocks
+                  .table(rows)
                   .setFields([
                     fields.group('job', [fields.text('name'), fields.text('displayId')], {
                       label: 'Job',
@@ -338,7 +343,7 @@ export const queueShow: ViewDefinition<'queues', 'show', readonly ['queue']> = r
               ]),
             ])
           } catch (error) {
-            return frame.setContent([callout(message(error)).setTone('danger')])
+            return frame.setContent([blocks.callout(message(error)).setTone('danger')])
           }
         }
       ),
@@ -347,20 +352,22 @@ export const queueShow: ViewDefinition<'queues', 'show', readonly ['queue']> = r
 )
 export const queueList = resource.view('list', (_ctx, view) => {
   view.setTitle('Queues')
-  return zone<Block>('live', async () =>
-    section('Registered queues')
+  return blocks.zone<Block>('live', async () =>
+    blocks
+      .section('Registered queues')
       .setDescription('Each queue uses the demo Redis connection and prefix.')
       .setContent([
-        table(
-          (await queues.snapshots()).map((s) => ({
-            ...s,
-            state: !s.online ? 'Offline' : s.paused ? 'Paused' : 'Running',
-            waiting: s.online ? s.waiting : null,
-            active: s.online ? s.active : null,
-            failed: s.online ? s.failed : null,
-            workers: s.online ? s.workers : null,
-          }))
-        )
+        blocks
+          .table(
+            (await queues.snapshots()).map((s) => ({
+              ...s,
+              state: !s.online ? 'Offline' : s.paused ? 'Paused' : 'Running',
+              waiting: s.online ? s.waiting : null,
+              active: s.online ? s.active : null,
+              failed: s.online ? s.failed : null,
+              workers: s.online ? s.workers : null,
+            }))
+          )
           .setFields([
             fields.text('name', { label: 'Queue' }),
             fields.text('description', { label: 'Purpose' }),

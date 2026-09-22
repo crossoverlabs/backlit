@@ -1,5 +1,5 @@
 import {
-  datalist,
+  blocks,
   defineResource,
   fields,
 } from '@backlit/sdk'
@@ -15,9 +15,9 @@ const customers = defineResource('customers', [
 ])
 
 customers.view('detail', () =>
-  datalist({ email: 'customer@example.com' }).setFields(
-    customers.pick('email')
-  )
+  blocks
+    .datalist({ email: 'customer@example.com' })
+    .setFields(customers.pick('email'))
 )
 
 export default customers

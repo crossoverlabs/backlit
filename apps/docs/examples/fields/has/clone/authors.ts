@@ -1,5 +1,5 @@
 import {
-  datalist,
+  blocks,
   defineResource,
   fields,
   linkTo,
@@ -25,9 +25,11 @@ const authors = defineResource('authors', [
 ])
 
 authors.view('detail', () =>
-  datalist({
-    posts: [{ id: 10, title: 'First post' }],
-  }).setFields(authors.pick('posts'))
+  blocks
+    .datalist({
+      posts: [{ id: 10, title: 'First post' }],
+    })
+    .setFields(authors.pick('posts'))
 )
 
 export default authors

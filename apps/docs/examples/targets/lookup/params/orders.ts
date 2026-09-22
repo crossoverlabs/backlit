@@ -1,5 +1,5 @@
 import {
-  form,
+  blocks,
   defineResource,
   fields,
   optionsVia,
@@ -37,7 +37,7 @@ const placeOrder = orders.action(
 )
 
 orders.view('create', () => {
-  const formBuilder = form(placeOrder)
+  const formBuilder = blocks.form(placeOrder)
 
   return formBuilder.setContent([
     formBuilder.fields(...orders.pick('country', 'state')),

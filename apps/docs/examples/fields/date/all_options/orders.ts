@@ -1,5 +1,5 @@
 import {
-  datalist,
+  blocks,
   defineResource,
   fields,
 } from '@backlit/sdk'
@@ -16,9 +16,11 @@ const orders = defineResource('orders', [
 ])
 
 orders.view('detail', () =>
-  datalist({
-    deliverBy: '2026-08-14T17:00:00.000Z',
-  }).setFields(orders.pick('deliverBy'))
+  blocks
+    .datalist({
+      deliverBy: '2026-08-14T17:00:00.000Z',
+    })
+    .setFields(orders.pick('deliverBy'))
 )
 
 export default orders

@@ -1,4 +1,4 @@
-import { defineResource, fields, form, panel, section } from '@backlit/sdk'
+import { blocks, defineResource, fields } from '@backlit/sdk'
 
 import { repositories } from '../container.ts'
 import { teamSettingsSchema } from '../schemas/main.ts'
@@ -19,19 +19,20 @@ teamSettings.view('edit', async (_, view) => {
   view.setTitle('Team addresses')
   const saved = await repositories.settings.get()
 
-  const builder = form(updateTeamSettings)
+  const builder = blocks.form(updateTeamSettings)
   const teamEmails = builder
     .repeater('teamEmails', [fields.text('email', { label: 'Email', format: 'email' })])
     .setAddAction({ label: 'Add address' })
     .setRemoveAction({ label: 'Remove' })
 
   builder
-    .setContent([panel([teamEmails])])
+    .setContent([blocks.panel([teamEmails])])
     .withInitialData({ teamEmails: (saved?.teamEmails ?? []).map((email) => ({ email })) })
     .setSubmitAction({ label: 'Save addresses' })
 
   // The section gives the page title and the description, and the panel is the box.
-  return section('Team addresses')
+  return blocks
+    .section('Team addresses')
     .setDescription(
       'These addresses get real email on each send. The app simulates delivery to all other subscribers.'
     )

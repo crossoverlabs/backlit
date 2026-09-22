@@ -1,4 +1,4 @@
-import { defineResource, fields, form, panel, section } from '@backlit/sdk'
+import { blocks, defineResource, fields } from '@backlit/sdk'
 
 import { repositories } from '../container.ts'
 import { confirmationSettingsSchema } from '../schemas/main.ts'
@@ -37,11 +37,11 @@ confirmationSettings.view('edit', async (_, view) => {
     repositories.settings.emailValues(),
   ])
 
-  const builder = form(updateConfirmationSettings)
+  const builder = blocks.form(updateConfirmationSettings)
   builder
     .setContent([
-      panel([builder.fields(confirmationSettings.get('confirmationSubject'))]),
-      panel([builder.fields(confirmationSettings.get('confirmationBody'))]),
+      blocks.panel([builder.fields(confirmationSettings.get('confirmationSubject'))]),
+      blocks.panel([builder.fields(confirmationSettings.get('confirmationBody'))]),
     ])
     .withInitialData({
       // The editor sees the default text until a save.
@@ -52,7 +52,8 @@ confirmationSettings.view('edit', async (_, view) => {
     .setSubmitAction({ label: 'Save settings' })
 
   // The section gives the page title and the description, and the panels are the boxes.
-  return section('Confirmation email')
+  return blocks
+    .section('Confirmation email')
     .setDescription('A new subscriber gets this email and confirms the address with its link.')
     .setContent([builder])
 })

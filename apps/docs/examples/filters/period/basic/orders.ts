@@ -1,8 +1,8 @@
 import {
+  blocks,
   defineFilters,
   defineResource,
   filters,
-  section,
 } from '@backlit/sdk'
 
 const orders = defineResource('orders', [])
@@ -15,7 +15,7 @@ orders.view(
   'list',
   { filters: orderFilters },
   (_ctx, view) =>
-    section('Revenue').setFilters(view.state.filters)
+    blocks.section('Revenue').setFilters(view.state.filters)
 )
 
 export default orders

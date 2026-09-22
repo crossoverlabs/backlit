@@ -49,7 +49,10 @@ const subscribers = defineResource('subscribers', [
     // The client draws the value as a badge and not as plain text.
     displayVariant: 'badge',
   }),
-  fields.date('subscribedAt', { label: 'Subscribed', displayVariant: 'datetime' }),
+  fields.date('subscribedAt', {
+    label: 'Subscribed',
+    displayVariant: 'datetime',
+  }),
 ])
 
 export default subscribers
@@ -66,7 +69,7 @@ This view returns a `section` block that contains a `table` block. The table get
 its columns from the fields of the resource, selected with `subscribers.pick`.
 
 ```ts title="src/resources/subscribers.ts"
-import { defineResource, fields, section, table } from '@backlit/sdk'
+import { blocks, defineResource, fields } from '@backlit/sdk'
 
 import { db } from '../db.ts'
 
@@ -78,9 +81,13 @@ subscribers.view('list', async (ctx, view) => {
   // Your query. It runs on the server with the privileges of your admin area.
   const rows = await db.subscribers.findAll()
 
-  return section('Subscribers').setContent([
-    table(rows).setFields(subscribers.pick('name', 'email', 'status', 'subscribedAt')),
-  ])
+  return blocks
+    .section('Subscribers')
+    .setContent([
+      blocks
+        .table(rows)
+        .setFields(subscribers.pick('name', 'email', 'status', 'subscribedAt')),
+    ])
 })
 ```
 
@@ -102,7 +109,12 @@ export const app = defineApp({
         subscribers: () => import('./resources/subscribers.ts'),
       },
       navigation: [
-        { label: 'Subscribers', resource: 'subscribers', view: 'list', icon: 'users' },
+        {
+          label: 'Subscribers',
+          resource: 'subscribers',
+          view: 'list',
+          icon: 'users',
+        },
       ],
     },
   },

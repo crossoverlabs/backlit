@@ -1,24 +1,20 @@
 import { z } from 'zod'
 import {
-  form,
-  panel,
-  list,
+  blocks,
+  defineFilters,
+  definePaginator,
+  defineResource,
+  defineSorter,
   fields,
   filters,
-  callout,
   linkTo,
-  visitTo,
-  submitTo,
-  datalist,
   lookupVia,
   optionsVia,
-  defineSorter,
-  defineFilters,
-  defineResource,
-  definePaginator,
+  submitTo,
+  visitTo,
   type FormBuilder,
-  type ViewDefinition,
   type RequestContext,
+  type ViewDefinition,
 } from '@backlit/sdk'
 import type { ParamNames } from '@backlit/sdk/types'
 
@@ -228,17 +224,19 @@ export function viewingActions() {
 /* Forms */
 
 function schedulePanel(formBuilder: FormBuilder<z.input<typeof scheduleInput>>) {
-  return panel([
-    formBuilder
-      .fields(
-        viewings.get('property'),
-        viewings.get('contact'),
-        viewings.get('agent'),
-        viewings.get('scheduledAt'),
-        viewings.get('durationMinutes')
-      )
-      .peers(['property', 'contact'], ['agent', 'scheduledAt', 'durationMinutes']),
-  ]).setTitle('Appointment', { icon: 'bookings' })
+  return blocks
+    .panel([
+      formBuilder
+        .fields(
+          viewings.get('property'),
+          viewings.get('contact'),
+          viewings.get('agent'),
+          viewings.get('scheduledAt'),
+          viewings.get('durationMinutes')
+        )
+        .peers(['property', 'contact'], ['agent', 'scheduledAt', 'durationMinutes']),
+    ])
+    .setTitle('Appointment', { icon: 'bookings' })
 }
 
 /** The next round hour tomorrow at 11, as the default slot. */
@@ -254,7 +252,7 @@ function defaultSlot() {
 export const viewingCreate = viewings.view('create', (ctx, view) => {
   view.setTitle('Schedule a viewing').setDescription('Book a slot with the contact.')
 
-  const formBuilder = form(scheduleViewing)
+  const formBuilder = blocks.form(scheduleViewing)
   return formBuilder
     .setContent([schedulePanel(formBuilder)])
     .withInitialData({
@@ -274,14 +272,14 @@ export const viewingScheduleFor = viewings.view(
     const contact = await repositories.contacts.find(ctx.paramValues.contactId)
     if (property === null || contact === null) {
       view.setTitle('Not found')
-      return callout('The property or the contact does not exist.').setTone('warning')
+      return blocks.callout('The property or the contact does not exist.').setTone('warning')
     }
 
     view
       .setTitle(`Show ${property.reference} to ${contact.fullName}`)
       .setDescription(property.title)
 
-    const formBuilder = form(scheduleViewingFor)
+    const formBuilder = blocks.form(scheduleViewingFor)
     return formBuilder
       .setContent([schedulePanel(formBuilder)])
       .withInitialData({
@@ -316,26 +314,28 @@ export const viewingList = viewings.view(
       ...paginator,
     })
 
-    return panel([
-      list(rows)
-        .setFields({
-          leading: [
-            viewings.get('scheduledAt').configure({ displayVariant: 'date' }),
-            viewings.get('scheduledAt').configure({ displayVariant: 'time' }),
-          ],
-          title: [viewings.get('property'), viewings.get('contact')],
-          description: [viewings.get('agent'), viewings.get('interestLevel')],
-          trailing: viewings.get('status'),
-        })
-        .setPaginator(view.state.paginator, { total })
-        .onRowClick(
-          linkTo(
-            () => viewingDetail,
-            (row) => [row.id]
+    return blocks
+      .panel([
+        blocks
+          .list(rows)
+          .setFields({
+            leading: [
+              viewings.get('scheduledAt').configure({ displayVariant: 'date' }),
+              viewings.get('scheduledAt').configure({ displayVariant: 'time' }),
+            ],
+            title: [viewings.get('property'), viewings.get('contact')],
+            description: [viewings.get('agent'), viewings.get('interestLevel')],
+            trailing: viewings.get('status'),
+          })
+          .setPaginator(view.state.paginator, { total })
+          .onRowClick(
+            linkTo(
+              () => viewingDetail,
+              (row) => [row.id]
+            )
           )
-        )
-        .setRowActions(viewingActions()),
-    ])
+          .setRowActions(viewingActions()),
+      ])
       .setTitle('Appointments', { icon: 'bookings' })
       .setDescription(`${total} viewings`)
       .setActions([visitTo(viewingCreate, [], { text: 'Schedule viewing', mode: 'drawer' })])
@@ -350,21 +350,24 @@ export const viewingDetail: ViewDefinition<'viewings', 'detail', readonly ['id']
     const viewing = await repositories.viewings.find(ctx.paramValues.id)
     if (viewing === null) {
       view.setTitle('Viewing not found')
-      return callout(`No viewing with id ${ctx.paramValues.id}.`).setTone('warning')
+      return blocks.callout(`No viewing with id ${ctx.paramValues.id}.`).setTone('warning')
     }
 
     view
       .setTitle(`${viewing.property.reference} with ${viewing.contact.name}`)
       .setDescription(`${viewingStatus.label(viewing.status)} · ${viewing.property.addressLine}`)
 
-    return panel([
-      datalist(viewing).setFields([
-        ...viewings.pick('property', 'contact', 'agent', 'deal', 'scheduledAt'),
-        ...viewings.pick('durationMinutes', 'status'),
-        ...(viewing.status === 'completed' ? viewings.pick('interestLevel', 'feedback') : []),
-        ...(viewing.status === 'cancelled' ? viewings.pick('cancelReason') : []),
-      ]),
-    ])
+    return blocks
+      .panel([
+        blocks
+          .datalist(viewing)
+          .setFields([
+            ...viewings.pick('property', 'contact', 'agent', 'deal', 'scheduledAt'),
+            ...viewings.pick('durationMinutes', 'status'),
+            ...(viewing.status === 'completed' ? viewings.pick('interestLevel', 'feedback') : []),
+            ...(viewing.status === 'cancelled' ? viewings.pick('cancelReason') : []),
+          ]),
+      ])
       .setTitle('Viewing', { icon: 'bookings' })
       .setActions(
         viewing.status === 'scheduled'

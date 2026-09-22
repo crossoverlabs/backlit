@@ -1,5 +1,5 @@
 import {
-  callout,
+  blocks,
   defineResource,
   fields,
 } from '@backlit/sdk'
@@ -18,7 +18,9 @@ orders.lookup('picker', (_ctx, lookup) =>
 orders.view('overview', () => {
   // [!code highlight]
   const picker = orders.getLookup('picker')
-  return callout(`Registered lookup: ${picker?.name}`)
+  return blocks.callout(
+    `Registered lookup: ${picker?.name}`
+  )
 })
 
 export default orders

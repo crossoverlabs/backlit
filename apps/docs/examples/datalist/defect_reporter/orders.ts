@@ -1,6 +1,6 @@
 import type { Defect } from '@backlit/sdk/types'
 import {
-  datalist,
+  blocks,
   defineResource,
   fields,
 } from '@backlit/sdk'
@@ -16,10 +16,11 @@ const orders = defineResource('orders', [
 ])
 
 orders.view('detail', () =>
-  datalist({
-    reference: 'ORD-1042',
-    total: 'not available',
-  })
+  blocks
+    .datalist({
+      reference: 'ORD-1042',
+      total: 'not available',
+    })
     .setFields(orders.pick('reference', 'total'))
     // [!code highlight]
     .onDefect((defect) => defects.add(defect))

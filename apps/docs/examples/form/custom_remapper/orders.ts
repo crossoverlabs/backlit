@@ -1,5 +1,5 @@
 import {
-  form,
+  blocks,
   defineResource,
   fields,
   remappers,
@@ -27,7 +27,7 @@ const updateOrder = orders.action(
 )
 
 orders.view('edit', () => {
-  const formBuilder = form(updateOrder)
+  const formBuilder = blocks.form(updateOrder)
 
   return formBuilder
     .setContent([

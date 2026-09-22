@@ -1,11 +1,9 @@
 import {
-  callout,
+  blocks,
   defineResource,
   fields,
   linkTo,
-  panel,
   submitTo,
-  table,
   visitTo,
 } from '@backlit/sdk'
 import { z } from 'zod'
@@ -14,7 +12,7 @@ const orders = defineResource('orders', [
   fields.text('title'),
 ])
 const detail = orders.view('detail', ['id'], (ctx) =>
-  callout(`Order ${ctx.paramValues.id}`)
+  blocks.callout(`Order ${ctx.paramValues.id}`)
 )
 const archive = orders.action(
   'archive',
@@ -30,48 +28,51 @@ const rename = orders.action(
 )
 // [!code highlight]
 orders.view('list', () =>
-  panel([
-    table([{ id: '42', title: 'Notebook' }])
-      .setFields(orders.pick('title'))
-      .onRowClick(linkTo(detail, (row) => [row.id]))
-      .setRowActions([
-        visitTo(detail, (row) => [row.id], {
-          text: 'Open',
-          mode: 'drawer',
-        }),
-        submitTo(
-          archive,
-          (row: { id: string }) => [row.id],
-          {
-            text: 'Archive',
-            intent: 'destructive',
-          }
-        ).setDialog({
-          title: 'Archive this order?',
-          submitLabel: 'Archive',
-        }),
-        submitTo(
-          rename,
-          (row: { id: string }) => [row.id],
-          {
-            text: 'Rename',
-          }
-        )
-          .setDialog({ title: 'Rename order' })
-          .setFields(orders.pick('title')),
-      ]),
-  ]).setActions([
-    visitTo(detail, ['42'], {
-      text: 'Open order',
-      mode: 'modal',
-    }),
-    submitTo(rename, ['42'], {
-      text: 'Rename order',
-      primary: true,
-    })
-      .withInitialData({ title: 'Notebook' })
-      .setDialog({ title: 'Rename order' })
-      .setFields(orders.pick('title')),
-  ])
+  blocks
+    .panel([
+      blocks
+        .table([{ id: '42', title: 'Notebook' }])
+        .setFields(orders.pick('title'))
+        .onRowClick(linkTo(detail, (row) => [row.id]))
+        .setRowActions([
+          visitTo(detail, (row) => [row.id], {
+            text: 'Open',
+            mode: 'drawer',
+          }),
+          submitTo(
+            archive,
+            (row: { id: string }) => [row.id],
+            {
+              text: 'Archive',
+              intent: 'destructive',
+            }
+          ).setDialog({
+            title: 'Archive this order?',
+            submitLabel: 'Archive',
+          }),
+          submitTo(
+            rename,
+            (row: { id: string }) => [row.id],
+            {
+              text: 'Rename',
+            }
+          )
+            .setDialog({ title: 'Rename order' })
+            .setFields(orders.pick('title')),
+        ]),
+    ])
+    .setActions([
+      visitTo(detail, ['42'], {
+        text: 'Open order',
+        mode: 'modal',
+      }),
+      submitTo(rename, ['42'], {
+        text: 'Rename order',
+        primary: true,
+      })
+        .withInitialData({ title: 'Notebook' })
+        .setDialog({ title: 'Rename order' })
+        .setFields(orders.pick('title')),
+    ])
 )
 export default orders

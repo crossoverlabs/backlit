@@ -1,4 +1,8 @@
-import { defineResource, fields, table } from '@backlit/sdk'
+import {
+  blocks,
+  defineResource,
+  fields,
+} from '@backlit/sdk'
 
 const orders = defineResource('orders', [
   fields.text('reference', { label: 'Order' }),
@@ -12,20 +16,22 @@ const orders = defineResource('orders', [
 
 orders.view('list', () =>
   // [!code highlight:16]
-  table([
-    {
-      reference: 'ORD-1042',
-      customer: 'A. Customer',
-      total: 149.5,
-    },
-    {
-      reference: 'ORD-1043',
-      customer: 'B. Customer',
-      total: 89,
-    },
-  ]).setFields(
-    orders.pick('reference', 'customer', 'total')
-  )
+  blocks
+    .table([
+      {
+        reference: 'ORD-1042',
+        customer: 'A. Customer',
+        total: 149.5,
+      },
+      {
+        reference: 'ORD-1043',
+        customer: 'B. Customer',
+        total: 89,
+      },
+    ])
+    .setFields(
+      orders.pick('reference', 'customer', 'total')
+    )
 )
 
 export default orders

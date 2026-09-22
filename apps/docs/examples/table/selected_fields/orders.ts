@@ -1,4 +1,8 @@
-import { defineResource, fields, table } from '@backlit/sdk'
+import {
+  blocks,
+  defineResource,
+  fields,
+} from '@backlit/sdk'
 
 const orders = defineResource('orders', [
   fields.number('id', { label: 'ID' }),
@@ -13,15 +17,16 @@ const orders = defineResource('orders', [
 ])
 
 orders.view('list', () =>
-  table([
-    {
-      id: 42,
-      reference: 'ORD-1042',
-      customer: 'A. Customer',
-      status: 'Shipped',
-      total: 149.5,
-    },
-  ])
+  blocks
+    .table([
+      {
+        id: 42,
+        reference: 'ORD-1042',
+        customer: 'A. Customer',
+        status: 'Shipped',
+        total: 149.5,
+      },
+    ])
     // [!code highlight]
     .setFields(orders.pick('reference', 'status', 'total'))
 )

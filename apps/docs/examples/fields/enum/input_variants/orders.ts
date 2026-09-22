@@ -1,5 +1,5 @@
 import {
-  datalist,
+  blocks,
   defineResource,
   fields,
 } from '@backlit/sdk'
@@ -29,17 +29,19 @@ const orders = defineResource('orders', [
 ])
 
 orders.view('detail', () =>
-  datalist({
-    selectStatus: 'pending',
-    radioStatus: 'shipped',
-    checkboxStatus: ['pending', 'shipped'],
-  }).setFields(
-    orders.pick(
-      'selectStatus',
-      'radioStatus',
-      'checkboxStatus'
+  blocks
+    .datalist({
+      selectStatus: 'pending',
+      radioStatus: 'shipped',
+      checkboxStatus: ['pending', 'shipped'],
+    })
+    .setFields(
+      orders.pick(
+        'selectStatus',
+        'radioStatus',
+        'checkboxStatus'
+      )
     )
-  )
 )
 
 export default orders

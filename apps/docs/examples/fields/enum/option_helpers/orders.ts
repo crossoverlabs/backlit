@@ -1,5 +1,5 @@
 import {
-  datalist,
+  blocks,
   defineResource,
   fields,
 } from '@backlit/sdk'
@@ -23,9 +23,9 @@ orders.view('detail', (_ctx, view) => {
   view.setDescription(
     `${labels.join(' or ')} (${values.join(', ')})`
   )
-  return datalist({ status: 'shipped' }).setFields(
-    orders.pick('status')
-  )
+  return blocks
+    .datalist({ status: 'shipped' })
+    .setFields(orders.pick('status'))
 })
 
 export default orders

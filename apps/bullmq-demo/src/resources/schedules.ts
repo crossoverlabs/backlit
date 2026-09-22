@@ -2,19 +2,7 @@ import type { ViewDefinition } from '@backlit/sdk'
 import type { Block } from '@backlit/contract'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
-import {
-  callout,
-  datalist,
-  defineResource,
-  fields,
-  form,
-  linkTo,
-  section,
-  submitTo,
-  table,
-  visitTo,
-  zone,
-} from '@backlit/sdk'
+import { blocks, defineResource, fields, linkTo, submitTo, visitTo } from '@backlit/sdk'
 import { queues, store } from '../runtime.ts'
 import { code, dateField, message, queueOptions } from './shared.ts'
 const resource = defineResource('schedules', [])
@@ -126,8 +114,9 @@ const scheduleCreate: ViewDefinition<'schedules', 'create', readonly []> = resou
   'create',
   (_ctx, view) => {
     view.setTitle('Create schedule')
-    const builder = form(create)
-    return section('Create schedule')
+    const builder = blocks.form(create)
+    return blocks
+      .section('Create schedule')
       .setDescription(
         'Use an interval or a cron expression. The interval is ignored for cron schedules. The cron expression and time zone are ignored for intervals.'
       )
@@ -154,8 +143,8 @@ export const scheduleEdit: ViewDefinition<'schedules', 'edit', readonly ['queue'
     view.setTitle(`Schedule ${id}`)
     try {
       const schedule = await queues.connectedQueue(name).getJobScheduler(id)
-      if (!schedule) return callout('This schedule no longer exists.').setTone('warning')
-      const builder = form(update)
+      if (!schedule) return blocks.callout('This schedule no longer exists.').setTone('warning')
+      const builder = blocks.form(update)
       const initial = {
         queue: name,
         id,
@@ -166,7 +155,8 @@ export const scheduleEdit: ViewDefinition<'schedules', 'edit', readonly ['queue'
         to: String(schedule.template?.data?.to ?? 'alice@example.com'),
         attempts: schedule.template?.opts?.attempts ?? 1,
       }
-      return section('Schedule settings')
+      return blocks
+        .section('Schedule settings')
         .setDescription(
           'Keep the queue and ID unchanged. A schedule creates its next job when the previous job starts.'
         )
@@ -185,24 +175,27 @@ export const scheduleEdit: ViewDefinition<'schedules', 'edit', readonly ['queue'
             .setContent([builder.fields(...scheduleFields)])
             .withInitialData(initial)
             .setSubmitAction({ label: 'Save schedule' }),
-          datalist({ definition: code(schedule) }).setFields([
-            fields.text('definition', { label: 'Current definition', format: 'markdown' }),
-          ]),
+          blocks
+            .datalist({ definition: code(schedule) })
+            .setFields([
+              fields.text('definition', { label: 'Current definition', format: 'markdown' }),
+            ]),
         ])
     } catch (error) {
-      return callout(message(error)).setTone('danger')
+      return blocks.callout(message(error)).setTone('danger')
     }
   })
 export const scheduleList: ViewDefinition<'schedules', 'list', readonly []> = resource.view(
   'list',
   (_ctx, view) => {
     view.setTitle('Schedules')
-    return section('Job schedules')
+    return blocks
+      .section('Job schedules')
       .setActions([
         visitTo(scheduleCreate, [], { text: 'Create schedule', mode: 'drawer', primary: true }),
       ])
       .setContent([
-        zone<Block>('live', async () => {
+        blocks.zone<Block>('live', async () => {
           const results = await Promise.all(
             [...queues.queues.keys()].map(async (name) => {
               try {
@@ -230,11 +223,14 @@ export const scheduleList: ViewDefinition<'schedules', 'list', readonly []> = re
             ...results
               .filter((r) => r.error)
               .map((r) =>
-                callout(`Cannot read schedules for ${r.name}. Check Redis.`).setTone('danger')
+                blocks
+                  .callout(`Cannot read schedules for ${r.name}. Check Redis.`)
+                  .setTone('danger')
               ),
             ...(rows.length
               ? [
-                  table(rows)
+                  blocks
+                    .table(rows)
                     .setFields([
                       fields.text('queue', { label: 'Queue' }),
                       fields.text('id', { label: 'ID' }),
@@ -245,8 +241,12 @@ export const scheduleList: ViewDefinition<'schedules', 'list', readonly []> = re
                     ])
                     .onRowClick(linkTo(scheduleEdit, (row) => [row.queue, row.id])),
                 ]
-              : [callout('No schedules found. Create a schedule to add recurring demo jobs.')]),
-            callout(
+              : [
+                  blocks.callout(
+                    'No schedules found. Create a schedule to add recurring demo jobs.'
+                  ),
+                ]),
+            blocks.callout(
               'Shows up to 100 schedules per queue. Scheduled jobs can run late when workers are busy.'
             ),
           ]

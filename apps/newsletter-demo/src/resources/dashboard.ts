@@ -1,15 +1,4 @@
-import {
-  charts,
-  defineResource,
-  fields,
-  group,
-  linkTo,
-  panel,
-  section,
-  table,
-  widget,
-  widgets,
-} from '@backlit/sdk'
+import { blocks, charts, defineResource, fields, linkTo, widget, widgets } from '@backlit/sdk'
 
 import { subscriberSource } from '../enums/main.ts'
 import { repositories } from '../container.ts'
@@ -76,7 +65,8 @@ dashboard.view('overview', async (_, view) => {
   const topSource = [...sources].sort((a, b) => b.total - a.total)[0]
   const topLink = topLinks[0]
 
-  return section('Dashboard')
+  return blocks
+    .section('Dashboard')
     .setDescription(`Last ${PERIOD_DAYS} days, compared with the ${PERIOD_DAYS} days before`)
     .setContent([
       // How the newsletter does, in four numbers.
@@ -120,7 +110,8 @@ dashboard.view('overview', async (_, view) => {
       ]),
 
       // Is the audience growing?
-      section('Audience')
+      blocks
+        .section('Audience')
         .setDescription(
           movement.subscribed === 0 && movement.unsubscribed === 0
             ? 'No new subscribers and no unsubscribes'
@@ -144,7 +135,8 @@ dashboard.view('overview', async (_, view) => {
         ]),
 
       // Do people read what the editor sends?
-      section('Engagement')
+      blocks
+        .section('Engagement')
         .setDescription(
           latest === undefined
             ? 'No newsletter sent'
@@ -180,8 +172,9 @@ dashboard.view('overview', async (_, view) => {
         ),
 
       // Which channel brings subscribers, and what readers click.
-      group([
-        section('Sources')
+      blocks.group([
+        blocks
+          .section('Sources')
           .setDescription(
             topSource === undefined || topSource.total === 0
               ? 'No new subscribers'
@@ -201,7 +194,8 @@ dashboard.view('overview', async (_, view) => {
               ),
             ]),
           ]),
-        section('Top links')
+        blocks
+          .section('Top links')
           .setDescription(
             topLink === undefined
               ? 'No clicks'
@@ -232,7 +226,8 @@ dashboard.view('overview', async (_, view) => {
       ]),
 
       // What the editor sent, and how each one did.
-      section('Recent newsletters')
+      blocks
+        .section('Recent newsletters')
         .setDescription(
           sends.length === 0
             ? 'No newsletter sent'
@@ -242,8 +237,9 @@ dashboard.view('overview', async (_, view) => {
           sends.length === 0
             ? []
             : [
-                panel([
-                  table([...sends].reverse())
+                blocks.panel([
+                  blocks
+                    .table([...sends].reverse())
                     .setFields(
                       dashboard.pick(
                         'subject',

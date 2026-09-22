@@ -1,5 +1,5 @@
 import {
-  callout,
+  blocks,
   defineResource,
   fields,
 } from '@backlit/sdk'
@@ -14,7 +14,7 @@ const orders = defineResource('orders', [
 orders.view('overview', () => {
   // [!code highlight:2]
   const labels = orders.get('status').getOptionLabels()
-  return callout(`Statuses: ${labels.join(', ')}`)
+  return blocks.callout(`Statuses: ${labels.join(', ')}`)
 })
 
 export default orders

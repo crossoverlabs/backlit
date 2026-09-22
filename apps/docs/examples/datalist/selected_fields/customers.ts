@@ -1,5 +1,5 @@
 import {
-  datalist,
+  blocks,
   defineResource,
   fields,
 } from '@backlit/sdk'
@@ -18,12 +18,13 @@ const customers = defineResource('customers', [
 ])
 
 customers.view('detail', () =>
-  datalist({
-    id: 42,
-    name: 'A. Customer',
-    email: 'customer@example.com',
-    phone: '+1 202 555 0147',
-  })
+  blocks
+    .datalist({
+      id: 42,
+      name: 'A. Customer',
+      email: 'customer@example.com',
+      phone: '+1 202 555 0147',
+    })
     // [!code highlight]
     .setFields(customers.pick('name', 'phone'))
 )

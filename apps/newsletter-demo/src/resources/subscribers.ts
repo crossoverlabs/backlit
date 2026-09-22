@@ -1,16 +1,12 @@
 import {
+  blocks,
   defineFilters,
   definePaginator,
   defineResource,
   fields,
   filters,
-  form,
   linkTo,
-  panel,
-  section,
-  segments,
   submitTo,
-  table,
   visitTo,
   type ViewDefinition,
 } from '@backlit/sdk'
@@ -121,7 +117,7 @@ const subscriberEdit: ViewDefinition<'subscribers', 'edit', readonly ['id']> = s
     }
 
     view.setTitle(subscriber.name || subscriber.email)
-    const builder = form(updateSubscriber)
+    const builder = blocks.form(updateSubscriber)
     return builder
       .setContent([
         builder.fields(
@@ -137,7 +133,7 @@ const subscriberEdit: ViewDefinition<'subscribers', 'edit', readonly ['id']> = s
 
 const subscriberCreate = subscribers.view('create', (_, view) => {
   view.setTitle('Add subscriber')
-  const builder = form(createSubscriber)
+  const builder = blocks.form(createSubscriber)
   return builder
     .setContent([
       builder.fields(subscribers.get('name'), subscribers.get('email'), subscribers.get('status')),
@@ -176,7 +172,8 @@ const subscriberList: ViewDefinition<
     // The section has the title, the filters, and the actions, as the list
     // of newsletters has. Thus the two list pages have one structure.
     return (
-      section('Subscribers')
+      blocks
+        .section('Subscribers')
         .setFilters(view.state.filters)
         .setActions([
           visitTo(subscriberCreate, [], {
@@ -189,10 +186,11 @@ const subscriberList: ViewDefinition<
         // The tabs are on the page and the panel is the box of the rows, as on
         // the list of newsletters.
         .setContent([
-          section().setContent([
-            segments(view.state.status, { counts, tones: subscriberStatus.tones }),
-            panel([
-              table(rows)
+          blocks.section().setContent([
+            blocks.segments(view.state.status, { counts, tones: subscriberStatus.tones }),
+            blocks.panel([
+              blocks
+                .table(rows)
                 .setFields([
                   fields.group('user', subscribers.pick('name', 'email'), { label: 'User' }),
                   ...subscribers.pick('status', 'subscribedAt'),
