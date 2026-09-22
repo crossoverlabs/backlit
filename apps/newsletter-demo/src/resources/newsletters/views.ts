@@ -1,7 +1,8 @@
 import type { z } from 'zod'
-import { blocks, charts, fields, linkTo, submitTo, visitTo, widget, widgets } from '@backlit/sdk'
+import { blocks, charts, linkTo, submitTo, visitTo, widget, widgets } from '@backlit/sdk'
 
 import { listFilters, listPaginator, newsletters, statusFilters } from './resource.ts'
+import { newsletterLinks } from './links.ts'
 import { createDraft, missingMessage, sendNewsletter, sendTest, updateDraft } from './actions.ts'
 import { repositories, services } from '../../container.ts'
 import { draftSchema, uuidSchema } from '../../schemas.ts'
@@ -11,33 +12,9 @@ import {
   GOOD_CLICK_RATE,
   GOOD_OPEN_RATE,
   newsletterTitle,
-  rate,
   rateTone,
   stripProtocol,
 } from '../../presenters.ts'
-
-/** The field of the Send test dialog. It is not a column of a newsletter. */
-const testEmail = fields.text('email', { label: 'Send to', format: 'email' })
-
-/** The format of each count in the send progress. */
-const deliveryCount = fields.number('count')
-
-/** The format of each rate in the report. */
-const deliveryRate = rate('rate')
-
-/** The three parts of the send progress. */
-const progressFields = [
-  fields.number('sent', { label: 'Sent', format: 'integer' }),
-  fields.number('queued', { label: 'Queued', format: 'integer' }),
-  fields.number('bounced', { label: 'Bounced or failed', format: 'integer' }),
-]
-
-/** The two columns of a bar of the top links. */
-const linkLabel = fields.text('url', { label: 'Link' })
-const linkClicks = fields.number('clicks', { label: 'Clicks', format: 'integer' })
-
-/** The date in a list row. The row shows the day only. */
-const listDate = fields.date('updatedAt', { label: 'Last edited', displayVariant: 'date' })
 
 /** The breadcrumb of a newsletter page: the list, then the record by its subject and status. */
 function crumbs() {
@@ -54,10 +31,10 @@ function draftForm(
   initial: z.input<typeof draftSchema>
 ) {
   const form = blocks.form(action)
-  const headerFields = form.fields(newsletters.get('subject'), newsletters.get('previewText'))
-  const headerPanel = blocks.panel([headerFields])
-  const bodyFields = form.fields(newsletters.get('bodyMarkdown'))
-  const bodyPanel = blocks.panel([bodyFields])
+  const headerPanel = blocks.panel([
+    form.fields(newsletters.get('subject'), newsletters.get('previewText')),
+  ])
+  const bodyPanel = blocks.panel([form.fields(newsletters.get('bodyMarkdown'))])
 
   return form
     .setContent([headerPanel, bodyPanel])
@@ -121,7 +98,7 @@ export const draftEdit = newsletters.view('edit', ['id']).use(async (ctx, view) 
   }
   const sendTestAction = submitTo(sendTest, [draft.id], { text: 'Send test', icon: 'paper-plane' })
     .setDialog(testDialog)
-    .setFields([testEmail])
+    .setFields([newsletters.get('email')])
     .withInitialData({ email: settings?.teamEmails[0] ?? '' })
   // The review step. The dialog shows what the editor confirms, and it exists
   // only when each value a send needs is saved.
@@ -155,7 +132,9 @@ export const draftEdit = newsletters.view('edit', ['id']).use(async (ctx, view) 
 
 /** The links of a newsletter that got the most clicks, as a bar list. */
 function topLinksSection(rows: { url: string; clicks: number }[]) {
-  const chart = charts.barList(rows).setFields({ label: linkLabel, value: linkClicks })
+  const chart = charts
+    .barList(rows)
+    .setFields({ label: newsletterLinks.get('url'), value: newsletterLinks.get('clicks') })
   const chartWidget = widget().setChart(chart)
   const group = widgets.group([chartWidget])
 
@@ -203,7 +182,7 @@ export const newsletterShow = newsletters.view('show', ['id']).use(async (ctx, v
   // Build
   const progressChart = charts
     .categoryBar(progress)
-    .setFields({ values: progressFields })
+    .setFields({ values: newsletters.pick('sent', 'queued', 'bounced') })
     .setOptions({ showLabels: false })
   const progressWidget = widget().setChart(progressChart)
   const progressGroup = widgets.group([progressWidget])
@@ -215,14 +194,14 @@ export const newsletterShow = newsletters.view('show', ['id']).use(async (ctx, v
     .setTitle('Delivered')
     .setStat({
       value: report.delivered,
-      field: deliveryCount,
+      field: newsletters.get('count'),
       description: `of ${countFormat.format(report.sent)} sent`,
     })
   const openRateWidget = widget()
     .setTitle('Open rate')
     .setStat({
       value: report.openRate,
-      field: deliveryRate,
+      field: newsletters.get('rate'),
       tone: rateTone(report.openRate, GOOD_OPEN_RATE),
       description: `${countFormat.format(report.opened)} opened`,
     })
@@ -230,7 +209,7 @@ export const newsletterShow = newsletters.view('show', ['id']).use(async (ctx, v
     .setTitle('Click rate')
     .setStat({
       value: report.clickRate,
-      field: deliveryRate,
+      field: newsletters.get('rate'),
       tone: rateTone(report.clickRate, GOOD_CLICK_RATE),
       description: `${countFormat.format(report.clicked)} clicked`,
     })
@@ -238,7 +217,7 @@ export const newsletterShow = newsletters.view('show', ['id']).use(async (ctx, v
     .setTitle('Bounce rate')
     .setStat({
       value: report.bounceRate,
-      field: deliveryRate,
+      field: newsletters.get('rate'),
       // A bounce is always a loss, thus the tone does not depend on the value.
       tone: 'danger',
       description: `${countFormat.format(report.bounced)} bounced, ${countFormat.format(report.complained)} complained`,
@@ -320,7 +299,7 @@ export const newsletterList = newsletters
       .setFields({
         title: newsletters.pick('subject'),
         description: newsletters.pick('previewText'),
-        trailing: [newsletters.get('status'), listDate],
+        trailing: [newsletters.get('status'), newsletters.get('updatedAt')],
       })
       .setPaginator(view.state.paginator, { total })
       .onRowClick(openNewsletter)

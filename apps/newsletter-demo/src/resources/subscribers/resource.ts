@@ -11,6 +11,14 @@ export const subscribers = defineResource('subscribers', [
   fields.date('subscribedAt', { label: 'Subscribed', displayVariant: 'datetime' }),
 ])
 
+/**
+ * The name and the email in one column of the list. It reads the resource,
+ * thus it cannot be in the array ([[0197]]).
+ */
+export const userColumn = fields.group('user', subscribers.pick('name', 'email'), {
+  label: 'User',
+})
+
 /** The query of the list, as the repository takes it. Each atom adds its keys. */
 type ListQuery = { search?: string; status?: (typeof subscriberStatus.values)[number] }
 

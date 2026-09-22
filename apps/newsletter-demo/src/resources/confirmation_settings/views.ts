@@ -20,10 +20,8 @@ export const confirmationSettingsEdit = confirmationSettings.view('edit').use(as
 
   // Build
   const form = blocks.form(updateConfirmationSettings)
-  const subjectFields = form.fields(confirmationSettings.get('confirmationSubject'))
-  const subjectPanel = blocks.panel([subjectFields])
-  const bodyFields = form.fields(confirmationSettings.get('confirmationBody'))
-  const bodyPanel = blocks.panel([bodyFields])
+  const subjectPanel = blocks.panel([form.fields(confirmationSettings.get('confirmationSubject'))])
+  const bodyPanel = blocks.panel([form.fields(confirmationSettings.get('confirmationBody'))])
   form
     .setContent([subjectPanel, bodyPanel])
     .withInitialData({

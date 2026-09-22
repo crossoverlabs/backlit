@@ -1,13 +1,10 @@
-import { blocks, fields, linkTo, submitTo, visitTo } from '@backlit/sdk'
+import { blocks, linkTo, submitTo, visitTo } from '@backlit/sdk'
 
-import { listFilters, listPaginator, statusFilters, subscribers } from './resource.ts'
+import { listFilters, listPaginator, statusFilters, subscribers, userColumn } from './resource.ts'
 import { createSubscriber, sendConfirmation, updateSubscriber } from './actions.ts'
 import { subscriberStatus } from '../../enums/main.ts'
 import { repositories } from '../../container.ts'
 import { uuidSchema } from '../../schemas.ts'
-
-/** The name and the email in one column of the list. */
-const userColumn = fields.group('user', subscribers.pick('name', 'email'), { label: 'User' })
 
 const subscriberEdit = subscribers.view('edit', ['id']).use(async (ctx, view) => {
   // Check the address
@@ -28,15 +25,12 @@ const subscriberEdit = subscribers.view('edit', ['id']).use(async (ctx, view) =>
 
   // Build
   const form = blocks.form(updateSubscriber)
-  const subscriberFields = form.fields(
-    subscribers.get('name'),
-    subscribers.get('email'),
-    subscribers.get('status')
-  )
 
   // Compose
   return form
-    .setContent([subscriberFields])
+    .setContent([
+      form.fields(subscribers.get('name'), subscribers.get('email'), subscribers.get('status')),
+    ])
     .withInitialData(subscriber)
     .setSubmitAction({ label: 'Save subscriber' })
 })
@@ -47,15 +41,12 @@ const subscriberCreate = subscribers.view('create').use((_, view) => {
 
   // Build
   const form = blocks.form(createSubscriber)
-  const subscriberFields = form.fields(
-    subscribers.get('name'),
-    subscribers.get('email'),
-    subscribers.get('status')
-  )
 
   // Compose
   return form
-    .setContent([subscriberFields])
+    .setContent([
+      form.fields(subscribers.get('name'), subscribers.get('email'), subscribers.get('status')),
+    ])
     .withInitialData({ status: 'pending' })
     .setSubmitAction({ label: 'Add subscriber' })
 })

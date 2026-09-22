@@ -13,11 +13,9 @@ export const newsletterSettingsEdit = newsletterSettings.view('edit').use(async 
 
   // Build
   const form = blocks.form(updateNewsletterSettings)
-  const settingsFields = form.fields(
-    newsletterSettings.get('newsletterName'),
-    newsletterSettings.get('postalAddress')
-  )
-  const settingsPanel = blocks.panel([settingsFields])
+  const settingsPanel = blocks.panel([
+    form.fields(newsletterSettings.get('newsletterName'), newsletterSettings.get('postalAddress')),
+  ])
   form
     .setContent([settingsPanel])
     .withInitialData({

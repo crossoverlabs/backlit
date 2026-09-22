@@ -1,11 +1,8 @@
-import { blocks, fields } from '@backlit/sdk'
+import { blocks } from '@backlit/sdk'
 
 import { teamSettings } from './resource.ts'
 import { updateTeamSettings } from './actions.ts'
 import { repositories } from '../../container.ts'
-
-/** The one field of a row of the repeater. */
-const teamEmailField = fields.text('email', { label: 'Email', format: 'email' })
 
 export const teamSettingsEdit = teamSettings.view('edit').use(async (_, view) => {
   // Read
@@ -19,11 +16,12 @@ export const teamSettingsEdit = teamSettings.view('edit').use(async (_, view) =>
 
   // Build
   const form = blocks.form(updateTeamSettings)
-  const teamEmails = form
-    .repeater('teamEmails', [teamEmailField])
-    .setAddAction({ label: 'Add address' })
-    .setRemoveAction({ label: 'Remove' })
-  const emailsPanel = blocks.panel([teamEmails])
+  const emailsPanel = blocks.panel([
+    form
+      .repeater('teamEmails', [teamSettings.get('email')])
+      .setAddAction({ label: 'Add address' })
+      .setRemoveAction({ label: 'Remove' }),
+  ])
   form
     .setContent([emailsPanel])
     .withInitialData({ teamEmails: rows })

@@ -1,10 +1,11 @@
-import { blocks, charts, fields, linkTo, widget, widgets } from '@backlit/sdk'
+import { blocks, charts, linkTo, widget, widgets } from '@backlit/sdk'
 
 import { dashboard } from './resource.ts'
 import { subscriberSource } from '../../enums/main.ts'
 import { repositories } from '../../container.ts'
 import { newsletterShow } from '../newsletters/views.ts'
-import { changeTone, countFormat, percentFormat, rate, stripProtocol } from '../../presenters.ts'
+import { newsletterLinks } from '../newsletters/links.ts'
+import { changeTone, countFormat, percentFormat, stripProtocol } from '../../presenters.ts'
 
 /**
  * The one period of the page. Each stat compares it with the period before
@@ -16,39 +17,6 @@ const PERIOD_DAYS = 30
 const SOURCE_PHRASES: Record<(typeof subscriberSource.values)[number], string> = {
   form: 'came from the signup form',
   manual: 'were added by the editor',
-}
-
-/** The fields of the four numbers at the top. */
-const activeField = fields.number('active', { format: 'integer' })
-const unsubscribedField = fields.number('unsubscribed', { format: 'integer' })
-const openRateField = rate('openRate', 'Open rate')
-const clickRateField = rate('clickRate', 'Click rate')
-
-/** The axis and the series of the growth chart. */
-const growthFields = {
-  x: fields.date('day', { label: 'Day', precision: 'day' }),
-  series: [
-    fields.number('subscribed', { label: 'New', format: 'integer' }),
-    fields.number('unsubscribed', { label: 'Unsubscribed', format: 'integer' }),
-  ],
-}
-
-/** The axis and the series of the engagement chart. */
-const engagementFields = {
-  x: fields.text('subject', { label: 'Newsletter' }),
-  series: [rate('openRate', 'Opens'), rate('clickRate', 'Clicks'), rate('bounceRate', 'Bounces')],
-}
-
-/** The two columns of a bar of the sources. */
-const sourceFields = {
-  label: fields.enum('source', subscriberSource.options, { label: 'Source' }),
-  value: fields.number('total', { label: 'Subscribers', format: 'integer' }),
-}
-
-/** The two columns of a bar of the top links. */
-const linkFields = {
-  label: fields.text('url', { label: 'Link' }),
-  value: fields.number('clicks', { label: 'Clicks', format: 'integer' }),
 }
 
 export const dashboardOverview = dashboard.view('overview').use(async (_, view) => {
@@ -100,7 +68,7 @@ export const dashboardOverview = dashboard.view('overview').use(async (_, view) 
     .setTitle('Subscribers')
     .setStat({
       value: activeNow,
-      field: activeField,
+      field: dashboard.get('count'),
       prior: activeBefore,
       delta: 'percent',
       tone: changeTone(activeNow, activeBefore),
@@ -109,7 +77,7 @@ export const dashboardOverview = dashboard.view('overview').use(async (_, view) 
     .setTitle('Open rate')
     .setStat({
       value: engagement.openRate,
-      field: openRateField,
+      field: dashboard.get('rate'),
       prior: engagement.priorOpenRate,
       delta: 'absolute',
       tone: changeTone(engagement.openRate, engagement.priorOpenRate),
@@ -118,7 +86,7 @@ export const dashboardOverview = dashboard.view('overview').use(async (_, view) 
     .setTitle('Click rate')
     .setStat({
       value: engagement.clickRate,
-      field: clickRateField,
+      field: dashboard.get('rate'),
       prior: engagement.priorClickRate,
       delta: 'absolute',
       tone: changeTone(engagement.clickRate, engagement.priorClickRate),
@@ -127,7 +95,7 @@ export const dashboardOverview = dashboard.view('overview').use(async (_, view) 
     .setTitle('Unsubscribes')
     .setStat({
       value: movement.unsubscribed,
-      field: unsubscribedField,
+      field: dashboard.get('count'),
       prior: movement.priorUnsubscribed,
       delta: 'absolute',
       tone: changeTone(movement.unsubscribed, movement.priorUnsubscribed, false),
@@ -142,7 +110,7 @@ export const dashboardOverview = dashboard.view('overview').use(async (_, view) 
   // Is the audience growing?
   const growthChart = charts
     .line(growth)
-    .setFields(growthFields)
+    .setFields({ x: dashboard.get('day'), series: dashboard.pick('subscribed', 'unsubscribed') })
     .setOptions({ curveType: 'monotone' })
   const growthWidget = widget().setChart(growthChart)
   const growthGroup = widgets.group([growthWidget])
@@ -156,7 +124,10 @@ export const dashboardOverview = dashboard.view('overview').use(async (_, view) 
   const openNewsletter = linkTo(newsletterShow, (row: (typeof sends)[number]) => [row.id])
   const engagementChart = charts
     .line(sends)
-    .setFields(engagementFields)
+    .setFields({
+      x: dashboard.get('subject'),
+      series: dashboard.pick('openRate', 'clickRate', 'bounceRate'),
+    })
     // A fixed axis, so that a small bounce rate does not fill the plot.
     .setOptions({ minValue: 0, maxValue: 1, startEndOnly: true })
     .onClick(openNewsletter)
@@ -171,7 +142,7 @@ export const dashboardOverview = dashboard.view('overview').use(async (_, view) 
   // Which channel brings subscribers, and what readers click.
   const sourcesChart = charts
     .barList(sources)
-    .setFields(sourceFields)
+    .setFields({ label: dashboard.get('source'), value: dashboard.get('total') })
     // Each source keeps its colour when the order of the bars changes.
     .setColor((row) => (row.source === 'form' ? 1 : 2))
   const sourcesWidget = widget().setChart(sourcesChart)
@@ -180,7 +151,9 @@ export const dashboardOverview = dashboard.view('overview').use(async (_, view) 
     .section('Sources')
     .setDescription(sourcesText)
     .setContent([sourcesGroup])
-  const linksChart = charts.barList(linkRows).setFields(linkFields)
+  const linksChart = charts
+    .barList(linkRows)
+    .setFields({ label: newsletterLinks.get('url'), value: newsletterLinks.get('clicks') })
   const linksWidget = widget().setChart(linksChart)
   const linksGroup = widgets.group([linksWidget])
   const linksContent = linkRows.length === 0 ? [] : [linksGroup]

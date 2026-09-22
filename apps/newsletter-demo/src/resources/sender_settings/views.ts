@@ -13,12 +13,13 @@ export const senderSettingsEdit = senderSettings.view('edit').use(async (_, view
 
   // Build
   const form = blocks.form(updateSenderSettings)
-  const settingsFields = form.fields(
-    senderSettings.get('fromName'),
-    senderSettings.get('fromEmail'),
-    senderSettings.get('replyToEmail')
-  )
-  const settingsPanel = blocks.panel([settingsFields])
+  const settingsPanel = blocks.panel([
+    form.fields(
+      senderSettings.get('fromName'),
+      senderSettings.get('fromEmail'),
+      senderSettings.get('replyToEmail')
+    ),
+  ])
   form
     .setContent([settingsPanel])
     .withInitialData({

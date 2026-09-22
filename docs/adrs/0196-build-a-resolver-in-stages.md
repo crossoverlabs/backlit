@@ -41,20 +41,23 @@ A resolver runs in stages, in this order. A stage that has no work is absent.
 Stage 2 and stage 3 can alternate, because a second read can need the result
 of the first guard. The stages after stage 3 run one time, in this order.
 
-**One const for each builder.** No builder is made inside the argument of
-another builder, except in the composition of stage 7. This rule includes a
-target (`linkTo`, `visitTo`, `submitTo`), also a target that takes a row
-callback, and a field builder that the resolver makes.
+**One const for each node of the page.** A block, a widget, a chart, and a
+target get a const, and no one of them is made inside the argument of another,
+except in the composition of stage 7. A target that takes a row callback
+follows this rule too.
 
-`resource.get` and `resource.pick` are not construction. They read the fields
-that the resource declares ([[0120]]), thus they can stay in an argument.
+**A field is not a node of the page.** A field, a field group, and a part of a
+form, which is `form.fields` and `form.repeater`, stay in the argument that
+reads them. A const for one of them gives it a second name and moves it away
+from the block that shows it.
+
+**A file of callbacks declares no field.** Each field of a resource is in the
+array of its `defineResource` ([[0197]]), and a callback reads it with
+`resource.get` or `resource.pick` ([[0120]]).
 
 **A dialog is a separate const.** The object or the callback that `setDialog`
 takes is declared before the target that holds it. A dialog is a part of the
 page that has its own text, and a future dialog API will make this a builder.
-
-**A builder that no request data changes belongs at module level.** It is made
-one time when the module loads, not in each request.
 
 **An action is different.** It has no builder, thus its stages are: check the
 address, do the work, branch on the result, and answer.
@@ -70,6 +73,8 @@ composition already, and it does not change.
 - Each node of a page has a name. The report view gets about ten names and the
   dashboard about fifteen. A name that describes the part is the goal, for
   example `deliverySection`, not `section1`.
+- A `resource.ts` holds the resource with each of its fields ([[0197]]) and its
+  state atoms. A file of callbacks holds callbacks.
 - The composition of stage 7 shows the shape of the page, as the one
   expression did, but each part of it can be read on its own.
 - A conditional list of blocks is a const of stage 6, not a condition inside

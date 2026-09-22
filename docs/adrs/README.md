@@ -201,3 +201,4 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0194](0194-translate-parsed-state-through-a-group-callback.md)                         | Translate parsed state through a group callback                         |
 | [0195](0195-attach-the-callback-of-a-definition-with-use.md)                            | Attach the callback of a definition with `use`                          |
 | [0196](0196-build-a-resolver-in-stages.md)                                              | Build a resolver in stages                                              |
+| [0197](0197-declare-every-field-in-the-resource.md)                                     | Declare every field in the resource                                     |
