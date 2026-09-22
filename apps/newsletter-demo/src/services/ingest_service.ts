@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm'
 
 import type { Database } from '../db/client.ts'
-import type { ProviderEvent } from '../schemas/provider_events.ts'
+import type { ProviderEvent } from '../schemas.ts'
 import type { deliveryEvents } from '../db/schema/main.ts'
 
 type DeliveryEventType = (typeof deliveryEvents.$inferSelect)['type']

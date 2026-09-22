@@ -4,7 +4,7 @@ import { after, test } from 'node:test'
 import pg from 'pg'
 
 import { createDatabase } from '../src/db/client.ts'
-import { providerEventSchema } from '../src/schemas/main.ts'
+import { providerEventSchema } from '../src/schemas.ts'
 import { extractLinks, planEvents, Simulator } from '../src/services/simulator.ts'
 
 if (!process.env.DATABASE_URL) {

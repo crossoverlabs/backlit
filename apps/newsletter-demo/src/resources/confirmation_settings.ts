@@ -1,7 +1,7 @@
 import { blocks, defineResource, fields } from '@backlit/sdk'
 
 import { repositories } from '../container.ts'
-import { confirmationSettingsSchema } from '../schemas/main.ts'
+import { confirmationSettingsSchema } from '../schemas.ts'
 import {
   DEFAULT_CONFIRMATION_BODY,
   DEFAULT_CONFIRMATION_SUBJECT,

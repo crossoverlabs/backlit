@@ -1,7 +1,7 @@
 import { blocks, defineResource, fields } from '@backlit/sdk'
 
 import { repositories } from '../container.ts'
-import { newsletterSettingsSchema } from '../schemas/main.ts'
+import { newsletterSettingsSchema } from '../schemas.ts'
 
 const newsletterSettings = defineResource('newsletter_settings', [
   fields.text('newsletterName', { label: 'Newsletter name' }),

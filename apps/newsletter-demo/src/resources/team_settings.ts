@@ -1,7 +1,7 @@
 import { blocks, defineResource, fields } from '@backlit/sdk'
 
 import { repositories } from '../container.ts'
-import { teamSettingsSchema } from '../schemas/main.ts'
+import { teamSettingsSchema } from '../schemas.ts'
 
 const teamSettings = defineResource('team_settings', [])
 

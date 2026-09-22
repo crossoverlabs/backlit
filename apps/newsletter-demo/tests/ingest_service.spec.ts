@@ -6,7 +6,7 @@ import pg from 'pg'
 
 import { createDatabase } from '../src/db/client.ts'
 import { IngestService } from '../src/services/ingest_service.ts'
-import { providerEventSchema, type ProviderEvent } from '../src/schemas/main.ts'
+import { providerEventSchema, type ProviderEvent } from '../src/schemas.ts'
 import { deliveries, deliveryEvents, newsletters, subscribers } from '../src/db/schema/main.ts'
 
 if (!process.env.DATABASE_URL) {

@@ -1,7 +1,7 @@
 import { blocks, defineResource, fields } from '@backlit/sdk'
 
 import { repositories } from '../container.ts'
-import { senderSettingsSchema } from '../schemas/main.ts'
+import { senderSettingsSchema } from '../schemas.ts'
 
 const senderSettings = defineResource('sender_settings', [
   fields.text('fromName', { label: 'From name' }),

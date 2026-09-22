@@ -1,6 +1,6 @@
 import { Hono, type Context } from 'hono'
 
-import { subscribeSchema } from './schemas/main.ts'
+import { subscribeSchema } from './schemas.ts'
 import { escapeHtml } from './shared/emails/compose.ts'
 import type { SubscriptionService } from './services/subscription_service.ts'
 import type { EmailVerificationService } from './services/email_verification_service.ts'

@@ -16,8 +16,8 @@ export const app = defineApp({
       icon: 'envelope-simple',
       resources: {
         dashboard: () => import('./resources/dashboard.ts'),
-        newsletters: () => import('./resources/newsletters.ts'),
-        subscribers: () => import('./resources/subscribers.ts'),
+        newsletters: () => import('./resources/newsletters/main.ts'),
+        subscribers: () => import('./resources/subscribers/main.ts'),
         newsletter_settings: () => import('./resources/newsletter_settings.ts'),
         sender_settings: () => import('./resources/sender_settings.ts'),
         team_settings: () => import('./resources/team_settings.ts'),

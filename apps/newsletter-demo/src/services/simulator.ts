@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm'
 
 import type { Database } from '../db/client.ts'
-import type { ProviderEvent } from '../schemas/provider_events.ts'
+import type { ProviderEvent } from '../schemas.ts'
 
 /** The queue of the simulated events. Migration 0006 makes it. */
 const EVENTS_QUEUE = 'provider_events'

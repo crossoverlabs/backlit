@@ -2,7 +2,7 @@ import { blocks, charts, defineResource, fields, linkTo, widget, widgets } from 
 
 import { subscriberSource } from '../enums/main.ts'
 import { repositories } from '../container.ts'
-import { newsletterShow } from './newsletters.ts'
+import { newsletterShow } from './newsletters/views.ts'
 import { changeTone, countFormat, percentFormat, rate, stripProtocol } from '../presenters.ts'
 
 /**

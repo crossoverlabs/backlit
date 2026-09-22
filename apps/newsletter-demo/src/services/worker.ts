@@ -5,7 +5,7 @@ import type { Database } from '../db/client.ts'
 import { E_EMAIL_NOT_SENT } from '../errors.ts'
 import type { IngestService } from './ingest_service.ts'
 import { deliveries, deliveryEvents, newsletters } from '../db/schema/main.ts'
-import { providerEventSchema } from '../schemas/provider_events.ts'
+import { providerEventSchema } from '../schemas.ts'
 import { extractLinks, Simulator, type ProviderEventMessage } from './simulator.ts'
 
 const SEND_QUEUE = 'newsletter_send'
