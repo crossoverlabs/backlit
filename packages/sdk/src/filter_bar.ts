@@ -9,9 +9,10 @@
 
 import type { SearchValues } from '@backlit/contract'
 
-import { FILTER_NAME, KEYWORD, PARSE } from './symbols.ts'
+import { APPLY, FILTER_NAME, KEYWORD, PARSE } from './symbols.ts'
 import { E_DUPLICATE_FILTER, E_INVALID_FILTER_NAME, E_UNKNOWN_FILTER } from './errors.ts'
 import type {
+  ApplyCallback,
   ExtractFilterNames,
   FilterBuilderContract,
   ExtractFilterByName,
@@ -32,6 +33,8 @@ import type {
 export class FilterBar<
   Filters extends readonly FilterBuilderContract<string>[] =
     readonly FilterBuilderContract<string>[],
+  Apply extends ApplyCallback<ParseFilters<Filters>, any, any[]> | undefined =
+    ApplyCallback<ParseFilters<Filters>, any, any[]> | undefined,
 > implements StateAtomContract<ParseFilters<Filters>> {
   /** The filters kind's frozen root keyword ([[0124]]). */
   readonly [KEYWORD] = 'f'
@@ -41,6 +44,9 @@ export class FilterBar<
 
   /** A filter value is valid against any result set ([[0126]]). */
   readonly dependsOnResult = false
+
+  /** The callback that changes the parsed values into a query ([[0194]]). */
+  readonly [APPLY]: Apply
 
   /** The declared filter builders, keyed by filter name. */
   #filters: Map<string, FilterBuilderContract<string>>
@@ -55,9 +61,10 @@ export class FilterBar<
    * overwrite each other, and a special character would corrupt the query
    * string at the source.
    */
-  constructor(filters: Filters) {
+  constructor(filters: Filters, apply: Apply) {
     this.#list = filters
     this.#filters = new Map()
+    this[APPLY] = apply
 
     for (const filter of filters) {
       const name = filter[FILTER_NAME]
@@ -126,9 +133,35 @@ export class FilterBar<
 /**
  * Defines a filter bar from the declared filters. The duplicate-name check
  * runs here, once, when the module declaring the filters loads.
+ *
+ * The optional callback changes the parsed values into a query ([[0194]]).
+ * It receives every value of the group, `undefined` for a filter that is
+ * not applied, and the accumulator the author annotates.
+ *
+ * ```ts
+ * const listFilters = defineFilters(
+ *   [filters.text('search'), filters.select('stage', dealStage.options)],
+ *   (values, where: Prisma.DealWhereInput) => ({
+ *     ...where,
+ *     ...(values.stage && { stage: { in: values.stage } }),
+ *   })
+ * )
+ * ```
  */
 export function defineFilters<const Filters extends readonly FilterBuilderContract<string>[]>(
   filters: Filters
-): FilterBar<Filters> {
-  return new FilterBar<Filters>(filters)
+): FilterBar<Filters, undefined>
+export function defineFilters<
+  const Filters extends readonly FilterBuilderContract<string>[],
+  Acc,
+  Extra extends unknown[] = [],
+>(
+  filters: Filters,
+  apply: ApplyCallback<ParseFilters<Filters>, Acc, Extra>
+): FilterBar<Filters, ApplyCallback<ParseFilters<Filters>, Acc, Extra>>
+export function defineFilters(
+  filters: readonly FilterBuilderContract<string>[],
+  apply?: ApplyCallback<ParseFilters<readonly FilterBuilderContract<string>[]>, unknown, unknown[]>
+) {
+  return new FilterBar(filters, apply)
 }

@@ -160,12 +160,14 @@ const subscriberList: ViewDefinition<
   { filters: listFilters, status: statusFilters, paginator: listPaginator },
   async (ctx, view) => {
     view.setTitle('Subscribers')
-    const { filters: applied, status: selected, paginator } = ctx.parse(view)
+    const { filters, status, paginator } = ctx.parse(view)
+    const applied = filters.values
+    const selected = status.values
     const [{ rows, total }, counts] = await Promise.all([
       repositories.subscribers.list({
         ...(applied.search === undefined ? {} : { search: applied.search }),
         ...(selected.status === undefined ? {} : { status: selected.status }),
-        ...paginator,
+        ...paginator.values,
       }),
       repositories.subscribers.countsByStatus({
         ...(applied.search === undefined ? {} : { search: applied.search }),

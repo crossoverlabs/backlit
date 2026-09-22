@@ -20,7 +20,7 @@ as `view.state.filters`.
 
 ## Read view filters
 
-Call `ctx.parse(view).filters`. The result has one typed property for
+Call `ctx.parse(view).filters`. Its `values` has one typed property for
 each declared filter. A missing or invalid value is `undefined`.
 
 <BacklitExample path="filters/parse_view" view="list" />
@@ -34,7 +34,7 @@ zone. A control change then requests only that zone.
 
 ## Read zone filters
 
-Call `ctx.parse(zone).filters`. Backlit reads values from that zone scope.
+Call `ctx.parse(zone).filters.values`. Backlit reads values from that zone scope.
 
 <BacklitExample path="filters/parse_zone" view="detail" />
 

@@ -26,7 +26,7 @@ import {
   E_DUPLICATE_STATE_FIELD,
 } from './errors.ts'
 
-import { KEYWORD, PARSE } from './symbols.ts'
+import { APPLY, KEYWORD, PARSE } from './symbols.ts'
 import type {
   ParamNames,
   ParseState,
@@ -184,6 +184,14 @@ export class RequestContext<
    * const { filters, paginator } = ctx.parse(view)
    * const { filters: zoneFilters } = ctx.parse(activityZone)
    * ```
+   *
+   * Each key holds the atom's `values`. An atom defined with a callback
+   * also gets `apply` ([[0194]]), which runs the callback once with these
+   * values, the accumulator, and the extra arguments:
+   *
+   * ```ts
+   * const where = filters.apply({})
+   * ```
    */
   parse<Atoms extends StateAtoms>(scope: {
     state: ExtractStateBindings<Atoms>
@@ -191,7 +199,13 @@ export class RequestContext<
     const parsed: Record<string, unknown> = {}
 
     for (const [key, binding] of Object.entries<StateBinding<StateAtoms[string]>>(scope.state)) {
-      parsed[key] = binding.atom[PARSE](valuesOf(this.#search, binding))
+      const values = binding.atom[PARSE](valuesOf(this.#search, binding))
+      const apply = binding.atom[APPLY]
+
+      parsed[key] =
+        apply === undefined
+          ? { values }
+          : { values, apply: (acc: unknown, ...extra: unknown[]) => apply(values, acc, ...extra) }
     }
 
     return parsed as ParseState<Atoms>

@@ -394,7 +394,7 @@ test.group('RequestContext | parse', () => {
     })
 
     assert.deepEqual(ctx.parse(view('list', { filters: bar })), {
-      filters: { status: 'active', title: undefined },
+      filters: { values: { status: 'active', title: undefined } },
     })
   })
 
@@ -406,7 +406,7 @@ test.group('RequestContext | parse', () => {
       search: { f: { search: 'root text', queue: { search: 'boots' } } },
     })
 
-    assert.deepEqual(ctx.parse(owner), { filters: { search: 'boots' } })
+    assert.deepEqual(ctx.parse(owner), { filters: { values: { search: 'boots' } } })
   })
 
   test('parses every filter to undefined when the request carried no query', ({ assert }) => {
@@ -414,7 +414,7 @@ test.group('RequestContext | parse', () => {
     const ctx = new RequestContext(request)
 
     assert.deepEqual(ctx.parse(view('list', { filters: bar })), {
-      filters: { search: undefined, paid: undefined },
+      filters: { values: { search: undefined, paid: undefined } },
     })
   })
 
@@ -428,7 +428,63 @@ test.group('RequestContext | parse', () => {
     })
     const owner = zone('queue', { filters: bar }, () => table([]).setFields([]))
 
-    assert.deepEqual(ctx.parse(owner), { filters: { search: undefined } })
+    assert.deepEqual(ctx.parse(owner), { filters: { values: { search: undefined } } })
+  })
+})
+
+test.group('RequestContext | apply', () => {
+  test('run the callback once with every value and the accumulator', ({ assert }) => {
+    const calls: unknown[] = []
+    const bar = defineFilters(
+      [filters.select('status', STATUSES), filters.text('search')],
+      (values, where: { status?: string; search?: string }) => {
+        calls.push(values)
+        return { ...where, ...(values.status && { status: values.status }) }
+      }
+    )
+    const ctx = new RequestContext({ ...request, search: { f: { status: 'active' } } })
+
+    const { filters: parsed } = ctx.parse(view('list', { filters: bar }))
+
+    assert.deepEqual(parsed.apply({ search: 'kept' }), { search: 'kept', status: 'active' })
+    assert.deepEqual(calls, [{ status: 'active', search: undefined }])
+  })
+
+  test('pass the extra arguments through to the callback', ({ assert }) => {
+    const bar = defineFilters(
+      [filters.text('search')],
+      (values, where: string[], owner: string) => [...where, `${owner}:${values.search}`]
+    )
+    const ctx = new RequestContext({ ...request, search: { f: { search: 'boots' } } })
+
+    const { filters: parsed } = ctx.parse(view('list', { filters: bar }))
+
+    assert.deepEqual(parsed.apply([], 'me'), ['me:boots'])
+  })
+
+  test('give a bar defined without a callback no apply', ({ assert, expectTypeOf }) => {
+    const bar = defineFilters([filters.text('search')])
+    const ctx = new RequestContext(request)
+
+    const { filters: parsed } = ctx.parse(view('list', { filters: bar }))
+
+    assert.notProperty(parsed, 'apply')
+    expectTypeOf(parsed).toEqualTypeOf<{
+      readonly values: { readonly search: string | undefined }
+    }>()
+  })
+
+  test('type the accumulator from the callback', ({ expectTypeOf }) => {
+    const bar = defineFilters(
+      [filters.text('search')],
+      (_, where: { search?: string }, owner: string) => ({ ...where, owner })
+    )
+    const ctx = new RequestContext(request)
+
+    const { filters: parsed } = ctx.parse(view('list', { filters: bar }))
+
+    expectTypeOf(parsed.apply).parameters.toEqualTypeOf<[{ search?: string }, string]>()
+    expectTypeOf(parsed.apply).returns.toEqualTypeOf<{ search?: string }>()
   })
 })
 

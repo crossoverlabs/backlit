@@ -46,18 +46,35 @@ orders.view('list', { filters: listFilters }, async (ctx, view) => {
 })
 ```
 
-**Read.** `ctx.parse(view).filters` returns one typed property for each filter. A
-value that is missing or not valid is `undefined`. Backlit parses the values and
-does not apply them. Your callback applies them to your query, so you decide what
-"search" means for your data.
+**Read.** `ctx.parse(view).filters.values` has one typed property for each
+filter. A value that is missing or not valid is `undefined`. Backlit parses the
+values and does not apply them. You decide what "search" means for your data.
 
 ```ts
-const { filters: applied } = ctx.parse(view)
+const { filters } = ctx.parse(view)
 
 const rows = await db.orders.list({
-  search: applied.search,
-  status: applied.status,
+  search: filters.values.search,
+  status: filters.values.status,
 })
+```
+
+**Apply.** Pass a callback as the second argument of `defineFilters` to keep the
+translation with the declaration. The callback receives every value of the group
+and an accumulator you type. `ctx.parse(view).filters.apply(acc)` runs it once.
+See [Apply state to a query](/reference/state#apply-state-to-a-query).
+
+```ts
+const listFilters = defineFilters(
+  [filters.text('search'), filters.select('status', STATUSES)],
+  (values, where: OrdersWhere) => ({
+    ...where,
+    ...(values.search && { title: { contains: values.search } }),
+    ...(values.status && { status: values.status }),
+  })
+)
+
+const where = ctx.parse(view).filters.apply({})
 ```
 
 **Place.** A filter bar is not a content block. A `section` and a `panel` each have a

@@ -9,7 +9,7 @@
 
 import type { SearchValues } from '@backlit/contract'
 
-import { FIELD_NAME, KEYWORD, PARSE } from './symbols.ts'
+import { APPLY, FIELD_NAME, KEYWORD, PARSE } from './symbols.ts'
 import {
   E_DUPLICATE_SORT_COLUMN,
   E_EMPTY_SORT_COLUMNS,
@@ -17,6 +17,7 @@ import {
   E_INVALID_STATE_FIELD_NAME,
 } from './errors.ts'
 import type {
+  ApplyCallback,
   ExtractFieldNames,
   FieldBuilderContract,
   SorterState,
@@ -36,6 +37,8 @@ import type {
  */
 export class Sorter<
   Columns extends readonly string[] = readonly string[],
+  Apply extends ApplyCallback<SorterState<Columns>, any, any[]> | undefined =
+    ApplyCallback<SorterState<Columns>, any, any[]> | undefined,
 > implements StateAtomContract<SorterState<Columns>> {
   /** The sorter kind's frozen root keyword ([[0124]]). */
   readonly [KEYWORD] = 's'
@@ -45,6 +48,9 @@ export class Sorter<
 
   /** A sort order is a preference, not a position ([[0126]]). */
   readonly dependsOnResult = false
+
+  /** The callback that changes the applied sorts into an order ([[0194]]). */
+  readonly [APPLY]: Apply
 
   /** The sortable columns; the parse drops any column outside this list. */
   #columns: Set<string>
@@ -60,10 +66,14 @@ export class Sorter<
    * value's own syntax ([[0125]]) reserves both. The list holds at least
    * one column, each declared one time.
    */
-  constructor(options: {
-    columns: readonly FieldBuilderContract<string, unknown, never>[]
-    param?: string
-  }) {
+  constructor(
+    options: {
+      columns: readonly FieldBuilderContract<string, unknown, never>[]
+      param?: string
+    },
+    apply: Apply
+  ) {
+    this[APPLY] = apply
     const param = options.param ?? 'by'
 
     if (!/^[A-Za-z0-9_-]+$/.test(param)) {
@@ -154,9 +164,35 @@ export class Sorter<
  * const sorter = defineSorter({ columns: orders.pick('created', 'title') })
  * const totalSorter = defineSorter({ columns: orders.pick('total'), param: 'orders_by' })
  * ```
+ *
+ * The optional callback changes the applied sorts into an order ([[0194]]).
+ * It receives the sorts in priority order, an empty list when unsorted, and
+ * the accumulator the author annotates. The tie breaker belongs here.
+ *
+ * ```ts
+ * const sorter = defineSorter({ columns: orders.pick('created') }, (sorts, orderBy: OrderBy[]) => [
+ *   ...sorts.map(({ column, direction }) => ({ [column]: direction })),
+ *   { id: 'asc' },
+ * ])
+ * ```
  */
 export function defineSorter<
   const Fields extends readonly FieldBuilderContract<string, unknown, never>[],
->(options: { columns: Fields; param?: string }): Sorter<ExtractFieldNames<Fields>[]> {
-  return new Sorter(options) as Sorter<ExtractFieldNames<Fields>[]>
+>(options: { columns: Fields; param?: string }): Sorter<ExtractFieldNames<Fields>[], undefined>
+export function defineSorter<
+  const Fields extends readonly FieldBuilderContract<string, unknown, never>[],
+  Acc,
+  Extra extends unknown[] = [],
+>(
+  options: { columns: Fields; param?: string },
+  apply: ApplyCallback<SorterState<ExtractFieldNames<Fields>[]>, Acc, Extra>
+): Sorter<
+  ExtractFieldNames<Fields>[],
+  ApplyCallback<SorterState<ExtractFieldNames<Fields>[]>, Acc, Extra>
+>
+export function defineSorter(
+  options: { columns: readonly FieldBuilderContract<string, unknown, never>[]; param?: string },
+  apply?: ApplyCallback<SorterState, unknown, unknown[]>
+) {
+  return new Sorter(options, apply)
 }

@@ -132,9 +132,11 @@ test.group('Sorter | scopes', () => {
     })
 
     assert.deepEqual(ctx.parse(view('list', { sorter })), {
-      sorter: [{ column: 'created', direction: 'desc' }],
+      sorter: { values: [{ column: 'created', direction: 'desc' }] },
     })
-    assert.deepEqual(ctx.parse(owner), { sorter: [{ column: 'name', direction: 'asc' }] })
+    assert.deepEqual(ctx.parse(owner), {
+      sorter: { values: [{ column: 'name', direction: 'asc' }] },
+    })
   })
 
   test('parse two sorters in one scope through their own fields', ({ assert }) => {
@@ -146,8 +148,50 @@ test.group('Sorter | scopes', () => {
     })
 
     assert.deepEqual(ctx.parse(view('list', { orders, customers })), {
-      orders: [{ column: 'created', direction: 'desc' }],
-      customers: [{ column: 'name', direction: 'asc' }],
+      orders: { values: [{ column: 'created', direction: 'desc' }] },
+      customers: { values: [{ column: 'name', direction: 'asc' }] },
     })
+  })
+})
+
+test.group('Sorter | apply', () => {
+  test('run the callback with the applied sorts and the accumulator', ({ assert }) => {
+    const sorter = defineSorter(
+      { columns: [fields.date('created'), fields.text('name')] },
+      (sorts, orderBy: string[]) => [
+        ...orderBy,
+        ...sorts.map(({ column, direction }) => `${column} ${direction}`),
+        'id asc',
+      ]
+    )
+    const ctx = new RequestContext({ ...request, search: { s: { by: '-created,name' } } })
+
+    const { sorter: parsed } = ctx.parse(view('list', { sorter }))
+
+    assert.deepEqual(parsed.apply(['kept']), ['kept', 'created desc', 'name asc', 'id asc'])
+  })
+
+  test('run the callback with an empty list when unsorted', ({ assert }) => {
+    const sorter = defineSorter(
+      { columns: [fields.date('created')] },
+      (sorts, orderBy: string[]) => [...orderBy, ...sorts.map(({ column }) => column)]
+    )
+    const ctx = new RequestContext(request)
+
+    const { sorter: parsed } = ctx.parse(view('list', { sorter }))
+
+    assert.deepEqual(parsed.apply([]), [])
+  })
+
+  test('give a sorter defined without a callback no apply', ({ assert, expectTypeOf }) => {
+    const sorter = defineSorter({ columns: [fields.date('created')] })
+    const ctx = new RequestContext(request)
+
+    const { sorter: parsed } = ctx.parse(view('list', { sorter }))
+
+    assert.notProperty(parsed, 'apply')
+    expectTypeOf(parsed).toEqualTypeOf<{
+      readonly values: { column: 'created'; direction: 'asc' | 'desc' }[]
+    }>()
   })
 })

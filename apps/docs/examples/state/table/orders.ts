@@ -28,10 +28,10 @@ orders.view(
   (ctx, view) => {
     const state = ctx.parse(view)
     const selected = rows.filter((row) =>
-      row.title.includes(state.filters.query ?? '')
+      row.title.includes(state.filters.values.query ?? '')
     )
     selected.sort((left, right) => {
-      for (const sort of state.sorter) {
+      for (const sort of state.sorter.values) {
         const a = left[sort.column]
         const b = right[sort.column]
         const comparison =
@@ -45,15 +45,10 @@ orders.view(
       }
       return 0
     })
-    const start =
-      (state.paginator.page - 1) * state.paginator.perPage
+    const page = state.paginator.values
+    const start = (page.page - 1) * page.perPage
     return panel([
-      table(
-        selected.slice(
-          start,
-          start + state.paginator.perPage
-        )
-      )
+      table(selected.slice(start, start + page.perPage))
         .setFields(orders.pick('title', 'total'))
         .setPaginator(view.state.paginator, {
           total: selected.length,

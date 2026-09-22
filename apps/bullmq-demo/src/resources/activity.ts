@@ -7,7 +7,7 @@ resource.view('list', (_ctx, view) => {
   view.setTitle('Activity')
   return zone('live', { paginator }, (ctx, block) => {
     const { paginator } = ctx.parse(block)
-    const { rows, total } = store.activity(paginator.page)
+    const { rows, total } = store.activity(paginator.values.page)
     return section('Operator activity')
       .setDescription(
         'Actions from this local dashboard. BullMQ events appear on queue and job pages.'

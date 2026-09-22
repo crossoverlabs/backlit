@@ -13,7 +13,7 @@ import type { TableNode, ZoneNode } from '@backlit/contract'
 import { view } from '../src/builders/view.ts'
 import { zone } from '../src/builders/zone.ts'
 import { table } from '../src/builders/table.ts'
-import { KEYWORD, PARSE } from '../src/symbols.ts'
+import { APPLY, KEYWORD, PARSE } from '../src/symbols.ts'
 import { defineSorter } from '../src/sorter.ts'
 import { defineResource } from '../src/resource.ts'
 import { definePaginator } from '../src/paginator.ts'
@@ -34,6 +34,7 @@ const cursor: StateAtomContract = {
   dependsOnResult: false,
   fieldNames: () => ['cursor'],
   [PARSE]: () => [],
+  [APPLY]: undefined,
 }
 
 test.group('State registration | duplicate fields', () => {
@@ -146,7 +147,8 @@ test.group('State registration | zone name collisions', () => {
 test.group('State registration | zone scope through a view', () => {
   test('resolve a zone-scope sorter and paginator with search values', async ({ assert }) => {
     const reports = defineResource('reports', [])
-    let parsed: { sorter: SorterState; paginator: PaginatorState } | undefined
+    let parsed:
+      { sorter: { values: SorterState }; paginator: { values: PaginatorState } } | undefined
 
     const definition = reports.view('overview', () => [
       zone(
@@ -176,8 +178,8 @@ test.group('State registration | zone scope through a view', () => {
     )
 
     assert.deepEqual(parsed, {
-      sorter: [{ column: 'created', direction: 'desc' }],
-      paginator: { page: 3, perPage: 10 },
+      sorter: { values: [{ column: 'created', direction: 'desc' }] },
+      paginator: { values: { page: 3, perPage: 10 } },
     })
 
     assert.equal(response.kind, 'success')

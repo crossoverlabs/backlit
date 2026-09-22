@@ -18,7 +18,8 @@ orders.view('detail', () =>
     { filters: activityFilters },
     (ctx, currentZone) => {
       // [!code highlight]
-      const { search } = ctx.parse(currentZone).filters
+      const { search } =
+        ctx.parse(currentZone).filters.values
 
       return section('Activity')
         .setFilters(currentZone.state.filters)

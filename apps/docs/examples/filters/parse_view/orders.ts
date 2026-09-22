@@ -17,7 +17,7 @@ orders.view(
   { filters: orderFilters },
   (ctx, view) => {
     // [!code highlight]
-    const { search, paid } = ctx.parse(view).filters
+    const { search, paid } = ctx.parse(view).filters.values
 
     return section('Orders')
       .setFilters(view.state.filters)

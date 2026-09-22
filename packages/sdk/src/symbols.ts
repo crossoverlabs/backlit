@@ -77,6 +77,15 @@ export const PARSE = Symbol.for('parse')
  */
 export const STRINGIFY = Symbol.for('stringify')
 
+/**
+ * Carries the callback that changes an atom's parsed values into a query
+ * ([[0194]]). The atom holds it from its definition, and `ctx.parse` binds it
+ * to the values as `apply`. It is a symbol for the reason `PARSE` is: an
+ * author calls `apply` on the parsed state, and the callback stays reachable
+ * from the one place that binds it.
+ */
+export const APPLY = Symbol.for('apply')
+
 /** Builds the node of a builder that has slots, filling them on the way. */
 export const RESOLVE = Symbol.for('resolve')
 

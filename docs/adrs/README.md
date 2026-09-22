@@ -198,3 +198,4 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0191](0191-add-a-category-bar-chart.md)                                                | Add a category bar chart                                                |
 | [0192](0192-replace-the-sparkline-with-a-spark-area-chart.md)                           | Replace the sparkline with a spark area chart                           |
 | [0193](0193-group-the-navigation-entries-of-an-area.md)                                 | Group the navigation entries of an area                                 |
+| [0194](0194-translate-parsed-state-through-a-group-callback.md)                         | Translate parsed state through a group callback                         |

@@ -52,6 +52,7 @@ import type { RequestContext } from './request_context.ts'
 import type { FieldRemappers } from './field_remappers/main.ts'
 import type {
   PARSE,
+  APPLY,
   KEYWORD,
   RESOLVE,
   TO_NODE,
@@ -320,7 +321,30 @@ export interface StateAtomContract<Value = unknown> {
 
   /** Parses one scope's raw values into the atom's typed shape. */
   [PARSE](values: SearchValues): Value
+
+  /**
+   * The callback that changes the parsed values into a query ([[0194]]).
+   * An atom defined without one has `undefined` here, and its parsed state
+   * has no `apply`. The values are `any` and not `Value`, because a
+   * function property is contravariant in its parameters, and a concrete
+   * atom's callback must stay assignable to the contract.
+   */
+  readonly [APPLY]: ApplyCallback<any, any, any[]> | undefined
 }
+
+/**
+ * Changes an atom's parsed values into a query ([[0194]]). The callback
+ * receives every value of the atom at once, so it can read a sibling, and an
+ * accumulator whose type the author annotates: a `where` object, a query
+ * builder, or a condition expression. The SDK never makes, copies, or reads
+ * the accumulator. The parameters after it are what `apply` passes through,
+ * for a value the defining module cannot hold.
+ */
+export type ApplyCallback<Value, Acc, Extra extends unknown[] = []> = (
+  values: Value,
+  acc: Acc,
+  ...extra: Extra
+) => Acc
 
 /**
  * The atoms a view or zone registers, keyed by code-side handles. A handle
@@ -348,11 +372,28 @@ export type ExtractStateBindings<Atoms extends StateAtoms> = {
 
 /**
  * What parsing a scope returns — `ctx.parse(view)` — one key per registered
- * atom, holding the atom's parsed value.
+ * atom, holding the atom's parsed values and, when the atom was defined with
+ * a callback, `apply` ([[0194]]).
  */
 export type ParseState<Atoms extends StateAtoms> = {
-  readonly [Key in keyof Atoms]: Atoms[Key] extends StateAtomContract<infer Value> ? Value : never
+  readonly [Key in keyof Atoms]: ParseAtom<Atoms[Key]>
 }
+
+/**
+ * One atom's parsed state: its values, and `apply` when the atom has a
+ * callback. `apply` takes the accumulator and the extra parameters the
+ * callback declared, and returns the accumulator.
+ */
+export type ParseAtom<Atom extends StateAtomContract> =
+  Atom extends StateAtomContract<infer Value>
+    ? Prettify<
+        { readonly values: Value } & (Atom extends {
+          readonly [APPLY]: ApplyCallback<Value, infer Acc, infer Extra>
+        }
+          ? { apply(acc: Acc, ...extra: Extra): Acc }
+          : {})
+      >
+    : never
 
 /**
  * What the paginator atom parses to. `page` comes from the URL and is one
@@ -428,7 +469,7 @@ export type Linkable = ViewDefinition<string, string, ParamNames, any>
  * contributes nothing.
  */
 export type ExtractViewFilters<Atoms extends StateAtoms> = Atoms[keyof Atoms] extends infer Atom
-  ? Atom extends FilterBar<infer Filters>
+  ? Atom extends FilterBar<infer Filters, any>
     ? Filters
     : never
   : never

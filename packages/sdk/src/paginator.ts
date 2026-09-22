@@ -9,9 +9,9 @@
 
 import type { SearchValues } from '@backlit/contract'
 
-import { KEYWORD, PARSE } from './symbols.ts'
+import { APPLY, KEYWORD, PARSE } from './symbols.ts'
 import { E_INVALID_STATE_FIELD_NAME } from './errors.ts'
-import type { PaginatorState, StateAtomContract } from './types.ts'
+import type { ApplyCallback, PaginatorState, StateAtomContract } from './types.ts'
 
 /**
  * The pagination state atom — what `definePaginator` returns, the way
@@ -23,7 +23,10 @@ import type { PaginatorState, StateAtomContract } from './types.ts'
  * Its values live under the `p` keyword ([[0124]]): `p[page]=2` at the view
  * scope, `p[orders][page]=2` under a zone.
  */
-export class Paginator implements StateAtomContract<PaginatorState> {
+export class Paginator<
+  Apply extends ApplyCallback<PaginatorState, any, any[]> | undefined =
+    ApplyCallback<PaginatorState, any, any[]> | undefined,
+> implements StateAtomContract<PaginatorState> {
   /** The paginator kind's frozen root keyword ([[0124]]). */
   readonly [KEYWORD] = 'p'
 
@@ -32,6 +35,9 @@ export class Paginator implements StateAtomContract<PaginatorState> {
 
   /** A page number is a position inside one result set ([[0126]]). */
   readonly dependsOnResult = true
+
+  /** The callback that changes the page into a limit and an offset ([[0194]]). */
+  readonly [APPLY]: Apply
 
   /** How many rows one page shows; configuration, never read from the URL. */
   #perPage: number
@@ -44,7 +50,7 @@ export class Paginator implements StateAtomContract<PaginatorState> {
    * format's alphabet ([[0111]]). The name is the atom's key in the owning
    * scope: a special character would corrupt the query string at the source.
    */
-  constructor(options: { perPage: number; param?: string }) {
+  constructor(options: { perPage: number; param?: string }, apply: Apply) {
     const param = options.param ?? 'page'
 
     if (!/^[A-Za-z0-9_-]+$/.test(param)) {
@@ -53,6 +59,7 @@ export class Paginator implements StateAtomContract<PaginatorState> {
 
     this.#perPage = options.perPage
     this.#param = param
+    this[APPLY] = apply
   }
 
   /**
@@ -98,7 +105,27 @@ export class Paginator implements StateAtomContract<PaginatorState> {
  * const paginator = definePaginator({ perPage: 50 })
  * const customersPaginator = definePaginator({ perPage: 20, param: 'customers_page' })
  * ```
+ *
+ * The optional callback changes the page into a limit and an offset
+ * ([[0194]]). It applies to the rows query only. The count query is the
+ * author's, on the accumulator before the sorter and the paginator.
+ *
+ * ```ts
+ * const paginator = definePaginator({ perPage: 50 }, (page, args: FindManyArgs) => ({
+ *   ...args,
+ *   skip: (page.page - 1) * page.perPage,
+ *   take: page.perPage,
+ * }))
+ * ```
  */
-export function definePaginator(options: { perPage: number; param?: string }): Paginator {
-  return new Paginator(options)
+export function definePaginator(options: { perPage: number; param?: string }): Paginator<undefined>
+export function definePaginator<Acc, Extra extends unknown[] = []>(
+  options: { perPage: number; param?: string },
+  apply: ApplyCallback<PaginatorState, Acc, Extra>
+): Paginator<ApplyCallback<PaginatorState, Acc, Extra>>
+export function definePaginator(
+  options: { perPage: number; param?: string },
+  apply?: ApplyCallback<PaginatorState, unknown, unknown[]>
+) {
+  return new Paginator(options, apply)
 }

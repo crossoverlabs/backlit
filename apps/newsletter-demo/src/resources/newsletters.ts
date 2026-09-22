@@ -385,12 +385,14 @@ const newsletterList: ViewDefinition<
   async (ctx, view) => {
     view.setTitle('Newsletters')
 
-    const { filters: applied, status: selected, paginator } = ctx.parse(view)
+    const { filters, status, paginator } = ctx.parse(view)
+    const applied = filters.values
+    const selected = status.values
     const [{ rows, total }, counts, drafts] = await Promise.all([
       repositories.newsletters.list({
         ...(selected.status === undefined ? {} : { status: selected.status }),
         ...(applied.search === undefined ? {} : { search: applied.search }),
-        ...paginator,
+        ...paginator.values,
       }),
       repositories.newsletters.countsByStatus({
         ...(applied.search === undefined ? {} : { search: applied.search }),

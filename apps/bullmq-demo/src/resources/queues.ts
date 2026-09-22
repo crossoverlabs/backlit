@@ -141,7 +141,7 @@ export const queueShow: ViewDefinition<'queues', 'show', readonly ['queue']> = r
     view.setTitle(name)
     return [
       zone('summary', { filters: metricFilters }, async (ctx, block) => {
-        const period = ctx.parse(block).filters.period ?? 'day'
+        const period = ctx.parse(block).filters.values.period ?? 'day'
         const frame = section('Queue performance').setFilters(block.state.filters)
         try {
           const queue = queues.connectedQueue(name)
@@ -282,16 +282,16 @@ export const queueShow: ViewDefinition<'queues', 'show', readonly ['queue']> = r
         'jobs',
         { filters: jobFilters, status: jobStatus, paginator: pager },
         async (ctx, block) => {
-          const { filters: applied, status, paginator } = ctx.parse(block)
+          const { filters, status, paginator } = ctx.parse(block)
           const frame = section('Jobs')
             .setDescription('All retained jobs, across all dates.')
             .setFilters(block.state.filters)
           try {
             const result = await readQueueJobs(queues.connectedQueue(name), {
-              state: status.state,
-              id: applied.id,
-              priority: applied.priority,
-              page: paginator.page,
+              state: status.values.state,
+              id: filters.values.id,
+              priority: filters.values.priority,
+              page: paginator.values.page,
             })
             const now = Date.now()
             const rows = result.rows.map((job) => {

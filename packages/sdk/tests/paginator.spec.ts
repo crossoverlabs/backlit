@@ -83,7 +83,7 @@ test.group('Paginator | scopes', () => {
     })
 
     assert.deepEqual(ctx.parse(view('list', { paginator })), {
-      paginator: { page: 2, perPage: 50 },
+      paginator: { values: { page: 2, perPage: 50 } },
     })
   })
 
@@ -95,7 +95,7 @@ test.group('Paginator | scopes', () => {
       search: { p: { page: '2', activity: { page: '5' } } },
     })
 
-    assert.deepEqual(ctx.parse(owner), { paginator: { page: 5, perPage: 50 } })
+    assert.deepEqual(ctx.parse(owner), { paginator: { values: { page: 5, perPage: 50 } } })
   })
 
   test('parse two paginators in one scope through their own fields', ({ assert }) => {
@@ -107,8 +107,8 @@ test.group('Paginator | scopes', () => {
     })
 
     assert.deepEqual(ctx.parse(view('list', { orders, customers })), {
-      orders: { page: 2, perPage: 50 },
-      customers: { page: 4, perPage: 20 },
+      orders: { values: { page: 2, perPage: 50 } },
+      customers: { values: { page: 4, perPage: 20 } },
     })
   })
 
@@ -121,8 +121,36 @@ test.group('Paginator | scopes', () => {
     })
 
     assert.deepEqual(ctx.parse(view('list', { paginator })), {
-      paginator: { page: 2, perPage: 50 },
+      paginator: { values: { page: 2, perPage: 50 } },
     })
-    assert.deepEqual(ctx.parse(owner), { paginator: { page: 5, perPage: 50 } })
+    assert.deepEqual(ctx.parse(owner), { paginator: { values: { page: 5, perPage: 50 } } })
+  })
+})
+
+test.group('Paginator | apply', () => {
+  test('run the callback with the page and the accumulator', ({ assert }) => {
+    const paginator = definePaginator(
+      { perPage: 50 },
+      (page, args: { where?: string; skip?: number; take?: number }) => ({
+        ...args,
+        skip: (page.page - 1) * page.perPage,
+        take: page.perPage,
+      })
+    )
+    const ctx = new RequestContext({ ...request, search: { p: { page: '3' } } })
+
+    const { paginator: parsed } = ctx.parse(view('list', { paginator }))
+
+    assert.deepEqual(parsed.apply({ where: 'kept' }), { where: 'kept', skip: 100, take: 50 })
+  })
+
+  test('give a paginator defined without a callback no apply', ({ assert, expectTypeOf }) => {
+    const paginator = definePaginator({ perPage: 50 })
+    const ctx = new RequestContext(request)
+
+    const { paginator: parsed } = ctx.parse(view('list', { paginator }))
+
+    assert.notProperty(parsed, 'apply')
+    expectTypeOf(parsed).toEqualTypeOf<{ readonly values: { page: number; perPage: number } }>()
   })
 })
