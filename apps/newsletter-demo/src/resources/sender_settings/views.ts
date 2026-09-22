@@ -5,20 +5,22 @@ import { updateSenderSettings } from './actions.ts'
 import { repositories } from '../../container.ts'
 
 export const senderSettingsEdit = senderSettings.view('edit').use(async (_, view) => {
-  view.setTitle('Sender')
+  // Read
   const saved = await repositories.settings.get()
 
-  const builder = blocks.form(updateSenderSettings)
-  builder
-    .setContent([
-      blocks.panel([
-        builder.fields(
-          senderSettings.get('fromName'),
-          senderSettings.get('fromEmail'),
-          senderSettings.get('replyToEmail')
-        ),
-      ]),
-    ])
+  // Describe the page
+  view.setTitle('Sender')
+
+  // Build
+  const form = blocks.form(updateSenderSettings)
+  const settingsFields = form.fields(
+    senderSettings.get('fromName'),
+    senderSettings.get('fromEmail'),
+    senderSettings.get('replyToEmail')
+  )
+  const settingsPanel = blocks.panel([settingsFields])
+  form
+    .setContent([settingsPanel])
     .withInitialData({
       fromName: saved?.fromName ?? '',
       fromEmail: saved?.fromEmail ?? '',
@@ -26,9 +28,10 @@ export const senderSettingsEdit = senderSettings.view('edit').use(async (_, view
     })
     .setSubmitAction({ label: 'Save settings' })
 
-  // The section gives the page title and the description, and the panel is the box.
+  // Compose. The section gives the page title and the description, and the
+  // panel is the box.
   return blocks
     .section('Sender')
     .setDescription('Resend must have a verified domain for the from email.')
-    .setContent([builder])
+    .setContent([form])
 })

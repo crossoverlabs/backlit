@@ -9,18 +9,23 @@ import {
 } from '../../shared/emails/confirmation_template.ts'
 
 export const confirmationSettingsEdit = confirmationSettings.view('edit').use(async (_, view) => {
-  view.setTitle('Confirmation email')
+  // Read
   const [saved, emailValues] = await Promise.all([
     repositories.settings.get(),
     repositories.settings.emailValues(),
   ])
 
-  const builder = blocks.form(updateConfirmationSettings)
-  builder
-    .setContent([
-      blocks.panel([builder.fields(confirmationSettings.get('confirmationSubject'))]),
-      blocks.panel([builder.fields(confirmationSettings.get('confirmationBody'))]),
-    ])
+  // Describe the page
+  view.setTitle('Confirmation email')
+
+  // Build
+  const form = blocks.form(updateConfirmationSettings)
+  const subjectFields = form.fields(confirmationSettings.get('confirmationSubject'))
+  const subjectPanel = blocks.panel([subjectFields])
+  const bodyFields = form.fields(confirmationSettings.get('confirmationBody'))
+  const bodyPanel = blocks.panel([bodyFields])
+  form
+    .setContent([subjectPanel, bodyPanel])
     .withInitialData({
       // The editor sees the default text until a save.
       confirmationSubject: saved?.confirmationSubject ?? DEFAULT_CONFIRMATION_SUBJECT,
@@ -29,9 +34,10 @@ export const confirmationSettingsEdit = confirmationSettings.view('edit').use(as
     })
     .setSubmitAction({ label: 'Save settings' })
 
-  // The section gives the page title and the description, and the panels are the boxes.
+  // Compose. The section gives the page title and the description, and the
+  // panels are the boxes.
   return blocks
     .section('Confirmation email')
     .setDescription('A new subscriber gets this email and confirms the address with its link.')
-    .setContent([builder])
+    .setContent([form])
 })
