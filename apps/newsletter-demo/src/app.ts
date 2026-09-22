@@ -15,13 +15,13 @@ export const app = defineApp({
       label: 'Newsletter',
       icon: 'envelope-simple',
       resources: {
-        dashboard: () => import('./resources/dashboard.ts'),
+        dashboard: () => import('./resources/dashboard/main.ts'),
         newsletters: () => import('./resources/newsletters/main.ts'),
         subscribers: () => import('./resources/subscribers/main.ts'),
-        newsletter_settings: () => import('./resources/newsletter_settings.ts'),
-        sender_settings: () => import('./resources/sender_settings.ts'),
-        team_settings: () => import('./resources/team_settings.ts'),
-        confirmation_settings: () => import('./resources/confirmation_settings.ts'),
+        newsletter_settings: () => import('./resources/newsletter_settings/main.ts'),
+        sender_settings: () => import('./resources/sender_settings/main.ts'),
+        team_settings: () => import('./resources/team_settings/main.ts'),
+        confirmation_settings: () => import('./resources/confirmation_settings/main.ts'),
       },
       navigation: [
         { label: 'Dashboard', resource: 'dashboard', view: 'overview', icon: 'chart-line' },

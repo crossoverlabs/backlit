@@ -1,9 +1,10 @@
-import { blocks, charts, defineResource, fields, linkTo, widget, widgets } from '@backlit/sdk'
+import { blocks, charts, fields, linkTo, widget, widgets } from '@backlit/sdk'
 
-import { subscriberSource } from '../enums/main.ts'
-import { repositories } from '../container.ts'
-import { newsletterShow } from './newsletters/views.ts'
-import { changeTone, countFormat, percentFormat, rate, stripProtocol } from '../presenters.ts'
+import { dashboard } from './resource.ts'
+import { subscriberSource } from '../../enums/main.ts'
+import { repositories } from '../../container.ts'
+import { newsletterShow } from '../newsletters/views.ts'
+import { changeTone, countFormat, percentFormat, rate, stripProtocol } from '../../presenters.ts'
 
 /**
  * The one period of the page. Each stat compares it with the period before
@@ -11,23 +12,13 @@ import { changeTone, countFormat, percentFormat, rate, stripProtocol } from '../
  */
 const PERIOD_DAYS = 30
 
-const dashboard = defineResource('dashboard', [
-  fields.text('id', { label: 'ID' }),
-  fields.text('subject', { label: 'Newsletter' }),
-  fields.date('sentAt', { label: 'Date', displayVariant: 'date' }),
-  fields.number('sent', { label: 'Emails sent', format: 'integer' }),
-  rate('openRate', 'Open rate'),
-  rate('clickRate', 'Click rate'),
-  rate('bounceRate', 'Bounce rate'),
-])
-
 /** Where the new subscribers of each source came from, as the end of a sentence. */
 const SOURCE_PHRASES: Record<(typeof subscriberSource.values)[number], string> = {
   form: 'came from the signup form',
   manual: 'were added by the editor',
 }
 
-dashboard.view('overview').use(async (_, view) => {
+export const dashboardOverview = dashboard.view('overview').use(async (_, view) => {
   view.setTitle('Dashboard')
 
   const [activeByDay, movement, engagement, growth, sources, sends, topLinks] = await Promise.all([
@@ -142,12 +133,7 @@ dashboard.view('overview').use(async (_, view) => {
                       })
                       // A fixed axis, so that a small bounce rate does not fill the plot.
                       .setOptions({ minValue: 0, maxValue: 1, startEndOnly: true })
-                      .onClick(
-                        linkTo(
-                          () => newsletterShow,
-                          (row) => [row.id]
-                        )
-                      )
+                      .onClick(linkTo(newsletterShow, (row) => [row.id]))
                   ),
                 ]),
               ]
@@ -232,16 +218,9 @@ dashboard.view('overview').use(async (_, view) => {
                         'sentAt'
                       )
                     )
-                    .onRowClick(
-                      linkTo(
-                        () => newsletterShow,
-                        (row) => [row.id]
-                      )
-                    ),
+                    .onRowClick(linkTo(newsletterShow, (row) => [row.id])),
                 ]),
               ]
         ),
     ])
 })
-
-export default dashboard

@@ -1,21 +1,10 @@
-import { blocks, defineResource, fields } from '@backlit/sdk'
+import { blocks, fields } from '@backlit/sdk'
 
-import { repositories } from '../container.ts'
-import { teamSettingsSchema } from '../schemas.ts'
+import { teamSettings } from './resource.ts'
+import { updateTeamSettings } from './actions.ts'
+import { repositories } from '../../container.ts'
 
-const teamSettings = defineResource('team_settings', [])
-
-const updateTeamSettings = teamSettings.action('update', teamSettingsSchema).use(async (ctx) => {
-  // The column compares without case sensitivity, so one address in two
-  // cases is one address.
-  const teamEmails = [...new Set(ctx.data.teamEmails.map((row) => row.email.toLowerCase()))]
-  await repositories.settings.save({ teamEmails })
-  // The page stays and reloads the saved record, with the addresses as the
-  // server stored them.
-  return ctx.refresh().notify({ text: 'Team addresses saved.', tone: 'success' })
-})
-
-teamSettings.view('edit').use(async (_, view) => {
+export const teamSettingsEdit = teamSettings.view('edit').use(async (_, view) => {
   view.setTitle('Team addresses')
   const saved = await repositories.settings.get()
 
@@ -38,5 +27,3 @@ teamSettings.view('edit').use(async (_, view) => {
     )
     .setContent([builder])
 })
-
-export default teamSettings
