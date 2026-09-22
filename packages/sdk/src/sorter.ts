@@ -183,12 +183,13 @@ export function defineSorter<
   const Fields extends readonly FieldBuilderContract<string, unknown, never>[],
   Acc,
   Extra extends unknown[] = [],
+  Out = Acc,
 >(
   options: { columns: Fields; param?: string },
-  apply: ApplyCallback<SorterState<ExtractFieldNames<Fields>[]>, Acc, Extra>
+  apply: ApplyCallback<SorterState<ExtractFieldNames<Fields>[]>, Acc, Extra, Out>
 ): Sorter<
   ExtractFieldNames<Fields>[],
-  ApplyCallback<SorterState<ExtractFieldNames<Fields>[]>, Acc, Extra>
+  ApplyCallback<SorterState<ExtractFieldNames<Fields>[]>, Acc, Extra, Out>
 >
 export function defineSorter(
   options: { columns: readonly FieldBuilderContract<string, unknown, never>[]; param?: string },

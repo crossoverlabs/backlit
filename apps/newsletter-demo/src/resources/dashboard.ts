@@ -3,16 +3,13 @@ import { blocks, charts, defineResource, fields, linkTo, widget, widgets } from 
 import { subscriberSource } from '../enums/main.ts'
 import { repositories } from '../container.ts'
 import { newsletterShow } from './newsletters.ts'
+import { changeTone, countFormat, percentFormat, rate, stripProtocol } from '../presenters.ts'
 
 /**
  * The one period of the page. Each stat compares it with the period before
  * it, and each section shows it.
  */
 const PERIOD_DAYS = 30
-
-/** A rate of the report. `0.42` shows as 42%. */
-const rate = (name: string, label: string) =>
-  fields.number(name, { label, format: 'percent', decimals: 1 })
 
 const dashboard = defineResource('dashboard', [
   fields.text('id', { label: 'ID' }),
@@ -23,21 +20,6 @@ const dashboard = defineResource('dashboard', [
   rate('clickRate', 'Click rate'),
   rate('bounceRate', 'Bounce rate'),
 ])
-
-const countFormat = new Intl.NumberFormat('en-GB')
-const percentFormat = new Intl.NumberFormat('en-GB', {
-  style: 'percent',
-  maximumFractionDigits: 0,
-})
-
-/**
- * The tone of a change: success when it goes the good way, danger when it
- * goes the bad way, and neutral when it stays.
- */
-function changeTone(value: number, prior: number, higherIsBetter = true) {
-  if (value === prior) return 'neutral'
-  return value > prior === higherIsBetter ? 'success' : 'danger'
-}
 
 /** Where the new subscribers of each source came from, as the end of a sentence. */
 const SOURCE_PHRASES: Record<(typeof subscriberSource.values)[number], string> = {
@@ -199,7 +181,7 @@ dashboard.view('overview').use(async (_, view) => {
           .setDescription(
             topLink === undefined
               ? 'No clicks'
-              : `${topLink.url.replace(/^https?:\/\//, '')} got the most clicks`
+              : `${stripProtocol(topLink.url)} got the most clicks`
           )
           .setContent(
             topLinks.length === 0
@@ -212,7 +194,7 @@ dashboard.view('overview').use(async (_, view) => {
                         .barList(
                           topLinks.map((link) => ({
                             ...link,
-                            url: link.url.replace(/^https?:\/\//, ''),
+                            url: stripProtocol(link.url),
                           }))
                         )
                         .setFields({

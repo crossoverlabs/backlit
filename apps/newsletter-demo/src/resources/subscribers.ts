@@ -29,11 +29,23 @@ const subscribers = defineResource('subscribers', [
   fields.date('subscribedAt', { label: 'Subscribed', displayVariant: 'datetime' }),
 ])
 
-const listFilters = defineFilters([filters.text('search').setLabel('Search')])
-const statusFilters = defineFilters([
-  filters.select('status', subscriberStatus.options).setLabel('Status'),
-])
-const listPaginator = definePaginator({ perPage: 25 })
+/** The query of the list, as the repository takes it. Each atom adds its keys. */
+type ListQuery = { search?: string; status?: (typeof subscriberStatus.values)[number] }
+
+const listFilters = defineFilters(
+  [filters.text('search').setLabel('Search')],
+  (values, query: ListQuery) =>
+    values.search === undefined ? query : { ...query, search: values.search }
+)
+const statusFilters = defineFilters(
+  [filters.select('status', subscriberStatus.options).setLabel('Status')],
+  (values, query: ListQuery) =>
+    values.status === undefined ? query : { ...query, status: values.status }
+)
+const listPaginator = definePaginator({ perPage: 25 }, (page, query: ListQuery) => ({
+  ...query,
+  ...page,
+}))
 
 const createSubscriber = subscribers.action('create', createSubscriberSchema).use(async (ctx) => {
   const subscriber = await repositories.subscribers.create({
@@ -96,31 +108,25 @@ const sendConfirmation = subscribers
     return ctx.notify({ text: 'Confirmation email sent.', tone: 'success' })
   })
 
-const subscriberEdit = subscribers
-  .view('edit', ['id'])
-  .use(async (ctx, view) => {
-    if (!uuidSchema.safeParse(ctx.paramValues.id).success) {
-      return ctx.fail('This subscriber does not exist.')
-    }
+const subscriberEdit = subscribers.view('edit', ['id']).use(async (ctx, view) => {
+  if (!uuidSchema.safeParse(ctx.paramValues.id).success) {
+    return ctx.fail('This subscriber does not exist.')
+  }
 
-    const subscriber = await repositories.subscribers.find(ctx.paramValues.id)
-    if (!subscriber) {
-      return ctx.fail('This subscriber no longer exists.')
-    }
+  const subscriber = await repositories.subscribers.find(ctx.paramValues.id)
+  if (!subscriber) {
+    return ctx.fail('This subscriber no longer exists.')
+  }
 
-    view.setTitle(subscriber.name || subscriber.email)
-    const builder = blocks.form(updateSubscriber)
-    return builder
-      .setContent([
-        builder.fields(
-          subscribers.get('name'),
-          subscribers.get('email'),
-          subscribers.get('status')
-        ),
-      ])
-      .withInitialData(subscriber)
-      .setSubmitAction({ label: 'Save subscriber' })
-  })
+  view.setTitle(subscriber.name || subscriber.email)
+  const builder = blocks.form(updateSubscriber)
+  return builder
+    .setContent([
+      builder.fields(subscribers.get('name'), subscribers.get('email'), subscribers.get('status')),
+    ])
+    .withInitialData(subscriber)
+    .setSubmitAction({ label: 'Save subscriber' })
+})
 
 const subscriberCreate = subscribers.view('create').use((_, view) => {
   view.setTitle('Add subscriber')
@@ -138,17 +144,12 @@ const subscriberList = subscribers
   .use(async (ctx, view) => {
     view.setTitle('Subscribers')
     const { filters, status, paginator } = ctx.parse(view)
-    const applied = filters.values
-    const selected = status.values
+    // The segment counts leave the selected status out, so a segment shows
+    // what it would hold if it were picked.
+    const searched = filters.apply({})
     const [{ rows, total }, counts] = await Promise.all([
-      repositories.subscribers.list({
-        ...(applied.search === undefined ? {} : { search: applied.search }),
-        ...(selected.status === undefined ? {} : { status: selected.status }),
-        ...paginator.values,
-      }),
-      repositories.subscribers.countsByStatus({
-        ...(applied.search === undefined ? {} : { search: applied.search }),
-      }),
+      repositories.subscribers.list(paginator.apply(status.apply(searched))),
+      repositories.subscribers.countsByStatus(searched),
     ])
     // The section has the title, the filters, and the actions, as the list
     // of newsletters has. Thus the two list pages have one structure.

@@ -474,6 +474,21 @@ test.group('RequestContext | apply', () => {
     }>()
   })
 
+  test('return the wider object a callback builds from the accumulator', ({ expectTypeOf }) => {
+    // A flat query grows through the atoms: the filters add their keys, and
+    // the paginator adds the page. Each apply returns what its callback
+    // returns, so the chain types the final query.
+    const bar = defineFilters([filters.text('search')], (values, query: { status?: string }) => ({
+      ...query,
+      search: values.search,
+    }))
+    const ctx = new RequestContext(request)
+
+    const { filters: parsed } = ctx.parse(view('list', { filters: bar }))
+
+    expectTypeOf(parsed.apply({})).toEqualTypeOf<{ search: string | undefined; status?: string }>()
+  })
+
   test('type the accumulator from the callback', ({ expectTypeOf }) => {
     const bar = defineFilters(
       [filters.text('search')],
@@ -484,7 +499,7 @@ test.group('RequestContext | apply', () => {
     const { filters: parsed } = ctx.parse(view('list', { filters: bar }))
 
     expectTypeOf(parsed.apply).parameters.toEqualTypeOf<[{ search?: string }, string]>()
-    expectTypeOf(parsed.apply).returns.toEqualTypeOf<{ search?: string }>()
+    expectTypeOf(parsed.apply).returns.toEqualTypeOf<{ owner: string; search?: string }>()
   })
 })
 

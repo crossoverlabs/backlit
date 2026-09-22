@@ -155,10 +155,11 @@ export function defineFilters<
   const Filters extends readonly FilterBuilderContract<string>[],
   Acc,
   Extra extends unknown[] = [],
+  Out = Acc,
 >(
   filters: Filters,
-  apply: ApplyCallback<ParseFilters<Filters>, Acc, Extra>
-): FilterBar<Filters, ApplyCallback<ParseFilters<Filters>, Acc, Extra>>
+  apply: ApplyCallback<ParseFilters<Filters>, Acc, Extra, Out>
+): FilterBar<Filters, ApplyCallback<ParseFilters<Filters>, Acc, Extra, Out>>
 export function defineFilters(
   filters: readonly FilterBuilderContract<string>[],
   apply?: ApplyCallback<ParseFilters<readonly FilterBuilderContract<string>[]>, unknown, unknown[]>

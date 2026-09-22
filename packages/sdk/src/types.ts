@@ -340,11 +340,11 @@ export interface StateAtomContract<Value = unknown> {
  * the accumulator. The parameters after it are what `apply` passes through,
  * for a value the defining module cannot hold.
  */
-export type ApplyCallback<Value, Acc, Extra extends unknown[] = []> = (
+export type ApplyCallback<Value, Acc, Extra extends unknown[] = [], Out = Acc> = (
   values: Value,
   acc: Acc,
   ...extra: Extra
-) => Acc
+) => Out
 
 /**
  * The atoms a view or zone registers, keyed by code-side handles. A handle
@@ -382,15 +382,16 @@ export type ParseState<Atoms extends StateAtoms> = {
 /**
  * One atom's parsed state: its values, and `apply` when the atom has a
  * callback. `apply` takes the accumulator and the extra parameters the
- * callback declared, and returns the accumulator.
+ * callback declared, and returns what the callback returns: the accumulator,
+ * or a wider object when the callback adds keys to it.
  */
 export type ParseAtom<Atom extends StateAtomContract> =
   Atom extends StateAtomContract<infer Value>
     ? Prettify<
         { readonly values: Value } & (Atom extends {
-          readonly [APPLY]: ApplyCallback<Value, infer Acc, infer Extra>
+          readonly [APPLY]: ApplyCallback<Value, infer Acc, infer Extra, infer Out>
         }
-          ? { apply(acc: Acc, ...extra: Extra): Acc }
+          ? { apply(acc: Acc, ...extra: Extra): Out }
           : {})
       >
     : never

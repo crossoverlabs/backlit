@@ -19,8 +19,10 @@ sorting, and pagination to the query. It must also calculate the total count.
 
 Each definer takes an optional callback as its second argument. The callback
 receives the parsed values of the atom and an accumulator, and returns the
-accumulator. You annotate the accumulator type: a `where` object, a query
-builder, or a condition expression. The SDK never creates, copies, or reads it.
+accumulator or a wider object. You annotate the accumulator type: a `where`
+object, a query builder, or a condition expression. The SDK never creates,
+copies, or reads it. `apply` returns what the callback returns, so a flat query
+object can grow through the chain and end with the type your repository takes.
 
 `ctx.parse(scope)` then gives the atom an `apply` method. It runs the callback
 once with the values, the accumulator, and any extra arguments the callback

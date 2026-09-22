@@ -61,6 +61,10 @@ const listPaginator = definePaginator({ perPage: 25 }, (page, args: FindManyArgs
   never makes, copies, or reads an accumulator. A Prisma app passes a `where` object.
   A Kysely or Lucid app passes a query builder. A Drizzle app passes a condition
   expression. The SDK is the same for each.
+- The callback returns the accumulator, or a wider object. `apply` returns what the
+  callback returns. A flat query object then grows through the chain: the filters
+  add their keys, and the paginator adds the page, and the end of the chain has the
+  type the repository takes.
 - The callback can declare more parameters after the accumulator. `apply` passes them
   through. This is how a value the module cannot hold, for example the signed-in
   user, reaches the translation.

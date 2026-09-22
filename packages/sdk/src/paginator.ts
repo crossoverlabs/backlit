@@ -119,10 +119,10 @@ export class Paginator<
  * ```
  */
 export function definePaginator(options: { perPage: number; param?: string }): Paginator<undefined>
-export function definePaginator<Acc, Extra extends unknown[] = []>(
+export function definePaginator<Acc, Extra extends unknown[] = [], Out = Acc>(
   options: { perPage: number; param?: string },
-  apply: ApplyCallback<PaginatorState, Acc, Extra>
-): Paginator<ApplyCallback<PaginatorState, Acc, Extra>>
+  apply: ApplyCallback<PaginatorState, Acc, Extra, Out>
+): Paginator<ApplyCallback<PaginatorState, Acc, Extra, Out>>
 export function definePaginator(
   options: { perPage: number; param?: string },
   apply?: ApplyCallback<PaginatorState, unknown, unknown[]>
