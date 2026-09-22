@@ -1,7 +1,6 @@
 import { defineFilters, definePaginator, defineResource, fields, filters } from '@backlit/sdk'
 
 import { rate } from '../../presenters.ts'
-import { newsletterLinks } from './links.ts'
 import { newsletterStatus } from '../../enums/main.ts'
 
 export const newsletters = defineResource('newsletters', [
@@ -14,10 +13,6 @@ export const newsletters = defineResource('newsletters', [
   fields.date('updatedAt', { label: 'Last edited', displayVariant: 'date' }),
   fields.date('sendingStartedAt', { label: 'Send started', displayVariant: 'datetime' }),
   fields.date('sentAt', { label: 'Send finished', displayVariant: 'datetime' }),
-
-  // The clicked links of this newsletter. They cannot be read or written on
-  // their own, and the relation is what says a link belongs to a newsletter.
-  fields.has('links', () => newsletterLinks, { label: 'Top links', display: 'url' }),
 
   // Not columns of a newsletter. The send progress, the report, and the field
   // of the Send test dialog.
