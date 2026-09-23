@@ -16,6 +16,7 @@ import type {
   TargetDefinition,
 } from '@backlit/contract'
 
+import { readRecordValue } from '../../utils.ts'
 import { TO_NODE, VALUE_FOR } from '../../symbols.ts'
 import type { LinkTarget } from '../link_target.ts'
 import { warnOnDefect } from '../../defect_reporters.ts'
@@ -31,6 +32,7 @@ import type {
   FieldBuilderContract,
   Linkable,
   Nodeable,
+  RecordLike,
   ReportDefect,
 } from '../../types.ts'
 
@@ -52,7 +54,7 @@ export type BarListFieldsInput<Row> = {
  * hoisted once into `targets`, and each row carries its args ([[0129]]).
  */
 export class BarListChartBuilder<
-  Row extends Record<string, unknown> = Record<string, unknown>,
+  Row extends RecordLike = RecordLike,
 > implements Nodeable<BarListChart> {
   /** The rows to show, each keyed by field name. */
   #data: Row[]
@@ -179,7 +181,7 @@ export class BarListChartBuilder<
             index,
             field: node.name,
             kind: node.kind,
-            value: row[node.name],
+            value: readRecordValue(row, node.name),
             reason,
           })
           return undefined

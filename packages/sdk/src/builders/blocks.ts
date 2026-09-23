@@ -39,6 +39,7 @@ import type {
   ExtractFilterValue,
   ParamNames,
   Producer,
+  RecordLike,
   StateAtoms,
   StateBinding,
   ZoneResolver,
@@ -85,14 +86,14 @@ export class BlocksFactory extends Macroable {
   /**
    * Defines a datalist from the one record it shows.
    */
-  datalist<Row extends Record<string, unknown>>(data: Row): DatalistBuilder<Row> {
+  datalist<Row extends RecordLike>(data: Row): DatalistBuilder<Row> {
     return datalist(data)
   }
 
   /**
    * Defines a table from the rows it shows.
    */
-  table<Row extends Record<string, unknown>>(data: Row[]): TableBuilder<Row> {
+  table<Row extends RecordLike>(data: Row[]): TableBuilder<Row> {
     return table(data)
   }
 
@@ -101,12 +102,12 @@ export class BlocksFactory extends Macroable {
    * record list ([[0159]]). With a callback, the list is an item list
    * ([[0161]]).
    */
-  list<Row extends Record<string, unknown>>(data: Row[]): RecordListBuilder<Row>
-  list<Row extends Record<string, unknown>>(
+  list<Row extends RecordLike>(data: Row[]): RecordListBuilder<Row>
+  list<Row extends RecordLike>(
     data: Row[],
     configure: (item: ListItemBuilder<Row>, row: Row) => void
   ): ItemListBuilder<Row>
-  list<Row extends Record<string, unknown>>(
+  list<Row extends RecordLike>(
     data: Row[],
     configure?: (item: ListItemBuilder<Row>, row: Row) => void
   ): RecordListBuilder<Row> | ItemListBuilder<Row> {
@@ -118,12 +119,12 @@ export class BlocksFactory extends Macroable {
    * timeline is a record timeline. With a callback, the timeline is an item
    * timeline ([[0162]]).
    */
-  timeline<Row extends Record<string, unknown>>(data: Row[]): RecordTimelineBuilder<Row>
-  timeline<Row extends Record<string, unknown>>(
+  timeline<Row extends RecordLike>(data: Row[]): RecordTimelineBuilder<Row>
+  timeline<Row extends RecordLike>(
     data: Row[],
     configure: (item: TimelineItemBuilder<Row>, row: Row) => void
   ): ItemTimelineBuilder<Row>
-  timeline<Row extends Record<string, unknown>>(
+  timeline<Row extends RecordLike>(
     data: Row[],
     configure?: (item: TimelineItemBuilder<Row>, row: Row) => void
   ): RecordTimelineBuilder<Row> | ItemTimelineBuilder<Row> {

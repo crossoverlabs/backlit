@@ -14,6 +14,7 @@ import type {
   SparkAreaChartOptions,
 } from '@backlit/contract'
 
+import { readRecordValue } from '../../utils.ts'
 import { TO_NODE, VALUE_FOR } from '../../symbols.ts'
 import { warnOnDefect } from '../../defect_reporters.ts'
 import type { NumberFieldBuilder } from '../fields/number.ts'
@@ -23,7 +24,13 @@ import {
   E_SPARK_AREA_CHART_WITHOUT_SERIES,
   E_SPARK_AREA_CHART_WITHOUT_X,
 } from '../../errors.ts'
-import type { DefectReporter, FieldBuilderContract, Nodeable, ReportDefect } from '../../types.ts'
+import type {
+  DefectReporter,
+  FieldBuilderContract,
+  Nodeable,
+  RecordLike,
+  ReportDefect,
+} from '../../types.ts'
 
 /** The fields of a spark area chart: one x field, and one number field or several. */
 export type SparkAreaChartFieldsInput<Row> = {
@@ -39,7 +46,7 @@ export type SparkAreaChartFieldsInput<Row> = {
  * legend, and it has no click target.
  */
 export class SparkAreaChartBuilder<
-  Row extends Record<string, unknown> = Record<string, unknown>,
+  Row extends RecordLike = RecordLike,
 > implements Nodeable<SparkAreaChart> {
   /** The rows to show, each keyed by field name. */
   #data: Row[]
@@ -139,7 +146,7 @@ export class SparkAreaChartBuilder<
             index,
             field: node.name,
             kind: node.kind,
-            value: row[node.name],
+            value: readRecordValue(row, node.name),
             reason,
           })
           return undefined

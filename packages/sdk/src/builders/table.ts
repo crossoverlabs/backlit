@@ -18,7 +18,7 @@ import type {
 
 import { TO_NODE, VALUE_FOR } from '../symbols.ts'
 import type { Sorter } from '../sorter.ts'
-import { toStateAddress } from '../utils.ts'
+import { readRecordValue, toStateAddress } from '../utils.ts'
 import type { Paginator } from '../paginator.ts'
 import { type LinkTarget } from './link_target.ts'
 import { warnOnDefect } from '../defect_reporters.ts'
@@ -35,6 +35,7 @@ import type {
   GetFieldRoleSelectionsFor,
   Linkable,
   Nodeable,
+  RecordLike,
   ReportDefect,
   StateBinding,
   TableFooterRow,
@@ -58,7 +59,7 @@ import type {
  * per-record half stays on its row ([[0155]], [[0157]]).
  */
 export class TableBuilder<
-  Row extends Record<string, unknown> = Record<string, unknown>,
+  Row extends RecordLike = RecordLike,
   Fields extends readonly FieldBuilderContract<string, unknown, never>[] =
     readonly FieldBuilderContract<string, unknown, never>[],
 > implements Nodeable<TableNode> {
@@ -361,7 +362,7 @@ export class TableBuilder<
    * be built is left off and reported.
    */
   #valuesFor(
-    record: Record<string, unknown>,
+    record: RecordLike,
     fields: { builder: FieldBuilderContract<string, unknown, never>; node: Field }[],
     index?: number
   ): TableRow {
@@ -373,7 +374,7 @@ export class TableBuilder<
           ...(index !== undefined && { index }),
           field: node.name,
           kind: node.kind,
-          value: record[node.name],
+          value: readRecordValue(record, node.name),
           reason,
         })
         return undefined
@@ -400,6 +401,6 @@ export class TableBuilder<
  * Defines a table from the rows it shows. The rows come first so their
  * type reaches every callback the table accepts ([[0127]]).
  */
-export function table<Row extends Record<string, unknown>>(data: Row[]): TableBuilder<Row> {
+export function table<Row extends RecordLike>(data: Row[]): TableBuilder<Row> {
   return new TableBuilder(data)
 }

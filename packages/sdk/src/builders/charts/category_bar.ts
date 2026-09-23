@@ -14,12 +14,19 @@ import type {
   RecordRow,
 } from '@backlit/contract'
 
+import { readRecordValue } from '../../utils.ts'
 import { TO_NODE, VALUE_FOR } from '../../symbols.ts'
 import { warnOnDefect } from '../../defect_reporters.ts'
 import type { NumberFieldBuilder } from '../fields/number.ts'
 import type { RequestContext } from '../../request_context.ts'
 import { E_CATEGORY_BAR_VALUE_NOT_NUMBER, E_CATEGORY_BAR_WITHOUT_VALUES } from '../../errors.ts'
-import type { DefectReporter, FieldBuilderContract, Nodeable, ReportDefect } from '../../types.ts'
+import type {
+  DefectReporter,
+  FieldBuilderContract,
+  Nodeable,
+  RecordLike,
+  ReportDefect,
+} from '../../types.ts'
 
 /** The fields of a category bar: the number fields of one record, one segment each. */
 export type CategoryBarFieldsInput<Row> = {
@@ -35,7 +42,7 @@ export type CategoryBarFieldsInput<Row> = {
  * click target.
  */
 export class CategoryBarChartBuilder<
-  Row extends Record<string, unknown> = Record<string, unknown>,
+  Row extends RecordLike = RecordLike,
 > implements Nodeable<CategoryBarChart> {
   /** The record to show, keyed by field name. */
   #data: Row
@@ -110,7 +117,7 @@ export class CategoryBarChartBuilder<
           index: 0,
           field: node.name,
           kind: node.kind,
-          value: this.#data[node.name],
+          value: readRecordValue(this.#data, node.name),
           reason,
         })
         return undefined

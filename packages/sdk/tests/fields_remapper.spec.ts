@@ -134,6 +134,56 @@ test.group('Remapper | date', () => {
     assert.include(remap(displayRemappers.date, 'garbage', dateNode).reason, 'parseable')
     assert.include(remap(displayRemappers.date, true, dateNode).reason, 'boolean')
   })
+
+  // A date of an ORM or a date library is read for its shape, thus none of
+  // them is a dependency ([[0198]]).
+  test('read a date object through its own method', ({ assert }) => {
+    const when = new Date('2026-07-17T00:00:00.000Z')
+
+    assert.equal(
+      remap(displayRemappers.date, { toJSDate: () => when }, dateNode).result,
+      when.toISOString()
+    )
+    assert.equal(
+      remap(displayRemappers.date, { toISOString: () => when.toISOString() }, dateNode).result,
+      when.toISOString()
+    )
+    assert.equal(
+      remap(displayRemappers.date, { toISO: () => when.toISOString() }, dateNode).result,
+      when.toISOString()
+    )
+    assert.equal(
+      remap(displayRemappers.date, { toJSON: () => when.toISOString() }, dateNode).result,
+      when.toISOString()
+    )
+  })
+
+  test('read the first method the date object carries', ({ assert }) => {
+    const when = new Date('2026-07-17T00:00:00.000Z')
+    const value = {
+      toJSDate: () => when,
+      toISO: () => '2000-01-01T00:00:00.000Z',
+      toJSON: () => 'garbage',
+    }
+
+    assert.equal(remap(displayRemappers.date, value, dateNode).result, when.toISOString())
+  })
+
+  test('defect when the date method gives no date', ({ assert }) => {
+    assert.include(
+      remap(displayRemappers.date, { toJSDate: () => 42 }, dateNode).reason,
+      'toJSDate() to give a date'
+    )
+    assert.include(
+      remap(displayRemappers.date, { toISO: () => null }, dateNode).reason,
+      'toISO() to give a date'
+    )
+    assert.include(
+      remap(displayRemappers.date, { toJSON: () => 'garbage' }, dateNode).reason,
+      'parseable'
+    )
+    assert.include(remap(displayRemappers.date, {}, dateNode).reason, 'object')
+  })
 })
 
 test.group('Remapper | date | day', () => {

@@ -10,7 +10,7 @@
 import type { ItemListNode, ListDensity, ListEntry, ListItem, Target } from '@backlit/contract'
 
 import { TO_NODE, VALUE_FOR } from '../symbols.ts'
-import { completeTarget, toStateAddress } from '../utils.ts'
+import { completeTarget, readRecordValue, toStateAddress } from '../utils.ts'
 import type { Paginator } from '../paginator.ts'
 import type { LinkTarget } from './link_target.ts'
 import { warnOnDefect } from '../defect_reporters.ts'
@@ -21,6 +21,7 @@ import type {
   FieldBuilderContract,
   Linkable,
   Nodeable,
+  RecordLike,
   ReportDefect,
   StateBinding,
   TargetBuilderContract,
@@ -72,7 +73,7 @@ type ItemEmit<Row> = {
  *
  * The methods mirror the record list's, so the two modes read alike.
  */
-export class ListItemBuilder<Row extends Record<string, unknown> = Record<string, unknown>> {
+export class ListItemBuilder<Row extends RecordLike = RecordLike> {
   /** The fields each position draws, in the order they render. */
   #fields: Record<Position, FieldBuilderContract<string, unknown, never>[]> = {
     leading: [],
@@ -153,7 +154,13 @@ export class ListItemBuilder<Row extends Record<string, unknown> = Record<string
       for (const builder of builders) {
         const field = builder[TO_NODE](ctx)
         const reportField: ReportDefect = (reason) => {
-          onDefect({ index, field: field.name, kind: field.kind, value: row[field.name], reason })
+          onDefect({
+            index,
+            field: field.name,
+            kind: field.kind,
+            value: readRecordValue(row, field.name),
+            reason,
+          })
           return undefined
         }
 
@@ -208,7 +215,7 @@ export class ListItemBuilder<Row extends Record<string, unknown> = Record<string
  * holds no fields and no target registry.
  */
 export class ItemListBuilder<
-  Row extends Record<string, unknown> = Record<string, unknown>,
+  Row extends RecordLike = RecordLike,
 > implements Nodeable<ItemListNode> {
   /** The rows to show. */
   #data: Row[]

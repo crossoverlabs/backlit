@@ -15,6 +15,7 @@ import type {
   TargetDefinition,
 } from '@backlit/contract'
 
+import { readRecordValue } from '../../utils.ts'
 import { TO_NODE, VALUE_FOR } from '../../symbols.ts'
 import type { LinkTarget } from '../link_target.ts'
 import { warnOnDefect } from '../../defect_reporters.ts'
@@ -30,6 +31,7 @@ import type {
   FieldBuilderContract,
   Linkable,
   Nodeable,
+  RecordLike,
   ReportDefect,
 } from '../../types.ts'
 
@@ -50,9 +52,7 @@ export type LineChartFieldsInput<Row> = {
  * knows the row type ([[0127]]). The click's stable node is hoisted once
  * into `targets`, and each row carries its args ([[0129]]).
  */
-export class LineChartBuilder<
-  Row extends Record<string, unknown> = Record<string, unknown>,
-> implements Nodeable<LineChart> {
+export class LineChartBuilder<Row extends RecordLike = RecordLike> implements Nodeable<LineChart> {
   /** The rows to show, each keyed by field name. */
   #data: Row[]
 
@@ -170,7 +170,7 @@ export class LineChartBuilder<
             index,
             field: node.name,
             kind: node.kind,
-            value: row[node.name],
+            value: readRecordValue(row, node.name),
             reason,
           })
           return undefined

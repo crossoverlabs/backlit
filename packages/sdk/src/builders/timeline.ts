@@ -7,6 +7,7 @@
  * file that was distributed with this source code.
  */
 
+import type { RecordLike } from '../types.ts'
 import { RecordTimelineBuilder } from './record_timeline.ts'
 import { ItemTimelineBuilder, type TimelineItemBuilder } from './item_timeline.ts'
 
@@ -19,14 +20,12 @@ import { ItemTimelineBuilder, type TimelineItemBuilder } from './item_timeline.t
  * timeline: the callback runs once per row and describes that row on its
  * own ([[0162]]).
  */
-export function timeline<Row extends Record<string, unknown>>(
-  data: Row[]
-): RecordTimelineBuilder<Row>
-export function timeline<Row extends Record<string, unknown>>(
+export function timeline<Row extends RecordLike>(data: Row[]): RecordTimelineBuilder<Row>
+export function timeline<Row extends RecordLike>(
   data: Row[],
   configure: (item: TimelineItemBuilder<Row>, row: Row) => void
 ): ItemTimelineBuilder<Row>
-export function timeline<Row extends Record<string, unknown>>(
+export function timeline<Row extends RecordLike>(
   data: Row[],
   configure?: (item: TimelineItemBuilder<Row>, row: Row) => void
 ): RecordTimelineBuilder<Row> | ItemTimelineBuilder<Row> {

@@ -10,7 +10,7 @@
 import type { ViewBreadcrumb, ViewNode, ZoneNode } from '@backlit/contract'
 
 import { warnOnDefect } from '../defect_reporters.ts'
-import { toActionNodes, toNodes, toZoneNode } from '../utils.ts'
+import { readRecordValue, toActionNodes, toNodes, toZoneNode } from '../utils.ts'
 import { RESOLVE, RESOLVE_FOR, TO_NODE, VALUE_FOR } from '../symbols.ts'
 import type { RequestContext } from '../request_context.ts'
 import type { VisitTarget } from './visit_target.ts'
@@ -19,6 +19,7 @@ import type {
   FieldBuilderContract,
   Linkable,
   Producer,
+  RecordLike,
   ReportDefect,
   Resolvable,
   StateAtoms,
@@ -35,7 +36,7 @@ import type {
  * instead. There is no role selection — a crumb only ever displays, and a
  * status becomes a badge through the enum's own display variant.
  */
-export type ViewBreadcrumbOptions<Row extends Record<string, unknown>> = {
+export type ViewBreadcrumbOptions<Row extends RecordLike> = {
   ancestors: VisitTarget<Linkable, never>[]
   fields?: FieldBuilderContract<string, unknown, Row>[]
 }
@@ -60,10 +61,10 @@ export class ViewBuilder<Atoms extends StateAtoms = {}> implements Resolvable<Vi
   #description?: string
 
   /** Where the page sits, when the view says ([[0184]]). */
-  #breadcrumb?: ViewBreadcrumbOptions<Record<string, unknown>>
+  #breadcrumb?: ViewBreadcrumbOptions<RecordLike>
 
   /** The record the breadcrumb's fields draw. */
-  #breadcrumbData: Record<string, unknown> = {}
+  #breadcrumbData: RecordLike = {}
 
   /** The state atoms registered on this view, keyed by code-side handles. */
   #atoms: Atoms
@@ -126,12 +127,9 @@ export class ViewBuilder<Atoms extends StateAtoms = {}> implements Resolvable<Vi
    * The header draws the ancestors, and then the record's fields when there are
    * fields and the view's title when there are none.
    */
-  setBreadcrumb<Row extends Record<string, unknown>>(
-    data: Row,
-    breadcrumb: ViewBreadcrumbOptions<Row>
-  ) {
+  setBreadcrumb<Row extends RecordLike>(data: Row, breadcrumb: ViewBreadcrumbOptions<Row>) {
     this.#breadcrumbData = data
-    this.#breadcrumb = breadcrumb as ViewBreadcrumbOptions<Record<string, unknown>>
+    this.#breadcrumb = breadcrumb as ViewBreadcrumbOptions<RecordLike>
     return this
   }
 
@@ -194,7 +192,12 @@ export class ViewBuilder<Atoms extends StateAtoms = {}> implements Resolvable<Vi
       const node = builder[TO_NODE](ctx)
 
       const report: ReportDefect = (reason) => {
-        warnOnDefect({ field: node.name, kind: node.kind, value: record[node.name], reason })
+        warnOnDefect({
+          field: node.name,
+          kind: node.kind,
+          value: readRecordValue(record, node.name),
+          reason,
+        })
         return undefined
       }
 

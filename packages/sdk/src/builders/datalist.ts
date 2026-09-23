@@ -10,6 +10,7 @@
 import type { DatalistNode, FieldRole } from '@backlit/contract'
 
 import type { RequestContext } from '../request_context.ts'
+import { readRecordValue } from '../utils.ts'
 import { TO_NODE, VALUE_FOR } from '../symbols.ts'
 import { warnOnDefect } from '../defect_reporters.ts'
 import type {
@@ -18,6 +19,7 @@ import type {
   FieldBuilderContract,
   GetFieldRoleSelectionsFor,
   Nodeable,
+  RecordLike,
   ReportDefect,
 } from '../types.ts'
 
@@ -31,7 +33,7 @@ import type {
  * built is left out and reported rather than failing the block.
  */
 export class DatalistBuilder<
-  Row extends Record<string, unknown> = Record<string, unknown>,
+  Row extends RecordLike = RecordLike,
   Fields extends readonly FieldBuilderContract<string, unknown, never>[] =
     readonly FieldBuilderContract<string, unknown, never>[],
 > implements Nodeable<DatalistNode> {
@@ -116,7 +118,12 @@ export class DatalistBuilder<
       const node = builder[TO_NODE](ctx)
 
       const report: ReportDefect = (reason) => {
-        this.#onDefect({ field: node.name, kind: node.kind, value: this.#data[node.name], reason })
+        this.#onDefect({
+          field: node.name,
+          kind: node.kind,
+          value: readRecordValue(this.#data, node.name),
+          reason,
+        })
         return undefined
       }
 
@@ -149,6 +156,6 @@ export class DatalistBuilder<
  * Defines a datalist from the record it shows. The record comes first so
  * its type reaches every callback the fields accept ([[0127]]).
  */
-export function datalist<Row extends Record<string, unknown>>(data: Row): DatalistBuilder<Row> {
+export function datalist<Row extends RecordLike>(data: Row): DatalistBuilder<Row> {
   return new DatalistBuilder(data)
 }

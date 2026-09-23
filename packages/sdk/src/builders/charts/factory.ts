@@ -9,6 +9,7 @@
 
 import Macroable from '@poppinss/macroable'
 
+import type { RecordLike } from '../../types.ts'
 import { SparkAreaChartBuilder } from './spark_area.ts'
 import { BarListChartBuilder } from './bar_list.ts'
 import { CategoryBarChartBuilder } from './category_bar.ts'
@@ -27,7 +28,7 @@ export class ChartsFactory extends Macroable {
    * Defines a spark area chart from the rows it plots, one point each: a
    * small area chart next to a figure, with no axis and no tooltip.
    */
-  sparkArea<Row extends Record<string, unknown>>(data: Row[]) {
+  sparkArea<Row extends RecordLike>(data: Row[]) {
     return new SparkAreaChartBuilder(data)
   }
 
@@ -35,7 +36,7 @@ export class ChartsFactory extends Macroable {
    * Defines a category bar from one record: the parts of one total, one
    * segment for each number field.
    */
-  categoryBar<Row extends Record<string, unknown>>(data: Row) {
+  categoryBar<Row extends RecordLike>(data: Row) {
     return new CategoryBarChartBuilder(data)
   }
 
@@ -43,7 +44,7 @@ export class ChartsFactory extends Macroable {
    * Defines a bar list from the rows it ranks. The rows come first so their
    * type reaches the click callback ([[0127]]).
    */
-  barList<Row extends Record<string, unknown>>(data: Row[]) {
+  barList<Row extends RecordLike>(data: Row[]) {
     return new BarListChartBuilder(data)
   }
 
@@ -51,7 +52,7 @@ export class ChartsFactory extends Macroable {
    * Defines a line chart from the rows it plots, one point each. The rows
    * come first so their type reaches the click callback ([[0127]]).
    */
-  line<Row extends Record<string, unknown>>(data: Row[]) {
+  line<Row extends RecordLike>(data: Row[]) {
     return new LineChartBuilder(data)
   }
 }

@@ -10,6 +10,7 @@
 import type { FieldRole, LookupNode } from '@backlit/contract'
 
 import type { RequestContext } from '../request_context.ts'
+import { readRecordValue } from '../utils.ts'
 import { TO_NODE, VALUE_FOR } from '../symbols.ts'
 import { warnOnDefect } from '../defect_reporters.ts'
 import type {
@@ -17,6 +18,7 @@ import type {
   FieldBuilderContract,
   GetFieldRoleSelectionsFor,
   Nodeable,
+  RecordLike,
   ReportDefect,
 } from '../types.ts'
 
@@ -36,7 +38,7 @@ export class LookupBuilder<
     readonly FieldBuilderContract<string, unknown, never>[],
 > implements Nodeable<LookupNode> {
   /** The records the search query matched, each keyed by field name. */
-  #data: Record<string, unknown>[] = []
+  #data: RecordLike[] = []
 
   /** The fields the records are read through, in the order they render. */
   #fields: FieldBuilderContract<string, unknown, never>[] = []
@@ -73,7 +75,7 @@ export class LookupBuilder<
    * Sets the records the search query matched. This replaces them, so calling it
    * twice keeps only the second list.
    */
-  withData(data: Record<string, unknown>[]) {
+  withData(data: RecordLike[]) {
     this.#data = data
     return this
   }
@@ -116,7 +118,7 @@ export class LookupBuilder<
             index,
             field: node.name,
             kind: node.kind,
-            value: record[node.name],
+            value: readRecordValue(record, node.name),
             reason,
           })
           return undefined

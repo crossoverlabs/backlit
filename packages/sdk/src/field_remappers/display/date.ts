@@ -7,6 +7,7 @@
  * file that was distributed with this source code.
  */
 
+import { readDate } from '../read_date.ts'
 import type { FieldRemapper } from '../../types.ts'
 
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/
@@ -15,10 +16,14 @@ const TIME_PATTERN = /^(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/
 /**
  * Converts a raw value to the wire format of the field's precision
  * ([[0158]]). A `day` is `YYYY-MM-DD`: a string passes through as it
- * is, and a `Date` or an epoch number gives its UTC calendar day. A
- * `datetime` is an ISO string with `Z`. A `time` is `HH:mm`: only a
- * string is accepted, because a `Date` has no wall clock time without
- * a zone. The server never applies a zone.
+ * is, and a date value gives its UTC calendar day. A `datetime` is an
+ * ISO string with `Z`. A `time` is `HH:mm`: only a string is accepted,
+ * because a `Date` has no wall clock time without a zone. The server
+ * never applies a zone.
+ *
+ * A date value is a `Date`, an epoch number, a parseable string, or an
+ * object that carries a date method — which is how a date of an ORM or a
+ * date library is read, without a dependency on either ([[0198]]).
  */
 export const remapDisplayDate: FieldRemapper<'display', 'date'> = (
   value,
@@ -54,29 +59,10 @@ export const remapDisplayDate: FieldRemapper<'display', 'date'> = (
       : report(`expected a YYYY-MM-DD day, got ${JSON.stringify(value)}`)
   }
 
-  let date: Date
+  const date = readDate(value, report)
 
-  if (value instanceof Date) {
-    if (Number.isNaN(value.getTime())) {
-      return report('got an invalid Date')
-    }
-    date = value
-  } else if (typeof value === 'number') {
-    if (!Number.isFinite(value)) {
-      return report('expected an epoch timestamp, got a non-finite number')
-    }
-
-    date = new Date(value)
-    if (Number.isNaN(date.getTime())) {
-      return report('epoch timestamp is out of range')
-    }
-  } else if (typeof value === 'string') {
-    date = new Date(value)
-    if (Number.isNaN(date.getTime())) {
-      return report(`expected a parseable date, got ${JSON.stringify(value)}`)
-    }
-  } else {
-    return report(`expected a date, got ${typeof value}`)
+  if (date === undefined) {
+    return undefined
   }
 
   return precision === 'day' ? date.toISOString().slice(0, 10) : date.toISOString()

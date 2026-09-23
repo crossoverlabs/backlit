@@ -29,12 +29,25 @@ import type {
   Nodeable,
   Linkable,
   Producer,
+  RecordLike,
   ReportDefect,
   Resolvable,
   StateAtomContract,
   StateBinding,
   TargetBuilderContract,
 } from './types.ts'
+
+/**
+ * Reads one named value from a record.
+ *
+ * A record is any object, a class instance included, so it carries no index
+ * signature. The read is by the field's name, and the name comes from a
+ * declaration, never from the record. This is the one place that states the
+ * rule, thus a change of how a value is read has one place to happen.
+ */
+export function readRecordValue(record: RecordLike, name: string): unknown {
+  return (record as Record<string, unknown>)[name]
+}
 
 /**
  * Turns producers into their nodes. A producer with slots is resolved, one

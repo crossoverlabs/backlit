@@ -19,7 +19,7 @@ import type {
 
 import { TO_NODE, VALUE_FOR } from '../symbols.ts'
 import type { Sorter } from '../sorter.ts'
-import { toStateAddress } from '../utils.ts'
+import { readRecordValue, toStateAddress } from '../utils.ts'
 import type { Paginator } from '../paginator.ts'
 import { type LinkTarget } from './link_target.ts'
 import { warnOnDefect } from '../defect_reporters.ts'
@@ -35,6 +35,7 @@ import type {
   FieldBuilderContract,
   Linkable,
   Nodeable,
+  RecordLike,
   ReportDefect,
   StateBinding,
   TargetBuilderContract,
@@ -83,7 +84,7 @@ export type RecordTimelineFieldsInput<Row> = {
  * code is the timeline's own, so each block can change alone.
  */
 export class RecordTimelineBuilder<
-  Row extends Record<string, unknown> = Record<string, unknown>,
+  Row extends RecordLike = RecordLike,
 > implements Nodeable<RecordTimelineNode> {
   /** The rows to show, each keyed by field name. */
   #data: Row[]
@@ -296,7 +297,7 @@ export class RecordTimelineBuilder<
             index,
             field: node.name,
             kind: node.kind,
-            value: row[node.name],
+            value: readRecordValue(row, node.name),
             reason,
           })
           return undefined

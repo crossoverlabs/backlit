@@ -68,6 +68,20 @@ import type {
 } from './symbols.ts'
 
 /**
+ * What a block accepts as one record: any object.
+ *
+ * The constraint is `object` and not an index signature, because a class
+ * instance has no index signature. An ORM gives a row as an instance of its
+ * model class, and the SDK reads a value by the field's name, which works for
+ * a plain object and for an instance alike. A tighter constraint would refuse
+ * every ORM row for a reason the record itself does not have.
+ *
+ * Each field still checks the record it was configured for, so a field of
+ * another resource is still refused ([[0197]]).
+ */
+export type RecordLike = object
+
+/**
  * A union of names extracted from the resources registered across every area.
  */
 export type ExtractResourceNames<Areas extends Record<string, Record<string, ResourceLoader>>> = {

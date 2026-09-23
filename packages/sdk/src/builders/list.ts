@@ -7,6 +7,7 @@
  * file that was distributed with this source code.
  */
 
+import type { RecordLike } from '../types.ts'
 import { RecordListBuilder } from './record_list.ts'
 import { ItemListBuilder, type ListItemBuilder } from './item_list.ts'
 
@@ -19,12 +20,12 @@ import { ItemListBuilder, type ListItemBuilder } from './item_list.ts'
  * list: the callback runs once per row and describes that row on its own
  * ([[0161]]).
  */
-export function list<Row extends Record<string, unknown>>(data: Row[]): RecordListBuilder<Row>
-export function list<Row extends Record<string, unknown>>(
+export function list<Row extends RecordLike>(data: Row[]): RecordListBuilder<Row>
+export function list<Row extends RecordLike>(
   data: Row[],
   configure: (item: ListItemBuilder<Row>, row: Row) => void
 ): ItemListBuilder<Row>
-export function list<Row extends Record<string, unknown>>(
+export function list<Row extends RecordLike>(
   data: Row[],
   configure?: (item: ListItemBuilder<Row>, row: Row) => void
 ): RecordListBuilder<Row> | ItemListBuilder<Row> {
