@@ -22,6 +22,10 @@ const customers = defineResource('customers', [
     label: 'Notes',
     format: 'markdown',
   }),
+  fields.text('reference', {
+    label: 'Reference',
+    format: 'identifier',
+  }),
 ])
 
 customers.view('detail').use(() =>
@@ -32,9 +36,16 @@ customers.view('detail').use(() =>
       phone: '+1 202 555 0147',
       notes:
         'Prefers **email**. Ships to:\n\n- the office\n- the warehouse',
+      reference: 'CUS-1042',
     })
     .setFields(
-      customers.pick('email', 'website', 'phone', 'notes')
+      customers.pick(
+        'email',
+        'website',
+        'phone',
+        'notes',
+        'reference'
+      )
     )
 )
 

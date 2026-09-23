@@ -26,16 +26,16 @@ fields.number<Name extends string>(
 ): NumberFieldBuilder<Name>
 ```
 
-| Option           | Input                                              | Result                                       |
-| ---------------- | -------------------------------------------------- | -------------------------------------------- |
-| `label`          | `string`                                           | Sets the text shown for the field.           |
-| `description`    | `string`                                           | Adds supporting text for the label.          |
-| `format`         | `integer`, `percent`, `currency`, or `progress`    | Says what the number is.                     |
-| `currency`       | An ISO 4217 code, with `format: 'currency'`        | Fixes the code for every record.             |
-| `max`            | `number`, with `format: 'progress'`                | Fixes the total for every record.            |
-| `displayVariant` | `compact`                                          | Draws the figure as 12.5K instead of 12,480. |
-| `decimals`       | `number`, with no format, `percent`, or `currency` | Pins the fraction digits the display shows.  |
-| `step`           | `number`                                           | Sets the increment used by an editor.        |
+| Option           | Input                                                         | Result                                       |
+| ---------------- | ------------------------------------------------------------- | -------------------------------------------- |
+| `label`          | `string`                                                      | Sets the text shown for the field.           |
+| `description`    | `string`                                                      | Adds supporting text for the label.          |
+| `format`         | `integer`, `identifier`, `percent`, `currency`, or `progress` | Says what the number is.                     |
+| `currency`       | An ISO 4217 code, with `format: 'currency'`                   | Fixes the code for every record.             |
+| `max`            | `number`, with `format: 'progress'`                           | Fixes the total for every record.            |
+| `displayVariant` | `compact`                                                     | Draws the figure as 12.5K instead of 12,480. |
+| `decimals`       | `number`, with no format, `percent`, or `currency`            | Pins the fraction digits the display shows.  |
+| `step`           | `number`                                                      | Sets the increment used by an editor.        |
 
 `configure(options)` returns a configured clone. `configure(callback)` reads
 the format's options from each record. `clone()` returns an independent copy
@@ -56,15 +56,20 @@ information that does not belong in the label.
 
 ## Formats
 
-Number supports four formats. A format says what the number is. A fixed format sends a number. Per-record currency or progress options
+Number supports five formats. A format says what the number is. A fixed format sends a number. Per-record currency or progress options
 send an object with `value` and the resolved `currency` or `max`.
 
-| Format     | Use                                                     | Options    |
-| ---------- | ------------------------------------------------------- | ---------- |
-| `integer`  | A whole count.                                          |            |
-| `percent`  | A fraction, where `0.15` represents 15 percent.         |            |
-| `currency` | An amount of money.                                     | `currency` |
-| `progress` | A count against a total, drawn as a bar with the share. | `max`      |
+| Format       | Use                                                      | Options    |
+| ------------ | -------------------------------------------------------- | ---------- |
+| `integer`    | A whole count.                                           |            |
+| `identifier` | An integer key, drawn as its digits with a copy control. |            |
+| `percent`    | A fraction, where `0.15` represents 15 percent.          |            |
+| `currency`   | An amount of money.                                      | `currency` |
+| `progress`   | A count against a total, drawn as a bar with the share.  | `max`      |
+
+An `identifier` has no grouping and no fraction: `1042` draws as `1042`, not
+`1,042`. The copy control writes the digits to the clipboard. A text field has
+the same format for a string key.
 
 An option is accepted only with its format. A format's option is fixed for
 every record when you set it on the field, or read from each record through a

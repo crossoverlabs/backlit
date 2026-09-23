@@ -10,6 +10,7 @@
 import type React from 'react'
 import { useMemo } from 'react'
 import type { NumberField } from '@backlit/contract'
+import { CopyButton } from '@backlit/shadcn-design-system'
 
 import { useBacklit } from '../context.ts'
 import type { FieldPrimitiveProps } from '../types.ts'
@@ -55,6 +56,11 @@ export function formatOptionsOf(
     case 'integer':
     case 'progress':
       options.maximumFractionDigits = 0
+      break
+    case 'identifier':
+      // The digits as they are ([[0199]]): `1,042` is not the key.
+      options.maximumFractionDigits = 0
+      options.useGrouping = false
       break
     default:
       break
@@ -153,6 +159,20 @@ export function NumberDisplay({ field, value }: FieldPrimitiveProps<NumberField>
 
   if (format === 'progress' && max !== undefined) {
     return <ProgressDisplay value={number} max={max} count={formatter} locale={locale} />
+  }
+
+  // An identifier gets a copy control after it, and the control writes the
+  // digits, not the drawn text ([[0199]]).
+  if (format === 'identifier') {
+    return (
+      <span
+        className="inline-flex items-center gap-1 font-mono tabular-nums"
+        data-slot="identifier"
+      >
+        {formatter.format(number)}
+        <CopyButton value={String(number)} />
+      </span>
+    )
   }
 
   // Every number draws in the mono font, so that the figures of a column, of a

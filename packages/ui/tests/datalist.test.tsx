@@ -363,6 +363,48 @@ describe('DatalistBlock', () => {
     expect(markdown).toHaveTextContent('A <b>raw</b> line')
   })
 
+  // An identifier draws in the mono font with a copy control that writes the
+  // wire value ([[0199]]).
+  test('draws a text identifier in the mono font with a copy control', async () => {
+    const writeText = vi.fn(() => Promise.resolve())
+    Object.assign(navigator, { clipboard: { writeText } })
+
+    const { container } = renderNode(
+      propertiesNode({
+        fields: [{ kind: 'text', name: 'sku', label: 'SKU', format: 'identifier' }],
+        data: { sku: 'SKU-1042' },
+      })
+    )
+
+    const identifier = elementFor(container, '[data-slot="identifier"]')
+    expect(identifier).toHaveClass('font-mono')
+    expect(identifier).toHaveTextContent('SKU-1042')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }))
+    expect(writeText).toHaveBeenCalledWith('SKU-1042')
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument()
+  })
+
+  test('draws a number identifier without grouping, and copies the digits', () => {
+    const writeText = vi.fn(() => Promise.resolve())
+    Object.assign(navigator, { clipboard: { writeText } })
+
+    const { container } = renderNode(
+      propertiesNode({
+        fields: [{ kind: 'number', name: 'id', label: 'ID', format: 'identifier' }],
+        data: { id: 1042 },
+      }),
+      testNavigate,
+      'en-US'
+    )
+
+    const identifier = elementFor(container, '[data-slot="identifier"]')
+    expect(identifier).toHaveTextContent('1042')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }))
+    expect(writeText).toHaveBeenCalledWith('1042')
+  })
+
   test('stacks a markdown field on the full width, and keeps a short field in a row', () => {
     const { container } = renderNode(
       propertiesNode({

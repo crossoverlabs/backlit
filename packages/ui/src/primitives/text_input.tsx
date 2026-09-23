@@ -115,5 +115,8 @@ export function TextInput({
     return <MarkdownEditor field={field} name={name} disabled={disabled} />
   }
 
-  return <Input type={inputTypeOf(field)} {...register(name, { disabled })} />
+  // An identifier edits in the mono font it displays in ([[0199]]).
+  const className = field.format === 'identifier' ? 'font-mono' : undefined
+
+  return <Input type={inputTypeOf(field)} className={className} {...register(name, { disabled })} />
 }

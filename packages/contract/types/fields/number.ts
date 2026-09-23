@@ -24,6 +24,12 @@ import type { GetFieldRoleOptionsFor } from './roles.ts'
 export interface NumberFormats {
   /** A whole count. */
   integer: { format: 'integer' }
+  /**
+   * A key a person copies and compares by eye ([[0199]]). It draws its
+   * digits as they are, with no grouping and no fraction, and with a copy
+   * control.
+   */
+  identifier: { format: 'identifier' }
   /** A ratio of one: `0.42` is 42 percent. */
   percent: { format: 'percent'; decimals?: number }
   /** An amount of money. `currency` is the ISO 4217 code. */

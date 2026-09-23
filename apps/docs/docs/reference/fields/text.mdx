@@ -4,8 +4,8 @@ description: Display a string as plain text or a common contact value.
 ---
 
 A text field declares a string value. Use a format to say what the string is:
-an email address, a URL, a phone number, or Markdown. The renderer controls the
-final presentation and interaction.
+an email address, a URL, a phone number, Markdown, or an identifier. The
+renderer controls the final presentation and interaction.
 
 ## API
 
@@ -16,12 +16,12 @@ fields.text<Name extends string>(
 ): TextFieldBuilder<Name>
 ```
 
-| Option         | Input                                  | Result                              |
-| -------------- | -------------------------------------- | ----------------------------------- |
-| `label`        | `string`                               | Sets the text shown for the field.  |
-| `description`  | `string`                               | Adds supporting text for the label. |
-| `format`       | `email`, `url`, `phone`, or `markdown` | Says what the string is.            |
-| `inputVariant` | `input` or `textarea`                  | Refines the form control.           |
+| Option         | Input                                                | Result                              |
+| -------------- | ---------------------------------------------------- | ----------------------------------- |
+| `label`        | `string`                                             | Sets the text shown for the field.  |
+| `description`  | `string`                                             | Adds supporting text for the label. |
+| `format`       | `email`, `url`, `phone`, `markdown`, or `identifier` | Says what the string is.            |
+| `inputVariant` | `input` or `textarea`                                | Refines the form control.           |
 
 `configure(options)` returns a configured clone. `clone()` returns an
 independent copy with the same options.
@@ -43,15 +43,20 @@ A description supplies supporting text for the field label.
 
 ## Formats
 
-Text supports four formats. A format says what the string is. The value on the
+Text supports five formats. A format says what the string is. The value on the
 wire is the string in every case.
 
-| Format     | Use                             | Form control                           |
-| ---------- | ------------------------------- | -------------------------------------- |
-| `email`    | An email address.               | A single line with the email keyboard. |
-| `url`      | An absolute or application URL. | A single line with the URL keyboard.   |
-| `phone`    | A telephone number.             | A single line with the phone keyboard. |
-| `markdown` | Markdown source.                | A textarea beside a rendered preview.  |
+| Format       | Use                                           | Form control                           |
+| ------------ | --------------------------------------------- | -------------------------------------- |
+| `email`      | An email address.                             | A single line with the email keyboard. |
+| `url`        | An absolute or application URL.               | A single line with the URL keyboard.   |
+| `phone`      | A telephone number.                           | A single line with the phone keyboard. |
+| `markdown`   | Markdown source.                              | A textarea beside a rendered preview.  |
+| `identifier` | A key, an order number, a SKU, or an API key. | A single line in a monospace font.     |
+
+An `identifier` draws in a monospace font with a copy control after it. The
+control writes the value on the wire to the clipboard. A number field has the
+same format for an integer key.
 
 A `markdown` value renders in the browser. The built-in renderer does not
 render raw HTML inside the source. A host replaces the renderer through the

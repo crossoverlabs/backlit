@@ -203,7 +203,7 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0196](0196-build-a-resolver-in-stages.md)                                              | Build a resolver in stages                                              |
 | [0197](0197-declare-every-field-in-the-resource.md)                                     | Declare every field in the resource                                     |
 | [0198](0198-read-a-record-for-its-shape.md)                                             | Read a record for its shape                                             |
-| [0199](0199-give-the-text-field-an-identifier-format.md)                                | Give the text field an identifier format                                |
+| [0199](0199-give-the-text-and-number-fields-an-identifier-format.md)                    | Give the text and number fields an identifier format                    |
 | [0200](0200-add-an-indicator-display-variant-with-a-derived-hue.md)                     | Add an indicator display variant with a derived hue                     |
 | [0201](0201-add-a-json-field-kind.md)                                                   | Add a JSON field kind                                                   |
 | [0202](0202-add-an-image-field-kind-and-arrange-it-in-a-group.md)                       | Add an image field kind and arrange it in a group                       |

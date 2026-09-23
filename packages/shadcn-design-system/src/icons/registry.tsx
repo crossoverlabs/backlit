@@ -11,6 +11,7 @@ import {
   CheckCircleIcon,
   CheckIcon,
   CircleNotchIcon,
+  CopyIcon,
   DotsThreeIcon,
   FunnelIcon,
   InfoIcon,
@@ -90,6 +91,8 @@ export const defaultIcons: IconRegistry = {
   'caret-up': CaretUpIcon,
   'check': CheckIcon,
   'close': XIcon,
+  // The copy control of an identifier ([[0199]]).
+  'copy': CopyIcon,
   'error': XCircleIcon,
   'filter': FunnelIcon,
   'info': InfoIcon,

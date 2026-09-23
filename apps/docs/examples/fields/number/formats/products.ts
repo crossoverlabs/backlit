@@ -5,6 +5,11 @@ import {
 } from '@backlit/sdk'
 
 const products = defineResource('products', [
+  fields.number('id', {
+    label: 'ID',
+    // [!code highlight]
+    format: 'identifier',
+  }),
   fields.number('stock', {
     label: 'Stock',
     // [!code highlight]
@@ -47,6 +52,7 @@ const products = defineResource('products', [
 products.view('detail').use(() =>
   blocks
     .datalist({
+      id: 1042,
       stock: 128,
       weight: 1.25,
       price: 149.5,
@@ -57,6 +63,7 @@ products.view('detail').use(() =>
     })
     .setFields(
       products.pick(
+        'id',
         'stock',
         'weight',
         'price',

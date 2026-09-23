@@ -21,8 +21,8 @@ function toStoreValue(value: unknown): number | undefined {
 /**
  * The step a field edits by: its own `step` when it has one, else the unit
  * of its decimals ([[0167]]), one for zero and a hundredth for two, else one
- * for an integer ([[0166]]), else the browser's default. Every format edits
- * the number as it is on the wire.
+ * for an integer ([[0166]]) or an identifier ([[0199]]), else the browser's
+ * default. Every format edits the number as it is on the wire.
  */
 function stepOf(field: NumberField): number | undefined {
   if (field.step !== undefined) {
@@ -34,7 +34,7 @@ function stepOf(field: NumberField): number | undefined {
     return 10 ** -decimals
   }
 
-  return field.format === 'integer' ? 1 : undefined
+  return field.format === 'integer' || field.format === 'identifier' ? 1 : undefined
 }
 
 /**
@@ -49,10 +49,14 @@ export function NumberInput({
 }: FieldInputProps<NumberField>): React.ReactElement {
   const { register } = useFormContext()
 
+  // An identifier edits in the mono font it displays in ([[0199]]).
+  const className = field.format === 'identifier' ? 'font-mono' : undefined
+
   return (
     <Input
       type="number"
       step={stepOf(field)}
+      className={className}
       {...register(name, { setValueAs: toStoreValue, disabled })}
     />
   )
