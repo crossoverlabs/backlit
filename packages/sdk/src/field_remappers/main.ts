@@ -12,6 +12,8 @@ import type { Field, FieldRole } from '@backlit/contract'
 import { remapInputText } from './input/text.ts'
 import { remapInputJson } from './input/json.ts'
 import { remapDisplayJson } from './display/json.ts'
+import { remapInputImage } from './input/image.ts'
+import { remapDisplayImage } from './display/image.ts'
 import { remapInputDate } from './input/date.ts'
 import { remapInputEnum } from './input/enum.ts'
 import { remapInputGroup } from './input/group.ts'
@@ -41,6 +43,7 @@ export class FieldRemappers {
       enum: remapDisplayEnum,
       group: remapDisplayGroup,
       json: remapDisplayJson,
+      image: remapDisplayImage,
     })
 
     this.registerRole('input', {
@@ -51,6 +54,7 @@ export class FieldRemappers {
       enum: remapInputEnum,
       group: remapInputGroup,
       json: remapInputJson,
+      image: remapInputImage,
     })
   }
 

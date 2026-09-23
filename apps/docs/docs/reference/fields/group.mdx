@@ -29,7 +29,9 @@ fields.group<Name extends string>(
 independent copy with the same child fields and options. `configure` cannot
 replace the child fields because that would define a different group.
 
-The child field order controls the value order used by the renderer.
+The child field order controls the value order used by the renderer. An
+[image](/reference/fields/image) child is the one exception: the renderer draws
+it first and stacks the other children to its right.
 
 ## Basic group field
 

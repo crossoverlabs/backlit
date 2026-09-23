@@ -41,9 +41,9 @@ export type ImageField = FieldBase &
 ```
 
 The display role supports the kind. `thumbnail` is the default and draws a square.
-`avatar` draws a circle. The input role does not support the kind: a form that lists
-an image field reports a defect, as [[0119]] rules for an unsupported pair. An upload
-is a transport decision and is a later record.
+`avatar` draws a circle. The input role supports the kind too, because a field never
+refuses a form: the input value is the URL, edited in a single-line input of type
+`url`. An upload is a transport decision and is a later record.
 
 **Display.** The wire value is the URL string. The remapper reads the value for its
 shape, the way [[0198]] reads a date:
@@ -100,8 +100,8 @@ the group kind, which is the escape hatch the group display already names.
   to the ref.
 - The resolver gives a URL. A signed URL, a base URL and a CDN are the resolver's
   business, and the field never learns a storage key.
-- The remapper registry gains one display entry. The primitive registry gains one
-  display primitive. The input role map has no `image` entry.
+- The remapper registry and the primitive registry each gain two entries, one per
+  role.
 - The group display reads a member's kind to arrange it. That is the first place the
   renderer arranges by kind, and it stays inside a declared group.
 

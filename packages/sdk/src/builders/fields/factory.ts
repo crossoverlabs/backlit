@@ -31,6 +31,7 @@ import { TextFieldBuilder, type TextFieldOptions } from './text.ts'
 import { NumberFieldBuilder, type ExtractNumberFormat, type NumberFieldOptions } from './number.ts'
 import { BooleanFieldBuilder, type BooleanFieldOptions } from './boolean.ts'
 import { JsonFieldBuilder, type JsonFieldOptions } from './json.ts'
+import { ImageFieldBuilder, type ImageFieldOptions } from './image.ts'
 
 /**
  * The factory behind the `fields` export. The built-in kinds are the methods
@@ -73,6 +74,13 @@ export class FieldsFactory extends Macroable {
    */
   json<Name extends string>(name: Name, options: JsonFieldOptions = {}) {
     return new JsonFieldBuilder(name, options)
+  }
+
+  /**
+   * Defines an image field: an image a record carries, as its URL ([[0202]]).
+   */
+  image<Name extends string>(name: Name, options: ImageFieldOptions = {}) {
+    return new ImageFieldBuilder(name, options)
   }
 
   /**

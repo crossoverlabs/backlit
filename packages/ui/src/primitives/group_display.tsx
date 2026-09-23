@@ -25,9 +25,11 @@ import type { FieldPrimitiveProps } from '../types.ts'
  * A part with no value is left out rather than drawn as a blank, so an address
  * with no second line closes up instead of showing a gap.
  *
- * The parts are stacked and nothing else. Whether they read better on one line
- * is a question about this surface, and an application that wants a different
- * answer registers its own component for the kind.
+ * The parts are stacked. An image part is the one exception ([[0202]]): it goes
+ * first, and the other parts stack to its right, the way an avatar sits beside
+ * a name. Whether the parts read better on one line is a question about this
+ * surface, and an application that wants a different answer registers its own
+ * component for the kind.
  */
 export function GroupDisplay({ field, value }: FieldPrimitiveProps<GroupField>): React.ReactNode {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
@@ -41,15 +43,31 @@ export function GroupDisplay({ field, value }: FieldPrimitiveProps<GroupField>):
     return ''
   }
 
-  return (
-    <span className="flex flex-col">
-      {shown.map((member) => (
+  const images = shown.filter((member) => member.kind === 'image')
+  const parts = shown.filter((member) => member.kind !== 'image')
+
+  const stack = (
+    <span className="flex min-w-0 flex-col">
+      {parts.map((member) => (
         // Each part gets its own element: a field renders as bare text when its
         // kind has nothing to wrap it in, and bare text will not stack.
         <span key={member.name}>
           <FieldValue field={member} value={record[member.name]} />
         </span>
       ))}
+    </span>
+  )
+
+  if (images.length === 0) {
+    return stack
+  }
+
+  return (
+    <span className="inline-flex items-center gap-2 text-start" data-slot="group-with-image">
+      {images.map((member) => (
+        <FieldValue key={member.name} field={member} value={record[member.name]} />
+      ))}
+      {parts.length > 0 && stack}
     </span>
   )
 }

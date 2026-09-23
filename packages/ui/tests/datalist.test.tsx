@@ -383,6 +383,52 @@ describe('DatalistBlock', () => {
     expect(block).toHaveClass('text-start')
   })
 
+  // An image is its URL on the wire, drawn by its variant ([[0202]]).
+  test('draws an image as a thumbnail, and as an avatar with its alternative text', () => {
+    const { container } = renderNode(
+      propertiesNode({
+        fields: [
+          { kind: 'image', name: 'photo', label: 'Photo', alt: 'Product photo' },
+          { kind: 'image', name: 'avatar', label: 'Avatar', displayVariant: 'avatar' },
+        ],
+        data: {
+          photo: 'https://cdn.test/watch.png',
+          avatar: { value: 'https://cdn.test/ada.png', alt: 'Ada' },
+        },
+      })
+    )
+
+    const thumbnail = elementFor(container, '[data-slot="thumbnail"]')
+    expect(thumbnail).toHaveAttribute('src', 'https://cdn.test/watch.png')
+    expect(thumbnail).toHaveAttribute('alt', 'Product photo')
+    expect(elementFor(container, '[data-slot="avatar"]')).toBeInTheDocument()
+  })
+
+  test('draws the image of a group before its other members', () => {
+    const { container } = renderNode(
+      propertiesNode({
+        fields: [
+          {
+            kind: 'group',
+            name: 'product',
+            label: 'Product',
+            fields: [
+              { kind: 'text', name: 'name', label: 'Name' },
+              { kind: 'image', name: 'photo', label: 'Photo' },
+              { kind: 'text', name: 'sku', label: 'SKU' },
+            ],
+          },
+        ],
+        data: { product: { name: 'Watch', photo: 'https://cdn.test/watch.png', sku: 'W-1' } },
+      })
+    )
+
+    const group = elementFor(container, '[data-slot="group-with-image"]')
+    const [first, stack] = [...group.children]
+    expect(first).toHaveAttribute('data-slot', 'thumbnail')
+    expect(stack?.textContent).toBe('WatchW-1')
+  })
+
   test('draws JSON text that does not parse as it is', () => {
     const { container } = renderNode(
       propertiesNode({

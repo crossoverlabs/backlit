@@ -15,6 +15,7 @@ import type {
   CurrencyFormatValue,
   ProgressFormatValue,
   TextIndicatorValue,
+  ImageAltValue,
 } from '@backlit/contract'
 
 import type { BacklitClientExtension, SelectedOption } from './types.ts'
@@ -152,6 +153,16 @@ export function isProgressFormatValue(value: unknown): value is ProgressFormatVa
  */
 export function numberOf(value: unknown): unknown {
   return isCurrencyFormatValue(value) || isProgressFormatValue(value) ? value.value : value
+}
+
+/** Whether an image value carries its per-record alternative text ([[0202]]). */
+export function isImageAltValue(value: unknown): value is ImageAltValue {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return false
+  }
+
+  const candidate = value as Record<string, unknown>
+  return typeof candidate.value === 'string' && typeof candidate.alt === 'string'
 }
 
 /** Whether a text value carries its per-record tone or colour ([[0200]]). */

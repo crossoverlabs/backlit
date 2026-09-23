@@ -16,6 +16,7 @@ import type { TextDisplayVariant, TextInputVariant } from './text.ts'
 import type { DateDisplayVariant, DateInputVariant } from './date.ts'
 import type { EnumDisplayVariant, EnumInputVariant } from './enum.ts'
 import type { BooleanDisplayVariant, BooleanInputVariant } from './boolean.ts'
+import type { ImageDisplayVariant } from './image.ts'
 
 /**
  * The variants that the display role supports for each built-in field
@@ -32,6 +33,7 @@ export interface DisplayRoleVariants {
   has: never
   group: never
   json: never
+  image: ImageDisplayVariant
 }
 
 /** The variants that the input role supports for each built-in field kind. */
@@ -45,6 +47,7 @@ export interface InputRoleVariants {
   has: never
   group: never
   json: never
+  image: never
 }
 
 /**

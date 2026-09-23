@@ -111,6 +111,21 @@ describe('FormBlock', () => {
 
   // The initial value arrives as the pretty-printed text, and the textarea
   // holds it as it is ([[0201]]).
+  test('draws an image field as a URL input seeded with its URL', () => {
+    renderNode(
+      formNode({
+        initial: { photo: 'https://cdn.test/watch.png' },
+        slots: {
+          content: [fieldsNode({ fields: [{ kind: 'image', name: 'photo', label: 'Photo' }] })],
+        },
+      })
+    )
+
+    const control = screen.getByLabelText('Photo')
+    expect(control).toHaveAttribute('type', 'url')
+    expect(control).toHaveValue('https://cdn.test/watch.png')
+  })
+
   test('draws a JSON field as a mono textarea seeded with its text', () => {
     const text = '{\n  "plan": "pro"\n}'
     renderNode(

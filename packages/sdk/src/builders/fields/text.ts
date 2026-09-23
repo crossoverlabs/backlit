@@ -37,8 +37,8 @@ const TONES: readonly Tone[] = ['neutral', 'info', 'success', 'warning', 'danger
  * The configuration accepted by a text field. A link is separate from
  * its display and is authored through the `linkTo` builder. The `format`
  * says what the string is ([[0165]]); the input control derives from it.
- * The built-in text field has no display variant; the option exists for
- * an extension that adds one.
+ * The `displayVariant` says how it is shown: `indicator` draws a mark
+ * before the value, with the optional `tone` ([[0200]]).
  */
 export type TextFieldOptions<Row = unknown> = Prettify<
   ConditionableOptions<
