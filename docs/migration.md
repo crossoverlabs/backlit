@@ -113,9 +113,9 @@ These decisions are accepted. A checked item is implemented.
 - [x] Add `@backlit/hono` with its route mounts, request accessors, and
       conformance tests.
 - [x] Move the playground to the adapter.
-- [ ] Add `@backlit/adonisjs`.
-- [ ] Implement AdonisJS request accessors and response mapping.
-- [ ] Add four AdonisJS route mounts.
+- [x] Add `@backlit/adonisjs`.
+- [x] Implement AdonisJS request accessors and response mapping.
+- [x] Add four AdonisJS route mounts.
 - [ ] Make the conformance tests a shared suite that every adapter runs.
 
 ## Lookups with params: ADR 0154
