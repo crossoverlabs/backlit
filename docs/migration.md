@@ -265,6 +265,16 @@ These decisions are accepted. A checked item is implemented.
 
 - [ ] Use the block on the newsletter issues list.
 
+## A second `use` replaces the callback: ADR 0195 amendment
+
+### SDK
+
+- [ ] Let `use` replace an earlier callback in `view_definition.ts`,
+      `action_definition.ts`, and `lookup_definition.ts`.
+- [ ] Remove `E_DUPLICATE_CALLBACK` from `errors.ts`.
+- [ ] Change the tests in `view_definition.spec.ts`, `action.spec.ts`, and
+      `lookup.spec.ts` from "throws" to "replaces".
+
 ## Deferred work
 
 - Zone `needs`, `produces`, `projection`, and `reveal` behavior

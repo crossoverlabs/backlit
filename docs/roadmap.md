@@ -230,3 +230,42 @@ conditional HTTP requests.
 - Package peer dependencies and extension dependency rules
 - Download response structure
 - Authentication and RBAC package designs, if included in the release scope
+
+## Open proposal: model resource
+
+Status: not decided. No ADR. Recorded 2026-09-23.
+
+Some tables need no business logic. For these tables, an ORM package gives a
+resource from a model with one call:
+
+```ts
+const user = defineModelResource(User, fieldOverrides, viewsConfig)
+// user.resource, user.views, user.actions, user.lookups
+```
+
+- The call makes the views and actions that the views config selects: list, show,
+  create, edit, and delete. A key set to `false` is not in the result type.
+- The fields and the validators come from the model. This applies only inside
+  `defineModelResource`. A hand-written resource does not get fields or schemas from
+  a model.
+- The package is specific to one ORM. The queries use that ORM from end to end.
+  AdonisJS with Lucid is the first.
+- To move to hand-written code, the author calls `use` on a generated view or action.
+  `use` replaces the generated callback ([[0195]]). To change the atoms, the author
+  sets the key to `false` and writes the definition.
+
+Condition to continue: Drizzle, Prisma, and MikroORM must each supply runtime column
+metadata (kind, null or not null, default, primary key, relations). If they do, Lucid
+models get the same metadata.
+
+| ORM      | Runtime column metadata                                                        |
+| -------- | ------------------------------------------------------------------------------ |
+| Drizzle  | Yes. Column objects from `getTableColumns` give the data type, `notNull`, `hasDefault`, and `isPrimaryKey`. |
+| MikroORM | Yes, after discovery. `EntityMetadata.properties` gives the type, `nullable`, `primary`, and the relation kind. For `Date \| null`, the runtime type is `object`. |
+| Prisma 7 | Not in the client. The `prisma-client` generator removed `Prisma.dmmf`. A custom Prisma generator gets the full DMMF and must write a metadata module. |
+| Lucid    | Not yet. The column definitions do not give the type or null or not null. Virk can add it. |
+
+Open items:
+
+- The shape of the views config.
+- The source of each field kind at runtime, for each ORM.

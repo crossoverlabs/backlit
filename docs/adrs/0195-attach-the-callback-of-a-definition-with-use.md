@@ -1,6 +1,7 @@
 # 0195. Attach the callback of a definition with `use`
 
-- Status: Accepted; amends [[0094]] and [[0099]]
+- Status: Accepted; amends [[0094]] and [[0099]]; amended 2026-09-23 (a second
+  `use` call replaces the callback)
 - Date: 2026-09-22
 
 ## Context
@@ -53,7 +54,9 @@ const picker = customers.lookup('picker').use(async (ctx, lookup) => { ... })
   fields come from what the resolver sets on the builder. A lookup is
   referenced by an input variant of a field and not by another callback, so
   the inference meets no cycle.
-- `use` runs one time. A second call is a branded error.
+- A second `use` call replaces the earlier callback. Code that generates a
+  definition with a default callback, for example a model resource, then lets
+  the author attach a different callback with `use`.
 - A definition with no callback is refused when the app loads its resource,
   with the kind, the name, and the resource in the message. A forgotten `use`
   fails at the first request to that resource.
