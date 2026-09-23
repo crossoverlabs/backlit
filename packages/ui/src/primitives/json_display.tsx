@@ -29,11 +29,14 @@ function layOut(text: string): string {
  * Renders a JSON field in a code block ([[0201]]). The wire value is the JSON
  * text, so the layout is made here and the indentation is the renderer's. A
  * value that was never set renders as empty.
+ *
+ * Code reads from the start of its lines wherever it is drawn, so the block
+ * sets its own alignment and does not take the one of its container.
  */
 export function JsonDisplay({ value }: FieldPrimitiveProps): React.ReactNode {
   if (typeof value !== 'string') {
     return ''
   }
 
-  return <CodeBlock>{layOut(value)}</CodeBlock>
+  return <CodeBlock className="text-start">{layOut(value)}</CodeBlock>
 }

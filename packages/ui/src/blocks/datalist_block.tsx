@@ -58,7 +58,9 @@ function toPeerSets(node: DatalistNode): Field[][] {
  */
 function Label({ field }: { field: Field }): React.ReactElement {
   return (
-    <dt className="text-muted-foreground">
+    // The name keeps its width in a row. The value is what gives way, so a long
+    // value wraps inside the list instead of pushing past its edge.
+    <dt className="text-muted-foreground @md:shrink-0">
       {field.label}
       {field.description ? (
         <span className="block text-xs opacity-80">{field.description}</span>
@@ -150,7 +152,7 @@ export function DatalistBlock({ node }: { node: DatalistNode }): React.ReactElem
             key={alone.name}
           >
             <Label field={alone} />
-            <dd className="min-w-0 text-foreground @md:shrink-0 @md:text-end">
+            <dd className="min-w-0 text-foreground @md:text-end">
               <Value
                 field={alone}
                 role={node.roles?.[alone.name] ?? 'display'}

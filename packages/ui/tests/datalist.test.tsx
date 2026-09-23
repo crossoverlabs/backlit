@@ -379,6 +379,8 @@ describe('DatalistBlock', () => {
 
     const block = elementFor(container, '[data-slot="code-block"]')
     expect(block.textContent).toBe(JSON.stringify({ plan: 'pro', seats: [1, 2] }, null, 2))
+    // Code reads from the start of its lines, whatever the container aligns to.
+    expect(block).toHaveClass('text-start')
   })
 
   test('draws JSON text that does not parse as it is', () => {
@@ -532,6 +534,22 @@ describe('DatalistBlock', () => {
     expect(body).not.toHaveClass('@md:flex-row')
     expect(body?.querySelector('dd')).not.toHaveClass('@md:text-end')
     expect(body?.querySelector('dd')).not.toHaveClass('@md:shrink-0')
+  })
+
+  // In a row the name keeps its width and the value gives way, so a long value
+  // wraps inside the list instead of pushing past its edge.
+  test('lets the value of a row shrink, and keeps the width of its name', () => {
+    const { container } = renderNode(
+      propertiesNode({
+        fields: [{ kind: 'text', name: 'subject', label: 'Subject' }],
+        data: { subject: 'Issue 42' },
+      })
+    )
+
+    const row = elementFor(container, '[data-layout="row"]')
+    expect(row.querySelector('dt')).toHaveClass('@md:shrink-0')
+    expect(row.querySelector('dd')).toHaveClass('min-w-0')
+    expect(row.querySelector('dd')).not.toHaveClass('@md:shrink-0')
   })
 
   test('formats currency with the locale supplied by the host', () => {
