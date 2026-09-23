@@ -50,6 +50,7 @@ export default defineConfig({
                 '/reference/fields/boolean',
                 '/reference/fields/date',
                 '/reference/fields/enum',
+                '/reference/fields/json',
                 '/reference/fields/group',
                 '/reference/fields/ref',
                 '/reference/fields/has',

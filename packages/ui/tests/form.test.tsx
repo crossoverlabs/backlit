@@ -109,6 +109,27 @@ describe('FormBlock', () => {
     expect(screen.getByText('Anything the team should know.')).toBeInTheDocument()
   })
 
+  // The initial value arrives as the pretty-printed text, and the textarea
+  // holds it as it is ([[0201]]).
+  test('draws a JSON field as a mono textarea seeded with its text', () => {
+    const text = '{\n  "plan": "pro"\n}'
+    renderNode(
+      formNode({
+        initial: { metadata: text },
+        slots: {
+          content: [
+            fieldsNode({ fields: [{ kind: 'json', name: 'metadata', label: 'Metadata' }] }),
+          ],
+        },
+      })
+    )
+
+    const control = screen.getByLabelText('Metadata')
+    expect(control.tagName).toBe('TEXTAREA')
+    expect(control).toHaveClass('font-mono')
+    expect(control).toHaveValue(text)
+  })
+
   test('draws an email field as an email input', () => {
     renderNode(
       formNode({

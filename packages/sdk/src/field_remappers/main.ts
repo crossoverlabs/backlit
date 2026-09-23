@@ -10,6 +10,8 @@
 import type { Field, FieldRole } from '@backlit/contract'
 
 import { remapInputText } from './input/text.ts'
+import { remapInputJson } from './input/json.ts'
+import { remapDisplayJson } from './display/json.ts'
 import { remapInputDate } from './input/date.ts'
 import { remapInputEnum } from './input/enum.ts'
 import { remapInputGroup } from './input/group.ts'
@@ -38,6 +40,7 @@ export class FieldRemappers {
       date: remapDisplayDate,
       enum: remapDisplayEnum,
       group: remapDisplayGroup,
+      json: remapDisplayJson,
     })
 
     this.registerRole('input', {
@@ -47,6 +50,7 @@ export class FieldRemappers {
       date: remapInputDate,
       enum: remapInputEnum,
       group: remapInputGroup,
+      json: remapInputJson,
     })
   }
 

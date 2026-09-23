@@ -31,6 +31,7 @@ export interface DisplayRoleVariants {
   ref: never
   has: never
   group: never
+  json: never
 }
 
 /** The variants that the input role supports for each built-in field kind. */
@@ -43,6 +44,7 @@ export interface InputRoleVariants {
   ref: RefInputVariant
   has: never
   group: never
+  json: never
 }
 
 /**

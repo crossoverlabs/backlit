@@ -25,6 +25,8 @@ import { EnumDisplay } from './enum_display.tsx'
 import { GroupDisplay } from './group_display.tsx'
 import { NumberDisplay } from './number_display.tsx'
 import { BooleanDisplay } from './boolean_display.tsx'
+import { JsonDisplay } from './json_display.tsx'
+import { JsonInput } from './json_input.tsx'
 import { TextFilterControl } from './text_filter.tsx'
 import { SelectFilterControl } from './select_filter.tsx'
 import { ToggleFilterControl } from './toggle_filter.tsx'
@@ -96,6 +98,7 @@ export const builtinDisplayPrimitives = {
   refDisplay: RefDisplay,
   hasDisplay: RefDisplay,
   groupDisplay: GroupDisplay,
+  jsonDisplay: JsonDisplay,
   fallbackDisplay: FallbackDisplay,
 } satisfies FieldRolePrimitiveMap<'display'> & Pick<FieldPrimitiveRegistry, 'fallbackDisplay'>
 
@@ -113,6 +116,7 @@ export const builtinInputPrimitives = {
   refInput: RefInput,
   hasInput: HasInput,
   groupInput: GroupInput,
+  jsonInput: JsonInput,
   fallbackInput: FallbackInput,
 } satisfies FieldRolePrimitiveMap<'input'> & Pick<FieldPrimitiveRegistry, 'fallbackInput'>
 

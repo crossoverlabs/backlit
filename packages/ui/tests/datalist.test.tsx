@@ -368,6 +368,30 @@ describe('DatalistBlock', () => {
 
   // An identifier draws in the mono font with a copy control that writes the
   // wire value ([[0199]]).
+  // The wire value is the JSON text, and the renderer lays it out ([[0201]]).
+  test('draws JSON text pretty-printed in a code block', () => {
+    const { container } = renderNode(
+      propertiesNode({
+        fields: [{ kind: 'json', name: 'metadata', label: 'Metadata' }],
+        data: { metadata: '{"plan":"pro","seats":[1,2]}' },
+      })
+    )
+
+    const block = elementFor(container, '[data-slot="code-block"]')
+    expect(block.textContent).toBe(JSON.stringify({ plan: 'pro', seats: [1, 2] }, null, 2))
+  })
+
+  test('draws JSON text that does not parse as it is', () => {
+    const { container } = renderNode(
+      propertiesNode({
+        fields: [{ kind: 'json', name: 'metadata', label: 'Metadata' }],
+        data: { metadata: '{"plan": pro' },
+      })
+    )
+
+    expect(elementFor(container, '[data-slot="code-block"]').textContent).toBe('{"plan": pro')
+  })
+
   test('draws a text identifier in the mono font with a copy control', async () => {
     const writeText = vi.fn(() => Promise.resolve())
     Object.assign(navigator, { clipboard: { writeText } })

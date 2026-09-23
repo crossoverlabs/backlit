@@ -15,6 +15,7 @@ import type { EnumField } from './enum.ts'
 import type { RefField } from './ref.ts'
 import type { HasField } from './has.ts'
 import type { GroupField } from './group.ts'
+import type { JsonField } from './json.ts'
 
 export * from './base.ts'
 export * from './roles.ts'
@@ -27,6 +28,7 @@ export * from './enum.ts'
 export * from './ref.ts'
 export * from './has.ts'
 export * from './group.ts'
+export * from './json.ts'
 
 /**
  * The registry of field kinds, keyed by each kind's `kind` discriminant. `Field`
@@ -58,6 +60,7 @@ export interface Fields {
   ref: RefField
   has: HasField
   group: GroupField
+  json: JsonField
 }
 
 export type Field = Fields[keyof Fields]

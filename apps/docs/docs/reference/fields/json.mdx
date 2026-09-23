@@ -1,0 +1,73 @@
+---
+title: JSON field
+description: Display and edit structured data with no fixed shape.
+---
+
+A JSON field declares a value of structured data with no fixed shape: metadata,
+settings, a webhook payload, or a provider response. The display shows the
+value pretty-printed in a code block. A form edits it as JSON text.
+
+## API
+
+```ts
+fields.json<Name extends string>(
+  name: Name,
+  options?: JsonFieldOptions
+): JsonFieldBuilder<Name>
+```
+
+| Option        | Input    | Result                              |
+| ------------- | -------- | ----------------------------------- |
+| `label`       | `string` | Sets the text shown for the field.  |
+| `description` | `string` | Adds supporting text for the label. |
+
+`configure(options)` returns a configured clone. `clone()` returns an
+independent copy with the same options.
+
+## Basic JSON field
+
+The record can give the value in either shape a database stores it in. A
+Postgres `jsonb` column and a Prisma `Json` field give an object. A MySQL or
+SQLite column gives the JSON text as a string. Both reach the wire as text, so
+the resolver writes no conversion.
+
+<BacklitExample path="fields/json/basic" view="detail" />
+
+## Values
+
+The value on the wire is the JSON text in both roles. A string passes as it is,
+and the server never parses it. Any other value is stringified.
+
+| Role    | An object in the record becomes | A string in the record becomes |
+| ------- | ------------------------------- | ------------------------------ |
+| Display | Compact JSON text               | The same string                |
+| Input   | JSON text with an indent of two | The same string                |
+
+The display parses the text and draws it pretty-printed. Text that does not
+parse is drawn as it is, so a broken payload is still readable. A value that
+`JSON.stringify` cannot write, such as a circular object, is a defect: the field
+reports it and leaves the value out.
+
+## Forms
+
+A form edits the value as JSON text in a textarea, and it submits the text as
+it is. Parse it in the action schema, and report a text that does not parse as
+an issue:
+
+```ts title="app/resources/webhooks.ts"
+import { z } from 'zod'
+
+const schema = z.object({
+  payload: z.string().transform((text, ctx) => {
+    try {
+      return JSON.parse(text) as unknown
+    } catch {
+      ctx.addIssue({ code: 'custom', message: 'Enter valid JSON' })
+      return z.NEVER
+    }
+  }),
+})
+```
+
+A text that does not parse is then a validation error of the action, and the
+form shows it under the field.

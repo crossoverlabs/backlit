@@ -9,6 +9,7 @@ export default defineMeta({
     'boolean',
     'date',
     'enum',
+    'json',
     'group',
     'ref',
     'has',

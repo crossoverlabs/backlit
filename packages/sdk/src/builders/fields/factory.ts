@@ -30,6 +30,7 @@ import { EnumFieldBuilder, type EnumFieldOptions } from './enum.ts'
 import { TextFieldBuilder, type TextFieldOptions } from './text.ts'
 import { NumberFieldBuilder, type ExtractNumberFormat, type NumberFieldOptions } from './number.ts'
 import { BooleanFieldBuilder, type BooleanFieldOptions } from './boolean.ts'
+import { JsonFieldBuilder, type JsonFieldOptions } from './json.ts'
 
 /**
  * The factory behind the `fields` export. The built-in kinds are the methods
@@ -65,6 +66,13 @@ export class FieldsFactory extends Macroable {
    */
   boolean<Name extends string>(name: Name, options: BooleanFieldOptions = {}) {
     return new BooleanFieldBuilder(name, options)
+  }
+
+  /**
+   * Defines a JSON field: structured data with no fixed shape ([[0201]]).
+   */
+  json<Name extends string>(name: Name, options: JsonFieldOptions = {}) {
+    return new JsonFieldBuilder(name, options)
   }
 
   /**
