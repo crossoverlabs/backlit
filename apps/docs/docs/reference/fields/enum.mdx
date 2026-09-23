@@ -21,7 +21,7 @@ fields.enum<Name extends string, const Choices extends readonly EnumOption[]>(
 | ---------------- | ------------------------------- | ---------------------------------------- |
 | `label`          | `string`                        | Sets the text shown for the field.       |
 | `description`    | `string`                        | Adds supporting text for the label.      |
-| `displayVariant` | `badge` or `text`               | Selects the read-only presentation.      |
+| `displayVariant` | `badge`, `text`, or `indicator` | Selects the read-only presentation.      |
 | `inputVariant`   | `select`, `radio`, `checkboxes` | Selects the form control.                |
 | `cardinality`    | `one` or `many`                 | Selects one value or an array of values. |
 
@@ -52,7 +52,9 @@ the `badge` display variant.
 ## Display variants
 
 Use `text` to show option labels as text. Use `badge` to show each label as a
-status badge.
+status badge. Use `indicator` to draw a coloured mark before each label: the
+option's tone when it has one, else a hue derived from the option's value, so
+the same option gets the same mark everywhere.
 
 <BacklitExample path="fields/enum/display_variants" view="detail" />
 

@@ -25,6 +25,9 @@ export const Default: Story = {
  * font, and the control writes the value it is given, not the drawn text.
  */
 export const BesideAValue: Story = {
+  args: {
+    value: 'ORD-1042',
+  },
   render: () => (
     <span className="inline-flex items-center gap-1 font-mono text-sm">
       ORD-1042

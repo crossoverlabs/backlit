@@ -12,7 +12,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, test, vi } from 'vitest'
 
+import { INDICATOR_HUES } from '@backlit/shadcn-design-system'
+
 import { BacklitNode } from '../src/node.tsx'
+import { indicatorHueOf } from '../src/utils.ts'
 import { BacklitProvider } from '../src/provider.tsx'
 import type { BacklitClientContract, NavigateFunction } from '../src/types.ts'
 import { elementFor, testLink, testNavigate, testSearchParams } from './harness.tsx'
@@ -383,6 +386,86 @@ describe('DatalistBlock', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Copy' }))
     expect(writeText).toHaveBeenCalledWith('SKU-1042')
     expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument()
+  })
+
+  // The mark takes the record's colour first, the tone next, and a hue derived
+  // from the value when it has neither ([[0200]]).
+  test('draws an indicator in the colour or the tone the value carries', () => {
+    const { container } = renderNode(
+      propertiesNode({
+        fields: [
+          { kind: 'text', name: 'label', label: 'Label', displayVariant: 'indicator' },
+          { kind: 'text', name: 'queue', label: 'Queue', displayVariant: 'indicator' },
+        ],
+        data: {
+          label: { value: 'Bugs', color: '#d73a4a' },
+          queue: { value: 'billing', tone: 'danger' },
+        },
+      })
+    )
+
+    const [label, queue] = Array.from(container.querySelectorAll('[data-slot="indicator"]'))
+    expect(label).toHaveStyle({ '--indicator-color': '#d73a4a' })
+    expect(queue).toHaveStyle({ '--indicator-color': 'var(--destructive)' })
+    expect(screen.getByText('Bugs')).toBeInTheDocument()
+    expect(screen.getByText('billing')).toBeInTheDocument()
+  })
+
+  test('draws an indicator in the tone on the node, else in a hue derived from the value', () => {
+    const { container } = renderNode(
+      propertiesNode({
+        fields: [
+          {
+            kind: 'text',
+            name: 'queue',
+            label: 'Queue',
+            displayVariant: 'indicator',
+            tone: 'warning',
+          },
+          { kind: 'text', name: 'first', label: 'First', displayVariant: 'indicator' },
+          { kind: 'text', name: 'second', label: 'Second', displayVariant: 'indicator' },
+          { kind: 'text', name: 'other', label: 'Other', displayVariant: 'indicator' },
+        ],
+        data: { queue: 'billing', first: 'Design', second: 'Design', other: 'Engineering' },
+      })
+    )
+
+    const marks = Array.from(container.querySelectorAll<HTMLElement>('[data-slot="indicator"]'))
+    const hues = marks.map((mark) => mark.style.getPropertyValue('--indicator-color'))
+
+    expect(hues[0]).toBe('var(--warning)')
+    expect(hues[1]).toMatch(/^var\(--indicator-(10|[1-9])\)$/)
+    expect(hues[1]).toBe(hues[2])
+    expect(hues[3]).not.toBe(hues[1])
+  })
+
+  test('draws an enum indicator in the option tone, else in a hue from the option value', () => {
+    const { container } = renderNode(
+      propertiesNode({
+        fields: [
+          {
+            kind: 'enum',
+            name: 'status',
+            label: 'Status',
+            displayVariant: 'indicator',
+            cardinality: 'many',
+            options: [
+              { value: 'urgent', label: 'Urgent', tone: 'danger' },
+              { value: 'design', label: 'Design' },
+            ],
+          },
+        ],
+        data: { status: ['urgent', 'design'] },
+      })
+    )
+
+    const marks = Array.from(container.querySelectorAll<HTMLElement>('[data-slot="indicator"]'))
+    expect(marks.map((mark) => mark.style.getPropertyValue('--indicator-color'))).toEqual([
+      'var(--destructive)',
+      `var(--indicator-${indicatorHueOf('design', INDICATOR_HUES)})`,
+    ])
+    expect(screen.getByText('Urgent')).toBeInTheDocument()
+    expect(screen.getByText('Design')).toBeInTheDocument()
   })
 
   test('draws a number identifier without grouping, and copies the digits', () => {

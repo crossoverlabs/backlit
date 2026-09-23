@@ -9,26 +9,43 @@
 
 import type React from 'react'
 import type { TextField } from '@backlit/contract'
-import { CopyButton } from '@backlit/shadcn-design-system'
+import { CopyButton, Indicator, INDICATOR_HUES } from '@backlit/shadcn-design-system'
 
 import { useBacklit } from '../context.ts'
 import type { FieldPrimitiveProps } from '../types.ts'
+import { indicatorHueOf, isTextIndicatorValue } from '../utils.ts'
 
 /**
  * Renders the remapped text value. A `markdown` field draws its source
  * through the blocks registry's Markdown renderer ([[0165]]). An `identifier`
  * draws in the mono font with a copy control after it, and the control
- * writes the wire value ([[0199]]). Every other format prints the string
- * without changing it.
+ * writes the wire value ([[0199]]). The `indicator` variant draws a mark
+ * before the value ([[0200]]): the record's colour when the value carries
+ * one, else the tone from the node or the value, else a hue derived from
+ * the value. Every other format prints the string without changing it.
  */
 export function TextDisplay({ field, value }: FieldPrimitiveProps<TextField>): React.ReactNode {
   const { blocks } = useBacklit()
   const Markdown = blocks.markdown
-  // The remapper gives a string or null, never another shape.
-  const text = typeof value === 'string' ? value : ''
+  // The value is a string, or the string with its indicator options beside
+  // it, or null.
+  const indicator = isTextIndicatorValue(value) ? value : undefined
+  const text = indicator ? indicator.value : typeof value === 'string' ? value : ''
 
   if (field.format === 'markdown') {
     return Markdown ? <Markdown source={text} /> : null
+  }
+
+  if (field.displayVariant === 'indicator' && text !== '') {
+    const tone = indicator?.tone ?? field.tone
+    const hue = tone === undefined ? indicatorHueOf(text, INDICATOR_HUES) : undefined
+
+    return (
+      <span className="inline-flex items-center gap-2" data-slot="indicator-value">
+        <Indicator color={indicator?.color} tone={tone} hue={hue} />
+        {text}
+      </span>
+    )
   }
 
   if (field.format === 'identifier' && text !== '') {

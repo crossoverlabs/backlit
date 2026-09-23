@@ -14,9 +14,16 @@ import type { Cardinality, FieldBase } from './base.ts'
 import type { GetFieldRoleOptionsFor } from './roles.ts'
 import type { OptionsInputVariant, SearchInputVariant } from './lookup_variants.ts'
 
+/**
+ * `badge` draws each option as a badge in its tone, `text` joins the
+ * labels, and `indicator` draws a mark before each label ([[0200]]): in
+ * the option's tone, or in a hue derived from the option's value when it
+ * has none.
+ */
 export interface EnumDisplayVariants {
   badge: 'badge'
   text: 'text'
+  indicator: 'indicator'
 }
 
 export type EnumDisplayVariant = EnumDisplayVariants[keyof EnumDisplayVariants]

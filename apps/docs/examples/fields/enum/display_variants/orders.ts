@@ -20,6 +20,11 @@ const orders = defineResource('orders', [
     // [!code highlight]
     displayVariant: 'badge',
   }),
+  fields.enum('indicatorStatus', options, {
+    label: 'Indicator',
+    // [!code highlight]
+    displayVariant: 'indicator',
+  }),
 ])
 
 orders.view('detail').use(() =>
@@ -27,8 +32,15 @@ orders.view('detail').use(() =>
     .datalist({
       textStatus: 'shipped',
       badgeStatus: 'shipped',
+      indicatorStatus: 'shipped',
     })
-    .setFields(orders.pick('textStatus', 'badgeStatus'))
+    .setFields(
+      orders.pick(
+        'textStatus',
+        'badgeStatus',
+        'indicatorStatus'
+      )
+    )
 )
 
 export default orders

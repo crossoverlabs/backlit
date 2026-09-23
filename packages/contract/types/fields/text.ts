@@ -9,6 +9,7 @@
 
 import type { Prettify } from '@poppinss/types'
 
+import type { Tone } from '../tone.ts'
 import type { FieldBase } from './base.ts'
 import type { GetFieldRoleOptionsFor } from './roles.ts'
 
@@ -35,11 +36,14 @@ export interface TextFormats {
 export type TextFormat = TextFormats[keyof TextFormats]
 
 /**
- * The display variants of a text field. Empty: what a text value is lives
- * on `format` ([[0165]]). The interface stays open so an extension can add
- * a way of showing a text value.
+ * The display variants of a text field. What a text value is lives on
+ * `format` ([[0165]]); a variant says how it is shown. `indicator` draws a
+ * coloured mark before the value ([[0200]]). The interface stays open so an
+ * extension can add a way of showing a text value.
  */
-export interface TextDisplayVariants {}
+export interface TextDisplayVariants {
+  indicator: 'indicator'
+}
 
 export type TextDisplayVariant = TextDisplayVariants[keyof TextDisplayVariants]
 
@@ -50,11 +54,29 @@ export interface TextInputVariants {
 
 export type TextInputVariant = TextInputVariants[keyof TextInputVariants]
 
+/**
+ * The data half of an indicator whose colour is not on the node ([[0132]],
+ * [[0200]]): the string with the tone or the colour of this record beside
+ * it. A `color` is always here and never on the node, because it is a
+ * colour the end user chose and stored, not one a developer wrote.
+ */
+export type TextIndicatorValue = {
+  value: string
+  tone?: Tone
+  color?: string
+}
+
 export type TextField = Prettify<
   FieldBase &
     GetFieldRoleOptionsFor<'text'> & {
       kind: 'text'
       /** Absent means a plain string. */
       format?: TextFormat
+      /**
+       * The meaning of the indicator mark, fixed for every record ([[0200]]).
+       * It applies with the `indicator` display variant; absent, the mark
+       * takes a hue derived from the value. Any other variant draws no mark.
+       */
+      tone?: Tone
     }
 >

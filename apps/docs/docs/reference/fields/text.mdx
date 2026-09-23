@@ -16,14 +16,17 @@ fields.text<Name extends string>(
 ): TextFieldBuilder<Name>
 ```
 
-| Option         | Input                                                | Result                              |
-| -------------- | ---------------------------------------------------- | ----------------------------------- |
-| `label`        | `string`                                             | Sets the text shown for the field.  |
-| `description`  | `string`                                             | Adds supporting text for the label. |
-| `format`       | `email`, `url`, `phone`, `markdown`, or `identifier` | Says what the string is.            |
-| `inputVariant` | `input` or `textarea`                                | Refines the form control.           |
+| Option           | Input                                                | Result                                  |
+| ---------------- | ---------------------------------------------------- | --------------------------------------- |
+| `label`          | `string`                                             | Sets the text shown for the field.      |
+| `description`    | `string`                                             | Adds supporting text for the label.     |
+| `format`         | `email`, `url`, `phone`, `markdown`, or `identifier` | Says what the string is.                |
+| `displayVariant` | `indicator`                                          | Draws a coloured mark before the value. |
+| `tone`           | `neutral`, `info`, `success`, `warning`, or `danger` | Fixes the meaning of the mark.          |
+| `inputVariant`   | `input` or `textarea`                                | Refines the form control.               |
 
-`configure(options)` returns a configured clone. `clone()` returns an
+`configure(options)` returns a configured clone. `configure(callback)` reads
+the indicator's `tone` or `color` from each record. `clone()` returns an
 independent copy with the same options.
 
 If you do not provide a label, the protocol uses an empty string. It leaves other
@@ -79,6 +82,26 @@ values of the other fields.
 registry entry. The host's entry takes precedence over extension entries.
 
 <BacklitExample path="fields/text/formats" view="detail" />
+
+## Display variants
+
+The `indicator` variant draws a coloured mark before the value, so a person
+tells categories, queues, or labels apart at a glance. The colour comes from
+the first of three sources:
+
+1. A `color` the record stores, read through `configure(callback)`. It is per
+   record only: the theme owns the palette, and a colour the end user chose is
+   record data the theme cannot know.
+2. A `tone`, fixed on the field or read per record.
+3. A hue derived from the value. The renderer hashes the string into the theme's
+   indicator palette, so the same value gets the same hue on every render, page,
+   and record.
+
+A static tone travels on the node and the value stays a string. A per-record
+tone or colour travels beside the value as `{ value, tone }` or `{ value,
+color }`. A callback on a field without the indicator variant is a defect.
+
+<BacklitExample path="fields/text/display_variants" view="detail" />
 
 ## Input variants
 

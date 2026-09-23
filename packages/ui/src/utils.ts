@@ -14,6 +14,7 @@ import type {
   NavigationItem,
   CurrencyFormatValue,
   ProgressFormatValue,
+  TextIndicatorValue,
 } from '@backlit/contract'
 
 import type { BacklitClientExtension, SelectedOption } from './types.ts'
@@ -151,6 +152,29 @@ export function isProgressFormatValue(value: unknown): value is ProgressFormatVa
  */
 export function numberOf(value: unknown): unknown {
   return isCurrencyFormatValue(value) || isProgressFormatValue(value) ? value.value : value
+}
+
+/** Whether a text value carries its per-record tone or colour ([[0200]]). */
+export function isTextIndicatorValue(value: unknown): value is TextIndicatorValue {
+  if (typeof value !== 'object' || value === null || Array.isArray(value) || !('value' in value)) {
+    return false
+  }
+
+  return typeof value.value === 'string' && ('tone' in value || 'color' in value)
+}
+
+/**
+ * The hue a value hashes to, from one to the size of the indicator palette
+ * ([[0200]]). The hash is djb2, so the same string gives the same hue on
+ * every render, every page and every record.
+ */
+export function indicatorHueOf(value: string, hues: number): number {
+  let hash = 5381
+  for (let index = 0; index < value.length; index++) {
+    hash = ((hash << 5) + hash + value.charCodeAt(index)) | 0
+  }
+
+  return (Math.abs(hash) % hues) + 1
 }
 
 /** The disagreements already reported, so each one is printed once. */

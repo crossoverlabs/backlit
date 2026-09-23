@@ -10,8 +10,9 @@
 import type React from 'react'
 import type { EnumField, Tone } from '@backlit/contract'
 
-import { Badge } from '@backlit/shadcn-design-system'
+import { Badge, Indicator, INDICATOR_HUES } from '@backlit/shadcn-design-system'
 import type { FieldPrimitiveProps } from '../types.ts'
+import { indicatorHueOf } from '../utils.ts'
 
 /**
  * Maps the meaning an enum option declares — success, danger and so on — to the
@@ -52,6 +53,31 @@ export function EnumDisplay({ field, value }: FieldPrimitiveProps<EnumField>): R
             <Badge key={String(raw)} variant={variant}>
               {option?.label ?? String(raw)}
             </Badge>
+          )
+        })}
+      </span>
+    )
+  }
+
+  // A mark before each label ([[0200]]): the option's tone, or a hue derived
+  // from the option's value when it has none. An untoned option gets a hue
+  // and not neutral, because a neutral mark on every option shows nothing.
+  if (field.displayVariant === 'indicator') {
+    return (
+      <span className="flex flex-wrap gap-x-3 gap-y-1">
+        {values.map((raw) => {
+          const option = optionOf(raw)
+          const hue =
+            option?.tone === undefined ? indicatorHueOf(String(raw), INDICATOR_HUES) : undefined
+          return (
+            <span
+              key={String(raw)}
+              className="inline-flex items-center gap-2"
+              data-slot="indicator-value"
+            >
+              <Indicator tone={option?.tone} hue={hue} />
+              {option?.label ?? String(raw)}
+            </span>
           )
         })}
       </span>

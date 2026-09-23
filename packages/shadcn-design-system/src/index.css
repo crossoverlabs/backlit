@@ -73,6 +73,16 @@
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
+  --color-indicator-10: var(--indicator-10);
+  --color-indicator-9: var(--indicator-9);
+  --color-indicator-8: var(--indicator-8);
+  --color-indicator-7: var(--indicator-7);
+  --color-indicator-6: var(--indicator-6);
+  --color-indicator-5: var(--indicator-5);
+  --color-indicator-4: var(--indicator-4);
+  --color-indicator-3: var(--indicator-3);
+  --color-indicator-2: var(--indicator-2);
+  --color-indicator-1: var(--indicator-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);

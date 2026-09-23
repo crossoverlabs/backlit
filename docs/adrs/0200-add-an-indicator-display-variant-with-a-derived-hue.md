@@ -39,15 +39,16 @@ export interface EnumDisplayVariants {
 ```
 
 **Options on the text field.** `tone` is one of the five of [[0053]]. `color` is a CSS
-colour string. The type is a union on the variant, so both are accepted only with
-`indicator`.
+colour string. Both apply with the `indicator` variant. On any other variant the
+renderer draws no mark, and the tone has no effect.
 
 ```ts
 export type TextField = FieldBase &
   GetFieldRoleOptionsFor<'text'> & {
     kind: 'text'
     format?: TextFormat
-  } & ({ displayVariant?: undefined } | { displayVariant: 'indicator'; tone?: Tone })
+    tone?: Tone
+  }
 ```
 
 The options travel by the presence rule of [[0132]]. `tone` is static on the node or
@@ -85,9 +86,12 @@ option's label. An option without a tone gets a hue derived from the option's va
 That differs from the badge variant, where [[0053]] makes an untoned option neutral. A
 neutral mark on every option would show nothing.
 
-**Design system.** The design system gets an indicator palette of eight hue tokens,
-defined for light and dark. The renderer indexes into it. A host changes the hues
-through the tokens, and the palette stays the host's.
+**Design system.** The design system gets an indicator palette of ten hue tokens,
+`--indicator-1` to `--indicator-10`. Each one defaults to the chart hue of the same
+index, `var(--chart-N)`, so the two palettes agree until a host says otherwise, and
+the default follows the colour mode and the theme with the chart hue. The renderer
+indexes into the indicator palette and never into the chart palette. A host changes
+the indicator hues through their own tokens, and the palette stays the host's.
 
 **The shape of the mark.** A dot, a square or a bar is the renderer's decision. The
 protocol says only that the value carries an indicator.
@@ -100,8 +104,11 @@ protocol says only that the value carries an indicator.
   value is shown, as [[0165]] intended.
 - `color` is the first protocol value that holds a literal colour. It is always record
   data, never declaration.
-- The number of hues is fixed at eight. Two values that hash to the same index share a
+- The number of hues is fixed at ten. Two values that hash to the same index share a
   hue. That is accepted: the mark helps a person scan, it does not identify.
+- The indicator palette and the chart palette are two sets of tokens with one default.
+  A host that retunes the charts retunes the marks with them until it sets the
+  indicator tokens.
 
 ## Not in this record
 

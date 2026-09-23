@@ -42,6 +42,19 @@
   --chart-label: var(--foreground);
   --chart-grid: var(--border);
   --chart-cursor: var(--border);
+  /* The hues of an indicator mark, by the index a value hashes to ([[0200]]).
+     Each one defaults to the chart hue of the same index, and follows it
+     through the colour mode and the theme, until a host sets it. */
+  --indicator-1: var(--chart-1);
+  --indicator-2: var(--chart-2);
+  --indicator-3: var(--chart-3);
+  --indicator-4: var(--chart-4);
+  --indicator-5: var(--chart-5);
+  --indicator-6: var(--chart-6);
+  --indicator-7: var(--chart-7);
+  --indicator-8: var(--chart-8);
+  --indicator-9: var(--chart-9);
+  --indicator-10: var(--chart-10);
   /* The strength of a bar that has text on it. The bar is its series colour at
      this share, so that the text stays readable. */
   --chart-bar-opacity: 25%;
