@@ -1,0 +1,205 @@
+# Page composition: page types, rules and demo screens
+
+Status: in progress. Started 2026-09-28. This file records the page types of a normal Backlit app, the composition rules for them, and the plan to test the rules with demo screens. It continues `docs/design-polish-plan.md`, which covers the shell and the materials.
+
+## 1. Motivation
+
+The shell and the materials are now good (see `design-polish-plan.md`). The pages inside the shell are still bad. There are two causes.
+
+1. **Too many layers.** A simple page often has a section title, a panel title and then a table. Two of the three layers are chrome, so the page looks heavy and the table looks lost. A lot of bad UI comes from the use of every container at the same time.
+2. **The layout is in the wrong package.** `packages/ui` builds most of the page layout itself with raw elements and Tailwind classes. The design system supplies only the surfaces. So a design-system story cannot show a real page, and a theme cannot change the page layout in one place.
+
+We cannot guide app authors until we know which pages need the full hierarchy and which pages must stay flat. The answer depends on the data. Dense data needs more structure; little data needs less. Thus we test the rules with demo screens that use real data, not the clean data that designers use to make a page look good.
+
+## 2. Current state (2026-09-28)
+
+### 2.1 What the protocol allows
+
+- The protocol has no view types. List, record, form, settings and overview are only names that apps use.
+- Every container slot accepts every block. The code enforces only these rules: no form in a form, no zone in a zone, a widget group holds only widgets, and the rules of tabs and segments.
+- A panel in a panel is not refused.
+- The view has a title, a description and a breadcrumb. It has no actions and no filters.
+
+### 2.2 What the apps do
+
+We examined the 25 views in `apps/newsletter-demo` and `apps/bullmq-demo`.
+
+- 22 of 25 views start with a root section that repeats the view title. The view title shows only as a small 14px line in the shell header, and the view has no actions slot. So apps use a root section to get a visible title, actions and filters.
+- The two apps put the same content in different containers. The newsletter demo puts every form and table in a panel. The BullMQ demo puts 5 of 9 tables and all forms directly in a section.
+- Sections without a title are used only as wrappers (4 times).
+- `aside` is used once, `tabs` once, `group` once, `segments` 3 times. A panel in a panel is used 0 times.
+
+### 2.3 What the renderer does
+
+- The page header is one 64px line with a 14px title. It has no icon and no actions.
+- A section title is an `<h2>` of the same size at every depth. The contract says that a nested section has a quieter title; the renderer does not do this.
+- A panel title is a `div`, not a heading.
+- `packages/ui` builds these layouts itself:
+  - the page stack
+  - the page header
+  - the section header row and the main + aside grid
+  - the auto-fit grid, in four copies
+  - the widget and stat layout
+  - the description list
+  - the list rows and the timeline rows
+  - the pagination row
+  - the form button row and the form alert inset
+  - six empty-state paragraphs
+  - five copies of the tone map
+- `packages/ui` does not use some design-system parts that exist: `Timeline`, `TableSortButton`, `FieldGroup`, `FieldSet` and `Empty` (except on the page fallback).
+- The widget adds its own padding (`p-5`) and the form alert adds its own inset (`px-5 pt-4`). Inside a panel, this padding adds to the panel padding.
+
+## 3. Page types
+
+| # | Page | Composition |
+|---|---|---|
+| P1 | **Index** (a list of records) | Page header (title, primary action) → segments or tabs → filters → table in `TableFrame`. No section title and no panel title. With no records, an `Empty` state with the primary action. |
+| P2 | **Record** (one record) | Page header (record title, badges, actions) → main + aside. Main: panels with a title (datalist, timeline, a related table). Aside: no panels. The aside holds nested sections with quiet titles, separated by lines (status, customer, address, tags). A section holds one value or a datalist. This follows the Shopify order page. |
+| P3 | **Create or edit** | Page header → a form with one panel for each topic. One column, approximately 720px maximum. The form actions are at the end of the form. A long form can put a status panel in an aside. |
+| P4 | **Settings** | Page header → annotated sections. The section title and description are in a left column; the panel with the fields is in the right column. Below 768px the columns stack. |
+| P5 | **Overview** (dashboard) | Page header → a strip of stats → sections with charts in a grid → a "Recent" panel with a title and a table. |
+| P6 | **Drawer or modal** | Sheet header → the fields or the datalist directly. No panels and no sections, because the sheet is the surface. |
+
+## 4. Composition rules
+
+1. **The page header is the only `h1`.** It shows the view title, the description, an icon, badges and actions in the page body. To let apps stop the use of a root section, the view needs page actions (and later filters) in the contract. This change needs an ADR.
+2. **One heading for each region.** A section title or a panel title names a region, not both. A section that holds only one panel adds nothing; put its title on the panel.
+3. **A section is a label on the canvas.** It has no surface. A nested section has a quieter title. This is a CSS rule on `data-slot` attributes, because composition is CSS only.
+4. **A panel is the only surface.** A panel in a panel is not refused. It renders flat: the inner panel has no tray and no surface. This is a CSS rule inside `CardContent`. (Decision of 2026-09-28.)
+5. **Leaf blocks draw no padding and no surface of their own.** The container sets the padding. The widget `p-5` and the form alert inset must go.
+6. **A drawer or a modal never shows panels or sections chrome.** The sheet is the surface.
+7. **A table that is the only content of a page region has no title of its own.** The page header or the section title names it.
+
+These rules are a first version. The demo screens (section 6) test them, and we change the rules from the results.
+
+## 5. Components that move to the design system
+
+`packages/ui` must only map nodes onto design-system components, as it does now with `AppShell`. These components are missing from the design system:
+
+| Component | Replaces in `packages/ui` |
+|---|---|
+| `PageHeader` (icon, title, description, badges, actions) | `elements/page_header.tsx` layout |
+| `Section` with `SectionHeader`, `SectionTitle`, `SectionDescription`, `SectionActions`, `SectionContent`, `SectionAside`, and an `annotated` layout | `blocks/section_block.tsx` layout |
+| `Grid` (auto-fit columns) | the grids in `group_block`, `widget_group_block`, `form_fields_block`, `datalist_block` |
+| `DescriptionList` | `blocks/datalist_block.tsx` layout |
+| `Stat` and `Widget` | `blocks/widget_block.tsx` layout |
+| `ItemList` | `blocks/item_list_block.tsx` layout |
+| `FilterBar` with the pill, period and panel parts | `blocks/filters_block.tsx` layout |
+| `DialogPanel`, `SheetBody` | the content wrappers in `elements/dialog_host.tsx` |
+| `FormActions` | the button row in `blocks/form_block.tsx` |
+
+`packages/ui` must also use these existing parts: `Empty` for every empty state, `Timeline` for the timeline blocks, `TableSortButton` for the sort button, and `FieldGroup` in the form fields. The tone map moves to one place.
+
+Each new component gets its own story before a screen uses it.
+
+## 6. Demo screens
+
+### 6.1 Form
+
+- The screens are Storybook stories in the design system, in a `Screens` section. Each screen is a full page on `AppShell` and uses only design-system components. A screen shows the real result and stays as a reference when we tune the theme.
+- The screens are grouped by product, not by page type. The amount of data changes the hierarchy, so we need products with different amounts of data.
+- Each screen has three states: **first run** (no data), **usual**, and **extreme** (the most data that a real user has).
+
+### 6.2 Products and screens
+
+**Job queue** (dense data, like BullMQ). It tests where each level of the hierarchy is necessary.
+
+| Screen | Type |
+|---|---|
+| Overview: throughput, failure rate, queue health, recent failures | P5 |
+| Queues: all queues with counts and state | P1 |
+| Queue: stats, then jobs by state (segments), filters, table | P1 with stats |
+| Job: payload, result, error with a stack trace, attempts timeline, tabs; aside with state, queue, timings | P2 |
+| Schedule edit: cron, payload, options | P3 |
+| Queue settings: concurrency, retries, rate limits, retention | P4 |
+| Retry job (drawer) | P6 |
+
+**Support desk** (medium data, people and conversations). It tests record pages, main + aside and tabs.
+
+| Screen | Type |
+|---|---|
+| Tickets: segments by status, filters, table | P1 |
+| Ticket: conversation timeline, internal notes; aside with requester, priority, assignee, SLA | P2 |
+| Customer: company details, open tickets table, notes; aside with plan and owner | P2 |
+| New ticket | P3 |
+| Desk settings: business hours, SLA rules, team members (repeater) | P4 |
+| Assign ticket (modal) | P6 |
+
+**Newsletter** (little data). It tests where a flat page is correct.
+
+| Screen | Type |
+|---|---|
+| Subscribers: segments, table | P1 |
+| Newsletter: delivery stats, top links, details | P2 / P5 |
+| Newsletter edit: subject, sender, content | P3 |
+| Sender settings | P4 |
+
+### 6.3 Data rules
+
+The data comes from the shape of real systems: Stripe customers, GitHub Actions runs, BullMQ jobs, Zendesk tickets, Shopify orders. It is not made to look clean. Each product includes:
+
+- names and titles that are long enough to wrap or truncate
+- empty values in optional fields
+- a table with 20 columns
+- mixed currencies and large numbers
+- error text of 300 characters and a stack trace of 40 lines
+- a record with 40 fields
+- a timeline with 200 events
+- statuses with 12 values
+- dates in the past, in the future and "just now"
+
+The data is in fixture files next to the stories, so the screens stay short.
+
+### 6.4 After the screens
+
+Later, the same screens become SDK views that `packages/ui` renders. Where `packages/ui` cannot produce a design-system screen, the difference is protocol work (for example, the view has no actions today). We then have a list of real gaps, not guesses.
+
+### 6.5 Known protocol gaps
+
+These gaps were found before the screens. Each one needs a contract change and an ADR.
+
+| # | Gap | Found in |
+|---|---|---|
+| G1 | The view has no actions and no filters, so apps add a root section to show them. | App views, section 2.2 |
+| G2 | A field cannot show an icon instead of its label, for example an email line or an "orders" line in a customer summary. A field has `name`, `label`, `description` and `link`, and no icon. | Shopify order page, aside |
+| G3 | A panel cannot show a row of facts in its header, for example the shipping method and the warehouse above the line items. | Shopify order page, "Unfulfilled" |
+| G4 | A table cannot show rows on the tray below its footer, for example the payment methods below the order total. | Shopify order page, "Payment" |
+
+## 7. Plan and state
+
+| Step | Work | State |
+|---|---|---|
+| 1 | This document | done |
+| 2 | Fixture data for the three products | done |
+| 3 | Components (section 5), each with a story. Done: `PageHeader`, `Section`, `Grid`, `DescriptionList`, `Widget`, `ItemList`, `FilterBar`, `RangeCalendar`; `Dialog`, `AlertDialog` and `Sheet` changed (C17–C21); `SegmentedControl` redesigned (C22). | in progress |
+| 4 | Screens, one product at a time; tune the components and the rules from the results | to do |
+| 5 | `packages/ui` renderers use the components, one file for each step | to do |
+| 6 | Contract changes (view actions, view filters), each with an ADR | to do |
+| 7 | The screens as SDK views; list the gaps | to do |
+
+## 8. Decisions
+
+| # | Decision |
+|---|---|
+| C1 | A panel in a panel is not refused in the SDK. It renders flat. |
+| C2 | The demo screens are design-system stories on `AppShell`, grouped by product, with real data in three states. |
+| C3 | The components come first, then the screens. The screens tune the components. |
+| C4 | A nested section has a 14px / 600 title, 24px below the parent header. A line with 24px above and below separates two nested sections that follow each other. |
+| C5 | A grid in a grid gets no rule of its own. A grid only places columns; a section or a panel makes a level. |
+| C6 | `DescriptionList` looks the same everywhere, in the aside too. Only the container width changes it: a label column when wide, the label above the value when narrow. Values align to the start. Peers sit in a `Grid` of the `sm` size. |
+| C7 | The aside of a record page holds nested sections, not panels (P2). |
+| C8 | Widgets follow direction A of the widget study (https://claude.ai/artifact/3BHhWBBut9tSu49QkEjUdU), after Shopify Analytics: each metric is a card in a `Grid`, with a 13px / 600 label, a 15px value, the change as coloured text and a spark chart in one row. A chart widget has a 20px value and the chart below it. |
+| C9 | Segments and filters sit above the table, on the page: the segments under the page header, then the filter row, then the table card. Segments and tabs are separate parts with separate purposes. Filter study: https://claude.ai/artifact/PzNug4HAPbzjHimBQ12Ra8 |
+| C10 | The author picks one filter mode for a page. Inline (the default): every filter is a pill in the row, dashed when empty, the value and × when applied, and "Clear all" when a filter is applied. Panel (opt-in, for many filters): one "Filters" button with the count of applied filters opens a panel that holds every filter. The count is enough; the panel mode shows no pills. |
+| C11 | Filters apply as the person chooses them, in both modes. There is no Apply or Done step. |
+| C12 | Each filter kind has its own control: `select` (checkboxes for many values, a single choice for one), `text` (a field that applies as you type), `toggle` (a click sets it, no popover), `date-range` (presets and a calendar), `number-range` (a slider and two fields, either end open). `period` is always set, so it is a stepper (‹ period ›, with a unit menu), first in the row. |
+| C13 | There is no search field of its own. A search is a `text` filter, and a page can have several. |
+| C14 | Sorting is on the column headers of the table, never in the filter row. |
+| C15 | Segment counts follow the zone model: when the segments are in the zone of the filters and the resolver counts the filtered data, the counts change with the filters. The design system has no rule for this. |
+| C16 | Actions come in two groups (draft, not yet an ADR). Form actions: every control that submits the values of a form (Save, "Save and create new"), drawn as a split button; a variant is the same submit with a different next step. Action bar: visits, record actions and links that do not read the form, side by side in the declared order, with an optional overflow group that the author fills. Both are nodes the author places anywhere; a form action refers to its form by name. |
+| C17 | The filter row is `FilterBar` in the design system, built on Base UI and shadcn parts. A `toggle` filter is a pill with a checkbox that is empty or checked; the pill is dashed while the box is empty, and it has no ×. A `date-range` filter holds the presets, then a `RangeCalendar`; a range picked in the calendar clears the preset. A `number-range` pill shows "2–5", "≥ 3" or "≤ 2". The period stepper keeps a minimum width, so the pills do not move for each step, and it cannot step past the current period. In the panel mode, the panel is a `Sheet` with one group for each filter and a Clear button on each applied group; the pills and the panel use the same controls. |
+| C18 | Dialogs, confirmations and sheets follow the modal and the stack of Statamic (ui.statamic.dev), mapped onto our tokens. Overlay study: https://claude.ai/artifact/2CBuQsKNzUj3Enm28mgDnq. The backdrop is grey at 20% with no blur (black at 50% in the dark mode). A floating part uses the `shadow-overlay` token. |
+| C19 | A dialog is the card material: the tray (`DialogContent`) holds a white `DialogPanel` with the header and the content, and the `DialogFooter` puts the buttons on the tray. It sits one sixth of the height from the top. A long form scrolls in the panel and the footer stays in view. The header does not stick; the × sits in the header and scrolls away with it. |
+| C20 | A confirmation (`AlertDialog`) uses the same tray; its header is the white panel. The text is on the left in both sizes. An icon is optional: 20px in front of the title, muted or destructive, with the description under the title text. The buttons follow the shadcn rule: they stack on a phone, sit at the end on a wider screen, and share the width in the small size. A confirmation that needs typed text is a `Dialog` with a field. |
+| C21 | A sheet floats 8px from the edges with a 12px radius, a line under the header, a `SheetBody` that scrolls, and the footer on a muted band. The × stays in line with the title. The mobile sidebar is the exception: it stays at the edge with no corners. |
+| C22 | Segments (`SegmentedControl`). The author places them; their place chooses the look. In a card, or directly above a table, they are fills: 28px, 8px radius, the current one on a foreground fill of 8% (the Shopify view tab). Anywhere else they are an underlined row. A tone is an `Indicator` dot in front of the label, never a colour on the label, the count or the fill. The count is a plain muted number (`SegmentedControlCount`), never a badge. An icon can lead the label. Segments directly followed by a table make one box, wherever the pair sits: the segments on white with a line under them, then the grey header row and the white rows to the edges (the Shopify index table). When the pair is everything in a panel, the panel surface is the box. Segment study: https://claude.ai/artifact/758DdSzxDcncn9egrx87vZ; card study: https://claude.ai/artifact/L8HPGGifwWyLfJZh8soeDd. |
