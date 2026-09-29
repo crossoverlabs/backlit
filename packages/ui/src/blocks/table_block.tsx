@@ -24,6 +24,7 @@ import {
   TableBody,
   TableCell,
   TableFooter,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
@@ -292,10 +293,10 @@ export function TableBlock({ node }: { node: TableNode }): React.ReactElement {
       : undefined
 
   return (
-    /* The table and its pagination are one child of whatever holds them, so the
-       rule above the pagination sits against the table rather than floating in
-       the space a panel puts between its blocks. */
-    <div className="flex flex-col">
+    /* The table and its pagination are one child of whatever holds them, and
+       the frame puts the pagination on the tray of the table, under the rows,
+       rather than in the space a panel puts between its blocks. */
+    <TableFrame>
       {/* The rows and the totals are stale while a new response loads
           ([[0186]]), so the body and the footer are each a pending region. The
           header holds the sort controls, and the pagination is a control, so
@@ -429,6 +430,6 @@ export function TableBlock({ node }: { node: TableNode }): React.ReactElement {
       {node.pagination !== undefined && (
         <TablePagination pagination={node.pagination} rowCount={node.data.length} />
       )}
-    </div>
+    </TableFrame>
   )
 }

@@ -9,7 +9,7 @@
 
 import type React from 'react'
 
-import { SidebarInset, SidebarProvider } from '@backlit/shadcn-design-system'
+import { AppShell } from '@backlit/shadcn-design-system'
 import { useArea } from '../hooks.ts'
 import { BacklitBanner } from './banner.tsx'
 import { BacklitSidebar } from './sidebar/main.ts'
@@ -51,31 +51,29 @@ export function BacklitShell({
   const area = useArea(resource)
   const active = resource && view ? { resource, view } : undefined
 
+  /* The frame, the sidebar placement and the content box come from
+     `AppShell`, so the design system story shows the same frame. A theme sets
+     the content box with `--bl-content-max-width`, `--bl-content-padding` and
+     the `bl-shell-content` class. */
   return (
-    <SidebarProvider>
-      <BacklitSidebar {...(area && { area })} {...(active && { active })} />
-
-      <SidebarInset>
-        {/* Ambient conditions sit above everything the page draws ([[0108]]),
-            so a lost connection is stated wherever in the app you are. */}
-        <BacklitBanner />
-        {active ? (
-          <BacklitPageHeader
-            resource={active.resource}
-            {...(args !== undefined && { args })}
-            view={active.view}
-          />
-        ) : null}
-        {/* The layout story wraps this in `main`, but `SidebarInset` is already
-            a `main` element, so a plain `div` keeps one landmark.
-
-            A theme sets the width and the padding of the content with
-            `--bl-content-max-width` and `--bl-content-padding`, and adds
-            other rules through the `bl-shell-content` class. */}
-        <div className="bl-shell-content mx-auto flex w-full max-w-[var(--bl-content-max-width,none)] flex-1 flex-col gap-6 p-[var(--bl-content-padding,1.5rem)]">
-          {children}
-        </div>
-      </SidebarInset>
-    </SidebarProvider>
+    <AppShell
+      sidebar={<BacklitSidebar {...(area && { area })} {...(active && { active })} />}
+      notice={
+        <>
+          {/* Ambient conditions sit above everything the page draws ([[0108]]),
+              so a lost connection is stated wherever in the app you are. */}
+          <BacklitBanner />
+          {active ? (
+            <BacklitPageHeader
+              resource={active.resource}
+              {...(args !== undefined && { args })}
+              view={active.view}
+            />
+          ) : null}
+        </>
+      }
+    >
+      {children}
+    </AppShell>
   )
 }
