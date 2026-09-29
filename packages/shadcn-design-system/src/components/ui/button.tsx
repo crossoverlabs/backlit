@@ -27,7 +27,7 @@ const buttonVariants = cva(
           filledButtonShadow
         ),
         'outline': cn(
-          'border-input bg-popover text-foreground hover:bg-muted/50 data-pressed:bg-muted/50 *:data-[slot=button-loading-indicator]:text-foreground dark:bg-input/32 not-dark:bg-clip-padding',
+          'border-input bg-popover text-foreground hover:bg-muted/50 data-pressed:bg-muted/50 *:data-[slot=button-loading-indicator]:text-foreground dark:bg-input/32 dark:hover:bg-input/64 dark:data-pressed:bg-input/64 not-dark:bg-clip-padding',
           buttonShadow
         ),
         'secondary':
@@ -39,7 +39,7 @@ const buttonVariants = cva(
         'ghost':
           'border-transparent bg-transparent text-foreground hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground data-pressed:bg-muted *:data-[slot=button-loading-indicator]:text-foreground dark:hover:bg-muted/50',
         'destructive-outline': cn(
-          'border-input bg-popover text-destructive-foreground hover:border-destructive/32 hover:bg-destructive/4 data-pressed:border-destructive/32 data-pressed:bg-destructive/4 *:data-[slot=button-loading-indicator]:text-destructive-foreground dark:bg-input/32 not-dark:bg-clip-padding',
+          'border-input bg-popover text-destructive-foreground hover:border-destructive/32 hover:bg-destructive/4 data-pressed:border-destructive/32 data-pressed:bg-destructive/4 *:data-[slot=button-loading-indicator]:text-destructive-foreground dark:bg-input/32 dark:hover:bg-destructive/12 dark:data-pressed:bg-destructive/12 not-dark:bg-clip-padding',
           buttonShadow
         ),
         'destructive':
