@@ -8,8 +8,10 @@ import {
   CalendarGridHeader,
   CalendarHeaderCell,
   CalendarHeading,
+  RangeCalendar as RangeCalendarPrimitive,
   type CalendarProps,
   type DateValue,
+  type RangeCalendarProps,
 } from 'react-aria-components'
 
 import { buttonVariants } from './button.tsx'
@@ -67,11 +69,76 @@ function Calendar<T extends DateValue>({
   const variantClasses = getVariantClasses('cn-calendar', { variant })
   const classes = cn('w-fit [--cell-size:--spacing(9)]', className, variantClasses)
 
-  const navClasses = cn(buttonVariants({ variant: 'ghost', size: 'icon-sm' }))
-  const dayClasses = cn(calendarDayVariants({ variant }))
-
   return (
     <CalendarPrimitive data-slot="calendar" className={classes} {...props}>
+      <CalendarMonth
+        gridClassName="border-spacing-0.5"
+        dayClassName={cn(calendarDayVariants({ variant }))}
+      />
+    </CalendarPrimitive>
+  )
+}
+
+/**
+ * The days inside a range, but not at its ends. They take a light fill of
+ * the selection colour and no corners, so the range draws as one band. Each
+ * rule names more attributes than the `data-selected` rule of the variant,
+ * so it wins over that rule.
+ */
+const rangeDayVariants = cva(
+  'data-selection-end:rounded-s-none data-selection-start:rounded-e-none data-selection-start:data-selection-end:rounded-md data-selected:not-data-selection-start:not-data-selection-end:rounded-none data-selected:not-data-selection-start:not-data-selection-end:text-foreground',
+  {
+    variants: {
+      variant: {
+        default: 'data-selected:not-data-selection-start:not-data-selection-end:bg-primary/10',
+        primary: 'data-selected:not-data-selection-start:not-data-selection-end:bg-accent/10',
+      },
+    },
+    defaultVariants: {
+      variant: 'default',
+    },
+  }
+)
+
+/**
+ * The month grid for a range of dates. The first click sets the start, the
+ * second sets the end. It speaks the date type of its primitive, like
+ * `Calendar`, and the value is `{ start, end }`.
+ *
+ * The columns have no gap between them, so the days of a range join into one
+ * band. The rows keep their gap.
+ */
+function RangeCalendar<T extends DateValue>({
+  className,
+  variant = 'default',
+  ...props
+}: Omit<RangeCalendarProps<T>, 'children' | 'className'> &
+  VariantProps<typeof calendarDayVariants> & { className?: string }) {
+  const variantClasses = getVariantClasses('cn-range-calendar', { variant })
+  const classes = cn('w-fit [--cell-size:--spacing(9)]', className, variantClasses)
+
+  return (
+    <RangeCalendarPrimitive data-slot="range-calendar" className={classes} {...props}>
+      <CalendarMonth
+        gridClassName="border-spacing-x-0 border-spacing-y-0.5"
+        dayClassName={cn(calendarDayVariants({ variant }), rangeDayVariants({ variant }))}
+      />
+    </RangeCalendarPrimitive>
+  )
+}
+
+/** The header and the grid of one month. Both calendars draw it. */
+function CalendarMonth({
+  gridClassName,
+  dayClassName,
+}: {
+  gridClassName: string
+  dayClassName: string
+}) {
+  const navClasses = cn(buttonVariants({ variant: 'ghost', size: 'icon-sm' }))
+
+  return (
+    <>
       <header className="flex items-center justify-between gap-1 pb-2">
         <AriaButton slot="previous" data-slot="calendar-previous" className={navClasses}>
           <Icon name="caret-left" />
@@ -82,7 +149,10 @@ function Calendar<T extends DateValue>({
         </AriaButton>
       </header>
 
-      <CalendarGrid data-slot="calendar-grid" className="w-full border-separate border-spacing-0.5">
+      <CalendarGrid
+        data-slot="calendar-grid"
+        className={cn('w-full border-separate', gridClassName)}
+      >
         <CalendarGridHeader>
           {(day) => (
             <CalendarHeaderCell
@@ -94,11 +164,11 @@ function Calendar<T extends DateValue>({
           )}
         </CalendarGridHeader>
         <CalendarGridBody>
-          {(date) => <CalendarCell date={date} data-slot="calendar-day" className={dayClasses} />}
+          {(date) => <CalendarCell date={date} data-slot="calendar-day" className={dayClassName} />}
         </CalendarGridBody>
       </CalendarGrid>
-    </CalendarPrimitive>
+    </>
   )
 }
 
-export { Calendar, calendarDayVariants }
+export { Calendar, RangeCalendar, calendarDayVariants }

@@ -7,7 +7,7 @@ import {
   HouseIcon,
   LockIcon,
   UserIcon,
-} from '@phosphor-icons/react'
+} from './story_icons.tsx'
 
 import { Badge } from '../components/ui/badge.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs.tsx'

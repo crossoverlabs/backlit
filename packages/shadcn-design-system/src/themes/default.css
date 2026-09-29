@@ -1,29 +1,33 @@
 /* =========================================================================
-   THEME: "Default" — the stock shadcn palette.
+   THEME: "Default" — neutral greys with an indigo accent.
 
    This theme answers to a page with no `data-theme` attribute, so it is the
    theme a host gets when it imports the stylesheet and sets nothing.
+
+   The light greys are the greys of the Shopify admin, set on our own tokens.
+   Shopify has no dark mode, so the dark greys use the same values where they
+   fit and values between them where they do not.
    ========================================================================= */
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  --background: #ffffff;
+  --foreground: #303030;
+  --card: #ffffff;
+  --card-foreground: #303030;
+  --popover: #ffffff;
+  --popover-foreground: #303030;
+  --primary: #303030;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f1f1;
+  --secondary-foreground: #303030;
+  --muted: #f1f1f1;
+  --muted-foreground: #616161;
   --accent: var(--color-indigo-500);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
+  --border: #e3e3e3;
+  --input: #cccccc;
   --ring: oklch(0.708 0 0);
   /* The series colours, by series index. The order keeps each colour apart
      from the next one for a person with a colour vision deficiency, so do not
@@ -60,43 +64,57 @@
   --chart-bar-opacity: 25%;
   --chart-bar-hover-opacity: 40%;
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
+  --sidebar: #ebebeb;
+  --sidebar-foreground: #303030;
+  --sidebar-primary: #303030;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ffffff;
+  --sidebar-accent-foreground: #303030;
+  --sidebar-border: #e3e3e3;
   --sidebar-ring: oklch(0.708 0 0);
+  /* The shell header is the same in both modes, so the dark mode does not set
+     these tokens again. The parts in the header are white or black at a fixed
+     strength over the colour of the bar. */
+  --shell-header: #2a2a2a;
+  --shell-header-foreground: rgb(255 255 255 / 0.85);
+  --shell-header-muted: rgb(255 255 255 / 0.5);
+  --shell-header-field: rgb(0 0 0 / 0.4);
+  --shell-header-border: rgb(255 255 255 / 0.1);
+  --shell-header-accent: rgb(255 255 255 / 0.08);
   --success: var(--color-emerald-500);
   --success-foreground: var(--color-emerald-900);
   --info: var(--color-blue-500);
   --info-foreground: var(--color-blue-900);
   --warning: var(--color-yellow-500);
   --warning-foreground: var(--color-yellow-900);
-  --invert: var(--color-zinc-900);
-  --invert-foreground: var(--color-zinc-50);
+  --invert: #0a0a0a;
+  --invert-foreground: #f1f1f1;
 }
 
 .dark {
-  --background: color-mix(in srgb, var(--color-neutral-950) 96%, var(--color-white));
-  --foreground: oklch(0.985 0 0);
-  --card: color-mix(in srgb, var(--background) 98%, var(--color-white));
-  --card-foreground: oklch(0.985 0 0);
-  --popover: color-mix(in srgb, var(--background) 96%, var(--color-white));
-  --popover-foreground: var(--color-neutral-100);
-  --primary: var(--color-neutral-100);
-  --primary-foreground: var(--color-neutral-800);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: color-mix(in srgb, var(--color-neutral-500) 90%, var(--color-white));
+  --background: #1a1a1a;
+  --foreground: #f1f1f1;
+  /* A raised surface is lighter than the page, and the muted fill is darker,
+     as in the light mode. */
+  --card: #1f1f1f;
+  --card-foreground: #f1f1f1;
+  --popover: #242424;
+  --popover-foreground: #f1f1f1;
+  --primary: #f1f1f1;
+  --primary-foreground: #1a1a1a;
+  --secondary: #303030;
+  --secondary-foreground: #f1f1f1;
+  --muted: #121212;
+  --muted-foreground: #8a8a8a;
   --accent: var(--color-indigo-600);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.6551 0.2211 23.47);
   --destructive-foreground: oklch(0.704 0.191 22.216);
-  --border: color-mix(in oklab, var(--color-white) 5%, transparent);
-  --input: oklch(1 0 0 / 15%);
+  /* A line inside a part, such as a row line, is lighter than the surface. A
+     line of the frame, such as the edge of the area under the shell header,
+     is darker; that is `--sidebar-border`. */
+  --border: #2a2a2a;
+  --input: color-mix(in oklab, var(--color-white) 12%, transparent);
   --ring: oklch(0.556 0 0);
   /* The same ten hues as the light mode, at the steps for a dark surface. */
   --chart-1: #3987e5;
@@ -115,13 +133,15 @@
   --chart-cursor: var(--border);
   --chart-bar-opacity: 30%;
   --chart-bar-hover-opacity: 45%;
-  --sidebar: color-mix(in srgb, var(--color-neutral-950) 97%, var(--color-white));
-  --sidebar-foreground: color-mix(in srgb, var(--color-neutral-100) 80%, var(--sidebar));
-  --sidebar-primary: color-mix(in oklab, var(--color-white) 7%, transparent);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: color-mix(in oklab, var(--color-white) 4%, transparent);
-  --sidebar-accent-foreground: var(--color-neutral-100);
-  --sidebar-border: color-mix(in oklab, var(--color-white) 5%, transparent);
+  /* The canvas is the colour of the page sheet, and the border of the sheet
+     separates the two. */
+  --sidebar: #1a1a1a;
+  --sidebar-foreground: #e3e3e3;
+  --sidebar-primary: #f1f1f1;
+  --sidebar-primary-foreground: #1a1a1a;
+  --sidebar-accent: color-mix(in oklab, var(--color-white) 8%, transparent);
+  --sidebar-accent-foreground: #f1f1f1;
+  --sidebar-border: #0a0a0a;
   --sidebar-ring: oklch(0.556 0 0);
   --success: var(--color-emerald-500);
   --success-foreground: var(--color-emerald-600);
@@ -129,6 +149,8 @@
   --info-foreground: var(--color-blue-600);
   --warning: var(--color-yellow-500);
   --warning-foreground: var(--color-yellow-600);
-  --invert: var(--color-zinc-700);
-  --invert-foreground: var(--color-zinc-50);
+  /* An inverted part, such as a tooltip, is lighter than the page in the dark
+     mode, so it reads as raised. */
+  --invert: #2a2a2a;
+  --invert-foreground: #e3e3e3;
 }

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { CalendarBlankIcon, GearIcon } from '@phosphor-icons/react'
+import { CalendarBlankIcon, GearIcon } from './story_icons.tsx'
 
 import { Button } from '../components/ui/button.tsx'
 import { Input } from '../components/ui/input.tsx'

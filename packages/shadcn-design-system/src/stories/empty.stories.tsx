@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { CloudArrowUpIcon, FolderIcon, MagnifyingGlassIcon, PlusIcon } from '@phosphor-icons/react'
+import { CloudArrowUpIcon, FolderIcon, MagnifyingGlassIcon, PlusIcon } from './story_icons.tsx'
 
 import { Button } from '../components/ui/button.tsx'
 import {

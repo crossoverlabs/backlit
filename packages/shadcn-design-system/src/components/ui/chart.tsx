@@ -87,8 +87,10 @@ function ChartContainer({
   const variantClasses = getVariantClasses('cn-chart', {})
   const classes = cn(
     "flex aspect-video justify-center text-xs text-chart-foreground transition-opacity duration-200 data-pending:pointer-events-none data-pending:opacity-60 data-pending:delay-200 motion-reduce:duration-0 [&_.recharts-cartesian-axis-tick_text]:fill-chart-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-chart-grid [&_.recharts-curve.recharts-tooltip-cursor]:stroke-chart-cursor [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-hidden [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-chart-grid [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted [&_.recharts-reference-line_[stroke='#ccc']]:stroke-chart-grid [&_.recharts-sector]:outline-hidden [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-surface]:outline-hidden",
-    // The ticks of the value axis are numbers, and numbers draw in the mono font.
-    '[&_.recharts-yAxis_text]:font-mono',
+    // The ticks of the value axis are numbers, so their digits have one width.
+    // They keep the font of the chart: the value axis measures its labels in
+    // that font to set its width, and a wider font cuts off the labels.
+    '[&_.recharts-yAxis_text]:tabular-nums',
     className,
     variantClasses
   )

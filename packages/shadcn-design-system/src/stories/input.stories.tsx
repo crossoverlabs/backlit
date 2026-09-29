@@ -5,7 +5,7 @@ import {
   EyeIcon,
   EyeSlashIcon,
   MagnifyingGlassIcon,
-} from '@phosphor-icons/react'
+} from './story_icons.tsx'
 import { useState } from 'react'
 import { fn } from 'storybook/test'
 

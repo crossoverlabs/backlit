@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { CheckCircleIcon, InfoIcon, WarningCircleIcon, WarningIcon } from '@phosphor-icons/react'
+import { CheckCircleIcon, InfoIcon, WarningCircleIcon, WarningIcon } from './story_icons.tsx'
 
 import { Button } from '../components/ui/button.tsx'
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '../components/ui/alert.tsx'

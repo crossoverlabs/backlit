@@ -12,7 +12,7 @@ import {
   SignOutIcon,
   UserIcon,
   UsersIcon,
-} from '@phosphor-icons/react'
+} from './story_icons.tsx'
 
 import { Avatar, AvatarFallback, AvatarImage } from '../components/ui/avatar.tsx'
 import {

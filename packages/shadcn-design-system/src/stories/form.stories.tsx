@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import type { ReactNode } from 'react'
-import { InfoIcon } from '@phosphor-icons/react'
+import { InfoIcon } from './story_icons.tsx'
 
 import { Button } from '../components/ui/button.tsx'
 import {

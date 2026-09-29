@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { CreditCardIcon, ShieldCheckIcon, TruckIcon } from '@phosphor-icons/react'
+import { CreditCardIcon, ShieldCheckIcon, TruckIcon } from './story_icons.tsx'
 
 import {
   Accordion,

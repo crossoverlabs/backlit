@@ -16,6 +16,7 @@ import {
   TableBody,
   TableCell,
   TableFooter,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
@@ -164,6 +165,53 @@ export const WithPagination: Story = {
         </Pagination>
       </div>
     </div>
+  ),
+}
+
+/**
+ * The table and its pagination in a table frame, as the table block renders
+ * them. The frame draws one tray under both, so the pagination sits on the
+ * tray under the rows. The pagination row is the same markup as above; the
+ * frame removes its top rule and gives it the side padding of the tray.
+ */
+export const InTableFrame: Story = {
+  render: () => (
+    <TableFrame>
+      <InvoiceTable />
+      <div className="flex flex-col gap-4 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <p className="flex min-h-8 items-center text-xs text-muted-foreground tabular-nums">
+          1–5 of 42
+        </p>
+        <Pagination className="mx-0 w-auto justify-end">
+          <PaginationContent>
+            <PaginationItem>
+              <PaginationPrevious
+                href="#"
+                aria-disabled
+                className="pointer-events-none opacity-50"
+              />
+            </PaginationItem>
+            <PaginationItem>
+              <PaginationLink href="#" isActive>
+                1
+              </PaginationLink>
+            </PaginationItem>
+            <PaginationItem>
+              <PaginationLink href="#">2</PaginationLink>
+            </PaginationItem>
+            <PaginationItem>
+              <PaginationEllipsis />
+            </PaginationItem>
+            <PaginationItem>
+              <PaginationLink href="#">9</PaginationLink>
+            </PaginationItem>
+            <PaginationItem>
+              <PaginationNext href="#" />
+            </PaginationItem>
+          </PaginationContent>
+        </Pagination>
+      </div>
+    </TableFrame>
   ),
 }
 

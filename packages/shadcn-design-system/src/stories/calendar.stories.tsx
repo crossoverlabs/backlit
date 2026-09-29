@@ -9,7 +9,7 @@ import {
 } from '@internationalized/date'
 import { fn } from 'storybook/test'
 
-import { Calendar } from '../components/ui/calendar.tsx'
+import { Calendar, RangeCalendar } from '../components/ui/calendar.tsx'
 
 const meta = {
   title: 'UI/Calendar',
@@ -139,5 +139,18 @@ export const ColourFamilies: Story = {
         />
       </div>
     </div>
+  ),
+}
+
+/**
+ * A range of dates. The first click sets the start and the second sets the
+ * end. The days between them join into one band.
+ */
+export const Range: Story = {
+  render: () => (
+    <RangeCalendar
+      aria-label="Finished"
+      defaultValue={{ start: parseDate('2026-09-14'), end: parseDate('2026-09-18') }}
+    />
   ),
 }

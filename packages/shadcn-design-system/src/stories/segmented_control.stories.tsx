@@ -1,16 +1,95 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
-import { CheckCircleIcon, ClockIcon, ListBulletsIcon, XCircleIcon } from '@phosphor-icons/react'
 import { fn } from 'storybook/test'
 
-import { Badge } from '../components/ui/badge.tsx'
-import { SegmentedControl, SegmentedControlItem } from '../components/ui/segmented_control.tsx'
+import { Card, CardContent } from '../components/ui/card.tsx'
+import { Indicator } from '../components/ui/indicator.tsx'
+import {
+  SegmentedControl,
+  SegmentedControlCount,
+  SegmentedControlItem,
+} from '../components/ui/segmented_control.tsx'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFrame,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '../components/ui/table.tsx'
+import { jobs, queues } from './screens/fixtures/job_queue.ts'
+import { CalendarBlankIcon, EnvelopeIcon, PhoneIcon } from './story_icons.tsx'
+
+const number = new Intl.NumberFormat('en-US')
+const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 })
+
+const queue = queues.find((item) => item.name === 'webhooks.stripe.deliver')
+
+if (queue === undefined) {
+  throw new Error('The fixtures have no webhooks.stripe.deliver queue.')
+}
+
+/** The states of one queue, with the tone each one carries. */
+const states = [
+  { value: 'waiting', label: 'Waiting', count: queue.waiting, tone: undefined },
+  { value: 'active', label: 'Active', count: queue.active, tone: 'info' },
+  { value: 'delayed', label: 'Delayed', count: queue.delayed, tone: 'warning' },
+  { value: 'failed', label: 'Failed', count: queue.failed, tone: 'danger' },
+  { value: 'completed', label: 'Completed', count: queue.completed, tone: 'success' },
+] as const
+
+function StateSegments({
+  toned = false,
+  ...props
+}: React.ComponentProps<typeof SegmentedControl> & { toned?: boolean }) {
+  return (
+    <SegmentedControl aria-label="Job state" defaultValue="failed" {...props}>
+      {states.map((state) => (
+        <SegmentedControlItem key={state.value} value={state.value}>
+          {toned && state.tone !== undefined ? <Indicator tone={state.tone} /> : null}
+          {state.label}
+          <SegmentedControlCount>
+            {state.count >= 100_000 ? compact.format(state.count) : number.format(state.count)}
+          </SegmentedControlCount>
+        </SegmentedControlItem>
+      ))}
+    </SegmentedControl>
+  )
+}
+
+function JobsTable() {
+  return (
+    <TableFrame>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Job</TableHead>
+            <TableHead>Name</TableHead>
+            <TableHead className="text-right">Attempts</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {jobs.slice(0, 4).map((job) => (
+            <TableRow key={job.id}>
+              <TableCell className="font-mono text-xs">{job.id}</TableCell>
+              <TableCell>{job.name}</TableCell>
+              <TableCell className="text-right tabular-nums">
+                {job.attemptsMade} / {job.attempts}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </TableFrame>
+  )
+}
 
 const meta = {
   title: 'UI/Segmented Control',
   component: SegmentedControl,
   parameters: {
-    layout: 'centered',
+    layout: 'padded',
   },
   tags: ['autodocs'],
   argTypes: {
@@ -20,7 +99,7 @@ const meta = {
     },
     variant: {
       control: 'select',
-      options: ['default', 'line'],
+      options: [undefined, 'fill', 'line'],
     },
   },
   args: {
@@ -31,206 +110,128 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const Default: Story = {
+/** On the page, outside a card, the row is underlined. */
+export const OnThePage: Story = {
   render: (args) => (
-    <SegmentedControl {...args} aria-label="Status" defaultValue="all">
-      <SegmentedControlItem value="all">All</SegmentedControlItem>
-      <SegmentedControlItem value="active">Active</SegmentedControlItem>
-      <SegmentedControlItem value="paused">Paused</SegmentedControlItem>
-    </SegmentedControl>
+    <div className="max-w-3xl">
+      <StateSegments {...args} />
+    </div>
   ),
 }
 
 /**
- * The `line` variant fills the width of what holds it, so the rule runs past
- * the last segment. The box here stands for the card that holds it.
+ * Directly above a table, the segments and the table make one box: the
+ * segments on white with a line under them, then the grey header row and
+ * the rows. See Compositions / Panel With Table for the box in a panel.
  */
-export const Line: Story = {
+export const AboveATable: Story = {
+  render: (args) => (
+    <div className="flex max-w-3xl flex-col gap-4">
+      <StateSegments {...args} />
+      <JobsTable />
+    </div>
+  ),
+}
+
+/**
+ * In a panel, the segments take the fill look. The panel content holds them
+ * as a block, as the renderer does.
+ */
+export const InAPanel: Story = {
+  render: (args) => (
+    <Card className="max-w-3xl">
+      <CardContent className="flex flex-col gap-4">
+        <StateSegments {...args} />
+        <p className="text-muted-foreground">2,417 jobs failed after their last attempt.</p>
+      </CardContent>
+    </Card>
+  ),
+}
+
+/**
+ * A tone is an indicator in front of the label. The label, the count and the
+ * fill keep their colours, so a current segment never reads as an error.
+ */
+export const WithTones: Story = {
+  render: (args) => (
+    <div className="flex max-w-3xl flex-col gap-6">
+      <StateSegments {...args} toned />
+      <div className="flex flex-col gap-4">
+        <StateSegments {...args} toned />
+        <JobsTable />
+      </div>
+    </div>
+  ),
+}
+
+/** An icon in front of the label, for a set of kinds such as the channels of a desk. */
+export const WithIcons: Story = {
+  render: (args) => {
+    const channels = (
+      <>
+        <SegmentedControlItem value="meetings">
+          <CalendarBlankIcon data-icon="inline-start" />
+          Meetings
+          <SegmentedControlCount>12</SegmentedControlCount>
+        </SegmentedControlItem>
+        <SegmentedControlItem value="calls">
+          <PhoneIcon data-icon="inline-start" />
+          Calls
+          <SegmentedControlCount>48</SegmentedControlCount>
+        </SegmentedControlItem>
+        <SegmentedControlItem value="emails">
+          <EnvelopeIcon data-icon="inline-start" />
+          Emails
+          <SegmentedControlCount>1,204</SegmentedControlCount>
+        </SegmentedControlItem>
+      </>
+    )
+
+    return (
+      <div className="flex max-w-3xl flex-col gap-6">
+        <SegmentedControl {...args} aria-label="Channel" defaultValue="calls">
+          {channels}
+        </SegmentedControl>
+        <Card>
+          <CardContent className="flex flex-col gap-4">
+            <SegmentedControl {...args} aria-label="Channel" defaultValue="calls">
+              {channels}
+            </SegmentedControl>
+            <p className="text-muted-foreground">48 calls this week.</p>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  },
+}
+
+/** The small size of the fill, for a dense box. The line keeps its own metrics. */
+export const Small: Story = {
   args: {
-    variant: 'line',
+    size: 'sm',
   },
   render: (args) => (
-    <div className="w-[480px]">
-      <SegmentedControl {...args} aria-label="Status" defaultValue="all">
-        <SegmentedControlItem value="all">
-          All
-          <Badge variant="secondary">24</Badge>
-        </SegmentedControlItem>
-        <SegmentedControlItem value="active">
-          Active
-          <Badge variant="secondary">18</Badge>
-        </SegmentedControlItem>
-        <SegmentedControlItem value="paused">
-          Paused
-          <Badge variant="secondary">6</Badge>
-        </SegmentedControlItem>
-      </SegmentedControl>
-    </div>
-  ),
-}
-
-export const Sizes: Story = {
-  render: (args) => (
-    <div className="flex flex-col items-start gap-4">
-      <SegmentedControl {...args} aria-label="Status, default size" defaultValue="all">
-        <SegmentedControlItem value="all">All</SegmentedControlItem>
-        <SegmentedControlItem value="active">Active</SegmentedControlItem>
-        <SegmentedControlItem value="paused">Paused</SegmentedControlItem>
-      </SegmentedControl>
-      <SegmentedControl {...args} aria-label="Status, small size" defaultValue="all" size="sm">
-        <SegmentedControlItem value="all">All</SegmentedControlItem>
-        <SegmentedControlItem value="active">Active</SegmentedControlItem>
-        <SegmentedControlItem value="paused">Paused</SegmentedControlItem>
-      </SegmentedControl>
-    </div>
-  ),
-}
-
-/**
- * The indicator is any child that carries `data-icon="inline-start"`. The
- * segment gives it its size, the same way the button does.
- */
-export const WithIndicator: Story = {
-  render: (args) => (
-    <SegmentedControl {...args} aria-label="Status" defaultValue="all">
-      <SegmentedControlItem value="all">
-        <ListBulletsIcon data-icon="inline-start" />
-        All
-      </SegmentedControlItem>
-      <SegmentedControlItem value="active">
-        <CheckCircleIcon data-icon="inline-start" />
-        Active
-      </SegmentedControlItem>
-      <SegmentedControlItem value="failed">
-        <XCircleIcon data-icon="inline-start" />
-        Failed
-      </SegmentedControlItem>
-    </SegmentedControl>
-  ),
-}
-
-/**
- * A count is composed, not a part of the component. Plain text suits a
- * standing number, and the segment sets the size of a `Badge`.
- */
-export const WithCounts: Story = {
-  render: (args) => (
-    <div className="flex flex-col items-start gap-4">
-      <SegmentedControl {...args} aria-label="Status, text counts" defaultValue="all">
-        <SegmentedControlItem value="all">
-          All
-          <span className="text-muted-foreground tabular-nums">128</span>
-        </SegmentedControlItem>
-        <SegmentedControlItem value="active">
-          Active
-          <span className="text-muted-foreground tabular-nums">42</span>
-        </SegmentedControlItem>
-        <SegmentedControlItem value="paused">
-          Paused
-          <span className="text-muted-foreground tabular-nums">6</span>
-        </SegmentedControlItem>
-      </SegmentedControl>
-      <SegmentedControl {...args} aria-label="Status, badge counts" defaultValue="all">
-        <SegmentedControlItem value="all">
-          All
-          <Badge variant="secondary">128</Badge>
-        </SegmentedControlItem>
-        <SegmentedControlItem value="active">
-          Active
-          <Badge variant="secondary">42</Badge>
-        </SegmentedControlItem>
-        <SegmentedControlItem value="paused">
-          Paused
-          <Badge variant="secondary">6</Badge>
-        </SegmentedControlItem>
-      </SegmentedControl>
-    </div>
-  ),
-}
-
-/**
- * The count carries meaning through the badge variants the system already
- * has, so the segmented control needs no colour vocabulary of its own.
- */
-export const SemanticCounts: Story = {
-  render: (args) => (
-    <SegmentedControl {...args} aria-label="Runs" defaultValue="all">
-      <SegmentedControlItem value="all">
-        All
-        <Badge variant="secondary">128</Badge>
-      </SegmentedControlItem>
-      <SegmentedControlItem value="succeeded">
-        Succeeded
-        <Badge variant="success">96</Badge>
-      </SegmentedControlItem>
-      <SegmentedControlItem value="delayed">
-        Delayed
-        <Badge variant="warning">24</Badge>
-      </SegmentedControlItem>
-      <SegmentedControlItem value="failed">
-        Failed
-        <Badge variant="destructive">8</Badge>
-      </SegmentedControlItem>
-    </SegmentedControl>
-  ),
-}
-
-/**
- * The whole thing together: an indicator, the text, and a count in its tone.
- * This is the shape the segments block needs — the `line` variant at the small
- * size, above the table it filters. The box stands for the card that holds it.
- */
-export const Segments: Story = {
-  args: {
-    variant: 'line',
-  },
-  render: (args) => (
-    <div className="w-[480px]">
-      <SegmentedControl {...args} aria-label="Subscribers" defaultValue="all" size="sm">
-        <SegmentedControlItem value="all">
-          <ListBulletsIcon data-icon="inline-start" />
-          All
-          <Badge variant="secondary">4,120</Badge>
-        </SegmentedControlItem>
-        <SegmentedControlItem value="active">
-          <CheckCircleIcon data-icon="inline-start" />
-          Active
-          <Badge variant="success">3,880</Badge>
-        </SegmentedControlItem>
-        <SegmentedControlItem value="pending">
-          <ClockIcon data-icon="inline-start" />
-          Pending
-          <Badge variant="warning">184</Badge>
-        </SegmentedControlItem>
-        <SegmentedControlItem value="bounced">
-          <XCircleIcon data-icon="inline-start" />
-          Bounced
-          <Badge variant="destructive">56</Badge>
-        </SegmentedControlItem>
-      </SegmentedControl>
+    <div className="flex max-w-3xl flex-col gap-4">
+      <StateSegments {...args} />
+      <JobsTable />
     </div>
   ),
 }
 
 export const Controlled: Story = {
   render: function ControlledStory(args) {
-    const [value, setValue] = useState('active')
+    const [value, setValue] = useState('failed')
 
     return (
-      <div className="flex flex-col items-start gap-3">
-        <SegmentedControl
+      <div className="flex max-w-3xl flex-col gap-3">
+        <StateSegments
           {...args}
-          aria-label="Status"
           value={value}
           onValueChange={(next) => {
             setValue(next)
             args.onValueChange?.(next)
           }}
-        >
-          <SegmentedControlItem value="all">All</SegmentedControlItem>
-          <SegmentedControlItem value="active">Active</SegmentedControlItem>
-          <SegmentedControlItem value="paused">Paused</SegmentedControlItem>
-        </SegmentedControl>
+        />
         <p className="text-sm text-muted-foreground">
           The current segment is <span className="font-medium text-foreground">{value}</span>.
         </p>

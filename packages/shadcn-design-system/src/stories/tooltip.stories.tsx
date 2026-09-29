@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { InfoIcon, PlusIcon } from '@phosphor-icons/react'
+import { InfoIcon, PlusIcon } from './story_icons.tsx'
 
 import { Button } from '../components/ui/button.tsx'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../components/ui/tooltip.tsx'

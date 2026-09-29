@@ -14,7 +14,7 @@ import {
   UserIcon,
   UserPlusIcon,
   UsersIcon,
-} from '@phosphor-icons/react'
+} from './story_icons.tsx'
 
 import { Avatar, AvatarFallback, AvatarImage } from '../components/ui/avatar.tsx'
 import { Badge } from '../components/ui/badge.tsx'
@@ -34,6 +34,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogPanel,
   DialogTitle,
   DialogTrigger,
 } from '../components/ui/dialog.tsx'
@@ -332,42 +333,44 @@ function AddMemberDialog() {
         Add member
       </DialogTrigger>
       <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Add member</DialogTitle>
-          <DialogDescription>Invite a new member to your workspace.</DialogDescription>
-        </DialogHeader>
-        <FieldGroup>
-          <Field>
-            <FieldLabel htmlFor="add-member-name">Name</FieldLabel>
-            <Input id="add-member-name" placeholder="Jane Cooper" autoComplete="name" />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="add-member-email">Email</FieldLabel>
-            <Input
-              id="add-member-email"
-              type="email"
-              placeholder="jane.cooper@backlit.com"
-              autoComplete="email"
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="add-member-role">Role</FieldLabel>
-            <Select defaultValue="Viewer">
-              <SelectTrigger id="add-member-role" className="w-full">
-                <SelectValue placeholder="Select a role" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  <SelectItem value="Admin">Admin</SelectItem>
-                  <SelectItem value="Editor">Editor</SelectItem>
-                  <SelectItem value="Viewer">Viewer</SelectItem>
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </Field>
-        </FieldGroup>
+        <DialogPanel>
+          <DialogHeader>
+            <DialogTitle>Add member</DialogTitle>
+            <DialogDescription>Invite a new member to your workspace.</DialogDescription>
+          </DialogHeader>
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="add-member-name">Name</FieldLabel>
+              <Input id="add-member-name" placeholder="Jane Cooper" autoComplete="name" />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="add-member-email">Email</FieldLabel>
+              <Input
+                id="add-member-email"
+                type="email"
+                placeholder="jane.cooper@backlit.com"
+                autoComplete="email"
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="add-member-role">Role</FieldLabel>
+              <Select defaultValue="Viewer">
+                <SelectTrigger id="add-member-role" className="w-full">
+                  <SelectValue placeholder="Select a role" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="Admin">Admin</SelectItem>
+                    <SelectItem value="Editor">Editor</SelectItem>
+                    <SelectItem value="Viewer">Viewer</SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </Field>
+          </FieldGroup>
+        </DialogPanel>
         <DialogFooter>
-          <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+          <DialogClose render={<Button variant="ghost" />}>Cancel</DialogClose>
           <Button type="submit">Add member</Button>
         </DialogFooter>
       </DialogContent>

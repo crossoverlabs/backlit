@@ -10,7 +10,7 @@ import {
   SunIcon,
   TrashIcon,
   UserIcon,
-} from '@phosphor-icons/react'
+} from './story_icons.tsx'
 
 import { Button } from '../components/ui/button.tsx'
 import {

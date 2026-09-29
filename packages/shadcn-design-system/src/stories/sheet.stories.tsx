@@ -13,6 +13,7 @@ import { Field, FieldGroup, FieldLabel } from '../components/ui/field.tsx'
 import { Input } from '../components/ui/input.tsx'
 import {
   Sheet,
+  SheetBody,
   SheetClose,
   SheetContent,
   SheetDescription,
@@ -40,28 +41,28 @@ export const Default: Story = {
       <SheetTrigger render={<Button variant="outline" />}>Open Sheet</SheetTrigger>
       <SheetContent>
         <SheetHeader>
-          <SheetTitle>Edit Profile</SheetTitle>
-          <SheetDescription>
-            Make changes to your profile here. Click save when you&apos;re done.
-          </SheetDescription>
+          <SheetTitle>Edit worker</SheetTitle>
+          <SheetDescription>worker-eu-1 on webhooks.stripe.deliver</SheetDescription>
         </SheetHeader>
-        <div className="grid flex-1 auto-rows-min gap-4 px-6">
-          <div className="flex flex-col gap-2">
-            <label htmlFor="sheet-name" className="text-sm font-medium">
-              Name
-            </label>
-            <Input id="sheet-name" defaultValue="Jane Cooper" />
-          </div>
-          <div className="flex flex-col gap-2">
-            <label htmlFor="sheet-username" className="text-sm font-medium">
-              Username
-            </label>
-            <Input id="sheet-username" defaultValue="@jane" />
-          </div>
-        </div>
+        <SheetBody>
+          <FieldGroup>
+            <Field>
+              <FieldLabel>Name</FieldLabel>
+              <Input defaultValue="worker-eu-1" />
+            </Field>
+            <Field>
+              <FieldLabel>Concurrency</FieldLabel>
+              <Input type="number" defaultValue={8} />
+            </Field>
+            <Field>
+              <FieldLabel>Lock duration</FieldLabel>
+              <Input defaultValue="30 s" />
+            </Field>
+          </FieldGroup>
+        </SheetBody>
         <SheetFooter>
-          <SheetClose render={<Button variant="outline" />}>Cancel</SheetClose>
-          <Button type="submit">Save changes</Button>
+          <SheetClose render={<Button variant="ghost" />}>Cancel</SheetClose>
+          <Button type="submit">Save</Button>
         </SheetFooter>
       </SheetContent>
     </Sheet>

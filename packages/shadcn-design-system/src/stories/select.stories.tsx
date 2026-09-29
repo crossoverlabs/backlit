@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import { fn } from 'storybook/test'
-import { ChartBarIcon, ChartLineIcon, ChartPieIcon } from '@phosphor-icons/react'
+import { ChartBarIcon, ChartLineIcon, ChartPieIcon } from './story_icons.tsx'
 
 import {
   Select,

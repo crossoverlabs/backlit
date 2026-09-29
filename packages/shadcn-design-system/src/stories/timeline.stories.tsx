@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { ArrowClockwiseIcon, CheckIcon } from '@phosphor-icons/react'
+import { ArrowClockwiseIcon, CheckIcon } from './story_icons.tsx'
 
 import { Badge } from '../components/ui/badge.tsx'
 import {
@@ -31,7 +31,7 @@ import {
 function DoneIndicator() {
   return (
     <TimelineIndicator className="border-green-600 bg-green-600 text-white dark:border-green-500 dark:bg-green-500">
-      <CheckIcon weight="bold" />
+      <CheckIcon strokeWidth={2.5} />
     </TimelineIndicator>
   )
 }
@@ -39,7 +39,7 @@ function DoneIndicator() {
 function ActiveIndicator() {
   return (
     <TimelineIndicator className="border-foreground bg-foreground text-background">
-      <ArrowClockwiseIcon weight="bold" />
+      <ArrowClockwiseIcon strokeWidth={2.5} />
     </TimelineIndicator>
   )
 }

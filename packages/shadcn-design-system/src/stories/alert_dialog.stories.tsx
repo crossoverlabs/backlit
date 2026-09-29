@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { TrashIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { TrashIcon, WarningCircleIcon } from './story_icons.tsx'
 
 import { Button } from '../components/ui/button.tsx'
 import {
@@ -30,18 +30,19 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {
   render: () => (
     <AlertDialog>
-      <AlertDialogTrigger render={<Button variant="outline" />}>Delete member</AlertDialogTrigger>
+      <AlertDialogTrigger render={<Button variant="outline" />}>
+        Delete failed jobs
+      </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+          <AlertDialogTitle>Delete 38 failed jobs?</AlertDialogTitle>
           <AlertDialogDescription>
-            This action cannot be undone. This will permanently remove the member from your
-            workspace.
+            The jobs and their logs are removed from webhooks.stripe.deliver. You cannot undo this.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction variant="destructive">Delete my account</AlertDialogAction>
+          <AlertDialogAction variant="destructive">Delete jobs</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -51,20 +52,22 @@ export const Default: Story = {
 export const WithMedia: Story = {
   render: () => (
     <AlertDialog>
-      <AlertDialogTrigger render={<Button variant="outline" />}>Remove project</AlertDialogTrigger>
+      <AlertDialogTrigger render={<Button variant="outline" />}>
+        Delete failed jobs
+      </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogMedia>
+          <AlertDialogMedia className="text-destructive">
             <TrashIcon />
           </AlertDialogMedia>
-          <AlertDialogTitle>Delete project?</AlertDialogTitle>
+          <AlertDialogTitle>Delete 38 failed jobs?</AlertDialogTitle>
           <AlertDialogDescription>
-            The &quot;Marketing Site&quot; project and all of its files will be permanently deleted.
+            The jobs and their logs are removed from webhooks.stripe.deliver. You cannot undo this.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction variant="destructive">Delete</AlertDialogAction>
+          <AlertDialogAction variant="destructive">Delete jobs</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -84,7 +87,7 @@ export const Small: Story = {
           </AlertDialogMedia>
           <AlertDialogTitle>Sign out?</AlertDialogTitle>
           <AlertDialogDescription>
-            You will need to sign in again to access your workspace.
+            You need to sign in again to open the workspace.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -104,7 +107,7 @@ export const DestructiveConfirmation: Story = {
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogMedia className="bg-destructive/10 text-destructive">
+          <AlertDialogMedia className="text-destructive">
             <WarningCircleIcon />
           </AlertDialogMedia>
           <AlertDialogTitle>Delete workspace?</AlertDialogTitle>

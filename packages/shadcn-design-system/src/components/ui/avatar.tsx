@@ -58,12 +58,28 @@ function AvatarImage({ className, ...props }: AvatarPrimitive.Image.Props) {
   return <AvatarPrimitive.Image data-slot="avatar-image" className={classes} {...props} />
 }
 
+const wideScript = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u
+
+/**
+ * Keeps one character of initials in a wide script. A Chinese, Japanese or
+ * Korean character is as wide as it is high, so two of them do not fit in
+ * a small avatar. The first one stays, which is the family name in the
+ * usual order of those names.
+ */
+function getFallbackText(children: React.ReactNode): React.ReactNode {
+  if (typeof children !== 'string' || !wideScript.test(children)) {
+    return children
+  }
+
+  return Array.from(children.trim())[0] ?? children
+}
+
 function AvatarFallback({ className, children, ...props }: AvatarPrimitive.Fallback.Props) {
   const seed = getFallbackSeed(children)
   const colorClass = getAvatarFallbackColorClass(seed)
   const variantClasses = getVariantClasses('cn-avatar-fallback', {})
   const classes = cn(
-    'flex size-full items-center justify-center rounded-full text-xs font-medium group-data-[size=lg]/avatar:text-sm',
+    'flex size-full items-center justify-center overflow-hidden rounded-full text-xs font-medium whitespace-nowrap group-data-[size=lg]/avatar:text-sm',
     colorClass,
     className,
     variantClasses
@@ -71,7 +87,7 @@ function AvatarFallback({ className, children, ...props }: AvatarPrimitive.Fallb
 
   return (
     <AvatarPrimitive.Fallback data-slot="avatar-fallback" className={classes} {...props}>
-      {children}
+      {getFallbackText(children)}
     </AvatarPrimitive.Fallback>
   )
 }

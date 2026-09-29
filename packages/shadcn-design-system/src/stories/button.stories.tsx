@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { GearIcon, MagnifyingGlassIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react'
+import { GearIcon, MagnifyingGlassIcon, PlusIcon, TrashIcon } from './story_icons.tsx'
 import { fn } from 'storybook/test'
 
 import { Button } from '../components/ui/button.tsx'

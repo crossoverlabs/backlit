@@ -81,6 +81,14 @@
   --sidebar-accent-foreground: oklch(0.2 0.01 100);
   --sidebar-border: var(--color-taupe-300);
   --sidebar-ring: var(--color-khaki-700);
+  /* The shell header is the same in both modes: the dark taupe of the night
+     mode, with white and black at a fixed strength for its parts. */
+  --shell-header: var(--color-taupe-800);
+  --shell-header-foreground: rgb(255 255 255 / 0.85);
+  --shell-header-muted: rgb(255 255 255 / 0.5);
+  --shell-header-field: rgb(0 0 0 / 0.35);
+  --shell-header-border: rgb(255 255 255 / 0.1);
+  --shell-header-accent: rgb(255 255 255 / 0.08);
 
   --success: oklch(0.56 0.13 150);
   --success-foreground: oklch(0.42 0.11 150);

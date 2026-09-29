@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   CartesianGrid,
   Dot,
@@ -19,6 +19,7 @@ import {
   getChartColor,
   getChartConfig,
   getYAxisDomain,
+  getYAxisWidth,
 } from '../../lib/chart_utils.ts'
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
@@ -76,6 +77,28 @@ type ActiveDot = {
 }
 
 /**
+ * Counts the fonts of the page that finish loading, so the chart measures its
+ * value axis again after each one. The width of the axis comes from its
+ * labels, measured in the font of the page. A font loads when the page first
+ * uses it, often after the chart first draws, and the labels are wider in the
+ * loaded font than in the fallback font.
+ */
+function useFontLoads(): number {
+  const [loads, setLoads] = useState(0)
+
+  useEffect(() => {
+    if (typeof document === 'undefined') {
+      return
+    }
+    const redraw = () => setLoads((count) => count + 1)
+    document.fonts.addEventListener('loadingdone', redraw)
+    return () => document.fonts.removeEventListener('loadingdone', redraw)
+  }, [])
+
+  return loads
+}
+
+/**
  * Draws one line for each category, against a shared x axis. It follows the
  * `LineChart` of Tremor: the same prop names, types, and defaults.
  *
@@ -129,6 +152,14 @@ function LineChart({
   )
   const selectable = onValueChange !== undefined
   const reducedMotion = useReducedMotion()
+  const fontLoads = useFontLoads()
+  const yAxisDomain = getYAxisDomain(autoMinValue, minValue, maxValue)
+  const yAxisWidth = useMemo(
+    () => getYAxisWidth(data, categories, valueFormatter, [minValue ?? 0, maxValue ?? 'auto']),
+    // `fontLoads` is not read: a change of it measures the labels again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [data, categories, valueFormatter, minValue, maxValue, fontLoads]
+  )
 
   function clearSelection() {
     setActiveDot(undefined)
@@ -226,11 +257,11 @@ function LineChart({
           <YAxis
             allowDecimals={allowDecimals}
             axisLine={false}
-            domain={getYAxisDomain(autoMinValue, minValue, maxValue)}
+            domain={yAxisDomain}
             hide={!showYAxis}
             tickFormatter={(value: number) => valueFormatter(value)}
             tickLine={false}
-            width="auto"
+            width={yAxisWidth ?? 'auto'}
           >
             {yAxisLabel !== undefined ? (
               <Label

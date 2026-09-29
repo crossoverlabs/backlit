@@ -1,36 +1,37 @@
 import * as React from 'react'
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react'
 import {
-  ArrowDownIcon,
-  ArrowUpIcon,
-  CalendarBlankIcon,
-  CaretDownIcon,
-  CaretLeftIcon,
-  CaretRightIcon,
-  CaretUpDownIcon,
-  CaretUpIcon,
-  CheckCircleIcon,
-  CheckIcon,
-  CircleNotchIcon,
-  CopyIcon,
-  DotsThreeIcon,
-  FunnelIcon,
-  InfoIcon,
+  Alert02Icon,
+  ArrowDown01Icon,
+  ArrowDown02Icon,
+  ArrowDownRight01Icon,
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
+  ArrowUp01Icon,
+  ArrowUp02Icon,
+  ArrowUpRight01Icon,
+  Calendar03Icon,
+  Cancel01Icon,
+  CancelCircleIcon,
+  CheckmarkCircle02Icon,
+  ComputerIcon,
+  Copy01Icon,
+  Delete02Icon,
+  FilterHorizontalIcon,
+  InformationCircleIcon,
+  Loading03Icon,
   LockIcon,
-  MagnifyingGlassIcon,
-  MonitorIcon,
-  MoonIcon,
-  PaletteIcon,
-  PlusIcon,
-  SidebarIcon,
+  Moon02Icon,
+  MoreHorizontalIcon,
+  PaintBoardIcon,
+  PlusSignIcon,
+  Search01Icon,
+  SidebarLeftIcon,
   StarIcon,
-  SunIcon,
-  TrashIcon,
-  TrendDownIcon,
-  TrendUpIcon,
-  WarningIcon,
-  XCircleIcon,
-  XIcon,
-} from '@phosphor-icons/react'
+  Sun03Icon,
+  Tick02Icon,
+  UnfoldMoreIcon,
+} from '@hugeicons/core-free-icons'
 
 /**
  * What an icon component receives.
@@ -61,18 +62,44 @@ export type IconComponent = React.ComponentType<IconProps>
 export type IconRegistry = Record<string, IconComponent>
 
 /**
- * The star of a rating, filled.
- *
- * A weight is how Phosphor draws a filled star, and a weight is its own idea:
- * another family has no such prop. So the filled star is a name of its own,
- * and the prop stays inside the entry that answers to the name.
+ * The width of the line of an icon, on the 24 unit grid of Hugeicons. At the
+ * usual 16px size the line is about 1.3px, a little heavier than the default
+ * of the family, so an icon holds its weight next to the text.
  */
-function StarFilledIcon(props: IconProps): React.ReactElement {
-  return <StarIcon weight="fill" {...props} />
+const ICON_STROKE_WIDTH = 2
+
+/**
+ * Makes an icon component from a Hugeicons icon, with the stroke width of the
+ * design system. An application uses it to add the icons of its own
+ * navigation to the registry.
+ */
+function createIcon(icon: IconSvgElement): IconComponent {
+  function HugeIcon(props: IconProps): React.ReactElement {
+    return <HugeiconsIcon icon={icon} strokeWidth={ICON_STROKE_WIDTH} {...props} />
+  }
+
+  return HugeIcon
 }
 
 /**
- * The icons the design system and the renderer draw, from Phosphor.
+ * The star of a rating, filled.
+ *
+ * The family draws a star as a line only. A filled star fills the shape that
+ * the line draws, so it is a name of its own.
+ */
+function StarFilledIcon(props: IconProps): React.ReactElement {
+  return (
+    <HugeiconsIcon
+      icon={StarIcon}
+      strokeWidth={ICON_STROKE_WIDTH}
+      {...props}
+      className={['[&_path]:fill-current', props.className].filter(Boolean).join(' ')}
+    />
+  )
+}
+
+/**
+ * The icons the design system and the renderer draw, from Hugeicons.
  *
  * It holds the icons these two packages need and nothing else. An icon an
  * application draws — one for each entry of its navigation — is added by the
@@ -80,46 +107,46 @@ function StarFilledIcon(props: IconProps): React.ReactElement {
  * are used.
  */
 export const defaultIcons: IconRegistry = {
-  'add': PlusIcon,
+  'add': createIcon(PlusSignIcon),
   // The back row of a sidebar that shows an area other than the main one ([[0185]]).
   /* The same picture as `caret-left`, under the name of the job it does here. */
-  'back': CaretLeftIcon,
-  'calendar': CalendarBlankIcon,
-  'caret-down': CaretDownIcon,
-  'caret-left': CaretLeftIcon,
-  'caret-right': CaretRightIcon,
-  'caret-up': CaretUpIcon,
-  'check': CheckIcon,
-  'close': XIcon,
+  'back': createIcon(ArrowLeft01Icon),
+  'calendar': createIcon(Calendar03Icon),
+  'caret-down': createIcon(ArrowDown01Icon),
+  'caret-left': createIcon(ArrowLeft01Icon),
+  'caret-right': createIcon(ArrowRight01Icon),
+  'caret-up': createIcon(ArrowUp01Icon),
+  'check': createIcon(Tick02Icon),
+  'close': createIcon(Cancel01Icon),
   // The copy control of an identifier ([[0199]]).
-  'copy': CopyIcon,
-  'error': XCircleIcon,
-  'filter': FunnelIcon,
-  'info': InfoIcon,
-  'locked': LockIcon,
-  'missing': MagnifyingGlassIcon,
-  'more': DotsThreeIcon,
-  'remove': TrashIcon,
+  'copy': createIcon(Copy01Icon),
+  'error': createIcon(CancelCircleIcon),
+  'filter': createIcon(FilterHorizontalIcon),
+  'info': createIcon(InformationCircleIcon),
+  'locked': createIcon(LockIcon),
+  'missing': createIcon(Search01Icon),
+  'more': createIcon(MoreHorizontalIcon),
+  'remove': createIcon(Delete02Icon),
   /* The same picture as `missing`, under the name of the other job it does:
      one marks a search control, the other marks an empty result. */
-  'search': MagnifyingGlassIcon,
-  'sidebar': SidebarIcon,
-  'sort': CaretUpDownIcon,
-  'sort-ascending': ArrowUpIcon,
-  'sort-descending': ArrowDownIcon,
-  'spinner': CircleNotchIcon,
-  'star': StarIcon,
+  'search': createIcon(Search01Icon),
+  'sidebar': createIcon(SidebarLeftIcon),
+  'sort': createIcon(UnfoldMoreIcon),
+  'sort-ascending': createIcon(ArrowUp02Icon),
+  'sort-descending': createIcon(ArrowDown02Icon),
+  'spinner': createIcon(Loading03Icon),
+  'star': createIcon(StarIcon),
   'star-filled': StarFilledIcon,
-  'success': CheckCircleIcon,
+  'success': createIcon(CheckmarkCircle02Icon),
   // The colour mode control of the brand menu, and its three values ([[0185]]).
-  'theme': PaletteIcon,
-  'theme-dark': MoonIcon,
-  'theme-light': SunIcon,
-  'theme-system': MonitorIcon,
+  'theme': createIcon(PaintBoardIcon),
+  'theme-dark': createIcon(Moon02Icon),
+  'theme-light': createIcon(Sun03Icon),
+  'theme-system': createIcon(ComputerIcon),
   // The two a widget draws for the direction of a change ([[0172]]).
-  'trending-down': TrendDownIcon,
-  'trending-up': TrendUpIcon,
-  'warning': WarningIcon,
+  'trending-down': createIcon(ArrowDownRight01Icon),
+  'trending-up': createIcon(ArrowUpRight01Icon),
+  'warning': createIcon(Alert02Icon),
 }
 
 const IconRegistryContext = React.createContext<IconRegistry>(defaultIcons)
@@ -171,4 +198,4 @@ function Icon({ name, ...props }: IconProps & { name: string }): React.ReactElem
   return drawn ? React.createElement(drawn, props) : null
 }
 
-export { Icon, IconsProvider, useIcon, useIcons }
+export { createIcon, Icon, IconsProvider, useIcon, useIcons }

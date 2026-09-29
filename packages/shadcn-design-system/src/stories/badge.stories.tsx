@@ -1,11 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import {
-  CheckCircleIcon,
-  CheckIcon,
-  InfoIcon,
-  SparkleIcon,
-  WarningIcon,
-} from '@phosphor-icons/react'
+import { CheckCircleIcon, CheckIcon, InfoIcon, SparkleIcon, WarningIcon } from './story_icons.tsx'
 
 import { Badge } from '../components/ui/badge.tsx'
 

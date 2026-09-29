@@ -5,7 +5,7 @@ import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
 
 type SegmentedControlSize = 'default' | 'sm'
-type SegmentedControlVariant = 'default' | 'line'
+type SegmentedControlVariant = 'fill' | 'line'
 
 type SegmentedControlContextValue = {
   current: string | undefined
@@ -25,40 +25,36 @@ function useSegmentedControl(): SegmentedControlContextValue {
   return context
 }
 
-const segmentedControlVariants = cva('group/segmented-control list-none items-center', {
-  variants: {
-    variant: {
-      default: 'inline-flex w-fit gap-0.5 rounded-lg border border-input bg-muted/50 p-0.5',
-      /* The metrics are the tab list's line variant, so a row of segments over
-         a table reads the same as a row of tabs over one. */
-      line: 'flex h-8 w-full justify-start gap-5 rounded-none border-b border-border p-[1px]',
-    },
-  },
-  defaultVariants: {
-    variant: 'default',
-  },
-})
+const segmentedControlVariants = cva([
+  'group/segmented-control flex w-full list-none items-center',
+  /* The fill: a row of labels with no frame of its own. */
+  'segments-fill:gap-0.5 segments-fill:overflow-x-auto',
+  /* On top of a table, the row is the white top of one box with the table:
+     round top corners, the edge of the box, and a line under the row. */
+  'has-[+:is([data-slot=table-frame],[data-slot=table-container])]:rounded-t-xl has-[+:is([data-slot=table-frame],[data-slot=table-container])]:border has-[+:is([data-slot=table-frame],[data-slot=table-container])]:bg-card has-[+:is([data-slot=table-frame],[data-slot=table-container])]:p-1.5',
+  /* The line: the metrics of the tab list's line variant, a rule across the
+     row and a bar under the current segment. */
+  'segments-line:h-8 segments-line:justify-start segments-line:gap-5 segments-line:border-b segments-line:border-border segments-line:p-[1px]',
+])
 
 const segmentedControlItemVariants = cva(
   [
-    "relative inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-md font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-64 aria-[current=true]:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-    /* The pill: the current segment takes a raised surface of its own. */
-    'group-data-[variant=default]/segmented-control:aria-[current=true]:bg-background group-data-[variant=default]/segmented-control:aria-[current=true]:shadow-xs',
-    /* The line: no surface, and a bar drawn over the rule under the row. */
-    'group-data-[variant=line]/segmented-control:rounded-none group-data-[variant=line]/segmented-control:px-0 group-data-[variant=line]/segmented-control:after:absolute group-data-[variant=line]/segmented-control:after:inset-x-0 group-data-[variant=line]/segmented-control:after:bottom-[-5px] group-data-[variant=line]/segmented-control:after:h-0.5 group-data-[variant=line]/segmented-control:after:bg-foreground group-data-[variant=line]/segmented-control:after:opacity-0 group-data-[variant=line]/segmented-control:after:transition-opacity group-data-[variant=line]/segmented-control:aria-[current=true]:after:opacity-100',
-    /* The line sets its own metrics and its size is not read, because the row
-       it belongs to is the tab list's. Each rule is scoped to the variant, so
-       it outranks the size it sits beside rather than depending on the order
-       the two are written in. */
-    'group-data-[variant=line]/segmented-control:h-[calc(100%-1px)] group-data-[variant=line]/segmented-control:py-0.5 group-data-[variant=line]/segmented-control:text-sm group-data-[variant=line]/segmented-control:text-foreground/60 group-data-[variant=line]/segmented-control:hover:text-foreground group-data-[variant=line]/segmented-control:aria-[current=true]:text-foreground',
-    'group-data-[variant=line]/segmented-control:[&_[data-slot=badge]]:h-5 group-data-[variant=line]/segmented-control:[&_[data-slot=badge]]:px-2',
+    "relative inline-flex cursor-pointer items-center justify-center gap-1.5 font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-64 aria-[current=true]:text-foreground [&_[data-slot=indicator]]:size-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+    /* The fill: the view tab of Shopify. The current segment takes a light
+       fill of the text colour, so it reads the same on a light tray and a
+       dark one. */
+    'segments-fill:rounded-lg segments-fill:hover:bg-foreground/5 segments-fill:aria-[current=true]:bg-foreground/8 dark:segments-fill:aria-[current=true]:bg-foreground/10',
+    /* The line: no surface, and a bar drawn over the rule under the row. It
+       sets its own metrics and does not read the size, because the row it
+       belongs to is the tab list's. */
+    'segments-line:h-[calc(100%-1px)] segments-line:rounded-none segments-line:px-0 segments-line:py-0.5 segments-line:text-sm segments-line:text-foreground/60 segments-line:hover:text-foreground segments-line:aria-[current=true]:text-foreground',
+    'segments-line:after:absolute segments-line:after:inset-x-0 segments-line:after:bottom-[-5px] segments-line:after:h-0.5 segments-line:after:bg-foreground segments-line:after:opacity-0 segments-line:after:transition-opacity segments-line:aria-[current=true]:after:opacity-100',
   ],
   {
     variants: {
       size: {
-        default:
-          'h-7 px-2.5 text-sm has-data-[icon=inline-start]:pl-2 [&_[data-slot=badge]]:h-4.5 [&_[data-slot=badge]]:px-1.5',
-        sm: "h-6 px-2 text-xs has-data-[icon=inline-start]:pl-1.5 [&_[data-slot=badge]]:h-4 [&_[data-slot=badge]]:px-1 [&_svg:not([class*='size-'])]:size-3.5",
+        default: 'h-7 px-2.5 text-[0.8rem] has-data-[icon=inline-start]:pl-2',
+        sm: "h-6 px-2 text-xs has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
       },
     },
     defaultVariants: {
@@ -75,13 +71,16 @@ const segmentedControlItemVariants = cva(
  * and a toggle button reports on or off. A segment reports that it is the
  * current one of the set, with `aria-current`.
  *
- * Two variants: `default` draws each segment as a pill on a matted row that is
- * only as wide as its segments, and `line` fills the width of what holds it,
- * with a rule across the row and a bar under the current segment. The
- * `line` variant has the look of a tab list on purpose, to sit above a table
- * the way the dashboard does, but what it reports does not change. It takes
- * the tab list's metrics down to the pixel, so the two never read as two
- * different controls, and it sets them itself — `size` is not read for `line`.
+ * Its place chooses its look. Inside a card, each segment is a label on the
+ * tray and the current one takes a light fill, as the view tabs of Shopify
+ * do. Outside a card, the row is underlined and the current segment takes a
+ * bar, with the metrics of the tab list's line variant. `variant` sets the
+ * look when the place is not the guide; `size` is read by the fill only.
+ *
+ * A segment holds, in this order: an icon (`data-icon="inline-start"`) or an
+ * `Indicator` for a tone, the label, and a `SegmentedControlCount`. The tone
+ * is the indicator's colour, and it never colours the label or the fill,
+ * which already mark the current segment.
  *
  * Every segment is tabbable, and the arrow keys do nothing. Give the list a
  * name with `aria-label` or `aria-labelledby`.
@@ -92,7 +91,7 @@ function SegmentedControl({
   defaultValue,
   onValueChange,
   size = 'default',
-  variant = 'default',
+  variant,
   children,
   ...props
 }: Omit<React.ComponentProps<'ul'>, 'onChange'> & {
@@ -100,7 +99,8 @@ function SegmentedControl({
   defaultValue?: string
   onValueChange?: (value: string) => void
   size?: SegmentedControlSize
-  variant?: SegmentedControlVariant
+  /** The look, when the place must not choose it. */
+  variant?: SegmentedControlVariant | undefined
 }) {
   const [held, setHeld] = React.useState(defaultValue)
   const current = value ?? held
@@ -121,8 +121,11 @@ function SegmentedControl({
     [current, size, select]
   )
 
-  const variantClasses = getVariantClasses('cn-segmented-control', { size, variant })
-  const classes = cn(segmentedControlVariants({ variant }), className, variantClasses)
+  const variantClasses = getVariantClasses('cn-segmented-control', {
+    size,
+    variant: variant ?? 'auto',
+  })
+  const classes = cn(segmentedControlVariants(), className, variantClasses)
 
   return (
     <SegmentedControlContext value={contextValue}>
@@ -133,11 +136,7 @@ function SegmentedControl({
   )
 }
 
-/**
- * One segment. Put the leading visual first with `data-icon="inline-start"`,
- * then the text, then the count. A count draws as a `Badge`, or as text the
- * caller styles.
- */
+/** One segment. See `SegmentedControl` for the order of its children. */
 function SegmentedControlItem({
   className,
   value,
@@ -172,8 +171,20 @@ function SegmentedControlItem({
   )
 }
 
+/**
+ * The number of items in a segment. It is plain muted text in every place
+ * and every tone; a tone goes on the `Indicator` in front of the label.
+ */
+function SegmentedControlCount({ className, ...props }: React.ComponentProps<'span'>) {
+  const variantClasses = getVariantClasses('cn-segmented-control-count', {})
+  const classes = cn('font-normal text-muted-foreground tabular-nums', className, variantClasses)
+
+  return <span data-slot="segmented-control-count" className={classes} {...props} />
+}
+
 export {
   SegmentedControl,
+  SegmentedControlCount,
   SegmentedControlItem,
   segmentedControlItemVariants,
   segmentedControlVariants,

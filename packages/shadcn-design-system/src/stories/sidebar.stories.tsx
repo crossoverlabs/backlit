@@ -12,7 +12,7 @@ import {
   UserIcon,
   UserPlusIcon,
   UsersIcon,
-} from '@phosphor-icons/react'
+} from './story_icons.tsx'
 
 import {
   DropdownMenu,

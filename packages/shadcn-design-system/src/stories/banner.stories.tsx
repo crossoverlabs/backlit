@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { WarningIcon, XCircleIcon } from '@phosphor-icons/react'
+import { WarningIcon, XCircleIcon } from './story_icons.tsx'
 
 import { Banner, BannerTitle } from '../components/ui/banner.tsx'
 
