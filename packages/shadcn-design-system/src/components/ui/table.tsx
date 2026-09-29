@@ -34,6 +34,23 @@ function Table({
      or a corner, which is why the cells carry them and the borders are
      separate.
 
+     The header row starts at the top edge of the tray: the container has no
+     padding above it, and the header cells are 6px taller in its place. So a
+     vertical line on a header cell, such as the edge of a sticky column, runs
+     to the top edge.
+
+     A wide table scrolls inside the tray, not with it. The container draws
+     the tray and its padding, and a box inside it scrolls. So the tray shows
+     on all sides at each scroll position, and the rows are cut at the inner
+     edge of the tray. The padding under the rows is in the scroll box, so the
+     box does not cut the shadow of the rows.
+
+     A sticky cell takes one layer (`z-1`) above its row, because positioned
+     content in the cells that scroll under it, such as a category bar, paints
+     above a cell without a layer. The container isolates the layers, so that
+     layer is local to the table and never puts a cell above the page, such as
+     above the shell header while the page scrolls.
+
      In a table frame, the frame draws the tray, so the container keeps only
      its padding.
 
@@ -48,26 +65,28 @@ function Table({
     <div
       data-slot="table-container"
       className={cn(
-        'relative w-full overflow-x-auto rounded-2xl bg-muted p-1.5 in-data-[slot=table-frame]:rounded-none in-data-[slot=table-frame]:bg-transparent dark:shadow-[inset_0_1px_0_0_rgb(0_0_0)] dark:in-data-[slot=table-frame]:shadow-none',
+        'relative isolate w-full min-w-0 rounded-2xl bg-muted px-1.5 pt-1.5 in-data-[slot=table-frame]:rounded-none in-data-[slot=table-frame]:bg-transparent has-[thead]:pt-0 dark:shadow-[inset_0_1px_0_0_rgb(0_0_0)] dark:in-data-[slot=table-frame]:shadow-none',
         'segments-next:-mt-4 segments-next:rounded-t-none segments-next:rounded-b-xl segments-next:border segments-next:border-t-0 segments-next:p-0 dark:segments-next:shadow-none in-segments-next:p-0',
         containerClasses
       )}
     >
-      <table
-        data-slot="table"
-        data-bordered={bordered || undefined}
-        data-striped={striped || undefined}
-        className={cn(
-          'w-full caption-bottom border-separate border-spacing-0 text-sm [&>tbody]:drop-shadow-[0_1px_1.5px_rgb(0_0_0/0.06)] in-segments-next:[&>tbody]:filter-none',
-          bordered &&
-            '[&_td:not(:last-child)]:border-r [&_th:not(:last-child)]:border-r [&_th:not(:last-child)]:border-border',
-          striped &&
-            '[&_tbody_tr:nth-child(even)>td]:[--table-cell-bg:color-mix(in_oklab,var(--card),var(--muted))]',
-          className,
-          variantClasses
-        )}
-        {...props}
-      />
+      <div data-slot="table-scroll" className="overflow-x-auto pb-1.5 in-segments-next:pb-0">
+        <table
+          data-slot="table"
+          data-bordered={bordered || undefined}
+          data-striped={striped || undefined}
+          className={cn(
+            'w-full caption-bottom border-separate border-spacing-0 text-sm [&>tbody]:drop-shadow-[0_1px_1.5px_rgb(0_0_0/0.06)] in-segments-next:[&>tbody]:filter-none',
+            bordered &&
+              '[&_td:not(:last-child)]:border-r [&_th:not(:last-child)]:border-r [&_th:not(:last-child)]:border-border',
+            striped &&
+              '[&_tbody_tr:nth-child(even)>td]:[--table-cell-bg:color-mix(in_oklab,var(--card),var(--muted))]',
+            className,
+            variantClasses
+          )}
+          {...props}
+        />
+      </div>
     </div>
   )
 }
@@ -120,7 +139,10 @@ function TableFooter({ className, ...props }: React.ComponentProps<'tfoot'>) {
 }
 
 /* The cells carry the fill of a row, so the row gives its hover, open and
-   selected states to its cells through the `table-row` group. */
+   selected states to its cells through the `table-row` group.
+
+   While a header row holds a `SelectionBar`, the column names stay in their
+   cells, hidden, so the columns keep their widths (see `TableHead`). */
 function TableRow({ className, ...props }: React.ComponentProps<'tr'>) {
   const variantClasses = getVariantClasses('cn-table-row', {})
   const classes = cn('group/table-row', className, variantClasses)
@@ -153,10 +175,23 @@ function TableHead({
     sticky: stickySide ?? null,
     sort: sortable ? (direction ?? 'none') : null,
   })
+  /* The cell starts at the top edge of the tray and takes the 6px of the tray
+     padding above its text (see `Table`). Under a segmented control the tray
+     has no padding, so the cell keeps its 38px.
+
+     A sticky cell has a fill, and the cells in the corners of the tray start
+     6px in from its side edge. So the corner of such a cell follows the round
+     corner of the tray: the radius is 6px less across and the same down.
+
+     While the row holds a `SelectionBar`, every cell but the one with the
+     select-all checkbox is hidden, and the cell that holds the bar is the
+     place the bar is measured from. The bar shows over the hidden cells. */
   const classes = cn(
-    'h-9.5 px-4 text-left align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0',
-    stickySide === 'left' && 'sticky z-20 bg-muted shadow-[1px_0_0_0_var(--border)]',
-    stickySide === 'right' && 'sticky z-20 bg-muted shadow-[-1px_0_0_0_var(--border)]',
+    'h-11 px-4 pt-1.5 text-left align-middle font-medium whitespace-nowrap text-foreground in-segments-next:h-9.5 in-segments-next:pt-0 [&:has([role=checkbox])]:pr-0',
+    'not-data-sticky:has-[>[data-slot=selection-bar]]:relative [tr:has(>th>[data-slot=selection-bar])>&:not(:has([role=checkbox]))]:invisible',
+    'first:rounded-tl-[calc(var(--radius-2xl)-6px)_var(--radius-2xl)] last:rounded-tr-[calc(var(--radius-2xl)-6px)_var(--radius-2xl)] in-segments-next:rounded-none',
+    stickySide === 'left' && 'sticky z-1 bg-muted shadow-[1px_0_0_0_var(--border)]',
+    stickySide === 'right' && 'sticky z-1 bg-muted shadow-[-1px_0_0_0_var(--border)]',
     className,
     variantClasses
   )
@@ -263,8 +298,8 @@ function TableCell({
        row; the box draws those. */
     'in-segments-next:rounded-none! in-segments-next:border-x-0! in-segments-next:[tbody>tr:last-child>&]:border-b-0!',
     'in-[tbody]:group-hover/table-row:[--table-cell-bg:color-mix(in_oklab,var(--card),var(--muted))] in-[tbody]:group-has-aria-expanded/table-row:[--table-cell-bg:color-mix(in_oklab,var(--card),var(--muted))] in-[tbody]:group-data-[state=selected]/table-row:[--table-cell-bg:color-mix(in_oklab,var(--card),var(--foreground)_6%)]',
-    stickySide === 'left' && 'sticky z-10 bg-card shadow-[1px_0_0_0_var(--border)]',
-    stickySide === 'right' && 'sticky z-10 bg-card shadow-[-1px_0_0_0_var(--border)]',
+    stickySide === 'left' && 'sticky z-1 bg-card shadow-[1px_0_0_0_var(--border)]',
+    stickySide === 'right' && 'sticky z-1 bg-card shadow-[-1px_0_0_0_var(--border)]',
     className,
     variantClasses
   )

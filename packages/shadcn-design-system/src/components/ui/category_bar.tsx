@@ -1,8 +1,9 @@
+import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip'
 import { useMemo } from 'react'
 
-import { type ChartConfig, ChartLegendContent } from './chart.tsx'
+import { type ChartConfig, ChartLegendContent, ChartTooltipContent } from './chart.tsx'
 import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip.tsx'
-import { getChartColor } from '../../lib/chart_utils.ts'
+import { type ChartColor, getChartColor } from '../../lib/chart_utils.ts'
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
 
@@ -24,8 +25,21 @@ type CategoryBarProps = Omit<React.ComponentProps<'div'>, 'children'> & {
   valueFormatter?: (value: number) => string
   /** A position on the bar, in the unit of the values. `tooltip` is the text that it shows. */
   marker?: { value: number; tooltip?: string }
+  /**
+   * The series colour token of each segment, in the order of the values:
+   * `3` is `--chart-3`. A segment without one takes the token at its index.
+   */
+  colors?: ChartColor[]
   /** Shows the running totals above the bar. */
   showLabels?: boolean
+  /** Shows the legend below the bar. It needs `categories`. */
+  showLegend?: boolean
+  /**
+   * Shows the name and the value of each category in a tooltip, on hover and
+   * on focus of the bar. It needs `categories`. Use it where the bar has no
+   * space for a legend, such as a table cell.
+   */
+  showTooltip?: boolean
   /** Marks the bar as stale while newer data loads. */
   pending?: boolean
 }
@@ -36,6 +50,12 @@ const LABEL_SHARE = 0.1
 /** Gives the text of a label: an integer as it is, and other numbers with one decimal. */
 function formatNumber(value: number): string {
   return Number.isInteger(value) ? value.toString() : value.toFixed(1)
+}
+
+/** Gives the colour of a segment: its token in `colors`, or the chart token at its index. */
+function getSegmentColor(index: number, colors: ChartColor[] | undefined): string {
+  const color = colors?.[index]
+  return color === undefined ? getChartColor(index) : `var(--chart-${color})`
 }
 
 /** Gives the index of the segment that contains a position on the bar. */
@@ -123,16 +143,19 @@ function CategoryBarLabels({
  * segment is the share of its value in the total. It follows the
  * `CategoryBar` of Tremor: the same prop names, types, and defaults.
  *
- * The colour of a segment is the chart token of the theme at its index. A
- * value of zero has no segment. A segment grows to its width when it enters,
- * and with reduced motion it does not move.
+ * The colour of a segment is the chart token in `colors` at its index, or
+ * the chart token of the theme at its index. A value of zero has no segment.
+ * A segment grows to its width when it enters, and with reduced motion it
+ * does not move.
  *
- * `categories`, `legendLayout`, and `valueFormatter` are not props of Tremor.
- * With `categories` the bar has a legend below it, with the name and the
- * value of each category, and the names and the values are its accessible
- * name. `legendLayout` selects a list of rows or one row. A name
- * is not below its segment, because a small segment has no space for it.
- * Without `categories`, give the bar an `aria-label`.
+ * `categories`, `legendLayout`, `valueFormatter`, `showLegend`, and
+ * `showTooltip` are not props of Tremor. With `categories` the bar has a
+ * legend below it, with the name and the value of each category, and the
+ * names and the values are its accessible name. `legendLayout` selects a
+ * list of rows or one row. A name is not below its segment, because a small
+ * segment has no space for it. `showTooltip` shows the same names and values
+ * on hover and on focus, for a bar with no legend. Without `categories`, give
+ * the bar an `aria-label`.
  *
  * `marker` draws a line at a position on the bar, in the colour of the
  * segment that contains it. With a `tooltip` the marker is a button that
@@ -144,7 +167,10 @@ function CategoryBar({
   legendLayout = 'vertical',
   valueFormatter = formatNumber,
   marker,
+  colors,
   showLabels = true,
+  showLegend = true,
+  showTooltip = false,
   pending = false,
   className,
   'aria-label': ariaLabel,
@@ -160,7 +186,7 @@ function CategoryBar({
       categories.map((category, index) => [
         category,
         {
-          color: getChartColor(index),
+          color: getSegmentColor(index, colors),
           label: (
             <span className="inline-flex gap-1.5">
               {category}
@@ -175,19 +201,35 @@ function CategoryBar({
     const payload = categories.map((category, index) => ({
       value: category,
       dataKey: category,
-      color: getChartColor(index),
+      color: getSegmentColor(index, colors),
+    }))
+    // The tooltip puts the value in its own column, so its labels are the names only.
+    const tooltipConfig: ChartConfig = Object.fromEntries(
+      categories.map((category, index) => [
+        category,
+        { label: category, color: getSegmentColor(index, colors) },
+      ])
+    )
+    const tooltip = categories.map((category, index) => ({
+      name: category,
+      dataKey: category,
+      graphicalItemId: category,
+      value: values[index] ?? 0,
+      color: getSegmentColor(index, colors),
     }))
     const name = categories
       .map((category, index) => `${category}: ${valueFormatter(values[index] ?? 0)}`)
       .join(', ')
 
-    return { config, payload, name }
-  }, [categories, values, valueFormatter])
+    return { config, payload, tooltipConfig, tooltip, name }
+  }, [categories, values, valueFormatter, colors])
   const label = ariaLabel ?? legend?.name
   const markerValue = marker === undefined ? undefined : Math.min(Math.max(marker.value, 0), total)
   const markerLeft = markerValue === undefined || total === 0 ? 0 : (markerValue / total) * 100
   const markerColor =
-    markerValue === undefined ? undefined : getChartColor(getSegmentIndex(markerValue, values))
+    markerValue === undefined
+      ? undefined
+      : getSegmentColor(getSegmentIndex(markerValue, values), colors)
 
   const variantClasses = getVariantClasses('cn-category-bar', {})
   const classes = cn(
@@ -197,6 +239,35 @@ function CategoryBar({
   )
   const markerClasses =
     'mx-auto block h-4 w-1 rounded-full ring-2 ring-background outline-none focus-visible:ring-ring'
+
+  // The name is on the segments and not on the root, because the marker is a button
+  // and an image hides its children from a screen reader.
+  const segments = (
+    <div
+      role="img"
+      aria-label={label}
+      className="flex h-full flex-1 items-center gap-0.5 overflow-hidden rounded-full bg-muted"
+    >
+      {values.map((value, index) =>
+        value > 0 && total > 0 ? (
+          <div
+            data-slot="category-bar-segment"
+            // The width is a custom property, because an inline `width` has priority
+            // over the starting style, and the segment then does not grow.
+            className="h-full w-(--segment-width) transition-[width] duration-500 ease-out motion-reduce:transition-none starting:w-0"
+            // eslint-disable-next-line @eslint-react/no-array-index-key -- The segments have no identity other than their position.
+            key={index}
+            style={
+              {
+                '--segment-width': `${(value / total) * 100}%`,
+                'backgroundColor': getSegmentColor(index, colors),
+              } as React.CSSProperties
+            }
+          />
+        ) : null
+      )}
+    </div>
+  )
 
   return (
     <div
@@ -210,32 +281,39 @@ function CategoryBar({
         <CategoryBarLabels values={values} total={total} valueFormatter={valueFormatter} />
       ) : null}
       <div className="relative flex h-2 w-full items-center">
-        {/* The name is on the segments and not on the root, because the marker is a button
-            and an image hides its children from a screen reader. */}
-        <div
-          role="img"
-          aria-label={label}
-          className="flex h-full flex-1 items-center gap-0.5 overflow-hidden rounded-full bg-muted"
-        >
-          {values.map((value, index) =>
-            value > 0 && total > 0 ? (
-              <div
-                data-slot="category-bar-segment"
-                // The width is a custom property, because an inline `width` has priority
-                // over the starting style, and the segment then does not grow.
-                className="h-full w-(--segment-width) transition-[width] duration-500 ease-out motion-reduce:transition-none starting:w-0"
-                // eslint-disable-next-line @eslint-react/no-array-index-key -- The segments have no identity other than their position.
-                key={index}
-                style={
-                  {
-                    '--segment-width': `${(value / total) * 100}%`,
-                    'backgroundColor': getChartColor(index),
-                  } as React.CSSProperties
-                }
-              />
-            ) : null
-          )}
-        </div>
+        {showTooltip && legend !== undefined ? (
+          <TooltipPrimitive.Root>
+            <TooltipPrimitive.Trigger
+              // The bar is 8px high, so the target reaches 8px above and below it.
+              render={
+                <div
+                  tabIndex={0}
+                  className="relative flex h-full flex-1 cursor-default rounded-full outline-none before:absolute before:inset-x-0 before:-inset-y-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                />
+              }
+            >
+              {segments}
+            </TooltipPrimitive.Trigger>
+            <TooltipPrimitive.Portal>
+              <TooltipPrimitive.Positioner side="top" sideOffset={8} className="isolate z-50">
+                <TooltipPrimitive.Popup
+                  data-slot="category-bar-tooltip"
+                  className="data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
+                >
+                  <ChartTooltipContent
+                    active
+                    hideLabel
+                    config={legend.tooltipConfig}
+                    payload={legend.tooltip}
+                    formatValue={(value) => valueFormatter(Number(value))}
+                  />
+                </TooltipPrimitive.Popup>
+              </TooltipPrimitive.Positioner>
+            </TooltipPrimitive.Portal>
+          </TooltipPrimitive.Root>
+        ) : (
+          segments
+        )}
         {marker !== undefined ? (
           <div
             data-slot="category-bar-marker"
@@ -257,7 +335,7 @@ function CategoryBar({
           </div>
         ) : null}
       </div>
-      {legend !== undefined ? (
+      {legend !== undefined && showLegend ? (
         // The accessible name of the bar has the same names and values.
         <div aria-hidden="true" data-slot="category-bar-legend" data-layout={legendLayout}>
           {legendLayout === 'horizontal' ? (

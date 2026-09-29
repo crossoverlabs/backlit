@@ -102,6 +102,29 @@ export const CategoriesWithoutLabels: Story = {
   args: { ...WithCategories.args, showLabels: false },
 }
 
+/**
+ * A bar in a table cell: no scale and no legend. Each segment has the colour
+ * of its state, and the names and the values show on hover and on focus.
+ */
+export const WithTooltip: Story = {
+  decorators: [
+    (Story) => (
+      <div className="w-24">
+        <Story />
+      </div>
+    ),
+  ],
+  args: {
+    values: [1903, 64, 11482, 2417],
+    categories: ['Waiting', 'Active', 'Delayed', 'Failed'],
+    colors: [4, 1, 7, 8],
+    valueFormatter: (value) => value.toLocaleString('en-US'),
+    showLabels: false,
+    showLegend: false,
+    showTooltip: true,
+  },
+}
+
 /** A value of zero has no segment. A small segment has no label. */
 export const SmallAndZeroValues: Story = {
   args: { 'values': [4700, 0, 260, 40], 'aria-label': 'Emails by state' },

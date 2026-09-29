@@ -43,6 +43,9 @@ type PaginationLinkProps = {
  * One page to go to. A number takes the outline only while it is the current
  * page. `variant` overrides that, for a control which has no current state of
  * its own and must still be seen.
+ *
+ * The square is the smallest size of a link. A long page number, such as
+ * "1,524,761", makes the link wider, so the number stays inside it.
  */
 function PaginationLink({
   className,
@@ -53,7 +56,11 @@ function PaginationLink({
 }: PaginationLinkProps) {
   const variant = given ?? (isActive ? 'outline' : 'ghost')
   const variantClasses = getVariantClasses('cn-pagination-link', { variant, size })
-  const classes = cn(className, variantClasses)
+  const classes = cn(
+    size === 'icon' && 'w-auto min-w-9 px-2 tabular-nums sm:w-auto sm:min-w-8',
+    className,
+    variantClasses
+  )
 
   return (
     <Button

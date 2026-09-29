@@ -21,6 +21,10 @@ import { SidebarInset, SidebarProvider } from './sidebar.tsx'
  *   wide and centred, with 32px of padding at the top, 24px at the bottom,
  *   and 24px at the sides, or 48px at the sides from 1024px up.
  *
+ * The content box stacks the blocks of the page 16px apart. A `Section` is a
+ * larger part of the page, so it stands 24px apart from the blocks before
+ * and after it.
+ *
  * A theme changes the content box with `--bl-content-max-width` and
  * `--bl-content-padding`, and adds other rules through the `bl-shell-content`
  * class.
@@ -58,7 +62,7 @@ function AppShell({
           {notice}
           <div
             data-slot="app-shell-content"
-            className="bl-shell-content mx-auto flex w-full max-w-[var(--bl-content-max-width,80rem)] flex-1 flex-col gap-6 p-[var(--bl-content-padding,2rem_1.5rem_1.5rem)] lg:p-[var(--bl-content-padding,2rem_3rem_1.5rem)]"
+            className="bl-shell-content mx-auto flex w-full max-w-[var(--bl-content-max-width,80rem)] flex-1 flex-col gap-4 p-[var(--bl-content-padding,2rem_1.5rem_1.5rem)] lg:p-[var(--bl-content-padding,2rem_3rem_1.5rem)] [&>[data-slot=section]+*]:mt-2 [&>[data-slot=section]:not(:first-child)]:mt-2"
           >
             {children}
           </div>

@@ -523,8 +523,13 @@ export const jobs: Job[] = [
 /**
  * A long list of jobs for the extreme state of a table: 500 webhook jobs in
  * all states, made from a fixed sequence, so every run gives the same rows.
+ * `options` makes the jobs of another queue: its name, its job names in
+ * turn, and its failed reasons in turn.
  */
-export function manyJobs(count = 500): Job[] {
+export function manyJobs(
+  count = 500,
+  options: { queue?: string; names?: string[]; failedReasons?: string[] } = {}
+): Job[] {
   const states: JobState[] = [
     'completed',
     'completed',
@@ -546,22 +551,23 @@ export function manyJobs(count = 500): Job[] {
     const finished = state === 'completed' || state === 'failed'
     return {
       id: String(38119867 - index),
-      name: 'deliver-event',
-      queue: 'webhooks.stripe.deliver',
+      name: options.names?.[index % options.names.length] ?? 'deliver-event',
+      queue: options.queue ?? 'webhooks.stripe.deliver',
       state,
       attemptsMade: state === 'failed' ? 5 : (index % 3) + (finished ? 1 : 0),
       attempts: 5,
       priority: null,
-      progress: null,
+      progress: state === 'active' ? (index * 37) % 100 : null,
       createdAt: minutesAgo(index * 1.5 + 1),
       processedAt: state === 'waiting' ? null : minutesAgo(index * 1.5 + 0.5),
       finishedAt: finished ? minutesAgo(index * 1.5) : null,
       delayUntil: state === 'delayed' ? minutesFromNow(((index * 7) % 60) + 1) : null,
       durationMs: finished ? 180 + ((index * 977) % 9_800) : null,
       failedReason:
-        state === 'failed'
-          ? `POST https://${endpoints[index % endpoints.length]}/events failed: 502 Bad Gateway`
-          : null,
+        state !== 'failed'
+          ? null
+          : (options.failedReasons?.[index % options.failedReasons.length] ??
+            `POST https://${endpoints[index % endpoints.length]}/events failed: 502 Bad Gateway`),
       parentId: null,
       worker: state === 'active' ? `worker-webhooks-7c9f4-${index % 16}` : null,
     }

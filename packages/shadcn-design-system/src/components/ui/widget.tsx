@@ -75,10 +75,15 @@ function WidgetLabel({
   )
 }
 
+/*
+ * A row breaks where the base widths of its items do not fit, before an item
+ * shrinks. So the spark chart has a base width of 40px and grows to 64px,
+ * and the row keeps one line in a narrow card.
+ */
 function WidgetMeasure({ className, ...props }: React.ComponentProps<'div'>) {
   const variantClasses = getVariantClasses('cn-widget-measure', {})
   const classes = cn(
-    'flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 [&>[data-slot=spark-area-chart]]:ms-auto [&>[data-slot=spark-area-chart]]:h-6 [&>[data-slot=spark-area-chart]]:w-16',
+    'flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 [&>[data-slot=spark-area-chart]]:ms-auto [&>[data-slot=spark-area-chart]]:h-6 [&>[data-slot=spark-area-chart]]:w-auto [&>[data-slot=spark-area-chart]]:max-w-16 [&>[data-slot=spark-area-chart]]:grow [&>[data-slot=spark-area-chart]]:basis-10',
     className,
     variantClasses
   )

@@ -38,11 +38,10 @@ const dateTime = new Intl.DateTimeFormat('en-US', {
   hourCycle: 'h23',
 })
 
-const COLUMNS = 5
-
 /**
  * The failed jobs of a queue with row selection. While rows are selected,
- * the bar takes the place of the column names. The count opens a menu that
+ * the bar lies over the column names, and the columns keep their widths. The
+ * bar goes in the first head after the checkbox. The count opens a menu that
  * selects every failed job, on all pages, or clears the selection.
  */
 function FailedJobs({ initial, allPages = false }: { initial: number; allPages?: boolean }) {
@@ -81,8 +80,9 @@ function FailedJobs({ initial, allPages = false }: { initial: number; allPages?:
                 onCheckedChange={selectPage}
               />
             </TableHead>
-            {selected.size > 0 || all ? (
-              <TableHead colSpan={COLUMNS} className="ps-2">
+            <TableHead>
+              Job
+              {selected.size > 0 || all ? (
                 <SelectionBar aria-label="Actions for the selected jobs">
                   <DropdownMenu>
                     <DropdownMenuTrigger render={<Button variant="ghost" size="sm" />}>
@@ -122,16 +122,12 @@ function FailedJobs({ initial, allPages = false }: { initial: number; allPages?:
                     Remove
                   </Button>
                 </SelectionBar>
-              </TableHead>
-            ) : (
-              <>
-                <TableHead>Job</TableHead>
-                <TableHead>State</TableHead>
-                <TableHead>Finished</TableHead>
-                <TableHead className="text-right">Attempts</TableHead>
-                <TableHead className="text-right">Duration</TableHead>
-              </>
-            )}
+              ) : null}
+            </TableHead>
+            <TableHead>State</TableHead>
+            <TableHead>Finished</TableHead>
+            <TableHead className="text-right">Attempts</TableHead>
+            <TableHead className="text-right">Duration</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
