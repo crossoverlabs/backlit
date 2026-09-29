@@ -216,6 +216,58 @@ export const queues: Queue[] = [
   },
 ]
 
+/**
+ * A long list of queues for the extreme state: the queues above, then one
+ * queue for each tenant and each kind of work, as a platform with one queue
+ * per tenant has. Made from a fixed sequence, so every run gives the same
+ * rows.
+ */
+export function manyQueues(count = 140): Queue[] {
+  const kinds = ['webhooks.deliver', 'imports:catalog-sync', 'emails:digest', 'reports.export-csv']
+  const tenants = [
+    'northwind-traders',
+    'harbor-and-pine',
+    'kestrel-labs',
+    'bluefin-logistics-international-freight',
+    'oakline-studio',
+    'meridian-health-partners',
+    'copperleaf',
+  ]
+  const states: QueueState[] = [
+    'running',
+    'running',
+    'running',
+    'running',
+    'paused',
+    'rate-limited',
+    'no-workers',
+  ]
+
+  const generated = Array.from({ length: Math.max(count - queues.length, 0) }, (_, index) => {
+    const state = states[index % states.length] ?? 'running'
+    const running = state === 'running'
+    return {
+      name: `${kinds[index % kinds.length]}:${tenants[index % tenants.length]}-${Math.floor(index / tenants.length) + 1}`,
+      description: index % 3 === 0 ? null : `Work for tenant ${tenants[index % tenants.length]}.`,
+      state,
+      waiting: (index * 37) % 900,
+      active: running ? (index % 8) + 1 : 0,
+      delayed: index % 5 === 0 ? (index * 131) % 20_000 : 0,
+      prioritized: index % 11 === 0 ? 4 : 0,
+      failed: index % 4 === 0 ? (index * 53) % 3_000 : 0,
+      completed: 1_000 + ((index * 104_729) % 9_000_000),
+      workers: state === 'no-workers' ? 0 : (index % 4) + 1,
+      concurrency: ((index % 4) + 1) * 8,
+      throughputPerMinute: running ? (index * 17) % 1_200 : 0,
+      p95DurationMs: index % 9 === 0 ? null : 120 + ((index * 977) % 60_000),
+      oldestWaitingAt: (index * 37) % 900 === 0 ? null : minutesAgo((index % 120) + 0.5),
+      lastFailureAt: index % 4 === 0 ? minutesAgo((index * 13) % 4_000) : null,
+    }
+  })
+
+  return [...queues, ...generated]
+}
+
 /* Jobs */
 
 export type JobState =
@@ -610,6 +662,137 @@ export const failedJob = {
     'Resolved hooks.northwind-traders.example.com to 203.0.113.42',
     'POST started with timeout 10000ms',
     'No answer after 10000ms, request aborted',
+  ],
+}
+
+/* Errors, as the server sends them: a raw stack string and nested errors */
+
+export type JobError = {
+  name: string
+  message: string
+  stack?: string
+  cause?: JobError
+  errors?: JobError[]
+}
+
+function stackOf(head: string, frames: string[]): string {
+  return [head, ...frames.map((frame) => `    at ${frame}`)].join('\n')
+}
+
+/** One error with no cause: a job that failed in the app's own code. */
+export const signatureError: JobError = {
+  name: 'WebhookSignatureError',
+  message:
+    'The signing secret for endpoint we_1PqRsTLkdIwHu7ixAbCdEfGh was rotated on 2026-09-27. Sign with the new secret, or keep the old one active for 24 hours.',
+  stack: stackOf(
+    'WebhookSignatureError: The signing secret for endpoint we_1PqRsTLkdIwHu7ixAbCdEfGh was rotated on 2026-09-27.',
+    [
+      'signPayload (/app/dist/webhooks/sign.js:22:11)',
+      'signAndSend (/app/dist/webhooks/deliver.js:128:18)',
+      'deliver (/app/dist/webhooks/deliver.js:88:20)',
+      'async Worker.processor (/app/dist/workers/webhooks.js:27:5)',
+      'async Worker.callProcessJob (/app/node_modules/bullmq/dist/cjs/classes/worker.js:563:20)',
+    ]
+  ),
+}
+
+/** The error of `failedJob`: a timeout, caused by an abort, caused by a reset socket. */
+export const timeoutError: JobError = {
+  name: 'Error',
+  message: failedJob.failedReason,
+  stack: failedStack.split('\nCaused by:')[0] ?? failedStack,
+  cause: {
+    name: 'AbortError',
+    message: 'This operation was aborted',
+    stack: stackOf('AbortError: This operation was aborted', [
+      'new DOMException (node:internal/per_context/domexception:53:5)',
+      'AbortController.abort (node:internal/abort_controller:392:18)',
+      'Timeout._onTimeout (/app/dist/webhooks/http.js:19:16)',
+      'listOnTimeout (node:internal/timers:581:17)',
+      'process.processTimers (node:internal/timers:519:7)',
+    ]),
+    cause: {
+      name: 'Error',
+      message: 'socket hang up (ECONNRESET)',
+      stack: stackOf('Error: socket hang up', [
+        'TLSSocket.socketOnEnd (node:_http_client:524:23)',
+        'TLSSocket.emit (node:events:531:35)',
+        'endReadableNT (node:internal/streams/readable:1698:12)',
+      ]),
+    },
+  },
+}
+
+/** A chain longer than the view shows: seven causes, from a retry wrapper. */
+function retryChain(tries: number): JobError {
+  if (tries === 0) {
+    return { name: 'Error', message: 'connect ECONNREFUSED 198.51.100.7:443' }
+  }
+  return {
+    name: 'Error',
+    message: `Try ${tries} failed: 503 Service Unavailable from api.harbor-and-pine.example.com`,
+    cause: retryChain(tries - 1),
+  }
+}
+
+export const longChainError: JobError = {
+  name: 'RetryError',
+  message: 'Gave up after 7 tries in 4 minutes',
+  cause: retryChain(7),
+}
+
+/**
+ * A fan-out job that sends one event to 40 endpoints and throws an
+ * `AggregateError` for the 13 that failed. Child 3 is a group of its own,
+ * and the cause of child 3.2 is child 1 again.
+ */
+const endpointTimeout: JobError = {
+  name: 'Error',
+  message: 'POST hooks.northwind-traders.example.com failed: connect ETIMEDOUT',
+  stack: stackOf('Error: POST hooks.northwind-traders.example.com failed: connect ETIMEDOUT', [
+    'TCPConnectWrap.afterConnect [as oncomplete] (node:net:1607:16)',
+    'async fetchWithTimeout (/app/dist/webhooks/http.js:41:22)',
+    'async deliverOne (/app/dist/webhooks/fan_out.js:34:9)',
+  ]),
+  cause: { name: 'AbortError', message: 'This operation was aborted' },
+}
+
+const otherEndpoints = [
+  'meridian-health-partners.example.org',
+  'copperleaf.example.com',
+  'oakline-studio.example.com',
+  'api.bluefin-logistics-international-freight.example.com',
+  'hooks.tidewater.example.io',
+  'events.larkspur-dental.example.com',
+  'webhooks.granite-and-oak.example.com',
+  'in.parcelpoint.example.net',
+  'api.sundial-bakery.example.com',
+]
+
+export const fanOutError: JobError = {
+  name: 'AggregateError',
+  message: '13 of 40 endpoints failed for evt_1Q8xYzLkdIwHu7ix0aB3cD9e',
+  stack: stackOf('AggregateError: 13 of 40 endpoints failed for evt_1Q8xYzLkdIwHu7ix0aB3cD9e', [
+    'fanOut (/app/dist/webhooks/fan_out.js:61:11)',
+    'async Worker.processor (/app/dist/workers/webhooks.js:31:7)',
+    'async Worker.callProcessJob (/app/node_modules/bullmq/dist/cjs/classes/worker.js:563:20)',
+  ]),
+  errors: [
+    endpointTimeout,
+    { name: 'HttpError', message: '502 Bad Gateway from api.harbor-and-pine.example.com/events' },
+    {
+      name: 'AggregateError',
+      message: '2 of 3 regional endpoints failed for kestrel-labs.example.net',
+      errors: [
+        { name: 'Error', message: 'getaddrinfo ENOTFOUND eu.kestrel-labs.example.net' },
+        { name: 'HttpError', message: '429 Too Many Requests', cause: endpointTimeout },
+      ],
+    },
+    signatureError,
+    ...otherEndpoints.map((host, index) => ({
+      name: 'HttpError',
+      message: `${500 + (index % 4)} from ${host}/events`,
+    })),
   ],
 }
 

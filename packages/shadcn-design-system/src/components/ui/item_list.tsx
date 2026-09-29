@@ -65,6 +65,7 @@ function Item({ className, ...props }: React.ComponentProps<'li'>) {
     'relative col-span-full grid min-h-14 min-w-0 grid-cols-subgrid items-center px-4 py-2.5',
     'group-data-[density=compact]/item-list:min-h-9 group-data-[density=compact]/item-list:py-1.5',
     'has-[[data-slot=item-link]]:hover:bg-muted/50 has-[[data-slot=item-link]:focus-visible]:bg-muted/50',
+    'data-[state=selected]:bg-[color-mix(in_oklab,var(--card),var(--foreground)_6%)]',
     className,
     variantClasses
   )
@@ -72,10 +73,31 @@ function Item({ className, ...props }: React.ComponentProps<'li'>) {
   return <li data-slot="item" className={classes} {...props} />
 }
 
+/**
+ * The header row of a list whose rows can be selected. Put it in the `Card`,
+ * before the `CardContent` that holds the list, so it sits on the tray above
+ * the rows, as the header row of a table does.
+ *
+ * It holds the select-all checkbox, then the number of rows ("Showing 6
+ * queues"). While rows are selected, a `SelectionBar` takes the place of the
+ * number. Each row puts its checkbox first in `ItemLeading`, so the
+ * checkboxes of the header and the rows share one edge.
+ */
+function ItemListHeader({ className, ...props }: React.ComponentProps<'div'>) {
+  const variantClasses = getVariantClasses('cn-item-list-header', {})
+  const classes = cn(
+    'flex h-9.5 min-w-0 items-center gap-3 px-4 text-sm text-muted-foreground',
+    className,
+    variantClasses
+  )
+
+  return <div data-slot="item-list-header" className={classes} {...props} />
+}
+
 function ItemLeading({ className, ...props }: React.ComponentProps<'div'>) {
   const variantClasses = getVariantClasses('cn-item-leading', {})
   const classes = cn(
-    'col-start-1 me-3 flex shrink-0 items-center justify-center text-muted-foreground group-data-[density=compact]/item-list:me-2.5 [&>svg]:size-4',
+    'col-start-1 me-3 flex shrink-0 items-center justify-center gap-3 text-muted-foreground group-data-[density=compact]/item-list:me-2.5 [&>svg]:size-4',
     '[&>[data-slot=avatar]]:size-8 group-data-[density=compact]/item-list:[&>[data-slot=avatar]]:size-6',
     className,
     variantClasses
@@ -182,6 +204,7 @@ export {
   ItemLeading,
   ItemLink,
   ItemList,
+  ItemListHeader,
   ItemMeta,
   ItemTitle,
   ItemTrailing,

@@ -27,10 +27,13 @@ import {
   TimelineItem,
   TimelineTitle,
 } from '../components/ui/timeline.tsx'
+import { Icon } from '../icons/registry.tsx'
+
+/* The status of the item colours the mark; these only choose the icon. */
 
 function DoneIndicator() {
   return (
-    <TimelineIndicator className="border-green-600 bg-green-600 text-white dark:border-green-500 dark:bg-green-500">
+    <TimelineIndicator>
       <CheckIcon strokeWidth={2.5} />
     </TimelineIndicator>
   )
@@ -38,11 +41,28 @@ function DoneIndicator() {
 
 function ActiveIndicator() {
   return (
-    <TimelineIndicator className="border-foreground bg-foreground text-background">
+    <TimelineIndicator>
       <ArrowClockwiseIcon strokeWidth={2.5} />
     </TimelineIndicator>
   )
 }
+
+function FailedIndicator() {
+  return (
+    <TimelineIndicator>
+      <Icon name="close" />
+    </TimelineIndicator>
+  )
+}
+
+/** The attempts of a failed job, newest first, each with its error message. */
+const attempts = [
+  { attempt: 5, at: '14:31', ms: 10_004, message: 'connect ETIMEDOUT 203.0.113.42:443' },
+  { attempt: 4, at: '14:23', ms: 10_002, message: 'connect ETIMEDOUT 203.0.113.42:443' },
+  { attempt: 3, at: '14:19', ms: 10_001, message: 'connect ETIMEDOUT 203.0.113.42:443' },
+  { attempt: 2, at: '14:17', ms: 5_210, message: '502 Bad Gateway' },
+  { attempt: 1, at: '14:16', ms: 842, message: '502 Bad Gateway' },
+]
 
 const meta = {
   title: 'UI/Timeline',
@@ -463,6 +483,44 @@ export const OrderTracking: Story = {
             <TimelineBody>
               <p className="text-xs text-foreground/90">Signature is required at handover.</p>
             </TimelineBody>
+          </TimelineContent>
+        </TimelineItem>
+      </Timeline>
+    </div>
+  ),
+}
+
+/**
+ * The attempts of a failed job. Each failed attempt has the failed status,
+ * which colours its mark, and shows its error message and its duration.
+ */
+export const Attempts: Story = {
+  render: () => (
+    <div className="max-w-md">
+      <Timeline>
+        {attempts.map((item) => (
+          <TimelineItem key={item.attempt} status="failed">
+            <FailedIndicator />
+            <TimelineContent>
+              <TimelineHeader>
+                <TimelineTitle>Attempt {item.attempt} failed</TimelineTitle>
+                <TimelineDate dateTime={`2026-09-28T${item.at}`}>{item.at}</TimelineDate>
+              </TimelineHeader>
+              <TimelineBody>
+                <p className="font-mono text-xs text-muted-foreground">
+                  {item.message} · {(item.ms / 1000).toFixed(1)} s
+                </p>
+              </TimelineBody>
+            </TimelineContent>
+          </TimelineItem>
+        ))}
+        <TimelineItem status="completed">
+          <DoneIndicator />
+          <TimelineContent>
+            <TimelineHeader>
+              <TimelineTitle>Added to webhooks.stripe.deliver</TimelineTitle>
+              <TimelineDate dateTime="2026-09-27T14:10">Sep 27, 14:10</TimelineDate>
+            </TimelineHeader>
           </TimelineContent>
         </TimelineItem>
       </Timeline>

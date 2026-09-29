@@ -4,7 +4,7 @@ import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
 
 type TimelineOrientation = 'vertical' | 'horizontal'
-type TimelineStatus = 'completed' | 'current' | 'pending'
+type TimelineStatus = 'completed' | 'current' | 'failed' | 'pending'
 
 const TimelineContext = React.createContext<TimelineOrientation | null>(null)
 
@@ -62,11 +62,21 @@ function TimelineItem({
   return <li data-slot="timeline-item" data-status={status} className={classes} {...props} />
 }
 
+/**
+ * The mark of an item. The status of the item sets its look: a completed
+ * step is filled with the success colour, a failed step with the
+ * destructive colour, and the current step with the text colour. A pending
+ * step is an empty ring. Put an icon in it to say more, such as a check or
+ * a cross.
+ */
 function TimelineIndicator({ className, children, ...props }: React.ComponentProps<'div'>) {
   const orientation = useTimelineOrientation('TimelineIndicator')
   const variantClasses = getVariantClasses('cn-timeline-indicator', {})
   const dotClasses = cn(
     'relative z-10 flex size-5 shrink-0 items-center justify-center rounded-full border border-border bg-background [&>svg]:size-3',
+    'group-data-[status=completed]/timeline-item:border-success group-data-[status=completed]/timeline-item:bg-success group-data-[status=completed]/timeline-item:text-white',
+    'group-data-[status=failed]/timeline-item:border-destructive group-data-[status=failed]/timeline-item:bg-destructive group-data-[status=failed]/timeline-item:text-white',
+    'group-data-[status=current]/timeline-item:border-foreground group-data-[status=current]/timeline-item:bg-foreground group-data-[status=current]/timeline-item:text-background',
     className,
     variantClasses
   )

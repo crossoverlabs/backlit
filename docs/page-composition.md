@@ -102,17 +102,21 @@ Each new component gets its own story before a screen uses it.
 
 ### 6.2 Products and screens
 
-**Job queue** (dense data, like BullMQ). It tests where each level of the hierarchy is necessary.
+**Job queue** (dense data, like BullMQ). It tests where each level of the hierarchy is necessary. The screens come from a study of nine products (C25): https://claude.ai/artifact/8JccwjF1JQ1BicPpnRDTeL.
 
-| Screen | Type |
-|---|---|
-| Overview: throughput, failure rate, queue health, recent failures | P5 |
-| Queues: all queues with counts and state | P1 |
-| Queue: stats, then jobs by state (segments), filters, table | P1 with stats |
-| Job: payload, result, error with a stack trace, attempts timeline, tabs; aside with state, queue, timings | P2 |
-| Schedule edit: cron, payload, options | P3 |
-| Queue settings: concurrency, retries, rate limits, retention | P4 |
-| Retry job (drawer) | P6 |
+| # | Screen | Type |
+|---|---|---|
+| 1 | Overview: state counts, throughput and failure rate with a range control, "Failing now" and "Slowest job types" | P5 |
+| 2 | Queues: health segments, filters, a table with a health badge and a stacked state bar | P1 |
+| 3 | Queue → Jobs: page tabs, state segments with counts, filters, row selection with a bulk bar, table | P1 with page tabs |
+| 4 | Queue → Metrics: throughput, time in queue, time in worker, a range control | P5 |
+| 5 | Job: header with Retry and Remove; the error with its causes; Data, Result, Options, Logs; aside with facts, the attempts timeline, parent and children | P2 |
+| 6 | Schedulers: a table, and the edit form in a sheet | P1 + P6 |
+| 7 | Workers: a table, and the client details in a sheet | P1 + P6 |
+| 8 | Queue settings: concurrency, rate limit, retries and backoff, retention | P4 |
+| 9 | Dialogs: add job, retry all failed, drain, obliterate (type the name) | P6 |
+
+Later: Flows (parent and child jobs as a graph; needs a graph component) and Alerts.
 
 **Support desk** (medium data, people and conversations). It tests record pages, main + aside and tabs.
 
@@ -172,7 +176,7 @@ These gaps were found before the screens. Each one needs a contract change and a
 | 1 | This document | done |
 | 2 | Fixture data for the three products | done |
 | 3 | Components (section 5), each with a story. Done: `PageHeader`, `Section`, `Grid`, `DescriptionList`, `Widget`, `ItemList`, `FilterBar`, `RangeCalendar`; `Dialog`, `AlertDialog` and `Sheet` changed (C17–C21); `SegmentedControl` redesigned (C22). | in progress |
-| 4 | Screens, one product at a time; tune the components and the rules from the results | to do |
+| 4 | Screens, one product at a time; tune the components and the rules from the results. Job queue: screen set recorded (C25); next, the missing parts (the bulk bar, a failed state for `TimelineItem`, the error view), then the screens. | in progress |
 | 5 | `packages/ui` renderers use the components, one file for each step | to do |
 | 6 | Contract changes (view actions, view filters), each with an ADR | to do |
 | 7 | The screens as SDK views; list the gaps | to do |
@@ -205,3 +209,4 @@ These gaps were found before the screens. Each one needs a contract change and a
 | C22 | Segments (`SegmentedControl`). The author places them; their place chooses the look. In a card, or directly above a table, they are fills: 28px, 8px radius, the current one on a foreground fill of 8% (the Shopify view tab). Anywhere else they are an underlined row. A tone is an `Indicator` dot in front of the label, never a colour on the label, the count or the fill. The count is a plain muted number (`SegmentedControlCount`), never a badge. An icon can lead the label. Segments directly followed by a table make one box, wherever the pair sits: the segments on white with a line under them, then the grey header row and the white rows to the edges (the Shopify index table). When the pair is everything in a panel, the panel surface is the box. Segment study: https://claude.ai/artifact/758DdSzxDcncn9egrx87vZ; card study: https://claude.ai/artifact/L8HPGGifwWyLfJZh8soeDd. |
 | C23 | Actions (draft; the protocol design waits, the design comes first). An author places actions in four places: the page (the page header), a section (the section header), a panel (the panel header) and the panel footer. Table rows and list rows keep their own row actions. An action is a link (it goes to a place), a trigger (it opens a dialog, a sheet or another overlay), or a submit (it sends an action, with the values of a form or without a form). One `ActionBar` part serves the four places, and a submit tied to a form is a `FormActions` split button. The place changes only the size and the alignment. |
 | C24 | The action model (draft for the protocol; it replaces the overflow group of C16). Each action has an emphasis, primary or secondary, which sets how it looks and where it sits: at most one primary per place, any number of secondary actions, the secondary actions first in the declared order and the primary last. Any action can hold sub-actions in a dropdown: the primary only as a split button (a click runs its default action); a secondary action as a split button or as a menu with no default. There is no "⋯" overflow, and the renderer never moves actions: many actions form their own groups, and at a narrow width the row wraps. Destructive is a tone of any action: a primary destructive action has the red fill, a secondary destructive action has the red outline. A Cancel that the author declares is a secondary action with the outline. The dismiss button that a dialog, a confirmation or a sheet draws by itself is not an action of the model, and it keeps the ghost look (C19, C20). |
+| C25 | The demo screens come from real products and the design system only. What the protocol can render today does not limit them; the protocol adapts after the screens (steps 5–7). For the job queue product: the state of a job changes with segments with counts, because a BullMQ job has one state; a job opens on a record page, not in an expanded row; the jobs table has row selection with a bulk bar, and the "all in this state" actions stay; Flows and Alerts come later. The time cell with a relative time over the full date is a pattern, not a part. The attempts timeline is a `Timeline` composition. The error view (mockup: https://claude.ai/artifact/REFRn6y5HX6ZHaqzg18j4U) draws the value of an error field. The author places the field (in a panel, in a description list, on the page); the view has no surface of its own. The value is `{ name, message, stack?, cause?, errors? }`, where `stack` is one raw string, `cause` is one error and `errors` is a list of errors, to any depth. The view shows the thrown error with its name and message in red and its stack as raw text, clipped to 8 lines with "Show all N lines". It never parses frames. The causes ("Caused by") and the grouped errors (a numbered list) show the name and the message only, never a stack. Limits: 5 causes, 10 children, 3 levels; an error already shown reads "Same error as N". Copy gives the complete error: the stacks joined with "Caused by:" lines and `[errors][i]:` lines, and `name: message` when an error has no stack. The frontend only reads properties; it never uses `util.inspect`. The actions for selected rows follow the Shopify admin (mockup: https://claude.ai/artifact/XfJbAFUeAhVfGRT4rXdLb6); a floating bar was tried and dropped. `SelectionBar` takes the place of the header row while rows are selected: in a table it spans the columns after the select-all checkbox; in a list it sits in `ItemListHeader`, a header row on the card tray that otherwise shows "Showing N items". The count comes first, as a ghost button with a menu ("Select all N", "Clear selection"), 14px apart from the actions; the actions follow on the left, as outline buttons of the `sm` size, so the bar keeps our type scale. It has no key hints until an author can give an action a shortcut. A selected row is the card mixed with 6% of the foreground. A `TimelineItem` status colours its indicator: completed with success, failed with destructive, current with the foreground. |

@@ -1,10 +1,20 @@
+import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
 import { Avatar, AvatarFallback } from '../components/ui/avatar.tsx'
 import { Badge } from '../components/ui/badge.tsx'
 import { Button } from '../components/ui/button.tsx'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '../components/ui/card.tsx'
+import { Checkbox } from '../components/ui/checkbox.tsx'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '../components/ui/dropdown_menu.tsx'
 import { Indicator } from '../components/ui/indicator.tsx'
+import { SelectionBar } from '../components/ui/selection_bar.tsx'
+import { Icon } from '../icons/registry.tsx'
 import {
   Item,
   ItemActions,
@@ -14,6 +24,7 @@ import {
   ItemLeading,
   ItemLink,
   ItemList,
+  ItemListHeader,
   ItemMeta,
   ItemTitle,
   ItemTrailing,
@@ -286,4 +297,108 @@ export const WithTrend: Story = {
       </CardContent>
     </Card>
   ),
+}
+
+const selectable = queues.slice(0, 6)
+
+/**
+ * Queues that can be selected. The header row on the tray holds the
+ * select-all checkbox and the number of queues; while queues are selected,
+ * the selection bar takes the place of the number.
+ */
+function SelectableQueues({ initial }: { initial: number }) {
+  const [selected, setSelected] = React.useState<Set<string>>(
+    () => new Set(selectable.slice(0, initial).map((queue) => queue.name))
+  )
+  const all = selected.size === selectable.length
+
+  function toggle(name: string, checked: boolean) {
+    const next = new Set(selected)
+    if (checked) {
+      next.add(name)
+    } else {
+      next.delete(name)
+    }
+    setSelected(next)
+  }
+
+  return (
+    <Card className="max-w-4xl">
+      <ItemListHeader>
+        <Checkbox
+          aria-label="Select all queues"
+          checked={all}
+          indeterminate={selected.size > 0 && !all}
+          onCheckedChange={(checked) =>
+            setSelected(checked ? new Set(selectable.map((queue) => queue.name)) : new Set())
+          }
+        />
+        {selected.size === 0 ? (
+          <span>Showing {selectable.length} queues</span>
+        ) : (
+          <SelectionBar aria-label="Actions for the selected queues">
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<Button variant="ghost" size="sm" />}>
+                {selected.size} selected
+                <Icon name="caret-down" data-icon="inline-end" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-auto min-w-44">
+                <DropdownMenuItem
+                  onClick={() => setSelected(new Set(selectable.map((queue) => queue.name)))}
+                >
+                  Select all {selectable.length} queues
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setSelected(new Set())}>
+                  Clear selection
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Button variant="outline" size="sm">
+              Retry failed
+            </Button>
+            <Button variant="outline" size="sm">
+              Pause
+            </Button>
+            <Button variant="destructive-outline" size="sm">
+              Drain
+            </Button>
+          </SelectionBar>
+        )}
+      </ItemListHeader>
+      <CardContent>
+        <ItemList>
+          {selectable.map((queue) => (
+            <Item key={queue.name} data-state={selected.has(queue.name) ? 'selected' : undefined}>
+              <ItemLeading>
+                <Checkbox
+                  aria-label={`Select ${queue.name}`}
+                  checked={selected.has(queue.name)}
+                  onCheckedChange={(checked) => toggle(queue.name, checked)}
+                />
+                <Indicator tone={stateTone[queue.state]} />
+              </ItemLeading>
+              <ItemContent>
+                <ItemTitle>{queue.name}</ItemTitle>
+                <ItemDescription>{queue.description ?? 'No description'}</ItemDescription>
+              </ItemContent>
+              <ItemTrailing>
+                <span>{number.format(queue.failed)} failed</span>
+                <span>{number.format(queue.waiting)} waiting</span>
+              </ItemTrailing>
+            </Item>
+          ))}
+        </ItemList>
+      </CardContent>
+    </Card>
+  )
+}
+
+/** A list whose rows can be selected, with none selected. */
+export const Selectable: Story = {
+  render: () => <SelectableQueues initial={0} />,
+}
+
+/** Two queues selected: the header row is the selection bar. */
+export const SelectableWithSelection: Story = {
+  render: () => <SelectableQueues initial={2} />,
 }

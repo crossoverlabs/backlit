@@ -262,7 +262,7 @@ function TableCell({
        cells drop their side edges, their corners and the line under the last
        row; the box draws those. */
     'in-segments-next:rounded-none! in-segments-next:border-x-0! in-segments-next:[tbody>tr:last-child>&]:border-b-0!',
-    'in-[tbody]:group-hover/table-row:[--table-cell-bg:color-mix(in_oklab,var(--card),var(--muted))] in-[tbody]:group-has-aria-expanded/table-row:[--table-cell-bg:color-mix(in_oklab,var(--card),var(--muted))] in-[tbody]:group-data-[state=selected]/table-row:[--table-cell-bg:var(--muted)]',
+    'in-[tbody]:group-hover/table-row:[--table-cell-bg:color-mix(in_oklab,var(--card),var(--muted))] in-[tbody]:group-has-aria-expanded/table-row:[--table-cell-bg:color-mix(in_oklab,var(--card),var(--muted))] in-[tbody]:group-data-[state=selected]/table-row:[--table-cell-bg:color-mix(in_oklab,var(--card),var(--foreground)_6%)]',
     stickySide === 'left' && 'sticky z-10 bg-card shadow-[1px_0_0_0_var(--border)]',
     stickySide === 'right' && 'sticky z-10 bg-card shadow-[-1px_0_0_0_var(--border)]',
     className,
