@@ -5,6 +5,23 @@ The migration checklist records decisions that are not implemented.
 
 Last update: 2026-08-14, after ADR 0120.
 
+## Launch priority
+
+Set on 2026-09-23. This order replaces the schedule below. Do the work in this order.
+All other work starts after item 6.
+
+1. **Login.** An author can put a sign-in flow in front of an app. This includes the
+   current user on the context and the decision about `@backlit/auth`.
+2. **File upload and download.** Upload includes the file transport and an upload
+   input for the image field (ADR 0202). Download includes the download response and
+   CSV export.
+3. **Foundation APIs.** Storage, caching, sessions, external redirects, and the other
+   request APIs that items 1 and 2 show to be necessary.
+4. **Bulk selection and bulk actions.**
+5. **Audit log machinery.** The lifecycle events and listener API that an audit log
+   package uses.
+6. **Cleanup.** Virk does a large cleanup of the codebase.
+
 ## Schedule
 
 | Weeks | Work                                      |
