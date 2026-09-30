@@ -1,4 +1,6 @@
 import * as React from 'react'
+import { mergeProps } from '@base-ui/react/merge-props'
+import { useRender } from '@base-ui/react/use-render'
 
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
@@ -17,6 +19,10 @@ import { cn } from '../../lib/utils.ts'
  * - `DescriptionListHint`: a line of help under the label.
  * - `DescriptionListValue`: the value. An empty value shows a dash, so an
  *   empty field reads as empty and does not disappear.
+ * - `DescriptionListValueTitle` and `DescriptionListValueDescription`: a
+ *   value of two lines, such as a name above an email.
+ * - `DescriptionListValueMedia`: a value that starts with an avatar, a
+ *   thumbnail or an icon, beside a title and a description.
  *
  * The list looks the same in every place. Only its width changes it: from
  * 28rem, a field puts its label in a column at the start and its value beside
@@ -108,6 +114,62 @@ function DescriptionListValue({ className, ...props }: React.ComponentProps<'dd'
   return <dd data-slot="description-list-value" className={classes} {...props} />
 }
 
+/**
+ * The first line of a value that holds two lines, such as the name of a
+ * person above their email. It is the text of the value in medium weight.
+ *
+ * Give it `render={<a href="…" />}` when it opens the record. The link keeps
+ * the colour of the text and is underlined on hover.
+ */
+function DescriptionListValueTitle({
+  className,
+  render,
+  ...props
+}: useRender.ComponentProps<'div'>) {
+  const variantClasses = getVariantClasses('cn-description-list-value-title', {})
+  return useRender({
+    defaultTagName: 'div',
+    props: mergeProps<'div'>(
+      {
+        className: cn(
+          'block font-medium text-foreground [a]:hover:underline',
+          className,
+          variantClasses
+        ),
+      },
+      props
+    ),
+    render,
+    state: {
+      slot: 'description-list-value-title',
+    },
+  })
+}
+
+/** A muted line under a `DescriptionListValueTitle`, such as an email or an id. */
+function DescriptionListValueDescription({ className, ...props }: React.ComponentProps<'div'>) {
+  const variantClasses = getVariantClasses('cn-description-list-value-description', {})
+  const classes = cn('text-xs text-muted-foreground', className, variantClasses)
+
+  return <div data-slot="description-list-value-description" className={classes} {...props} />
+}
+
+/**
+ * A value that starts with a visual, such as the avatar of a person, a
+ * thumbnail or an icon, beside a `DescriptionListValueTitle` and an optional
+ * `DescriptionListValueDescription`. The visual is centred on the two lines.
+ */
+function DescriptionListValueMedia({ className, ...props }: React.ComponentProps<'div'>) {
+  const variantClasses = getVariantClasses('cn-description-list-value-media', {})
+  const classes = cn(
+    'grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 [&>:first-child]:row-span-2 [&>:not(:first-child)]:col-start-2',
+    className,
+    variantClasses
+  )
+
+  return <div data-slot="description-list-value-media" className={classes} {...props} />
+}
+
 export {
   DescriptionList,
   DescriptionListGroup,
@@ -115,4 +177,7 @@ export {
   DescriptionListItem,
   DescriptionListLabel,
   DescriptionListValue,
+  DescriptionListValueDescription,
+  DescriptionListValueMedia,
+  DescriptionListValueTitle,
 }

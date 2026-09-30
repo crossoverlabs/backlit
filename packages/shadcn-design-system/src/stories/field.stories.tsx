@@ -1,8 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
+import { Button } from '../components/ui/button.tsx'
 import { Checkbox } from '../components/ui/checkbox.tsx'
 import {
   Field,
+  FieldActions,
   FieldContent,
   FieldDescription,
   FieldError,
@@ -111,6 +113,22 @@ export const FieldGroupExample: Story = {
         <Input id="group-email" type="email" placeholder="jane@example.com" />
         <FieldDescription>We&apos;ll never share your email with anyone else.</FieldDescription>
       </Field>
+    </FieldGroup>
+  ),
+}
+
+/** A form that ends with its controls: they sit at the end and keep their width. */
+export const WithActions: Story = {
+  render: () => (
+    <FieldGroup className="max-w-md">
+      <Field>
+        <FieldLabel htmlFor="note-body">Internal note</FieldLabel>
+        <Textarea id="note-body" placeholder="Only agents see a note." />
+      </Field>
+      <FieldActions>
+        <Button variant="outline">Clear</Button>
+        <Button>Add note</Button>
+      </FieldActions>
     </FieldGroup>
   ),
 }

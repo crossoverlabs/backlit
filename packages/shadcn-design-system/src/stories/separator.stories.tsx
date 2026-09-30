@@ -14,6 +14,10 @@ const meta = {
       control: 'select',
       options: ['horizontal', 'vertical'],
     },
+    variant: {
+      control: 'select',
+      options: ['line', 'dot'],
+    },
   },
 } satisfies Meta<typeof Separator>
 
@@ -45,6 +49,19 @@ export const Vertical: Story = {
       <span>Projects</span>
       <Separator orientation="vertical" />
       <span>Settings</span>
+    </div>
+  ),
+}
+
+/** Dots between the values of one line. */
+export const Dot: Story = {
+  render: () => (
+    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+      <span>Email</span>
+      <Separator variant="dot" />
+      <span>Northwind Traders</span>
+      <Separator variant="dot" />
+      <span>Opened 3 times</span>
     </div>
   ),
 }

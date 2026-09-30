@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
+import { Avatar, AvatarFallback } from '../components/ui/avatar.tsx'
 import { Badge } from '../components/ui/badge.tsx'
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card.tsx'
 import {
@@ -9,6 +10,9 @@ import {
   DescriptionListItem,
   DescriptionListLabel,
   DescriptionListValue,
+  DescriptionListValueDescription,
+  DescriptionListValueMedia,
+  DescriptionListValueTitle,
 } from '../components/ui/description_list.tsx'
 import { failedJob } from './screens/fixtures/job_queue.ts'
 import { companyDetail, people } from './screens/fixtures/support_desk.ts'
@@ -116,6 +120,60 @@ export const Narrow: Story = {
   render: () => (
     <div className="w-72">
       <JobDetails />
+    </div>
+  ),
+}
+
+/**
+ * Values of two lines: a person with an avatar, a name and an email, and a
+ * company with its domain. The long email wraps, and the avatar stays beside
+ * both lines.
+ */
+export const MediaValues: Story = {
+  render: () => (
+    <div className="flex max-w-2xl flex-col gap-6">
+      {[false, true].map((narrow) => (
+        <Card key={String(narrow)} className={narrow ? 'w-72' : undefined}>
+          <CardHeader>
+            <CardTitle>Requester</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <DescriptionList>
+              <DescriptionListItem>
+                <DescriptionListLabel>Name</DescriptionListLabel>
+                <DescriptionListValue>
+                  <DescriptionListValueMedia>
+                    <Avatar size="sm">
+                      <AvatarFallback>RO</AvatarFallback>
+                    </Avatar>
+                    <DescriptionListValueTitle render={<a href="#" />}>
+                      {requester?.name}
+                    </DescriptionListValueTitle>
+                    <DescriptionListValueDescription>
+                      {requester?.email}
+                    </DescriptionListValueDescription>
+                  </DescriptionListValueMedia>
+                </DescriptionListValue>
+              </DescriptionListItem>
+              <DescriptionListItem>
+                <DescriptionListLabel>Organization</DescriptionListLabel>
+                <DescriptionListValue>
+                  <DescriptionListValueTitle render={<a href="#" />}>
+                    {companyDetail.name}
+                  </DescriptionListValueTitle>
+                  <DescriptionListValueDescription>
+                    {companyDetail.domain}
+                  </DescriptionListValueDescription>
+                </DescriptionListValue>
+              </DescriptionListItem>
+              <DescriptionListItem>
+                <DescriptionListLabel>Phone</DescriptionListLabel>
+                <DescriptionListValue>{requester?.phone}</DescriptionListValue>
+              </DescriptionListItem>
+            </DescriptionList>
+          </CardContent>
+        </Card>
+      ))}
     </div>
   ),
 }

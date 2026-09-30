@@ -5,7 +5,7 @@ import { cn } from '../../lib/utils.ts'
 
 const sectionLayouts = {
   stacked:
-    '[&>[data-slot=section-header]]:col-span-full [&>[data-slot=section-aside]]:@3xl/section:sticky @3xl/section:has-[>[data-slot=section-aside]]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]',
+    '[&>[data-slot=section-header]]:col-span-full @3xl/section:has-[>[data-slot=section-aside]]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] @3xl/section:has-[>[data-slot=section-aside]]:gap-x-8',
   annotated:
     '@3xl/section:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] @3xl/section:gap-x-8 [&>[data-slot=section-aside]]:col-span-full',
 }
@@ -23,8 +23,11 @@ const sectionLayouts = {
  *   line. When the header is narrow, they go below the description.
  * - `SectionContent`: the main content.
  * - `SectionAside`: content beside the main content, for example a summary
- *   of a record. It is one third of the width and stays in view while the
- *   page scrolls. When the section is narrow, it goes below the content.
+ *   of a record. It is one third of the width and scrolls with the page, so
+ *   every panel in it is in reach however tall it is. 32px separate it from
+ *   the main content, as in the annotated layout, and more than the 16px
+ *   between the panels in a column, so the two columns read as two. When the
+ *   section is narrow, it goes below the content.
  *
  * The layouts:
  *
@@ -40,8 +43,10 @@ const sectionLayouts = {
  *
  * - Its title is 14px / 600, a label and not a peer of the parent title.
  * - 24px separate the parent header from the first nested section.
- * - A line separates two nested sections that follow each other, with 24px
- *   above and below it. No line is above the first nested section.
+ * - A line is above a nested section that follows other content, such as
+ *   another section or a panel, with 24px above and below it. It applies at
+ *   any depth, so also to a section in a tab panel. No line is above a
+ *   nested section that comes first.
  *
  * The width of the section decides the layout, not the width of the window,
  * so a section in a narrow column uses the narrow layout. The section is the
@@ -60,7 +65,7 @@ function Section({
       data-slot="section"
       data-layout={layout}
       className={cn(
-        '@container/section [[data-slot=section-content]>[data-slot=section]+&]:border-t [[data-slot=section-content]>[data-slot=section]+&]:pt-6',
+        '@container/section [[data-slot=section]_&:not(:first-child)]:border-t [[data-slot=section]_&:not(:first-child)]:pt-6',
         className,
         variantClasses
       )}
@@ -146,11 +151,7 @@ function SectionContent({ className, ...props }: React.ComponentProps<'div'>) {
 
 function SectionAside({ className, ...props }: React.ComponentProps<'aside'>) {
   const variantClasses = getVariantClasses('cn-section-aside', {})
-  const classes = cn(
-    'top-[calc(var(--header-height,0px)+1rem)] flex min-w-0 flex-col gap-4',
-    className,
-    variantClasses
-  )
+  const classes = cn('flex min-w-0 flex-col gap-4', className, variantClasses)
 
   return <aside data-slot="section-aside" className={classes} {...props} />
 }

@@ -3,19 +3,33 @@ import * as React from 'react'
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
 
+/**
+ * A panel: a grey tray with a line around it, and the content on a white
+ * surface on the tray.
+ *
+ * The `flat` variant is one white surface with a line around it, and no
+ * tray and no second surface for its content. It holds things that bring
+ * their own surface, such as the messages of a thread, each in a card. The
+ * cards in it do not change.
+ */
 function Card({
   className,
   size = 'default',
+  variant = 'default',
   ...props
-}: React.ComponentProps<'div'> & { size?: 'default' | 'sm' }) {
-  const variantClasses = getVariantClasses('cn-card', { size })
+}: React.ComponentProps<'div'> & { size?: 'default' | 'sm'; variant?: 'default' | 'flat' }) {
+  const variantClasses = getVariantClasses('cn-card', { size, variant })
   const classes = cn(
-    'group/card flex flex-col overflow-hidden rounded-2xl bg-muted p-1.5 text-sm text-card-foreground ring-1 ring-foreground/10 *:[img:first-child]:rounded-t-[calc(var(--radius-2xl)-6px)] *:[img:last-child]:rounded-b-[calc(var(--radius-2xl)-6px)]',
+    'group/card flex flex-col overflow-hidden rounded-2xl p-1.5 text-sm text-card-foreground ring-1 ring-foreground/10 *:[img:first-child]:rounded-t-[calc(var(--radius-2xl)-6px)] *:[img:last-child]:rounded-b-[calc(var(--radius-2xl)-6px)]',
+    variant === 'default' && 'bg-muted',
+    variant === 'flat' && 'bg-card',
     className,
     variantClasses
   )
 
-  return <div data-slot="card" data-size={size} className={classes} {...props} />
+  return (
+    <div data-slot="card" data-size={size} data-variant={variant} className={classes} {...props} />
+  )
 }
 
 function CardHeader({ className, ...props }: React.ComponentProps<'div'>) {
@@ -93,6 +107,10 @@ function CardContent({ className, ...props }: React.ComponentProps<'div'>) {
   const variantClasses = getVariantClasses('cn-card-content', {})
   const classes = cn(
     'overflow-hidden rounded-[calc(var(--radius-2xl)-6px)] bg-card px-6 py-4 shadow-surface group-data-[size=sm]/card:px-4 group-data-[size=sm]/card:py-3',
+    // A flat card has no second surface: the content sits on the surface of
+    // the card, in line with the title, 24px below it, and the cards in it
+    // bring their own surface.
+    '[[data-slot=card][data-variant=flat]:not(:has(>[data-slot=card-header]))>&]:pt-3.5 [[data-slot=card][data-variant=flat]>&]:overflow-visible [[data-slot=card][data-variant=flat]>&]:bg-transparent [[data-slot=card][data-variant=flat]>&]:px-3.5 [[data-slot=card][data-variant=flat]>&]:pt-3 [[data-slot=card][data-variant=flat]>&]:pb-3.5 [[data-slot=card][data-variant=flat]>&]:shadow-none',
     '[&:has(>[data-slot=segmented-control]:first-child+:is([data-slot=table-frame],[data-slot=table-container]):last-child)]:p-0 [&:has(>[data-slot=segmented-control]:first-child+:is([data-slot=table-frame],[data-slot=table-container]):last-child)]:[&>*]:rounded-none! [&:has(>[data-slot=segmented-control]:first-child+:is([data-slot=table-frame],[data-slot=table-container]):last-child)]:[&>*]:border-x-0! [&:has(>[data-slot=segmented-control]:first-child+:is([data-slot=table-frame],[data-slot=table-container]):last-child)]:[&>:last-child]:border-b-0! [&:has(>[data-slot=segmented-control]:first-child+:is([data-slot=table-frame],[data-slot=table-container]):last-child)]:[&>[data-slot=segmented-control]]:border-t-0!',
     '[&:has(>[data-slot=widget]:only-child)]:px-4 [&:has(>[data-slot=widget]:only-child)]:py-3.5',
     '[&:has(>[data-slot=item-list]:only-child)]:p-0',

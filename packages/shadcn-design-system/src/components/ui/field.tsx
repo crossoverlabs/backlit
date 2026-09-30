@@ -51,6 +51,18 @@ function FieldGroup({ className, ...props }: React.ComponentProps<'div'>) {
   return <div data-slot="field-group" className={classes} {...props} />
 }
 
+/**
+ * The controls that end a form, such as its submit and clear buttons. It is
+ * the last child of the form's `FieldGroup`. The buttons sit in a row at the
+ * end, 8px apart, and keep their own width; the row wraps when it is narrow.
+ */
+function FieldActions({ className, ...props }: React.ComponentProps<'div'>) {
+  const variantClasses = getVariantClasses('cn-field-actions', {})
+  const classes = cn('flex flex-wrap items-center justify-end gap-2', className, variantClasses)
+
+  return <div data-slot="field-actions" className={classes} {...props} />
+}
+
 const fieldVariants = cva('group/field w-full data-[invalid=true]:text-destructive', {
   variants: {
     orientation: {
@@ -288,6 +300,7 @@ function FieldError({
 
 export {
   Field,
+  FieldActions,
   FieldLabel,
   FieldDescription,
   FieldError,

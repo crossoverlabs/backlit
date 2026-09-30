@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ArrowClockwiseIcon, CheckIcon } from './story_icons.tsx'
 
+import { Avatar, AvatarFallback } from '../components/ui/avatar.tsx'
 import { Badge } from '../components/ui/badge.tsx'
+import { Button } from '../components/ui/button.tsx'
 import {
   Card,
   CardContent,
@@ -9,6 +11,9 @@ import {
   CardHeader,
   CardTitle,
 } from '../components/ui/card.tsx'
+import { Indicator } from '../components/ui/indicator.tsx'
+import { RelativeTime } from '../components/ui/relative_time.tsx'
+import { Separator } from '../components/ui/separator.tsx'
 import {
   Table,
   TableBody,
@@ -19,12 +24,18 @@ import {
 } from '../components/ui/table.tsx'
 import {
   Timeline,
+  TimelineActions,
   TimelineBody,
   TimelineContent,
   TimelineDate,
+  TimelineDescription,
   TimelineHeader,
   TimelineIndicator,
   TimelineItem,
+  TimelineMarker,
+  TimelineMeta,
+  TimelinePreview,
+  TimelineTrigger,
   TimelineTitle,
 } from '../components/ui/timeline.tsx'
 import { Icon } from '../icons/registry.tsx'
@@ -53,6 +64,14 @@ function FailedIndicator() {
       <Icon name="close" />
     </TimelineIndicator>
   )
+}
+
+/** The present of the stories, so a time shows the same text on every run. */
+const NOW = '2026-09-28T14:32:00Z'
+
+/** The time of an item: a date value, shown as the date field shows it. */
+function At({ value }: { value: string }) {
+  return <RelativeTime value={value} now={NOW} timeZone="UTC" />
 }
 
 /** The attempts of a failed job, newest first, each with its error message. */
@@ -91,7 +110,9 @@ export const Vertical: Story = {
           <TimelineContent>
             <TimelineHeader>
               <TimelineTitle>Backup method added</TimelineTitle>
-              <TimelineDate dateTime="2026-05-22">May 22, 2026</TimelineDate>
+              <TimelineDate>
+                <At value="2026-05-22T00:00:00Z" />
+              </TimelineDate>
             </TimelineHeader>
             <TimelineBody>
               <p className="text-xs text-foreground/90">
@@ -106,7 +127,9 @@ export const Vertical: Story = {
           <TimelineContent>
             <TimelineHeader>
               <TimelineTitle>Finance owner notified</TimelineTitle>
-              <TimelineDate dateTime="2026-05-21">May 21, 2026</TimelineDate>
+              <TimelineDate>
+                <At value="2026-05-21T00:00:00Z" />
+              </TimelineDate>
             </TimelineHeader>
             <TimelineBody className="flex flex-wrap items-center gap-1.5">
               <Badge variant="outline">Andre Costa</Badge>
@@ -120,7 +143,9 @@ export const Vertical: Story = {
           <TimelineContent>
             <TimelineHeader>
               <TimelineTitle>Review queued</TimelineTitle>
-              <TimelineDate dateTime="2026-05-20">May 20, 2026</TimelineDate>
+              <TimelineDate>
+                <At value="2026-05-20T00:00:00Z" />
+              </TimelineDate>
             </TimelineHeader>
             <TimelineBody className="flex flex-col gap-1.5">
               <p className="text-xs text-foreground/90">
@@ -139,7 +164,9 @@ export const Vertical: Story = {
           <TimelineContent>
             <TimelineHeader>
               <TimelineTitle>Smart retry scheduled</TimelineTitle>
-              <TimelineDate dateTime="2026-05-18">May 18, 2026</TimelineDate>
+              <TimelineDate>
+                <At value="2026-05-18T00:00:00Z" />
+              </TimelineDate>
             </TimelineHeader>
             <TimelineBody>
               <p className="text-xs text-foreground/90">
@@ -162,7 +189,9 @@ export const WithCard: Story = {
           <TimelineContent>
             <TimelineHeader>
               <TimelineTitle>Invoice issued</TimelineTitle>
-              <TimelineDate dateTime="2026-05-16">May 16, 2026</TimelineDate>
+              <TimelineDate>
+                <At value="2026-05-16T00:00:00Z" />
+              </TimelineDate>
             </TimelineHeader>
             <TimelineBody>
               <Card size="sm">
@@ -186,7 +215,9 @@ export const WithCard: Story = {
           <TimelineContent>
             <TimelineHeader>
               <TimelineTitle>Charge in progress</TimelineTitle>
-              <TimelineDate dateTime="2026-05-18">May 18, 2026</TimelineDate>
+              <TimelineDate>
+                <At value="2026-05-18T00:00:00Z" />
+              </TimelineDate>
             </TimelineHeader>
             <TimelineBody>
               <Card size="sm">
@@ -210,7 +241,9 @@ export const WithCard: Story = {
           <TimelineContent>
             <TimelineHeader>
               <TimelineTitle>Receipt sent</TimelineTitle>
-              <TimelineDate dateTime="2026-05-20">May 20, 2026</TimelineDate>
+              <TimelineDate>
+                <At value="2026-05-20T00:00:00Z" />
+              </TimelineDate>
             </TimelineHeader>
           </TimelineContent>
         </TimelineItem>
@@ -228,7 +261,9 @@ export const WithTable: Story = {
           <TimelineContent>
             <TimelineHeader>
               <TimelineTitle>Retry attempts recorded</TimelineTitle>
-              <TimelineDate dateTime="2026-05-19">May 19, 2026</TimelineDate>
+              <TimelineDate>
+                <At value="2026-05-19T00:00:00Z" />
+              </TimelineDate>
             </TimelineHeader>
             <TimelineBody>
               <div className="rounded-lg border">
@@ -278,7 +313,9 @@ export const WithTable: Story = {
           <TimelineContent>
             <TimelineHeader>
               <TimelineTitle>Collections review</TimelineTitle>
-              <TimelineDate dateTime="2026-05-23">May 23, 2026</TimelineDate>
+              <TimelineDate>
+                <At value="2026-05-23T00:00:00Z" />
+              </TimelineDate>
             </TimelineHeader>
             <TimelineBody>
               <p className="text-xs text-foreground/90">
@@ -301,7 +338,9 @@ export const Horizontal: Story = {
           <TimelineContent>
             <TimelineHeader>
               <TimelineTitle>Card expiry flagged</TimelineTitle>
-              <TimelineDate dateTime="2026-05-20">May 20, 2026</TimelineDate>
+              <TimelineDate>
+                <At value="2026-05-20T00:00:00Z" />
+              </TimelineDate>
             </TimelineHeader>
             <TimelineBody>
               <Badge variant="outline">PM-7741</Badge>
@@ -314,7 +353,9 @@ export const Horizontal: Story = {
           <TimelineContent>
             <TimelineHeader>
               <TimelineTitle>Owner notified</TimelineTitle>
-              <TimelineDate dateTime="2026-05-21">May 21, 2026</TimelineDate>
+              <TimelineDate>
+                <At value="2026-05-21T00:00:00Z" />
+              </TimelineDate>
             </TimelineHeader>
             <TimelineBody>
               <Badge variant="success">Email opened</Badge>
@@ -327,7 +368,9 @@ export const Horizontal: Story = {
           <TimelineContent>
             <TimelineHeader>
               <TimelineTitle>Smart retry</TimelineTitle>
-              <TimelineDate dateTime="2026-05-22">May 22, 2026</TimelineDate>
+              <TimelineDate>
+                <At value="2026-05-22T00:00:00Z" />
+              </TimelineDate>
             </TimelineHeader>
             <TimelineBody>
               <Badge variant="info">Attempt 2 of 4</Badge>
@@ -340,7 +383,9 @@ export const Horizontal: Story = {
           <TimelineContent>
             <TimelineHeader>
               <TimelineTitle>Review queued</TimelineTitle>
-              <TimelineDate dateTime="2026-05-23">May 23, 2026</TimelineDate>
+              <TimelineDate>
+                <At value="2026-05-23T00:00:00Z" />
+              </TimelineDate>
             </TimelineHeader>
             <TimelineBody>
               <Badge variant="warning">SLA 24h</Badge>
@@ -361,7 +406,9 @@ export const Simple: Story = {
           <TimelineContent>
             <TimelineHeader>
               <TimelineTitle>Invoice created</TimelineTitle>
-              <TimelineDate dateTime="2026-05-16">May 16, 2026</TimelineDate>
+              <TimelineDate>
+                <At value="2026-05-16T00:00:00Z" />
+              </TimelineDate>
             </TimelineHeader>
           </TimelineContent>
         </TimelineItem>
@@ -370,7 +417,9 @@ export const Simple: Story = {
           <TimelineContent>
             <TimelineHeader>
               <TimelineTitle>Charge in progress</TimelineTitle>
-              <TimelineDate dateTime="2026-05-18">May 18, 2026</TimelineDate>
+              <TimelineDate>
+                <At value="2026-05-18T00:00:00Z" />
+              </TimelineDate>
             </TimelineHeader>
           </TimelineContent>
         </TimelineItem>
@@ -379,7 +428,9 @@ export const Simple: Story = {
           <TimelineContent>
             <TimelineHeader>
               <TimelineTitle>Receipt sent</TimelineTitle>
-              <TimelineDate dateTime="2026-05-20">May 20, 2026</TimelineDate>
+              <TimelineDate>
+                <At value="2026-05-20T00:00:00Z" />
+              </TimelineDate>
             </TimelineHeader>
           </TimelineContent>
         </TimelineItem>
@@ -405,7 +456,9 @@ export const OrderTracking: Story = {
           <TimelineContent>
             <TimelineHeader>
               <TimelineTitle>Order placed</TimelineTitle>
-              <TimelineDate dateTime="2026-08-17T15:00">17 Aug, 3:00 PM</TimelineDate>
+              <TimelineDate>
+                <At value="2026-08-17T15:00:00Z" />
+              </TimelineDate>
             </TimelineHeader>
             <TimelineBody>
               <div className="rounded-lg border">
@@ -440,7 +493,9 @@ export const OrderTracking: Story = {
           <TimelineContent>
             <TimelineHeader>
               <TimelineTitle>Payment confirmed</TimelineTitle>
-              <TimelineDate dateTime="2026-08-17T15:04">17 Aug, 3:04 PM</TimelineDate>
+              <TimelineDate>
+                <At value="2026-08-17T15:04:00Z" />
+              </TimelineDate>
             </TimelineHeader>
             <TimelineBody className="flex flex-wrap items-center gap-1.5">
               <Badge variant="outline">Visa 4242</Badge>
@@ -454,7 +509,9 @@ export const OrderTracking: Story = {
           <TimelineContent>
             <TimelineHeader>
               <TimelineTitle>In transit</TimelineTitle>
-              <TimelineDate dateTime="2026-08-19T09:45">19 Aug, 9:45 AM</TimelineDate>
+              <TimelineDate>
+                <At value="2026-08-19T09:45:00Z" />
+              </TimelineDate>
             </TimelineHeader>
             <TimelineBody>
               <Card size="sm">
@@ -478,7 +535,9 @@ export const OrderTracking: Story = {
           <TimelineContent>
             <TimelineHeader>
               <TimelineTitle>Delivered</TimelineTitle>
-              <TimelineDate dateTime="2026-08-25T18:00">25 Aug, 6:00 PM</TimelineDate>
+              <TimelineDate>
+                <At value="2026-08-25T18:00:00Z" />
+              </TimelineDate>
             </TimelineHeader>
             <TimelineBody>
               <p className="text-xs text-foreground/90">Signature is required at handover.</p>
@@ -504,7 +563,9 @@ export const Attempts: Story = {
             <TimelineContent>
               <TimelineHeader>
                 <TimelineTitle>Attempt {item.attempt} failed</TimelineTitle>
-                <TimelineDate dateTime={`2026-09-28T${item.at}`}>{item.at}</TimelineDate>
+                <TimelineDate>
+                  <At value={`2026-09-28T${item.at}:00Z`} />
+                </TimelineDate>
               </TimelineHeader>
               <TimelineBody>
                 <p className="font-mono text-xs text-muted-foreground">
@@ -519,7 +580,224 @@ export const Attempts: Story = {
           <TimelineContent>
             <TimelineHeader>
               <TimelineTitle>Added to webhooks.stripe.deliver</TimelineTitle>
-              <TimelineDate dateTime="2026-09-27T14:10">Sep 27, 14:10</TimelineDate>
+              <TimelineDate>
+                <At value="2026-09-27T14:10:00Z" />
+              </TimelineDate>
+            </TimelineHeader>
+          </TimelineContent>
+        </TimelineItem>
+      </Timeline>
+    </div>
+  ),
+}
+
+const events: {
+  at: string
+  title: string
+  tone: 'neutral' | 'info' | 'success'
+  rule?: string
+}[] = [
+  { at: '09:22', title: 'Status set to Pending by Priya Raman', tone: 'success' },
+  { at: '09:21', title: 'Assigned to Priya Raman by Tomás Silva', tone: 'neutral' },
+  { at: '09:15', title: 'Priority set to Urgent by Priya Raman', tone: 'info' },
+  { at: '09:14', title: 'Tag "webhooks" added', tone: 'neutral', rule: 'Route integrations' },
+  { at: '09:12', title: 'Ticket created by email', tone: 'neutral' },
+]
+
+/** A long list of events at the compact density: less space on the rail. */
+export const Compact: Story = {
+  render: () => (
+    <div className="max-w-xl">
+      <Timeline density="compact">
+        {events.map((event) => (
+          <TimelineItem key={event.at}>
+            <TimelineMarker>
+              <Indicator tone={event.tone} />
+            </TimelineMarker>
+            <TimelineContent>
+              <TimelineHeader>
+                <TimelineTitle>{event.title}</TimelineTitle>
+                <TimelineDate>
+                  <At value={`2026-09-28T${event.at}:00Z`} />
+                </TimelineDate>
+              </TimelineHeader>
+              {event.rule === undefined ? null : <TimelineMeta>Rule: {event.rule}</TimelineMeta>}
+            </TimelineContent>
+          </TimelineItem>
+        ))}
+      </Timeline>
+    </div>
+  ),
+}
+
+const messages = [
+  {
+    id: 'm3',
+    author: 'Priya Raman',
+    initials: 'PR',
+    at: '2026-09-28T09:40:00Z',
+    body: 'We found the cause. Our outbound traffic now comes from a new range. Please add it to your allow-list.',
+  },
+  {
+    id: 'm2',
+    author: 'Maya Brooks',
+    initials: 'MB',
+    at: '2026-09-28T09:30:00Z',
+    body: 'Any update? Three hundred stores still do not get order events, and our finance team waits for the sync.',
+  },
+  {
+    id: 'm1',
+    author: 'Maya Brooks',
+    initials: 'MB',
+    at: '2026-09-28T09:12:00Z',
+    body: 'Our webhooks stopped at 08:40. Three hundred stores do not get order events.',
+  },
+]
+
+/**
+ * Items that open and close, as messages in a mail thread. A click on the
+ * author or the time opens a message. A closed message shows one line of its
+ * text; the newest message starts open.
+ */
+export const Collapsible: Story = {
+  render: () => (
+    <div className="max-w-xl">
+      <Timeline>
+        {messages.map((message, index) => (
+          <TimelineItem key={message.id} collapsible defaultOpen={index === 0}>
+            <TimelineMarker>
+              <Avatar>
+                <AvatarFallback>{message.initials}</AvatarFallback>
+              </Avatar>
+            </TimelineMarker>
+            <TimelineContent>
+              <TimelineHeader>
+                <TimelineTrigger>
+                  <TimelineTitle>{message.author}</TimelineTitle>
+                  <TimelineDate>
+                    <At value={message.at} />
+                  </TimelineDate>
+                </TimelineTrigger>
+                <TimelineActions>
+                  <Button variant="ghost" size="icon-xs" aria-label="More actions">
+                    <Icon name="more" />
+                  </Button>
+                </TimelineActions>
+              </TimelineHeader>
+              <TimelinePreview>{message.body}</TimelinePreview>
+              <TimelineDescription>To support@acme.example</TimelineDescription>
+              <TimelineBody>
+                <Card size="sm">
+                  <CardContent>{message.body}</CardContent>
+                </Card>
+              </TimelineBody>
+            </TimelineContent>
+          </TimelineItem>
+        ))}
+      </Timeline>
+    </div>
+  ),
+}
+
+/**
+ * Marks that show what they hold. A message has the avatar of its author,
+ * and an event has a dot with the tone of its kind. The body is plain text
+ * here; in an app, the field of the body draws it.
+ */
+export const Markers: Story = {
+  render: () => (
+    <div className="max-w-xl">
+      <Timeline>
+        <TimelineItem>
+          <TimelineMarker>
+            <Avatar>
+              <AvatarFallback>MB</AvatarFallback>
+            </Avatar>
+          </TimelineMarker>
+          <TimelineContent>
+            <TimelineHeader>
+              <TimelineTitle>Maya Brooks</TimelineTitle>
+              <TimelineDate>
+                <At value="2026-09-28T09:12:00Z" />
+              </TimelineDate>
+              <TimelineActions>
+                <Button variant="ghost" size="xs">
+                  Reply
+                </Button>
+                <Button variant="ghost" size="icon-xs" aria-label="More actions">
+                  <Icon name="more" />
+                </Button>
+              </TimelineActions>
+            </TimelineHeader>
+            <TimelineDescription>
+              To support@acme.example
+              <Separator variant="dot" />
+              Cc devops-oncall@northwind-traders.example.com
+            </TimelineDescription>
+            <TimelineMeta>
+              <Badge variant="outline">Email</Badge>
+              <Separator variant="dot" />
+              Opened 3 times
+            </TimelineMeta>
+            <TimelineBody>
+              <Card size="sm">
+                <CardContent>
+                  Our webhooks stopped at 08:40. Three hundred stores do not get order events.
+                </CardContent>
+              </Card>
+            </TimelineBody>
+          </TimelineContent>
+        </TimelineItem>
+        <TimelineItem>
+          <TimelineMarker>
+            <Indicator tone="info" />
+          </TimelineMarker>
+          <TimelineContent>
+            <TimelineHeader>
+              <TimelineTitle>Priority set to Urgent by Priya Raman</TimelineTitle>
+              <TimelineDate>
+                <At value="2026-09-28T09:15:00Z" />
+              </TimelineDate>
+            </TimelineHeader>
+          </TimelineContent>
+        </TimelineItem>
+        <TimelineItem>
+          <TimelineMarker>
+            <Avatar size="sm">
+              <AvatarFallback>PR</AvatarFallback>
+            </Avatar>
+          </TimelineMarker>
+          <TimelineContent>
+            <TimelineHeader>
+              <TimelineTitle>Priya Raman</TimelineTitle>
+              <TimelineDate>
+                <At value="2026-09-28T09:21:00Z" />
+              </TimelineDate>
+              <TimelineActions>
+                <Button variant="ghost" size="icon-sm" aria-label="More actions">
+                  <Icon name="more" />
+                </Button>
+              </TimelineActions>
+            </TimelineHeader>
+            <TimelineBody>
+              <Card size="sm">
+                <CardContent>
+                  We see the failures too. I have opened an incident and will reply in 30 minutes.
+                </CardContent>
+              </Card>
+            </TimelineBody>
+          </TimelineContent>
+        </TimelineItem>
+        <TimelineItem>
+          <TimelineMarker>
+            <Indicator tone="success" />
+          </TimelineMarker>
+          <TimelineContent>
+            <TimelineHeader>
+              <TimelineTitle>Status set to Pending</TimelineTitle>
+              <TimelineDate>
+                <At value="2026-09-28T09:22:00Z" />
+              </TimelineDate>
             </TimelineHeader>
           </TimelineContent>
         </TimelineItem>

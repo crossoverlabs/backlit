@@ -2,9 +2,10 @@ import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
 import { Button } from '../../components/ui/button.tsx'
-import { Card, CardContent, CardFooter } from '../../components/ui/card.tsx'
+import { Card, CardContent } from '../../components/ui/card.tsx'
 import {
   Field,
+  FieldActions,
   FieldDescription,
   FieldError,
   FieldGroup,
@@ -98,17 +99,20 @@ function SettingsForm({
     >
       <Card>
         <CardContent>
-          {children({
-            values,
-            errors,
-            set: (name, value) => setValues((current) => ({ ...current, [name]: value })),
-          })}
+          {/* The submit belongs to the form, which draws it after its fields. */}
+          <FieldGroup>
+            {children({
+              values,
+              errors,
+              set: (name, value) => setValues((current) => ({ ...current, [name]: value })),
+            })}
+            <FieldActions>
+              <Button type="submit" disabled={!dirty}>
+                Save
+              </Button>
+            </FieldActions>
+          </FieldGroup>
         </CardContent>
-        <CardFooter className="justify-end gap-2">
-          <Button type="submit" disabled={!dirty}>
-            Save
-          </Button>
-        </CardFooter>
       </Card>
     </form>
   )

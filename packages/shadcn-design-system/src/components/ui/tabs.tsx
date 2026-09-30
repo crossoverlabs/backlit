@@ -6,7 +6,11 @@ import { cn } from '../../lib/utils.ts'
 
 function Tabs({ className, orientation = 'horizontal', ...props }: TabsPrimitive.Root.Props) {
   const variantClasses = getVariantClasses('cn-tabs', { orientation })
-  const classes = cn('group/tabs flex gap-2 data-horizontal:flex-col', className, variantClasses)
+  const classes = cn(
+    'group/tabs flex gap-2 data-horizontal:flex-col data-horizontal:gap-6',
+    className,
+    variantClasses
+  )
 
   return (
     <TabsPrimitive.Root
@@ -65,9 +69,17 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
   return <TabsPrimitive.Tab data-slot="tabs-trigger" className={classes} {...props} />
 }
 
+/**
+ * The panel of a tab. It starts 24px below the tab list, and it stacks its
+ * children 16px apart, as a column of the page does.
+ */
 function TabsContent({ className, ...props }: TabsPrimitive.Panel.Props) {
   const variantClasses = getVariantClasses('cn-tabs-content', {})
-  const classes = cn('flex-1 text-sm outline-none', className, variantClasses)
+  const classes = cn(
+    'flex min-w-0 flex-1 flex-col gap-4 text-sm outline-none',
+    className,
+    variantClasses
+  )
 
   return <TabsPrimitive.Panel data-slot="tabs-content" className={classes} {...props} />
 }

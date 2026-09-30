@@ -29,6 +29,7 @@ import {
   PageHeaderHeading,
   PageHeaderTitle,
 } from '../../components/ui/page_header.tsx'
+import { RelativeTime } from '../../components/ui/relative_time.tsx'
 import { Section, SectionAside, SectionContent } from '../../components/ui/section.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/tabs.tsx'
 import {
@@ -55,7 +56,7 @@ import {
   type JobEvent,
   type JobState,
 } from './fixtures/job_queue.ts'
-import { formatDuration, formatRelative } from './format.ts'
+import { formatDuration } from './format.ts'
 import { JobQueueShell } from './job_queue_shell.tsx'
 
 /*
@@ -168,10 +169,10 @@ function Payloads({ job }: { job: JobRecord }) {
               Logs {job.logs.length > 0 ? job.logs.length : null}
             </TabsTrigger>
           </TabsList>
-          <TabsContent value="data" className="pt-3">
+          <TabsContent value="data">
             <CodeBlock>{toJson(job.data)}</CodeBlock>
           </TabsContent>
-          <TabsContent value="result" className="pt-3">
+          <TabsContent value="result">
             {job.result === null ? (
               <Empty>
                 <EmptyHeader>
@@ -183,10 +184,10 @@ function Payloads({ job }: { job: JobRecord }) {
               <CodeBlock>{toJson(job.result)}</CodeBlock>
             )}
           </TabsContent>
-          <TabsContent value="options" className="pt-3">
+          <TabsContent value="options">
             <CodeBlock>{toJson(job.opts)}</CodeBlock>
           </TabsContent>
-          <TabsContent value="logs" className="pt-3">
+          <TabsContent value="logs">
             {job.logs.length === 0 ? (
               <Empty>
                 <EmptyHeader>
@@ -292,8 +293,8 @@ function Attempts({ job }: { job: JobRecord }) {
                     <TimelineTitle>
                       Attempt {item.attempt} {running ? 'running' : done ? 'completed' : 'failed'}
                     </TimelineTitle>
-                    <TimelineDate dateTime={item.startedAt}>
-                      {formatRelative(item.startedAt)}
+                    <TimelineDate>
+                      <RelativeTime value={item.startedAt} now={NOW} timeZone="UTC" />
                     </TimelineDate>
                   </TimelineHeader>
                   {item.end === null ? null : (
@@ -316,7 +317,9 @@ function Attempts({ job }: { job: JobRecord }) {
               <TimelineContent>
                 <TimelineHeader>
                   <TimelineTitle>Added to {job.queue}</TimelineTitle>
-                  <TimelineDate dateTime={created.at}>{formatRelative(created.at)}</TimelineDate>
+                  <TimelineDate>
+                    <RelativeTime value={created.at} now={NOW} timeZone="UTC" />
+                  </TimelineDate>
                 </TimelineHeader>
                 <TimelineBody>
                   <p className="text-xs text-muted-foreground">{created.message}</p>

@@ -9,15 +9,18 @@ import { cn } from '../../lib/utils.ts'
  *
  * The parts:
  *
- * - `PageHeaderHeading`: the row with the icon, the title and the badges.
+ * - `PageHeaderHeading`: the row with the icon, the title and what goes
+ *   beside the title, such as a status badge or a due time.
  * - `PageHeaderIcon`: an icon before the title.
  * - `PageHeaderTitle`: the title. It is the only `h1` of the page.
  * - `PageHeaderDescription`: one or two lines below the heading.
  * - `PageHeaderActions`: the buttons of the page, at the end of the heading
  *   row. When the header is narrow, they go below the description.
  *
- * A long title wraps. The icon and the badges stay on the first line of the
- * title, because each one is as high as one line of the title.
+ * A long title wraps. What goes beside the title stays on its first line:
+ * the heading aligns its children on the first line of text, so any
+ * component with text lines up with the title, whatever it is. The icon has
+ * no text; it is as high as one line of the title and centres itself on it.
  *
  * When the header has an icon, the description starts under the title, not
  * under the icon, so the text has one left edge. When the actions go below
@@ -46,11 +49,7 @@ function PageHeader({ className, ...props }: React.ComponentProps<'header'>) {
 
 function PageHeaderHeading({ className, ...props }: React.ComponentProps<'div'>) {
   const variantClasses = getVariantClasses('cn-page-header-heading', {})
-  const classes = cn(
-    'col-start-1 flex min-w-0 items-start gap-2.5 [&>[data-slot=badge]]:my-1.25 [&>[data-slot=badge]+[data-slot=badge]]:-ms-1',
-    className,
-    variantClasses
-  )
+  const classes = cn('col-start-1 flex min-w-0 items-baseline gap-2.5', className, variantClasses)
 
   return <div data-slot="page-header-heading" className={classes} {...props} />
 }
@@ -58,7 +57,7 @@ function PageHeaderHeading({ className, ...props }: React.ComponentProps<'div'>)
 function PageHeaderIcon({ className, ...props }: React.ComponentProps<'span'>) {
   const variantClasses = getVariantClasses('cn-page-header-icon', {})
   const classes = cn(
-    'flex h-7.5 shrink-0 items-center text-muted-foreground [&>svg]:size-5',
+    'flex h-7.5 shrink-0 items-center self-start text-muted-foreground [&>svg]:size-5',
     className,
     variantClasses
   )

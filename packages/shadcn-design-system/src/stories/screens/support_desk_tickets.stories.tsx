@@ -67,18 +67,27 @@ import {
   extremeCounts,
   manyTickets,
   NOW,
-  people,
   statusCategory,
   teams,
   tickets,
-  type SlaTarget,
   type StatusCategory,
   type Ticket,
   type TicketPriority,
-  type TicketStatus,
 } from './fixtures/support_desk.ts'
 import { formatCount } from './format.ts'
 import { PAGE_SIZE, TablePages, TextFilter, TimeCell } from './job_queue_parts.tsx'
+import {
+  agentOf,
+  channels,
+  companyOf,
+  initialsOf,
+  ME,
+  personOf,
+  priorities,
+  slaLabels,
+  statusLabels,
+  statusVariant,
+} from './support_desk_parts.tsx'
 import { SupportDeskShell } from './support_desk_shell.tsx'
 
 /*
@@ -90,9 +99,6 @@ import { SupportDeskShell } from './support_desk_shell.tsx'
  * is at the top.
  */
 
-/** The person who looks at the screen. "Me" in the Assignee filter is this agent. */
-const ME = 'ag_01'
-
 type Segment = Exclude<StatusCategory, 'spam'>
 
 const segments: { value: Segment; label: string; tone: IndicatorTone }[] = [
@@ -101,76 +107,6 @@ const segments: { value: Segment; label: string; tone: IndicatorTone }[] = [
   { value: 'on-hold', label: 'On hold', tone: 'neutral' },
   { value: 'solved', label: 'Solved', tone: 'success' },
 ]
-
-const statusLabels: Record<TicketStatus, string> = {
-  'new': 'New',
-  'open': 'Open',
-  'pending': 'Pending',
-  'on-hold': 'On hold',
-  'solved': 'Solved',
-  'closed': 'Closed',
-  'awaiting-engineering': 'Awaiting engineering',
-  'awaiting-customer': 'Awaiting customer',
-  'escalated': 'Escalated',
-  'refund-requested': 'Refund requested',
-  'bug-confirmed': 'Bug confirmed',
-  'spam': 'Spam',
-}
-
-/** The badge of a status takes the colour of its segment. */
-const statusVariant: Record<
-  StatusCategory,
-  'info' | 'warning' | 'secondary' | 'success' | 'outline'
-> = {
-  'open': 'info',
-  'pending': 'warning',
-  'on-hold': 'secondary',
-  'solved': 'success',
-  'spam': 'outline',
-}
-
-const priorities: { value: TicketPriority; label: string; tone: IndicatorTone }[] = [
-  { value: 'urgent', label: 'Urgent', tone: 'danger' },
-  { value: 'high', label: 'High', tone: 'warning' },
-  { value: 'normal', label: 'Normal', tone: 'neutral' },
-  { value: 'low', label: 'Low', tone: 'neutral' },
-]
-
-const channels: { value: Ticket['channel']; label: string }[] = [
-  { value: 'email', label: 'Email' },
-  { value: 'chat', label: 'Chat' },
-  { value: 'web-form', label: 'Web form' },
-  { value: 'phone', label: 'Phone' },
-  { value: 'api', label: 'API' },
-]
-
-const slaLabels: Record<SlaTarget, string> = {
-  'first-reply': 'First reply',
-  'next-reply': 'Next reply',
-  'resolution': 'Resolution',
-}
-
-/* Lookups */
-
-function agentOf(id: string | null) {
-  return agents.find((agent) => agent.id === id) ?? null
-}
-
-function personOf(id: string) {
-  return people.find((person) => person.id === id) ?? null
-}
-
-function companyOf(id: string | null) {
-  return companies.find((company) => company.id === id) ?? null
-}
-
-/** Two letters for an avatar: the first letters of the first and the last name. */
-function initialsOf(name: string): string {
-  const words = name.trim().split(/\s+/)
-  const first = words[0] ?? ''
-  const last = words.length > 1 ? (words[words.length - 1] ?? '') : ''
-  return `${Array.from(first)[0] ?? ''}${Array.from(last)[0] ?? ''}`.toUpperCase()
-}
 
 /* The SLA chip */
 

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { CheckCircleIcon, CheckIcon, InfoIcon, SparkleIcon, WarningIcon } from './story_icons.tsx'
 
-import { Badge } from '../components/ui/badge.tsx'
+import { Badge, BadgeGroup } from '../components/ui/badge.tsx'
 
 const meta = {
   title: 'UI/Badge',
@@ -127,6 +127,21 @@ export const AllVariants: Story = {
       <Badge variant="outline">Outline</Badge>
       <Badge variant="ghost">Ghost</Badge>
       <Badge variant="link">Link</Badge>
+    </div>
+  ),
+}
+
+/** The tags of a person in a narrow column: the badges wrap, 4px apart. */
+export const Group: Story = {
+  render: () => (
+    <div className="w-56">
+      <BadgeGroup>
+        <Badge variant="outline">champion</Badge>
+        <Badge variant="outline">technical</Badge>
+        <Badge variant="outline">enterprise-admin</Badge>
+        <Badge variant="outline">renewal-2027</Badge>
+        <Badge variant="outline">sso</Badge>
+      </BadgeGroup>
     </div>
   ),
 }
