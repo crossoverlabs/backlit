@@ -42,8 +42,12 @@ function Avatar({
   size?: 'default' | 'sm' | 'lg'
 }) {
   const variantClasses = getVariantClasses('cn-avatar', { size })
+  /* The ring is the foreground at 10%, so it darkens a photo in light mode
+     and lightens it in dark mode. shadcn draws it with a blend mode; a blend
+     makes the browser composite each avatar with what is below it, and about
+     50 avatars in a table with sticky columns made the page stall. */
   const classes = cn(
-    'group/avatar relative flex size-8 shrink-0 rounded-full select-none after:absolute after:inset-0 after:rounded-full after:border after:border-border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6 dark:after:mix-blend-lighten',
+    'group/avatar relative flex size-8 shrink-0 rounded-full select-none after:absolute after:inset-0 after:rounded-full after:border after:border-foreground/10 data-[size=lg]:size-10 data-[size=sm]:size-6',
     className,
     variantClasses
   )

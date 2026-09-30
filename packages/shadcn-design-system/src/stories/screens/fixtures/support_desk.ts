@@ -25,6 +25,12 @@ function minutesFromNow(minutes: number): string {
 
 /* Team */
 
+/** The teams of the desk. A ticket goes to one team, and an agent is in any number. */
+export const teams = ['Tier 1', 'Tier 2', 'Billing', 'Enterprise', 'Integrations']
+
+/** Online and away are what an agent sets; offline means no open session. */
+export type Presence = 'online' | 'away' | 'offline'
+
 export type Agent = {
   id: string
   name: string
@@ -32,8 +38,9 @@ export type Agent = {
   role: 'admin' | 'agent' | 'light-agent'
   groups: string[]
   avatarUrl: string | null
-  online: boolean
+  presence: Presence
   openTickets: number
+  lastActiveAt: string | null
 }
 
 export const agents: Agent[] = [
@@ -44,8 +51,9 @@ export const agents: Agent[] = [
     role: 'admin',
     groups: ['Tier 2', 'Billing'],
     avatarUrl: null,
-    online: true,
+    presence: 'online',
     openTickets: 14,
+    lastActiveAt: minutesAgo(0.5),
   },
   {
     id: 'ag_02',
@@ -54,8 +62,9 @@ export const agents: Agent[] = [
     role: 'agent',
     groups: ['Tier 1'],
     avatarUrl: null,
-    online: true,
+    presence: 'online',
     openTickets: 31,
+    lastActiveAt: minutesAgo(2),
   },
   {
     id: 'ag_03',
@@ -64,8 +73,9 @@ export const agents: Agent[] = [
     role: 'agent',
     groups: ['Tier 1', 'Tier 2', 'Enterprise', 'Integrations'],
     avatarUrl: null,
-    online: false,
+    presence: 'offline',
     openTickets: 0,
+    lastActiveAt: minutesAgo(21_600),
   },
   {
     id: 'ag_04',
@@ -74,8 +84,9 @@ export const agents: Agent[] = [
     role: 'agent',
     groups: ['Billing'],
     avatarUrl: null,
-    online: false,
+    presence: 'away',
     openTickets: 9,
+    lastActiveAt: minutesAgo(48),
   },
   {
     id: 'ag_05',
@@ -84,8 +95,9 @@ export const agents: Agent[] = [
     role: 'light-agent',
     groups: [],
     avatarUrl: null,
-    online: true,
+    presence: 'online',
     openTickets: 0,
+    lastActiveAt: null,
   },
 ]
 
@@ -261,6 +273,9 @@ export type Person = {
   company: string | null
   title: string | null
   locale: string
+  /** An IANA time zone; the Customer page shows the local time from it. */
+  timezone: string | null
+  tags: string[]
   tickets: number
   lastSeenAt: string | null
 }
@@ -274,6 +289,8 @@ export const people: Person[] = [
     company: 'co_1001',
     title: 'Director of Platform Engineering',
     locale: 'en-US',
+    timezone: 'America/Los_Angeles',
+    tags: ['champion', 'technical', 'enterprise-admin'],
     tickets: 38,
     lastSeenAt: minutesAgo(12),
   },
@@ -285,6 +302,8 @@ export const people: Person[] = [
     company: 'co_1002',
     title: 'Leiter IT-Infrastruktur und Zollabwicklungssysteme',
     locale: 'de-DE',
+    timezone: 'Europe/Berlin',
+    tags: [],
     tickets: 5,
     lastSeenAt: minutesAgo(2_900),
   },
@@ -296,7 +315,9 @@ export const people: Person[] = [
     company: 'co_1003',
     title: null,
     locale: 'en-GB',
-    tickets: 112,
+    timezone: null,
+    tags: ['automated-sender'],
+    tickets: 312,
     lastSeenAt: null,
   },
   {
@@ -307,6 +328,8 @@ export const people: Person[] = [
     company: 'co_1005',
     title: '情報システム部 課長',
     locale: 'ja-JP',
+    timezone: 'Asia/Tokyo',
+    tags: ['billing-contact', 'churn-risk'],
     tickets: 11,
     lastSeenAt: minutesAgo(600),
   },
@@ -318,6 +341,8 @@ export const people: Person[] = [
     company: 'co_1006',
     title: null,
     locale: 'pt-BR',
+    timezone: 'America/Sao_Paulo',
+    tags: [],
     tickets: 2,
     lastSeenAt: minutesAgo(45),
   },
@@ -329,8 +354,26 @@ export const people: Person[] = [
     company: 'co_1007',
     title: null,
     locale: 'en',
+    timezone: null,
+    tags: [],
     tickets: 1,
     lastSeenAt: minutesAgo(3),
+  },
+]
+
+/** Notes that agents keep on a customer, newest first. */
+export const customerNotes = [
+  {
+    id: 'note_1',
+    author: 'ag_01',
+    body: 'Rachel owns the webhook integration. Loop her in on every platform incident, not only the ones she reports.',
+    at: minutesAgo(1_380),
+  },
+  {
+    id: 'note_2',
+    author: 'ag_04',
+    body: 'Asked for invoices in EUR in 2025. We said no; the contract is in USD.',
+    at: minutesAgo(310_000),
   },
 ]
 
@@ -354,7 +397,31 @@ export type TicketStatus =
   | 'bug-confirmed'
   | 'spam'
 
+/**
+ * The category of each status, as in Zendesk: a custom status belongs to one
+ * of the standard ones. The status segments of the Tickets page count by
+ * category; spam has no segment.
+ */
+export type StatusCategory = 'open' | 'pending' | 'on-hold' | 'solved' | 'spam'
+
+export const statusCategory: Record<TicketStatus, StatusCategory> = {
+  'new': 'open',
+  'open': 'open',
+  'escalated': 'open',
+  'refund-requested': 'open',
+  'pending': 'pending',
+  'awaiting-customer': 'pending',
+  'on-hold': 'on-hold',
+  'awaiting-engineering': 'on-hold',
+  'bug-confirmed': 'on-hold',
+  'solved': 'solved',
+  'closed': 'solved',
+  'spam': 'spam',
+}
+
 export type TicketPriority = 'urgent' | 'high' | 'normal' | 'low'
+
+export type SlaTarget = 'first-reply' | 'next-reply' | 'resolution'
 
 export type Ticket = {
   id: number
@@ -370,6 +437,8 @@ export type Ticket = {
   createdAt: string
   updatedAt: string
   firstResponseAt: string | null
+  /** The nearest SLA target that is not met, and when it is due. */
+  slaTarget: SlaTarget | null
   slaDueAt: string | null
   slaBreached: boolean
   replies: number
@@ -391,6 +460,7 @@ export const tickets: Ticket[] = [
     createdAt: minutesAgo(1_460),
     updatedAt: minutesAgo(12),
     firstResponseAt: minutesAgo(1_452),
+    slaTarget: 'resolution',
     slaDueAt: minutesAgo(20),
     slaBreached: true,
     replies: 17,
@@ -411,6 +481,7 @@ export const tickets: Ticket[] = [
     createdAt: minutesAgo(700),
     updatedAt: minutesAgo(35),
     firstResponseAt: minutesAgo(640),
+    slaTarget: 'next-reply',
     slaDueAt: minutesFromNow(85),
     slaBreached: false,
     replies: 6,
@@ -430,6 +501,7 @@ export const tickets: Ticket[] = [
     createdAt: minutesAgo(2_950),
     updatedAt: minutesAgo(2_900),
     firstResponseAt: minutesAgo(2_880),
+    slaTarget: null,
     slaDueAt: null,
     slaBreached: false,
     replies: 3,
@@ -449,6 +521,7 @@ export const tickets: Ticket[] = [
     createdAt: minutesAgo(8),
     updatedAt: minutesAgo(8),
     firstResponseAt: null,
+    slaTarget: 'first-reply',
     slaDueAt: minutesFromNow(52),
     slaBreached: false,
     replies: 0,
@@ -468,6 +541,7 @@ export const tickets: Ticket[] = [
     createdAt: minutesAgo(8_700),
     updatedAt: minutesAgo(600),
     firstResponseAt: minutesAgo(8_620),
+    slaTarget: null,
     slaDueAt: null,
     slaBreached: false,
     replies: 9,
@@ -487,6 +561,7 @@ export const tickets: Ticket[] = [
     createdAt: minutesAgo(45),
     updatedAt: minutesAgo(40),
     firstResponseAt: minutesAgo(44),
+    slaTarget: 'next-reply',
     slaDueAt: minutesFromNow(200),
     slaBreached: false,
     replies: 2,
@@ -506,6 +581,7 @@ export const tickets: Ticket[] = [
     createdAt: minutesAgo(30),
     updatedAt: minutesAgo(3),
     firstResponseAt: minutesAgo(25),
+    slaTarget: null,
     slaDueAt: null,
     slaBreached: false,
     replies: 1,
@@ -525,6 +601,7 @@ export const tickets: Ticket[] = [
     createdAt: minutesAgo(14_000),
     updatedAt: minutesAgo(12_600),
     firstResponseAt: minutesAgo(13_950),
+    slaTarget: null,
     slaDueAt: null,
     slaBreached: false,
     replies: 4,
@@ -544,6 +621,7 @@ export const tickets: Ticket[] = [
     createdAt: minutesAgo(60_000),
     updatedAt: minutesAgo(41_000),
     firstResponseAt: minutesAgo(57_100),
+    slaTarget: null,
     slaDueAt: null,
     slaBreached: true,
     replies: 22,
@@ -563,6 +641,7 @@ export const tickets: Ticket[] = [
     createdAt: minutesAgo(2),
     updatedAt: minutesAgo(1),
     firstResponseAt: null,
+    slaTarget: null,
     slaDueAt: null,
     slaBreached: false,
     replies: 0,
@@ -582,6 +661,7 @@ export const tickets: Ticket[] = [
     createdAt: minutesAgo(20_000),
     updatedAt: minutesAgo(9_000),
     firstResponseAt: minutesAgo(19_500),
+    slaTarget: null,
     slaDueAt: null,
     slaBreached: false,
     replies: 2,
@@ -601,6 +681,7 @@ export const tickets: Ticket[] = [
     createdAt: minutesAgo(300),
     updatedAt: minutesAgo(280),
     firstResponseAt: minutesAgo(290),
+    slaTarget: null,
     slaDueAt: null,
     slaBreached: false,
     replies: 1,
@@ -609,8 +690,8 @@ export const tickets: Ticket[] = [
 ]
 
 /**
- * A long list of tickets for the extreme state of a table: 1,000 tickets
- * made from a fixed sequence, so every run gives the same rows.
+ * A long list of tickets for the extreme state of a table, made from a fixed
+ * sequence, so every run gives the same rows. The ids count down from 48200.
  */
 export function manyTickets(count = 1_000): Ticket[] {
   const statuses: TicketStatus[] = [
@@ -635,6 +716,11 @@ export function manyTickets(count = 1_000): Ticket[] {
   return Array.from({ length: count }, (_, index) => {
     const status = statuses[index % statuses.length] ?? 'open'
     const person = people[index % people.length]
+    const waiting = status === 'open' || status === 'new'
+    // Due from 60 minutes ago to 3 hours from now, so some targets are breached.
+    // A waiting ticket was last updated 4 hours before its target.
+    const dueIn = ((index * 13) % 240) - 60
+    const updatedAgo = waiting ? 240 - dueIn : index * 37
     return {
       id: 48_200 - index,
       subject: subjects[index % subjects.length] ?? 'Question',
@@ -646,17 +732,90 @@ export function manyTickets(count = 1_000): Ticket[] {
       assignee: status === 'new' ? null : (agents[index % agents.length]?.id ?? null),
       group: status === 'new' ? null : 'Tier 1',
       tags: index % 3 === 0 ? ['billing'] : [],
-      createdAt: minutesAgo(index * 37 + 60),
-      updatedAt: minutesAgo(index * 37),
-      firstResponseAt: status === 'new' ? null : minutesAgo(index * 37 + 30),
-      slaDueAt:
-        status === 'open' || status === 'new' ? minutesFromNow(((index * 13) % 240) - 60) : null,
-      slaBreached: index % 17 === 0,
+      createdAt: minutesAgo(updatedAgo + 60 + (index % 5) * 1_440),
+      updatedAt: minutesAgo(updatedAgo),
+      firstResponseAt: status === 'new' ? null : minutesAgo(updatedAgo + 30),
+      slaTarget: status === 'new' ? 'first-reply' : status === 'open' ? 'next-reply' : null,
+      slaDueAt: waiting ? minutesFromNow(dueIn) : null,
+      slaBreached: waiting && dueIn < 0,
       replies: (index * 7) % 12,
       satisfaction:
         status === 'solved' || status === 'closed' ? (index % 9 === 0 ? 'bad' : 'good') : null,
     }
   })
+}
+
+/**
+ * The SLA targets of ticket 48213 for its aside. A target has a due time and,
+ * when an agent met it, a met time. The next reply was met 8 minutes late.
+ */
+export const ticketSla: {
+  target: SlaTarget
+  label: string
+  dueAt: string
+  metAt: string | null
+}[] = [
+  {
+    target: 'first-reply',
+    label: 'First reply',
+    dueAt: minutesAgo(1_400),
+    metAt: minutesAgo(1_452),
+  },
+  { target: 'next-reply', label: 'Next reply', dueAt: minutesAgo(20), metAt: minutesAgo(12) },
+  // The resolution target of 24 hours ends 20 minutes ago too, and nobody met it.
+  { target: 'resolution', label: 'Resolution', dueAt: minutesAgo(20), metAt: null },
+]
+
+/**
+ * The values of ticket 48213 that only its record page shows: the type, the
+ * Cc list and the custom fields of the desk.
+ */
+export const ticketDetail = {
+  id: 48213,
+  type: 'incident' as 'question' | 'incident' | 'problem' | 'task' | null,
+  cc: ['devops-oncall@northwind-traders.example.com', 'Marcus Liebermann-Adeyemi'],
+  customFields: [
+    { label: 'Product area', value: 'Webhooks' },
+    { label: 'Environment', value: 'Production' },
+    { label: 'Affected stores', value: '300+' },
+    { label: 'Jira issue', value: 'PLAT-4471' },
+    { label: 'Root cause', value: null },
+  ],
+}
+
+/**
+ * Forty custom fields, as a desk has after some years, for the extreme state
+ * of the ticket aside. Many are empty.
+ */
+export const manyCustomFields = Array.from({ length: 40 }, (_, index) => {
+  const labels = [
+    'Product area',
+    'Environment',
+    'Browser',
+    'Operating system',
+    'App version',
+    'Region',
+    'Contract tier',
+    'Refund amount',
+    'Order number',
+    'Jira issue',
+  ]
+  const values = ['Webhooks', 'Production', null, 'macOS 26.1', '4.18.2', null, 'Premium', null]
+  return {
+    label: `${labels[index % labels.length] ?? 'Field'}${index >= labels.length ? ` ${Math.floor(index / labels.length) + 1}` : ''}`,
+    value: values[index % values.length] ?? null,
+  }
+})
+
+/**
+ * The tickets in each status segment of a desk with 48,000 tickets, for the
+ * extreme state. The fixture makes only some of these rows.
+ */
+export const extremeCounts: Record<Exclude<StatusCategory, 'spam'>, number> = {
+  'open': 13_712,
+  'pending': 6_858,
+  'on-hold': 6_851,
+  'solved': 20_579,
 }
 
 /* Conversation of one ticket */
@@ -667,6 +826,8 @@ export type TicketMessage = {
   authorKind: 'requester' | 'agent' | 'system'
   visibility: 'public' | 'internal'
   body: string
+  /** The earlier email that a reply quotes below its own text. */
+  quoted?: string
   attachments: { name: string; sizeBytes: number }[]
   at: string
 }
@@ -717,6 +878,8 @@ export const ticketConversation: TicketMessage[] = [
     authorKind: 'requester',
     visibility: 'public',
     body: 'Any update? It is now 20 hours.',
+    quoted:
+      'On Sun, 27 Sep 2026 at 14:40, Priya Raghunathan <support@acme.example.com> wrote:\n> Hi Rachel, thank you for the details. I see the timeouts to 203.0.113.42 on our side too. I have escalated this to our platform team and I will update you within the hour.\n>\n> On Sun, 27 Sep 2026 at 14:32, Rachel Okonkwo wrote:\n>> Hi team,\n>> Since your maintenance window on 26 Sep (02:00–04:00 UTC) we have received no webhooks on our production endpoint.',
     attachments: [],
     at: minutesAgo(260),
   },
@@ -728,6 +891,15 @@ export const ticketConversation: TicketMessage[] = [
     body: 'SLA "Next reply" breached (target 1 hour).',
     attachments: [],
     at: minutesAgo(20),
+  },
+  {
+    id: 'msg_6b',
+    author: 'system',
+    authorKind: 'system',
+    visibility: 'internal',
+    body: 'Priya Raghunathan changed the status from Open to Escalated.',
+    attachments: [],
+    at: minutesAgo(18),
   },
   {
     id: 'msg_7',
@@ -761,16 +933,51 @@ export function longConversation(count = 200): TicketMessage[] {
 
 /* Desk settings */
 
-export const businessHours = {
+export type TimeRange = { start: string; end: string }
+
+/**
+ * Each day has zero or more time ranges, as in Freshdesk; a day with no range
+ * is closed. The desk closes for lunch on weekdays and opens a short range on
+ * Saturday.
+ */
+export const businessHours: {
+  timezone: string
+  schedule: { day: string; ranges: TimeRange[] }[]
+  holidays: { name: string; date: string }[]
+} = {
   timezone: 'Europe/Berlin',
   schedule: [
-    { day: 'Monday', open: '08:00', close: '18:00' },
-    { day: 'Tuesday', open: '08:00', close: '18:00' },
-    { day: 'Wednesday', open: '08:00', close: '18:00' },
-    { day: 'Thursday', open: '08:00', close: '18:00' },
-    { day: 'Friday', open: '08:00', close: '16:00' },
-    { day: 'Saturday', open: null, close: null },
-    { day: 'Sunday', open: null, close: null },
+    {
+      day: 'Monday',
+      ranges: [
+        { start: '08:00', end: '12:30' },
+        { start: '13:30', end: '18:00' },
+      ],
+    },
+    {
+      day: 'Tuesday',
+      ranges: [
+        { start: '08:00', end: '12:30' },
+        { start: '13:30', end: '18:00' },
+      ],
+    },
+    {
+      day: 'Wednesday',
+      ranges: [
+        { start: '08:00', end: '12:30' },
+        { start: '13:30', end: '18:00' },
+      ],
+    },
+    {
+      day: 'Thursday',
+      ranges: [
+        { start: '08:00', end: '12:30' },
+        { start: '13:30', end: '18:00' },
+      ],
+    },
+    { day: 'Friday', ranges: [{ start: '08:00', end: '16:00' }] },
+    { day: 'Saturday', ranges: [{ start: '10:00', end: '14:00' }] },
+    { day: 'Sunday', ranges: [] },
   ],
   holidays: [
     { name: 'Tag der Deutschen Einheit', date: '2026-10-03' },
@@ -779,54 +986,28 @@ export const businessHours = {
   ],
 }
 
-export type SlaRule = {
-  name: string
-  conditions: string
-  firstReply: string
-  nextReply: string | null
-  resolution: string | null
-  hours: 'business' | 'calendar'
-  active: boolean
+/** A target in minutes, or null for no target. */
+export type SlaTargets = {
+  priority: TicketPriority
+  firstReply: number | null
+  nextReply: number | null
+  resolution: number | null
 }
 
-export const slaRules: SlaRule[] = [
-  {
-    name: 'Enterprise 24/7',
-    conditions: 'Company plan is Enterprise',
-    firstReply: '1 hour',
-    nextReply: '2 hours',
-    resolution: '24 hours',
-    hours: 'calendar',
-    active: true,
-  },
-  {
-    name: 'Urgent priority from any paid plan, except tickets that came in through the public API',
-    conditions: 'Priority is Urgent, and plan is not Free, and channel is not API',
-    firstReply: '2 hours',
-    nextReply: '4 hours',
-    resolution: null,
-    hours: 'business',
-    active: true,
-  },
-  {
-    name: 'Default',
-    conditions: 'All other tickets',
-    firstReply: '8 hours',
-    nextReply: null,
-    resolution: null,
-    hours: 'business',
-    active: true,
-  },
-  {
-    name: 'Holiday season 2025 (old)',
-    conditions: 'Created between 20 Dec and 2 Jan',
-    firstReply: '24 hours',
-    nextReply: null,
-    resolution: null,
-    hours: 'calendar',
-    active: false,
-  },
-]
+/**
+ * The SLA targets of the desk: a row for each priority and a column for each
+ * target, as in Zendesk and Freshdesk. The targets count in business hours or
+ * in calendar hours.
+ */
+export const slaPolicy: { hours: 'business' | 'calendar'; targets: SlaTargets[] } = {
+  hours: 'business',
+  targets: [
+    { priority: 'urgent', firstReply: 60, nextReply: 120, resolution: 1_440 },
+    { priority: 'high', firstReply: 240, nextReply: 480, resolution: 2_880 },
+    { priority: 'normal', firstReply: 480, nextReply: 960, resolution: null },
+    { priority: 'low', firstReply: 1_440, nextReply: null, resolution: null },
+  ],
+}
 
 /* Overview */
 

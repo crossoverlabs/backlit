@@ -14,6 +14,7 @@ import {
   Cancel01Icon,
   CancelCircleIcon,
   CheckmarkCircle02Icon,
+  Clock01Icon,
   ComputerIcon,
   Copy01Icon,
   Delete02Icon,
@@ -117,6 +118,7 @@ export const defaultIcons: IconRegistry = {
   'caret-right': createIcon(ArrowRight01Icon),
   'caret-up': createIcon(ArrowUp01Icon),
   'check': createIcon(Tick02Icon),
+  'clock': createIcon(Clock01Icon),
   'close': createIcon(Cancel01Icon),
   // The copy control of an identifier ([[0199]]).
   'copy': createIcon(Copy01Icon),

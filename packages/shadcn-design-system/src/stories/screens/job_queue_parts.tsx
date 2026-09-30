@@ -19,9 +19,11 @@ import {
   PaginationPrevious,
 } from '../../components/ui/pagination.tsx'
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover.tsx'
+import { RelativeTime } from '../../components/ui/relative_time.tsx'
+import { TableCellEmpty } from '../../components/ui/table.tsx'
 import { MagnifyingGlassIcon } from '../story_icons.tsx'
-import type { QueueState } from './fixtures/job_queue.ts'
-import { formatCount, formatRelative } from './format.ts'
+import { NOW, type QueueState } from './fixtures/job_queue.ts'
+import { formatCount } from './format.ts'
 
 /** The parts that the job queue screens share. */
 
@@ -101,29 +103,13 @@ export function ToggleFilter({
   )
 }
 
-const dateTime = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  day: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-  timeZone: 'UTC',
-})
-
-/** A time in a cell: the relative time, and the full date below it. */
+/** A time in a cell: the relative time with the full date in its tooltip, or "—". */
 export function TimeCell({ iso }: { iso: string | null }) {
   if (iso === null) {
-    return <span className="text-muted-foreground">—</span>
+    return <TableCellEmpty>—</TableCellEmpty>
   }
 
-  return (
-    <>
-      <div>{formatRelative(iso)}</div>
-      <div className="text-xs text-muted-foreground tabular-nums">
-        {dateTime.format(new Date(iso))}
-      </div>
-    </>
-  )
+  return <RelativeTime value={iso} now={NOW} timeZone="UTC" />
 }
 
 const pageNumber = new Intl.NumberFormat('en-US')

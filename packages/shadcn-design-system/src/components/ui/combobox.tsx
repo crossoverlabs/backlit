@@ -12,14 +12,25 @@ function ComboboxValue({ ...props }: ComboboxPrimitive.Value.Props) {
   return <ComboboxPrimitive.Value data-slot="combobox-value" {...props} />
 }
 
-function ComboboxTrigger({ className, children, ...props }: ComboboxPrimitive.Trigger.Props) {
+/**
+ * The control that opens the list. It ends with a caret; give `showIcon={false}`
+ * when the trigger shows its own state, such as a filter pill.
+ */
+function ComboboxTrigger({
+  className,
+  children,
+  showIcon = true,
+  ...props
+}: ComboboxPrimitive.Trigger.Props & { showIcon?: boolean }) {
   const variantClasses = getVariantClasses('cn-combobox-trigger', {})
   const classes = cn("[&_svg:not([class*='size-'])]:size-4", className, variantClasses)
 
   return (
     <ComboboxPrimitive.Trigger data-slot="combobox-trigger" className={classes} {...props}>
       {children}
-      <Icon name="caret-down" className="pointer-events-none size-4 text-muted-foreground" />
+      {showIcon ? (
+        <Icon name="caret-down" className="pointer-events-none size-4 text-muted-foreground" />
+      ) : null}
     </ComboboxPrimitive.Trigger>
   )
 }

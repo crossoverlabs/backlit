@@ -36,6 +36,11 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableSelectionCell,
+  TableSelectionHead,
+  TableCellDescription,
+  TableCellEmpty,
+  TableCellTitle,
   TableFrame,
   TableHead,
   TableHeader,
@@ -96,12 +101,10 @@ type Column = { label: string; end?: boolean; cell: (job: Job) => React.ReactNod
 const jobColumn: Column = {
   label: 'Job',
   cell: (job) => (
-    <div className="flex min-w-0 flex-col">
-      <a href="#" className="font-medium text-foreground hover:underline">
-        {job.name}
-      </a>
-      <span className="font-mono text-xs text-muted-foreground">{job.id}</span>
-    </div>
+    <>
+      <TableCellTitle render={<a href="#" />}>{job.name}</TableCellTitle>
+      <TableCellDescription className="font-mono">{job.id}</TableCellDescription>
+    </>
   ),
 }
 
@@ -114,7 +117,8 @@ const attemptsColumn: Column = {
 const durationColumn: Column = {
   label: 'Duration',
   end: true,
-  cell: (job) => (job.durationMs === null ? '—' : formatDuration(job.durationMs)),
+  cell: (job) =>
+    job.durationMs === null ? <TableCellEmpty>—</TableCellEmpty> : formatDuration(job.durationMs),
 }
 
 const columns: Record<State, Column[]> = {
@@ -152,7 +156,12 @@ const columns: Record<State, Column[]> = {
     { label: 'Started', cell: (job) => <TimeCell iso={job.processedAt} /> },
     {
       label: 'Worker',
-      cell: (job) => <span className="font-mono text-xs">{job.worker ?? '—'}</span>,
+      cell: (job) =>
+        job.worker === null ? (
+          <TableCellEmpty>—</TableCellEmpty>
+        ) : (
+          <span className="font-mono text-xs">{job.worker}</span>
+        ),
     },
     attemptsColumn,
   ],
@@ -166,11 +175,7 @@ const columns: Record<State, Column[]> = {
     jobColumn,
     {
       label: 'Failed reason',
-      cell: (job) => (
-        <div className="max-w-md truncate text-muted-foreground" title={job.failedReason ?? ''}>
-          {job.failedReason}
-        </div>
-      ),
+      cell: (job) => <TableCellDescription>{job.failedReason}</TableCellDescription>,
     },
     { label: 'Failed', cell: (job) => <TimeCell iso={job.finishedAt} /> },
     attemptsColumn,
@@ -465,7 +470,7 @@ function Jobs({
             <TableHeader>
               <TableRow>
                 {selectable ? (
-                  <TableHead className="w-10">
+                  <TableSelectionHead>
                     <Checkbox
                       aria-label="Select all jobs on this page"
                       checked={pageSelected || allSelected}
@@ -476,7 +481,7 @@ function Jobs({
                         setSelected(checked ? new Set(visible.map((job) => job.id)) : new Set())
                       }}
                     />
-                  </TableHead>
+                  </TableSelectionHead>
                 ) : null}
                 {cells.map((column, index) => (
                   <TableHead key={column.label} className={column.end ? 'text-right' : undefined}>
@@ -546,13 +551,13 @@ function Jobs({
                     data-state={selected.has(job.id) || allSelected ? 'selected' : undefined}
                   >
                     {selectable ? (
-                      <TableCell>
+                      <TableSelectionCell>
                         <Checkbox
                           aria-label={`Select job ${job.id}`}
                           checked={selected.has(job.id) || allSelected}
                           onCheckedChange={(checked) => toggle(job.id, checked)}
                         />
-                      </TableCell>
+                      </TableSelectionCell>
                     ) : null}
                     {cells.map((column) => (
                       <TableCell

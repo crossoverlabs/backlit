@@ -15,6 +15,8 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableSelectionCell,
+  TableSelectionHead,
   TableFrame,
   TableHead,
   TableHeader,
@@ -72,14 +74,14 @@ function FailedJobs({ initial, allPages = false }: { initial: number; allPages?:
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="w-10">
+            <TableSelectionHead>
               <Checkbox
                 aria-label="Select all jobs on this page"
                 checked={pageSelected || all}
                 indeterminate={selected.size > 0 && !pageSelected && !all}
                 onCheckedChange={selectPage}
               />
-            </TableHead>
+            </TableSelectionHead>
             <TableHead>
               Job
               {selected.size > 0 || all ? (
@@ -136,13 +138,13 @@ function FailedJobs({ initial, allPages = false }: { initial: number; allPages?:
               key={job.id}
               data-state={selected.has(job.id) || all ? 'selected' : undefined}
             >
-              <TableCell>
+              <TableSelectionCell>
                 <Checkbox
                   aria-label={`Select job ${job.id}`}
                   checked={selected.has(job.id) || all}
                   onCheckedChange={(checked) => toggle(job.id, checked)}
                 />
-              </TableCell>
+              </TableSelectionCell>
               <TableCell>
                 <div className="font-medium">{job.name}</div>
                 <div className="font-mono text-xs text-muted-foreground">{job.id}</div>

@@ -111,6 +111,8 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableSelectionCell,
+  TableSelectionHead,
   TableHead,
   TableHeader,
   TableRow,
@@ -405,13 +407,13 @@ function TeamMembersTable({ members }: { members: typeof teamMembers }) {
     <Table bordered striped>
       <TableHeader>
         <TableRow>
-          <TableHead className="w-10">
+          <TableSelectionHead>
             <Checkbox
               checked={allSelected}
               onCheckedChange={(checked) => toggleAll(checked)}
               aria-label="Select all members"
             />
-          </TableHead>
+          </TableSelectionHead>
           <TableHead>Name</TableHead>
           <TableHead>Role</TableHead>
           <TableHead>Status</TableHead>
@@ -431,13 +433,13 @@ function TeamMembersTable({ members }: { members: typeof teamMembers }) {
 
             return (
               <TableRow key={member.name} data-state={isSelected ? 'selected' : undefined}>
-                <TableCell>
+                <TableSelectionCell>
                   <Checkbox
                     checked={isSelected}
                     onCheckedChange={(checked) => toggleMember(member.name, checked)}
                     aria-label={`Select ${member.name}`}
                   />
-                </TableCell>
+                </TableSelectionCell>
                 <TableCell>
                   <div className="flex items-center gap-3">
                     <Avatar>

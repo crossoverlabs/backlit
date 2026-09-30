@@ -14,6 +14,7 @@ import {
 } from '../../components/ui/empty.tsx'
 import { FilterBar, FilterClearAll } from '../../components/ui/filter_bar.tsx'
 import { Indicator } from '../../components/ui/indicator.tsx'
+import { RelativeTime } from '../../components/ui/relative_time.tsx'
 import {
   PageHeader,
   PageHeaderActions,
@@ -30,6 +31,9 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableCellDescription,
+  TableCellEmpty,
+  TableCellTitle,
   TableFrame,
   TableHead,
   TableHeader,
@@ -37,7 +41,7 @@ import {
 } from '../../components/ui/table.tsx'
 import { ListBulletsIcon } from '../story_icons.tsx'
 import { manyQueues, NOW, queues, type Queue } from './fixtures/job_queue.ts'
-import { formatCount, formatRelative } from './format.ts'
+import { formatCount } from './format.ts'
 import { health, PAGE_SIZE, TablePages, TextFilter, ToggleFilter } from './job_queue_parts.tsx'
 import { JobQueueShell } from './job_queue_shell.tsx'
 
@@ -119,15 +123,9 @@ function StateBar({ queue }: { queue: Queue }) {
 function QueueRow({ queue }: { queue: Queue }) {
   return (
     <TableRow>
-      <TableCell sticky className="max-w-80">
-        <div className="flex min-w-0 flex-col">
-          <a href="#" className="truncate font-medium text-foreground hover:underline">
-            {queue.name}
-          </a>
-          <span className="truncate text-xs text-muted-foreground">
-            {queue.description ?? 'No description'}
-          </span>
-        </div>
+      <TableCell sticky>
+        <TableCellTitle render={<a href="#" />}>{queue.name}</TableCellTitle>
+        <TableCellDescription>{queue.description ?? 'No description'}</TableCellDescription>
       </TableCell>
       <TableCell>
         <Badge variant={health[queue.state].variant}>{health[queue.state].label}</Badge>
@@ -142,8 +140,20 @@ function QueueRow({ queue }: { queue: Queue }) {
           `${formatCount(queue.throughputPerMinute)}/min`
         )}
       </TableCell>
-      <TableCell className="text-muted-foreground">
-        {queue.oldestWaitingAt === null ? '—' : formatRelative(queue.oldestWaitingAt)}
+      <TableCell>
+        {queue.oldestWaitingAt === null ? (
+          <TableCellEmpty>—</TableCellEmpty>
+        ) : (
+          // A job that waits 10 minutes is a warning, and one that waits an hour is a danger.
+          <RelativeTime
+            value={queue.oldestWaitingAt}
+            variant="age"
+            warnAfter={600}
+            dangerAfter={3_600}
+            now={NOW}
+            timeZone="UTC"
+          />
+        )}
       </TableCell>
       <TableCell className="text-right tabular-nums">
         <Count value={queue.workers} />

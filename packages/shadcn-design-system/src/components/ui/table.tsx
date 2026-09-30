@@ -1,4 +1,6 @@
 import * as React from 'react'
+import { mergeProps } from '@base-ui/react/merge-props'
+import { useRender } from '@base-ui/react/use-render'
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
 import { Icon } from '../../icons/registry.tsx'
@@ -150,10 +152,50 @@ function TableRow({ className, ...props }: React.ComponentProps<'tr'>) {
   return <tr data-slot="table-row" className={classes} {...props} />
 }
 
+/*
+ * A sticky cell stays at its side while the table scrolls, and draws a line
+ * on its inner edge that marks where the fixed columns end. When two sticky
+ * columns stand side by side, only the outer one draws that line: a left
+ * cell drops it when the next cell is also sticky on the left, and a right
+ * cell drops it when the cell before it is also sticky on the right. The
+ * inner cell casts the 1px shadow in its own fill (`--sticky-fill`) instead,
+ * as a cell that does not stick does, so the scrolled rows do not show
+ * through where two columns meet at a part of a pixel.
+ *
+ * A sticky cell stands at the side, or, with `stickyOffset`, that many
+ * pixels in. The one case the table places by itself is the column right
+ * after a sticky selection column, which starts at the width of that column.
+ */
+function stickyClasses(side: 'left' | 'right' | undefined) {
+  if (side === 'left') {
+    return cn(
+      'sticky left-0 z-1 shadow-[1px_0_0_0_var(--border)] [&:has(+[data-sticky=left])]:shadow-[1px_0_0_0_var(--sticky-fill)]',
+      '[[data-slot=table-selection-cell][data-sticky=left]+&]:left-10 [[data-slot=table-selection-head][data-sticky=left]+&]:left-10'
+    )
+  }
+
+  if (side === 'right') {
+    return 'sticky right-0 z-1 shadow-[-1px_0_0_0_var(--border)] [[data-sticky=right]+&]:shadow-[-1px_0_0_0_var(--sticky-fill)]'
+  }
+
+  return undefined
+}
+
+function stickyStyle(
+  side: 'left' | 'right' | undefined,
+  offset: number | undefined
+): React.CSSProperties | undefined {
+  if (side === undefined || offset === undefined) {
+    return undefined
+  }
+
+  return side === 'left' ? { left: offset } : { right: offset }
+}
+
 function TableHead({
   className,
   sticky,
-  stickyOffset = 0,
+  stickyOffset,
   style,
   sortable = false,
   sortDirection,
@@ -183,15 +225,17 @@ function TableHead({
      6px in from its side edge. So the corner of such a cell follows the round
      corner of the tray: the radius is 6px less across and the same down.
 
-     While the row holds a `SelectionBar`, every cell but the one with the
-     select-all checkbox is hidden, and the cell that holds the bar is the
-     place the bar is measured from. The bar shows over the hidden cells. */
+     While the row holds a `SelectionBar`, every cell but the
+     `TableSelectionHead` is hidden, and the cell that holds the bar is the
+     place the bar is measured from. The bar shows over the hidden cells.
+
+     The sticky classes are shared with `TableCell` (see `stickyClasses`). */
   const classes = cn(
-    'h-11 px-4 pt-1.5 text-left align-middle font-medium whitespace-nowrap text-foreground in-segments-next:h-9.5 in-segments-next:pt-0 [&:has([role=checkbox])]:pr-0',
-    'not-data-sticky:has-[>[data-slot=selection-bar]]:relative [tr:has(>th>[data-slot=selection-bar])>&:not(:has([role=checkbox]))]:invisible',
+    'h-11 px-4 pt-1.5 text-left align-middle font-medium whitespace-nowrap text-foreground in-segments-next:h-9.5 in-segments-next:pt-0',
+    'not-data-sticky:has-[>[data-slot=selection-bar]]:relative [tr:has(>th>[data-slot=selection-bar])>&:not([data-slot=table-selection-head])]:invisible',
     'first:rounded-tl-[calc(var(--radius-2xl)-6px)_var(--radius-2xl)] last:rounded-tr-[calc(var(--radius-2xl)-6px)_var(--radius-2xl)] in-segments-next:rounded-none',
-    stickySide === 'left' && 'sticky z-1 bg-muted shadow-[1px_0_0_0_var(--border)]',
-    stickySide === 'right' && 'sticky z-1 bg-muted shadow-[-1px_0_0_0_var(--border)]',
+    stickySide !== undefined && 'bg-muted [--sticky-fill:var(--muted)]',
+    stickyClasses(stickySide),
     className,
     variantClasses
   )
@@ -203,14 +247,7 @@ function TableHead({
       data-sort={sortable ? (direction ?? 'none') : undefined}
       aria-sort={ariaSort}
       className={classes}
-      style={{
-        ...style,
-        ...(stickySide === 'left'
-          ? { left: stickyOffset }
-          : stickySide === 'right'
-            ? { right: stickyOffset }
-            : undefined),
-      }}
+      style={{ ...style, ...stickyStyle(stickySide, stickyOffset) }}
       {...props}
     >
       {sortable ? (
@@ -268,7 +305,7 @@ function TableSortButton({
 function TableCell({
   className,
   sticky,
-  stickyOffset = 0,
+  stickyOffset,
   style,
   ...props
 }: React.ComponentProps<'td'> & {
@@ -288,9 +325,14 @@ function TableCell({
      The fill is the `--table-cell-bg` variable, so a state changes one value.
      A column can end at a part of a pixel, and then a thin line of the tray
      shows between two cells. Each cell but the last casts a 1px shadow in its
-     own fill to the right, which covers that line. */
+     own fill to the right, which covers that line.
+
+     A cell keeps its content on one line, so a column is as wide as its
+     content, as in Polaris and Primer. Long text opts in to wrap by being a
+     `TableCellTitle` or a `TableCellDescription`; the table narrows those
+     columns first. When no column can narrow further, the table scrolls. */
   const classes = cn(
-    'px-4 py-3 align-middle whitespace-nowrap transition-colors [&:has([role=checkbox])]:pr-0',
+    'px-4 py-3 align-middle whitespace-nowrap transition-colors',
     'in-[tbody]:border-t in-[tbody]:border-border in-[tbody]:bg-(--table-cell-bg) in-[tbody]:[--table-cell-bg:var(--card)] in-[tbody]:not-last:not-data-sticky:shadow-[1px_0_0_0_var(--table-cell-bg)] in-[tbody]:first:border-l in-[tbody]:last:border-r [tbody>tr:last-child>&]:border-b',
     '[tbody>tr:first-child>&]:first:rounded-tl-[calc(var(--radius-2xl)-6px)] [tbody>tr:first-child>&]:last:rounded-tr-[calc(var(--radius-2xl)-6px)] [tbody>tr:last-child>&]:first:rounded-bl-[calc(var(--radius-2xl)-6px)] [tbody>tr:last-child>&]:last:rounded-br-[calc(var(--radius-2xl)-6px)]',
     /* Under a segmented control the rows run to the edges of the box, so the
@@ -298,8 +340,8 @@ function TableCell({
        row; the box draws those. */
     'in-segments-next:rounded-none! in-segments-next:border-x-0! in-segments-next:[tbody>tr:last-child>&]:border-b-0!',
     'in-[tbody]:group-hover/table-row:[--table-cell-bg:color-mix(in_oklab,var(--card),var(--muted))] in-[tbody]:group-has-aria-expanded/table-row:[--table-cell-bg:color-mix(in_oklab,var(--card),var(--muted))] in-[tbody]:group-data-[state=selected]/table-row:[--table-cell-bg:color-mix(in_oklab,var(--card),var(--foreground)_6%)]',
-    stickySide === 'left' && 'sticky z-1 bg-card shadow-[1px_0_0_0_var(--border)]',
-    stickySide === 'right' && 'sticky z-1 bg-card shadow-[-1px_0_0_0_var(--border)]',
+    stickySide !== undefined && 'bg-card [--sticky-fill:var(--table-cell-bg,var(--card))]',
+    stickyClasses(stickySide),
     className,
     variantClasses
   )
@@ -309,17 +351,109 @@ function TableCell({
       data-slot="table-cell"
       data-sticky={stickySide}
       className={classes}
-      style={{
-        ...style,
-        ...(stickySide === 'left'
-          ? { left: stickyOffset }
-          : stickySide === 'right'
-            ? { right: stickyOffset }
-            : undefined),
-      }}
+      style={{ ...style, ...stickyStyle(stickySide, stickyOffset) }}
       {...props}
     />
   )
+}
+
+/**
+ * The header cell of the row selection column. It holds the checkbox that
+ * selects all rows on the page. The column is 2.5rem wide, so a sticky
+ * column after it knows where to start; give it `sticky` to keep the
+ * checkboxes in view while the table scrolls.
+ */
+function TableSelectionHead({ className, ...props }: React.ComponentProps<typeof TableHead>) {
+  const variantClasses = getVariantClasses('cn-table-selection-head', {})
+  const classes = cn('w-10 min-w-10 pr-0', className, variantClasses)
+
+  return <TableHead data-slot="table-selection-head" className={classes} {...props} />
+}
+
+/** The body cell of the row selection column. It holds the checkbox of its row. */
+function TableSelectionCell({ className, ...props }: React.ComponentProps<typeof TableCell>) {
+  const variantClasses = getVariantClasses('cn-table-selection-cell', {})
+  const classes = cn('w-10 min-w-10 pr-0', className, variantClasses)
+
+  return <TableCell data-slot="table-selection-cell" className={classes} {...props} />
+}
+
+/**
+ * The main line of a cell that holds two lines, such as the name of a record
+ * above its id. It is the text of the cell in medium weight.
+ *
+ * It is the way long text in a cell opts in to wrap: the cell keeps its
+ * content on one line, and this part wraps when the table has no space for
+ * it. It is at least 12rem wide, so its column does not collapse.
+ *
+ * Give it `render={<a href="…" />}` when it opens the record. The link keeps
+ * the colour of the text and is underlined on hover.
+ */
+function TableCellTitle({ className, render, ...props }: useRender.ComponentProps<'div'>) {
+  const variantClasses = getVariantClasses('cn-table-cell-title', {})
+  return useRender({
+    defaultTagName: 'div',
+    props: mergeProps<'div'>(
+      {
+        className: cn(
+          'block min-w-48 font-medium whitespace-normal text-foreground [a]:hover:underline',
+          className,
+          variantClasses
+        ),
+      },
+      props
+    ),
+    render,
+    state: {
+      slot: 'table-cell-title',
+    },
+  })
+}
+
+/**
+ * A muted line of text: under a `TableCellTitle`, such as an id, or alone,
+ * such as the reason a job failed. It wraps like a `TableCellTitle`.
+ */
+function TableCellDescription({ className, ...props }: React.ComponentProps<'div'>) {
+  const variantClasses = getVariantClasses('cn-table-cell-description', {})
+  const classes = cn(
+    'min-w-48 text-xs whitespace-normal text-muted-foreground',
+    className,
+    variantClasses
+  )
+
+  return <div data-slot="table-cell-description" className={classes} {...props} />
+}
+
+/**
+ * A cell that starts with a visual, such as the avatar of a person, a
+ * thumbnail or an icon, beside a `TableCellTitle` and an optional
+ * `TableCellDescription`. A table cell cannot lay out its children in a row
+ * itself, so this part holds them.
+ *
+ * The first child is the visual. It stands beside all the lines and keeps
+ * the size that the author gives it.
+ */
+function TableCellMedia({ className, ...props }: React.ComponentProps<'div'>) {
+  const variantClasses = getVariantClasses('cn-table-cell-media', {})
+  const classes = cn(
+    'grid grid-cols-[auto_1fr] items-center gap-x-2 [&>:first-child]:row-span-2 [&>:not(:first-child)]:col-start-2',
+    className,
+    variantClasses
+  )
+
+  return <div data-slot="table-cell-media" className={classes} {...props} />
+}
+
+/**
+ * The text of a cell that has no value, in muted text: "—", or a word the
+ * author chooses, such as "Unassigned" or "Never".
+ */
+function TableCellEmpty({ className, ...props }: React.ComponentProps<'span'>) {
+  const variantClasses = getVariantClasses('cn-table-cell-empty', {})
+  const classes = cn('text-muted-foreground', className, variantClasses)
+
+  return <span data-slot="table-cell-empty" className={classes} {...props} />
 }
 
 function TableCaption({ className, ...props }: React.ComponentProps<'caption'>) {
@@ -338,6 +472,12 @@ export {
   TableHead,
   TableRow,
   TableCell,
+  TableSelectionHead,
+  TableSelectionCell,
+  TableCellTitle,
+  TableCellDescription,
+  TableCellMedia,
+  TableCellEmpty,
   TableCaption,
   TableSortButton,
 }

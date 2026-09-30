@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
+import { Avatar, AvatarFallback } from '../components/ui/avatar.tsx'
 import { Badge } from '../components/ui/badge.tsx'
 import { Button } from '../components/ui/button.tsx'
 import {
@@ -15,6 +16,10 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableCellDescription,
+  TableCellEmpty,
+  TableCellMedia,
+  TableCellTitle,
   TableFooter,
   TableFrame,
   TableHead,
@@ -116,6 +121,132 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {
   render: () => <InvoiceTable />,
+}
+
+/**
+ * A cell with two lines: a `TableCellTitle` that opens the record, and a
+ * `TableCellDescription` under it. The first row has no description.
+ */
+export const TwoLineCells: Story = {
+  render: () => (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Customer</TableHead>
+          <TableHead>Plan</TableHead>
+          <TableHead className="text-right">Amount</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        <TableRow>
+          <TableCell>
+            <TableCellTitle render={<a href="#" />}>Kestrel Labs</TableCellTitle>
+          </TableCell>
+          <TableCell>Growth</TableCell>
+          <TableCell className="text-right">£640.00</TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell>
+            <TableCellTitle render={<a href="#" />}>Northwind Traders</TableCellTitle>
+            <TableCellDescription>northwind-traders.example.com</TableCellDescription>
+          </TableCell>
+          <TableCell>
+            <TableCellTitle>Enterprise</TableCellTitle>
+            <TableCellDescription>Renews 28 Feb 2027</TableCellDescription>
+          </TableCell>
+          <TableCell className="text-right">$18,400.00</TableCell>
+        </TableRow>
+      </TableBody>
+    </Table>
+  ),
+}
+
+/** Cells with no value: a `TableCellEmpty` holds "—" or a word the author chooses. */
+export const EmptyCells: Story = {
+  render: () => (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Ticket</TableHead>
+          <TableHead>Priority</TableHead>
+          <TableHead>Assignee</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        <TableRow>
+          <TableCell>Payment failed for invoice #KL-00331</TableCell>
+          <TableCell>
+            <TableCellEmpty>—</TableCellEmpty>
+          </TableCell>
+          <TableCell>
+            <TableCellEmpty>Unassigned</TableCellEmpty>
+          </TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell>Cannot log in after password reset</TableCell>
+          <TableCell>Normal</TableCell>
+          <TableCell>Tomás Echeverría</TableCell>
+        </TableRow>
+      </TableBody>
+    </Table>
+  ),
+}
+
+/**
+ * A cell with a visual before its lines, in a `TableCellMedia`: an avatar
+ * beside a name and an organization, and an avatar beside a name only.
+ */
+export const MediaCells: Story = {
+  render: () => (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Requester</TableHead>
+          <TableHead>Assignee</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        <TableRow>
+          <TableCell>
+            <TableCellMedia>
+              <Avatar size="sm">
+                <AvatarFallback>RO</AvatarFallback>
+              </Avatar>
+              <TableCellTitle>Rachel Okonkwo</TableCellTitle>
+              <TableCellDescription>Northwind Traders</TableCellDescription>
+            </TableCellMedia>
+          </TableCell>
+          <TableCell>
+            <TableCellMedia>
+              <Avatar size="sm">
+                <AvatarFallback>PR</AvatarFallback>
+              </Avatar>
+              <TableCellTitle>Priya Raghunathan</TableCellTitle>
+            </TableCellMedia>
+          </TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell>
+            <TableCellMedia>
+              <Avatar size="sm">
+                <AvatarFallback>佐</AvatarFallback>
+              </Avatar>
+              <TableCellTitle>佐藤 健太</TableCellTitle>
+              <TableCellDescription>株式会社ミナト精機</TableCellDescription>
+            </TableCellMedia>
+          </TableCell>
+          <TableCell>
+            <TableCellMedia>
+              <Avatar size="sm">
+                <AvatarFallback>JB</AvatarFallback>
+              </Avatar>
+              <TableCellTitle>Jonas Berg</TableCellTitle>
+            </TableCellMedia>
+          </TableCell>
+        </TableRow>
+      </TableBody>
+    </Table>
+  ),
 }
 
 /**

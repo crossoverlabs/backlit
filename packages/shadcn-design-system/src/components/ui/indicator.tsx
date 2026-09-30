@@ -61,4 +61,21 @@ function Indicator({ color, tone, hue, className, style, ...props }: IndicatorPr
   )
 }
 
-export { Indicator, INDICATOR_HUES, type IndicatorTone }
+/**
+ * An `Indicator` before a text, such as "● Urgent". It takes the colour props
+ * of `Indicator` (`tone`, `hue` or `color`) for the mark; the text keeps the
+ * colour of its context.
+ */
+function IndicatorText({ color, tone, hue, className, children, ...props }: IndicatorProps) {
+  const variantClasses = getVariantClasses('cn-indicator-text', {})
+  const classes = cn('inline-flex items-center gap-2', className, variantClasses)
+
+  return (
+    <span data-slot="indicator-text" className={classes} {...props}>
+      <Indicator color={color} tone={tone} hue={hue} />
+      {children}
+    </span>
+  )
+}
+
+export { Indicator, IndicatorText, INDICATOR_HUES, type IndicatorTone }

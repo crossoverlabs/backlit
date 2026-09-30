@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { Indicator, INDICATOR_HUES } from '../components/ui/indicator.tsx'
+import { Indicator, IndicatorText, INDICATOR_HUES } from '../components/ui/indicator.tsx'
 
 const meta = {
   title: 'UI/Indicator',
@@ -18,25 +18,19 @@ export const Default: Story = {
   args: {},
 }
 
-/** The mark sits before the value it tells apart. */
+/** The mark sits before the value it tells apart, in an `IndicatorText`. */
 export const BesideAValue: Story = {
-  render: () => (
-    <span className="inline-flex items-center gap-2 text-sm">
-      <Indicator hue={3} />
-      Billing
-    </span>
-  ),
+  render: () => <IndicatorText hue={3}>Billing</IndicatorText>,
 }
 
 /** Each tone draws with the theme's token for it. */
 export const Tones: Story = {
   render: () => (
-    <div className="flex flex-col gap-2 text-sm">
+    <div className="flex flex-col gap-2">
       {(['neutral', 'info', 'success', 'warning', 'danger'] as const).map((tone) => (
-        <span key={tone} className="inline-flex items-center gap-2">
-          <Indicator tone={tone} />
+        <IndicatorText key={tone} tone={tone}>
           {tone}
-        </span>
+        </IndicatorText>
       ))}
     </div>
   ),
@@ -55,10 +49,5 @@ export const Hues: Story = {
 
 /** A colour the record stores is drawn as it is. */
 export const WithColor: Story = {
-  render: () => (
-    <span className="inline-flex items-center gap-2 text-sm">
-      <Indicator color="#d73a4a" />
-      Bugs
-    </span>
-  ),
+  render: () => <IndicatorText color="#d73a4a">Bugs</IndicatorText>,
 }
