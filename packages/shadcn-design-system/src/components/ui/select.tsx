@@ -4,6 +4,17 @@ import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
 import { Icon } from '../../icons/registry.tsx'
 
+/**
+ * A list of options in a popup, with the chosen option in the trigger.
+ *
+ * `SelectValue` writes the chosen option in the trigger. The items of the
+ * list are not mounted while the list is closed, so the trigger cannot read
+ * their text. Give the options to `Select` as `items`, a list of
+ * `{ value, label }`, when a value is not the text that a person reads, such
+ * as "us" for "United States". Without `items`, the trigger shows the value.
+ * For a trigger that shows more or other text, give `SelectValue` a function
+ * of the value as its children.
+ */
 const Select = SelectPrimitive.Root
 
 function SelectGroup({ className, ...props }: SelectPrimitive.Group.Props) {

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { fn } from 'storybook/test'
 import { ChartBarIcon, ChartLineIcon, ChartPieIcon } from './story_icons.tsx'
 
@@ -13,6 +13,38 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../components/ui/select.tsx'
+
+/*
+ * Each select gets its options as `items` too, because a value such as
+ * "apple" is not the text "Apple" that the trigger must show.
+ */
+
+const fruits = [
+  { value: 'apple', label: 'Apple' },
+  { value: 'banana', label: 'Banana' },
+  { value: 'orange', label: 'Orange' },
+  { value: 'grape', label: 'Grape' },
+]
+
+const roles = [
+  { value: 'admin', label: 'Admin' },
+  { value: 'editor', label: 'Editor' },
+  { value: 'viewer', label: 'Viewer' },
+]
+
+const charts = [
+  { value: 'line', label: 'Line', icon: ChartLineIcon },
+  { value: 'bar', label: 'Bar', icon: ChartBarIcon },
+  { value: 'pie', label: 'Pie', icon: ChartPieIcon },
+]
+
+const timezones = [
+  { value: 'est', label: 'Eastern Standard Time (EST)', region: 'North America' },
+  { value: 'cst', label: 'Central Standard Time (CST)', region: 'North America' },
+  { value: 'pst', label: 'Pacific Standard Time (PST)', region: 'North America' },
+  { value: 'gmt', label: 'Greenwich Mean Time (GMT)', region: 'Europe' },
+  { value: 'cet', label: 'Central European Time (CET)', region: 'Europe' },
+]
 
 const teamMembers = [
   { id: 'jane', name: 'Jane Cooper', email: 'jane.cooper@backlit.com' },
@@ -68,17 +100,19 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
+/** The options go to `Select` as `items`, so the trigger shows "Apple" and not "apple". */
 export const Default: Story = {
   render: (args) => (
-    <Select defaultValue="apple" {...args}>
+    <Select items={fruits} defaultValue="apple" {...args}>
       <SelectTrigger>
         <SelectValue placeholder="Select a fruit" />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value="apple">Apple</SelectItem>
-        <SelectItem value="banana">Banana</SelectItem>
-        <SelectItem value="orange">Orange</SelectItem>
-        <SelectItem value="grape">Grape</SelectItem>
+        {fruits.map((fruit) => (
+          <SelectItem key={fruit.value} value={fruit.value}>
+            {fruit.label}
+          </SelectItem>
+        ))}
       </SelectContent>
     </Select>
   ),
@@ -86,14 +120,16 @@ export const Default: Story = {
 
 export const Placeholder: Story = {
   render: (args) => (
-    <Select {...args}>
+    <Select items={fruits} {...args}>
       <SelectTrigger className="w-full">
         <SelectValue placeholder="Select a fruit" />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value="apple">Apple</SelectItem>
-        <SelectItem value="banana">Banana</SelectItem>
-        <SelectItem value="orange">Orange</SelectItem>
+        {fruits.map((fruit) => (
+          <SelectItem key={fruit.value} value={fruit.value}>
+            {fruit.label}
+          </SelectItem>
+        ))}
       </SelectContent>
     </Select>
   ),
@@ -107,6 +143,7 @@ export const Controlled: Story = {
     return (
       <div className="flex flex-col gap-2">
         <Select
+          items={roles}
           value={value}
           onValueChange={(nextValue, eventDetails) => {
             setValue(typeof nextValue === 'string' ? nextValue : null)
@@ -117,9 +154,11 @@ export const Controlled: Story = {
             <SelectValue placeholder="Select a role" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="admin">Admin</SelectItem>
-            <SelectItem value="editor">Editor</SelectItem>
-            <SelectItem value="viewer">Viewer</SelectItem>
+            {roles.map((role) => (
+              <SelectItem key={role.value} value={role.value}>
+                {role.label}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
         <p className="text-sm text-muted-foreground">Selected: {value ?? 'none'}</p>
@@ -130,38 +169,35 @@ export const Controlled: Story = {
 
 export const Small: Story = {
   render: (args) => (
-    <Select defaultValue="editor" {...args}>
+    <Select items={roles} defaultValue="editor" {...args}>
       <SelectTrigger size="sm">
         <SelectValue placeholder="Role" />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value="admin">Admin</SelectItem>
-        <SelectItem value="editor">Editor</SelectItem>
-        <SelectItem value="viewer">Viewer</SelectItem>
+        {roles.map((role) => (
+          <SelectItem key={role.value} value={role.value}>
+            {role.label}
+          </SelectItem>
+        ))}
       </SelectContent>
     </Select>
   ),
 }
 
+/** The items show an icon; the trigger shows the label of the chosen chart. */
 export const WithIcons: Story = {
   render: (args) => (
-    <Select defaultValue="line" {...args}>
+    <Select items={charts} defaultValue="line" {...args}>
       <SelectTrigger className="w-full">
         <SelectValue placeholder="Chart type" />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value="line">
-          <ChartLineIcon />
-          Line
-        </SelectItem>
-        <SelectItem value="bar">
-          <ChartBarIcon />
-          Bar
-        </SelectItem>
-        <SelectItem value="pie">
-          <ChartPieIcon />
-          Pie
-        </SelectItem>
+        {charts.map((chart) => (
+          <SelectItem key={chart.value} value={chart.value}>
+            <chart.icon />
+            {chart.label}
+          </SelectItem>
+        ))}
       </SelectContent>
     </Select>
   ),
@@ -169,59 +205,50 @@ export const WithIcons: Story = {
 
 export const DisabledItems: Story = {
   render: (args) => (
-    <Select defaultValue="apple" {...args}>
+    <Select items={fruits} defaultValue="apple" {...args}>
       <SelectTrigger className="w-full">
         <SelectValue placeholder="Select a fruit" />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value="apple">Apple</SelectItem>
-        <SelectItem value="banana">Banana</SelectItem>
-        <SelectItem value="grape" disabled>
-          Grapes
-        </SelectItem>
-        <SelectItem value="pineapple">Pineapple</SelectItem>
+        {fruits.map((fruit) => (
+          <SelectItem key={fruit.value} value={fruit.value} disabled={fruit.value === 'grape'}>
+            {fruit.label}
+          </SelectItem>
+        ))}
       </SelectContent>
     </Select>
   ),
 }
 
+/** Several values: `SelectValue` gets a function of the values as its children. */
 export const Multiple: Story = {
-  render: (args) => {
-    const fruits = [
-      { value: 'apple', label: 'Apple' },
-      { value: 'banana', label: 'Banana' },
-      { value: 'blueberry', label: 'Blueberry' },
-      { value: 'grape', label: 'Grape' },
-      { value: 'pineapple', label: 'Pineapple' },
-    ]
-
-    return (
-      <Select multiple defaultValue={['apple', 'banana']} {...args}>
-        <SelectTrigger className="w-full">
-          <SelectValue placeholder="Select fruits">
-            {(value: string[]) => {
-              if (value.length === 0) {
-                return 'Select fruits'
-              }
-              if (value.length === 1) {
-                return fruits.find((fruit) => fruit.value === value[0])?.label
-              }
-              return `${value.length} fruits selected`
-            }}
-          </SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          {fruits.map((fruit) => (
-            <SelectItem key={fruit.value} value={fruit.value}>
-              {fruit.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    )
-  },
+  render: (args) => (
+    <Select items={fruits} multiple defaultValue={['apple', 'banana']} {...args}>
+      <SelectTrigger className="w-full">
+        <SelectValue placeholder="Select fruits">
+          {(value: string[]) => {
+            if (value.length === 0) {
+              return 'Select fruits'
+            }
+            if (value.length === 1) {
+              return fruits.find((fruit) => fruit.value === value[0])?.label
+            }
+            return `${value.length} fruits selected`
+          }}
+        </SelectValue>
+      </SelectTrigger>
+      <SelectContent>
+        {fruits.map((fruit) => (
+          <SelectItem key={fruit.value} value={fruit.value}>
+            {fruit.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  ),
 }
 
+/** The items show two lines; the trigger shows the name only, from a function. */
 export const NameWithEmail: Story = {
   render: (args) => (
     <Select defaultValue="jane" {...args}>
@@ -250,23 +277,26 @@ export const NameWithEmail: Story = {
 
 export const WithGroups: Story = {
   render: (args) => (
-    <Select defaultValue="est" {...args}>
+    <Select items={timezones} defaultValue="est" {...args}>
       <SelectTrigger className="w-full">
         <SelectValue placeholder="Select timezone" />
       </SelectTrigger>
       <SelectContent>
-        <SelectGroup>
-          <SelectLabel>North America</SelectLabel>
-          <SelectItem value="est">Eastern Standard Time (EST)</SelectItem>
-          <SelectItem value="cst">Central Standard Time (CST)</SelectItem>
-          <SelectItem value="pst">Pacific Standard Time (PST)</SelectItem>
-        </SelectGroup>
-        <SelectSeparator />
-        <SelectGroup>
-          <SelectLabel>Europe</SelectLabel>
-          <SelectItem value="gmt">Greenwich Mean Time (GMT)</SelectItem>
-          <SelectItem value="cet">Central European Time (CET)</SelectItem>
-        </SelectGroup>
+        {['North America', 'Europe'].map((region, index) => (
+          <Fragment key={region}>
+            {index > 0 ? <SelectSeparator /> : null}
+            <SelectGroup>
+              <SelectLabel>{region}</SelectLabel>
+              {timezones
+                .filter((timezone) => timezone.region === region)
+                .map((timezone) => (
+                  <SelectItem key={timezone.value} value={timezone.value}>
+                    {timezone.label}
+                  </SelectItem>
+                ))}
+            </SelectGroup>
+          </Fragment>
+        ))}
       </SelectContent>
     </Select>
   ),
@@ -274,13 +304,16 @@ export const WithGroups: Story = {
 
 export const Disabled: Story = {
   render: (args) => (
-    <Select defaultValue="apple" disabled {...args}>
+    <Select items={fruits} defaultValue="apple" disabled {...args}>
       <SelectTrigger>
         <SelectValue placeholder="Select a fruit" />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value="apple">Apple</SelectItem>
-        <SelectItem value="banana">Banana</SelectItem>
+        {fruits.map((fruit) => (
+          <SelectItem key={fruit.value} value={fruit.value}>
+            {fruit.label}
+          </SelectItem>
+        ))}
       </SelectContent>
     </Select>
   ),
@@ -288,13 +321,16 @@ export const Disabled: Story = {
 
 export const Invalid: Story = {
   render: (args) => (
-    <Select {...args}>
+    <Select items={fruits} {...args}>
       <SelectTrigger aria-invalid>
         <SelectValue placeholder="Select a fruit" />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value="apple">Apple</SelectItem>
-        <SelectItem value="banana">Banana</SelectItem>
+        {fruits.map((fruit) => (
+          <SelectItem key={fruit.value} value={fruit.value}>
+            {fruit.label}
+          </SelectItem>
+        ))}
       </SelectContent>
     </Select>
   ),
@@ -306,14 +342,16 @@ export const WithLabel: Story = {
       <label htmlFor="role-select" className="text-sm font-medium">
         Role
       </label>
-      <Select defaultValue="editor" {...args}>
+      <Select items={roles} defaultValue="editor" {...args}>
         <SelectTrigger id="role-select" className="w-full">
           <SelectValue placeholder="Select a role" />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="admin">Admin</SelectItem>
-          <SelectItem value="editor">Editor</SelectItem>
-          <SelectItem value="viewer">Viewer</SelectItem>
+          {roles.map((role) => (
+            <SelectItem key={role.value} value={role.value}>
+              {role.label}
+            </SelectItem>
+          ))}
         </SelectContent>
       </Select>
     </div>

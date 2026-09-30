@@ -320,7 +320,10 @@ function AddressDetailsCard() {
             </Field>
             <Field className="min-w-0 flex-1">
               <FieldLabel htmlFor="address-country">Country</FieldLabel>
-              <Select defaultValue="us">
+              <Select
+                items={{ us: 'United States', ca: 'Canada', gb: 'United Kingdom', in: 'India' }}
+                defaultValue="us"
+              >
                 <SelectTrigger id="address-country" className="w-full">
                   <SelectValue placeholder="Select a country" />
                 </SelectTrigger>

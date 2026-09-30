@@ -288,7 +288,11 @@ function FilterPopover({
           <div className="flex gap-4">
             <Field className="min-w-0 flex-1">
               <FieldLabel htmlFor="layout-role">Role</FieldLabel>
-              <Select value={role} onValueChange={(value) => onRoleChange(value ?? 'all')}>
+              <Select
+                items={{ all: 'All roles', Admin: 'Admin', Editor: 'Editor', Viewer: 'Viewer' }}
+                value={role}
+                onValueChange={(value) => onRoleChange(value ?? 'all')}
+              >
                 <SelectTrigger id="layout-role" className="w-full">
                   <SelectValue placeholder="All roles" />
                 </SelectTrigger>
@@ -304,7 +308,11 @@ function FilterPopover({
             </Field>
             <Field className="min-w-0 flex-1">
               <FieldLabel htmlFor="layout-status">Status</FieldLabel>
-              <Select value={status} onValueChange={(value) => onStatusChange(value ?? 'all')}>
+              <Select
+                items={{ all: 'All statuses', Active: 'Active', Invited: 'Invited' }}
+                value={status}
+                onValueChange={(value) => onStatusChange(value ?? 'all')}
+              >
                 <SelectTrigger id="layout-status" className="w-full">
                   <SelectValue placeholder="All statuses" />
                 </SelectTrigger>
