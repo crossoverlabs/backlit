@@ -1,4 +1,5 @@
 export * from './enums.ts'
+export * from './users.ts'
 export * from './settings.ts'
 export * from './deliveries.ts'
 export * from './newsletters.ts'

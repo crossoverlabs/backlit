@@ -50,6 +50,13 @@
       "when": 1789725921177,
       "tag": "0006_queues",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1790842560623,
+      "tag": "0007_users",
+      "breakpoints": true
     }
   ]
 }

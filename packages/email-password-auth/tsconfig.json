@@ -1,0 +1,8 @@
+{
+  "extends": "@backlit/tsconfig/server",
+  "compilerOptions": {
+    "types": ["node"],
+    "allowImportingTsExtensions": true
+  },
+  "include": ["src", "tests", "bin", "tsdown.config.ts"]
+}

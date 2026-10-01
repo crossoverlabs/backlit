@@ -13,6 +13,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=.env src/db/migrate.ts",
     "db:seed": "node --env-file-if-exists=.env bin/seed.ts",
+    "user:create": "node --env-file-if-exists=.env bin/create_user.ts",
     "test:db": "node --env-file-if-exists=.env --test tests/*.spec.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p src/shared/tsconfig.json && tsc --noEmit -p src/client/tsconfig.json",
     "format": "prettier --write ."
@@ -20,6 +21,7 @@
   "prettier": "@adonisjs/prettier-config",
   "dependencies": {
     "@backlit/contract": "workspace:*",
+    "@backlit/email-password-auth": "workspace:*",
     "@backlit/hono": "workspace:*",
     "@backlit/sdk": "workspace:*",
     "@backlit/ui": "workspace:*",

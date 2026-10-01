@@ -5,6 +5,8 @@ import { APP_NAME } from './config.ts'
 import { createDatabase } from './db/client.ts'
 import { Worker } from './services/worker.ts'
 import { Mailer } from './services/mailer.ts'
+import { PasswordHasher } from './services/password_hasher.ts'
+import { UsersRepository } from './repositories/users_repository.ts'
 import { IngestService } from './services/ingest_service.ts'
 import { SendService } from './services/send_service.ts'
 import { NewsletterService } from './services/newsletter_service.ts'
@@ -25,6 +27,9 @@ function requireEnv(name: string) {
   return value
 }
 
+/** Signs the unsubscribe tokens, and the session cookie through the Hono adapter. */
+export const appSecret = requireEnv('APP_SECRET')
+
 export const pool = new pg.Pool({
   connectionString: requireEnv('DATABASE_URL'),
   max: 4,
@@ -37,10 +42,11 @@ export const repositories = {
   newsletters: new NewslettersRepository(db),
   settings: new SettingsRepository(db, { fallbackNewsletterName: APP_NAME }),
   subscribers: new SubscribersRepository(db),
+  users: new UsersRepository(db),
 }
 
 const verification = new EmailVerificationService(db)
-const unsubscribeTokens = new UnsubscribeTokenService(requireEnv('APP_SECRET'))
+const unsubscribeTokens = new UnsubscribeTokenService(appSecret)
 const mailer = new Mailer(new Resend(requireEnv('RESEND_API_KEY')), repositories.settings)
 
 const ingest = new IngestService(db)
@@ -56,6 +62,7 @@ export const services = {
   ingest,
   mailer,
   newsletters: new NewsletterService(repositories.newsletters),
+  passwords: new PasswordHasher(),
   sends: new SendService(db),
   subscriptions,
   verification,

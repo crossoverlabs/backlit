@@ -1,6 +1,8 @@
 import { defineApp } from '@backlit/sdk'
+import { emailPasswordAuth } from '@backlit/email-password-auth'
 
 import { APP_NAME } from './config.ts'
+import { userProvider } from './user_provider.ts'
 
 export const app = defineApp({
   preferences: {
@@ -10,6 +12,14 @@ export const app = defineApp({
     logoVariant: 'wordmark',
     logoHeight: 22,
   },
+  // The editors log in with an email and a password. The extension serves the
+  // login page at auth/login.
+  extensions: [
+    emailPasswordAuth({
+      users: userProvider,
+      redirect: { resource: 'dashboard', view: 'overview' },
+    }),
+  ],
   areas: {
     main: {
       label: 'Newsletter',
