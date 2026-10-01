@@ -97,13 +97,31 @@ type AppConfig<Areas extends {
 
 ```ts title="@backlit/sdk/types"
 type ApplyCallback<Value, Acc, Extra extends unknown[] = [
-]> = (values: Value, acc: Acc, ...extra: Extra) => Acc;
+], Out = Acc> = (values: Value, acc: Acc, ...extra: Extra) => Out;
+```
+
+## AreaDefinition
+
+```ts title="@backlit/sdk/types"
+type AreaDefinition = {
+    label: string;
+    icon?: string;
+    resources: Record<string, ResourceLoader>;
+    navigation: NavigationItem<string>[];
+};
+```
+
+## AuthUser
+
+```ts title="@backlit/sdk/types"
+interface AuthUser {
+}
 ```
 
 ## BacklitExtension
 
 ```ts title="@backlit/sdk/types"
-type BacklitExtension = () => ManifestExtension;
+type BacklitExtension = () => ExtensionDefinition;
 ```
 
 ## CardinalityValue
@@ -124,6 +142,30 @@ type ConditionableOptions<Options = {}> = Omit<Options, keyof Conditioned> & {
 };
 ```
 
+## CookieJar
+
+```ts title="@backlit/sdk/types"
+type CookieJar = {
+    get(name: string): Promise<string | undefined>;
+    set(name: string, value: string, options?: CookieOptions): Promise<void>;
+    delete(name: string, options?: CookieOptions): void;
+};
+```
+
+## CookieOptions
+
+```ts title="@backlit/sdk/types"
+type CookieOptions = {
+    maxAge?: number;
+    expires?: Date;
+    path?: string;
+    domain?: string;
+    httpOnly?: boolean;
+    secure?: boolean;
+    sameSite?: 'strict' | 'lax' | 'none';
+};
+```
+
 ## Defect
 
 ```ts title="@backlit/sdk/types"
@@ -140,6 +182,15 @@ interface Defect {
 
 ```ts title="@backlit/sdk/types"
 type DefectReporter = (defect: Defect) => void;
+```
+
+## ExtensionDefinition
+
+```ts title="@backlit/sdk/types"
+type ExtensionDefinition = ManifestExtension & {
+    middleware?: MiddlewareLoader[];
+    areas?: Record<string, AreaDefinition>;
+};
 ```
 
 ## ExtractFieldByName
@@ -352,9 +403,9 @@ type GetParamValuesFor<Names extends ParamNames> = {
 type HttpRequestOptions = {
     query(): Record<string, string | string[]>;
     headers(): Record<string, string>;
-    cookies(): Record<string, string>;
     json(): Promise<unknown>;
     formdata(): Promise<FormData>;
+    cookies: CookieJar;
 };
 ```
 
@@ -362,6 +413,12 @@ type HttpRequestOptions = {
 
 ```ts title="@backlit/sdk/types"
 type Linkable = ViewDefinition<string, string, ParamNames, any>;
+```
+
+## LoadedResource
+
+```ts title="@backlit/sdk/types"
+type LoadedResource = Resource<string, readonly FieldBuilderContract<string>[]>;
 ```
 
 ## LookupResolver
@@ -374,7 +431,7 @@ type LookupResolver<Fields extends readonly FieldBuilderContract<string, unknown
 ## Middleware
 
 ```ts title="@backlit/sdk/types"
-type Middleware = (ctx: RequestContext, request: HttpRequest | undefined, next: NextFn) => AsyncOrSync<void | Respondable<RedirectResponse | ErrorResponse>>;
+type Middleware = (ctx: RequestContext, next: NextFn) => AsyncOrSync<void | ViewBuilder | LookupBuilder | Respondable<ValidViewResponse | ValidZoneResponse | ValidActionResponse | ValidLookupResponse>>;
 ```
 
 ## MiddlewareLoader
@@ -439,9 +496,9 @@ type ParamNames = readonly string[];
 type ParseAtom<Atom extends StateAtomContract> = Atom extends StateAtomContract<infer Value> ? Prettify<{
     readonly values: Value;
 } & (Atom extends {
-    readonly [APPLY]: ApplyCallback<Value, infer Acc, infer Extra>;
+    readonly [APPLY]: ApplyCallback<Value, infer Acc, infer Extra, infer Out>;
 } ? {
-    apply(acc: Acc, ...extra: Extra): Acc;
+    apply(acc: Acc, ...extra: Extra): Out;
 } : {})> : never;
 ```
 
@@ -475,6 +532,12 @@ type PickFieldBuilders<Fields extends readonly FieldBuilderContract<string, unkn
 type Producer<Node extends Block = Block> = Nodeable<Node> | Resolvable<Node> | ZoneBuilder<Node, any>;
 ```
 
+## RecordLike
+
+```ts title="@backlit/sdk/types"
+type RecordLike = object;
+```
+
 ## ReportDefect
 
 ```ts title="@backlit/sdk/types"
@@ -490,7 +553,10 @@ type RequestContextOptions<Kind extends RequestKind, Params extends ParamNames =
     name: string;
     args?: string[];
     paramValues?: GetParamValuesFor<Params>;
-    mode?: TargetMode;
+    http?: HttpRequest;
+    isMounted?: boolean;
+    isPublic?: boolean;
+    zone?: string;
     search?: SearchParams;
 } & (Kind extends 'action' ? {
     data: Data;
@@ -592,7 +658,7 @@ interface TargetBuilderContract<Row> {
 
 ```ts title="@backlit/sdk/types"
 type Transport = {
-    request: HttpRequest;
+    http: HttpRequest;
 };
 ```
 

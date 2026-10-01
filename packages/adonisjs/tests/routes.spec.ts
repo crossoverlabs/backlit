@@ -11,6 +11,12 @@ import { test } from '@japa/runner'
 
 import { makeServer } from './helpers.ts'
 
+/** Reads the text of the one notification an action response holds. */
+async function notificationOf(response: Response) {
+  const body = (await response.json()) as { notifications: { text: string }[] }
+  return body.notifications[0]!.text
+}
+
 test.group('backlitRoutes', () => {
   test('serve the manifest as a bare payload', async ({ assert, cleanup }) => {
     const server = await makeServer()
@@ -212,5 +218,38 @@ test.group('backlitRoutes', () => {
     const detail = await server.request('/api/customers/detail/a%2Fb')
     const body = (await detail.json()) as { node: { title: string } }
     assert.equal(body.node.title, 'a/b')
+  })
+})
+
+test.group('backlitRoutes | cookie jar', () => {
+  test('sign a cookie, read it back, and read a tampered one as undefined', async ({
+    assert,
+    cleanup,
+  }) => {
+    const server = await makeServer()
+    cleanup(() => server.close())
+
+    // AdonisJS signs the cookie with the app key, so the value is not plain.
+    const written = await server.post('/customers/actions/touch', '{"value":"ada"}')
+    const header = written.headers.get('Set-Cookie') ?? ''
+    assert.match(header, /^session=[^;]+;/)
+    assert.notMatch(header, /^session=ada;/)
+    assert.include(header, 'HttpOnly')
+    assert.equal(await notificationOf(written), 'none')
+
+    const cookie = header.split(';')[0]!
+    const read = await server.post('/customers/actions/touch', '{"value":"ada"}', cookie)
+    assert.equal(await notificationOf(read), 'ada')
+
+    const rejected = await server.post('/customers/actions/touch', '{"value":"ada"}', 'session=ada')
+    assert.equal(await notificationOf(rejected), 'none')
+  })
+
+  test('delete a cookie', async ({ assert, cleanup }) => {
+    const server = await makeServer()
+    cleanup(() => server.close())
+
+    const deleted = await server.post('/customers/actions/touch', '{}')
+    assert.match(deleted.headers.get('Set-Cookie') ?? '', /^session=;/)
   })
 })

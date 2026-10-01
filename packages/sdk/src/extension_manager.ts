@@ -9,7 +9,12 @@
 
 import type { ManifestExtension } from '@backlit/contract'
 
-import type { BacklitExtension } from './types.ts'
+import type {
+  AreaDefinition,
+  BacklitExtension,
+  ExtensionDefinition,
+  MiddlewareLoader,
+} from './types.ts'
 
 /**
  * The extensions one app installed, and what each of them said it was.
@@ -28,7 +33,7 @@ export class ExtensionManager {
    * it returned. Keyed by the function because that is what identity means here:
    * the same extension listed twice is one extension, whatever it calls itself.
    */
-  #installed = new Map<BacklitExtension, ManifestExtension>()
+  #installed = new Map<BacklitExtension, ExtensionDefinition>()
 
   /**
    * Runs an extension, unless this app has already run it.
@@ -59,9 +64,24 @@ export class ExtensionManager {
 
   /**
    * How every installed extension identifies itself, in the order they were
-   * installed. This is what the client is told, and all it is told.
+   * installed. This is what the client is told, and all it is told: the name
+   * and the version, never the parts an extension contributes ([[0207]]).
    */
   list(): ManifestExtension[] {
-    return [...this.#installed.values()]
+    return [...this.#installed.values()].map(({ name, version }) =>
+      version === undefined ? { name } : { name, version }
+    )
+  }
+
+  /** The middleware of every installed extension, in install order ([[0207]]). */
+  middleware(): MiddlewareLoader[] {
+    return [...this.#installed.values()].flatMap((installed) => installed.middleware ?? [])
+  }
+
+  /** The areas of every installed extension, in install order ([[0207]]). */
+  areas(): [name: string, area: AreaDefinition][] {
+    return [...this.#installed.values()].flatMap((installed) =>
+      Object.entries(installed.areas ?? {})
+    )
   }
 }

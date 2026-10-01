@@ -13,6 +13,7 @@ import { onePointChart, stubSchema } from './helpers.ts'
 
 import { defineApp } from '../src/app.ts'
 import { zone } from '../src/builders/zone.ts'
+import { callout } from '../src/builders/callout.ts'
 import { table } from '../src/builders/table.ts'
 import { widget } from '../src/builders/widgets/widget.ts'
 import { fields } from '../src/builders/fields/main.ts'
@@ -22,11 +23,21 @@ import type { RequestContext } from '../src/request_context.ts'
 import type { Middleware, MiddlewareLoader } from '../src/types.ts'
 
 /**
+ * A middleware that signs a user in ([[0205]]), so a private address reaches
+ * its resolver.
+ */
+const signIn: Middleware = async (ctx, next) => {
+  ctx.user = {}
+  return next()
+}
+
+/**
  * One app with every producer kind registered, and a spy on the contexts the
  * list resolver received — the way a spec observes whether and with what a
- * resolver ran.
+ * resolver ran. A user is signed in before the given middleware runs, unless
+ * `signedIn` is `false`.
  */
-function makeApp(middleware: MiddlewareLoader[] = []) {
+function makeApp(middleware: MiddlewareLoader[] = [], { signedIn = true } = {}) {
   const customers = defineResource('customers', [fields.text('id'), fields.text('name')])
   const contexts: RequestContext<'view' | 'zone'>[] = []
 
@@ -39,12 +50,16 @@ function makeApp(middleware: MiddlewareLoader[] = []) {
 
   customers.view('detail', ['id']).use(() => table([]).setFields([fields.text('id')]))
 
+  // The overview, the create action, and the byCountry lookup are public
+  // ([[0204]]). All other definitions are private.
   customers
     .view('overview')
+    .public()
     .use(() => [zone('stats', () => widget().setTitle('Revenue').setChart(onePointChart()))])
 
   customers
     .action('create', stubSchema<{ name: string }>())
+    .public()
     .use((ctx) => ctx.notify(`Created ${ctx.data.name}.`))
 
   customers
@@ -55,6 +70,7 @@ function makeApp(middleware: MiddlewareLoader[] = []) {
 
   customers
     .lookup('byCountry', { params: ['country'] })
+    .public()
     .use((ctx, lookup) =>
       lookup
         .setFields(customers.pick('id', 'name'))
@@ -62,7 +78,7 @@ function makeApp(middleware: MiddlewareLoader[] = []) {
     )
 
   const app = defineApp({
-    middleware,
+    middleware: signedIn ? [load(signIn), ...middleware] : middleware,
     areas: {
       main: {
         label: 'Main',
@@ -73,6 +89,24 @@ function makeApp(middleware: MiddlewareLoader[] = []) {
   })
 
   return { app, contexts }
+}
+
+/**
+ * An HTTP request with the given headers, the way a host adapter builds one.
+ * The cookie jar holds nothing.
+ */
+function makeHttpRequest(headers: Record<string, string> = {}) {
+  return new HttpRequest({
+    query: () => ({}),
+    headers: () => headers,
+    json: async () => ({}),
+    formdata: async () => new FormData(),
+    cookies: {
+      get: async () => undefined,
+      set: async () => {},
+      delete: () => {},
+    },
+  })
 }
 
 /** Wraps one middleware as the lazy import the app registers ([[0109]]). */
@@ -170,11 +204,11 @@ test.group('Kernel | middleware', () => {
     const order: string[] = []
     let loads = 0
 
-    const first: Middleware = async (_, __, next) => {
+    const first: Middleware = async (_, next) => {
       order.push('first')
       return next()
     }
-    const second: Middleware = async (_, __, next) => {
+    const second: Middleware = async (_, next) => {
       order.push('second')
       return next()
     }
@@ -195,7 +229,7 @@ test.group('Kernel | middleware', () => {
   })
 
   test('a context value a middleware set reaches the resolver', async ({ assert }) => {
-    const tenant: Middleware = async (ctx, _, next) => {
+    const tenant: Middleware = async (ctx, next) => {
       Object.assign(ctx, { tenant: 'acme' })
       return next()
     }
@@ -235,7 +269,7 @@ test.group('Kernel | middleware', () => {
   })
 
   test('a middleware that awaits next without returning drops nothing', async ({ assert }) => {
-    const timing: Middleware = async (_, __, next) => {
+    const timing: Middleware = async (_, next) => {
       await next()
     }
 
@@ -259,7 +293,7 @@ test.group('Kernel | middleware', () => {
     assert,
   }) => {
     const seen: unknown[] = []
-    const reader: Middleware = async (ctx, _, next) => {
+    const reader: Middleware = async (ctx, next) => {
       seen.push(ctx.data)
       return next()
     }
@@ -277,7 +311,7 @@ test.group('Kernel | middleware', () => {
       })
 
     const app = defineApp({
-      middleware: [load(reader)],
+      middleware: [load(signIn), load(reader)],
       areas: {
         main: {
           label: 'Main',
@@ -294,25 +328,310 @@ test.group('Kernel | middleware', () => {
     assert.deepEqual(seen, [{ name: 'ada' }, { name: 'ADA' }])
   })
 
-  test('the transport request reaches middleware', async ({ assert }) => {
+  test('the HTTP request reaches middleware on the context', async ({ assert }) => {
     const seen: string[] = []
-    const tenant: Middleware = async (_, request, next) => {
-      seen.push(request?.headers()['x-tenant'] ?? 'none')
+    const tenant: Middleware = async (ctx, next) => {
+      seen.push(ctx.http?.headers()['x-tenant'] ?? 'none')
       return next()
     }
 
     const { app } = makeApp([load(tenant)])
-    const request = new HttpRequest({
-      query: () => ({}),
-      headers: () => ({ 'x-tenant': 'acme' }),
-      cookies: () => ({}),
-      json: async () => ({}),
-      formdata: async () => new FormData(),
-    })
+    const http = makeHttpRequest({ 'x-tenant': 'acme' })
 
-    await app.renderView('customers', 'list', [], { request })
+    await app.renderView('customers', 'list', [], { http })
     await app.renderView('customers', 'list')
 
     assert.deepEqual(seen, ['acme', 'none'])
+  })
+})
+
+test.group('Kernel | address', () => {
+  /** A middleware that records the address flags of each request it sees. */
+  function recordFlags(seen: { isMounted: boolean; isPublic: boolean }[]): Middleware {
+    return async (ctx, next) => {
+      seen.push({ isMounted: ctx.isMounted, isPublic: ctx.isPublic })
+      return next()
+    }
+  }
+
+  test('mark an address mounted only when a resolver answers it', async ({ assert }) => {
+    const seen: { isMounted: boolean; isPublic: boolean }[] = []
+    const { app } = makeApp([load(recordFlags(seen))])
+
+    await app.renderView('customers', 'list')
+    await app.renderView('ghosts', 'list')
+    await app.renderView('customers', 'missing')
+    await app.renderView('customers', 'detail')
+
+    assert.deepEqual(
+      seen.map((flags) => flags.isMounted),
+      [true, false, false, false]
+    )
+  })
+
+  test('read the public flag from the definition, and from the view for a zone', async ({
+    assert,
+  }) => {
+    const seen: { isMounted: boolean; isPublic: boolean }[] = []
+    const { app } = makeApp([load(recordFlags(seen))])
+
+    await app.renderView('customers', 'list')
+    await app.renderView('customers', 'overview')
+    await app.renderZone('customers', 'overview', 'stats')
+    await app.handleAction('customers', 'create', { name: 'Ada' })
+    await app.handleLookup('customers', 'picker', '')
+    await app.handleLookup('customers', 'byCountry', '', ['CA'])
+
+    assert.deepEqual(
+      seen.map((flags) => flags.isPublic),
+      [false, true, true, true, false, true]
+    )
+  })
+
+  test('an address that is not mounted is not public', async ({ assert }) => {
+    const seen: { isMounted: boolean; isPublic: boolean }[] = []
+    const { app } = makeApp([load(recordFlags(seen))])
+
+    // The public byCountry lookup, addressed with the wrong arity.
+    await app.handleLookup('customers', 'byCountry', '')
+
+    assert.deepEqual(seen, [{ isMounted: false, isPublic: false }])
+  })
+
+  test('fill the param values before middleware runs', async ({ assert }) => {
+    const seen: unknown[] = []
+    const reader: Middleware = async (ctx, next) => {
+      seen.push(ctx.paramValues)
+      return next()
+    }
+
+    const { app } = makeApp([load(reader)])
+    await app.renderView('customers', 'detail', ['42'])
+
+    assert.deepEqual(seen, [{ id: '42' }])
+  })
+
+  test('a middleware answers an address that is not mounted', async ({ assert }) => {
+    const responder: Middleware = async (ctx, next) => {
+      if (!ctx.isMounted && ctx.kind === 'action') {
+        return ctx.notify('Served by middleware.')
+      }
+      return next()
+    }
+
+    const { app } = makeApp([load(responder)])
+
+    assert.deepEqual(await app.handleAction('ghosts', 'missing', {}), {
+      kind: 'success',
+      status: 200,
+      notifications: [{ text: 'Served by middleware.' }],
+    })
+    assert.deepEqual(await app.handleAction('customers', 'missing', {}), {
+      kind: 'success',
+      status: 200,
+      notifications: [{ text: 'Served by middleware.' }],
+    })
+  })
+})
+
+test.group('Kernel | auth gate', () => {
+  const rejection = { kind: 'error', status: 401, code: 'E_UNAUTHENTICATED' }
+
+  test('reject a private address without a user, for every request kind', async ({ assert }) => {
+    const { app, contexts } = makeApp([], { signedIn: false })
+
+    assert.deepEqual(await app.renderView('customers', 'list'), rejection)
+    assert.deepEqual(await app.handleLookup('customers', 'picker', ''), rejection)
+    assert.lengthOf(contexts, 0)
+  })
+
+  test('redirect an HTTP request to the login page, except a lookup', async ({ assert }) => {
+    const { app } = makeApp([], { signedIn: false })
+    const http = makeHttpRequest()
+    const toLogin = {
+      kind: 'redirect',
+      status: 302,
+      target: { kind: 'view', resource: 'auth', view: 'login' },
+    }
+
+    assert.deepEqual(await app.renderView('customers', 'list', [], { http }), toLogin)
+    assert.deepEqual(await app.renderView('customers', 'detail', ['42'], { http }), toLogin)
+    assert.deepEqual(await app.handleLookup('customers', 'picker', '', [], { http }), rejection)
+  })
+
+  test('serve a public address without a user', async ({ assert }) => {
+    const { app } = makeApp([], { signedIn: false })
+
+    const responses = await Promise.all([
+      app.renderView('customers', 'overview'),
+      app.renderZone('customers', 'overview', 'stats'),
+      app.handleAction('customers', 'create', { name: 'Ada' }),
+      app.handleLookup('customers', 'byCountry', '', ['CA']),
+    ])
+
+    assert.deepEqual(
+      responses.map((response) => response.status),
+      [200, 200, 200, 200]
+    )
+  })
+
+  test('answer an address that is not mounted with 404, before the user check', async ({
+    assert,
+  }) => {
+    const { app } = makeApp([], { signedIn: false })
+
+    assert.deepEqual(await app.renderView('ghosts', 'list'), {
+      kind: 'error',
+      status: 404,
+      code: 'E_RESOURCE_NOT_FOUND',
+    })
+    assert.deepEqual(await app.renderView('customers', 'missing'), {
+      kind: 'error',
+      status: 404,
+      code: 'E_VIEW_NOT_FOUND',
+    })
+  })
+
+  test('convert ctx.ensureIsLoggedIn() in a middleware to the 401 response', async ({ assert }) => {
+    // A middleware that answers every action itself must check the user.
+    const responder: Middleware = async (ctx, next) => {
+      if (ctx.kind !== 'action') {
+        return next()
+      }
+      ctx.ensureIsLoggedIn()
+      return ctx.notify('Served by middleware.')
+    }
+
+    const { app } = makeApp([load(responder)], { signedIn: false })
+    const signedIn = makeApp([load(responder)]).app
+
+    assert.deepEqual(await app.handleAction('ghosts', 'missing', {}), rejection)
+    assert.deepEqual(await signedIn.handleAction('ghosts', 'missing', {}), {
+      kind: 'success',
+      status: 200,
+      notifications: [{ text: 'Served by middleware.' }],
+    })
+  })
+})
+
+test.group('Kernel | view and lookup responses from the context', () => {
+  /**
+   * A middleware that serves every request at the unmounted `auth` resource
+   * ([[0206]]): a log-in view with a `notice` zone, and a lookup.
+   */
+  const authPages: Middleware = async (ctx, next) => {
+    if (ctx.isMounted) {
+      return next()
+    }
+    if (ctx.kind === 'lookup') {
+      return ctx
+        .lookup()
+        .setFields([fields.text('id')])
+        .withData([{ id: '1' }])
+    }
+
+    return ctx
+      .view()
+      .setTitle('Log in')
+      .setContent([callout('Welcome back.'), zone('notice', () => callout('Signed out.'))])
+  }
+
+  const notice = {
+    kind: 'zone',
+    name: 'notice',
+    resource: 'auth',
+    view: 'login',
+    slots: { content: [{ kind: 'callout', text: 'Signed out.' }] },
+  }
+
+  test('a middleware serves a view with ctx.view()', async ({ assert }) => {
+    const { app } = makeApp([load(authPages)])
+
+    assert.deepEqual(await app.renderView('auth', 'login'), {
+      kind: 'success',
+      status: 200,
+      node: {
+        kind: 'view',
+        resource: 'auth',
+        name: 'login',
+        title: 'Log in',
+        slots: { content: [{ kind: 'callout', text: 'Welcome back.' }, notice] },
+      },
+    })
+  })
+
+  test('a middleware serves only the requested zone of its view', async ({ assert }) => {
+    const { app } = makeApp([load(authPages)])
+
+    assert.deepEqual(await app.renderZone('auth', 'login', 'notice'), {
+      kind: 'success',
+      status: 200,
+      node: notice,
+    })
+    assert.deepEqual(await app.renderZone('auth', 'login', 'missing'), {
+      kind: 'error',
+      status: 404,
+      code: 'E_ZONE_NOT_FOUND',
+    })
+  })
+
+  test('a middleware serves a lookup with ctx.lookup()', async ({ assert }) => {
+    const { app } = makeApp([load(authPages)])
+
+    assert.deepEqual(await app.handleLookup('auth', 'countries', ''), {
+      kind: 'success',
+      status: 200,
+      node: {
+        kind: 'lookup',
+        fields: [{ kind: 'text', name: 'id', label: '' }],
+        data: [{ id: '1' }],
+      },
+    })
+  })
+
+  test('ctx.view() and ctx.lookup() throw for another request kind', async ({ assert }) => {
+    const wrongView: Middleware = (ctx) => ctx.view()
+    const wrongLookup: Middleware = (ctx) => ctx.lookup()
+
+    await assert.rejects(
+      () => makeApp([load(wrongView)]).app.handleAction('customers', 'create', {}),
+      'Cannot use ctx.view() for the request kind "action".'
+    )
+    await assert.rejects(
+      () => makeApp([load(wrongLookup)]).app.renderView('customers', 'list'),
+      'Cannot use ctx.lookup() for the request kind "view".'
+    )
+  })
+})
+
+test.group('Kernel | HTTP request', () => {
+  test('the resolver sees the HTTP request, and a non-HTTP request has none', async ({
+    assert,
+  }) => {
+    const { app, contexts } = makeApp()
+    const http = makeHttpRequest()
+
+    await app.renderView('customers', 'list', [], { http })
+    await app.renderView('customers', 'list')
+
+    assert.strictEqual(contexts[0]!.http, http)
+    assert.isUndefined(contexts[1]!.http)
+  })
+
+  test('read the mode from the X-Backlit-Mode header', async ({ assert }) => {
+    const { app, contexts } = makeApp()
+
+    await app.renderView('customers', 'list', [], {
+      http: makeHttpRequest({ 'x-backlit-mode': 'drawer' }),
+    })
+    await app.renderView('customers', 'list', [], {
+      http: makeHttpRequest({ 'x-backlit-mode': 'sidebar' }),
+    })
+    await app.renderView('customers', 'list')
+
+    assert.deepEqual(
+      contexts.map((ctx) => ctx.mode),
+      ['drawer', 'page', 'page']
+    )
   })
 })

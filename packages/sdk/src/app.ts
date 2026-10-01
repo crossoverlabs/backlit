@@ -17,6 +17,7 @@ import type {
 } from '@backlit/contract'
 
 import {
+  E_DUPLICATE_AREA,
   E_MISSING_CALLBACK,
   E_UNKNOWN_RESOURCE,
   E_DUPLICATE_RESOURCE,
@@ -26,9 +27,9 @@ import type { Resource } from './resource.ts'
 import type {
   AppConfig,
   Transport,
+  AreaDefinition,
   ResourceLoader,
   NavigationEntry,
-  NavigationItem,
   MiddlewareLoader,
   BacklitExtension,
   ExtractResourceNames,
@@ -88,6 +89,39 @@ export class App<AreaResources extends Record<string, Record<string, ResourceLoa
   }
 
   /**
+   * Registers one area: its resources go into the flat map, and its menu
+   * into the manifest. Two areas cannot have one name, and two areas cannot
+   * register one resource ([[0207]]).
+   */
+  #registerArea(area: string, { label, icon, resources, navigation }: AreaDefinition) {
+    if (Object.hasOwn(this.#areas, area)) {
+      throw new E_DUPLICATE_AREA([area])
+    }
+
+    const resourceNames = Object.keys(resources)
+
+    for (const name of resourceNames) {
+      const claimedBy = this.#resourceAreas[name]
+      if (claimedBy !== undefined) {
+        throw new E_DUPLICATE_RESOURCE([name, claimedBy, area])
+      }
+      this.#resources[name] = resources[name]!
+      this.#resourceAreas[name] = area
+    }
+
+    this.#areas[area] = {
+      label,
+      ...(icon !== undefined && { icon }),
+      resources: resourceNames,
+      navigation: navigation.map((item) =>
+        'items' in item
+          ? { label: item.label, items: item.items.map((entry) => this.#toEntry(entry)) }
+          : this.#toEntry(item)
+      ),
+    }
+  }
+
+  /**
    * The config is taken at its erased shape, because registering areas is the
    * same work whichever resources they hold. The class keeps the generic for
    * `loadResource`, the one place the exact map is worth having.
@@ -96,15 +130,7 @@ export class App<AreaResources extends Record<string, Record<string, ResourceLoa
     preferences?: AppPreferences
     extensions?: BacklitExtension[]
     middleware?: MiddlewareLoader[]
-    areas: Record<
-      string,
-      {
-        label: string
-        icon?: string
-        resources: Record<string, ResourceLoader>
-        navigation: NavigationItem<string>[]
-      }
-    >
+    areas: Record<string, AreaDefinition>
   }) {
     this.#preferences = config.preferences ?? {}
 
@@ -119,34 +145,25 @@ export class App<AreaResources extends Record<string, Record<string, ResourceLoa
     }
 
     /**
-     * Creating a flat map of resources, while also ensuring that two
-     * areas do not register the same resource.
+     * The app areas register first, then the extension areas in install
+     * order, so the manifest shows them in that order ([[0207]]).
      */
-    for (const [area, { label, icon, resources, navigation }] of Object.entries(config.areas)) {
-      const resourceNames = Object.keys(resources)
-
-      for (const name of resourceNames) {
-        const claimedBy = this.#resourceAreas[name]
-        if (claimedBy !== undefined) {
-          throw new E_DUPLICATE_RESOURCE([name, claimedBy, area])
-        }
-        this.#resources[name] = resources[name]!
-        this.#resourceAreas[name] = area
-      }
-
-      this.#areas[area] = {
-        label,
-        ...(icon !== undefined && { icon }),
-        resources: resourceNames,
-        navigation: navigation.map((item) =>
-          'items' in item
-            ? { label: item.label, items: item.items.map((entry) => this.#toEntry(entry)) }
-            : this.#toEntry(item)
-        ),
-      }
+    for (const [area, definition] of Object.entries(config.areas)) {
+      this.#registerArea(area, definition)
+    }
+    for (const [area, definition] of this.#extensions.areas()) {
+      this.#registerArea(area, definition)
     }
 
-    this.#kernel = new Kernel(this.#resources, config.middleware ?? [])
+    /**
+     * The extension middleware runs before the app middleware, so an app
+     * middleware reads the values an extension sets, such as `ctx.user`
+     * ([[0207]]).
+     */
+    this.#kernel = new Kernel(this.#resources, [
+      ...this.#extensions.middleware(),
+      ...(config.middleware ?? []),
+    ])
   }
 
   /** Serves one view request through the kernel ([[0109]]). */

@@ -8,15 +8,15 @@
  */
 
 import MiddlewareStore from '@poppinss/middleware'
-import type { ErrorResponse, RedirectResponse, SearchParams, TargetMode } from '@backlit/contract'
+import type { ErrorResponse, SearchParams, Response as ProtocolResponse } from '@backlit/contract'
 
-import { E_NO_RESPONSE } from './errors.ts'
-import { TO_RESPONSE } from './symbols.ts'
-import type { Resource } from './resource.ts'
-import type { HttpRequest } from './http_request.ts'
+import { E_NO_RESPONSE, E_UNAUTHENTICATED } from './errors.ts'
+import { ViewBuilder } from './builders/view.ts'
+import { LookupBuilder } from './builders/lookup.ts'
 import { RequestContext } from './request_context.ts'
+import { RESOLVE, RESOLVE_FOR, TO_NODE, TO_RESPONSE } from './symbols.ts'
 import type {
-  FieldBuilderContract,
+  LoadedResource,
   Middleware,
   MiddlewareLoader,
   ResourceLoader,
@@ -27,33 +27,22 @@ import type {
   ValidZoneResponse,
 } from './types.ts'
 
-/** A loaded resource, read without the app's typed generics. */
-type LoadedResource = Resource<string, readonly FieldBuilderContract<string>[]>
-
-/** The error response for an address that does not exist ([[0107]]). */
-function notFound(code: string): ErrorResponse {
-  return { kind: 'error', status: 404, code }
-}
-
 /**
- * Reads the surface a request renders into from its `X-Backlit-Mode`
- * header. An absent or unknown value reads as `page`, so an adapter that
- * never sends the header serves pages, unchanged.
- */
-function modeOf(request: HttpRequest | undefined): TargetMode {
-  const value = request?.headers()['x-backlit-mode']
-  return value === 'modal' || value === 'drawer' ? value : 'page'
-}
-
-/**
- * Runs one request through the app ([[0109]]): it creates the context, runs
- * the middleware pipeline, finds the definition, and runs the resolver as the
- * pipeline's final handler. The app owns registration and the manifest; the
- * kernel owns the request.
+ * Runs one request through the app ([[0109]]): it resolves the address,
+ * creates the context, runs the middleware pipeline, and runs the resolver as
+ * the pipeline's final handler. The app owns registration and the manifest;
+ * the kernel owns the request.
  *
- * Middleware runs before the address is resolved, so it can reject or
- * redirect a request whose view or action does not exist — a rejection does
- * not show if the address exists.
+ * An address is mounted when the resource is registered, the definition
+ * exists on it, the args arity matches the declared params, and the
+ * definition has a resolver ([[0204]]). An address with the wrong arity does
+ * not exist ([[0094]], [[0107]]).
+ *
+ * The address is resolved before middleware runs, so a middleware reads
+ * `ctx.isMounted` and `ctx.isPublic`. The not-found response comes from the
+ * final handler, after middleware. A middleware therefore answers a missing
+ * address the same way as a private one, and a rejection does not show if the
+ * address exists.
  */
 export class Kernel {
   /**
@@ -100,6 +89,64 @@ export class Kernel {
     return loaded as LoadedResource
   }
 
+  /** The error response for an address that does not exist ([[0107]]). */
+  #notFound(code: string): ErrorResponse {
+    return { kind: 'error', status: 404, code }
+  }
+
+  /**
+   * The response for a private address without a user ([[0205]]). A view, a
+   * zone, or an action request that came through HTTP is redirected to the
+   * login page, and the renderer follows the redirect. A lookup request, and
+   * a request without HTTP, gets the `401` error response.
+   */
+  #rejectUnauthenticated(ctx: RequestContext<any, any, any, any>): ProtocolResponse {
+    if (ctx.http !== undefined && ctx.kind !== 'lookup') {
+      return ctx.redirectTo({ resource: 'auth', view: 'login' })[TO_RESPONSE]()
+    }
+
+    return { kind: 'error', status: 401, code: 'E_UNAUTHENTICATED' }
+  }
+
+  /**
+   * Makes the protocol response from what a middleware returned. A view or a
+   * lookup builder from `ctx.view()` or `ctx.lookup()` is a response
+   * ([[0206]]): the kernel resolves its content here. For a zone request, the
+   * view builder resolves only the zone that `ctx.zone` names, and a zone the
+   * content does not have is `E_ZONE_NOT_FOUND`, the same as for a
+   * definition. A response builder makes its own response. Nothing returned
+   * is no response.
+   */
+  async #toResponse(
+    ctx: RequestContext<any, any, any, any>,
+    returned: Awaited<ReturnType<Middleware>>
+  ): Promise<ProtocolResponse | undefined> {
+    if (returned instanceof ViewBuilder) {
+      // `ctx.view()` throws for other request kinds, so this is a view or a
+      // zone request.
+      const viewCtx = ctx as RequestContext<'view' | 'zone'>
+
+      if (viewCtx.kind === 'zone' && viewCtx.zone !== undefined) {
+        const node = await returned[RESOLVE_FOR](viewCtx, viewCtx.zone)
+        return node === undefined
+          ? this.#notFound('E_ZONE_NOT_FOUND')
+          : { kind: 'success', status: 200, node }
+      }
+
+      return { kind: 'success', status: 200, node: await returned[RESOLVE](viewCtx) }
+    }
+
+    if (returned instanceof LookupBuilder) {
+      return { kind: 'success', status: 200, node: returned[TO_NODE](ctx) }
+    }
+
+    if (returned !== undefined && TO_RESPONSE in returned) {
+      return returned[TO_RESPONSE]()
+    }
+
+    return undefined
+  }
+
   /**
    * Runs the pipeline with the request work as its final handler.
    *
@@ -110,28 +157,42 @@ export class Kernel {
    * resolver's response wins — an observer cannot change a response
    * ([[0103]]). A middleware that stopped the chain without a response left
    * the request without an answer, which is an authoring fault, so it throws.
+   *
+   * A middleware can return every response of every request kind ([[0204]]).
+   * It reads `ctx.kind` to return a correct one, and the type system cannot
+   * check that, so its response is read as the response of this request.
+   *
+   * `E_UNAUTHENTICATED` from `ctx.ensureIsLoggedIn()`, in a middleware, the
+   * final handler, or a resolver, becomes the rejection ([[0205]]). Every
+   * other exception still throws.
    */
   async #run<Resolved>(
     ctx: RequestContext<any, any, any, any>,
-    request: HttpRequest | undefined,
     finalHandler: () => Promise<Resolved>
-  ): Promise<Resolved | RedirectResponse | ErrorResponse> {
+  ): Promise<Resolved> {
     const store = await this.#resolveStore()
 
     let resolved: Resolved | undefined
-    let returned: RedirectResponse | ErrorResponse | undefined
+    let returned: Resolved | undefined
 
-    await store
-      .runner()
-      .finalHandler(async () => {
-        resolved = await finalHandler()
-      })
-      .run(async (middleware, next) => {
-        const response = await middleware(ctx, request, next)
-        if (response !== undefined && TO_RESPONSE in response) {
-          returned ??= response[TO_RESPONSE]()
-        }
-      })
+    try {
+      await store
+        .runner()
+        .finalHandler(async () => {
+          resolved = await finalHandler()
+        })
+        .run(async (middleware, next) => {
+          const response = await this.#toResponse(ctx, await middleware(ctx, next))
+          if (response !== undefined) {
+            returned ??= response as Resolved
+          }
+        })
+    } catch (error) {
+      if (error instanceof E_UNAUTHENTICATED) {
+        return this.#rejectUnauthenticated(ctx) as Resolved
+      }
+      throw error
+    }
 
     if (resolved !== undefined) {
       return resolved
@@ -143,12 +204,7 @@ export class Kernel {
     throw new E_NO_RESPONSE([`${ctx.resource}/${ctx.name}`])
   }
 
-  /**
-   * Serves one view request ([[0109]]). The address is resolved after the
-   * pipeline ran: the resource must be registered, the view must exist on it,
-   * and the args arity must match the declaration — an address with the wrong
-   * arity does not exist ([[0094]], [[0107]]).
-   */
+  /** Serves one view request ([[0109]]). */
   async renderView(
     resource: string,
     view: string,
@@ -156,34 +212,44 @@ export class Kernel {
     transport?: Transport,
     search?: SearchParams
   ): Promise<ValidViewResponse> {
+    const loaded = await this.#findResource(resource)
+    const definition = loaded?.getView(view)
+    const isMounted =
+      definition !== undefined && definition.params.length === args.length && definition.hasCallback
+
     const ctx = new RequestContext<'view'>({
       kind: 'view',
       resource,
       name: view,
-      mode: modeOf(transport?.request),
       args,
+      isMounted,
+      isPublic: isMounted && definition.isPublic,
+      ...(transport && { http: transport.http }),
       ...(search && { search }),
     })
 
-    return this.#run(ctx, transport?.request, async () => {
-      const loaded = await this.#findResource(resource)
+    if (isMounted) {
+      ctx.fillParams(definition.params)
+    }
+
+    return this.#run(ctx, async () => {
       if (loaded === undefined) {
-        return notFound('E_RESOURCE_NOT_FOUND')
+        return this.#notFound('E_RESOURCE_NOT_FOUND')
+      }
+      if (!isMounted) {
+        return this.#notFound('E_VIEW_NOT_FOUND')
       }
 
-      const definition = loaded.getView(view)
-      if (definition === undefined || definition.params.length !== args.length) {
-        return notFound('E_VIEW_NOT_FOUND')
-      }
-
+      ctx.ensureIsLoggedIn()
       return definition.resolve(ctx)
     })
   }
 
   /**
    * Serves one zone partial ([[0109]]). A partial is addressed by its view,
-   * so the address rules are the view's; a zone that composition does not
-   * find stays `E_ZONE_NOT_FOUND`, returned by `resolveZone` ([[0100]]).
+   * so the address rules and the public flag are the view's ([[0204]]). A
+   * zone that composition does not find stays `E_ZONE_NOT_FOUND`, returned
+   * by `resolveZone` ([[0100]]).
    */
   async renderZone(
     resource: string,
@@ -193,26 +259,36 @@ export class Kernel {
     transport?: Transport,
     search?: SearchParams
   ): Promise<ValidZoneResponse> {
+    const loaded = await this.#findResource(resource)
+    const definition = loaded?.getView(view)
+    const isMounted =
+      definition !== undefined && definition.params.length === args.length && definition.hasCallback
+
     const ctx = new RequestContext<'zone'>({
       kind: 'zone',
       resource,
       name: view,
-      mode: modeOf(transport?.request),
+      zone,
       args,
+      isMounted,
+      isPublic: isMounted && definition.isPublic,
+      ...(transport && { http: transport.http }),
       ...(search && { search }),
     })
 
-    return this.#run(ctx, transport?.request, async () => {
-      const loaded = await this.#findResource(resource)
+    if (isMounted) {
+      ctx.fillParams(definition.params)
+    }
+
+    return this.#run(ctx, async () => {
       if (loaded === undefined) {
-        return notFound('E_RESOURCE_NOT_FOUND')
+        return this.#notFound('E_RESOURCE_NOT_FOUND')
+      }
+      if (!isMounted) {
+        return this.#notFound('E_VIEW_NOT_FOUND')
       }
 
-      const definition = loaded.getView(view)
-      if (definition === undefined || definition.params.length !== args.length) {
-        return notFound('E_VIEW_NOT_FOUND')
-      }
-
+      ctx.ensureIsLoggedIn()
       return definition.resolveZone(ctx, zone)
     })
   }
@@ -229,26 +305,35 @@ export class Kernel {
     args: string[] = [],
     transport?: Transport
   ): Promise<ValidActionResponse> {
+    const loaded = await this.#findResource(resource)
+    const definition = loaded?.getAction(action)
+    const isMounted =
+      definition !== undefined && definition.params.length === args.length && definition.hasCallback
+
     const ctx = new RequestContext<'action'>({
       kind: 'action',
       resource,
       name: action,
-      mode: modeOf(transport?.request),
       args,
+      isMounted,
+      isPublic: isMounted && definition.isPublic,
+      ...(transport && { http: transport.http }),
       data: payload,
     })
 
-    return this.#run(ctx, transport?.request, async () => {
-      const loaded = await this.#findResource(resource)
+    if (isMounted) {
+      ctx.fillParams(definition.params)
+    }
+
+    return this.#run(ctx, async () => {
       if (loaded === undefined) {
-        return notFound('E_RESOURCE_NOT_FOUND')
+        return this.#notFound('E_RESOURCE_NOT_FOUND')
+      }
+      if (!isMounted) {
+        return this.#notFound('E_ACTION_NOT_FOUND')
       }
 
-      const definition = loaded.getAction(action)
-      if (definition === undefined || definition.params.length !== args.length) {
-        return notFound('E_ACTION_NOT_FOUND')
-      }
-
+      ctx.ensureIsLoggedIn()
       return definition.attempt(ctx)
     })
   }
@@ -267,25 +352,35 @@ export class Kernel {
     args: string[] = [],
     transport?: Transport
   ): Promise<ValidLookupResponse> {
+    const loaded = await this.#findResource(resource)
+    const definition = loaded?.getLookup(lookup)
+    const isMounted =
+      definition !== undefined && definition.params.length === args.length && definition.hasCallback
+
     const ctx = new RequestContext<'lookup'>({
       kind: 'lookup',
       resource,
       name: lookup,
       args,
+      isMounted,
+      isPublic: isMounted && definition.isPublic,
+      ...(transport && { http: transport.http }),
       searchQuery,
     })
 
-    return this.#run(ctx, transport?.request, async () => {
-      const loaded = await this.#findResource(resource)
+    if (isMounted) {
+      ctx.fillParams(definition.params)
+    }
+
+    return this.#run(ctx, async () => {
       if (loaded === undefined) {
-        return notFound('E_RESOURCE_NOT_FOUND')
+        return this.#notFound('E_RESOURCE_NOT_FOUND')
+      }
+      if (!isMounted) {
+        return this.#notFound('E_LOOKUP_NOT_FOUND')
       }
 
-      const definition = loaded.getLookup(lookup)
-      if (definition === undefined || definition.params.length !== args.length) {
-        return notFound('E_LOOKUP_NOT_FOUND')
-      }
-
+      ctx.ensureIsLoggedIn()
       return definition.resolve(ctx)
     })
   }

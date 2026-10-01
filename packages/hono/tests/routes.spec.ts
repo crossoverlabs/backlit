@@ -10,16 +10,66 @@
 import { Hono } from 'hono'
 import { test } from '@japa/runner'
 
-import { makeApp } from './helpers.ts'
+import { defineApp, defineResource } from '@backlit/sdk'
+
+import { makeApp, stubSchema } from './helpers.ts'
 import { backlitRoutes } from '../src/routes.ts'
 
-/** One JSON POST against the routes, the way a client submits an action. */
-function post(routes: Hono, path: string, body: string) {
+/**
+ * One JSON POST against the routes, the way a client submits an action. A
+ * `cookie` is sent as the request's `Cookie` header.
+ */
+function post(routes: Hono, path: string, body: string, cookie?: string) {
   return routes.request(path, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(cookie && { Cookie: cookie }) },
     body,
   })
+}
+
+/**
+ * An app with one action that uses the cookie jar ([[0203]]). The action
+ * reads the `session` cookie into its notification. It then writes the
+ * `value` from the payload to the cookie, or deletes the cookie when the
+ * payload has no `value`. The action is public, so it needs no user
+ * ([[0205]]).
+ */
+function makeCookieApp() {
+  const session = defineResource('session', [])
+
+  session
+    .action('touch', stubSchema<{ value?: string }>())
+    .public()
+    .use(async (ctx) => {
+      if (!ctx.http) {
+        throw new Error('The cookie action needs an HTTP request')
+      }
+
+      const current = await ctx.http.cookies.get('session')
+      if (ctx.data.value === undefined) {
+        ctx.http.cookies.delete('session', { path: '/' })
+      } else {
+        await ctx.http.cookies.set('session', ctx.data.value, { path: '/', httpOnly: true })
+      }
+
+      return ctx.notify(current ?? 'none')
+    })
+
+  return defineApp({
+    areas: {
+      main: {
+        label: 'Main',
+        resources: { session: async () => ({ default: session }) },
+        navigation: [],
+      },
+    },
+  })
+}
+
+/** Reads the text of the one notification an action response holds. */
+async function notificationOf(response: Response) {
+  const body = (await response.json()) as { notifications: { text: string }[] }
+  return body.notifications[0]!.text
 }
 
 test.group('backlitRoutes', () => {
@@ -179,5 +229,44 @@ test.group('backlitRoutes', () => {
 
     const response = await server.request('/api/customers/list')
     assert.equal(response.status, 200)
+  })
+})
+
+test.group('backlitRoutes | cookie jar', () => {
+  test('sign a cookie, read it back, and read a tampered one as undefined', async ({ assert }) => {
+    const routes = backlitRoutes(makeCookieApp(), { cookieSecret: 'a-secret-for-the-specs' })
+
+    const written = await post(routes, '/session/actions/touch', '{"value":"ada"}')
+    const header = written.headers.get('Set-Cookie') ?? ''
+    assert.match(header, /^session=ada\.[^;]+;/)
+    assert.include(header, 'HttpOnly')
+    assert.equal(await notificationOf(written), 'none')
+
+    const cookie = header.split(';')[0]!
+    const read = await post(routes, '/session/actions/touch', '{"value":"ada"}', cookie)
+    assert.equal(await notificationOf(read), 'ada')
+
+    const tampered = cookie.replace('session=ada', 'session=eve')
+    const rejected = await post(routes, '/session/actions/touch', '{"value":"ada"}', tampered)
+    assert.equal(await notificationOf(rejected), 'none')
+  })
+
+  test('read and write plain cookies without a secret', async ({ assert }) => {
+    const routes = backlitRoutes(makeCookieApp())
+
+    const written = await post(routes, '/session/actions/touch', '{"value":"ada"}')
+    const header = written.headers.get('Set-Cookie') ?? ''
+    assert.match(header, /^session=ada;/)
+
+    const read = await post(routes, '/session/actions/touch', '{"value":"ada"}', 'session=ada')
+    assert.equal(await notificationOf(read), 'ada')
+  })
+
+  test('delete a cookie', async ({ assert }) => {
+    const routes = backlitRoutes(makeCookieApp())
+
+    const deleted = await post(routes, '/session/actions/touch', '{}', 'session=ada')
+    assert.match(deleted.headers.get('Set-Cookie') ?? '', /^session=; Max-Age=0;/)
+    assert.equal(await notificationOf(deleted), 'ada')
   })
 })

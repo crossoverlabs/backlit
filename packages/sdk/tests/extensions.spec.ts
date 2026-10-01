@@ -21,6 +21,8 @@ import { E_MISSING_FIELD_REMAPPER, E_UNKNOWN_FIELD_REMAPPER_ROLE } from '../src/
 import { fields, FieldsFactory } from '../src/builders/fields/main.ts'
 import { FieldRemappers, remappers } from '../src/field_remappers/main.ts'
 import type {
+  Middleware,
+  AreaDefinition,
   BacklitExtension,
   FieldBuilderContract,
   FieldRemapper,
@@ -543,5 +545,99 @@ test.group('Extensions | the app installs them', () => {
   test('what an extension returns is what the manifest carries', ({ expectTypeOf }) => {
     const manager = new ExtensionManager()
     expectTypeOf(manager.list()).toEqualTypeOf<ManifestExtension[]>()
+  })
+})
+
+test.group('Extensions | the parts they contribute', () => {
+  const sessions: AreaDefinition = {
+    label: 'Sessions',
+    icon: 'key',
+    resources: { sessions: async () => ({ default: {} }) },
+    navigation: [{ label: 'Active sessions', resource: 'sessions', view: 'list' }],
+  }
+
+  test('run the extension middleware before the app middleware', async ({ assert }) => {
+    const order: string[] = []
+    const recordAs =
+      (name: string): Middleware =>
+      async (_, next) => {
+        order.push(name)
+        return next()
+      }
+
+    const app = defineApp({
+      extensions: [
+        () => ({ name: 'auth', middleware: [async () => ({ default: recordAs('auth') })] }),
+      ],
+      middleware: [async () => ({ default: recordAs('app') })],
+      areas: { main: { label: 'Main', resources: {}, navigation: [] } },
+    })
+
+    await app.renderView('ghosts', 'list')
+
+    assert.deepEqual(order, ['auth', 'app'])
+  })
+
+  test('add the extension areas after the app areas', ({ assert }) => {
+    const app = defineApp({
+      extensions: [() => ({ name: 'auth', areas: { sessions } })],
+      areas: { main: { label: 'Main', resources: {}, navigation: [] } },
+    })
+
+    assert.deepEqual(app.toManifest().areas, {
+      main: { label: 'Main', resources: [], navigation: [] },
+      sessions: {
+        label: 'Sessions',
+        icon: 'key',
+        resources: ['sessions'],
+        navigation: [{ label: 'Active sessions', resource: 'sessions', view: 'list' }],
+      },
+    })
+    assert.deepEqual(Object.keys(app.toManifest().areas), ['main', 'sessions'])
+    assert.deepEqual(app.resourceNames(), ['sessions'])
+  })
+
+  test('report only the name and the version of an extension', ({ assert }) => {
+    const app = defineApp({
+      extensions: [
+        () => ({
+          name: 'auth',
+          version: '1.0.0',
+          middleware: [async () => ({ default: async (_, next) => next() })],
+          areas: { sessions },
+        }),
+      ],
+      areas: { main: { label: 'Main', resources: {}, navigation: [] } },
+    })
+
+    assert.deepEqual(app.toManifest().extensions, [{ name: 'auth', version: '1.0.0' }])
+  })
+
+  test('refuse an extension area with the name of another area', ({ assert }) => {
+    assert.throws(
+      () =>
+        defineApp({
+          extensions: [() => ({ name: 'auth', areas: { main: sessions } })],
+          areas: { main: { label: 'Main', resources: {}, navigation: [] } },
+        }),
+      'Area "main" is registered twice. An extension area must not use the name of another area.'
+    )
+  })
+
+  test('refuse an extension resource that an app area registered', ({ assert }) => {
+    assert.throws(
+      () =>
+        defineApp({
+          extensions: [() => ({ name: 'auth', areas: { sessions } })],
+          areas: {
+            main: {
+              label: 'Main',
+              resources: { sessions: async () => ({ default: {} }) },
+              navigation: [],
+            },
+          },
+        }),
+      'Resource "sessions" is registered in both the "main" and "sessions" areas. Resource names must be unique across areas.'
+    )
   })
 })

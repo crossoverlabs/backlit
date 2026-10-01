@@ -3,14 +3,48 @@ title: SDK extensions
 description: Add server behavior and keep field conversion explicit.
 ---
 
-A `BacklitExtension` is a function that registers server behavior and returns
-`{ name, version }`. Import the type from `@backlit/sdk/types`. Pass extension
-functions to `defineApp({ extensions, areas })`.
+A `BacklitExtension` is a function that registers server behavior and returns an
+`ExtensionDefinition`: `{ name, version, middleware, areas }`. Only `name` is
+required. Import the types from `@backlit/sdk/types`. Pass extension functions to
+`defineApp({ extensions, areas })`. An extension that needs configuration is a
+function that returns the extension, such as `emailPasswordAuth({ users })`.
 
 An app runs each function identity once. A second app can run the same function
 again. Registries and factory macros are process-wide, so extension changes
 affect all apps in that process. Later registrations replace earlier ones.
 Two functions with the same extension name both run and produce a warning.
+
+## Middleware and areas
+
+An extension is a small app. It can contribute middleware and areas in the same
+form as `defineApp`.
+
+```ts
+const auditLog: BacklitExtension = () => ({
+  name: 'audit-log',
+  version: '1.0.0',
+  middleware: [() => import('./record_request.ts')],
+  areas: {
+    audit: {
+      label: 'Audit',
+      resources: { audit_entries: () => import('./audit_entries.ts') },
+      navigation: [
+        { label: 'Audit log', resource: 'audit_entries', view: 'list' },
+      ],
+    },
+  },
+})
+```
+
+The extension middleware runs before the app middleware, in the order of the
+`extensions` list. An app middleware can read the values that an extension sets,
+such as `ctx.user`. An extension adds a context value with declaration merging on
+`RequestContext`, and its middleware sets the value.
+
+The extension areas follow the app areas in the manifest. An extension area with
+the name of another area throws `E_DUPLICATE_AREA`. A resource that two areas
+register throws `E_DUPLICATE_RESOURCE`. The manifest gets only the name and the
+version of each extension.
 
 ## Factories and macros
 

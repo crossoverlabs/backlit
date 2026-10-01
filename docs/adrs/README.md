@@ -207,3 +207,8 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0200](0200-add-an-indicator-display-variant-with-a-derived-hue.md)                     | Add an indicator display variant with a derived hue                     |
 | [0201](0201-add-a-json-field-kind.md)                                                   | Add a JSON field kind                                                   |
 | [0202](0202-add-an-image-field-kind-and-arrange-it-in-a-group.md)                       | Add an image field kind and arrange it in a group                       |
+| [0203](0203-give-the-request-context-an-http-object-with-a-cookie-jar.md)               | Give the request context an HTTP object with a cookie jar               |
+| [0204](0204-resolve-the-address-before-middleware-and-mark-definitions-public.md)       | Resolve the address before middleware and mark definitions public       |
+| [0205](0205-reject-a-private-address-without-a-user-in-the-core.md)                     | Reject a private address without a user in the core                     |
+| [0206](0206-build-view-and-lookup-responses-from-the-context.md)                        | Build view and lookup responses from the context                        |
+| [0207](0207-let-an-extension-contribute-middleware-and-areas.md)                        | Let an extension contribute middleware and areas                        |

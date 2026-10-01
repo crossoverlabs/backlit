@@ -34,15 +34,19 @@ const renamed = await app.handleAction(
 )
 assert.equal(renamed.status, 200)
 
-const request = new HttpRequest({
+const http = new HttpRequest({
   query: () => ({}),
   headers: () => ({ 'x-maintenance': 'true' }),
-  cookies: () => ({}),
   json: async () => ({}),
   formdata: async () => new FormData(),
+  cookies: {
+    get: async () => undefined,
+    set: async () => {},
+    delete: () => {},
+  },
 })
 // Middleware rejects a request before endpoint lookup.
-const maintenance = await app.renderView('missing', 'missing', [], { request })
+const maintenance = await app.renderView('missing', 'missing', [], { http })
 assert.equal(maintenance.status, 503)
 const resource = await app.loadResource('orders')
 assert.deepEqual(
@@ -54,6 +58,7 @@ assert.deepEqual(
 )
 
 const stateApp = defineApp({
+  middleware: [() => import('../examples/runtime/basic/demo_user.ts')],
   areas: {
     docs: {
       label: 'Docs',

@@ -10,8 +10,9 @@
 import { readFile } from 'node:fs/promises'
 import type { HttpContext, Router } from '@adonisjs/core/http'
 import type { App } from '@backlit/sdk'
-import { HttpRequest, parseSearchParams } from '@backlit/sdk'
 import type { ErrorResponse } from '@backlit/contract'
+import type { CookieJar } from '@backlit/sdk/types'
+import { HttpRequest, parseSearchParams } from '@backlit/sdk'
 
 /**
  * Reads the address tail from the raw path ([[0094]]): the segments after the
@@ -86,6 +87,27 @@ async function formdataOf(ctx: HttpContext): Promise<FormData> {
 }
 
 /**
+ * Builds the cookie jar from the AdonisJS cookie methods ([[0203]]). AdonisJS
+ * signs each cookie with the app key and verifies it on read, so a cookie
+ * with a signature that is not valid reads as `undefined`.
+ *
+ * AdonisJS adds each write to the response that the route sends.
+ */
+function toCookieJar(ctx: HttpContext): CookieJar {
+  return {
+    async get(name) {
+      return ctx.request.cookie(name)
+    },
+    async set(name, value, options) {
+      ctx.response.cookie(name, value, options)
+    },
+    delete(name, options) {
+      ctx.response.clearCookie(name, options)
+    },
+  }
+}
+
+/**
  * Builds the transport request from what the framework already parsed
  * ([[0101]]). Every accessor is lazy: nothing is read until a middleware asks.
  */
@@ -93,9 +115,9 @@ function toHttpRequest(ctx: HttpContext): HttpRequest {
   return new HttpRequest({
     query: () => ctx.request.qs() as Record<string, string | string[]>,
     headers: () => headersOf(ctx),
-    cookies: () => ctx.request.cookiesList() as Record<string, string>,
     json: async () => ctx.request.body(),
     formdata: () => formdataOf(ctx),
+    cookies: toCookieJar(ctx),
   })
 }
 
@@ -148,7 +170,7 @@ export function backlitRoutes(router: Router, app: App<any>): void {
       name,
       ctx.request.body(),
       tailOf(ctx, [resource, 'actions', name]),
-      { request: toHttpRequest(ctx) }
+      { http: toHttpRequest(ctx) }
     )
     return ctx.response.status(response.status).json(response)
   }
@@ -175,7 +197,7 @@ export function backlitRoutes(router: Router, app: App<any>): void {
       name,
       typeof searchQuery === 'string' ? searchQuery : '',
       tailOf(ctx, [resource, 'lookups', name]),
-      { request: toHttpRequest(ctx) }
+      { http: toHttpRequest(ctx) }
     )
     return ctx.response.status(response.status).json(response)
   }
@@ -194,7 +216,7 @@ export function backlitRoutes(router: Router, app: App<any>): void {
     const name = ctx.request.param('view') as string
     const args = tailOf(ctx, [resource, name])
     const zone = ctx.request.header('X-Backlit-Zone')
-    const transport = { request: toHttpRequest(ctx) }
+    const transport = { http: toHttpRequest(ctx) }
     // The page's search state rides the query string on every request,
     // partials included ([[0023]]). The adapter parses it once; the kernel
     // puts it on the context, and each binding reads its own namespace.

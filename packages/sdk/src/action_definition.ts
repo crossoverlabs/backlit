@@ -78,6 +78,9 @@ export class ActionDefinition<
   /** What an author said about this action for agents, when they said anything. */
   #agentOptions: AgentOptions | undefined
 
+  /** Whether a request can reach this action without a signed-in user ([[0204]]). */
+  #isPublic = false
+
   /**
    * Takes the resource this action belongs to, the action's name, its declared
    * params and its schema. The handler comes through `use` ([[0195]]).
@@ -111,6 +114,24 @@ export class ActionDefinition<
   /** Whether `use` gave this action its handler. The app checks it at load. */
   get hasCallback(): boolean {
     return this.#handler !== undefined
+  }
+
+  /**
+   * Marks this action public ([[0204]]). An action is private by default. A
+   * middleware reads the flag from `ctx.isPublic`.
+   *
+   * ```ts
+   * auth.action('sign_in', schema).public().use(...)
+   * ```
+   */
+  public(): this {
+    this.#isPublic = true
+    return this
+  }
+
+  /** Whether `public` marked this action public ([[0204]]). */
+  get isPublic(): boolean {
+    return this.#isPublic
   }
 
   /**

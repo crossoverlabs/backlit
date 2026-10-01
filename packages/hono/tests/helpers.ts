@@ -8,6 +8,7 @@
  */
 
 import type { StandardSchemaV1 } from '@standard-schema/spec'
+import type { Middleware } from '@backlit/sdk/types'
 import { blocks, charts, defineApp, defineResource, fields, widget } from '@backlit/sdk'
 
 /**
@@ -25,6 +26,15 @@ export function stubSchema<Input extends Record<string, unknown>>(
       validate: validate ?? ((value) => ({ value: value as Input })),
     },
   }
+}
+
+/**
+ * A middleware that signs a user in ([[0205]]), so a private address reaches
+ * its resolver.
+ */
+export const signIn: Middleware = async (ctx, next) => {
+  ctx.user = {}
+  return next()
 }
 
 /**
@@ -92,6 +102,7 @@ export function makeApp() {
     )
 
   return defineApp({
+    middleware: [async () => ({ default: signIn })],
     areas: {
       main: {
         label: 'Main',

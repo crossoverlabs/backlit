@@ -455,10 +455,22 @@ export type RequestContextOptions<
   args?: string[]
   paramValues?: GetParamValuesFor<Params>
   /**
-   * The surface the request renders into, from the `X-Backlit-Mode` header.
-   * Absent reads as `page`.
+   * The HTTP request, when the request came through HTTP ([[0203]]). Absent
+   * for a non-HTTP caller.
    */
-  mode?: TargetMode
+  http?: HttpRequest
+  /**
+   * Whether a definition with a resolver answers the address ([[0204]]).
+   * Absent reads as `false`.
+   */
+  isMounted?: boolean
+  /**
+   * Whether the address is mounted and its definition is public ([[0204]]).
+   * Absent reads as `false`.
+   */
+  isPublic?: boolean
+  /** The zone a zone request names ([[0206]]). Absent for other request kinds. */
+  zone?: string
   /**
    * The page's search state, parsed by the host from the request's query
    * string. Absent for a caller with no query — filters then parse to
@@ -944,10 +956,31 @@ export interface Defect {
  * it differently does not compile. A list of things to install could only
  * restate those names as strings and hope they matched.
  *
- * What it returns is how the extension identifies itself to the client, which is
- * the one thing the app needs back from it.
+ * What it returns is how the extension identifies itself to the client, and the
+ * parts it contributes to the app ([[0207]]).
  */
-export type BacklitExtension = () => ManifestExtension
+export type BacklitExtension = () => ExtensionDefinition
+
+/**
+ * One area at its erased shape: the form an app area and an extension area
+ * share ([[0207]]).
+ */
+export type AreaDefinition = {
+  label: string
+  icon?: string
+  resources: Record<string, ResourceLoader>
+  navigation: NavigationItem<string>[]
+}
+
+/**
+ * What an extension returns ([[0207]]): its identity for the manifest, and the
+ * middleware and areas it contributes. The extension middleware runs before
+ * the app middleware, and the extension areas follow the app areas.
+ */
+export type ExtensionDefinition = ManifestExtension & {
+  middleware?: MiddlewareLoader[]
+  areas?: Record<string, AreaDefinition>
+}
 
 /**
  * A lazy handle to a resource module, whose default export is the resource. The
@@ -956,28 +989,85 @@ export type BacklitExtension = () => ManifestExtension
  */
 export type ResourceLoader = LazyImport<unknown>
 
-/** The lazy accessors a host adapter supplies to `HttpRequest` ([[0101]]). */
+/** A loaded resource, read without the app's typed generics. The kernel reads it. */
+export type LoadedResource = Resource<string, readonly FieldBuilderContract<string>[]>
+
+/**
+ * The signed-in user on `ctx.user` ([[0205]]). It is empty here. The app
+ * declares its user fields with declaration merging, and every auth extension
+ * uses this one type:
+ *
+ * ```ts
+ * declare module '@backlit/sdk/types' {
+ *   interface AuthUser {
+ *     id: string
+ *     email: string
+ *   }
+ * }
+ * ```
+ */
+export interface AuthUser {}
+
+/** The attributes of a cookie that the cookie jar writes ([[0203]]). */
+export type CookieOptions = {
+  maxAge?: number
+  expires?: Date
+  path?: string
+  domain?: string
+  httpOnly?: boolean
+  secure?: boolean
+  sameSite?: 'strict' | 'lax' | 'none'
+}
+
+/**
+ * The cookies of one HTTP request ([[0203]]). The host adapter supplies the
+ * jar, and each method calls the host framework directly. The host decides if
+ * a cookie is signed, encrypted, or plain.
+ *
+ * `get` reads the request only. A `set` or a `delete` in the same request does
+ * not change what `get` returns.
+ */
+export type CookieJar = {
+  get(name: string): Promise<string | undefined>
+  set(name: string, value: string, options?: CookieOptions): Promise<void>
+  delete(name: string, options?: CookieOptions): void
+}
+
+/** The lazy accessors and the cookie jar a host adapter supplies to `HttpRequest` ([[0101]]). */
 export type HttpRequestOptions = {
   query(): Record<string, string | string[]>
   headers(): Record<string, string>
-  cookies(): Record<string, string>
   json(): Promise<unknown>
   formdata(): Promise<FormData>
+  cookies: CookieJar
 }
 
-/** The transport values an app method receives. A non-HTTP caller passes none ([[0101]]). */
-export type Transport = { request: HttpRequest }
+/**
+ * The transport values an app method receives. An HTTP caller passes `http`.
+ * A non-HTTP caller passes none ([[0101]], [[0203]]).
+ */
+export type Transport = { http: HttpRequest }
 
 /**
- * One middleware ([[0103]], [[0109]]). It runs before the address is resolved:
- * it can add typed context values, return a rejection or redirect through the
- * context helpers, or pass control on with `next`.
+ * One middleware ([[0103]], [[0109]]). It runs after the kernel resolved the
+ * address, and reads `ctx.isMounted` and `ctx.isPublic` ([[0204]]). It reads
+ * the HTTP request from `ctx.http` ([[0203]]).
+ *
+ * It can add typed context values, pass control on with `next`, or answer the
+ * request itself. It can return every response a resolver for the request
+ * kind can return, so it reads `ctx.kind` to return a correct one. A view or
+ * a lookup builder from `ctx.view()` or `ctx.lookup()` is also a response
+ * ([[0206]]). When it calls `next`, the resolver's response is the response.
  */
 export type Middleware = (
   ctx: RequestContext,
-  request: HttpRequest | undefined,
   next: NextFn
-) => AsyncOrSync<void | Respondable<RedirectResponse | ErrorResponse>>
+) => AsyncOrSync<
+  | void
+  | ViewBuilder
+  | LookupBuilder
+  | Respondable<ValidViewResponse | ValidZoneResponse | ValidActionResponse | ValidLookupResponse>
+>
 
 /** A lazy import of one middleware, resolved on the first request ([[0109]]). */
 export type MiddlewareLoader = LazyImport<Middleware>

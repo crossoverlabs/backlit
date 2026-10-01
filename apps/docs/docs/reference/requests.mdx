@@ -3,48 +3,146 @@ title: Request handling
 description: Use request context, middleware, transport, and responses.
 ---
 
-Every app request uses the `Kernel`. It creates a `RequestContext`, runs
-middleware, finds the resource definition, and calls the resolver or handler.
-Middleware runs before endpoint lookup and parameter validation.
+Every app request uses the `Kernel`. It finds the resource definition, creates a
+`RequestContext`, runs middleware, checks the address and the user, and calls the
+resolver or handler. The address is resolved before middleware runs. The
+not-found response and the user check come after middleware.
 
 ## Context
 
-The context exposes `kind`, `resource`, `name`, `args`, `paramValues`, and `mode`.
-`kind` is `view`, `zone`, `action`, or `lookup`. A zone request uses the view name
-in `name`. `paramValues` contains the declared parameters in a resolver.
-Middleware must use `args`: parameter names are not available at that stage.
+The context exposes `kind`, `resource`, `name`, `zone`, `args`, `paramValues`,
+`mode`, `isMounted`, `isPublic`, `http`, and `user`. `kind` is `view`, `zone`,
+`action`, or `lookup`. A zone request uses the view name in `name` and the zone
+name in `zone`. `paramValues` contains the declared parameters when the address
+is mounted. Middleware can read them.
+
+`isMounted` is `true` when a definition with a resolver answers the address: the
+resource is registered, the definition exists, and the args match the declared
+parameters. `isPublic` is `true` when the address is mounted and its definition is
+public. An address that is not mounted is not public, so middleware gives the same
+response to a missing address and to a private one.
+
+`http` is the HTTP request. It exists only for a request that came through HTTP.
+It has `query()`, `headers()`, `json()`, `formdata()`, and a `cookies` jar with
+`get`, `set`, and `delete`.
+
+## Public definitions
+
+Views, actions, and lookups are private by default. Call `public()` to mark one
+public. A zone uses the flag of its view.
+
+```ts
+auth.view('sign_in').public().use(...)
+auth.action('sign_in', schema).public().use(...)
+auth.lookup('countries').public().use(...)
+```
+
+## Authentication
+
+The core protects every private address. An auth middleware only sets `ctx.user`.
+How it finds the user is the choice of the auth extension or the app.
+
+`ctx.user` has the type `AuthUser`. The SDK declares it empty. Declare your user
+fields on it one time for the app:
+
+```ts
+declare module '@backlit/sdk/types' {
+  interface AuthUser {
+    id: string
+    email: string
+  }
+}
+```
+
+After middleware, the kernel runs these checks in this order:
+
+1. An address that is not mounted gets a `404` error response.
+2. A private address without `ctx.user` is rejected.
+3. The resolver runs.
+
+The rejection depends on the request:
+
+- A view, a zone, or an action request over HTTP gets a redirect response to the
+  view `{ resource: 'auth', view: 'login' }`. The renderer follows it.
+- A lookup request gets the `401` error response with the code `E_UNAUTHENTICATED`.
+- A request without HTTP, such as an agent or a script, gets the `401` error
+  response.
+
+An auth extension serves `auth/login`, or the app mounts it. Without either, the
+login address gives a `404`.
+
+A middleware that answers a private address itself does not reach the kernel
+checks. It must call `ctx.ensureIsLoggedIn()` first. The method throws
+`E_UNAUTHENTICATED` when the address is private and `ctx.user` is not set, and the
+kernel converts the error to the rejection.
 
 An action handler reads validated schema output from `ctx.data`. Middleware
 reads the original payload. A lookup reads the search text from `ctx.searchQuery`.
 View and zone resolvers read state with `ctx.parse(scope)`.
 
 `mode` is `page`, `modal`, or `drawer`. The kernel reads the lower-case
-`x-backlit-mode` header for view, zone, and action requests. Missing or invalid
-values use `page`. Lookup requests use `page`.
+`x-backlit-mode` header. Missing or invalid values use `page`. A request without
+HTTP uses `page`.
 
 ## Middleware
 
 Export a function with the `Middleware` type from `@backlit/sdk/types`.
-Call `await next()` to continue. Return an error or redirect to stop the request.
-Stopping without either response throws `E_NO_RESPONSE`.
+Call `await next()` to continue. Return a response to stop the request.
+Stopping without a response throws `E_NO_RESPONSE`.
 
-```ts title="middleware/require_session.ts"
+```ts title="middleware/session_user.ts"
 import type { Middleware } from '@backlit/sdk/types'
+import { sessions } from '../services/sessions.ts'
 
-const requireSession: Middleware = async (ctx, request, next) => {
-  if (!request?.cookies().session) {
-    return ctx.error(401, 'E_SESSION_REQUIRED')
+const sessionUser: Middleware = async (ctx, next) => {
+  const token = await ctx.http?.cookies.get('session')
+  if (token !== undefined) {
+    ctx.user = await sessions.findUser(token)
   }
   await next()
   return undefined
 }
 
-export default requireSession
+export default sessionUser
 ```
 
-The host must verify the session before it trusts a cookie value. This example
-only shows the middleware response path. Register the module with
-`middleware: [() => import('./middleware/require_session.ts')]` in `defineApp`.
+`ctx.http` exists only for a request that came through HTTP. Its cookie jar reads
+and writes cookies through the host, and the host decides if a cookie is signed,
+encrypted, or plain. `sessions` is app code. Register the module with
+`middleware: [() => import('./middleware/session_user.ts')]` in `defineApp`.
+
+Middleware can return every response that a resolver for the request kind can
+return, including success and refresh responses. Read `ctx.kind` to return a
+correct one. A middleware that returns a response does not call `next()`, and the
+resolver does not run. Middleware can answer an address that is not mounted.
+
+A middleware has no definition, so it makes view and lookup content from the
+context. `ctx.view()` returns a view builder for the request. `ctx.lookup()`
+returns a lookup builder. Fill the builder and return it. The kernel makes the
+success response.
+
+```ts title="middleware/login_page.ts"
+import { blocks } from '@backlit/sdk'
+import type { Middleware } from '@backlit/sdk/types'
+
+const loginPage: Middleware = async (ctx, next) => {
+  if (ctx.isMounted || ctx.resource !== 'auth' || ctx.kind !== 'view') {
+    return next()
+  }
+
+  return ctx
+    .view()
+    .setTitle('Log in')
+    .setContent([blocks.callout('Use the link in your email to log in.')])
+}
+
+export default loginPage
+```
+
+For a zone request, `ctx.view()` answers with the zone that `ctx.zone` names, or
+`E_ZONE_NOT_FOUND`. `ctx.view()` works only for view and zone requests, and
+`ctx.lookup()` works only for lookup requests. Other request kinds throw
+`E_WRONG_REQUEST_KIND`.
 
 A response from the resolver takes precedence over a response returned by
 middleware after `next()`. Middleware can observe a request but cannot replace
@@ -60,6 +158,8 @@ an endpoint response after the endpoint runs.
 | `ctx.refreshZones(names)`            | Refresh the listed zones. An empty list refreshes the full page.            |
 | `ctx.error(status, code)`            | Expected request error.                                                     |
 | `ctx.fail(messageOrPaths, options?)` | Throw an action rejection. `options.code` replaces the default code.        |
+| `ctx.view()`                         | A view builder. Return it filled for a success response.                    |
+| `ctx.lookup()`                       | A lookup builder. Return it filled for a success response.                  |
 
 All response builders support `.notify(...)`. Error responses also support
 `.setErrors([{ path, message }])`. Omit `path` for a payload error. Nested field

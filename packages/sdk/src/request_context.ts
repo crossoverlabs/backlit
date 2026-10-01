@@ -22,12 +22,17 @@ import {
   E_DUPLICATE_ZONE,
   E_MISSING_PARAMS,
   E_KEYWORD_CONFLICT,
+  E_UNAUTHENTICATED,
+  E_WRONG_REQUEST_KIND,
   E_ZONE_STATE_COLLISION,
   E_DUPLICATE_STATE_FIELD,
 } from './errors.ts'
 
 import { APPLY, KEYWORD, PARSE } from './symbols.ts'
+import { view, type ViewBuilder } from './builders/view.ts'
+import { LookupBuilder } from './builders/lookup.ts'
 import type {
+  AuthUser,
   ParamNames,
   ParseState,
   RequestKind,
@@ -38,46 +43,8 @@ import type {
   ExtractStateBindings,
   RequestContextOptions,
 } from './types.ts'
+import type { HttpRequest } from './http_request.ts'
 import type { ViewDefinition } from './view_definition.ts'
-
-/**
- * Reads one binding's values out of its keyword's group ([[0124]]): the
- * group's own scalar values when the binding names no zone, one zone's
- * sub-object when it does. An absent group reads as an empty one, and the
- * atom then parses its empty shape.
- */
-function valuesOf(search: SearchParams, binding: StateBinding<StateAtoms[string]>): SearchValues {
-  const group = search[binding.atom[KEYWORD]]
-
-  if (typeof group !== 'object' || Array.isArray(group)) {
-    return {}
-  }
-
-  return sliceGroup(group, binding.zone)
-}
-
-/**
- * Slices one keyword's group by scope: the scalar values for the view
- * scope, one zone's sub-object for a zone. A zone's slot holding a scalar,
- * or a view field holding an object, is not this scope's data and drops.
- */
-function sliceGroup(group: KeywordGroup, zone: string | undefined): SearchValues {
-  if (zone === undefined) {
-    const values: SearchValues = {}
-
-    for (const [key, value] of Object.entries(group)) {
-      if (typeof value === 'string' || Array.isArray(value)) {
-        values[key] = value
-      }
-    }
-
-    return values
-  }
-
-  const scoped = group[zone]
-  return typeof scoped === 'object' && !Array.isArray(scoped) ? scoped : {}
-}
-
 import {
   ErrorResponseBuilder,
   RedirectResponseBuilder,
@@ -95,6 +62,36 @@ export class RequestContext<
   readonly kind: Kind
   readonly resource: string
   readonly name: string
+
+  /**
+   * The HTTP request, when the request came through HTTP ([[0203]]). A
+   * middleware or a resolver checks `if (ctx.http)` to find the transport.
+   * It is `undefined` for a non-HTTP request.
+   */
+  readonly http: HttpRequest | undefined
+
+  /**
+   * Whether a definition with a resolver answers the address ([[0204]]). The
+   * kernel resolves the address before middleware runs. A middleware can
+   * answer a request whose address is not mounted.
+   */
+  readonly isMounted: boolean
+
+  /**
+   * Whether the address is mounted and its definition is public ([[0204]]).
+   * An address that is not mounted is not public, so a middleware gives the
+   * same response to a missing address and to a private one.
+   */
+  readonly isPublic: boolean
+
+  /** The zone a zone request names ([[0206]]). `undefined` for other request kinds. */
+  readonly zone: string | undefined
+
+  /**
+   * The signed-in user ([[0205]]). An auth middleware sets it. The kernel
+   * rejects a private address when it is not set.
+   */
+  user?: AuthUser
 
   /**
    * The surface this request renders into, from the `X-Backlit-Mode` header:
@@ -125,7 +122,11 @@ export class RequestContext<
     this.kind = request.kind
     this.resource = request.resource
     this.name = request.name
-    this.mode = request.mode ?? 'page'
+    this.http = request.http
+    this.isMounted = request.isMounted ?? false
+    this.isPublic = request.isPublic ?? false
+    this.zone = request.zone
+    this.mode = this.#modeOf(request.http)
     this.args = request.args ?? []
     this.paramValues = request.paramValues ?? ({} as GetParamValuesFor<Params>)
     this.#search = request.search ?? {}
@@ -139,6 +140,55 @@ export class RequestContext<
   }
 
   /**
+   * Reads the surface a request renders into from its `X-Backlit-Mode`
+   * header. An absent or unknown value reads as `page`, so an adapter that
+   * never sends the header serves pages, unchanged. A non-HTTP request has no
+   * header and reads as `page`.
+   */
+  #modeOf(http: HttpRequest | undefined): TargetMode {
+    const value = http?.headers()['x-backlit-mode']
+    return value === 'modal' || value === 'drawer' ? value : 'page'
+  }
+
+  /**
+   * Reads one binding's values out of its keyword's group in the search state
+   * ([[0124]]): the group's own scalar values when the binding names no zone,
+   * one zone's sub-object when it does. An absent group reads as an empty
+   * one, and the atom then parses its empty shape.
+   */
+  #valuesOf(binding: StateBinding<StateAtoms[string]>): SearchValues {
+    const group = this.#search[binding.atom[KEYWORD]]
+
+    if (typeof group !== 'object' || Array.isArray(group)) {
+      return {}
+    }
+
+    return this.#sliceGroup(group, binding.zone)
+  }
+
+  /**
+   * Slices one keyword's group by scope: the scalar values for the view
+   * scope, one zone's sub-object for a zone. A zone's slot holding a scalar,
+   * or a view field holding an object, is not this scope's data and drops.
+   */
+  #sliceGroup(group: KeywordGroup, zone: string | undefined): SearchValues {
+    if (zone === undefined) {
+      const values: SearchValues = {}
+
+      for (const [key, value] of Object.entries(group)) {
+        if (typeof value === 'string' || Array.isArray(value)) {
+          values[key] = value
+        }
+      }
+
+      return values
+    }
+
+    const scoped = group[zone]
+    return typeof scoped === 'object' && !Array.isArray(scoped) ? scoped : {}
+  }
+
+  /**
    * For an action, the payload. The kernel sets the parsed body at creation,
    * so middleware can read it. The definition replaces it with the schema's
    * validated output before the handler runs ([[0109]]), so a handler always
@@ -149,9 +199,11 @@ export class RequestContext<
   }
 
   /**
-   * Fills the declared param values from the args ([[0109]]). The definition
-   * calls this when its resolver runs — the kernel created the context before
-   * any definition was known. Throws when the args do not cover every name.
+   * Fills the declared param values from the args ([[0109]]). The kernel
+   * calls this for a mounted address before middleware runs ([[0204]]), and
+   * a definition calls it again when its resolver runs, so a definition that
+   * runs without the kernel also has the values. Throws when the args do not
+   * cover every name.
    */
   fillParams(names: ParamNames): void {
     if (this.args.length < names.length) {
@@ -199,7 +251,7 @@ export class RequestContext<
     const parsed: Record<string, unknown> = {}
 
     for (const [key, binding] of Object.entries<StateBinding<StateAtoms[string]>>(scope.state)) {
-      const values = binding.atom[PARSE](valuesOf(this.#search, binding))
+      const values = binding.atom[PARSE](this.#valuesOf(binding))
       const apply = binding.atom[APPLY]
 
       parsed[key] =
@@ -365,5 +417,51 @@ export class RequestContext<
   /** Creates an expected error response ([[0100]]). */
   error(status: HttpErrorStatusCode, code: string): ErrorResponseBuilder {
     return new ErrorResponseBuilder(status, code)
+  }
+
+  /**
+   * Throws `E_UNAUTHENTICATED` when the address is private and no user is
+   * signed in ([[0205]]). The kernel converts the error to the rejection: a
+   * redirect to the login page, or the `401` error response. The kernel runs
+   * this check before every resolver. A middleware that answers a private
+   * address itself must call it too.
+   */
+  ensureIsLoggedIn(): void {
+    if (!this.isPublic && this.user === undefined) {
+      throw new E_UNAUTHENTICATED()
+    }
+  }
+
+  /**
+   * Creates a view builder for this request ([[0206]]). A middleware fills it
+   * and returns it, and the kernel makes the success response. For a zone
+   * request, the response contains only the zone that `ctx.zone` names.
+   *
+   * ```ts
+   * return ctx.view().setTitle('Log in').setContent([form])
+   * ```
+   */
+  view(): ViewBuilder {
+    if (this.kind !== 'view' && this.kind !== 'zone') {
+      throw new E_WRONG_REQUEST_KIND(['view', this.kind])
+    }
+
+    return view(this.name)
+  }
+
+  /**
+   * Creates a lookup builder for this request ([[0206]]). A middleware fills
+   * it and returns it, and the kernel makes the success response.
+   *
+   * ```ts
+   * return ctx.lookup().setFields(countries.pick('code', 'name')).withData(rows)
+   * ```
+   */
+  lookup(): LookupBuilder {
+    if (this.kind !== 'lookup') {
+      throw new E_WRONG_REQUEST_KIND(['lookup', this.kind])
+    }
+
+    return new LookupBuilder()
   }
 }

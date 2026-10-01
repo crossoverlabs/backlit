@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { HttpRequestOptions } from './types.ts'
+import type { CookieJar, HttpRequestOptions } from './types.ts'
 
 /**
  * The transport request a host adapter builds from values its framework
@@ -25,12 +25,18 @@ export class HttpRequest {
 
   #query?: Record<string, string | string[]>
   #headers?: Record<string, string>
-  #cookies?: Record<string, string>
   #json?: Promise<unknown>
   #formdata?: Promise<FormData>
 
+  /**
+   * The cookies of this request ([[0203]]). The host adapter supplies the
+   * jar, and the host decides if a cookie is signed, encrypted, or plain.
+   */
+  readonly cookies: CookieJar
+
   constructor(options: HttpRequestOptions) {
     this.#options = options
+    this.cookies = options.cookies
   }
 
   /** The parsed query string values. */
@@ -41,11 +47,6 @@ export class HttpRequest {
   /** The request headers. */
   headers(): Record<string, string> {
     return (this.#headers ??= this.#options.headers())
-  }
-
-  /** The parsed cookies. */
-  cookies(): Record<string, string> {
-    return (this.#cookies ??= this.#options.cookies())
   }
 
   /** The parsed JSON body. The promise is shared, so the body reads once. */

@@ -3,7 +3,10 @@ import { defineApp } from '@backlit/sdk'
 // [!code highlight]
 export const app = defineApp({
   preferences: { title: 'Orders' },
-  middleware: [() => import('./maintenance.ts')],
+  middleware: [
+    () => import('./demo_user.ts'),
+    () => import('./maintenance.ts'),
+  ],
   areas: {
     sales: {
       label: 'Sales',

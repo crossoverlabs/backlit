@@ -22,6 +22,8 @@ declare class ActionDefinition<Resource extends string, Name extends string, Sch
     constructor(resource: Resource, name: Name, params: Params, schema: Schema);
     use(handler: ActionHandler<Schema, Params>): ActionDefinition<Resource, Name, Schema, Params>;
     get hasCallback(): boolean;
+    public(): this;
+    get isPublic(): boolean;
     setAgentOptions(options: AgentOptions): this;
     get agentOptions(): AgentOptions | undefined;
     toAgentTool(): AgentTool | undefined;
@@ -85,12 +87,7 @@ declare class App<AreaResources extends Record<string, Record<string, ResourceLo
         preferences?: AppPreferences;
         extensions?: BacklitExtension[];
         middleware?: MiddlewareLoader[];
-        areas: Record<string, {
-            label: string;
-            icon?: string;
-            resources: Record<string, ResourceLoader>;
-            navigation: NavigationItem<string>[];
-        }>;
+        areas: Record<string, AreaDefinition>;
     });
     renderView(resource: string, view: string, args?: string[], transport?: Transport, search?: SearchParams): Promise<ValidViewResponse>;
     renderZone(resource: string, view: string, zone: string, args?: string[], transport?: Transport, search?: SearchParams): Promise<ValidZoneResponse>;
@@ -111,7 +108,7 @@ declare function assertLookupArgs(fields: Field[], has: (name: string) => boolea
 ## BarListChartBuilder
 
 ```ts title="@backlit/sdk"
-declare class BarListChartBuilder<Row extends Record<string, unknown> = Record<string, unknown>> implements Nodeable<BarListChart> {
+declare class BarListChartBuilder<Row extends RecordLike = RecordLike> implements Nodeable<BarListChart> {
     constructor(data: Row[]);
     setFields(fields: BarListFieldsInput<Row>): this;
     setOptions(options: BarListOptions): this;
@@ -145,12 +142,12 @@ declare class BlocksFactory extends Macroable {
     panel(content: Producer[]): PanelBuilder;
     group(content: Producer[]): GroupBuilder;
     callout(text: string): CalloutBuilder;
-    datalist<Row extends Record<string, unknown>>(data: Row): DatalistBuilder<Row>;
-    table<Row extends Record<string, unknown>>(data: Row[]): TableBuilder<Row>;
-    list<Row extends Record<string, unknown>>(data: Row[]): RecordListBuilder<Row>;
-    list<Row extends Record<string, unknown>>(data: Row[], configure: (item: ListItemBuilder<Row>, row: Row) => void): ItemListBuilder<Row>;
-    timeline<Row extends Record<string, unknown>>(data: Row[]): RecordTimelineBuilder<Row>;
-    timeline<Row extends Record<string, unknown>>(data: Row[], configure: (item: TimelineItemBuilder<Row>, row: Row) => void): ItemTimelineBuilder<Row>;
+    datalist<Row extends RecordLike>(data: Row): DatalistBuilder<Row>;
+    table<Row extends RecordLike>(data: Row[]): TableBuilder<Row>;
+    list<Row extends RecordLike>(data: Row[]): RecordListBuilder<Row>;
+    list<Row extends RecordLike>(data: Row[], configure: (item: ListItemBuilder<Row>, row: Row) => void): ItemListBuilder<Row>;
+    timeline<Row extends RecordLike>(data: Row[]): RecordTimelineBuilder<Row>;
+    timeline<Row extends RecordLike>(data: Row[], configure: (item: TimelineItemBuilder<Row>, row: Row) => void): ItemTimelineBuilder<Row>;
     segments<const Filters extends SegmentableFilters>(binding: StateBinding<FilterBar<Filters>>, options?: SegmentsOptions<ExtractFilterValue<Filters[0]> & string>): SegmentsBuilder<Filters>;
     tab(name: string, title: string): TabBuilder;
     tabs(items: TabBuilder[]): TabsBuilder;
@@ -219,7 +216,7 @@ declare class CalloutBuilder implements Nodeable<CalloutNode> {
 ## CategoryBarChartBuilder
 
 ```ts title="@backlit/sdk"
-declare class CategoryBarChartBuilder<Row extends Record<string, unknown> = Record<string, unknown>> implements Nodeable<CategoryBarChart> {
+declare class CategoryBarChartBuilder<Row extends RecordLike = RecordLike> implements Nodeable<CategoryBarChart> {
     constructor(data: Row);
     setFields(fields: CategoryBarFieldsInput<Row>): this;
     setOptions(options: CategoryBarOptions): this;
@@ -246,10 +243,10 @@ declare const charts: ChartsFactory;
 
 ```ts title="@backlit/sdk"
 declare class ChartsFactory extends Macroable {
-    sparkArea<Row extends Record<string, unknown>>(data: Row[]): SparkAreaChartBuilder<Row>;
-    categoryBar<Row extends Record<string, unknown>>(data: Row): CategoryBarChartBuilder<Row>;
-    barList<Row extends Record<string, unknown>>(data: Row[]): BarListChartBuilder<Row>;
-    line<Row extends Record<string, unknown>>(data: Row[]): LineChartBuilder<Row>;
+    sparkArea<Row extends RecordLike>(data: Row[]): SparkAreaChartBuilder<Row>;
+    categoryBar<Row extends RecordLike>(data: Row): CategoryBarChartBuilder<Row>;
+    barList<Row extends RecordLike>(data: Row[]): BarListChartBuilder<Row>;
+    line<Row extends RecordLike>(data: Row[]): LineChartBuilder<Row>;
 }
 ```
 
@@ -284,7 +281,7 @@ declare class ConditionComposer<Scope extends object> {
 ## DatalistBuilder
 
 ```ts title="@backlit/sdk"
-declare class DatalistBuilder<Row extends Record<string, unknown> = Record<string, unknown>, Fields extends readonly FieldBuilderContract<string, unknown, never>[] = readonly FieldBuilderContract<string, unknown, never>[]> implements Nodeable<DatalistNode> {
+declare class DatalistBuilder<Row extends RecordLike = RecordLike, Fields extends readonly FieldBuilderContract<string, unknown, never>[] = readonly FieldBuilderContract<string, unknown, never>[]> implements Nodeable<DatalistNode> {
     constructor(data: Row);
     setFields<const SelectedFields extends readonly FieldBuilderContract<string, unknown, never>[]>(fields: SelectedFields & readonly FieldBuilderContract<string, unknown, Row>[]): DatalistBuilder<Row, SelectedFields>;
     peers(...sets: ExtractFieldNames<Fields>[][]): this;
@@ -378,7 +375,7 @@ declare function defineApp<AreaResources extends Record<string, Record<string, R
 ```ts title="@backlit/sdk"
 declare function defineFilters<const Filters extends readonly FilterBuilderContract<string>[]>(filters: Filters): FilterBar<Filters, undefined>;
 declare function defineFilters<const Filters extends readonly FilterBuilderContract<string>[], Acc, Extra extends unknown[] = [
-]>(filters: Filters, apply: ApplyCallback<ParseFilters<Filters>, Acc, Extra>): FilterBar<Filters, ApplyCallback<ParseFilters<Filters>, Acc, Extra>>;
+], Out = Acc>(filters: Filters, apply: ApplyCallback<ParseFilters<Filters>, Acc, Extra, Out>): FilterBar<Filters, ApplyCallback<ParseFilters<Filters>, Acc, Extra, Out>>;
 ```
 
 ## definePaginator
@@ -389,10 +386,10 @@ declare function definePaginator(options: {
     param?: string;
 }): Paginator<undefined>;
 declare function definePaginator<Acc, Extra extends unknown[] = [
-]>(options: {
+], Out = Acc>(options: {
     perPage: number;
     param?: string;
-}, apply: ApplyCallback<PaginatorState, Acc, Extra>): Paginator<ApplyCallback<PaginatorState, Acc, Extra>>;
+}, apply: ApplyCallback<PaginatorState, Acc, Extra, Out>): Paginator<ApplyCallback<PaginatorState, Acc, Extra, Out>>;
 ```
 
 ## defineResource
@@ -409,10 +406,10 @@ declare function defineSorter<const Fields extends readonly FieldBuilderContract
     param?: string;
 }): Sorter<ExtractFieldNames<Fields>[], undefined>;
 declare function defineSorter<const Fields extends readonly FieldBuilderContract<string, unknown, never>[], Acc, Extra extends unknown[] = [
-]>(options: {
+], Out = Acc>(options: {
     columns: Fields;
     param?: string;
-}, apply: ApplyCallback<SorterState<ExtractFieldNames<Fields>[]>, Acc, Extra>): Sorter<ExtractFieldNames<Fields>[], ApplyCallback<SorterState<ExtractFieldNames<Fields>[]>, Acc, Extra>>;
+}, apply: ApplyCallback<SorterState<ExtractFieldNames<Fields>[]>, Acc, Extra, Out>): Sorter<ExtractFieldNames<Fields>[], ApplyCallback<SorterState<ExtractFieldNames<Fields>[]>, Acc, Extra, Out>>;
 ```
 
 ## E_ACTION_FAILED
@@ -519,6 +516,14 @@ declare const E_CONDITION_PATH_WITHOUT_FIELD: new (args: [
 declare const E_DUPLICATE_ACTION: new (args: [
     name: string,
     resource: string
+], options?: ErrorOptions) => import("@poppinss/exception").Exception;
+```
+
+## E_DUPLICATE_AREA
+
+```ts title="@backlit/sdk"
+declare const E_DUPLICATE_AREA: new (args: [
+    name: string
 ], options?: ErrorOptions) => import("@poppinss/exception").Exception;
 ```
 
@@ -896,6 +901,12 @@ declare const E_TIMELINE_WITHOUT_TIME: new (args?: any, options?: ErrorOptions) 
 declare const E_TIMELINE_WITHOUT_TITLE: new (args?: any, options?: ErrorOptions) => import("@poppinss/exception").Exception;
 ```
 
+## E_UNAUTHENTICATED
+
+```ts title="@backlit/sdk"
+declare const E_UNAUTHENTICATED: new (args?: any, options?: ErrorOptions) => import("@poppinss/exception").Exception;
+```
+
 ## E_UNKNOWN_FIELD
 
 ```ts title="@backlit/sdk"
@@ -974,6 +985,15 @@ declare const E_VIEW_TARGET_FILTER_UNKNOWN: new (args: [
 declare const E_WIDGET_EMPTY: new (args?: any, options?: ErrorOptions) => import("@poppinss/exception").Exception;
 ```
 
+## E_WRONG_REQUEST_KIND
+
+```ts title="@backlit/sdk"
+declare const E_WRONG_REQUEST_KIND: new (args: [
+    helper: string,
+    kind: string
+], options?: ErrorOptions) => import("@poppinss/exception").Exception;
+```
+
 ## E_ZONE_STATE_COLLISION
 
 ```ts title="@backlit/sdk"
@@ -1046,6 +1066,11 @@ declare class ErrorResponseBuilder extends BaseResponseBuilder implements Respon
 declare class ExtensionManager {
     install(extension: BacklitExtension): void;
     list(): ManifestExtension[];
+    middleware(): MiddlewareLoader[];
+    areas(): [
+        name: string,
+        area: AreaDefinition
+    ][];
 }
 ```
 
@@ -1081,6 +1106,8 @@ declare class FieldsFactory extends Macroable {
     text<Name extends string>(name: Name, options?: TextFieldOptions): TextFieldBuilder<Name, unknown>;
     number<Name extends string, const Options extends NumberFieldOptions = {}>(name: Name, options?: Options): NumberFieldBuilder<Name, unknown, ExtractNumberFormat<Options>>;
     boolean<Name extends string>(name: Name, options?: BooleanFieldOptions): BooleanFieldBuilder<Name, unknown>;
+    json<Name extends string>(name: Name, options?: JsonFieldOptions): JsonFieldBuilder<Name, unknown>;
+    image<Name extends string>(name: Name, options?: ImageFieldOptions): ImageFieldBuilder<Name, unknown>;
     date<Name extends string>(name: Name, options?: DateFieldOptions): DateFieldBuilder<Name, unknown>;
     enum<Name extends string, const Choices extends readonly EnumOption[]>(name: Name, choices: Choices, options?: EnumFieldOptions): EnumFieldBuilder<Name, Choices, unknown>;
     ref<Name extends string, Target extends Resource<string, readonly FieldBuilderContract<string, unknown, never>[]>, const Options extends RefFieldOptions<unknown, ExtractResourceRecord<Target>, ExtractResourceFieldNames<Target>> & {
@@ -1310,19 +1337,64 @@ type HasFieldOptions<TargetRow = never, Names extends string = string, Row = unk
 
 ```ts title="@backlit/sdk"
 declare class HttpRequest {
+    readonly cookies: CookieJar;
     constructor(options: HttpRequestOptions);
     query(): Record<string, string | string[]>;
     headers(): Record<string, string>;
-    cookies(): Record<string, string>;
     json(): Promise<unknown>;
     formdata(): Promise<FormData>;
 }
 ```
 
+## ImageFieldBuilder
+
+```ts title="@backlit/sdk"
+declare class ImageFieldBuilder<Name extends string = string, Row = unknown> implements Nodeable<ImageField>, FieldBuilderContract<Name, string, Row> {
+    readonly [FIELD_VALUE]?: string;
+    readonly [FIELD_ROW]?: (row: Row) => void;
+    constructor(name: Name, options?: ImageFieldOptions<Row>, perRecord?: ((row: Row) => ImagePerRecordOptions | undefined)[]);
+    get [FIELD_NAME](): Name;
+    revealWhen<Scope>(condition: ConditionBuilder<Scope>): ImageFieldBuilder<Name, Row>;
+    enableWhen<Scope>(condition: ConditionBuilder<Scope>): ImageFieldBuilder<Name, Row>;
+    configure<R = Row>(options: ImageFieldOptions<R>): ImageFieldBuilder<Name, R>;
+    configure<R = Row>(perRecord: (row: R) => ImagePerRecordOptions | undefined): ImageFieldBuilder<Name, R>;
+    clone(): ImageFieldBuilder<Name, Row>;
+    [TO_NODE](ctx?: RequestContext): {
+        enable?: import("@backlit/contract").Condition;
+        reveal?: import("@backlit/contract").Condition;
+        displayVariant?: ImageDisplayVariant;
+        link?: import("@backlit/contract").LinkTargetAddress;
+        label: string;
+        description?: string;
+        alt?: string;
+        kind: "image";
+        name: Name;
+    };
+    [VALUE_FOR](row: Row, node: ImageField, report: ReportDefect, options?: {
+        role?: FieldRole;
+    }): unknown;
+}
+```
+
+## ImageFieldOptions
+
+```ts title="@backlit/sdk"
+type ImageFieldOptions<Row = unknown> = Prettify<ConditionableOptions<Partial<Omit<ImageField, 'kind' | 'name' | 'link' | 'displayVariant'>> & {
+    link?: LinkTarget<Linkable, Row>;
+    displayVariant?: ImageDisplayVariant;
+}>>;
+```
+
+## ImagePerRecordOptions
+
+```ts title="@backlit/sdk"
+type ImagePerRecordOptions = Partial<Pick<ImageAltValue, 'alt'>>;
+```
+
 ## ItemListBuilder
 
 ```ts title="@backlit/sdk"
-declare class ItemListBuilder<Row extends Record<string, unknown> = Record<string, unknown>> implements Nodeable<ItemListNode> {
+declare class ItemListBuilder<Row extends RecordLike = RecordLike> implements Nodeable<ItemListNode> {
     constructor(data: Row[], configure: (item: ListItemBuilder<Row>, row: Row) => void);
     setDensity(density: ListDensity): this;
     onDefect(reporter: DefectReporter): this;
@@ -1336,7 +1408,7 @@ declare class ItemListBuilder<Row extends Record<string, unknown> = Record<strin
 ## ItemTimelineBuilder
 
 ```ts title="@backlit/sdk"
-declare class ItemTimelineBuilder<Row extends Record<string, unknown> = Record<string, unknown>> implements Nodeable<ItemTimelineNode> {
+declare class ItemTimelineBuilder<Row extends RecordLike = RecordLike> implements Nodeable<ItemTimelineNode> {
     constructor(data: Row[], configure: (item: TimelineItemBuilder<Row>, row: Row) => void);
     setDensity(density: ListDensity): this;
     onDefect(reporter: DefectReporter): this;
@@ -1345,6 +1417,41 @@ declare class ItemTimelineBuilder<Row extends Record<string, unknown> = Record<s
     }): this;
     [TO_NODE](ctx: RequestContext): ItemTimelineNode;
 }
+```
+
+## JsonFieldBuilder
+
+```ts title="@backlit/sdk"
+declare class JsonFieldBuilder<Name extends string = string, Row = unknown> implements Nodeable<JsonField>, FieldBuilderContract<Name, JsonValue, Row> {
+    readonly [FIELD_VALUE]?: JsonValue;
+    readonly [FIELD_ROW]?: (row: Row) => void;
+    constructor(name: Name, options?: JsonFieldOptions<Row>);
+    get [FIELD_NAME](): Name;
+    revealWhen<Scope>(condition: ConditionBuilder<Scope>): JsonFieldBuilder<Name, Row>;
+    enableWhen<Scope>(condition: ConditionBuilder<Scope>): JsonFieldBuilder<Name, Row>;
+    configure<R = Row>(options: JsonFieldOptions<R>): JsonFieldBuilder<Name, R>;
+    clone(): JsonFieldBuilder<Name, Row>;
+    [TO_NODE](ctx?: RequestContext): {
+        enable?: import("@backlit/contract").Condition;
+        reveal?: import("@backlit/contract").Condition;
+        link?: import("@backlit/contract").LinkTargetAddress;
+        label: string;
+        description?: string;
+        kind: "json";
+        name: Name;
+    };
+    [VALUE_FOR](row: Row, node: JsonField, report: ReportDefect, options?: {
+        role?: FieldRole;
+    }): unknown;
+}
+```
+
+## JsonFieldOptions
+
+```ts title="@backlit/sdk"
+type JsonFieldOptions<Row = unknown> = Prettify<ConditionableOptions<Partial<Omit<JsonField, 'kind' | 'name' | 'link'>> & {
+    link?: LinkTarget<Linkable, Row>;
+}>>;
 ```
 
 ## Kernel
@@ -1362,7 +1469,7 @@ declare class Kernel {
 ## LineChartBuilder
 
 ```ts title="@backlit/sdk"
-declare class LineChartBuilder<Row extends Record<string, unknown> = Record<string, unknown>> implements Nodeable<LineChart> {
+declare class LineChartBuilder<Row extends RecordLike = RecordLike> implements Nodeable<LineChart> {
     constructor(data: Row[]);
     setFields(fields: LineChartFieldsInput<Row>): this;
     setOptions(options: LineChartOptions): this;
@@ -1407,7 +1514,7 @@ declare function linkTo<View extends Linkable, Row = unknown>(view: View | (() =
 ## ListItemBuilder
 
 ```ts title="@backlit/sdk"
-declare class ListItemBuilder<Row extends Record<string, unknown> = Record<string, unknown>> {
+declare class ListItemBuilder<Row extends RecordLike = RecordLike> {
     setFields(fields: ListItemFieldsInput<Row>): this;
     onClick(target: LinkTarget<Linkable, Row>): this;
     setActions(targets: TargetBuilderContract<Row>[]): this;
@@ -1432,7 +1539,7 @@ type ListItemFieldsInput<Row> = {
 ```ts title="@backlit/sdk"
 declare class LookupBuilder<Fields extends readonly FieldBuilderContract<string, unknown, never>[] = readonly FieldBuilderContract<string, unknown, never>[]> implements Nodeable<LookupNode> {
     setFields<const F extends readonly FieldBuilderContract<string, unknown, never>[]>(fields: F): LookupBuilder<F>;
-    withData(data: Record<string, unknown>[]): this;
+    withData(data: RecordLike[]): this;
     setRoles(roles: GetFieldRoleSelectionsFor<Fields>): this;
     onDefect(reporter: DefectReporter): this;
     [TO_NODE](ctx: RequestContext): LookupNode;
@@ -1450,6 +1557,8 @@ declare class LookupDefinition<Resource extends string, Name extends string, Fie
     constructor(resource: Resource, name: Name, params: Params);
     use<const LookupFields extends readonly FieldBuilderContract<string, unknown, never>[]>(resolver: LookupResolver<LookupFields, Params>): LookupDefinition<Resource, Name, LookupFields, Params>;
     get hasCallback(): boolean;
+    public(): this;
+    get isPublic(): boolean;
     setAgentOptions(options: AgentOptions): this;
     get agentOptions(): AgentOptions | undefined;
     toAgentTool(): AgentTool | undefined;
@@ -1679,10 +1788,16 @@ declare class PeriodFilterBuilder<Name extends string = string, Units extends re
 }
 ```
 
+## readRecordValue
+
+```ts title="@backlit/sdk"
+declare function readRecordValue(record: RecordLike, name: string): unknown;
+```
+
 ## RecordListBuilder
 
 ```ts title="@backlit/sdk"
-declare class RecordListBuilder<Row extends Record<string, unknown> = Record<string, unknown>> implements Nodeable<RecordListNode> {
+declare class RecordListBuilder<Row extends RecordLike = RecordLike> implements Nodeable<RecordListNode> {
     constructor(data: Row[]);
     setFields(fields: RecordListFieldsInput<Row>): this;
     setDensity(density: ListDensity): this;
@@ -1712,7 +1827,7 @@ type RecordListFieldsInput<Row> = {
 ## RecordTimelineBuilder
 
 ```ts title="@backlit/sdk"
-declare class RecordTimelineBuilder<Row extends Record<string, unknown> = Record<string, unknown>> implements Nodeable<RecordTimelineNode> {
+declare class RecordTimelineBuilder<Row extends RecordLike = RecordLike> implements Nodeable<RecordTimelineNode> {
     constructor(data: Row[]);
     setFields(fields: RecordTimelineFieldsInput<Row>): this;
     setDensity(density: ListDensity): this;
@@ -1820,6 +1935,11 @@ declare class RequestContext<Kind extends RequestKind = RequestKind, Params exte
     readonly kind: Kind;
     readonly resource: string;
     readonly name: string;
+    readonly http: HttpRequest | undefined;
+    readonly isMounted: boolean;
+    readonly isPublic: boolean;
+    readonly zone: string | undefined;
+    user?: AuthUser;
     readonly mode: TargetMode;
     readonly args: string[];
     readonly paramValues: GetParamValuesFor<Params>;
@@ -1855,6 +1975,9 @@ declare class RequestContext<Kind extends RequestKind = RequestKind, Params exte
     refresh(): RefreshResponseBuilder;
     refreshZones(zones: string[]): RefreshResponseBuilder;
     error(status: HttpErrorStatusCode, code: string): ErrorResponseBuilder;
+    ensureIsLoggedIn(): void;
+    view(): ViewBuilder;
+    lookup(): LookupBuilder;
 }
 ```
 
@@ -1985,7 +2108,7 @@ declare class Sorter<Columns extends readonly string[] = readonly string[], Appl
 ## SparkAreaChartBuilder
 
 ```ts title="@backlit/sdk"
-declare class SparkAreaChartBuilder<Row extends Record<string, unknown> = Record<string, unknown>> implements Nodeable<SparkAreaChart> {
+declare class SparkAreaChartBuilder<Row extends RecordLike = RecordLike> implements Nodeable<SparkAreaChart> {
     constructor(data: Row[]);
     setFields(fields: SparkAreaChartFieldsInput<Row>): this;
     setOptions(options: SparkAreaChartOptions): this;
@@ -2064,7 +2187,7 @@ declare class TabBuilder {
 ## TableBuilder
 
 ```ts title="@backlit/sdk"
-declare class TableBuilder<Row extends Record<string, unknown> = Record<string, unknown>, Fields extends readonly FieldBuilderContract<string, unknown, never>[] = readonly FieldBuilderContract<string, unknown, never>[]> implements Nodeable<TableNode> {
+declare class TableBuilder<Row extends RecordLike = RecordLike, Fields extends readonly FieldBuilderContract<string, unknown, never>[] = readonly FieldBuilderContract<string, unknown, never>[]> implements Nodeable<TableNode> {
     constructor(data: Row[]);
     setFields<const SelectedFields extends readonly FieldBuilderContract<string, unknown, never>[]>(fields: SelectedFields & readonly FieldBuilderContract<string, unknown, Row>[]): TableBuilder<Row, SelectedFields>;
     withFooter(rows: TableFooterRow<ExtractFieldNames<Fields>>[]): this;
@@ -2099,20 +2222,22 @@ declare class TabsBuilder implements Resolvable<TabsNode> {
 declare class TextFieldBuilder<Name extends string = string, Row = unknown> implements Nodeable<TextField>, FieldBuilderContract<Name, string, Row> {
     readonly [FIELD_VALUE]?: string;
     readonly [FIELD_ROW]?: (row: Row) => void;
-    constructor(name: Name, options?: TextFieldOptions<Row>);
+    constructor(name: Name, options?: TextFieldOptions<Row>, perRecord?: ((row: Row) => TextPerRecordOptions | undefined)[]);
     get [FIELD_NAME](): Name;
     revealWhen<Scope>(condition: ConditionBuilder<Scope>): TextFieldBuilder<Name, Row>;
     enableWhen<Scope>(condition: ConditionBuilder<Scope>): TextFieldBuilder<Name, Row>;
     configure<R = Row>(options: TextFieldOptions<R>): TextFieldBuilder<Name, R>;
+    configure<R = Row>(perRecord: (row: R) => TextPerRecordOptions | undefined): TextFieldBuilder<Name, R>;
     clone(): TextFieldBuilder<Name, Row>;
     [TO_NODE](ctx?: RequestContext): {
         enable?: import("@backlit/contract").Condition;
         reveal?: import("@backlit/contract").Condition;
         inputVariant?: "input" | "textarea";
-        displayVariant?: never;
+        displayVariant?: "indicator";
         link?: import("@backlit/contract").LinkTargetAddress;
         description?: string;
         format?: import("@backlit/contract").TextFormat;
+        tone?: Tone;
         kind: "text";
         name: Name;
         label: string;
@@ -2151,10 +2276,16 @@ declare class TextFilterBuilder<Name extends string = string> implements Nodeabl
 }
 ```
 
+## TextPerRecordOptions
+
+```ts title="@backlit/sdk"
+type TextPerRecordOptions = Pick<TextIndicatorValue, 'tone' | 'color'>;
+```
+
 ## TimelineItemBuilder
 
 ```ts title="@backlit/sdk"
-declare class TimelineItemBuilder<Row extends Record<string, unknown> = Record<string, unknown>> {
+declare class TimelineItemBuilder<Row extends RecordLike = RecordLike> {
     setFields(fields: TimelineItemFieldsInput<Row>): this;
     onClick(target: LinkTarget<Linkable, Row>): this;
     setActions(targets: TargetBuilderContract<Row>[]): this;
@@ -2269,7 +2400,7 @@ declare function view<Atoms extends StateAtoms = {}>(name: string, atoms?: Atoms
 ## ViewBreadcrumbOptions
 
 ```ts title="@backlit/sdk"
-type ViewBreadcrumbOptions<Row extends Record<string, unknown>> = {
+type ViewBreadcrumbOptions<Row extends RecordLike> = {
     ancestors: VisitTarget$1<Linkable, never>[];
     fields?: FieldBuilderContract<string, unknown, Row>[];
 };
@@ -2283,7 +2414,7 @@ declare class ViewBuilder<Atoms extends StateAtoms = {}> implements Resolvable<V
     get state(): ExtractStateBindings<Atoms>;
     setTitle(title: string): this;
     setDescription(description: string): this;
-    setBreadcrumb<Row extends Record<string, unknown>>(data: Row, breadcrumb: ViewBreadcrumbOptions<Row>): this;
+    setBreadcrumb<Row extends RecordLike>(data: Row, breadcrumb: ViewBreadcrumbOptions<Row>): this;
     setContent(nodes: Producer[]): this;
     [RESOLVE](ctx: RequestContext<'view' | 'zone'>): Promise<ViewNode>;
     [RESOLVE_FOR](ctx: RequestContext<'view' | 'zone'>, zone: string): Promise<ZoneNode | undefined>;
@@ -2301,6 +2432,8 @@ declare class ViewDefinition<Resource extends string, Name extends string, Param
     constructor(resource: Resource, name: Name, params: Params, atoms?: Atoms);
     use(resolver: ViewResolver<Params, Atoms>): ViewDefinition<Resource, Name, Params, Atoms>;
     get hasCallback(): boolean;
+    public(): this;
+    get isPublic(): boolean;
     setAgentOptions(options: AgentOptions): this;
     get agentOptions(): AgentOptions | undefined;
     get atoms(): Atoms | undefined;

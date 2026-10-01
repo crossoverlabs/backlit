@@ -21,7 +21,9 @@ import type { GetFieldRoleOptionsFor } from './roles.ts'
  * the renderer draws it. An `identifier` is a value a person copies and
  * compares by eye ([[0199]]): a key, an order number, a SKU. The renderer
  * draws it in a monospace font with a copy control, and the value on the
- * wire is the string as before.
+ * wire is the string as before. A `secret` is a value a person types and
+ * must not see on the screen, such as a password or an API key: the input
+ * hides the characters, and a display shows a mask, not the value.
  *
  * An extension adds a format by merging into this interface.
  */
@@ -31,6 +33,7 @@ export interface TextFormats {
   phone: 'phone'
   markdown: 'markdown'
   identifier: 'identifier'
+  secret: 'secret'
 }
 
 export type TextFormat = TextFormats[keyof TextFormats]

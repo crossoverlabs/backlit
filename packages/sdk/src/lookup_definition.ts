@@ -57,6 +57,9 @@ export class LookupDefinition<
   /** What an author said about this lookup for agents, when they said anything. */
   #agentOptions: AgentOptions | undefined
 
+  /** Whether a request can reach this lookup without a signed-in user ([[0204]]). */
+  #isPublic = false
+
   /**
    * Takes the resource this lookup belongs to, the lookup's name, and its
    * declared params. The resolver comes through `use` ([[0195]]).
@@ -95,6 +98,24 @@ export class LookupDefinition<
   /** Whether `use` gave this lookup its resolver. The app checks it at load. */
   get hasCallback(): boolean {
     return this.#resolver !== undefined
+  }
+
+  /**
+   * Marks this lookup public ([[0204]]). A lookup is private by default. A
+   * middleware reads the flag from `ctx.isPublic`.
+   *
+   * ```ts
+   * auth.lookup('countries').public().use(...)
+   * ```
+   */
+  public(): this {
+    this.#isPublic = true
+    return this
+  }
+
+  /** Whether `public` marked this lookup public ([[0204]]). */
+  get isPublic(): boolean {
+    return this.#isPublic
   }
 
   /**

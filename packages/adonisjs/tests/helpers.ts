@@ -14,6 +14,7 @@ import { AppFactory } from '@adonisjs/core/factories/app'
 import { ServerFactory } from '@adonisjs/core/factories/http'
 import BodyParserMiddleware from '@adonisjs/core/bodyparser_middleware'
 import { defineConfig } from '@adonisjs/core/bodyparser'
+import type { Middleware } from '@backlit/sdk/types'
 import { blocks, charts, defineApp, defineResource, fields, widget } from '@backlit/sdk'
 
 import { backlitRoutes } from '../src/routes.ts'
@@ -33,6 +34,15 @@ export function stubSchema<Input extends Record<string, unknown>>(
       validate: validate ?? ((value) => ({ value: value as Input })),
     },
   }
+}
+
+/**
+ * A middleware that signs a user in ([[0205]]), so a private address reaches
+ * its resolver.
+ */
+const signIn: Middleware = async (ctx, next) => {
+  ctx.user = {}
+  return next()
 }
 
 /**
@@ -83,6 +93,24 @@ export function makeApp() {
     )
     .use(() => {})
 
+  // An action that uses the cookie jar ([[0203]]). It reads the `session`
+  // cookie into its notification. It then writes the `value` from the payload
+  // to the cookie, or deletes the cookie when the payload has no `value`.
+  customers.action('touch', stubSchema<{ value?: string }>()).use(async (ctx) => {
+    if (!ctx.http) {
+      throw new Error('The cookie action needs an HTTP request')
+    }
+
+    const current = await ctx.http.cookies.get('session')
+    if (ctx.data.value === undefined) {
+      ctx.http.cookies.delete('session', { path: '/' })
+    } else {
+      await ctx.http.cookies.set('session', ctx.data.value, { path: '/', httpOnly: true })
+    }
+
+    return ctx.notify(current ?? 'none')
+  })
+
   customers
     .lookup('picker')
     .use((_, lookup) =>
@@ -100,6 +128,7 @@ export function makeApp() {
     )
 
   return defineApp({
+    middleware: [async () => ({ default: signIn })],
     areas: {
       main: {
         label: 'Main',
@@ -155,11 +184,14 @@ export async function makeServer(prefix?: string) {
     request(path: string, init?: RequestInit) {
       return fetch(`http://localhost:${port}${path}`, init)
     },
-    /** One JSON POST, the way a client submits an action. */
-    post(path: string, body: string) {
+    /**
+     * One JSON POST, the way a client submits an action. A `cookie` is sent
+     * as the request's `Cookie` header.
+     */
+    post(path: string, body: string, cookie?: string) {
       return fetch(`http://localhost:${port}${path}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(cookie && { Cookie: cookie }) },
         body,
       })
     },

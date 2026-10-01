@@ -22,7 +22,8 @@ import { indicatorHueOf, isTextIndicatorValue } from '../utils.ts'
  * writes the wire value ([[0199]]). The `indicator` variant draws a mark
  * before the value ([[0200]]): the record's colour when the value carries
  * one, else the tone from the node or the value, else a hue derived from
- * the value. Every other format prints the string without changing it.
+ * the value. A `secret` draws a mask, never the value. Every other format
+ * prints the string without changing it.
  */
 export function TextDisplay({ field, value }: FieldPrimitiveProps<TextField>): React.ReactNode {
   const { blocks } = useBacklit()
@@ -34,6 +35,10 @@ export function TextDisplay({ field, value }: FieldPrimitiveProps<TextField>): R
 
   if (field.format === 'markdown') {
     return Markdown ? <Markdown source={text} /> : null
+  }
+
+  if (field.format === 'secret') {
+    return text === '' ? '' : '••••••••'
   }
 
   if (field.displayVariant === 'indicator' && text !== '') {

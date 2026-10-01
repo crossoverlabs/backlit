@@ -25,6 +25,7 @@ const INPUT_TYPES: Partial<Record<TextFormat, string>> = {
   email: 'email',
   url: 'url',
   phone: 'tel',
+  secret: 'password',
 }
 
 /** The input type for a field's format; an absent or unlisted format edits as plain text. */

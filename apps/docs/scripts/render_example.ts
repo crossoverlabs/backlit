@@ -26,6 +26,7 @@ if (primary.length !== 1) {
 }
 const entry = primary[0]!
 const app = defineApp({
+  middleware: [() => import('../examples/runtime/basic/demo_user.ts')],
   areas: {
     reference: {
       label: 'Reference',

@@ -9,10 +9,21 @@
 
 import { Hono } from 'hono'
 import type { Context } from 'hono'
-import { getCookie } from 'hono/cookie'
 import type { App } from '@backlit/sdk'
-import { HttpRequest, parseSearchParams } from '@backlit/sdk'
 import type { ErrorResponse } from '@backlit/contract'
+import type { CookieJar } from '@backlit/sdk/types'
+import { HttpRequest, parseSearchParams } from '@backlit/sdk'
+import { deleteCookie, getCookie, getSignedCookie, setCookie, setSignedCookie } from 'hono/cookie'
+
+/** The options of the Backlit route mounts. */
+export type BacklitRoutesOptions = {
+  /**
+   * The secret that signs the cookies of the cookie jar ([[0203]]). Hono
+   * takes the secret on each call, not once for the app. Without it, the jar
+   * reads and writes plain cookies.
+   */
+  cookieSecret?: string
+}
 
 /**
  * Reads the address tail from the raw path ([[0094]]): the segments after the
@@ -41,16 +52,47 @@ function tailOf(c: Context, prefix: string[]): string[] {
 }
 
 /**
+ * Builds the cookie jar from Hono's cookie helpers ([[0203]]). With a secret,
+ * the jar signs and verifies each cookie, and a cookie with a signature that
+ * is not valid reads as `undefined`. Without a secret, the cookies are plain.
+ *
+ * Hono adds each write to the response that the route sends next.
+ */
+function toCookieJar(c: Context, secret: string | undefined): CookieJar {
+  return {
+    async get(name) {
+      if (secret === undefined) {
+        return getCookie(c, name)
+      }
+
+      const value = await getSignedCookie(c, secret, name)
+      return value === false ? undefined : value
+    },
+    async set(name, value, options) {
+      if (secret === undefined) {
+        setCookie(c, name, value, options)
+        return
+      }
+
+      await setSignedCookie(c, name, value, secret, options)
+    },
+    delete(name, options) {
+      deleteCookie(c, name, options)
+    },
+  }
+}
+
+/**
  * Builds the transport request from what Hono already parsed ([[0101]]).
  * Every accessor is lazy: nothing is read until a middleware asks.
  */
-function toHttpRequest(c: Context): HttpRequest {
+function toHttpRequest(c: Context, options: BacklitRoutesOptions): HttpRequest {
   return new HttpRequest({
     query: () => c.req.query(),
     headers: () => c.req.header(),
-    cookies: () => getCookie(c),
     json: () => c.req.json(),
     formdata: () => c.req.formData(),
+    cookies: toCookieJar(c, options.cookieSecret),
   })
 }
 
@@ -65,10 +107,10 @@ function toHttpRequest(c: Context): HttpRequest {
  * [[0044]]):
  *
  * ```ts
- * server.route('/api', backlitRoutes(app))
+ * server.route('/api', backlitRoutes(app, { cookieSecret: env.COOKIE_SECRET }))
  * ```
  */
-export function backlitRoutes(app: App<any>): Hono {
+export function backlitRoutes(app: App<any>, options: BacklitRoutesOptions = {}): Hono {
   const routes = new Hono()
 
   // The app returns the manifest without loading a resource. It is not a
@@ -95,9 +137,7 @@ export function backlitRoutes(app: App<any>): Hono {
       action,
       payload,
       tailOf(c, [resource, 'actions', action]),
-      {
-        request: toHttpRequest(c),
-      }
+      { http: toHttpRequest(c, options) }
     )
     return c.json(response, response.status)
   })
@@ -120,7 +160,7 @@ export function backlitRoutes(app: App<any>): Hono {
       lookup,
       c.req.query('searchQuery') ?? '',
       args,
-      { request: toHttpRequest(c) }
+      { http: toHttpRequest(c, options) }
     )
     return c.json(response, response.status)
   })
@@ -135,7 +175,7 @@ export function backlitRoutes(app: App<any>): Hono {
     const { resource, view } = c.req.param()
     const args = tailOf(c, [resource, view])
     const zone = c.req.header('X-Backlit-Zone')
-    const transport = { request: toHttpRequest(c) }
+    const transport = { http: toHttpRequest(c, options) }
     // The page's search state rides the query string on every request,
     // partials included ([[0023]]). The adapter parses it once; the kernel
     // puts it on the context, and each binding reads its own namespace.

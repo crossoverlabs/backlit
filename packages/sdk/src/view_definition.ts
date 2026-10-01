@@ -59,6 +59,9 @@ export class ViewDefinition<
   /** What an author said about this view for agents, when they said anything. */
   #agentOptions: AgentOptions | undefined
 
+  /** Whether a request can reach this view without a signed-in user ([[0204]]). */
+  #isPublic = false
+
   /**
    * Takes the resource this view belongs to, the view's name, its declared
    * params, and the state atoms registered on it when there are any. The
@@ -94,6 +97,25 @@ export class ViewDefinition<
   /** Whether `use` gave this view its resolver. The app checks it at load. */
   get hasCallback(): boolean {
     return this.#resolver !== undefined
+  }
+
+  /**
+   * Marks this view public ([[0204]]). A view is private by default. A
+   * middleware reads the flag from `ctx.isPublic`, and the zones of this view
+   * use the same flag.
+   *
+   * ```ts
+   * auth.view('sign_in').public().use(...)
+   * ```
+   */
+  public(): this {
+    this.#isPublic = true
+    return this
+  }
+
+  /** Whether `public` marked this view public ([[0204]]). */
+  get isPublic(): boolean {
+    return this.#isPublic
   }
 
   /**

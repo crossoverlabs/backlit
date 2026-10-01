@@ -50,6 +50,16 @@ export const E_DUPLICATE_RESOURCE = createError<[name: string, first: string, se
 )
 
 /**
+ * Thrown when an extension contributes an area with the name of an app area
+ * or of an area of another extension ([[0207]]). One name would hold two
+ * menus. Args fill the message: the area name.
+ */
+export const E_DUPLICATE_AREA = createError<[name: string]>(
+  'Area "%s" is registered twice. An extension area must not use the name of another area.',
+  'E_DUPLICATE_AREA'
+)
+
+/**
  * Thrown when two views are registered under the same name on one resource. A
  * view name must be unique within its resource, since it is part of the view's
  * address. Args fill the message: the view name, then the resource name.
@@ -538,6 +548,29 @@ export const E_KEYWORD_CONFLICT = createError<[keyword: string]>(
 export const E_NO_RESPONSE = createError<[address: string]>(
   'Middleware ended the request "%s" without a response.',
   'E_NO_RESPONSE'
+)
+
+/**
+ * Thrown by `ctx.ensureIsLoggedIn()` when the address is private and no user
+ * is signed in ([[0205]]). The kernel converts it to a redirect to the login
+ * page for a view, a zone, or an action over HTTP, and to the `401` error
+ * response with this code for a lookup or a request without HTTP.
+ */
+export const E_UNAUTHENTICATED = createError(
+  'The address is private and no user is signed in.',
+  'E_UNAUTHENTICATED',
+  401
+)
+
+/**
+ * Thrown when a context helper makes a response that the request kind cannot
+ * return ([[0206]]). `ctx.view()` answers view and zone requests, and
+ * `ctx.lookup()` answers lookup requests. Args fill the message: the helper,
+ * then the request kind.
+ */
+export const E_WRONG_REQUEST_KIND = createError<[helper: string, kind: string]>(
+  'Cannot use ctx.%s() for the request kind "%s".',
+  'E_WRONG_REQUEST_KIND'
 )
 
 /**

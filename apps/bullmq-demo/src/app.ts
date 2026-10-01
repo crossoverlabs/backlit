@@ -1,6 +1,7 @@
 import { defineApp } from '@backlit/sdk'
 export const app = defineApp({
   preferences: { title: 'BullMQ operations' },
+  middleware: [() => import('./middleware/demo_user.ts')],
   areas: {
     main: {
       label: 'BullMQ',
