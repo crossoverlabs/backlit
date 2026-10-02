@@ -25,7 +25,7 @@ type Addressed<Params extends ParamNames> = { resource: string; name: string; pa
 export function viewContext<Params extends ParamNames>(
   definition: Addressed<Params>,
   args: string[] = []
-): RequestContext<'view' | 'zone', Params> {
+): RequestContext<'view', Params> {
   return new RequestContext({
     kind: 'view',
     resource: definition.resource,
@@ -34,11 +34,11 @@ export function viewContext<Params extends ParamNames>(
   })
 }
 
-/** Builds the context the kernel creates for one zone partial ([[0109]]). */
+/** Builds the context the kernel creates for one zone request ([[0109]], [[0208]]). */
 export function zoneContext<Params extends ParamNames>(
   definition: Addressed<Params>,
   args: string[] = []
-): RequestContext<'view' | 'zone', Params> {
+): RequestContext<'zone', Params> {
   return new RequestContext({
     kind: 'zone',
     resource: definition.resource,

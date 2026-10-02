@@ -12,7 +12,7 @@ import type { TableNode } from '@backlit/contract'
 
 import { TO_NODE } from '../src/symbols.ts'
 import { table } from '../src/builders/table.ts'
-import { zone } from '../src/builders/zone.ts'
+import { ZoneBuilder } from '../src/builders/zone.ts'
 import { view } from '../src/builders/view.ts'
 import { defineSorter } from '../src/sorter.ts'
 import { definePaginator } from '../src/paginator.ts'
@@ -566,8 +566,7 @@ test.group('Table | state members', () => {
       [TO_NODE](ctx)
 
     assert.deepEqual(node.pagination, {
-      resource: 'orders',
-      view: 'list',
+      address: { kind: 'view', resource: 'orders', name: 'list' },
       keyword: 'p',
       definesResult: false,
       dependsOnResult: true,
@@ -579,7 +578,7 @@ test.group('Table | state members', () => {
 
   test('emit the zone scope and no total when neither was given', ({ assert }) => {
     const paginator = definePaginator({ perPage: 20, param: 'customers_page' })
-    const owner = zone('activity', { paginator }, () => table([]).setFields([]))
+    const owner = new ZoneBuilder('activity', { paginator })
 
     const node = table([])
       .setFields([fields.number('id')])
@@ -587,8 +586,7 @@ test.group('Table | state members', () => {
       [TO_NODE](ctx)
 
     assert.deepEqual(node.pagination, {
-      resource: 'orders',
-      view: 'list',
+      address: { kind: 'view', resource: 'orders', name: 'list' },
       zone: 'activity',
       keyword: 'p',
       definesResult: false,
@@ -616,8 +614,7 @@ test.group('Table | state members', () => {
       [TO_NODE](searchCtx)
 
     assert.deepEqual(node.sorting, {
-      resource: 'orders',
-      view: 'list',
+      address: { kind: 'view', resource: 'orders', name: 'list' },
       keyword: 's',
       definesResult: true,
       dependsOnResult: false,
@@ -644,9 +641,7 @@ test.group('Table | state members', () => {
       [TO_NODE](searchCtx)
 
     assert.deepEqual(node.pagination, {
-      resource: 'orders',
-      view: 'detail',
-      args: ['42'],
+      address: { kind: 'view', resource: 'orders', name: 'detail', args: ['42'] },
       keyword: 'p',
       definesResult: false,
       dependsOnResult: true,
@@ -654,9 +649,7 @@ test.group('Table | state members', () => {
       perPage: 50,
     })
     assert.deepEqual(node.sorting, {
-      resource: 'orders',
-      view: 'detail',
-      args: ['42'],
+      address: { kind: 'view', resource: 'orders', name: 'detail', args: ['42'] },
       keyword: 's',
       definesResult: true,
       dependsOnResult: false,
@@ -678,7 +671,7 @@ test.group('Table | state members', () => {
     const paginator = definePaginator({ perPage: 50 })
     const sorter = defineSorter({ columns: [fields.date('created')] })
     const owner = view('list', { paginator })
-    const queue = zone('queue', { sorter }, () => table([]).setFields([]))
+    const queue = new ZoneBuilder('queue', { sorter })
 
     assert.throws(
       () =>

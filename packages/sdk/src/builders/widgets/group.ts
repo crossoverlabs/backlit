@@ -7,10 +7,10 @@
  * file that was distributed with this source code.
  */
 
-import type { Widget, WidgetGroupNode, ZoneNode } from '@backlit/contract'
+import type { Widget, WidgetGroupNode } from '@backlit/contract'
 
-import { RESOLVE, RESOLVE_FOR } from '../../symbols.ts'
-import { toNodes, toZoneNode } from '../../utils.ts'
+import { RESOLVE } from '../../symbols.ts'
+import { toNodes } from '../../utils.ts'
 import type { RequestContext } from '../../request_context.ts'
 import type { Producer, Resolvable } from '../../types.ts'
 
@@ -42,16 +42,5 @@ export class WidgetGroupBuilder implements Resolvable<WidgetGroupNode> {
         content: await toNodes(this.#content, ctx),
       },
     } satisfies WidgetGroupNode
-  }
-
-  /**
-   * Finds one zone among the group's widgets and returns it. The group node
-   * itself is never built on this path.
-   */
-  async [RESOLVE_FOR](
-    ctx: RequestContext<'view' | 'zone'>,
-    zoneId: string
-  ): Promise<ZoneNode | undefined> {
-    return toZoneNode(this.#content, ctx, zoneId)
   }
 }

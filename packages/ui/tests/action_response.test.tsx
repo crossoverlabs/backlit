@@ -19,8 +19,10 @@ import { testLink, testNavigate, testSearchParams } from './harness.tsx'
 
 const manifestKey = ['backlit', 'manifest']
 const pendingListKey = ['backlit', 'view', 'subscribers', 'list', { status: 'pending' }, 'page']
-const basketZoneKey = ['backlit', 'zone', 'orders', 'detail', 'basket', [], {}]
-const totalsZoneKey = ['backlit', 'zone', 'orders', 'detail', 'totals', [], {}]
+// Two zones whose default IDs start the same way: `todos_list_42` is the start
+// of `todos_list_42_7`, and they are different zones ([[0208]]).
+const basketZoneKey = ['backlit', 'zone', 'todos_list_42', 'todos', 'list', '42', {}]
+const totalsZoneKey = ['backlit', 'zone', 'todos_list_42_7', 'todos', 'list', '42', '7', {}]
 
 /**
  * A cache with one entry of each kind, none of them on screen: what the
@@ -65,12 +67,20 @@ describe('useActionResponse | the cache after an action', () => {
     expect(held()).toEqual([manifestKey])
   })
 
-  test('a refresh of named zones removes those zones only', () => {
+  test('a refresh of named zones removes the zones with those exact IDs only', () => {
     const { apply, held } = renderHandler()
 
-    apply({ kind: 'refresh', status: 200, zones: ['basket'] })
+    apply({ kind: 'refresh', status: 200, zones: ['todos_list_42'] })
 
     expect(held()).toEqual([manifestKey, pendingListKey, totalsZoneKey])
+  })
+
+  test('a refresh never matches a part of a zone ID', () => {
+    const { apply, held } = renderHandler()
+
+    apply({ kind: 'refresh', status: 200, zones: ['todos_list'] })
+
+    expect(held()).toEqual([manifestKey, pendingListKey, basketZoneKey, totalsZoneKey])
   })
 
   test('a redirect removes every entry that shows data, because the action ran', () => {

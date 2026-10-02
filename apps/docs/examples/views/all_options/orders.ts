@@ -16,7 +16,15 @@ const total = fields.number('total', {
   currency: 'USD',
 })
 
-// [!code highlight:20]
+const orderTotal = orders
+  .zone('total', ['id'])
+  .use(() =>
+    widget()
+      .setTitle('Total')
+      .setStat({ value: 128, field: total })
+  )
+
+// [!code highlight:14]
 orders
   .view('detail', ['id'], { filters: orderFilters })
   .use((ctx, view) => {
@@ -28,11 +36,7 @@ orders
       .section('Summary')
       .setFilters(view.state.filters)
       .setContent([
-        blocks.zone('total', () =>
-          widget()
-            .setTitle('Total')
-            .setStat({ value: 128, field: total })
-        ),
+        blocks.embed(orderTotal, [ctx.paramValues.id]),
       ])
   })
 

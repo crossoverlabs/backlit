@@ -3,20 +3,20 @@ title: Views, zones, actions, and lookups
 description: The endpoints of a resource, which read data, change data, and supply options.
 ---
 
-Views, actions, and lookups are the endpoints of a resource. Each one has an address,
-runs your code on the server for each request, and returns a protocol response. A
-zone is a part of a view that the client can request separately. Together they
-replace the routes and the controllers of an admin API.
+Views, zones, actions, and lookups are the endpoints of a resource. Each one has an
+address, runs your code on the server for each request, and returns a protocol
+response. A zone is a part of a page that the client can request separately.
+Together they replace the routes and the controllers of an admin API.
 
 This introduction explains what each endpoint does and how they work together. The
 page for each endpoint has the full API.
 
-| Endpoint                          | Purpose                                          | Request        |
-| --------------------------------- | ------------------------------------------------ | -------------- |
-| [View](/reference/views/view)     | Reads data and returns the blocks of one screen  | `GET`          |
-| [Zone](/reference/views/zone)     | Returns one part of a view again                 | `GET`, partial |
-| [Action](/reference/views/action) | Validates a payload and changes data             | `POST`         |
-| [Lookup](/reference/views/lookup) | Supplies records to a search or an options input | `GET`          |
+| Endpoint                          | Purpose                                          | Request |
+| --------------------------------- | ------------------------------------------------ | ------- |
+| [View](/reference/views/view)     | Reads data and returns the blocks of one screen  | `GET`   |
+| [Zone](/reference/views/zone)     | Returns one part of a page that refreshes alone  | `GET`   |
+| [Action](/reference/views/action) | Validates a payload and changes data             | `POST`  |
+| [Lookup](/reference/views/lookup) | Supplies records to a search or an options input | `GET`   |
 
 ## Addresses, params, and args
 
@@ -89,14 +89,25 @@ tool can all call the same action, and each call gets the same validation.
 ## Zones
 
 A view callback runs again for each request for the view. For most screens this is
-correct. A zone is for the part of a screen that must load again separately, such as
+correct. A zone is for the part of a page that must load again separately, such as
 a table that changes after a row action when the rest of the page stays the same.
 
-A zone has a name and its own callback, and you put it in the content of a view like
-a block. An action refreshes it by name with `ctx.refreshZones(['items'])`. For a
-zone request, the server runs the view callback to find the zone, then runs the
-callback of that zone only, and skips the other zones. Thus put the expensive queries
-inside the zone callbacks and not in the view callback.
+You define a zone on a resource with a name, params, and its own callback. A view or
+another zone embeds it with its args, at any depth. A zone request goes to the zone's
+own address and runs only the zone callback. It does not run the view callback, so
+the zone loads its own data and applies its own authorization. An action refreshes a
+zone with `ctx.refreshZone(todoList, [projectId])`.
+
+```ts
+const todoList = todos.zone('list', ['project']).use(async (ctx) => {
+  const items = await db.todos.forProject(ctx.paramValues.project)
+  return blocks.section('Todos').setContent([...])
+})
+
+projects.view('show', ['project']).use((ctx) => [
+  blocks.embed(todoList, [ctx.paramValues.project]),
+])
+```
 
 ## Lookups
 

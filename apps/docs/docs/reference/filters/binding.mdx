@@ -4,7 +4,8 @@ description: Bind, read, and display filters in a view or zone.
 ---
 
 A filter declaration has no URL namespace until you bind it to a view or zone.
-A view filter uses `f[name]`. A zone filter uses `f[zone][name]`.
+A view filter uses `f[name]`. A zone filter uses `f[zoneId][name]`, where the zone
+ID is the resource, the zone name, and the args, joined with `_`.
 
 Use the same binding for two operations:
 
@@ -31,6 +32,9 @@ Pass a filter bar through the zone options. Place `zone.state.filters` inside th
 zone. A control change then requests only that zone.
 
 <BacklitExample path="filters/zone_binding" view="detail" />
+
+The zone has no args, so its ID is `orders_activity`, and the filter uses
+`f[orders_activity][search]`.
 
 ## Read zone filters
 

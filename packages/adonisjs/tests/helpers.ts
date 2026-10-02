@@ -66,17 +66,23 @@ export function makeApp() {
     return blocks.table([]).setFields([fields.text('id')])
   })
 
-  customers.view('overview').use(() => [
-    blocks.zone('stats', () =>
-      widget()
-        .setTitle('Revenue')
-        .setChart(
-          charts
-            .sparkArea([{ day: 1, revenue: 1 }])
-            .setFields({ x: fields.number('day'), series: fields.number('revenue') })
-        )
-    ),
-  ])
+  const stats = customers.zone('stats').use(() =>
+    widget()
+      .setTitle('Revenue')
+      .setChart(
+        charts
+          .sparkArea([{ day: 1, revenue: 1 }])
+          .setFields({ x: fields.number('day'), series: fields.number('revenue') })
+      )
+  )
+
+  // A zone with a param echoes its param and its ID, so a spec can read back
+  // what the address tail and the ID header delivered ([[0208]]).
+  customers
+    .zone('orders', ['id'])
+    .use((ctx, zone) => blocks.callout(`${ctx.paramValues.id} ${zone.id}`))
+
+  customers.view('overview').use(() => [blocks.embed(stats)])
 
   customers
     .action('create', stubSchema<{ name: string }>())

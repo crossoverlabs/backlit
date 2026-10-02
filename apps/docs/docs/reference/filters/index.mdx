@@ -37,7 +37,7 @@ const listFilters = defineFilters([
 
 **Bind.** A filter bar has no place in the URL until you register it on a view or a
 zone. The owner gives the filters their scope. A view filter uses `f[name]` in the
-query string, and a zone filter uses `f[zone][name]`, so two zones on one page can
+query string, and a zone filter uses `f[zoneId][name]`, so two zones on one page can
 each have a `status` filter.
 
 ```ts

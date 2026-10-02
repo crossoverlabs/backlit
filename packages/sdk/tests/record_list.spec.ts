@@ -12,7 +12,7 @@ import type { RecordListNode } from '@backlit/contract'
 
 import { TO_NODE } from '../src/symbols.ts'
 import { list } from '../src/builders/list.ts'
-import { zone } from '../src/builders/zone.ts'
+import { ZoneBuilder } from '../src/builders/zone.ts'
 import { view } from '../src/builders/view.ts'
 import { defineSorter } from '../src/sorter.ts'
 import { definePaginator } from '../src/paginator.ts'
@@ -236,8 +236,7 @@ test.group('Record list | state members', () => {
       [TO_NODE](ctx)
 
     assert.deepEqual(node.pagination, {
-      resource: 'viewings',
-      view: 'list',
+      address: { kind: 'view', resource: 'viewings', name: 'list' },
       keyword: 'p',
       definesResult: false,
       dependsOnResult: true,
@@ -257,8 +256,7 @@ test.group('Record list | state members', () => {
       [TO_NODE](ctx)
 
     assert.deepEqual(node.sorting, {
-      resource: 'viewings',
-      view: 'list',
+      address: { kind: 'view', resource: 'viewings', name: 'list' },
       keyword: 's',
       definesResult: true,
       dependsOnResult: false,
@@ -271,9 +269,7 @@ test.group('Record list | state members', () => {
     const paginator = definePaginator({ perPage: 50 })
     const sorter = defineSorter({ columns: [fields.date('created')] })
     const owner = view('list', { paginator })
-    const queue = zone('queue', { sorter }, () =>
-      list([]).setFields({ title: fields.text('title') })
-    )
+    const queue = new ZoneBuilder('queue', { sorter })
 
     assert.throws(() =>
       list([])

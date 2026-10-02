@@ -13,14 +13,16 @@ const updateOrder = orders
   .action('update', z.object({ customerName: z.string() }))
   .use(() => {})
 
-orders.view('edit').use(() =>
-  // [!code highlight:6]
-  blocks.zone('order-form', () => {
-    const formBuilder = blocks.form(updateOrder)
-    return formBuilder.setContent([
-      formBuilder.fields(...orders.pick('customerName')),
-    ])
-  })
-)
+// [!code highlight:6]
+const orderForm = orders.zone('order-form').use(() => {
+  const formBuilder = blocks.form(updateOrder)
+  return formBuilder.setContent([
+    formBuilder.fields(...orders.pick('customerName')),
+  ])
+})
+
+orders
+  .view('edit')
+  .use(() => blocks.embed(orderForm))
 
 export default orders

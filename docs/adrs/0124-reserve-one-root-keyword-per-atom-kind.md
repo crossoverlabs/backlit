@@ -1,7 +1,8 @@
 # 0124. Reserve one root keyword per atom kind
 
 - Status: Accepted; changes the URL shape of [[0110]] and [[0111]]; atoms
-  from [[0123]]; the registry shape amended (2026-08-18)
+  from [[0123]]; the registry shape amended (2026-08-18); the zone name at level
+  two changed to the zone ID by [[0208]] (2026-10-01)
 - Date: 2026-08-15
 
 ## Context

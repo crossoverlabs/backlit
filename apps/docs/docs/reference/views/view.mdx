@@ -111,8 +111,8 @@ See [Filters](/reference/filters) for all filter types and binding rules.
 
 ## Zones
 
-Return a zone in the view content when that part of the screen must refresh on
-its own.
+Embed a zone in the view content when that part of the screen must refresh on
+its own. Define the zone on a resource, and embed it with its args.
 
 <BacklitExample path="views/zones" view="overview" />
 
@@ -136,4 +136,4 @@ title. Breadcrumb fields always use the display role.
 
 The view definition also exposes `resource`, `name`, `params`, `atoms`,
 `getAddress`, and agent options. Use [Agent tools](/reference/agents) to opt in.
-The app calls `resolve` or `resolveZone` after middleware and address checks.
+The app calls `resolve` after middleware and address checks.

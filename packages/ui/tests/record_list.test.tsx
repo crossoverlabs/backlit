@@ -184,8 +184,7 @@ describe('RecordListBlock', () => {
     renderNode(
       listNode({
         pagination: {
-          resource: 'viewings',
-          view: 'list',
+          address: { kind: 'view', resource: 'viewings', name: 'list' },
           keyword: 'p',
           definesResult: false,
           dependsOnResult: true,

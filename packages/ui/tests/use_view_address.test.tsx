@@ -103,12 +103,14 @@ describe('useViewAddress', () => {
     expect(addressOf('in-view')).toEqual({ resource: 'orders', view: 'show', args: [] })
   })
 
-  test('adds the name of the zone for a block inside a zone', async () => {
+  test('adds the ID of the zone for a block inside a zone', async () => {
+    // The zone belongs to another resource. The address stays the view's,
+    // and the zone adds its ID ([[0208]]).
     const zone: ZoneNode = {
       kind: 'zone',
-      name: 'totals',
-      resource: 'orders',
-      view: 'show',
+      id: 'totals_summary_42',
+      name: 'summary',
+      resource: 'totals',
       args: ['42'],
       slots: { content: [{ kind: 'widget', title: 'in-zone' }] },
     }
@@ -122,7 +124,7 @@ describe('useViewAddress', () => {
       resource: 'orders',
       view: 'show',
       args: ['42'],
-      zone: 'totals',
+      zone: 'totals_summary_42',
     })
   })
 })

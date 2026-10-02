@@ -1,66 +1,228 @@
 ---
 title: Zone
-description: Define part of a view that can refresh on its own.
+description: Define a part of a page that refreshes on its own.
 ---
 
-A zone defines a named part of a view that the client can request again without a
-request for the complete view. Use it for content that changes independently.
+A zone is an independent refresh unit inside a page. The client can request a zone
+again without a request for the complete view. Use a zone for a part of the page that
+must refresh after its own actions, such as a list of todos where each click updates
+the list.
 
-The zone name must be unique in its view. It can contain letters, numbers,
-underscores, and hyphens. A zone cannot contain another zone.
+A zone is not a unit to divide a UI into components. A list of todos is one zone. One
+zone for each todo is incorrect use.
+
+A resource defines a zone, next to its views and actions. Any view or zone can embed
+it, at any depth. A zone has its own params, resolver, state, and authorization.
 
 ## API
 
 ```ts
-zone(name, resolver)
-zone(name, atoms, resolver)
+resource.zone(name).use(resolver)
+resource.zone(name, params).use(resolver)
+resource.zone(name, atoms).use(resolver)
+resource.zone(name, params, atoms).use(resolver)
 ```
 
-The resolver can be synchronous or asynchronous. It returns one block or an
-array of blocks. Backlit adds the current resource and view address to the
-protocol output.
+The resolver receives the request context, the zone builder, and the initial data
+from the host. It can be synchronous or asynchronous. It returns one block or an
+array of blocks.
 
-Register filters, a paginator, or a sorter in `atoms`. Read `ctx.parse(zone)`
-and place bindings from `zone.state`. See [Search state](/reference/state).
+The zone name must be unique in its resource. It can contain letters, numbers,
+underscores, and hyphens.
 
-## Basic zone
+Embed a zone with `blocks.embed`:
 
-Pass a unique name and a resolver that produces the zone content.
+```ts
+blocks.embed(zone)
+blocks.embed(zone, args)
+```
+
+| Method            | Input    | Result                                           |
+| ----------------- | -------- | ------------------------------------------------ |
+| `withInitialData` | `object` | Gives data to the resolver for the first render. |
+| `setId`           | `string` | Replaces the default zone ID.                    |
+
+## Define a zone
+
+Declare the params that the zone needs to load its data. The resolver reads them
+from `ctx.paramValues`, in the same way as a view resolver.
+
+```ts
+const todos = defineResource('todos', [])
+
+export const todoList = todos
+  .zone('list', ['project'])
+  .use(async (ctx) => {
+    const items = await todoStore.forProject(ctx.paramValues.project)
+
+    return blocks.section('Todos').setContent([...])
+  })
+```
+
+A zone without params needs no args. This zone produces one widget, and a view
+embeds it:
 
 <BacklitExample path="zone/basic" view="overview" />
 
-## Async content
+### Async content
 
 Use an async resolver when the zone must fetch or compute its content.
 
 <BacklitExample path="zone/async_content" view="overview" />
 
-## Multiple content items
+### Multiple content items
 
 Return an array when one zone must refresh several related blocks together.
 
 <BacklitExample path="zone/multiple_content_items" view="overview" />
 
-## Zone in a section
+## Embed a zone
 
-A zone can appear in a section or another block that accepts content. A partial
-zone response does not include the section because it is already on the screen.
+A view or another zone embeds a zone with its args. On a view request, the view
+resolves each zone that it embeds in the same response. The client does not make a
+second request.
+
+```ts
+projects.view('show', ['project']).use(async (ctx, view) => {
+  const project = await projectStore.find(ctx.paramValues.project)
+  view.setTitle(project.name)
+
+  return [
+    blocks.section('Details').setContent([...]),
+    blocks.embed(todoList, [project.id]),
+  ]
+})
+```
+
+A zone can embed other zones. A zone request goes to its zone directly, so a zone at
+any depth refreshes without a request for its parents.
+
+### Zone in a section
+
+A zone can appear in a section or another block that accepts content. A zone
+response does not include the section, because the section is already on the
+screen.
 
 <BacklitExample path="zone/section" view="overview" />
 
-## Multiple zones
+### Multiple zones
 
-A view can have several zones. Each zone has its own name and refresh boundary.
+A view can embed several zones. Each zone has its own ID and refreshes on its own.
 
 <BacklitExample path="zone/multiple_zones" view="overview" />
 
-## Partial requests
+## Initial data
 
-`app.renderZone` runs the view resolver again to find the zone. It runs the
-requested zone resolver and skips sibling zone resolvers. Put expensive queries
-inside zone resolvers so sibling refreshes can skip them. Keep view composition
-free of mutations because both full and partial requests execute it.
+A host often loads data that a zone also needs. Give that data to the zone with
+`withInitialData` to remove the second query on the first render:
 
-A zone must be in an authored content slot. Do not return a zone from another
-zone resolver. A zone inside a parameterized view carries the view arguments.
-Use `ctx.refreshZones(['name'])` after an action to refresh a named zone.
+```ts
+blocks.embed(todoList, [project.id]).withInitialData({ project })
+```
+
+The resolver receives the initial data as its third argument. The type of that
+argument sets the type of `withInitialData`.
+
+```ts
+export const todoList = todos
+  .zone('list', ['project'])
+  .use(async (ctx, zone, initial?: { project?: Project; todos?: Todo[] }) => {
+    const id = ctx.paramValues.project
+    const project = initial?.project ?? (await projectStore.find(id))
+    const items = initial?.todos ?? (await todoStore.forProject(id))
+
+    return blocks.section(project.name).setContent([...])
+  })
+```
+
+The SDK applies no rules to initial data. The zone decides how to use it:
+
+- It can use all of the data, use a part and load the rest, or ignore it. A zone with
+  filters or pagination usually ignores it.
+- On a zone request, the initial data is `undefined`. The resolver must be able to
+  load all of its data from its params.
+- The output of the zone must be the same with and without initial data. Initial data
+  only removes queries.
+
+Initial data stays in the server process. Backlit does not send it to the client.
+
+## Zone ID
+
+Each embedded zone has a zone ID. By default, the ID is the resource, the zone name,
+and the args, joined with `_`:
+
+```
+todos_list_42
+```
+
+The ID is the namespace of the zone's state in the URL. It does not depend on the
+position of the zone or on its parents.
+
+Each arg can contain only letters, numbers, underscores, and hyphens. Another
+character throws an error.
+
+### Explicit IDs
+
+When one page embeds the same zone with the same args two times, give one of them an
+explicit ID. An explicit ID replaces the default ID. It is not added to it:
+
+```ts
+blocks.embed(todoList, [project.id])                        // todos_list_42
+blocks.embed(todoList, [project.id]).setId('done_todos')    // done_todos
+```
+
+An explicit ID uses the same characters as an arg. Two zones with the same ID throw
+`E_DUPLICATE_ZONE`. A view request resolves all zones at all depths, so the error
+occurs on the first render.
+
+## State
+
+Register filters, a paginator, or a sorter in `atoms`. Read `ctx.parse(zone)` and
+place bindings from `zone.state`. See [Search state](/reference/state).
+
+The state of a zone is in the page URL, under its zone ID:
+
+```
+?f[todos_list_42][status]=open&p[todos_list_42][page]=2
+```
+
+A change to the zone's state requests only that zone.
+
+## Zone requests
+
+A zone request goes to the zone's own address: its resource, name, and args. The
+zone ID travels in the `X-Backlit-Zone-Id` header. The request does not run the view
+resolver, and the response contains only the zone node. A zone that does not exist
+answers with `E_ZONE_NOT_FOUND`.
+
+A zone cannot use data that a view resolver loaded through a closure. It loads its
+own data from its params, or it gets data from the host as initial data.
+
+## Authorization
+
+An embedded zone runs inside the request of the view or zone that embeds it.
+Middleware does not run for it, and its `public()` flag is not checked.
+
+A zone request runs the middleware, and the zone's own `public()` flag applies. A
+zone is private by default. A zone that a public view embeds must be public too, or
+its refresh request fails for a reader who is not signed in.
+
+```ts
+auth.zone('status').public().use(...)
+```
+
+A middleware cannot answer a zone request with a zone. It can answer with a redirect
+or an error.
+
+## Refresh after an action
+
+An action refreshes a zone by its ID. For the default ID, give the zone and its args.
+For an explicit ID, give the ID:
+
+```ts
+return ctx.refreshZone(todoList, [todo.projectId])
+return ctx.refreshZone('done_todos')
+```
+
+The client refreshes each zone whose ID is equal to the given ID. `ctx.refresh()`
+refreshes the complete view, and the view resolves its zones again.

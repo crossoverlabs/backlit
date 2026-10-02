@@ -118,13 +118,20 @@ A block that reads every row through one set of fields declares them with `field
 The `peers` property identifies fields that share one line. Block metadata is flat and can include title, description, badge, footnote,
 and related icons.
 
-## Zones and partials
+## Zones
 
-A zone is the unit of independent refresh. It has a name and its own resolver. A zone
-can be in any slot, but it cannot be inside another zone response.
+A zone is an independent refresh unit inside a page. It is not a unit to divide a UI
+into components. A resource defines a zone with params, a resolver, and its own
+authorization. A view or another zone embeds it, at any depth. A host can give initial
+data to a zone, and the zone decides how to use it.
 
-A partial request asks for one zone. It uses the view address and a zone header. The
-response contains only the zone node.
+By default, the zone ID is the resource, the zone name, and the args, joined with `_`.
+An explicit ID from the author replaces the default ID. The zone's URL state uses the
+zone ID as its namespace.
+
+A view request resolves all zones that the view embeds, with no middleware for them.
+A zone request goes to the zone's own address, runs the middleware, and does not run
+the view resolver. The response contains only the zone node.
 
 The planned form-zone properties `needs`, `produces`, and `reveal` are deferred until
 the zone update.

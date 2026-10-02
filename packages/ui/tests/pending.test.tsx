@@ -46,9 +46,9 @@ function viewResponse(content: ViewNode['slots']['content']): SuccessResponse & 
 function zoneNode(value: string): ZoneNode {
   return {
     kind: 'zone',
+    id: 'orders_revenue',
     name: 'revenue',
     resource: 'orders',
-    view: 'overview',
     slots: { content: [widget(value)] },
   }
 }
@@ -261,7 +261,7 @@ describe('Pending view page', () => {
 
     await screen.findByText('This month')
 
-    act(() => adapter.write({ f: { revenue: { period: 'week' } } }, undefined))
+    act(() => adapter.write({ f: { orders_revenue: { period: 'week' } } }, undefined))
     await afterTheDelay()
 
     const widgets = [...container.querySelectorAll('[data-slot="widget"]')]

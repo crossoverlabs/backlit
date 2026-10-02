@@ -90,7 +90,7 @@ declare class App<AreaResources extends Record<string, Record<string, ResourceLo
         areas: Record<string, AreaDefinition>;
     });
     renderView(resource: string, view: string, args?: string[], transport?: Transport, search?: SearchParams): Promise<ValidViewResponse>;
-    renderZone(resource: string, view: string, zone: string, args?: string[], transport?: Transport, search?: SearchParams): Promise<ValidZoneResponse>;
+    renderZone(resource: string, zone: string, args?: string[], id?: string, transport?: Transport, search?: SearchParams): Promise<ValidZoneResponse>;
     handleAction(resource: string, action: string, payload: unknown, args?: string[], transport?: Transport): Promise<ValidActionResponse>;
     handleLookup(resource: string, lookup: string, searchQuery: string, args?: string[], transport?: Transport): Promise<ValidLookupResponse>;
     resourceNames(): string[];
@@ -152,8 +152,13 @@ declare class BlocksFactory extends Macroable {
     tab(name: string, title: string): TabBuilder;
     tabs(items: TabBuilder[]): TabsBuilder;
     form<Schema extends StandardSchemaV1<Record<string, unknown>, unknown>>(action: ActionDefinition<string, string, Schema, ParamNames>): FormBuilder<StandardSchemaV1.InferInput<Schema>>;
-    zone<Node extends Block>(name: string, resolver: ZoneResolver<Node>): ZoneBuilder<Node>;
-    zone<Node extends Block, Atoms extends StateAtoms>(name: string, atoms: Atoms, resolver: ZoneResolver<Node, Atoms>): ZoneBuilder<Node, Atoms>;
+    embed<Produces extends Block, Initial, Params extends ParamNames>(zone: ZoneDefinition<string, string, Params, any, Produces, Initial>, ...args: Params extends readonly [
+    ] ? [
+    ] : [
+        values: {
+            readonly [Index in keyof Params]: string | number;
+        }
+    ]): EmbedBuilder<Produces, Initial>;
 }
 ```
 
@@ -603,7 +608,16 @@ declare const E_DUPLICATE_VIEW: new (args: [
 
 ```ts title="@backlit/sdk"
 declare const E_DUPLICATE_ZONE: new (args: [
-    name: string
+    id: string
+], options?: ErrorOptions) => import("@poppinss/exception").Exception;
+```
+
+## E_DUPLICATE_ZONE_DEFINITION
+
+```ts title="@backlit/sdk"
+declare const E_DUPLICATE_ZONE_DEFINITION: new (args: [
+    name: string,
+    resource: string
 ], options?: ErrorOptions) => import("@poppinss/exception").Exception;
 ```
 
@@ -653,6 +667,14 @@ declare const E_INVALID_SORT_COLUMN: new (args: [
 ```ts title="@backlit/sdk"
 declare const E_INVALID_STATE_FIELD_NAME: new (args: [
     name: string
+], options?: ErrorOptions) => import("@poppinss/exception").Exception;
+```
+
+## E_INVALID_ZONE_ID
+
+```ts title="@backlit/sdk"
+declare const E_INVALID_ZONE_ID: new (args: [
+    id: string
 ], options?: ErrorOptions) => import("@poppinss/exception").Exception;
 ```
 
@@ -1003,6 +1025,17 @@ declare const E_ZONE_STATE_COLLISION: new (args: [
 ], options?: ErrorOptions) => import("@poppinss/exception").Exception;
 ```
 
+## EmbedBuilder
+
+```ts title="@backlit/sdk"
+declare class EmbedBuilder<Produces extends Block, Initial = never> implements Resolvable<ZoneNode> {
+    constructor(zone: ZoneDefinition<string, string, ParamNames, any, Produces, Initial>, args?: readonly (string | number)[]);
+    withInitialData(data: Initial): this;
+    setId(id: string): this;
+    [RESOLVE](ctx: RequestContext<'view' | 'zone'>): Promise<ZoneNode>;
+}
+```
+
 ## EnumFieldBuilder
 
 ```ts title="@backlit/sdk"
@@ -1184,7 +1217,6 @@ declare class FormBuilder<SchemaInput extends Record<string, unknown>> implement
         initial?: Record<string, unknown>;
     };
     [RESOLVE](ctx: RequestContext<'view' | 'zone'>): Promise<FormNode>;
-    [RESOLVE_FOR](ctx: RequestContext<'view' | 'zone'>, zone: string): Promise<ZoneNode | undefined>;
 }
 ```
 
@@ -1256,7 +1288,6 @@ type GetRefFieldValueFor<Options, Fallback = never> = Options extends {
 declare class GroupBuilder implements Resolvable<GroupNode> {
     constructor(content: Producer[]);
     [RESOLVE](ctx: RequestContext<'view' | 'zone'>): Promise<GroupNode>;
-    [RESOLVE_FOR](ctx: RequestContext<'view' | 'zone'>, zoneId: string): Promise<ZoneNode | undefined>;
 }
 ```
 
@@ -1460,7 +1491,7 @@ type JsonFieldOptions<Row = unknown> = Prettify<ConditionableOptions<Partial<Omi
 declare class Kernel {
     constructor(resources: Record<string, ResourceLoader>, middleware: MiddlewareLoader[]);
     renderView(resource: string, view: string, args?: string[], transport?: Transport, search?: SearchParams): Promise<ValidViewResponse>;
-    renderZone(resource: string, view: string, zone: string, args?: string[], transport?: Transport, search?: SearchParams): Promise<ValidZoneResponse>;
+    renderZone(resource: string, zone: string, args?: string[], id?: string, transport?: Transport, search?: SearchParams): Promise<ValidZoneResponse>;
     handleAction(resource: string, action: string, payload: unknown, args?: string[], transport?: Transport): Promise<ValidActionResponse>;
     handleLookup(resource: string, lookup: string, searchQuery: string, args?: string[], transport?: Transport): Promise<ValidLookupResponse>;
 }
@@ -1759,7 +1790,6 @@ declare class PanelBuilder implements Resolvable<PanelNode> {
     setFilters(binding: StateBinding<FilterBar>): this;
     revealWhen<Scope>(condition: ConditionBuilder<Scope>): this;
     [RESOLVE](ctx: RequestContext<'view' | 'zone'>): Promise<PanelNode>;
-    [RESOLVE_FOR](ctx: RequestContext<'view' | 'zone'>, zone: string): Promise<ZoneNode | undefined>;
 }
 ```
 
@@ -1938,7 +1968,6 @@ declare class RequestContext<Kind extends RequestKind = RequestKind, Params exte
     readonly http: HttpRequest | undefined;
     readonly isMounted: boolean;
     readonly isPublic: boolean;
-    readonly zone: string | undefined;
     user?: AuthUser;
     readonly mode: TargetMode;
     readonly args: string[];
@@ -1948,6 +1977,11 @@ declare class RequestContext<Kind extends RequestKind = RequestKind, Params exte
     get data(): Data;
     fillParams(names: ParamNames): void;
     fillData(data: Data): void;
+    forZone<ZoneParams extends ParamNames>(zone: {
+        resource: string;
+        name: string;
+        isPublic: boolean;
+    }, args: string[]): RequestContext<'zone', ZoneParams>;
     parse<Atoms extends StateAtoms>(scope: {
         state: ExtractStateBindings<Atoms>;
     }): ParseState<Atoms>;
@@ -1973,7 +2007,14 @@ declare class RequestContext<Kind extends RequestKind = RequestKind, Params exte
         view: string;
     }, args?: readonly (string | number)[]): RedirectResponseBuilder;
     refresh(): RefreshResponseBuilder;
-    refreshZones(zones: string[]): RefreshResponseBuilder;
+    refreshZone(id: string): RefreshResponseBuilder;
+    refreshZone<Zone extends ZoneDefinition<string, string, ParamNames, any, any, any>>(zone: Zone, ...args: Zone['params'] extends (infer ZoneParams extends ParamNames) ? ZoneParams extends readonly [
+    ] ? [
+    ] : [
+        values: {
+            readonly [Index in keyof ZoneParams]: string | number;
+        }
+    ] : never): RefreshResponseBuilder;
     error(status: HttpErrorStatusCode, code: string): ErrorResponseBuilder;
     ensureIsLoggedIn(): void;
     view(): ViewBuilder;
@@ -1997,6 +2038,13 @@ declare class Resource<Name extends string, Fields extends readonly FieldBuilder
     view<ViewName extends string, const Params extends ParamNames, Atoms extends StateAtoms>(name: ViewName, params: Params, atoms: Atoms): ViewDefinition<Name, ViewName, Params, Atoms>;
     getView(name: string): ViewDefinition<Name, string, ParamNames> | undefined;
     views(): ViewDefinition<Name, string, ParamNames>[];
+    zone<ZoneName extends string>(name: ZoneName): ZoneDefinition<Name, ZoneName>;
+    zone<ZoneName extends string, const Params extends ParamNames>(name: ZoneName, params: Params): ZoneDefinition<Name, ZoneName, Params>;
+    zone<ZoneName extends string, Atoms extends StateAtoms>(name: ZoneName, atoms: Atoms): ZoneDefinition<Name, ZoneName, readonly [
+    ], Atoms>;
+    zone<ZoneName extends string, const Params extends ParamNames, Atoms extends StateAtoms>(name: ZoneName, params: Params, atoms: Atoms): ZoneDefinition<Name, ZoneName, Params, Atoms>;
+    getZone(name: string): ZoneDefinition<Name, string, ParamNames, any, any, any> | undefined;
+    zones(): ZoneDefinition<Name, string, ParamNames, any, any, any>[];
     action<ActionName extends string, Schema extends StandardSchemaV1>(name: ActionName, schema: Schema): ActionDefinition<Name, ActionName, Schema>;
     action<ActionName extends string, const Params extends ParamNames, Schema extends StandardSchemaV1>(name: ActionName, params: Params, schema: Schema): ActionDefinition<Name, ActionName, Schema, Params>;
     getAction(name: string): ActionDefinition<Name, string, any, ParamNames> | undefined;
@@ -2034,7 +2082,6 @@ declare class SectionBuilder implements Resolvable<SectionNode> {
     setFilters(binding: StateBinding<FilterBar>): this;
     revealWhen<Scope>(condition: ConditionBuilder<Scope>): this;
     [RESOLVE](ctx: RequestContext<'view' | 'zone'>): Promise<SectionNode>;
-    [RESOLVE_FOR](ctx: RequestContext<'view' | 'zone'>, zoneId: string): Promise<ZoneNode | undefined>;
 }
 ```
 
@@ -2180,7 +2227,6 @@ declare class TabBuilder {
     }): this;
     setContent(nodes: Producer[]): this;
     [RESOLVE](ctx: RequestContext<'view' | 'zone'>): Promise<TabNode>;
-    [RESOLVE_FOR](ctx: RequestContext<'view' | 'zone'>, zone: string): Promise<ZoneNode | undefined>;
 }
 ```
 
@@ -2212,7 +2258,6 @@ declare class TabsBuilder implements Resolvable<TabsNode> {
     setWidth(width: NonNullable<TabsNode['width']>): this;
     setDensity(density: NonNullable<TabsNode['density']>): this;
     [RESOLVE](ctx: RequestContext<'view' | 'zone'>): Promise<TabsNode>;
-    [RESOLVE_FOR](ctx: RequestContext<'view' | 'zone'>, zone: string): Promise<ZoneNode | undefined>;
 }
 ```
 
@@ -2379,16 +2424,13 @@ declare function toStateAddress(binding: StateBinding<StateAtomContract>, ctx: R
     definesResult: boolean;
     dependsOnResult: boolean;
     zone?: string;
-    args?: string[];
-    resource: string;
-    view: string;
+    address: {
+        args?: string[];
+        kind: "view" | "zone";
+        resource: string;
+        name: string;
+    };
 };
-```
-
-## toZoneNode
-
-```ts title="@backlit/sdk"
-declare function toZoneNode(nodes: Producer[], ctx: RequestContext<'view' | 'zone'>, zoneId: string): Promise<ZoneNode | undefined>;
 ```
 
 ## view
@@ -2417,7 +2459,6 @@ declare class ViewBuilder<Atoms extends StateAtoms = {}> implements Resolvable<V
     setBreadcrumb<Row extends RecordLike>(data: Row, breadcrumb: ViewBreadcrumbOptions<Row>): this;
     setContent(nodes: Producer[]): this;
     [RESOLVE](ctx: RequestContext<'view' | 'zone'>): Promise<ViewNode>;
-    [RESOLVE_FOR](ctx: RequestContext<'view' | 'zone'>, zone: string): Promise<ZoneNode | undefined>;
 }
 ```
 
@@ -2439,8 +2480,7 @@ declare class ViewDefinition<Resource extends string, Name extends string, Param
     get atoms(): Atoms | undefined;
     toAgentTool(): AgentTool | undefined;
     getAddress(values?: (string | number)[]): ViewAddress;
-    resolve(ctx: RequestContext<'view' | 'zone', Params>): Promise<ValidViewResponse>;
-    resolveZone(ctx: RequestContext<'view' | 'zone', Params>, zone: string): Promise<ValidZoneResponse>;
+    resolve(ctx: RequestContext<'view', Params>): Promise<ValidViewResponse>;
 }
 ```
 
@@ -2513,7 +2553,6 @@ declare class WidgetBuilder implements Nodeable<WidgetNode> {
 declare class WidgetGroupBuilder implements Resolvable<WidgetGroupNode> {
     constructor(widgets: Producer<Widget>[]);
     [RESOLVE](ctx: RequestContext<'view' | 'zone'>): Promise<WidgetGroupNode>;
-    [RESOLVE_FOR](ctx: RequestContext<'view' | 'zone'>, zoneId: string): Promise<ZoneNode | undefined>;
 }
 ```
 
@@ -2534,12 +2573,31 @@ declare class WidgetsFactory extends Macroable {
 ## ZoneBuilder
 
 ```ts title="@backlit/sdk"
-declare class ZoneBuilder<Produces extends Block, Atoms extends StateAtoms = {}> implements Resolvable<ZoneNode> {
-    readonly name: string;
-    constructor(name: string, resolver: ZoneResolver<Produces, Atoms>, atoms?: Atoms);
+declare class ZoneBuilder<Atoms extends StateAtoms = {}> {
+    readonly id: string;
+    constructor(id: string, atoms?: Atoms);
     get state(): ExtractStateBindings<Atoms>;
-    [RESOLVE](ctx: RequestContext<'view' | 'zone'>): Promise<ZoneNode>;
-    [RESOLVE_FOR](ctx: RequestContext<'view' | 'zone'>, zoneName: string): Promise<ZoneNode | undefined>;
+}
+```
+
+## ZoneDefinition
+
+```ts title="@backlit/sdk"
+declare class ZoneDefinition<Resource extends string, Name extends string, Params extends ParamNames = readonly [
+], Atoms extends StateAtoms = {}, Produces extends Block = Block, Initial = never> {
+    readonly resource: Resource;
+    readonly name: Name;
+    readonly params: Params;
+    constructor(resource: Resource, name: Name, params: Params, atoms?: Atoms);
+    use<ZoneProduces extends Block, ZoneInitial = never>(resolver: ZoneResolver<Params, Atoms, ZoneProduces, ZoneInitial>): ZoneDefinition<Resource, Name, Params, Atoms, ZoneProduces, ZoneInitial>;
+    get hasCallback(): boolean;
+    public(): this;
+    get isPublic(): boolean;
+    get atoms(): Atoms | undefined;
+    getDefaultId(args?: readonly (string | number)[]): string;
+    static checkId(id: string): string;
+    resolve(ctx: RequestContext<'zone', Params>, id: string, initial?: Initial): Promise<ZoneNode>;
+    respond(ctx: RequestContext<'zone', Params>, id: string): Promise<ValidZoneResponse>;
 }
 ```
 

@@ -12,7 +12,7 @@ import type { Block } from '@backlit/contract'
 import type { StandardSchemaV1 } from '@standard-schema/spec'
 
 import { form } from './form.ts'
-import { zone } from './zone.ts'
+import { embed } from './embed.ts'
 import { list } from './list.ts'
 import { tab, tabs } from './tabs.ts'
 import { group } from './group.ts'
@@ -25,12 +25,13 @@ import { segments } from './segments.ts'
 import { timeline } from './timeline.ts'
 import type { FilterBar } from '../filter_bar.ts'
 import type { TabBuilder } from './tabs.ts'
-import type { ZoneBuilder } from './zone.ts'
 import type { FormBuilder } from './form.ts'
+import type { EmbedBuilder } from './embed.ts'
 import type { TableBuilder } from './table.ts'
 import type { DatalistBuilder } from './datalist.ts'
 import type { RecordListBuilder } from './record_list.ts'
 import type { ActionDefinition } from '../action_definition.ts'
+import type { ZoneDefinition } from '../zone_definition.ts'
 import type { RecordTimelineBuilder } from './record_timeline.ts'
 import type { SegmentableFilters, SegmentsOptions } from './segments.ts'
 import type { ItemListBuilder, ListItemBuilder } from './item_list.ts'
@@ -40,9 +41,7 @@ import type {
   ParamNames,
   Producer,
   RecordLike,
-  StateAtoms,
   StateBinding,
-  ZoneResolver,
 } from '../types.ts'
 
 /**
@@ -165,23 +164,16 @@ export class BlocksFactory extends Macroable {
   }
 
   /**
-   * Defines a zone from its name and the callback that fills it, with the
-   * state atoms registered on it when there are any.
+   * Embeds a zone that a resource defines ([[0208]]), with the args for its
+   * params. A zone without params takes no args.
    */
-  zone<Node extends Block>(name: string, resolver: ZoneResolver<Node>): ZoneBuilder<Node>
-  zone<Node extends Block, Atoms extends StateAtoms>(
-    name: string,
-    atoms: Atoms,
-    resolver: ZoneResolver<Node, Atoms>
-  ): ZoneBuilder<Node, Atoms>
-  zone<Node extends Block>(
-    name: string,
-    atomsOrResolver: StateAtoms | ZoneResolver<Node, any>,
-    maybeResolver?: ZoneResolver<Node, any>
-  ): ZoneBuilder<Node, any> {
-    return typeof atomsOrResolver === 'function'
-      ? zone(name, atomsOrResolver)
-      : zone(name, atomsOrResolver, maybeResolver!)
+  embed<Produces extends Block, Initial, Params extends ParamNames>(
+    zone: ZoneDefinition<string, string, Params, any, Produces, Initial>,
+    ...args: Params extends readonly []
+      ? []
+      : [values: { readonly [Index in keyof Params]: string | number }]
+  ): EmbedBuilder<Produces, Initial> {
+    return embed(zone, ...args)
   }
 }
 

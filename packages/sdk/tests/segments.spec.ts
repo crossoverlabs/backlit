@@ -11,9 +11,8 @@ import { test } from '@japa/runner'
 
 import { RESOLVE } from '../src/symbols.ts'
 import { view } from '../src/builders/view.ts'
-import { zone } from '../src/builders/zone.ts'
+import { ZoneBuilder } from '../src/builders/zone.ts'
 import { panel } from '../src/builders/panel.ts'
-import { table } from '../src/builders/table.ts'
 import { segments } from '../src/builders/segments.ts'
 import { defineFilters } from '../src/filter_bar.ts'
 import { RequestContext } from '../src/request_context.ts'
@@ -44,8 +43,7 @@ test.group('Segments | node', () => {
     assert.deepEqual(node.slots.content, [
       {
         kind: 'segments',
-        resource: 'issues',
-        view: 'list',
+        address: { kind: 'view', resource: 'issues', name: 'list' },
         keyword: 'f',
         definesResult: true,
         dependsOnResult: false,
@@ -55,15 +53,14 @@ test.group('Segments | node', () => {
   })
 
   test('emit the zone scope when the binding is a zone binding', async ({ assert }) => {
-    const owner = zone('issues', { status: status() }, () => table([]).setFields([]))
+    const owner = new ZoneBuilder('issues', { status: status() })
 
     const node = await panel([segments(owner.state.status)])[RESOLVE](new RequestContext(request))
 
     assert.deepEqual(node.slots.content, [
       {
         kind: 'segments',
-        resource: 'issues',
-        view: 'list',
+        address: { kind: 'view', resource: 'issues', name: 'list' },
         zone: 'issues',
         keyword: 'f',
         definesResult: true,
@@ -84,8 +81,7 @@ test.group('Segments | node', () => {
     assert.deepEqual(node.slots.content, [
       {
         kind: 'segments',
-        resource: 'issues',
-        view: 'list',
+        address: { kind: 'view', resource: 'issues', name: 'list' },
         keyword: 'f',
         definesResult: true,
         dependsOnResult: false,

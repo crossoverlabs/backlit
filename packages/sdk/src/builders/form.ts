@@ -18,22 +18,14 @@ import type {
   ZoneNode,
 } from '@backlit/contract'
 
-import {
-  FIELD_FOR,
-  FIELD_NAME,
-  REPEATER_FOR,
-  RESOLVE,
-  RESOLVE_FOR,
-  TO_NODE,
-  VALUE_FOR,
-} from '../symbols.ts'
+import { FIELD_FOR, FIELD_NAME, REPEATER_FOR, RESOLVE, TO_NODE, VALUE_FOR } from '../symbols.ts'
 import { FormFieldsBuilder } from './form_fields.ts'
 import { FormRepeaterBuilder } from './form_repeater.ts'
 import { ConditionComposer, type ConditionBuilder, type Ref } from './condition.ts'
 import { GroupFieldBuilder } from './fields/group.ts'
 import type { RequestContext } from '../request_context.ts'
 import type { ActionDefinition } from '../action_definition.ts'
-import { assertLookupArgs, toNodes, toZoneNode } from '../utils.ts'
+import { assertLookupArgs, toNodes } from '../utils.ts'
 import { E_NESTED_FORM } from '../errors.ts'
 import { warnOnDefect } from '../defect_reporters.ts'
 import type { DataPath, GetValueAtPath, PredicateFor } from '../types/conditions.ts'
@@ -515,21 +507,6 @@ export class FormBuilder<
       ...(this.#clear !== undefined && { clear: this.#clear }),
       slots: { content },
     }
-  }
-
-  /**
-   * Finds one zone among the form's content and returns it. The form node
-   * itself is never built on this path.
-   */
-  async [RESOLVE_FOR](
-    ctx: RequestContext<'view' | 'zone'>,
-    zone: string
-  ): Promise<ZoneNode | undefined> {
-    const node = await toZoneNode(this.#content, ctx, zone)
-    if (node !== undefined) {
-      assertNoNestedForms(node.slots.content)
-    }
-    return node
   }
 }
 

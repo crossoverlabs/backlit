@@ -7,11 +7,11 @@
  * file that was distributed with this source code.
  */
 
-import type { ViewBreadcrumb, ViewNode, ZoneNode } from '@backlit/contract'
+import type { ViewBreadcrumb, ViewNode } from '@backlit/contract'
 
 import { warnOnDefect } from '../defect_reporters.ts'
-import { readRecordValue, toActionNodes, toNodes, toZoneNode } from '../utils.ts'
-import { RESOLVE, RESOLVE_FOR, TO_NODE, VALUE_FOR } from '../symbols.ts'
+import { readRecordValue, toActionNodes, toNodes } from '../utils.ts'
+import { RESOLVE, TO_NODE, VALUE_FOR } from '../symbols.ts'
 import type { RequestContext } from '../request_context.ts'
 import type { VisitTarget } from './visit_target.ts'
 import type {
@@ -210,17 +210,6 @@ export class ViewBuilder<Atoms extends StateAtoms = {}> implements Resolvable<Vi
     })
 
     return { ancestors, record: { fields, data } }
-  }
-
-  /**
-   * Finds one zone somewhere in the page's content and returns it. The view node
-   * itself is never built on this path.
-   */
-  async [RESOLVE_FOR](
-    ctx: RequestContext<'view' | 'zone'>,
-    zone: string
-  ): Promise<ZoneNode | undefined> {
-    return toZoneNode(this.#content, ctx, zone)
   }
 }
 

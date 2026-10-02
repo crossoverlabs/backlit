@@ -46,9 +46,9 @@ function tabsNode(names: string[], initial?: string): TabsNode {
 function zoneNode(name: string, text: string): ZoneNode {
   return {
     kind: 'zone',
+    id: `orders_${name}`,
     name,
     resource: 'orders',
-    view: 'overview',
     slots: { content: [callout(text)] },
   }
 }
@@ -68,7 +68,7 @@ function renderNode(node: Block | ZoneNode, client: Partial<BacklitClientContrac
     const refresh = useZoneRefresh()
     return (
       <>
-        <button type="button" onClick={() => void refresh('orders', 'overview', 'revenue')}>
+        <button type="button" onClick={() => void refresh('orders_revenue')}>
           refresh
         </button>
         <BacklitNode node={current} />

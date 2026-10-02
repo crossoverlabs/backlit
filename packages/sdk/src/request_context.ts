@@ -31,6 +31,7 @@ import {
 import { APPLY, KEYWORD, PARSE } from './symbols.ts'
 import { view, type ViewBuilder } from './builders/view.ts'
 import { LookupBuilder } from './builders/lookup.ts'
+import { ZoneDefinition } from './zone_definition.ts'
 import type {
   AuthUser,
   ParamNames,
@@ -84,9 +85,6 @@ export class RequestContext<
    */
   readonly isPublic: boolean
 
-  /** The zone a zone request names ([[0206]]). `undefined` for other request kinds. */
-  readonly zone: string | undefined
-
   /**
    * The signed-in user ([[0205]]). An auth middleware sets it. The kernel
    * rejects a private address when it is not set.
@@ -110,9 +108,14 @@ export class RequestContext<
 
   #data?: Data
 
-  readonly #zones = new Set<string>()
+  /**
+   * The zone IDs registered on the page ([[0208]]). A context made for an
+   * embedded zone shares the set with the context that embeds it, so a
+   * duplicate at any depth is found.
+   */
+  #zones = new Set<string>()
 
-  /** The view-scope field names, per keyword, reserved against zone names ([[0124]]). */
+  /** The view-scope field names, per keyword, reserved against zone IDs ([[0124]]). */
   #viewFields = new Map<string, Set<string>>()
 
   /** The result flags seen per keyword — one keyword, one pair ([[0124]], [[0126]]). */
@@ -125,7 +128,6 @@ export class RequestContext<
     this.http = request.http
     this.isMounted = request.isMounted ?? false
     this.isPublic = request.isPublic ?? false
-    this.zone = request.zone
     this.mode = this.#modeOf(request.http)
     this.args = request.args ?? []
     this.paramValues = request.paramValues ?? ({} as GetParamValuesFor<Params>)
@@ -226,6 +228,52 @@ export class RequestContext<
   }
 
   /**
+   * Makes the context for a zone that this request embeds ([[0208]]). The
+   * zone gets its own address and params, so its resolver reads its own
+   * `paramValues`. Everything else is this request's: the HTTP request, the
+   * search state, the user, and the values a middleware added. The zone IDs
+   * and the reserved state fields are shared, so a duplicate on the page is
+   * found at any depth.
+   *
+   * No middleware runs for the zone, and its public flag is not checked: an
+   * embedded zone runs inside the request that embeds it.
+   */
+  forZone<ZoneParams extends ParamNames>(
+    zone: { resource: string; name: string; isPublic: boolean },
+    args: string[]
+  ): RequestContext<'zone', ZoneParams> {
+    const context = new RequestContext<'zone', ZoneParams>({
+      kind: 'zone',
+      resource: zone.resource,
+      name: zone.name,
+      args,
+      isMounted: true,
+      isPublic: zone.isPublic,
+      ...(this.http && { http: this.http }),
+      search: this.#search,
+    })
+
+    if (this.user !== undefined) {
+      context.user = this.user
+    }
+
+    context.#zones = this.#zones
+    context.#viewFields = this.#viewFields
+    context.#keywordFlags = this.#keywordFlags
+
+    // A middleware adds its values through declaration merging, such as
+    // `ctx.emailPasswordAuth`. They are own properties that the new context
+    // does not have, so they are copied over.
+    for (const key of Object.keys(this)) {
+      if (!Object.hasOwn(context, key)) {
+        Reflect.set(context, key, Reflect.get(this, key))
+      }
+    }
+
+    return context
+  }
+
+  /**
    * Parses one scope's registered state out of the search state ([[0123]]):
    * one key per registered atom, each atom parsing its own values. Each
    * binding names its keyword's group and its scope inside it, and the
@@ -295,9 +343,9 @@ export class RequestContext<
    * definition calls this before composition, from the atoms the view
    * registered. Two atoms of one kind in one scope collide on a shared
    * field name and the second definition renames through its options.
-   * Inside one keyword's group, view fields and zone names share a level,
-   * so `register` refuses a zone that uses one of these names — on every
-   * request, since every zone registers on every request.
+   * Inside one keyword's group, view fields and zone IDs share a level, so
+   * `register` refuses a zone whose ID is one of these names. A view request
+   * resolves every zone, so the check runs on every view request.
    */
   reserveStateFields(bindings: ExtractStateBindings<StateAtoms>): void {
     for (const binding of Object.values(bindings)) {
@@ -319,8 +367,8 @@ export class RequestContext<
   }
 
   /**
-   * Records a zone name and rejects a duplicate. The atoms are the zone's
-   * own: the zone's name appears under their keywords' groups and no
+   * Records a zone ID and rejects a duplicate ([[0208]]). The atoms are the
+   * zone's own: the zone's ID appears under their keywords' groups and no
    * others, so only there can it collide with a view-scope field
    * ([[0124]]). The zone's atoms get the same two checks the view's get:
    * one field name per kind inside the zone, and one pair of result flags
@@ -409,9 +457,31 @@ export class RequestContext<
     return new RefreshResponseBuilder([])
   }
 
-  /** Creates a response that refreshes the named zones ([[0118]]). */
-  refreshZones(zones: string[]): RefreshResponseBuilder {
-    return new RefreshResponseBuilder(zones)
+  /**
+   * Creates a response that refreshes one zone by its ID ([[0208]]). For the
+   * default ID, pass the zone and its args. For an explicit ID, pass the ID.
+   * The client refreshes each zone whose ID is equal to it.
+   *
+   * ```ts
+   * return ctx.refreshZone(todoList, [todo.projectId])
+   * return ctx.refreshZone('done_todos')
+   * ```
+   */
+  refreshZone(id: string): RefreshResponseBuilder
+  refreshZone<Zone extends ZoneDefinition<string, string, ParamNames, any, any, any>>(
+    zone: Zone,
+    ...args: Zone['params'] extends infer ZoneParams extends ParamNames
+      ? ZoneParams extends readonly []
+        ? []
+        : [values: { readonly [Index in keyof ZoneParams]: string | number }]
+      : never
+  ): RefreshResponseBuilder
+  refreshZone(
+    zone: string | ZoneDefinition<string, string, ParamNames, any, any, any>,
+    args?: readonly (string | number)[]
+  ): RefreshResponseBuilder {
+    const id = typeof zone === 'string' ? ZoneDefinition.checkId(zone) : zone.getDefaultId(args)
+    return new RefreshResponseBuilder([id])
   }
 
   /** Creates an expected error response ([[0100]]). */
@@ -434,15 +504,16 @@ export class RequestContext<
 
   /**
    * Creates a view builder for this request ([[0206]]). A middleware fills it
-   * and returns it, and the kernel makes the success response. For a zone
-   * request, the response contains only the zone that `ctx.zone` names.
+   * and returns it, and the kernel makes the success response. It works for
+   * a view request only: a middleware cannot answer a zone request with a
+   * zone ([[0208]]).
    *
    * ```ts
    * return ctx.view().setTitle('Log in').setContent([form])
    * ```
    */
   view(): ViewBuilder {
-    if (this.kind !== 'view' && this.kind !== 'zone') {
+    if (this.kind !== 'view') {
       throw new E_WRONG_REQUEST_KIND(['view', this.kind])
     }
 

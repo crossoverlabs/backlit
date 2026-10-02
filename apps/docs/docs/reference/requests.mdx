@@ -10,11 +10,11 @@ not-found response and the user check come after middleware.
 
 ## Context
 
-The context exposes `kind`, `resource`, `name`, `zone`, `args`, `paramValues`,
-`mode`, `isMounted`, `isPublic`, `http`, and `user`. `kind` is `view`, `zone`,
-`action`, or `lookup`. A zone request uses the view name in `name` and the zone
-name in `zone`. `paramValues` contains the declared parameters when the address
-is mounted. Middleware can read them.
+The context exposes `kind`, `resource`, `name`, `args`, `paramValues`, `mode`,
+`isMounted`, `isPublic`, `http`, and `user`. `kind` is `view`, `zone`, `action`,
+or `lookup`. A zone has its own address, so a zone request uses the zone name in
+`name`. `paramValues` contains the declared parameters when the address is
+mounted. Middleware can read them.
 
 `isMounted` is `true` when a definition with a resolver answers the address: the
 resource is registered, the definition exists, and the args match the declared
@@ -28,8 +28,10 @@ It has `query()`, `headers()`, `json()`, `formdata()`, and a `cookies` jar with
 
 ## Public definitions
 
-Views, actions, and lookups are private by default. Call `public()` to mark one
-public. A zone uses the flag of its view.
+Views, zones, actions, and lookups are private by default. Call `public()` to mark
+one public. An embedded zone runs inside the request of its view, and its flag is
+not checked there. A zone request does not run the view resolver, so the zone's own
+flag applies. Mark a zone public when a public view embeds it.
 
 ```ts
 auth.view('sign_in').public().use(...)
@@ -139,10 +141,9 @@ const loginPage: Middleware = async (ctx, next) => {
 export default loginPage
 ```
 
-For a zone request, `ctx.view()` answers with the zone that `ctx.zone` names, or
-`E_ZONE_NOT_FOUND`. `ctx.view()` works only for view and zone requests, and
-`ctx.lookup()` works only for lookup requests. Other request kinds throw
-`E_WRONG_REQUEST_KIND`.
+`ctx.view()` works only for view requests, and `ctx.lookup()` works only for
+lookup requests. Other request kinds throw `E_WRONG_REQUEST_KIND`. Middleware that
+answers a zone request returns a redirect or an error response.
 
 A response from the resolver takes precedence over a response returned by
 middleware after `next()`. Middleware can observe a request but cannot replace
@@ -155,7 +156,7 @@ an endpoint response after the endpoint runs.
 | `ctx.notify(textOrOptions)`          | Success with a notification. Options accept `text`, `title`, and `tone`.    |
 | `ctx.redirectTo(view, args?)`        | Redirect to a declared view. Middleware can also pass `{ resource, view }`. |
 | `ctx.refresh()`                      | Refresh the full page.                                                      |
-| `ctx.refreshZones(names)`            | Refresh the listed zones. An empty list refreshes the full page.            |
+| `ctx.refreshZone(zone, args?)`       | Refresh the zone with that default ID. Pass an explicit ID as a string.     |
 | `ctx.error(status, code)`            | Expected request error.                                                     |
 | `ctx.fail(messageOrPaths, options?)` | Throw an action rejection. `options.code` replaces the default code.        |
 | `ctx.view()`                         | A view builder. Return it filled for a success response.                    |

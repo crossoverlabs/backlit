@@ -20,7 +20,7 @@ import type {
 } from '@backlit/contract'
 
 import type { RequestContext } from './request_context.ts'
-import { KEYWORD, RESOLVE, RESOLVE_FOR, TO_NODE, VALUE_FOR } from './symbols.ts'
+import { KEYWORD, RESOLVE, TO_NODE, VALUE_FOR } from './symbols.ts'
 import type { FilterBar } from './filter_bar.ts'
 import { warnOnDefect } from './defect_reporters.ts'
 import type { VisitTarget } from './builders/visit_target.ts'
@@ -57,15 +57,14 @@ export function readRecordValue(record: RecordLike, name: string): unknown {
  * Whether a zone can come back is decided by what goes in, and the two
  * signatures are how that is said:
  *
- * - Hand it producers that cannot be zones and you get plain nodes. This is the
- *   signature a zone's own slot uses, because zones cannot be nested and the
- *   contract types `ZoneNode.slots.content` as `Block[]`.
- * - Hand it any producer and a `ZoneNode` may come back, since a slot takes a
- *   zone anywhere it takes one of its own nodes.
+ * - Hand it producers that cannot be embedded zones and you get plain nodes.
+ *   This is the signature a slot that admits no zone uses.
+ * - Hand it any producer and a `ZoneNode` may come back, since a slot takes an
+ *   embedded zone anywhere it takes one of its own nodes.
  *
  * The zone-free signature has to stay first. A list with no zones in it fits
  * both, so whichever is written first is the one it gets, and putting the wider
- * one on top would quietly hand a zone's slot a type the contract refuses.
+ * one on top would quietly hand a zone-free slot a type the contract refuses.
  */
 export function toNodes<Node extends Block>(
   producers: (Nodeable<Node> | Resolvable<Node>)[],
@@ -84,28 +83,6 @@ export async function toNodes(
       return RESOLVE in producer ? producer[RESOLVE](ctx) : producer[TO_NODE](ctx)
     })
   )
-}
-
-/**
- * Finds the zone carrying this id somewhere under these producers and returns
- * its node. Only that zone runs — nothing else is built.
- *
- * A producer without slots is skipped rather than built. It holds no other
- * producers, so it cannot hold a zone, and nothing is built only to be thrown
- * away. Every zone that is reached registers its id even when it is skipped, so
- * two zones sharing an id throw on a partial request and not only on a full one.
- *
- * `undefined` means no zone under these producers carries that id.
- */
-export async function toZoneNode(
-  nodes: Producer[],
-  ctx: RequestContext<'view' | 'zone'>,
-  zoneId: string
-): Promise<ZoneNode | undefined> {
-  const matchingZones = await Promise.all(
-    nodes.filter((node) => RESOLVE in node).map((node) => node[RESOLVE_FOR](ctx, zoneId))
-  )
-  return matchingZones.find((node) => node !== undefined)
 }
 
 /**
@@ -214,18 +191,20 @@ export function assertLookupArgs(fields: Field[], has: (name: string) => boolean
 }
 
 /**
- * The block every state control's node carries ([[0141]]): the address the
- * client writes to and refreshes through, and the atom's identity — its
- * keyword and its result flags ([[0126]]). The binding supplies what only
- * the owner knows — the atom and its scope ([[0123]]) — and the context
- * supplies the address, the same way a zone writes its own: resource, view,
- * and args at resolve time.
+ * The block every state control's node carries ([[0141]]): the address of
+ * the view or zone that resolved it ([[0208]]), the scope it writes to, and
+ * the atom's identity — its keyword and its result flags ([[0126]]). The
+ * binding supplies what only the owner knows — the atom and its scope
+ * ([[0123]]) — and the context supplies the address at resolve time.
  */
 export function toStateAddress(binding: StateBinding<StateAtomContract>, ctx: RequestContext) {
   return {
-    resource: ctx.resource,
-    view: ctx.name,
-    ...(ctx.args.length > 0 && { args: ctx.args }),
+    address: {
+      kind: ctx.kind === 'zone' ? ('zone' as const) : ('view' as const),
+      resource: ctx.resource,
+      name: ctx.name,
+      ...(ctx.args.length > 0 && { args: ctx.args }),
+    },
     ...(binding.zone !== undefined && { zone: binding.zone }),
     keyword: binding.atom[KEYWORD],
     definesResult: binding.atom.definesResult,

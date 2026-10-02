@@ -1,14 +1,15 @@
 import { blocks, defineResource } from '@backlit/sdk'
 const orders = defineResource('orders', [])
+const activity = orders
+  .zone('activity')
+  .use(() => blocks.callout('No new activity.'))
 // [!code highlight]
 orders
   .view('overview')
   .use(() =>
     blocks.group([
       blocks.callout('Orders are up to date.'),
-      blocks.zone('activity', () =>
-        blocks.callout('No new activity.')
-      ),
+      blocks.embed(activity),
     ])
   )
 export default orders

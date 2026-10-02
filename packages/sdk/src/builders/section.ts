@@ -7,13 +7,13 @@
  * file that was distributed with this source code.
  */
 
-import type { Condition, SectionNode, ZoneNode } from '@backlit/contract'
+import type { Condition, SectionNode } from '@backlit/contract'
 
-import { RESOLVE, RESOLVE_FOR, TO_NODE } from '../symbols.ts'
+import { RESOLVE, TO_NODE } from '../symbols.ts'
 import type { ConditionBuilder } from './condition.ts'
 import type { FilterBar } from '../filter_bar.ts'
 import type { RequestContext } from '../request_context.ts'
-import { toActionNodes, toFiltersNode, toNodes, toZoneNode } from '../utils.ts'
+import { toActionNodes, toFiltersNode, toNodes } from '../utils.ts'
 import type {
   Nodeable,
   Producer,
@@ -144,17 +144,6 @@ export class SectionBuilder implements Resolvable<SectionNode> {
         ...(this.#filters !== undefined && { filters: toFiltersNode(this.#filters, ctx) }),
       },
     } satisfies SectionNode
-  }
-
-  /**
-   * Finds one zone among the section's content and returns it. The section node
-   * itself is never built on this path, so there is nothing here to branch on.
-   */
-  async [RESOLVE_FOR](
-    ctx: RequestContext<'view' | 'zone'>,
-    zoneId: string
-  ): Promise<ZoneNode | undefined> {
-    return (await toZoneNode(this.#content, ctx, zoneId)) ?? toZoneNode(this.#aside, ctx, zoneId)
   }
 }
 

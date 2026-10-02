@@ -133,8 +133,7 @@ describe('ItemListBlock', () => {
     renderNode(
       listNode({
         pagination: {
-          resource: 'feed',
-          view: 'list',
+          address: { kind: 'view', resource: 'feed', name: 'list' },
           keyword: 'p',
           definesResult: false,
           dependsOnResult: true,

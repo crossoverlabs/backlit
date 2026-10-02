@@ -94,11 +94,12 @@ block must use the same scope.
 ## URL format
 
 The root keywords are `f` for filters, `p` for pagination, and `s` for sorting.
-A zone adds its name below the keyword.
+A zone adds its zone ID below the keyword. The zone ID is the resource, the zone
+name, and the args, joined with `_`. See [Zone ID](/reference/views/zone#zone-id).
 
 ```text title="Example query strings"
 f[status]=open&p[page]=2&s[by]=-createdAt,title
-f[activity][status]=open&p[activity][page]=2
+f[todos_list_42][status]=open&p[todos_list_42][page]=2
 f[tags]=new&f[tags]=urgent
 ```
 
@@ -113,10 +114,10 @@ Pass the parsed object as the final argument of `app.renderView` or
 
 ## Registration rules
 
-State field names and zone names use letters, digits, underscores, and hyphens.
-Two atoms with the same keyword in one scope cannot share a field name. Use
-`param` to rename a paginator or sorter when a scope needs more than one.
-A zone name cannot equal a view field name under the same keyword.
+State field names, zone names, and zone args use letters, digits, underscores,
+and hyphens. Two atoms with the same keyword in one scope cannot share a field
+name. Use `param` to rename a paginator or sorter when a scope needs more than
+one. A zone ID cannot equal a view field name under the same keyword.
 
 Filters and sorters have `definesResult: true`. A paginator has
 `dependsOnResult: true`. The client uses these flags to clear an old page when

@@ -16,19 +16,21 @@ const rate = fields.number('rate', {
   decimals: 1,
 })
 
-orders.view('overview').use(() =>
-  // [!code highlight:5]
-  blocks.zone('sales', () => [
-    widget()
-      .setTitle('Total revenue')
-      .setStat({ value: 48_120, field: revenue }),
-    widget()
-      .setTitle('Orders')
-      .setStat({ value: 1_204, field: count }),
-    widget()
-      .setTitle('Refund rate')
-      .setStat({ value: 0.018, field: rate }),
-  ])
-)
+// [!code highlight:11]
+const salesZone = orders.zone('sales').use(() => [
+  widget()
+    .setTitle('Total revenue')
+    .setStat({ value: 48_120, field: revenue }),
+  widget()
+    .setTitle('Orders')
+    .setStat({ value: 1_204, field: count }),
+  widget()
+    .setTitle('Refund rate')
+    .setStat({ value: 0.018, field: rate }),
+])
+
+orders
+  .view('overview')
+  .use(() => blocks.embed(salesZone))
 
 export default orders

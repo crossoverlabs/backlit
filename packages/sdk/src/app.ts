@@ -177,16 +177,16 @@ export class App<AreaResources extends Record<string, Record<string, ResourceLoa
     return this.#kernel.renderView(resource, view, args, transport, search)
   }
 
-  /** Serves one zone partial through the kernel ([[0109]]). */
+  /** Serves one zone request through the kernel ([[0109]], [[0208]]). */
   renderZone(
     resource: string,
-    view: string,
     zone: string,
     args?: string[],
+    id?: string,
     transport?: Transport,
     search?: SearchParams
   ) {
-    return this.#kernel.renderZone(resource, view, zone, args, transport, search)
+    return this.#kernel.renderZone(resource, zone, args, id, transport, search)
   }
 
   /** Runs one action through the kernel ([[0109]]). */
@@ -224,7 +224,7 @@ export class App<AreaResources extends Record<string, Record<string, ResourceLoa
    * Runs a resource's import and returns it, typed as it was registered. Until
    * this is called the app holds only the name, so no resource module has run.
    *
-   * A view, an action, or a lookup of the loaded resource that has no
+   * A view, a zone, an action, or a lookup of the loaded resource that has no
    * callback is refused here ([[0195]]), so a forgotten `use` fails at the
    * first request to the resource and names the definition.
    */
@@ -241,6 +241,7 @@ export class App<AreaResources extends Record<string, Record<string, ResourceLoa
 
     for (const [kind, definitions] of [
       ['view', resource.views()],
+      ['zone', resource.zones()],
       ['action', resource.actions()],
       ['lookup', resource.lookups()],
     ] as const) {

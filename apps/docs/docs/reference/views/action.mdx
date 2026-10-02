@@ -107,10 +107,12 @@ Call `ctx.refresh()` to request a refresh of the current page.
   payload={{ orderId: '42' }}
 />
 
-## Refresh zones
+## Refresh a zone
 
-Pass an array of zone names to `ctx.refreshZones` to refresh only those parts of
-the current page. A refresh can also carry notifications.
+Pass a zone and its args to `ctx.refreshZone` to refresh only that part of the
+current page. For a zone with an explicit ID, pass the ID: `ctx.refreshZone('done_todos')`.
+The client refreshes each zone whose ID is equal to the given ID. A refresh can also
+carry notifications.
 
 <BacklitExample
   path="actions/refresh_zones"

@@ -20,8 +20,7 @@ import { testLink, testNavigate, testSearchParams } from './harness.tsx'
 /** A status row at the root scope, with no counts and no label overrides. */
 const statusRow: SegmentsNode = {
   kind: 'segments',
-  resource: 'issues',
-  view: 'list',
+  address: { kind: 'view', resource: 'issues', name: 'list' },
   keyword: 'f',
   definesResult: true,
   dependsOnResult: false,

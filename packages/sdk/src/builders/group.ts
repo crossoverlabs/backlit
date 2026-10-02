@@ -7,10 +7,10 @@
  * file that was distributed with this source code.
  */
 
-import type { GroupNode, ZoneNode } from '@backlit/contract'
+import type { GroupNode } from '@backlit/contract'
 
-import { RESOLVE, RESOLVE_FOR } from '../symbols.ts'
-import { toNodes, toZoneNode } from '../utils.ts'
+import { RESOLVE } from '../symbols.ts'
+import { toNodes } from '../utils.ts'
 import type { RequestContext } from '../request_context.ts'
 import type { Producer, Resolvable } from '../types.ts'
 
@@ -35,14 +35,6 @@ export class GroupBuilder implements Resolvable<GroupNode> {
         content: await toNodes(this.#content, ctx),
       },
     } satisfies GroupNode
-  }
-
-  /** Finds one zone below the group without building the group itself. */
-  async [RESOLVE_FOR](
-    ctx: RequestContext<'view' | 'zone'>,
-    zoneId: string
-  ): Promise<ZoneNode | undefined> {
-    return toZoneNode(this.#content, ctx, zoneId)
   }
 }
 

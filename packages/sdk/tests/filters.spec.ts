@@ -11,7 +11,8 @@ import { test } from '@japa/runner'
 
 import { PARSE, RESOLVE, STRINGIFY, TO_NODE } from '../src/symbols.ts'
 import { view } from '../src/builders/view.ts'
-import { zone } from '../src/builders/zone.ts'
+import { embed } from '../src/builders/embed.ts'
+import { ZoneBuilder } from '../src/builders/zone.ts'
 import { panel } from '../src/builders/panel.ts'
 import { table } from '../src/builders/table.ts'
 import { section } from '../src/builders/section.ts'
@@ -313,22 +314,15 @@ test.group('View | state bindings', () => {
   })
 })
 
-test.group('Zone | names', () => {
-  test('refuse a name outside the URL alphabet', ({ assert }) => {
-    assert.throws(
-      () => zone('queue[x]', () => table([]).setFields([])),
-      'Invalid zone name "queue[x]". Use letters, digits, "_" and "-" only.'
-    )
-  })
-
-  test('refuse a zone named after a view-scope field of the same kind', ({ assert }) => {
+test.group('Zone | IDs', () => {
+  test('refuse a zone ID named after a view-scope field of the same kind', ({ assert }) => {
     const bar = defineFilters([filters.text('queue')])
     const ctx = new RequestContext(request)
     ctx.reserveStateFields(view('list', { filters: bar }).state)
 
     assert.throws(
       () => ctx.register('queue', [defineFilters([filters.text('search')])]),
-      'The name "queue" is a zone and a view-scope state field under the "f" keyword. Rename one of the two.'
+      'The name "queue" is a zone ID and a view-scope state field under the "f" keyword. Rename one of the two.'
     )
   })
 
@@ -344,44 +338,46 @@ test.group('Zone | names', () => {
     const reports = defineResource('reports', [])
     const viewBar = defineFilters([filters.text('queue')])
     const zoneBar = defineFilters([filters.text('search')])
+    const queue = reports.zone('queue', { filters: zoneBar }).use(() => table([]).setFields([]))
     const definition = reports
       .view('overview', { filters: viewBar })
-      .use(() => [zone('queue', { filters: zoneBar }, () => table([]).setFields([]))])
+      .use(() => [embed(queue).setId('queue')])
 
     await assert.rejects(
       () => definition.resolve(new RequestContext(request)),
-      'The name "queue" is a zone and a view-scope state field under the "f" keyword. Rename one of the two.'
+      'The name "queue" is a zone ID and a view-scope state field under the "f" keyword. Rename one of the two.'
     )
   })
 })
 
 test.group('Zone | state bindings', () => {
-  test('mint the bindings once, under the zone scope', ({ assert }) => {
+  test('mint the bindings once, under the zone ID', ({ assert }) => {
     const bar = defineFilters([filters.text('search')])
-    const builder = zone('activity', { filters: bar }, () => table([]).setFields([]))
+    const builder = new ZoneBuilder('orders_activity', { filters: bar })
 
     assert.strictEqual(builder.state.filters.atom, bar)
-    assert.equal(builder.state.filters.zone, 'activity')
+    assert.equal(builder.state.filters.zone, 'orders_activity')
     assert.strictEqual(builder.state.filters, builder.state.filters)
   })
 
   test('hold no bindings when the zone registered no atoms', ({ assert }) => {
-    const builder = zone('activity', () => table([]).setFields([]))
-
-    assert.deepEqual(builder.state, {})
+    assert.deepEqual(new ZoneBuilder('orders_activity').state, {})
   })
 
-  test('hand the builder to its own callback', async ({ assert }) => {
+  test('hand the resolver a builder with the zone ID', async ({ assert }) => {
     const bar = defineFilters([filters.text('search')])
-    let received: unknown
+    let received: ZoneBuilder<{ filters: typeof bar }> | undefined
 
-    const builder = zone('activity', { filters: bar }, (_, self) => {
-      received = self
-      return table([]).setFields([])
-    })
-    await builder[RESOLVE](new RequestContext(request))
+    const activity = defineResource('orders', [])
+      .zone('activity', { filters: bar })
+      .use((_, self) => {
+        received = self
+        return table([]).setFields([])
+      })
+    await embed(activity)[RESOLVE](new RequestContext(request))
 
-    assert.strictEqual(received, builder)
+    assert.equal(received?.id, 'orders_activity')
+    assert.equal(received?.state.filters.zone, 'orders_activity')
   })
 })
 
@@ -400,7 +396,7 @@ test.group('RequestContext | parse', () => {
 
   test('parses a zone scope from its own sub-object only', ({ assert }) => {
     const bar = defineFilters([filters.text('search')])
-    const owner = zone('queue', { filters: bar }, () => table([]).setFields([]))
+    const owner = new ZoneBuilder('queue', { filters: bar })
     const ctx = new RequestContext({
       ...request,
       search: { f: { search: 'root text', queue: { search: 'boots' } } },
@@ -426,7 +422,7 @@ test.group('RequestContext | parse', () => {
       ...request,
       search: { f: { queue: { search: { deep: 'x' } as never } } },
     })
-    const owner = zone('queue', { filters: bar }, () => table([]).setFields([]))
+    const owner = new ZoneBuilder('queue', { filters: bar })
 
     assert.deepEqual(ctx.parse(owner), { filters: { values: { search: undefined } } })
   })
@@ -522,8 +518,7 @@ test.group('Panel | filters slot', () => {
         content: [],
         filters: {
           kind: 'filters',
-          resource: 'orders',
-          view: 'list',
+          address: { kind: 'view', resource: 'orders', name: 'list' },
           keyword: 'f',
           definesResult: true,
           dependsOnResult: false,
@@ -541,7 +536,7 @@ test.group('Panel | filters slot', () => {
 
   test('emit the zone scope when the binding is a zone binding', async ({ assert }) => {
     const bar = defineFilters([filters.text('search').setLabel('Search')])
-    const owner = zone('activity', { filters: bar }, () => table([]).setFields([]))
+    const owner = new ZoneBuilder('activity', { filters: bar })
 
     const node = await panel([])
       .setFilters(owner.state.filters)
@@ -549,8 +544,7 @@ test.group('Panel | filters slot', () => {
 
     assert.deepEqual(node.slots.filters, {
       kind: 'filters',
-      resource: 'orders',
-      view: 'list',
+      address: { kind: 'view', resource: 'orders', name: 'list' },
       zone: 'activity',
       keyword: 'f',
       definesResult: true,
@@ -569,9 +563,7 @@ test.group('Panel | filters slot', () => {
 
     assert.deepEqual(node.slots.filters, {
       kind: 'filters',
-      resource: 'orders',
-      view: 'detail',
-      args: ['42'],
+      address: { kind: 'view', resource: 'orders', name: 'detail', args: ['42'] },
       keyword: 'f',
       definesResult: true,
       dependsOnResult: false,
@@ -601,8 +593,7 @@ test.group('Section | filters slot', () => {
         content: [],
         filters: {
           kind: 'filters',
-          resource: 'orders',
-          view: 'list',
+          address: { kind: 'view', resource: 'orders', name: 'list' },
           keyword: 'f',
           definesResult: true,
           dependsOnResult: false,

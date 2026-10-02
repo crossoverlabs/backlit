@@ -99,20 +99,67 @@ test.group('backlitRoutes', () => {
     assert.equal(detailBody.node.title, 'a/b')
   })
 
-  test('serve a zone partial through the header', async ({ assert }) => {
+  test('serve a zone at its own address', async ({ assert }) => {
     const routes = backlitRoutes(makeApp())
 
-    const response = await routes.request('/customers/overview', {
-      headers: { 'X-Backlit-Zone': 'stats' },
-    })
+    const response = await routes.request('/customers/zones/stats')
 
     assert.equal(response.status, 200)
-    const body = (await response.json()) as { kind: string; node: { kind: string; name: string } }
+    const body = (await response.json()) as {
+      kind: string
+      node: { kind: string; id: string; resource: string; name: string }
+    }
     assert.equal(body.kind, 'success')
     assert.deepEqual(
-      { kind: body.node.kind, name: body.node.name },
-      { kind: 'zone', name: 'stats' }
+      {
+        kind: body.node.kind,
+        id: body.node.id,
+        resource: body.node.resource,
+        name: body.node.name,
+      },
+      { kind: 'zone', id: 'customers_stats', resource: 'customers', name: 'stats' }
     )
+  })
+
+  test('serve a zone with its args tail and the ID header', async ({ assert }) => {
+    const routes = backlitRoutes(makeApp())
+
+    // The zone echoes its param and its ID. Without the header, the zone
+    // answers under its default ID ([[0208]]).
+    const byDefault = await routes.request('/customers/zones/orders/42')
+    assert.deepEqual(await byDefault.json(), {
+      kind: 'success',
+      status: 200,
+      node: {
+        kind: 'zone',
+        id: 'customers_orders_42',
+        resource: 'customers',
+        name: 'orders',
+        args: ['42'],
+        slots: { content: [{ kind: 'callout', text: '42 customers_orders_42' }] },
+      },
+    })
+
+    const explicit = await routes.request('/customers/zones/orders/42', {
+      headers: { 'X-Backlit-Zone-Id': 'recent_orders' },
+    })
+    const body = (await explicit.json()) as {
+      node: { id: string; slots: { content: { text: string }[] } }
+    }
+    assert.equal(body.node.id, 'recent_orders')
+    assert.equal(body.node.slots.content[0]!.text, '42 recent_orders')
+  })
+
+  test('answer a missing zone with its not-found code', async ({ assert }) => {
+    const routes = backlitRoutes(makeApp())
+
+    const response = await routes.request('/customers/zones/missing')
+    assert.equal(response.status, 404)
+    assert.deepEqual(await response.json(), {
+      kind: 'error',
+      status: 404,
+      code: 'E_ZONE_NOT_FOUND',
+    })
   })
 
   test('run an action and map each result to its status', async ({ assert }) => {

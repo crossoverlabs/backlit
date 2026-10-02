@@ -81,11 +81,12 @@ export class RedirectResponseBuilder
   }
 }
 
-/** Builds a response that refreshes a view or its zones. */
+/** Builds a response that refreshes a view, or zones by their IDs ([[0208]]). */
 export class RefreshResponseBuilder
   extends BaseResponseBuilder
   implements Respondable<RefreshResponse>
 {
+  /** The IDs of the zones to refresh. Empty refreshes the complete view. */
   #zones: string[]
 
   constructor(zones: string[]) {

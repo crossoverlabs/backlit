@@ -14,6 +14,7 @@ import type {
   TargetPresentation,
   VisitTargetValue,
 } from '../targets.ts'
+import type { EndpointAddress } from '../zone.ts'
 
 /**
  * One record as a block that shows many records sends it: the declared
@@ -46,13 +47,9 @@ export type RecordRow = Record<string, unknown> & {
  * controls read their values.
  */
 export type PaginationMember = {
-  /** The resource the view belongs to, the first part of the address. */
-  resource: string
-  /** The name of the view the block was resolved under. */
-  view: string
-  /** The args the view was addressed with, in declared order ([[0094]]). */
-  args?: string[]
-  /** The zone whose scope the control writes to. Absent for the view scope. */
+  /** The view or zone the block was resolved under ([[0208]]). */
+  address: EndpointAddress
+  /** The ID of the zone whose scope the control writes to. Absent for the view scope. */
   zone?: string
   /** The atom kind's root keyword the control writes under ([[0124]]). */
   keyword: string
@@ -76,13 +73,9 @@ export type PaginationMember = {
  * columns bound what it accepts.
  */
 export type SortingMember = {
-  /** The resource the view belongs to, the first part of the address. */
-  resource: string
-  /** The name of the view the block was resolved under. */
-  view: string
-  /** The args the view was addressed with, in declared order ([[0094]]). */
-  args?: string[]
-  /** The zone whose scope the control writes to. Absent for the view scope. */
+  /** The view or zone the block was resolved under ([[0208]]). */
+  address: EndpointAddress
+  /** The ID of the zone whose scope the control writes to. Absent for the view scope. */
   zone?: string
   /** The atom kind's root keyword the control writes under ([[0124]]). */
   keyword: string

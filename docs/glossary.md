@@ -239,13 +239,21 @@ The values that a form contains when it opens.
 
 ## Zone
 
-A named refresh boundary in a view. A zone has its own resolver. A zone can be in any
-slot, but it cannot be inside another zone response.
+An independent refresh unit inside a page. A resource defines a zone, and a view or
+another zone embeds it. A zone has its own resolver, params, and authorization. A
+zone can be inside another zone at any depth.
 
-### Partial
+### Zone ID
 
-A request and response for one zone. The request uses the view address and the zone
-header. The response contains the zone node.
+The ID of one embedded zone. By default, it is the resource, the zone name, and the
+args, joined with `_`, such as `todos_list_42`. An explicit ID from the author
+replaces the default ID. The ID is the zone's namespace in the URL.
+
+### Zone request
+
+A request and response for one zone. The request goes to the zone's own address: its
+resource, name, and args. It does not use the view address and does not run the view
+resolver. The response contains the zone node.
 
 ## Producer
 
@@ -395,7 +403,7 @@ system package.
 | collection view or collection action           | view or action without params     |
 | row id or `rowId`                              | the `id` param                    |
 | `needsRow`                                     | declares params                   |
-| view id, action id, zone id, or field key      | name                              |
+| view id, action id, or field key               | name                              |
 | node type                                      | kind                              |
 | qualified name such as `customers.create`      | address                           |
 | heading for a field                            | label                             |
@@ -406,7 +414,7 @@ system package.
 | rows for layout                                | peers                             |
 | heading for a node                             | title                             |
 | strip                                          | widget group                      |
-| partial request or partial response            | partial                           |
+| partial, partial request, or partial response  | zone request                      |
 | invalidate or refetch in general text          | refresh                           |
 | convert, coerce, or normalise for field values | remap                             |
 | draft                                          | initial values                    |

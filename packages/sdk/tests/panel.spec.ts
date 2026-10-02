@@ -13,10 +13,12 @@ import type { PanelNode } from '@backlit/contract'
 
 import { table } from '../src/builders/table.ts'
 import { panel } from '../src/builders/panel.ts'
-import { zone } from '../src/builders/zone.ts'
+import { embed } from '../src/builders/embed.ts'
 import { section } from '../src/builders/section.ts'
 import { visitTo } from '../src/builders/visit_target.ts'
-import { RESOLVE, RESOLVE_FOR } from '../src/symbols.ts'
+import { RESOLVE } from '../src/symbols.ts'
+import { defineResource } from '../src/resource.ts'
+import { E_DUPLICATE_ZONE } from '../src/errors.ts'
 import { RequestContext } from '../src/request_context.ts'
 import { captureConsoleWarn, ORG_DETAIL } from './helpers.ts'
 
@@ -81,15 +83,6 @@ test.group('Panel', () => {
 
     assert.lengthOf(node.slots.content, 1)
     assert.equal(node.slots.content[0]!.kind, 'table')
-  })
-
-  test('find nothing for a zone that is not below it', async ({ assert }) => {
-    const found = await panel([table([]).setFields([])])[RESOLVE_FOR](
-      new RequestContext(request),
-      'orders'
-    )
-
-    assert.isUndefined(found)
   })
 
   test('emit a node assignable to the contract type', async ({ expectTypeOf }) => {
@@ -211,25 +204,27 @@ test.group('Section | aside', () => {
     )
   })
 
-  test('find a zone that sits beside the band', async ({ assert }) => {
-    const found = await section()
-      .setContent([table([]).setFields([])])
-      .setAside([zone('customer', () => table([]).setFields([]))])
-      [RESOLVE_FOR](new RequestContext(request), 'customer')
-
-    assert.equal(found?.kind, 'zone')
-    assert.equal(found?.name, 'customer')
-  })
-
-  test('register a zone beside the band when another one is asked for', async ({ assert }) => {
+  test('resolve a zone that sits beside the band', async ({ assert }) => {
+    const customer = defineResource('orders', [])
+      .zone('customer')
+      .use(() => table([]).setFields([]))
     const ctx = new RequestContext(request)
 
-    await section()
-      .setAside([zone('customer', () => table([]).setFields([]))])
-      [RESOLVE_FOR](ctx, 'somewhere-else')
+    const node = await section()
+      .setAside([embed(customer)])
+      [RESOLVE](ctx)
 
-    // Registering it is what makes a duplicate id throw on every request rather
-    // than only the ones that happen to reach both zones.
-    await assert.rejects(() => ctx.register('customer'))
+    assert.deepEqual(node.slots.aside, [
+      {
+        kind: 'zone',
+        id: 'orders_customer',
+        resource: 'orders',
+        name: 'customer',
+        slots: { content: [{ kind: 'table', fields: [], data: [] }] },
+      },
+    ])
+
+    // The zone registered its ID, so a second zone with it would throw.
+    assert.throws(() => ctx.register('orders_customer'), E_DUPLICATE_ZONE)
   })
 })

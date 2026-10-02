@@ -1,6 +1,6 @@
 # 0056. Put zones only in authored slots
 
-- Status: Accepted; missing-zone response defined on 2026-08-11
+- Status: Superseded by [[0208]] (2026-10-01)
 - Date: 2026-07-27
 
 ## Context

@@ -188,12 +188,13 @@ test.group('Actions | execution', () => {
     assert.isFunction(invalidRedirects)
   })
 
-  test('name the zones a refresh asked for, and none for the whole page', async ({ assert }) => {
+  test('name the zone a refresh asked for, and none for the whole page', async ({ assert }) => {
     const orders = defineResource('orders', [])
+    const basket = orders.zone('basket', ['id']).use(() => [])
     const recalculate = orders
       .action('recalculate', stubSchema<{ id: string }>())
       .use((ctx) =>
-        ctx.refreshZones(['basket', 'totals']).notify({ text: 'Recalculated.', tone: 'success' })
+        ctx.refreshZone(basket, [ctx.data.id]).notify({ text: 'Recalculated.', tone: 'success' })
       )
     const archive = orders
       .action('archive', stubSchema<{ id: string }>())
@@ -203,8 +204,10 @@ test.group('Actions | execution', () => {
     const invalidRefreshes = () => {
       // @ts-expect-error refresh does not accept zone names
       ctx.refresh('basket')
-      // @ts-expect-error refreshZones accepts one array
-      ctx.refreshZones('basket', 'totals')
+      // @ts-expect-error a zone with params needs its args
+      ctx.refreshZone(basket)
+      // @ts-expect-error extra arguments do not match declared parameters
+      ctx.refreshZone(basket, ['1', '2'])
     }
 
     assert.isFunction(invalidRefreshes)
@@ -212,7 +215,7 @@ test.group('Actions | execution', () => {
     assert.deepEqual(await recalculate.attempt(actionContext(recalculate, { id: '1' })), {
       kind: 'refresh',
       status: 200,
-      zones: ['basket', 'totals'],
+      zones: ['orders_basket_1'],
       notifications: [{ text: 'Recalculated.', tone: 'success' }],
     })
 

@@ -147,8 +147,7 @@ describe('RecordTimelineBlock', () => {
     renderNode(
       timelineNode({
         pagination: {
-          resource: 'leads',
-          view: 'detail',
+          address: { kind: 'view', resource: 'leads', name: 'detail' },
           keyword: 'p',
           definesResult: false,
           dependsOnResult: true,

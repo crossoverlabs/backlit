@@ -10,8 +10,7 @@
 import { test } from '@japa/runner'
 
 import { view } from '../src/builders/view.ts'
-import { zone } from '../src/builders/zone.ts'
-import { table } from '../src/builders/table.ts'
+import { ZoneBuilder } from '../src/builders/zone.ts'
 import { KEYWORD, PARSE } from '../src/symbols.ts'
 import { defineSorter, Sorter } from '../src/sorter.ts'
 import { fields } from '../src/builders/fields/main.ts'
@@ -125,7 +124,7 @@ test.group('Sorter', () => {
 test.group('Sorter | scopes', () => {
   test('parse the view scope and a zone scope independently', ({ assert }) => {
     const sorter = defineSorter({ columns: [fields.date('created'), fields.text('name')] })
-    const owner = zone('activity', { sorter }, () => table([]).setFields([]))
+    const owner = new ZoneBuilder('activity', { sorter })
     const ctx = new RequestContext({
       ...request,
       search: { s: { by: '-created', activity: { by: 'name' } } },

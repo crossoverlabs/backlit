@@ -98,7 +98,7 @@ function toHttpRequest(c: Context, options: BacklitRoutesOptions): HttpRequest {
 
 /**
  * The route mounts for one Backlit app ([[0101]], [[0109]]): the manifest,
- * actions, lookups, and views with their zone partials. Each route parses the
+ * actions, lookups, zones, and views. Each route parses the
  * address parts, builds the transport request, makes one app call, and
  * serializes the response with its status. The address checks and the
  * not-found responses live in the kernel.
@@ -165,25 +165,41 @@ export function backlitRoutes(app: App<any>, options: BacklitRoutesOptions = {})
     return c.json(response, response.status)
   })
 
+  // One zone, addressed by resource, zone name and the args tail ([[0208]]).
+  // It sits under a segment of its own for the reason a lookup does, and it
+  // registers before the view route for the same reason. The zone ID is not
+  // part of the address, so it travels in `X-Backlit-Zone-Id`. The page's
+  // search state is in the query string, and the zone reads its own
+  // namespace from it.
+  routes.get('/:resource/zones/:zone/:tail{.*}?', async (c) => {
+    const { resource, zone } = c.req.param()
+    const response = await app.renderZone(
+      resource,
+      zone,
+      tailOf(c, [resource, 'zones', zone]),
+      c.req.header('X-Backlit-Zone-Id'),
+      { http: toHttpRequest(c, options) },
+      parseSearchParams(new URL(c.req.url).search)
+    )
+    return c.json(response, response.status)
+  })
+
   // One view, addressed by resource, view name and the args tail ([[0094]]).
-  //
-  // The same address serves a partial. `X-Backlit-Zone` names one zone and the
-  // response contains that zone's node instead of the whole view — a header
-  // rather than a distinct URL, so the address stays equal to the page's
-  // canonical state ([[0023]]).
   routes.get('/:resource/:view/:tail{.*}?', async (c) => {
     const { resource, view } = c.req.param()
     const args = tailOf(c, [resource, view])
-    const zone = c.req.header('X-Backlit-Zone')
-    const transport = { http: toHttpRequest(c, options) }
-    // The page's search state rides the query string on every request,
-    // partials included ([[0023]]). The adapter parses it once; the kernel
-    // puts it on the context, and each binding reads its own namespace.
+    // The page's search state rides the query string on every request
+    // ([[0023]]). The adapter parses it once; the kernel puts it on the
+    // context, and each binding reads its own namespace.
     const search = parseSearchParams(new URL(c.req.url).search)
 
-    const response = zone
-      ? await app.renderZone(resource, view, zone, args, transport, search)
-      : await app.renderView(resource, view, args, transport, search)
+    const response = await app.renderView(
+      resource,
+      view,
+      args,
+      { http: toHttpRequest(c, options) },
+      search
+    )
 
     return c.json(response, response.status)
   })

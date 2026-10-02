@@ -11,10 +11,11 @@ import { test } from '@japa/runner'
 
 import type { TabsNode } from '@backlit/contract'
 
-import { zone } from '../src/builders/zone.ts'
+import { embed } from '../src/builders/embed.ts'
 import { callout } from '../src/builders/callout.ts'
 import { tab, tabs } from '../src/builders/tabs.ts'
-import { RESOLVE, RESOLVE_FOR } from '../src/symbols.ts'
+import { defineResource } from '../src/resource.ts'
+import { RESOLVE } from '../src/symbols.ts'
 import { RequestContext } from '../src/request_context.ts'
 import { E_TABS_DUPLICATE_TAB, E_TABS_EMPTY, E_TABS_UNKNOWN_INITIAL } from '../src/errors.ts'
 
@@ -87,23 +88,30 @@ test.group('Tabs', () => {
     })
   })
 
-  test('bubble a zone from inside a tab on a partial request', async ({ assert }) => {
-    const found = await tabs([
-      tab('overview', 'Overview').setContent([callout('Static.')]),
-      tab('links', 'Links').setContent([zone('top-links', () => callout('Fetched.'))]),
-    ])[RESOLVE_FOR](new RequestContext(request), 'top-links')
+  test('resolve a zone inside a tab with the view', async ({ assert }) => {
+    const topLinks = defineResource('issues', [])
+      .zone('top-links')
+      .use(() => callout('Fetched.'))
 
-    assert.equal(found?.kind, 'zone')
-    assert.equal(found?.name, 'top-links')
-  })
-
-  test('find nothing for a zone no tab holds', async ({ assert }) => {
-    const found = await tabs([tab('overview', 'Overview')])[RESOLVE_FOR](
-      new RequestContext(request),
-      'missing'
+    const node = await tabs([tab('links', 'Links').setContent([embed(topLinks)])])[RESOLVE](
+      new RequestContext(request)
     )
 
-    assert.isUndefined(found)
+    assert.deepEqual(node.slots.tabs[0], {
+      name: 'links',
+      title: 'Links',
+      slots: {
+        content: [
+          {
+            kind: 'zone',
+            id: 'issues_top-links',
+            resource: 'issues',
+            name: 'top-links',
+            slots: { content: [{ kind: 'callout', text: 'Fetched.' }] },
+          },
+        ],
+      },
+    })
   })
 
   test('refuse a block with no tab', async ({ assert }) => {

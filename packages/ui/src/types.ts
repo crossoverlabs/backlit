@@ -406,8 +406,8 @@ export type SearchParamsAdapter = {
 
 /**
  * One rendered state control, as its node member carries it: the keyword it
- * writes under, the zone whose scope it writes to — absent for the view
- * scope — and its atom's result flags ([[0126]]). The node members carry
+ * writes under, the ID of the zone whose scope it writes to — absent for the
+ * view scope — and its atom's result flags ([[0126]]). The node members carry
  * more; a control passes its member whole and the extra fields ride along.
  */
 export type StateControl = {
@@ -630,20 +630,19 @@ export interface BacklitClientContract {
     options?: RequestOptions
   ): Promise<(SuccessResponse & { node: ViewNode }) | RedirectResponse | ErrorResponse>
   /**
-   * Fetches one zone of a view. The response is a success response that
-   * contains the zone node ([[0100]]), a redirect response — the partial runs
-   * the view resolver, so the zone answers what the view would — or an error
-   * response ([[0107]]).
+   * Fetches one zone by its own address ([[0208]]). The response is a success
+   * response that contains the zone node ([[0100]]), or a redirect or an error
+   * response from a middleware ([[0107]]).
    *
-   * It requests the view's own address and marks the request as being for a
-   * single zone with a header, so the URL always stays the address of the
-   * whole page.
+   * The ID is the one on the zone node. It is not part of the address, so it
+   * travels beside it, and the server uses it as the zone's namespace in the
+   * search state.
    */
   getZone(
     resource: string,
-    view: string,
     zone: string,
-    args?: string[],
+    args: string[] | undefined,
+    id: string,
     search?: SearchParams,
     options?: RequestOptions
   ): Promise<(SuccessResponse & { node: ZoneNode }) | RedirectResponse | ErrorResponse>

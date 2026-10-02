@@ -35,13 +35,9 @@ async function serveAuthAddress(
     return undefined
   }
 
-  if (ctx.name === 'login' && (ctx.kind === 'view' || ctx.kind === 'zone')) {
-    const viewCtx = ctx as RequestContext<'view' | 'zone', readonly []>
-    return toRespondable(
-      ctx.kind === 'zone' && ctx.zone !== undefined
-        ? await resource.loginView.resolveZone(viewCtx, ctx.zone)
-        : await resource.loginView.resolve(viewCtx)
-    )
+  if (ctx.name === 'login' && ctx.kind === 'view') {
+    const viewCtx = ctx as RequestContext<'view', readonly []>
+    return toRespondable(await resource.loginView.resolve(viewCtx))
   }
 
   // The action validates the payload itself, so the context is read with the

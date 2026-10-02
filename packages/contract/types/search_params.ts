@@ -12,7 +12,7 @@ export type SearchValues = Record<string, string | string[]>
 
 /**
  * One registered keyword's group ([[0124]]). A string or array is a
- * view-scope field. An object is one zone's values, under the zone's name.
+ * view-scope field. An object is one zone's values, under the zone's ID.
  */
 export type KeywordGroup = Record<string, string | string[] | SearchValues>
 
@@ -36,7 +36,7 @@ export type KeywordGroup = Record<string, string | string[] | SearchValues>
  * client's when it reads and writes the URL, the server's when it fills the
  * request context. Everything between them works with the object.
  *
- * One rule follows from the shape: a zone name must not equal a view-scope
+ * One rule follows from the shape: a zone ID must not equal a view-scope
  * field name of the same kind. The server refuses that declaration on every
  * request ([[0124]]).
  */

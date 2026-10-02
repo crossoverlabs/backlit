@@ -7,10 +7,10 @@
  * file that was distributed with this source code.
  */
 
-import type { TabNode, TabsNode, Tone, ZoneNode } from '@backlit/contract'
+import type { TabNode, TabsNode, Tone } from '@backlit/contract'
 
-import { RESOLVE, RESOLVE_FOR } from '../symbols.ts'
-import { toNodes, toZoneNode } from '../utils.ts'
+import { RESOLVE } from '../symbols.ts'
+import { toNodes } from '../utils.ts'
 import type { RequestContext } from '../request_context.ts'
 import { E_TABS_DUPLICATE_TAB, E_TABS_EMPTY, E_TABS_UNKNOWN_INITIAL } from '../errors.ts'
 import type { Producer, Resolvable } from '../types.ts'
@@ -91,16 +91,6 @@ export class TabBuilder {
       ...(this.#countVariant !== undefined && { countVariant: this.#countVariant }),
       slots: { content: await toNodes(this.#content, ctx) },
     } satisfies TabNode
-  }
-
-  /**
-   * Finds one zone among the tab's content and returns it.
-   */
-  async [RESOLVE_FOR](
-    ctx: RequestContext<'view' | 'zone'>,
-    zone: string
-  ): Promise<ZoneNode | undefined> {
-    return toZoneNode(this.#content, ctx, zone)
   }
 }
 
@@ -185,25 +175,6 @@ export class TabsBuilder implements Resolvable<TabsNode> {
         tabs: await Promise.all(this.#tabs.map((item) => item[RESOLVE](ctx))),
       },
     } satisfies TabsNode
-  }
-
-  /**
-   * Finds one zone among the tabs' content and returns it. The block itself
-   * is never built on this path, and a tab that does not hold the zone is
-   * not resolved.
-   */
-  async [RESOLVE_FOR](
-    ctx: RequestContext<'view' | 'zone'>,
-    zone: string
-  ): Promise<ZoneNode | undefined> {
-    for (const item of this.#tabs) {
-      const found = await item[RESOLVE_FOR](ctx, zone)
-      if (found !== undefined) {
-        return found
-      }
-    }
-
-    return undefined
   }
 }
 

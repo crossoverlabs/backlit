@@ -109,147 +109,132 @@ const remove = resource.action('remove', ['queue', 'id'], z.object({})).use(asyn
     return ctx.fail(message(error))
   }
 })
-const scheduleCreate = resource
-  .view('create')
-  .use((_ctx, view) => {
-    view.setTitle('Create schedule')
-    const builder = blocks.form(create)
+const scheduleCreate = resource.view('create').use((_ctx, view) => {
+  view.setTitle('Create schedule')
+  const builder = blocks.form(create)
+  return blocks
+    .section('Create schedule')
+    .setDescription(
+      'Use an interval or a cron expression. The interval is ignored for cron schedules. The cron expression and time zone are ignored for intervals.'
+    )
+    .setContent([
+      builder
+        .setContent([builder.fields(...scheduleFields)])
+        .withInitialData({
+          queue: 'emails',
+          id: `schedule-${randomUUID().slice(0, 8)}`,
+          mode: 'interval',
+          every: 60,
+          pattern: '',
+          timezone: 'UTC',
+          to: 'alice@example.com',
+          attempts: 1,
+        })
+        .setSubmitAction({ label: 'Create schedule' }),
+    ])
+})
+export const scheduleEdit = resource.view('edit', ['queue', 'id']).use(async (ctx, view) => {
+  const { queue: name, id } = ctx.paramValues
+  view.setTitle(`Schedule ${id}`)
+  try {
+    const schedule = await queues.connectedQueue(name).getJobScheduler(id)
+    if (!schedule) return blocks.callout('This schedule no longer exists.').setTone('warning')
+    const builder = blocks.form(update)
+    const initial = {
+      queue: name,
+      id,
+      mode: schedule.pattern ? 'cron' : 'interval',
+      every: Number(schedule.every ?? 60000) / 1000,
+      pattern: schedule.pattern ?? '',
+      timezone: schedule.tz ?? 'UTC',
+      to: String(schedule.template?.data?.to ?? 'alice@example.com'),
+      attempts: schedule.template?.opts?.attempts ?? 1,
+    }
     return blocks
-      .section('Create schedule')
+      .section('Schedule settings')
       .setDescription(
-        'Use an interval or a cron expression. The interval is ignored for cron schedules. The cron expression and time zone are ignored for intervals.'
+        'Keep the queue and ID unchanged. A schedule creates its next job when the previous job starts.'
       )
+      .setActions([
+        submitTo(remove, [name, id], {
+          text: 'Remove schedule',
+          intent: 'destructive',
+        }).setDialog({
+          title: 'Remove this schedule?',
+          description: 'Future jobs will stop. Jobs already active can finish.',
+          submitLabel: 'Remove schedule',
+        }),
+      ])
       .setContent([
         builder
           .setContent([builder.fields(...scheduleFields)])
-          .withInitialData({
-            queue: 'emails',
-            id: `schedule-${randomUUID().slice(0, 8)}`,
-            mode: 'interval',
-            every: 60,
-            pattern: '',
-            timezone: 'UTC',
-            to: 'alice@example.com',
-            attempts: 1,
-          })
-          .setSubmitAction({ label: 'Create schedule' }),
+          .withInitialData(initial)
+          .setSubmitAction({ label: 'Save schedule' }),
+        blocks
+          .datalist({ definition: code(schedule) })
+          .setFields([
+            fields.text('definition', { label: 'Current definition', format: 'markdown' }),
+          ]),
       ])
-  })
-export const scheduleEdit = resource
-  .view('edit', ['queue', 'id'])
-  .use(async (ctx, view) => {
-    const { queue: name, id } = ctx.paramValues
-    view.setTitle(`Schedule ${id}`)
-    try {
-      const schedule = await queues.connectedQueue(name).getJobScheduler(id)
-      if (!schedule) return blocks.callout('This schedule no longer exists.').setTone('warning')
-      const builder = blocks.form(update)
-      const initial = {
-        queue: name,
-        id,
-        mode: schedule.pattern ? 'cron' : 'interval',
-        every: Number(schedule.every ?? 60000) / 1000,
-        pattern: schedule.pattern ?? '',
-        timezone: schedule.tz ?? 'UTC',
-        to: String(schedule.template?.data?.to ?? 'alice@example.com'),
-        attempts: schedule.template?.opts?.attempts ?? 1,
+  } catch (error) {
+    return blocks.callout(message(error)).setTone('danger')
+  }
+})
+export const scheduleList = resource.view('list').use((_ctx, view) => {
+  view.setTitle('Schedules')
+  return blocks
+    .section('Job schedules')
+    .setActions([
+      visitTo(scheduleCreate, [], { text: 'Create schedule', mode: 'drawer', primary: true }),
+    ])
+    .setContent([blocks.embed(scheduleLive)])
+})
+const scheduleLive = resource.zone('live').use<Block>(async () => {
+  const results = await Promise.all(
+    [...queues.queues.keys()].map(async (name) => {
+      try {
+        return {
+          name,
+          rows: (await queues.connectedQueue(name).getJobSchedulers(0, 99, true)).map((s) => ({
+            queue: name,
+            id: s.key,
+            name: s.name,
+            schedule: s.pattern ?? `Every ${Number(s.every) / 1000} seconds`,
+            timezone: s.tz ?? 'UTC',
+            next: s.next ?? null,
+          })),
+          error: false,
+        }
+      } catch {
+        return { name, rows: [], error: true }
       }
-      return blocks
-        .section('Schedule settings')
-        .setDescription(
-          'Keep the queue and ID unchanged. A schedule creates its next job when the previous job starts.'
-        )
-        .setActions([
-          submitTo(remove, [name, id], {
-            text: 'Remove schedule',
-            intent: 'destructive',
-          }).setDialog({
-            title: 'Remove this schedule?',
-            description: 'Future jobs will stop. Jobs already active can finish.',
-            submitLabel: 'Remove schedule',
-          }),
-        ])
-        .setContent([
-          builder
-            .setContent([builder.fields(...scheduleFields)])
-            .withInitialData(initial)
-            .setSubmitAction({ label: 'Save schedule' }),
+    })
+  )
+  const rows = results.flatMap((r) => r.rows)
+  return [
+    ...results
+      .filter((r) => r.error)
+      .map((r) =>
+        blocks.callout(`Cannot read schedules for ${r.name}. Check Redis.`).setTone('danger')
+      ),
+    ...(rows.length
+      ? [
           blocks
-            .datalist({ definition: code(schedule) })
+            .table(rows)
             .setFields([
-              fields.text('definition', { label: 'Current definition', format: 'markdown' }),
-            ]),
-        ])
-    } catch (error) {
-      return blocks.callout(message(error)).setTone('danger')
-    }
-  })
-export const scheduleList = resource
-  .view('list')
-  .use((_ctx, view) => {
-    view.setTitle('Schedules')
-    return blocks
-      .section('Job schedules')
-      .setActions([
-        visitTo(scheduleCreate, [], { text: 'Create schedule', mode: 'drawer', primary: true }),
-      ])
-      .setContent([
-        blocks.zone<Block>('live', async () => {
-          const results = await Promise.all(
-            [...queues.queues.keys()].map(async (name) => {
-              try {
-                return {
-                  name,
-                  rows: (await queues.connectedQueue(name).getJobSchedulers(0, 99, true)).map(
-                    (s) => ({
-                      queue: name,
-                      id: s.key,
-                      name: s.name,
-                      schedule: s.pattern ?? `Every ${Number(s.every) / 1000} seconds`,
-                      timezone: s.tz ?? 'UTC',
-                      next: s.next ?? null,
-                    })
-                  ),
-                  error: false,
-                }
-              } catch {
-                return { name, rows: [], error: true }
-              }
-            })
-          )
-          const rows = results.flatMap((r) => r.rows)
-          return [
-            ...results
-              .filter((r) => r.error)
-              .map((r) =>
-                blocks
-                  .callout(`Cannot read schedules for ${r.name}. Check Redis.`)
-                  .setTone('danger')
-              ),
-            ...(rows.length
-              ? [
-                  blocks
-                    .table(rows)
-                    .setFields([
-                      fields.text('queue', { label: 'Queue' }),
-                      fields.text('id', { label: 'ID' }),
-                      fields.text('name', { label: 'Job' }),
-                      fields.text('schedule', { label: 'Schedule' }),
-                      fields.text('timezone', { label: 'Time zone' }),
-                      dateField('next', 'Next job'),
-                    ])
-                    .onRowClick(linkTo(scheduleEdit, (row) => [row.queue, row.id])),
-                ]
-              : [
-                  blocks.callout(
-                    'No schedules found. Create a schedule to add recurring demo jobs.'
-                  ),
-                ]),
-            blocks.callout(
-              'Shows up to 100 schedules per queue. Scheduled jobs can run late when workers are busy.'
-            ),
-          ]
-        }),
-      ])
-  })
+              fields.text('queue', { label: 'Queue' }),
+              fields.text('id', { label: 'ID' }),
+              fields.text('name', { label: 'Job' }),
+              fields.text('schedule', { label: 'Schedule' }),
+              fields.text('timezone', { label: 'Time zone' }),
+              dateField('next', 'Next job'),
+            ])
+            .onRowClick(linkTo(scheduleEdit, (row) => [row.queue, row.id])),
+        ]
+      : [blocks.callout('No schedules found. Create a schedule to add recurring demo jobs.')]),
+    blocks.callout(
+      'Shows up to 100 schedules per queue. Scheduled jobs can run late when workers are busy.'
+    ),
+  ]
+})
 export default resource

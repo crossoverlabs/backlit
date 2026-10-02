@@ -13,6 +13,7 @@ import type { ToggleFilter } from './toggle.ts'
 import type { DateRangeFilter } from './date_range.ts'
 import type { NumberRangeFilter } from './number_range.ts'
 import type { PeriodFilter } from './period.ts'
+import type { EndpointAddress } from '../zone.ts'
 
 export * from './base.ts'
 export * from './text.ts'
@@ -67,16 +68,12 @@ export type Filter = Filters[keyof Filters]
  */
 export type FiltersNode = {
   kind: 'filters'
-  /** The resource the view belongs to, the first part of the address. */
-  resource: string
-  /** The name of the view the bar was resolved under. */
-  view: string
-  /** The args the view was addressed with, in declared order ([[0094]]). */
-  args?: string[]
+  /** The view or zone the bar was resolved under ([[0208]]). */
+  address: EndpointAddress
   /**
-   * The zone whose namespace the controls write to. Absent for the root
-   * zone: values then use top-level query parameters, and a change requests
-   * the complete view. Present, a change requests only that zone.
+   * The ID of the zone whose namespace the controls write to. Absent for the
+   * view scope: values then use top-level query parameters, and a change
+   * requests the complete view. Present, a change requests only that zone.
    */
   zone?: string
   /** The atom kind's root keyword the controls write under ([[0124]]). */

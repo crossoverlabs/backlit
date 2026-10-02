@@ -96,9 +96,9 @@ export function useFormInitial(): Record<string, unknown> | undefined {
 }
 
 /**
- * The address of the nearest view, plus the name of the nearest zone inside it
- * ([[0189]]). `ViewAddressScope` provides the value for a view page and for a
- * zone. A view in a dialog or a drawer is drawn by the view page, so it
+ * The address of the nearest view, plus the ID of the nearest zone inside it
+ * ([[0189]], [[0208]]). `ViewAddressScope` provides the value for a view page
+ * and for a zone. A view in a dialog or a drawer is drawn by the view page, so it
  * provides its own address, and that address applies below it.
  *
  * It is separate from `PendingContext`, although the two have providers in the

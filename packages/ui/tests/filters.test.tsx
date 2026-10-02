@@ -23,8 +23,7 @@ const identity = { keyword: 'f', definesResult: true, dependsOnResult: false }
 /** A bar declaring every built-in kind, addressed to the root namespace. */
 const everyKind: FiltersNode = {
   kind: 'filters',
-  resource: 'orders',
-  view: 'list',
+  address: { kind: 'view', resource: 'orders', name: 'list' },
   ...identity,
   filters: [
     {
@@ -58,8 +57,7 @@ const statusFilter: Filter = {
 /** A bar declaring one filter, which draws inline rather than collapsing. */
 const oneFilter: FiltersNode = {
   kind: 'filters',
-  resource: 'orders',
-  view: 'list',
+  address: { kind: 'view', resource: 'orders', name: 'list' },
   ...identity,
   filters: [{ kind: 'text', name: 'search', label: 'Search' }],
 }
@@ -76,8 +74,7 @@ const pagedQueueTable: TableNode = {
   fields: [],
   data: [],
   pagination: {
-    resource: 'orders',
-    view: 'list',
+    address: { kind: 'view', resource: 'orders', name: 'list' },
     zone: 'queue',
     keyword: 'p',
     definesResult: false,
@@ -90,8 +87,7 @@ const pagedQueueTable: TableNode = {
 /** A bar with one many-cardinality select, which draws inline as a combobox. */
 const manySelect: FiltersNode = {
   kind: 'filters',
-  resource: 'orders',
-  view: 'list',
+  address: { kind: 'view', resource: 'orders', name: 'list' },
   ...identity,
   filters: [
     {

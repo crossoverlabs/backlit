@@ -14,7 +14,8 @@ import { E_NO_RESPONSE, E_UNAUTHENTICATED } from './errors.ts'
 import { ViewBuilder } from './builders/view.ts'
 import { LookupBuilder } from './builders/lookup.ts'
 import { RequestContext } from './request_context.ts'
-import { RESOLVE, RESOLVE_FOR, TO_NODE, TO_RESPONSE } from './symbols.ts'
+import { ZoneDefinition } from './zone_definition.ts'
+import { RESOLVE, TO_NODE, TO_RESPONSE } from './symbols.ts'
 import type {
   LoadedResource,
   Middleware,
@@ -111,28 +112,17 @@ export class Kernel {
   /**
    * Makes the protocol response from what a middleware returned. A view or a
    * lookup builder from `ctx.view()` or `ctx.lookup()` is a response
-   * ([[0206]]): the kernel resolves its content here. For a zone request, the
-   * view builder resolves only the zone that `ctx.zone` names, and a zone the
-   * content does not have is `E_ZONE_NOT_FOUND`, the same as for a
-   * definition. A response builder makes its own response. Nothing returned
-   * is no response.
+   * ([[0206]]): the kernel resolves its content here. A middleware cannot
+   * answer a zone request with a zone ([[0208]]). A response builder makes its
+   * own response. Nothing returned is no response.
    */
   async #toResponse(
     ctx: RequestContext<any, any, any, any>,
     returned: Awaited<ReturnType<Middleware>>
   ): Promise<ProtocolResponse | undefined> {
     if (returned instanceof ViewBuilder) {
-      // `ctx.view()` throws for other request kinds, so this is a view or a
-      // zone request.
-      const viewCtx = ctx as RequestContext<'view' | 'zone'>
-
-      if (viewCtx.kind === 'zone' && viewCtx.zone !== undefined) {
-        const node = await returned[RESOLVE_FOR](viewCtx, viewCtx.zone)
-        return node === undefined
-          ? this.#notFound('E_ZONE_NOT_FOUND')
-          : { kind: 'success', status: 200, node }
-      }
-
+      // `ctx.view()` throws for other request kinds, so this is a view request.
+      const viewCtx = ctx as RequestContext<'view'>
       return { kind: 'success', status: 200, node: await returned[RESOLVE](viewCtx) }
     }
 
@@ -246,29 +236,29 @@ export class Kernel {
   }
 
   /**
-   * Serves one zone partial ([[0109]]). A partial is addressed by its view,
-   * so the address rules and the public flag are the view's ([[0204]]). A
-   * zone that composition does not find stays `E_ZONE_NOT_FOUND`, returned
-   * by `resolveZone` ([[0100]]).
+   * Serves one zone request ([[0109]], [[0208]]). The request goes to the
+   * zone directly and never runs a view resolver, so the address rules and
+   * the public flag are the zone's own ([[0204]]). The ID is the one the
+   * client read off the zone node. Without it, the zone answers under its
+   * default ID.
    */
   async renderZone(
     resource: string,
-    view: string,
     zone: string,
     args: string[] = [],
+    id?: string,
     transport?: Transport,
     search?: SearchParams
   ): Promise<ValidZoneResponse> {
     const loaded = await this.#findResource(resource)
-    const definition = loaded?.getView(view)
+    const definition = loaded?.getZone(zone)
     const isMounted =
       definition !== undefined && definition.params.length === args.length && definition.hasCallback
 
     const ctx = new RequestContext<'zone'>({
       kind: 'zone',
       resource,
-      name: view,
-      zone,
+      name: zone,
       args,
       isMounted,
       isPublic: isMounted && definition.isPublic,
@@ -285,11 +275,14 @@ export class Kernel {
         return this.#notFound('E_RESOURCE_NOT_FOUND')
       }
       if (!isMounted) {
-        return this.#notFound('E_VIEW_NOT_FOUND')
+        return this.#notFound('E_ZONE_NOT_FOUND')
       }
 
       ctx.ensureIsLoggedIn()
-      return definition.resolveZone(ctx, zone)
+      return definition.respond(
+        ctx,
+        id === undefined ? definition.getDefaultId(args) : ZoneDefinition.checkId(id)
+      )
     })
   }
 

@@ -222,18 +222,38 @@ export const E_TARGET_ARG_UNDEFINED = createError<
 >('Target "%s/%s" received undefined for arg %s.', 'E_TARGET_ARG_UNDEFINED')
 
 /**
- * Thrown when two zones in one view share a name. A name is how a refresh asks
- * for a zone, so a duplicate leaves neither of them reachable. That is a broken
- * tree rather than bad data, which is why it throws instead of being reported.
+ * Thrown when two embedded zones on one page share an ID ([[0208]]). The ID is
+ * how a refresh asks for a zone and the zone's namespace in the URL, so a
+ * duplicate leaves neither of them reachable. That is a broken tree rather
+ * than bad data, which is why it throws instead of being reported.
  *
- * This is the one zone rule the types cannot carry, because a name is a string
- * decided at runtime. Every zone registers its name, including the ones a
- * partial skips, so a duplicate throws on every request rather than only the
- * ones that reach both. Args fill the message: the duplicated name.
+ * A view request resolves every zone at every depth, so a duplicate throws
+ * on the first render. Give one of the two an explicit ID with `setId`. Args
+ * fill the message: the duplicated ID.
  */
-export const E_DUPLICATE_ZONE = createError<[name: string]>(
-  'Duplicate zone "%s" in one view. A zone name must be unique within its view.',
+export const E_DUPLICATE_ZONE = createError<[id: string]>(
+  'Duplicate zone ID "%s" on one page. Give one of the zones an explicit ID with setId().',
   'E_DUPLICATE_ZONE'
+)
+
+/**
+ * Thrown when two zones on one resource share a name ([[0208]]). Args fill
+ * the message: the zone name, then the resource name.
+ */
+export const E_DUPLICATE_ZONE_DEFINITION = createError<[name: string, resource: string]>(
+  'Duplicate zone "%s" defined on resource "%s".',
+  'E_DUPLICATE_ZONE_DEFINITION'
+)
+
+/**
+ * Thrown when a zone ID holds a character the URL format cannot carry
+ * ([[0208]]). The ID is the zone's namespace in the query string, under the
+ * same alphabet a zone name has. A default ID contains the args, so an arg
+ * outside the alphabet throws this too. Args fill the message: the ID.
+ */
+export const E_INVALID_ZONE_ID = createError<[id: string]>(
+  'Invalid zone ID "%s". Use letters, digits, "_" and "-" only, in the ID and in each arg.',
+  'E_INVALID_ZONE_ID'
 )
 
 /**
@@ -474,14 +494,14 @@ export const E_INVALID_SORT_COLUMN = createError<[name: string]>(
 )
 
 /**
- * Thrown when one view holds a zone and a view-scope state field under one
- * name, inside one keyword's group. View fields and zone names share a
- * level there ([[0124]]), so one name cannot be both. Every zone registers
- * on every request, so the collision throws deterministically. Args fill
- * the message: the name, then the keyword.
+ * Thrown when one page holds a zone ID and a view-scope state field under
+ * one name, inside one keyword's group. View fields and zone IDs share a
+ * level there ([[0124]], [[0208]]), so one name cannot be both. A view
+ * request resolves every zone, so the collision throws deterministically.
+ * Args fill the message: the name, then the keyword.
  */
 export const E_ZONE_STATE_COLLISION = createError<[name: string, keyword: string]>(
-  'The name "%s" is a zone and a view-scope state field under the "%s" keyword. Rename one of the two.',
+  'The name "%s" is a zone ID and a view-scope state field under the "%s" keyword. Rename one of the two.',
   'E_ZONE_STATE_COLLISION'
 )
 

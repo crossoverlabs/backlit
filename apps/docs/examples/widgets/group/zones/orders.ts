@@ -13,19 +13,26 @@ const revenue = fields.number('revenue', {
 })
 const count = fields.number('count', { format: 'integer' })
 
+const revenueZone = orders
+  .zone('revenue')
+  .use(() =>
+    widget()
+      .setTitle('Total revenue')
+      .setStat({ value: 48_120, field: revenue })
+  )
+const countZone = orders
+  .zone('order-count')
+  .use(() =>
+    widget()
+      .setTitle('Orders')
+      .setStat({ value: 1_204, field: count })
+  )
+
 orders.view('overview').use(() =>
-  // [!code highlight:12]
+  // [!code highlight:4]
   widgets.group([
-    blocks.zone('revenue', () =>
-      widget()
-        .setTitle('Total revenue')
-        .setStat({ value: 48_120, field: revenue })
-    ),
-    blocks.zone('order-count', () =>
-      widget()
-        .setTitle('Orders')
-        .setStat({ value: 1_204, field: count })
-    ),
+    blocks.embed(revenueZone),
+    blocks.embed(countZone),
   ])
 )
 

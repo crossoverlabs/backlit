@@ -11,6 +11,7 @@ import type { StandardSchemaV1 } from '@standard-schema/spec'
 
 import { FIELD_NAME } from './symbols.ts'
 import { ViewDefinition } from './view_definition.ts'
+import { ZoneDefinition } from './zone_definition.ts'
 import { ActionDefinition } from './action_definition.ts'
 import { LookupDefinition } from './lookup_definition.ts'
 import { GroupFieldBuilder } from './builders/fields/group.ts'
@@ -20,6 +21,7 @@ import {
   E_DUPLICATE_LOOKUP,
   E_DUPLICATE_VIEW,
   E_UNKNOWN_FIELD,
+  E_DUPLICATE_ZONE_DEFINITION,
 } from './errors.ts'
 import type {
   AgentTool,
@@ -52,6 +54,9 @@ export class Resource<
   /** The views registered on this resource, keyed by view name. */
   #views: Map<string, ViewDefinition<Name, string, ParamNames>>
 
+  /** The zones registered on this resource, keyed by zone name ([[0208]]). */
+  #zones: Map<string, ZoneDefinition<Name, string, ParamNames, any, any, any>>
+
   /** The actions registered on this resource, keyed by action name. */
   #actions: Map<string, ActionDefinition<Name, string, any, ParamNames>>
 
@@ -74,6 +79,7 @@ export class Resource<
     this.#name = name
     this.#fields = new Map()
     this.#views = new Map()
+    this.#zones = new Map()
     this.#actions = new Map()
     this.#lookups = new Map()
 
@@ -221,6 +227,67 @@ export class Resource<
    */
   views(): ViewDefinition<Name, string, ParamNames>[] {
     return [...this.#views.values()]
+  }
+
+  /**
+   * Registers a zone on this resource and returns it ([[0208]]): an
+   * independent refresh unit that a view or another zone embeds with
+   * `blocks.embed`. Creating it is what registers it, the same as a view.
+   *
+   * A zone declares params the same way a view does ([[0094]]), and its
+   * resolver reads them from `ctx.paramValues`. A zone that registers state
+   * atoms ([[0123]]) hands its resolver the bindings on `zone.state`, whose
+   * values live under the zone's ID.
+   *
+   * ```ts
+   * todos.zone('list', ['project']).use((ctx, zone, initial?: Todo[]) => { ... })
+   * orders.zone('activity', ['id'], { filters }).use((ctx, zone) => { ... })
+   * ```
+   */
+  zone<ZoneName extends string>(name: ZoneName): ZoneDefinition<Name, ZoneName>
+  zone<ZoneName extends string, const Params extends ParamNames>(
+    name: ZoneName,
+    params: Params
+  ): ZoneDefinition<Name, ZoneName, Params>
+  zone<ZoneName extends string, Atoms extends StateAtoms>(
+    name: ZoneName,
+    atoms: Atoms
+  ): ZoneDefinition<Name, ZoneName, readonly [], Atoms>
+  zone<ZoneName extends string, const Params extends ParamNames, Atoms extends StateAtoms>(
+    name: ZoneName,
+    params: Params,
+    atoms: Atoms
+  ): ZoneDefinition<Name, ZoneName, Params, Atoms>
+  zone(
+    name: string,
+    second?: ParamNames | StateAtoms,
+    third?: StateAtoms
+  ): ZoneDefinition<Name, string, ParamNames, any, any, any> {
+    if (this.#zones.has(name)) {
+      throw new E_DUPLICATE_ZONE_DEFINITION([name, this.#name])
+    }
+
+    const [params, atoms] = Array.isArray(second)
+      ? [second as ParamNames, third]
+      : [[] as ParamNames, second as StateAtoms | undefined]
+
+    const definition = new ZoneDefinition(this.#name, name, params, atoms)
+    this.#zones.set(name, definition)
+    return definition
+  }
+
+  /**
+   * Returns the zone registered under this name, or `undefined` when there is
+   * none. A request naming a zone that does not exist is a not-found, so this
+   * returns rather than throws.
+   */
+  getZone(name: string): ZoneDefinition<Name, string, ParamNames, any, any, any> | undefined {
+    return this.#zones.get(name)
+  }
+
+  /** Every zone registered on this resource, in registration order. */
+  zones(): ZoneDefinition<Name, string, ParamNames, any, any, any>[] {
+    return [...this.#zones.values()]
   }
 
   /**

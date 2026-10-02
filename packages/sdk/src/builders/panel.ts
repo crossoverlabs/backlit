@@ -7,13 +7,13 @@
  * file that was distributed with this source code.
  */
 
-import type { Condition, PanelNode, Tone, ZoneNode } from '@backlit/contract'
+import type { Condition, PanelNode, Tone } from '@backlit/contract'
 
-import { RESOLVE, RESOLVE_FOR, TO_NODE } from '../symbols.ts'
+import { RESOLVE, TO_NODE } from '../symbols.ts'
 import type { ConditionBuilder } from './condition.ts'
 import type { FilterBar } from '../filter_bar.ts'
 import type { RequestContext } from '../request_context.ts'
-import { toActionNodes, toFiltersNode, toNodes, toZoneNode } from '../utils.ts'
+import { toActionNodes, toFiltersNode, toNodes } from '../utils.ts'
 import type {
   Nodeable,
   Producer,
@@ -175,17 +175,6 @@ export class PanelBuilder implements Resolvable<PanelNode> {
         ...(this.#filters !== undefined && { filters: toFiltersNode(this.#filters, ctx) }),
       },
     } satisfies PanelNode
-  }
-
-  /**
-   * Finds one zone among the panel's content and returns it. The panel node
-   * itself is never built on this path, so there is nothing here to branch on.
-   */
-  async [RESOLVE_FOR](
-    ctx: RequestContext<'view' | 'zone'>,
-    zone: string
-  ): Promise<ZoneNode | undefined> {
-    return toZoneNode(this.#content, ctx, zone)
   }
 }
 

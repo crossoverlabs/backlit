@@ -84,11 +84,11 @@ conversion is a defect. The block can keep its other valid values.
 
 ## Builder contracts
 
-Import `TO_NODE`, `RESOLVE`, `RESOLVE_FOR`, `TO_RESPONSE`, `FIELD_NAME`,
-`FIELD_VALUE`, `FIELD_ROW`, `VALUE_FOR`, `KEYWORD`, and `PARSE` from
-`@backlit/sdk/symbols`. Import contract types from `@backlit/sdk/types`.
-`Nodeable` creates a node synchronously. `Resolvable` creates it asynchronously
-and can locate a zone. `Respondable` creates a response. Field builders carry
+Import `TO_NODE`, `RESOLVE`, `TO_RESPONSE`, `FIELD_NAME`, `FIELD_VALUE`,
+`FIELD_ROW`, `VALUE_FOR`, `KEYWORD`, and `PARSE` from `@backlit/sdk/symbols`.
+Import contract types from `@backlit/sdk/types`. `Nodeable` creates a node
+synchronously. `Resolvable` creates it asynchronously. `Respondable` creates a
+response. Field builders carry
 their field name and value type and convert record values through `VALUE_FOR`.
 
 The generated [SDK API](/reference/api/sdk), [types](/reference/api/types), and

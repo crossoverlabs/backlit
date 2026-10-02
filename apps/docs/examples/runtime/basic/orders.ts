@@ -11,14 +11,11 @@ const orders = defineResource('orders', [
 ])
 const rows = [{ id: '42', title: 'Notebook' }]
 
+const summary = orders
+  .zone('summary')
+  .use(() => blocks.callout(`${rows.length} order`))
 // [!code highlight]
-orders
-  .view('list')
-  .use(() =>
-    blocks.zone('summary', () =>
-      blocks.callout(`${rows.length} order`)
-    )
-  )
+orders.view('list').use(() => blocks.embed(summary))
 orders
   .view('detail', ['id'])
   .use((ctx) =>

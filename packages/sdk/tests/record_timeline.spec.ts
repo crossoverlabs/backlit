@@ -180,8 +180,7 @@ test.group('Record timeline | state members', () => {
       [TO_NODE](ctx)
 
     assert.deepEqual(node.pagination, {
-      resource: 'leads',
-      view: 'detail',
+      address: { kind: 'view', resource: 'leads', name: 'detail' },
       keyword: 'p',
       definesResult: false,
       dependsOnResult: true,

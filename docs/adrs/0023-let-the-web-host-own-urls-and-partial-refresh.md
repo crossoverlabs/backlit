@@ -1,6 +1,7 @@
 # 0023. Let the web host own URLs and partial refresh
 
-- Status: Accepted; form request structure added by [[0081]] (2026-07-30)
+- Status: Accepted; form request structure added by [[0081]] (2026-07-30); zone
+  request and zone namespace changed by [[0208]] (2026-10-01)
 - Date: 2026-07-21
 
 ## Context

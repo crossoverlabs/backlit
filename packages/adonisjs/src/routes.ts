@@ -123,7 +123,7 @@ function toHttpRequest(ctx: HttpContext): HttpRequest {
 
 /**
  * The route mounts for one Backlit app ([[0101]], [[0109]]): the manifest,
- * actions, lookups, and views with their zone partials. Each route parses the
+ * actions, lookups, zones, and views. Each route parses the
  * address parts, builds the transport request, makes one app call, and
  * serializes the response with its status. The address checks and the
  * not-found responses live in the kernel.
@@ -205,26 +205,45 @@ export function backlitRoutes(router: Router, app: App<any>): void {
   router.get('/:resource/lookups/:lookup', lookup)
   router.get('/:resource/lookups/:lookup/*', lookup)
 
+  // One zone, addressed by resource, zone name and the args tail ([[0208]]).
+  // It sits under a segment of its own for the reason a lookup does: its
+  // name can never be read as a view's. The zone ID is not part of the
+  // address, so it travels in `X-Backlit-Zone-Id`. The page's search state
+  // is in the query string, and the zone reads its own namespace from it.
+  const zone = async (ctx: HttpContext) => {
+    const resource = ctx.request.param('resource') as string
+    const name = ctx.request.param('zone') as string
+    const response = await app.renderZone(
+      resource,
+      name,
+      tailOf(ctx, [resource, 'zones', name]),
+      ctx.request.header('X-Backlit-Zone-Id'),
+      { http: toHttpRequest(ctx) },
+      parseSearchParams(ctx.request.parsedUrl.query)
+    )
+    return ctx.response.status(response.status).json(response)
+  }
+
+  router.get('/:resource/zones/:zone', zone)
+  router.get('/:resource/zones/:zone/*', zone)
+
   // One view, addressed by resource, view name and the args tail ([[0094]]).
-  //
-  // The same address serves a partial. `X-Backlit-Zone` names one zone and the
-  // response contains that zone's node instead of the whole view — a header
-  // rather than a distinct URL, so the address stays equal to the page's
-  // canonical state ([[0023]]).
   const view = async (ctx: HttpContext) => {
     const resource = ctx.request.param('resource') as string
     const name = ctx.request.param('view') as string
     const args = tailOf(ctx, [resource, name])
-    const zone = ctx.request.header('X-Backlit-Zone')
-    const transport = { http: toHttpRequest(ctx) }
-    // The page's search state rides the query string on every request,
-    // partials included ([[0023]]). The adapter parses it once; the kernel
-    // puts it on the context, and each binding reads its own namespace.
+    // The page's search state rides the query string on every request
+    // ([[0023]]). The adapter parses it once; the kernel puts it on the
+    // context, and each binding reads its own namespace.
     const search = parseSearchParams(ctx.request.parsedUrl.query)
 
-    const response = zone
-      ? await app.renderZone(resource, name, zone, args, transport, search)
-      : await app.renderView(resource, name, args, transport, search)
+    const response = await app.renderView(
+      resource,
+      name,
+      args,
+      { http: toHttpRequest(ctx) },
+      search
+    )
 
     return ctx.response.status(response.status).json(response)
   }

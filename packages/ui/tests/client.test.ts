@@ -89,30 +89,53 @@ describe('createClient', () => {
     expect(fetch).toHaveBeenCalledWith('http://host.test/orders/overview', undefined)
   })
 
-  test('getZone carries the full search state, its own namespace included', async () => {
+  test('getZone requests the zone address and carries the full search state', async () => {
     const response = {
       kind: 'success',
       status: 200,
       node: {
         kind: 'zone',
+        id: 'orders_queue',
         name: 'queue',
         resource: 'orders',
-        view: 'overview',
         slots: { content: [] },
       },
     }
     stubFetch(() => new Response(JSON.stringify(response), { status: 200 }))
 
     const client = createClient({ baseUrl: 'http://host.test' })
-    await client.getZone('orders', 'overview', 'queue', undefined, {
+    await client.getZone('orders', 'queue', undefined, 'orders_queue', {
       cancelled: 'true',
-      queue: { search: 'boots' },
+      orders_queue: { search: 'boots' },
     })
 
     expect(fetch).toHaveBeenCalledWith(
-      'http://host.test/orders/overview?cancelled=true&queue[search]=boots',
-      { headers: { 'X-Backlit-Zone': 'queue' } }
+      'http://host.test/orders/zones/queue?cancelled=true&orders_queue[search]=boots',
+      { headers: { 'X-Backlit-Zone-Id': 'orders_queue' } }
     )
+  })
+
+  test('getZone puts the args in the address tail and the ID in a header', async () => {
+    const response = {
+      kind: 'success',
+      status: 200,
+      node: {
+        kind: 'zone',
+        id: 'done_todos',
+        name: 'list',
+        resource: 'todos',
+        args: ['a/b'],
+        slots: { content: [] },
+      },
+    }
+    stubFetch(() => new Response(JSON.stringify(response), { status: 200 }))
+
+    const client = createClient({ baseUrl: 'http://host.test' })
+    await client.getZone('todos', 'list', ['a/b'], 'done_todos', undefined, { mode: 'drawer' })
+
+    expect(fetch).toHaveBeenCalledWith('http://host.test/todos/zones/list/a%2Fb', {
+      headers: { 'X-Backlit-Zone-Id': 'done_todos', 'X-Backlit-Mode': 'drawer' },
+    })
   })
 
   test('getView returns the error response for a missing view', async () => {

@@ -10,7 +10,7 @@
 import { E_DUPLICATE_CALLBACK, E_MISSING_CALLBACK, E_MISSING_PARAMS } from './errors.ts'
 import { view, ViewBuilder } from './builders/view.ts'
 import type { RequestContext } from './request_context.ts'
-import { RESOLVE, RESOLVE_FOR, TO_RESPONSE } from './symbols.ts'
+import { RESOLVE, TO_RESPONSE } from './symbols.ts'
 import { toAgentInputSchema, toAgentParamKeys } from './utils.ts'
 import type {
   AgentOptions,
@@ -18,7 +18,6 @@ import type {
   ParamNames,
   StateAtoms,
   ValidViewResponse,
-  ValidZoneResponse,
   ViewAddress,
   ViewResolver,
 } from './types.ts'
@@ -101,8 +100,8 @@ export class ViewDefinition<
 
   /**
    * Marks this view public ([[0204]]). A view is private by default. A
-   * middleware reads the flag from `ctx.isPublic`, and the zones of this view
-   * use the same flag.
+   * middleware reads the flag from `ctx.isPublic`. A zone has its own flag
+   * for its own requests ([[0208]]).
    *
    * ```ts
    * auth.view('sign_in').public().use(...)
@@ -171,9 +170,9 @@ export class ViewDefinition<
    * on the builder, so the resolver reads the bindings off `view.state`.
    *
    * The view-scope field names are reserved before composition ([[0124]]),
-   * so every zone the resolver declares registers against them.
+   * so every zone the view embeds registers against them.
    */
-  async #compose(ctx: RequestContext<'view' | 'zone', Params>) {
+  async #compose(ctx: RequestContext<'view', Params>) {
     if (this.#resolver === undefined) {
       throw new E_MISSING_CALLBACK(['view', this.name, this.resource])
     }
@@ -221,7 +220,7 @@ export class ViewDefinition<
    * A redirect or error response the resolver returned passes through
    * unchanged.
    */
-  async resolve(ctx: RequestContext<'view' | 'zone', Params>): Promise<ValidViewResponse> {
+  async resolve(ctx: RequestContext<'view', Params>): Promise<ValidViewResponse> {
     ctx.fillParams(this.params)
 
     const composed = await this.#compose(ctx)
@@ -231,38 +230,6 @@ export class ViewDefinition<
     }
 
     const node = await composed[RESOLVE](ctx)
-    return { kind: 'success', status: 200, node }
-  }
-
-  /**
-   * Resolves one zone request by its name, with the context the kernel
-   * created ([[0109]]). The response is a success response that contains the
-   * zone node ([[0100]]). A redirect or error response the resolver returned
-   * passes through unchanged: the partial runs the same view resolver, so the
-   * zone answers what the view would.
-   */
-  async resolveZone(
-    ctx: RequestContext<'view' | 'zone', Params>,
-    zone: string
-  ): Promise<ValidZoneResponse> {
-    ctx.fillParams(this.params)
-
-    const composed = await this.#compose(ctx)
-
-    if (!(composed instanceof ViewBuilder)) {
-      return composed
-    }
-
-    const node = await composed[RESOLVE_FOR](ctx, zone)
-
-    if (node === undefined) {
-      return {
-        kind: 'error',
-        status: 404,
-        code: 'E_ZONE_NOT_FOUND',
-      }
-    }
-
     return { kind: 'success', status: 200, node }
   }
 }

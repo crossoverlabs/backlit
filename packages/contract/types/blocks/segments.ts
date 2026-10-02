@@ -8,6 +8,7 @@
  */
 
 import type { Tone } from '../tone.ts'
+import type { EndpointAddress } from '../zone.ts'
 import type { SelectFilter } from '../filters/main.ts'
 
 /**
@@ -23,15 +24,11 @@ import type { SelectFilter } from '../filters/main.ts'
  */
 export type SegmentsNode = {
   kind: 'segments'
-  /** The resource the view belongs to, the first part of the address. */
-  resource: string
-  /** The name of the view the block was resolved under. */
-  view: string
-  /** The args the view was addressed with, in declared order ([[0094]]). */
-  args?: string[]
+  /** The view or zone the block was resolved under ([[0208]]). */
+  address: EndpointAddress
   /**
-   * The zone whose namespace the control writes to. Absent for the root
-   * zone: the value then uses top-level query parameters, and a change
+   * The ID of the zone whose namespace the control writes to. Absent for the
+   * view scope: the value then uses top-level query parameters, and a change
    * requests the complete view. Present, a change requests only that zone.
    */
   zone?: string

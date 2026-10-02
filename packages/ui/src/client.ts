@@ -55,8 +55,8 @@ function tail(args: string[] | undefined): string {
 
 /**
  * Serializes the search state onto the request URL, `?` included when the
- * state holds anything. The full state travels on every request, partials
- * included, so one URL reproduces the complete page.
+ * state holds anything. The full state travels on every request, zone
+ * requests included, so one URL reproduces the complete page.
  */
 function query(search: SearchParams | undefined): string {
   if (search === undefined) {
@@ -129,10 +129,13 @@ export function createClient(config: BacklitClientConfig): BacklitClientContract
       return response as (SuccessResponse & { node: ViewNode }) | RedirectResponse | ErrorResponse
     },
 
-    async getZone(resource, view, zone, args, search, options) {
-      const url = `${base}/${resource}/${view}${tail(args)}${query(search)}`
+    async getZone(resource, zone, args, id, search, options) {
+      // The zone sits under a segment of its own for the reason a lookup
+      // does: its name is never read as a view's ([[0208]]). The ID is not
+      // part of the address, so it travels in a header.
+      const url = `${base}/${resource}/zones/${zone}${tail(args)}${query(search)}`
       const response = await request(url, {
-        headers: { 'X-Backlit-Zone': zone, ...headersOf(options) },
+        headers: { 'X-Backlit-Zone-Id': id, ...headersOf(options) },
       })
 
       return response as (SuccessResponse & { node: ZoneNode }) | RedirectResponse | ErrorResponse

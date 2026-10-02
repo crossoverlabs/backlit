@@ -177,8 +177,7 @@ test.group('Item timeline | state members', () => {
       [TO_NODE](ctx)
 
     assert.deepEqual(node.pagination, {
-      resource: 'incidents',
-      view: 'detail',
+      address: { kind: 'view', resource: 'incidents', name: 'detail' },
       keyword: 'p',
       definesResult: false,
       dependsOnResult: true,

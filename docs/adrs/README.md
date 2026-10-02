@@ -212,3 +212,4 @@ ADRs keep their decision number. ADR 0067 does not exist.
 | [0205](0205-reject-a-private-address-without-a-user-in-the-core.md)                     | Reject a private address without a user in the core                     |
 | [0206](0206-build-view-and-lookup-responses-from-the-context.md)                        | Build view and lookup responses from the context                        |
 | [0207](0207-let-an-extension-contribute-middleware-and-areas.md)                        | Let an extension contribute middleware and areas                        |
+| [0208](0208-define-zones-on-resources-as-independent-refresh-units.md)                  | Define zones on resources as independent refresh units                  |

@@ -13,7 +13,7 @@ import { useMemo } from 'react'
 import { ViewAddressContext } from '../context.ts'
 
 /**
- * Provides the address of one view, or of one zone of a view, to the
+ * Provides the address of one view, or of one zone in a view by its ID, to the
  * components below it ([[0189]]). The scope draws nothing and adds no element.
  *
  * The value gets a new identity only when a part of the address changes. A

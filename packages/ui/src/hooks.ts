@@ -105,15 +105,13 @@ export function useStateControl(
 }
 
 /**
- * Builds the cache key one zone's data is stored under: the resource, the view
- * within it, the zone within that, and the args the view was addressed with.
- *
- * It takes the strings rather than a zone node because callers that refresh a
- * zone often do not have the node — a button in the sidebar knows only which
- * zone it targets.
+ * Builds the cache key one zone's data is stored under ([[0208]]): the zone ID
+ * first, then the zone's address. The ID is what a refresh names, so a refresh
+ * matches the third entry and nothing else. The address follows because an
+ * explicit ID is unique on one page only, and the cache outlives the page.
  */
-function zoneKey(resource: string, view: string, zone: string, args?: string[]) {
-  return ['backlit', 'zone', resource, view, zone, ...(args ?? [])]
+function zoneKey(node: ZoneNode) {
+  return ['backlit', 'zone', node.id, node.resource, node.name, ...(node.args ?? [])]
 }
 
 /**
@@ -145,7 +143,8 @@ function rootValues(search: SearchParams): Record<string, string | string[] | Se
 
 /**
  * One zone's values ([[0124]]): each keyword group's sub-object under the
- * zone's name, kept under the keyword. An absent one reads as an empty one.
+ * zone's ID ([[0208]]), kept under the keyword. An absent one reads as an
+ * empty one.
  */
 function zoneValues(search: SearchParams, zone: string): Record<string, SearchValues> {
   const values: Record<string, SearchValues> = {}
@@ -309,10 +308,7 @@ export function useZone(node: ZoneNode) {
   const search = useSearchParams()
   const mode = useSurface()
 
-  const key = [
-    ...zoneKey(node.resource, node.view, node.name, node.args),
-    zoneValues(search, node.name),
-  ]
+  const key = [...zoneKey(node), zoneValues(search, node.id)]
   const seed = { kind: 'success', status: 200, node } as SuccessResponse & { node: ZoneNode }
 
   // The write must land before the query below reads, which is why it happens
@@ -341,8 +337,8 @@ export function useZone(node: ZoneNode) {
     queryFn: () =>
       requireNode(
         mode === 'page'
-          ? client.getZone(node.resource, node.view, node.name, node.args, search)
-          : client.getZone(node.resource, node.view, node.name, node.args, search, { mode }),
+          ? client.getZone(node.resource, node.name, node.args, node.id, search)
+          : client.getZone(node.resource, node.name, node.args, node.id, search, { mode }),
         'zone'
       ),
     // The seeded node arrived with the view moments ago, so it counts as
@@ -355,18 +351,17 @@ export function useZone(node: ZoneNode) {
 /**
  * Returns a function that refreshes zones by discarding their cached data.
  *
- * Called with no arguments it refreshes every zone on the page. Called with a
- * resource, view and zone name it refreshes only that zone. They are separate
- * arguments because the control triggering a refresh usually sits outside the
- * zone it targets and has no node to pass.
+ * Called with no argument it refreshes every zone on the page. Called with a
+ * zone ID it refreshes only the zone with that ID ([[0208]]). It takes the ID
+ * and not a node, because the control triggering a refresh usually sits
+ * outside the zone it targets and has no node to pass.
  */
 export function useZoneRefresh() {
   const queryClient = useQueryClient()
 
   return useCallback(
-    (resource?: string, view?: string, zone?: string, args?: string[]) => {
-      const key =
-        resource && view && zone ? zoneKey(resource, view, zone, args) : ['backlit', 'zone']
+    (id?: string) => {
+      const key = id === undefined ? ['backlit', 'zone'] : ['backlit', 'zone', id]
       return queryClient.invalidateQueries({ queryKey: key })
     },
     [queryClient]
@@ -474,12 +469,13 @@ export function useLookup(
  * action ran and the data changed. The refresh kinds say where a refetch
  * goes; the drop is for every kind that follows an action that ran.
  *
- * Refreshing names zones by name alone. A zone name is unique within its view
- * and a page shows one view, so matching on the name is enough — and it means
- * an action can name a zone without knowing which view the person is looking
- * at, which it has no way to learn. Naming none refreshes everything the page
- * is built from, the view included, since a page with no zones would otherwise
- * refresh nothing.
+ * Refreshing names zones by their IDs ([[0208]]). A zone ID is unique on the
+ * page, so matching on the ID is enough — and it means an action can name a
+ * zone without knowing which view the person is looking at, which it has no
+ * way to learn. The match is on the whole ID, never on a part of it: a default
+ * ID can be the start of another one. Naming none refreshes everything the
+ * page is built from, the view included, since a page with no zones would
+ * otherwise refresh nothing.
  *
  * Inside a dialog the same kinds read for the surface: a success or a
  * refresh means the dialog's work is done — it closes, and everything
@@ -582,8 +578,8 @@ export function useActionResponse() {
       }
 
       dropStaleData(queryClient, (query) => {
-        const [, kind, , , zone] = query.queryKey as string[]
-        return kind === 'zone' && zone !== undefined && named.includes(zone)
+        const [, kind, id] = query.queryKey as string[]
+        return kind === 'zone' && id !== undefined && named.includes(id)
       })
     },
     [navigate, closeDialog, surface, toast, queryClient]

@@ -14,8 +14,7 @@ import { section } from '../src/builders/section.ts'
 import { ConditionBuilder } from '../src/builders/condition.ts'
 import { FormBuilder } from '../src/builders/form.ts'
 import { fields } from '../src/builders/fields/main.ts'
-import { zone } from '../src/builders/zone.ts'
-import { widgets } from '../src/builders/widgets/main.ts'
+import { embed } from '../src/builders/embed.ts'
 import { RequestContext } from '../src/request_context.ts'
 import { defineResource } from '../src/resource.ts'
 import { E_CONDITION_PATH_WITHOUT_FIELD } from '../src/errors.ts'
@@ -541,6 +540,9 @@ test.group('Conditions | types', () => {
 
   test('reject incompatible paths, operands, operations, groups, and attachments', () => {
     const form = orderForm()
+    const summary = defineResource('orders', [])
+      .zone('summary')
+      .use(() => section('Total'))
 
     if (Date.now() < 0) {
       // @ts-expect-error the path does not exist
@@ -566,9 +568,7 @@ test.group('Conditions | types', () => {
       // @ts-expect-error groups are non-empty
       form.all()
       // @ts-expect-error zones cannot carry direct form conditions
-      zone('summary', () => widgets.stat('Total', '1')).revealWhen(
-        form.when('status').equals('placed')
-      )
+      embed(summary).revealWhen(form.when('status').equals('placed'))
       // @ts-expect-error raw protocol conditions are not SDK authoring values
       fields.text('title', { reveal: form.when('status').equals('placed')[TO_NODE]() })
     }

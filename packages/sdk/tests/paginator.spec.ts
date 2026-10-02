@@ -10,8 +10,7 @@
 import { test } from '@japa/runner'
 
 import { view } from '../src/builders/view.ts'
-import { zone } from '../src/builders/zone.ts'
-import { table } from '../src/builders/table.ts'
+import { ZoneBuilder } from '../src/builders/zone.ts'
 import { KEYWORD, PARSE } from '../src/symbols.ts'
 import { RequestContext } from '../src/request_context.ts'
 import { definePaginator, Paginator } from '../src/paginator.ts'
@@ -89,7 +88,7 @@ test.group('Paginator | scopes', () => {
 
   test('parse a zone scope from its own sub-object only', ({ assert }) => {
     const paginator = definePaginator({ perPage: 50 })
-    const owner = zone('activity', { paginator }, () => table([]).setFields([]))
+    const owner = new ZoneBuilder('activity', { paginator })
     const ctx = new RequestContext({
       ...request,
       search: { p: { page: '2', activity: { page: '5' } } },
@@ -114,7 +113,7 @@ test.group('Paginator | scopes', () => {
 
   test('give two scopes independent state from one definition', ({ assert }) => {
     const paginator = definePaginator({ perPage: 50 })
-    const owner = zone('activity', { paginator }, () => table([]).setFields([]))
+    const owner = new ZoneBuilder('activity', { paginator })
     const ctx = new RequestContext({
       ...request,
       search: { p: { page: '2', activity: { page: '5' } } },

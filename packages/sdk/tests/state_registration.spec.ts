@@ -8,10 +8,9 @@
  */
 
 import { test } from '@japa/runner'
-import type { TableNode, ZoneNode } from '@backlit/contract'
 
 import { view } from '../src/builders/view.ts'
-import { zone } from '../src/builders/zone.ts'
+import { embed } from '../src/builders/embed.ts'
 import { table } from '../src/builders/table.ts'
 import { APPLY, KEYWORD, PARSE } from '../src/symbols.ts'
 import { defineSorter } from '../src/sorter.ts'
@@ -116,8 +115,8 @@ test.group('State registration | keyword conflicts', () => {
   })
 })
 
-test.group('State registration | zone name collisions', () => {
-  test('refuse a zone named after a paginator field of the view scope', ({ assert }) => {
+test.group('State registration | zone ID collisions', () => {
+  test('refuse a zone ID named after a paginator field of the view scope', ({ assert }) => {
     const ctx = new RequestContext(request)
     ctx.reserveStateFields(
       view('list', { paginator: definePaginator({ perPage: 10, param: 'queue' }) }).state
@@ -125,11 +124,11 @@ test.group('State registration | zone name collisions', () => {
 
     assert.throws(
       () => ctx.register('queue', [definePaginator({ perPage: 10 })]),
-      'The name "queue" is a zone and a view-scope state field under the "p" keyword. Rename one of the two.'
+      'The name "queue" is a zone ID and a view-scope state field under the "p" keyword. Rename one of the two.'
     )
   })
 
-  test('refuse a zone named after a sorter field of the view scope', ({ assert }) => {
+  test('refuse a zone ID named after a sorter field of the view scope', ({ assert }) => {
     const ctx = new RequestContext(request)
     ctx.reserveStateFields(
       view('list', {
@@ -139,7 +138,7 @@ test.group('State registration | zone name collisions', () => {
 
     assert.throws(
       () => ctx.register('queue', [defineSorter({ columns: [fields.date('created')] })]),
-      'The name "queue" is a zone and a view-scope state field under the "s" keyword. Rename one of the two.'
+      'The name "queue" is a zone ID and a view-scope state field under the "s" keyword. Rename one of the two.'
     )
   })
 })
@@ -150,30 +149,28 @@ test.group('State registration | zone scope through a view', () => {
     let parsed:
       { sorter: { values: SorterState }; paginator: { values: PaginatorState } } | undefined
 
-    const definition = reports.view('overview').use(() => [
-      zone(
-        'queue',
-        {
-          sorter: defineSorter({ columns: [fields.date('created')] }),
-          paginator: definePaginator({ perPage: 10 }),
-        },
-        (zoneCtx, queue) => {
-          parsed = zoneCtx.parse(queue)
+    const queue = reports
+      .zone('queue', {
+        sorter: defineSorter({ columns: [fields.date('created')] }),
+        paginator: definePaginator({ perPage: 10 }),
+      })
+      .use((zoneCtx, zone) => {
+        parsed = zoneCtx.parse(zone)
 
-          return table([])
-            .setFields([fields.number('id')])
-            .setSorter(queue.state.sorter)
-            .setPaginator(queue.state.paginator, { total: 40 })
-        }
-      ),
-    ])
+        return table([])
+          .setFields([fields.number('id')])
+          .setSorter(zone.state.sorter)
+          .setPaginator(zone.state.paginator, { total: 40 })
+      })
+
+    const definition = reports.view('overview').use(() => [embed(queue)])
 
     const response = await definition.resolve(
       new RequestContext({
         ...request,
         resource: 'reports',
         name: 'overview',
-        search: { s: { queue: { by: '-created' } }, p: { queue: { page: '3' } } },
+        search: { s: { reports_queue: { by: '-created' } }, p: { reports_queue: { page: '3' } } },
       })
     )
 
@@ -182,31 +179,54 @@ test.group('State registration | zone scope through a view', () => {
       paginator: { values: { page: 3, perPage: 10 } },
     })
 
-    assert.equal(response.kind, 'success')
-    const viewNode = (response as { node: { slots: { content: ZoneNode[] } } }).node
-    const [zoneNode] = viewNode.slots.content
-    const [tableNode] = zoneNode!.slots.content as TableNode[]
+    const address = { kind: 'zone', resource: 'reports', name: 'queue' }
 
-    assert.deepEqual(tableNode!.sorting, {
-      resource: 'reports',
-      view: 'overview',
-      zone: 'queue',
-      keyword: 's',
-      definesResult: true,
-      dependsOnResult: false,
-      param: 'by',
-      columns: ['created'],
-    })
-    assert.deepEqual(tableNode!.pagination, {
-      resource: 'reports',
-      view: 'overview',
-      zone: 'queue',
-      keyword: 'p',
-      definesResult: false,
-      dependsOnResult: true,
-      param: 'page',
-      perPage: 10,
-      total: 40,
+    assert.deepEqual(response, {
+      kind: 'success',
+      status: 200,
+      node: {
+        kind: 'view',
+        resource: 'reports',
+        name: 'overview',
+        slots: {
+          content: [
+            {
+              kind: 'zone',
+              id: 'reports_queue',
+              resource: 'reports',
+              name: 'queue',
+              slots: {
+                content: [
+                  {
+                    kind: 'table',
+                    fields: [{ kind: 'number', name: 'id', label: '' }],
+                    data: [],
+                    sorting: {
+                      address,
+                      zone: 'reports_queue',
+                      keyword: 's',
+                      definesResult: true,
+                      dependsOnResult: false,
+                      param: 'by',
+                      columns: ['created'],
+                    },
+                    pagination: {
+                      address,
+                      zone: 'reports_queue',
+                      keyword: 'p',
+                      definesResult: false,
+                      dependsOnResult: true,
+                      param: 'page',
+                      perPage: 10,
+                      total: 40,
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      },
     })
   })
 })

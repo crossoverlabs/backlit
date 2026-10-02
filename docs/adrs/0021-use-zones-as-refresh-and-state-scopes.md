@@ -1,6 +1,7 @@
 # 0021. Use zones as refresh and state scopes
 
-- Status: Accepted; response state withdrawn by [[0061]] (2026-07-27)
+- Status: Accepted; response state withdrawn by [[0061]] (2026-07-27); zone address
+  and namespace changed by [[0208]] (2026-10-01)
 - Date: 2026-07-21
 
 ## Context

@@ -13,7 +13,7 @@ import type { SectionNode } from '@backlit/contract'
 
 import { table } from '../src/builders/table.ts'
 import { section } from '../src/builders/section.ts'
-import { RESOLVE, RESOLVE_FOR } from '../src/symbols.ts'
+import { RESOLVE } from '../src/symbols.ts'
 import { RequestContext } from '../src/request_context.ts'
 
 /** The view these builders are resolved under; no zone reads it here. */
@@ -51,14 +51,6 @@ test.group('Section', () => {
       [RESOLVE](new RequestContext(request))
 
     assert.equal(node.slots.content[0]!.kind, 'section')
-  })
-
-  test('find nothing for a zone that is not below it', async ({ assert }) => {
-    const found = await section('Revenue')
-      .setContent([section('By channel'), table([]).setFields([])])
-      [RESOLVE_FOR](new RequestContext(request), 'orders')
-
-    assert.isUndefined(found)
   })
 
   test('emit a node assignable to the contract type', async ({ expectTypeOf }) => {

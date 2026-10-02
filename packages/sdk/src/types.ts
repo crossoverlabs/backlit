@@ -45,6 +45,7 @@ import type { Resource } from './resource.ts'
 import type { HttpRequest } from './http_request.ts'
 import type { ViewBuilder } from './builders/view.ts'
 import type { ZoneBuilder } from './builders/zone.ts'
+import type { EmbedBuilder } from './builders/embed.ts'
 import type { LookupBuilder } from './builders/lookup.ts'
 import type { FilterBar } from './filter_bar.ts'
 import type { ViewDefinition } from './view_definition.ts'
@@ -63,7 +64,6 @@ import type {
   FIELD_ROW,
   FILTER_NAME,
   FILTER_VALUE,
-  RESOLVE_FOR,
   TO_RESPONSE,
 } from './symbols.ts'
 
@@ -369,7 +369,7 @@ export type StateAtoms = Record<string, StateAtomContract>
 
 /**
  * One binding of an atom to its scope: the atom the view or zone received,
- * and the zone name the values live under — `undefined` for the view scope.
+ * and the zone ID the values live under — `undefined` for the view scope.
  * The scope's `state` getter mints it, builders place it, and `ctx.parse`
  * reads it. The atom itself carries no scope, since one definition can
  * register on two scopes at the same time ([[0123]]).
@@ -469,8 +469,6 @@ export type RequestContextOptions<
    * Absent reads as `false`.
    */
   isPublic?: boolean
-  /** The zone a zone request names ([[0206]]). Absent for other request kinds. */
-  zone?: string
   /**
    * The page's search state, parsed by the host from the request's query
    * string. Absent for a caller with no query — filters then parse to
@@ -621,18 +619,11 @@ export interface Nodeable<T> {
 
 /**
  * A builder with slots. Its slots have to be filled before its node exists, so
- * it is resolved instead of converted. The two ways of resolving it are separate
- * methods, so the builder never has to check what kind of request it is serving:
- *
- * - `RESOLVE` builds the entire tree, this node included. This is what a request
- *   for the full view runs.
- * - `RESOLVE_FOR` goes looking for a single zone and returns just that zone,
- *   with nothing wrapped around it, since the rest of the page is already on
- *   screen. `undefined` is returned when the zone is not a child of this node.
+ * it is resolved instead of converted. `RESOLVE` builds the entire tree below
+ * it, this node included.
  */
 export interface Resolvable<Node> {
   [RESOLVE](ctx: RequestContext<'view' | 'zone'>): Promise<Node>
-  [RESOLVE_FOR](ctx: RequestContext<'view' | 'zone'>, zone: string): Promise<ZoneNode | undefined>
 }
 
 /** A builder that creates one protocol response. */
@@ -642,22 +633,21 @@ export interface Respondable<ResponseType extends ProtocolResponse = ProtocolRes
 
 /**
  * What a slot asks for: something that produces this kind of node when the slot
- * is resolved. It may be a builder without slots, a builder with slots, or a
- * zone. `toNodes` tells them apart, so whoever owns the slot does not
+ * is resolved. It may be a builder without slots, a builder with slots, or an
+ * embedded zone. `toNodes` tells them apart, so whoever owns the slot does not
  * have to.
  *
  * The type parameter narrows a slot to one family of nodes — a widget group
- * takes `Producer<Widget>` — and zones are narrowed by it too:
- * `ZoneBuilder<StatWidget>` fits `Producer<Widget>`, `ZoneBuilder<TableNode>`
+ * takes `Producer<Widget>` — and embedded zones are narrowed by it too:
+ * `EmbedBuilder<StatWidget>` fits `Producer<Widget>`, `EmbedBuilder<TableNode>`
  * does not. This is checked while the code is written, and is not checked again
  * once the node crosses the wire.
  *
- * The zone's filters parameter is `any` on purpose. What a zone filters by
- * never changes where the zone fits, and the parameter is invariant — spelled
- * out, a zone with filters would fit no slot at all.
+ * The embed's initial data parameter is `any` on purpose. What a zone takes as
+ * initial data never changes where the zone fits.
  */
 export type Producer<Node extends Block = Block> =
-  Nodeable<Node> | Resolvable<Node> | ZoneBuilder<Node, any>
+  Nodeable<Node> | Resolvable<Node> | EmbedBuilder<Node, any>
 
 /**
  * One footer row summarising a table's data rows: a label, and the values it
@@ -751,8 +741,9 @@ export type ValidViewResponse =
   (SuccessResponse & { node: ViewNode }) | RedirectResponse | ErrorResponse
 
 /**
- * Protocol responses that a zone can return. A zone partial runs the view
- * resolver, so it can contain the view's redirect.
+ * Protocol responses that a zone request can return. A zone resolver returns
+ * content only, but a middleware can answer a zone request with a redirect or
+ * an error ([[0208]]).
  */
 export type ValidZoneResponse =
   (SuccessResponse & { node: ZoneNode }) | RedirectResponse | ErrorResponse
@@ -780,30 +771,37 @@ export type ValidLookupResponse =
  * response, so the resolver never builds one itself.
  */
 export type ViewResolver<Params extends ParamNames = readonly [], Atoms extends StateAtoms = {}> = (
-  ctx: RequestContext<'view' | 'zone', Params>,
+  ctx: RequestContext<'view', Params>,
   view: ViewBuilder<Atoms>
 ) => AsyncOrSync<OneOrMore<Producer> | Respondable<RedirectResponse | ErrorResponse>>
 
 /**
- * Builds a zone's content — the same job as `ViewResolver`, one level down. It
- * runs when the full view is requested, and on a partial for this zone. It is
- * skipped entirely on a partial for a different zone.
- *
- * The context's paramValues are untyped here — a zone declared inline closes over
- * its view resolver's typed context when it needs them, and threading the
- * declaration's tuple through every builder would infect each one's signature
- * for little in return.
+ * Builds a zone's content ([[0208]]) — the same job as `ViewResolver`, for one
+ * refresh unit. It runs when a view or another zone embeds the zone, and on a
+ * request for the zone itself. The context carries the args the zone was
+ * embedded with, typed from the declaration.
  *
  * The zone builder is handed over as well: its `state` bindings are what a
  * panel or section inside the zone places, and `ctx.parse(zone)` is how the
  * resolver reads the zone's own state values ([[0123]]).
  *
- * Zones cannot be nested, hence a zone resolver cannot resolve a nested zone.
+ * The third argument is the initial data the host gave with
+ * `withInitialData`. It is `undefined` on a request for the zone itself and
+ * when the host gave none. The type an author writes for it is the type
+ * `withInitialData` accepts.
+ *
+ * The content can embed other zones.
  */
-export type ZoneResolver<Node extends Block, Atoms extends StateAtoms = {}> = (
-  ctx: RequestContext<'view' | 'zone'>,
-  zone: ZoneBuilder<Node, Atoms>
-) => AsyncOrSync<OneOrMore<Nodeable<Node> | Resolvable<Node>>>
+export type ZoneResolver<
+  Params extends ParamNames = readonly [],
+  Atoms extends StateAtoms = {},
+  Produces extends Block = Block,
+  Initial = undefined,
+> = (
+  ctx: RequestContext<'zone', Params>,
+  zone: ZoneBuilder<Atoms>,
+  initial: Initial | undefined
+) => AsyncOrSync<OneOrMore<Producer<Produces>>>
 
 /**
  * Builds a lookup response for each request. Instead of the filled builder,

@@ -97,286 +97,284 @@ const save = resource.action('configure', ['queue'], settingsSchema).use(async (
     )
   }
 })
-export const queueSettings = resource
-  .view('settings', ['queue'])
-  .use(async (ctx, view) => {
-    const snapshot = await queues.snapshot(ctx.paramValues.queue)
-    view.setTitle(`Configure ${snapshot.name}`)
-    if (!snapshot.online)
-      return blocks
-        .callout('Redis is unavailable. Start Redis, then reload this page.')
-        .setTone('danger')
-    const builder = blocks.form(save)
+export const queueSettings = resource.view('settings', ['queue']).use(async (ctx, view) => {
+  const snapshot = await queues.snapshot(ctx.paramValues.queue)
+  view.setTitle(`Configure ${snapshot.name}`)
+  if (!snapshot.online)
     return blocks
-      .section('Queue limits')
-      .setDescription(
-        'These limits apply across all workers. Set a limit to 0 to remove it. Worker settings can impose a lower limit.'
-      )
-      .setContent([
-        builder
-          .setContent([
-            builder.fields(
-              fields.number('concurrency', { label: 'Maximum active jobs' }),
-              fields.number('max', { label: 'Jobs per period' }),
-              fields.number('duration', { label: 'Period in milliseconds' })
-            ),
-          ])
-          .withInitialData({
-            concurrency: snapshot.concurrency ?? 0,
-            max: snapshot.max ?? 0,
-            duration: snapshot.duration ?? 1000,
-          })
-          .setSubmitAction({ label: 'Save limits' }),
-      ])
-  })
-export const queueShow = resource
-  .view('show', ['queue'])
-  .use((ctx, view) => {
+      .callout('Redis is unavailable. Start Redis, then reload this page.')
+      .setTone('danger')
+  const builder = blocks.form(save)
+  return blocks
+    .section('Queue limits')
+    .setDescription(
+      'These limits apply across all workers. Set a limit to 0 to remove it. Worker settings can impose a lower limit.'
+    )
+    .setContent([
+      builder
+        .setContent([
+          builder.fields(
+            fields.number('concurrency', { label: 'Maximum active jobs' }),
+            fields.number('max', { label: 'Jobs per period' }),
+            fields.number('duration', { label: 'Period in milliseconds' })
+          ),
+        ])
+        .withInitialData({
+          concurrency: snapshot.concurrency ?? 0,
+          max: snapshot.max ?? 0,
+          duration: snapshot.duration ?? 1000,
+        })
+        .setSubmitAction({ label: 'Save limits' }),
+    ])
+})
+export const queueShow = resource.view('show', ['queue']).use((ctx, view) => {
+  const name = ctx.paramValues.queue
+  queues.queue(name)
+  view.setTitle(name)
+  return [blocks.embed(queueSummary, [name]), blocks.embed(queueJobs, [name])]
+})
+const queueSummary = resource
+  .zone('summary', ['queue'], { filters: metricFilters })
+  .use(async (ctx, block) => {
     const name = ctx.paramValues.queue
-    queues.queue(name)
-    view.setTitle(name)
-    return [
-      blocks.zone('summary', { filters: metricFilters }, async (ctx, block) => {
-        const period = ctx.parse(block).filters.values.period ?? 'day'
-        const frame = blocks.section('Queue performance').setFilters(block.state.filters)
-        try {
-          const queue = queues.connectedQueue(name)
-          const [metrics, workers, paused] = await Promise.all([
-            readQueueMetrics(queue, period),
-            queue
-              .getWorkers()
-              .then((rows) => (rows.every((row) => row.id) ? rows.length : null))
-              .catch(() => null),
-            queue.isPaused(),
-          ])
-          const chartData = metrics.buckets.map((bucket) => ({
-            time:
-              period === 'day'
-                ? new Date(bucket.time).toISOString().slice(11, 16)
-                : new Date(bucket.time).toISOString().slice(0, 10),
-            completed: bucket.completed,
-            failed: bucket.failed,
-            average: bucket.averageDuration === null ? null : bucket.averageDuration / 1000,
-            maximum: bucket.maximumDuration === null ? null : bucket.maximumDuration / 1000,
-          }))
-          const timeAxis = fields.date('time', {
-            label: 'UTC',
-            precision: period === 'day' ? 'time' : 'day',
-          })
-          const rates =
-            metrics.total > 0
-              ? [
-                  widget()
-                    .setTitle('Success rate', { icon: 'success' })
-                    .setStat({
-                      value: metrics.successRate!,
-                      field: fields.number('rate', { format: 'percent', decimals: 1 }),
-                      description: `${metrics.completed}/${metrics.total}`,
-                    }),
-                  widget()
-                    .setTitle('Failure rate', { icon: 'error' })
-                    .setStat({
-                      value: metrics.failureRate!,
-                      field: fields.number('rate', { format: 'percent', decimals: 1 }),
-                      description: `${metrics.failed}/${metrics.total}`,
-                    }),
-                ]
-              : []
-          const workerMetric =
-            workers === null
-              ? null
-              : widget()
-                  .setTitle('Listening workers', { icon: 'theme-system' })
-                  .setStat({
-                    value: workers,
-                    field: fields.number('workers', { format: 'integer' }),
-                  })
-          if (workers === 0) {
-            workerMetric?.setFootnote('Disconnected', { icon: 'error', tone: 'danger' })
-          } else if (paused) {
-            workerMetric?.setFootnote('Queue paused', { icon: 'warning', tone: 'warning' })
-          }
-          return frame.setContent([
-            widgets.group([
-              ...rates,
+    const period = ctx.parse(block).filters.values.period ?? 'day'
+    const frame = blocks.section('Queue performance').setFilters(block.state.filters)
+    try {
+      const queue = queues.connectedQueue(name)
+      const [metrics, workers, paused] = await Promise.all([
+        readQueueMetrics(queue, period),
+        queue
+          .getWorkers()
+          .then((rows) => (rows.every((row) => row.id) ? rows.length : null))
+          .catch(() => null),
+        queue.isPaused(),
+      ])
+      const chartData = metrics.buckets.map((bucket) => ({
+        time:
+          period === 'day'
+            ? new Date(bucket.time).toISOString().slice(11, 16)
+            : new Date(bucket.time).toISOString().slice(0, 10),
+        completed: bucket.completed,
+        failed: bucket.failed,
+        average: bucket.averageDuration === null ? null : bucket.averageDuration / 1000,
+        maximum: bucket.maximumDuration === null ? null : bucket.maximumDuration / 1000,
+      }))
+      const timeAxis = fields.date('time', {
+        label: 'UTC',
+        precision: period === 'day' ? 'time' : 'day',
+      })
+      const rates =
+        metrics.total > 0
+          ? [
               widget()
-                .setTitle('Throughput', { icon: 'trending-up' })
+                .setTitle('Success rate', { icon: 'success' })
                 .setStat({
-                  value: metrics.throughput,
-                  field: fields.number('rate', { decimals: 2 }),
-                  description: '(per minute)',
+                  value: metrics.successRate!,
+                  field: fields.number('rate', { format: 'percent', decimals: 1 }),
+                  description: `${metrics.completed}/${metrics.total}`,
                 }),
-              ...(workerMetric ? [workerMetric] : []),
-            ]),
-            ...(workers === null
-              ? [
-                  blocks
-                    .callout(
-                      'Worker count is unavailable. Redis did not provide worker connection records.'
-                    )
-                    .setTone('warning'),
-                ]
-              : []),
-            widgets.group([
               widget()
-                .setTitle('Job volume')
-                .setDescription(`${metrics.total} finished jobs`)
-                .setChart(
-                  charts
-                    .line(chartData)
-                    .setFields({
-                      x: timeAxis,
-                      series: [
-                        fields.number('completed', { label: 'Completed', format: 'integer' }),
-                        fields.number('failed', { label: 'Failed', format: 'integer' }),
-                      ],
-                    })
-                    .setOptions({ minValue: 0, showLegend: true, showTooltip: true })
-                ),
-              widget()
-                .setTitle('Execution time')
-                .setDescription(
-                  metrics.durationCount > 0
-                    ? `Average ${durationLabel(metrics.averageDuration!)} · Maximum ${durationLabel(metrics.maximumDuration!)}`
-                    : 'Average and maximum unavailable'
+                .setTitle('Failure rate', { icon: 'error' })
+                .setStat({
+                  value: metrics.failureRate!,
+                  field: fields.number('rate', { format: 'percent', decimals: 1 }),
+                  description: `${metrics.failed}/${metrics.total}`,
+                }),
+            ]
+          : []
+      const workerMetric =
+        workers === null
+          ? null
+          : widget()
+              .setTitle('Listening workers', { icon: 'theme-system' })
+              .setStat({
+                value: workers,
+                field: fields.number('workers', { format: 'integer' }),
+              })
+      if (workers === 0) {
+        workerMetric?.setFootnote('Disconnected', { icon: 'error', tone: 'danger' })
+      } else if (paused) {
+        workerMetric?.setFootnote('Queue paused', { icon: 'warning', tone: 'warning' })
+      }
+      return frame.setContent([
+        widgets.group([
+          ...rates,
+          widget()
+            .setTitle('Throughput', { icon: 'trending-up' })
+            .setStat({
+              value: metrics.throughput,
+              field: fields.number('rate', { decimals: 2 }),
+              description: '(per minute)',
+            }),
+          ...(workerMetric ? [workerMetric] : []),
+        ]),
+        ...(workers === null
+          ? [
+              blocks
+                .callout(
+                  'Worker count is unavailable. Redis did not provide worker connection records.'
                 )
-                .setChart(
-                  charts
-                    .line(chartData)
-                    .setFields({
-                      x: timeAxis,
-                      series: [
-                        fields.number('average', { label: 'Average (seconds)', decimals: 3 }),
-                        fields.number('maximum', { label: 'Maximum (seconds)', decimals: 3 }),
-                      ],
-                    })
-                    .setOptions({
-                      minValue: 0,
-                      connectNulls: false,
-                      showLegend: true,
-                      showTooltip: true,
-                    })
-                ),
-            ]),
-            ...(metrics.total === 0
-              ? [
-                  blocks
-                    .callout(
-                      'No retained jobs finished in this period. Success rate, failure rate, and execution times are unavailable.'
-                    )
-                    .setIcon('info'),
-                ]
-              : metrics.durationCount < metrics.total
-                ? [
-                    blocks
-                      .callout(
-                        `${metrics.total - metrics.durationCount} jobs have no valid execution timestamps and are excluded from execution-time metrics.`
-                      )
-                      .setTone('warning'),
-                  ]
-                : []),
-          ])
-        } catch (error) {
-          return frame.setContent([blocks.callout(message(error)).setTone('danger')])
-        }
-      }),
-      blocks.zone(
-        'jobs',
-        { filters: jobFilters, status: jobStatus, paginator: pager },
-        async (ctx, block) => {
-          const { filters, status, paginator } = ctx.parse(block)
-          const frame = blocks
-            .section('Jobs')
-            .setDescription('All retained jobs, across all dates.')
-            .setFilters(block.state.filters)
-          try {
-            const result = await readQueueJobs(queues.connectedQueue(name), {
-              state: status.values.state,
-              id: filters.values.id,
-              priority: filters.values.priority,
-              page: paginator.values.page,
-            })
-            const now = Date.now()
-            const rows = result.rows.map((job) => {
-              const timing = jobTiming(job, now)
-              return {
-                ...job,
-                displayId: `#${job.id}`,
-                priorityLabel: job.priority === 0 ? '-' : String(job.priority),
-                duration: durationLabel(timing.elapsed),
-                timing: timing.timing,
-              }
-            })
-            return frame.setContent([
-              blocks.segments(block.state.status, {
-                counts: result.counts,
-                tones: {
-                  failed: 'danger',
-                  active: 'info',
-                  completed: 'success',
-                  delayed: 'warning',
-                },
-                labels: { all: 'All jobs' },
-              }),
-              blocks.panel([
+                .setTone('warning'),
+            ]
+          : []),
+        widgets.group([
+          widget()
+            .setTitle('Job volume')
+            .setDescription(`${metrics.total} finished jobs`)
+            .setChart(
+              charts
+                .line(chartData)
+                .setFields({
+                  x: timeAxis,
+                  series: [
+                    fields.number('completed', { label: 'Completed', format: 'integer' }),
+                    fields.number('failed', { label: 'Failed', format: 'integer' }),
+                  ],
+                })
+                .setOptions({ minValue: 0, showLegend: true, showTooltip: true })
+            ),
+          widget()
+            .setTitle('Execution time')
+            .setDescription(
+              metrics.durationCount > 0
+                ? `Average ${durationLabel(metrics.averageDuration!)} · Maximum ${durationLabel(metrics.maximumDuration!)}`
+                : 'Average and maximum unavailable'
+            )
+            .setChart(
+              charts
+                .line(chartData)
+                .setFields({
+                  x: timeAxis,
+                  series: [
+                    fields.number('average', { label: 'Average (seconds)', decimals: 3 }),
+                    fields.number('maximum', { label: 'Maximum (seconds)', decimals: 3 }),
+                  ],
+                })
+                .setOptions({
+                  minValue: 0,
+                  connectNulls: false,
+                  showLegend: true,
+                  showTooltip: true,
+                })
+            ),
+        ]),
+        ...(metrics.total === 0
+          ? [
+              blocks
+                .callout(
+                  'No retained jobs finished in this period. Success rate, failure rate, and execution times are unavailable.'
+                )
+                .setIcon('info'),
+            ]
+          : metrics.durationCount < metrics.total
+            ? [
                 blocks
-                  .table(rows)
-                  .setFields([
-                    fields.group('job', [fields.text('name'), fields.text('displayId')], {
-                      label: 'Job',
-                    }),
-                    fields.enum('state', jobStates, { label: 'State', displayVariant: 'badge' }),
-                    fields.text('priorityLabel', { label: 'Priority' }),
-                    fields.group('elapsed', [fields.text('duration'), fields.text('timing')], {
-                      label: 'Time',
-                    }),
-                    dateField('timestamp', 'Added'),
-                  ])
-                  .setPaginator(block.state.paginator, { total: result.total })
-                  .onRowClick(
-                    linkTo(
-                      () => jobShow,
-                      (row) => [name, row.id]
-                    )
-                  ),
-              ]),
-            ])
-          } catch (error) {
-            return frame.setContent([blocks.callout(message(error)).setTone('danger')])
-          }
+                  .callout(
+                    `${metrics.total - metrics.durationCount} jobs have no valid execution timestamps and are excluded from execution-time metrics.`
+                  )
+                  .setTone('warning'),
+              ]
+            : []),
+      ])
+    } catch (error) {
+      return frame.setContent([blocks.callout(message(error)).setTone('danger')])
+    }
+  })
+const queueJobs = resource
+  .zone('jobs', ['queue'], { filters: jobFilters, status: jobStatus, paginator: pager })
+  .use(async (ctx, block) => {
+    const name = ctx.paramValues.queue
+    const { filters, status, paginator } = ctx.parse(block)
+    const frame = blocks
+      .section('Jobs')
+      .setDescription('All retained jobs, across all dates.')
+      .setFilters(block.state.filters)
+    try {
+      const result = await readQueueJobs(queues.connectedQueue(name), {
+        state: status.values.state,
+        id: filters.values.id,
+        priority: filters.values.priority,
+        page: paginator.values.page,
+      })
+      const now = Date.now()
+      const rows = result.rows.map((job) => {
+        const timing = jobTiming(job, now)
+        return {
+          ...job,
+          displayId: `#${job.id}`,
+          priorityLabel: job.priority === 0 ? '-' : String(job.priority),
+          duration: durationLabel(timing.elapsed),
+          timing: timing.timing,
         }
-      ),
-    ]
+      })
+      return frame.setContent([
+        blocks.segments(block.state.status, {
+          counts: result.counts,
+          tones: {
+            failed: 'danger',
+            active: 'info',
+            completed: 'success',
+            delayed: 'warning',
+          },
+          labels: { all: 'All jobs' },
+        }),
+        blocks.panel([
+          blocks
+            .table(rows)
+            .setFields([
+              fields.group('job', [fields.text('name'), fields.text('displayId')], {
+                label: 'Job',
+              }),
+              fields.enum('state', jobStates, { label: 'State', displayVariant: 'badge' }),
+              fields.text('priorityLabel', { label: 'Priority' }),
+              fields.group('elapsed', [fields.text('duration'), fields.text('timing')], {
+                label: 'Time',
+              }),
+              dateField('timestamp', 'Added'),
+            ])
+            .setPaginator(block.state.paginator, { total: result.total })
+            .onRowClick(
+              linkTo(
+                () => jobShow,
+                (row) => [name, row.id]
+              )
+            ),
+        ]),
+      ])
+    } catch (error) {
+      return frame.setContent([blocks.callout(message(error)).setTone('danger')])
+    }
   })
 export const queueList = resource.view('list').use((_ctx, view) => {
   view.setTitle('Queues')
-  return blocks.zone<Block>('live', async () =>
-    blocks
-      .section('Registered queues')
-      .setDescription('Each queue uses the demo Redis connection and prefix.')
-      .setContent([
-        blocks
-          .table(
-            (await queues.snapshots()).map((s) => ({
-              ...s,
-              state: !s.online ? 'Offline' : s.paused ? 'Paused' : 'Running',
-              waiting: s.online ? s.waiting : null,
-              active: s.online ? s.active : null,
-              failed: s.online ? s.failed : null,
-              workers: s.online ? s.workers : null,
-            }))
-          )
-          .setFields([
-            fields.text('name', { label: 'Queue' }),
-            fields.text('description', { label: 'Purpose' }),
-            fields.text('state', { label: 'State' }),
-            fields.number('waiting', { label: 'Waiting' }),
-            fields.number('active', { label: 'Active' }),
-            fields.number('failed', { label: 'Failed' }),
-            fields.number('workers', { label: 'Workers' }),
-          ])
-          .onRowClick(linkTo(queueShow, (row) => [row.name])),
-      ])
-  )
+  return blocks.embed(queueLive)
 })
+const queueLive = resource.zone('live').use<Block>(async () =>
+  blocks
+    .section('Registered queues')
+    .setDescription('Each queue uses the demo Redis connection and prefix.')
+    .setContent([
+      blocks
+        .table(
+          (await queues.snapshots()).map((s) => ({
+            ...s,
+            state: !s.online ? 'Offline' : s.paused ? 'Paused' : 'Running',
+            waiting: s.online ? s.waiting : null,
+            active: s.online ? s.active : null,
+            failed: s.online ? s.failed : null,
+            workers: s.online ? s.workers : null,
+          }))
+        )
+        .setFields([
+          fields.text('name', { label: 'Queue' }),
+          fields.text('description', { label: 'Purpose' }),
+          fields.text('state', { label: 'State' }),
+          fields.number('waiting', { label: 'Waiting' }),
+          fields.number('active', { label: 'Active' }),
+          fields.number('failed', { label: 'Failed' }),
+          fields.number('workers', { label: 'Workers' }),
+        ])
+        .onRowClick(linkTo(queueShow, (row) => [row.name])),
+    ])
+)
 export default resource

@@ -9,16 +9,17 @@
 
 import { test } from '@japa/runner'
 
-import { onePointChart, stubSchema } from './helpers.ts'
+import { ONE_POINT_CHART_NODE, onePointChart, stubSchema } from './helpers.ts'
 
 import { defineApp } from '../src/app.ts'
-import { zone } from '../src/builders/zone.ts'
+import { embed } from '../src/builders/embed.ts'
 import { callout } from '../src/builders/callout.ts'
 import { table } from '../src/builders/table.ts'
 import { widget } from '../src/builders/widgets/widget.ts'
 import { fields } from '../src/builders/fields/main.ts'
 import { defineResource } from '../src/resource.ts'
 import { HttpRequest } from '../src/http_request.ts'
+import { E_WRONG_REQUEST_KIND } from '../src/errors.ts'
 import type { RequestContext } from '../src/request_context.ts'
 import type { Middleware, MiddlewareLoader } from '../src/types.ts'
 
@@ -39,7 +40,7 @@ const signIn: Middleware = async (ctx, next) => {
  */
 function makeApp(middleware: MiddlewareLoader[] = [], { signedIn = true } = {}) {
   const customers = defineResource('customers', [fields.text('id'), fields.text('name')])
-  const contexts: RequestContext<'view' | 'zone'>[] = []
+  const contexts: RequestContext<'view'>[] = []
 
   customers.view('list').use((ctx) => {
     contexts.push(ctx)
@@ -50,12 +51,17 @@ function makeApp(middleware: MiddlewareLoader[] = [], { signedIn = true } = {}) 
 
   customers.view('detail', ['id']).use(() => table([]).setFields([fields.text('id')]))
 
-  // The overview, the create action, and the byCountry lookup are public
-  // ([[0204]]). All other definitions are private.
+  // The overview, its stats zone, the create action, and the byCountry lookup
+  // are public ([[0204]]). All other definitions are private.
+  const stats = customers
+    .zone('stats')
+    .public()
+    .use(() => widget().setTitle('Revenue').setChart(onePointChart()))
+
   customers
     .view('overview')
     .public()
-    .use(() => [zone('stats', () => widget().setTitle('Revenue').setChart(onePointChart()))])
+    .use(() => [embed(stats)])
 
   customers
     .action('create', stubSchema<{ name: string }>())
@@ -156,11 +162,11 @@ test.group('Kernel | address', () => {
       },
     })
 
-    assert.deepEqual(await app.renderZone('customers', 'overview', 'missing'), {
-      kind: 'error',
-      status: 404,
-      code: 'E_ZONE_NOT_FOUND',
-    })
+    const zoneMiss = { kind: 'error', status: 404, code: 'E_ZONE_NOT_FOUND' }
+
+    assert.deepEqual(await app.renderZone('ghosts', 'stats'), resourceMiss)
+    assert.deepEqual(await app.renderZone('customers', 'missing'), zoneMiss)
+    assert.deepEqual(await app.renderZone('customers', 'stats', ['7']), zoneMiss)
   })
 
   test('serve every producer kind through the app methods', async ({ assert }) => {
@@ -172,11 +178,19 @@ test.group('Kernel | address', () => {
       assert.equal(view.node.name, 'list')
     }
 
-    const partial = await app.renderZone('customers', 'overview', 'stats')
-    assert.equal(partial.kind, 'success')
-    if (partial.kind === 'success') {
-      assert.equal(partial.node.name, 'stats')
-    }
+    assert.deepEqual(await app.renderZone('customers', 'stats'), {
+      kind: 'success',
+      status: 200,
+      node: {
+        kind: 'zone',
+        id: 'customers_stats',
+        resource: 'customers',
+        name: 'stats',
+        slots: {
+          content: [{ kind: 'widget', title: 'Revenue', chart: ONE_POINT_CHART_NODE }],
+        },
+      },
+    })
 
     assert.deepEqual(await app.handleAction('customers', 'create', { name: 'Ada' }), {
       kind: 'success',
@@ -264,7 +278,7 @@ test.group('Kernel | middleware', () => {
     }
 
     assert.deepEqual(await app.renderView('customers', 'detail', ['42']), redirect)
-    assert.deepEqual(await app.renderZone('customers', 'overview', 'stats'), redirect)
+    assert.deepEqual(await app.renderZone('customers', 'stats'), redirect)
     assert.deepEqual(await app.handleLookup('customers', 'picker', ''), redirect)
   })
 
@@ -369,15 +383,13 @@ test.group('Kernel | address', () => {
     )
   })
 
-  test('read the public flag from the definition, and from the view for a zone', async ({
-    assert,
-  }) => {
+  test('read the public flag from the definition, a zone included', async ({ assert }) => {
     const seen: { isMounted: boolean; isPublic: boolean }[] = []
     const { app } = makeApp([load(recordFlags(seen))])
 
     await app.renderView('customers', 'list')
     await app.renderView('customers', 'overview')
-    await app.renderZone('customers', 'overview', 'stats')
+    await app.renderZone('customers', 'stats')
     await app.handleAction('customers', 'create', { name: 'Ada' })
     await app.handleLookup('customers', 'picker', '')
     await app.handleLookup('customers', 'byCountry', '', ['CA'])
@@ -464,7 +476,7 @@ test.group('Kernel | auth gate', () => {
 
     const responses = await Promise.all([
       app.renderView('customers', 'overview'),
-      app.renderZone('customers', 'overview', 'stats'),
+      app.renderZone('customers', 'stats'),
       app.handleAction('customers', 'create', { name: 'Ada' }),
       app.handleLookup('customers', 'byCountry', '', ['CA']),
     ])
@@ -515,9 +527,14 @@ test.group('Kernel | auth gate', () => {
 })
 
 test.group('Kernel | view and lookup responses from the context', () => {
+  /** A zone a middleware's view embeds, defined on a resource the app never registered. */
+  const noticeZone = defineResource('auth', [])
+    .zone('notice')
+    .use(() => callout('Signed out.'))
+
   /**
    * A middleware that serves every request at the unmounted `auth` resource
-   * ([[0206]]): a log-in view with a `notice` zone, and a lookup.
+   * ([[0206]]): a log-in view that embeds a `notice` zone, and a lookup.
    */
   const authPages: Middleware = async (ctx, next) => {
     if (ctx.isMounted) {
@@ -533,14 +550,14 @@ test.group('Kernel | view and lookup responses from the context', () => {
     return ctx
       .view()
       .setTitle('Log in')
-      .setContent([callout('Welcome back.'), zone('notice', () => callout('Signed out.'))])
+      .setContent([callout('Welcome back.'), embed(noticeZone)])
   }
 
   const notice = {
     kind: 'zone',
-    name: 'notice',
+    id: 'auth_notice',
     resource: 'auth',
-    view: 'login',
+    name: 'notice',
     slots: { content: [{ kind: 'callout', text: 'Signed out.' }] },
   }
 
@@ -560,19 +577,12 @@ test.group('Kernel | view and lookup responses from the context', () => {
     })
   })
 
-  test('a middleware serves only the requested zone of its view', async ({ assert }) => {
+  test('a middleware cannot answer a zone request with a view builder', async ({ assert }) => {
+    // A middleware cannot answer a zone request with a zone ([[0208]]), so
+    // `ctx.view()` refuses the request kind.
     const { app } = makeApp([load(authPages)])
 
-    assert.deepEqual(await app.renderZone('auth', 'login', 'notice'), {
-      kind: 'success',
-      status: 200,
-      node: notice,
-    })
-    assert.deepEqual(await app.renderZone('auth', 'login', 'missing'), {
-      kind: 'error',
-      status: 404,
-      code: 'E_ZONE_NOT_FOUND',
-    })
+    await assert.rejects(() => app.renderZone('auth', 'notice'), E_WRONG_REQUEST_KIND)
   })
 
   test('a middleware serves a lookup with ctx.lookup()', async ({ assert }) => {

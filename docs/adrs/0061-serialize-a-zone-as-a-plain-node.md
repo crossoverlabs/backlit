@@ -1,6 +1,6 @@
 # 0061. Serialize a zone as a plain node
 
-- Status: Accepted
+- Status: Accepted; zone ID and node data changed by [[0208]] (2026-10-01)
 - Date: 2026-07-27
 
 ## Context

@@ -28,7 +28,7 @@ function tableNode(extra: Partial<TableNode> = {}): TableNode {
 }
 
 /** The address every member carries; the zone rides in per test. */
-const address = { resource: 'orders', view: 'list' }
+const address = { address: { kind: 'view' as const, resource: 'orders', name: 'list' } }
 
 /** The sorting member's fixed half: the address and the sorter's identity. */
 const sorting = {

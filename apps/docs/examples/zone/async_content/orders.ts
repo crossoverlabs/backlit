@@ -11,15 +11,17 @@ const revenue = fields.number('revenue', {
   currency: 'USD',
 })
 
-orders.view('overview').use(() =>
-  // [!code highlight:7]
-  blocks.zone('revenue', async () => {
-    const total = await Promise.resolve(48_120)
+// [!code highlight:7]
+const revenueZone = orders.zone('revenue').use(async () => {
+  const total = await Promise.resolve(48_120)
 
-    return widget()
-      .setTitle('Total revenue')
-      .setStat({ value: total, field: revenue })
-  })
-)
+  return widget()
+    .setTitle('Total revenue')
+    .setStat({ value: total, field: revenue })
+})
+
+orders
+  .view('overview')
+  .use(() => blocks.embed(revenueZone))
 
 export default orders

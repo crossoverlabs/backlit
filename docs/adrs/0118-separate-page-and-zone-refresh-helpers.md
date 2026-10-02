@@ -1,6 +1,7 @@
 # 0118. Separate page and zone refresh helpers
 
-- Status: Accepted; amends refresh authoring in [[0092]]
+- Status: Accepted; amends refresh authoring in [[0092]]; zone refresh helper
+  changed by [[0208]] (2026-10-01)
 - Date: 2026-08-13
 
 ## Context

@@ -10,25 +10,20 @@ const activityFilters = defineFilters([
   filters.text('search').setLabel('Search activity'),
 ])
 
-orders.view('detail').use(() =>
-  blocks.zone(
-    'activity',
-    { filters: activityFilters },
-    (ctx, currentZone) => {
-      // [!code highlight]
-      const { search } =
-        ctx.parse(currentZone).filters.values
+const activity = orders
+  .zone('activity', { filters: activityFilters })
+  .use((ctx, zone) => {
+    // [!code highlight]
+    const { search } = ctx.parse(zone).filters.values
 
-      return blocks
-        .section('Activity')
-        .setFilters(currentZone.state.filters)
-        .setContent([
-          blocks.callout(
-            `Search: ${search ?? 'all activity'}`
-          ),
-        ])
-    }
-  )
-)
+    return blocks
+      .section('Activity')
+      .setFilters(zone.state.filters)
+      .setContent([
+        blocks.callout(`Search: ${search ?? 'all activity'}`),
+      ])
+  })
+
+orders.view('detail').use(() => blocks.embed(activity))
 
 export default orders

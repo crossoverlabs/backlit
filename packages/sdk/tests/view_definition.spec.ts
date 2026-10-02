@@ -17,7 +17,7 @@ import { filters } from '../src/builders/filters/factory.ts'
 import { ViewDefinition } from '../src/view_definition.ts'
 import { visitTo } from '../src/builders/visit_target.ts'
 import { section } from '../src/builders/section.ts'
-import { nodeOfKind, viewContext, zoneContext } from './helpers.ts'
+import { nodeOfKind, viewContext } from './helpers.ts'
 
 test.group('Resource views', () => {
   test('register a view on the resource and return it', ({ assert }) => {
@@ -134,18 +134,6 @@ test.group('Resource views', () => {
       kind: 'error',
       status: 403,
       code: 'E_FORBIDDEN',
-    })
-  })
-
-  test('return the view resolver redirect for a zone partial', async ({ assert }) => {
-    const users = defineResource('users', [fields.number('id')])
-    const list = users.view('list').use(() => [])
-    const legacy = users.view('legacy').use((ctx) => ctx.redirectTo(list))
-
-    assert.deepEqual(await legacy.resolveZone(zoneContext(legacy), 'stats'), {
-      kind: 'redirect',
-      status: 302,
-      target: { kind: 'view', resource: 'users', view: 'list' },
     })
   })
 

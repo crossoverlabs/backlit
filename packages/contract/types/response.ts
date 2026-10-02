@@ -99,7 +99,11 @@ export type RedirectResponse = ResponseBase & {
   target: RedirectTarget
 }
 
-/** A successful response that requests new view or zone data. */
+/**
+ * A successful response that requests new view or zone data. `zones` holds
+ * zone IDs ([[0208]]), and the client refreshes each zone whose ID is equal to
+ * one of them. Without `zones`, the client refreshes the complete view.
+ */
 export type RefreshResponse = ResponseBase & {
   kind: 'refresh'
   status: HttpSuccessStatusCode

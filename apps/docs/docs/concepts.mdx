@@ -169,12 +169,13 @@ See [Targets](/reference/targets).
 
 ## Zones
 
-A zone is a named part of a view that the client can load again without the rest of
-the page. A zone has its own resolver. When an action returns a refresh response
-that names a zone, the client requests only that zone. The server runs the view
-callback to find the zone, runs the resolver of that zone, and skips the other
-zones. Use a zone for a part of a page that changes after an action, or that is
-slow to load.
+A zone is an independent refresh unit inside a page. The client can load it again
+without the rest of the page. A resource defines a zone with params and its own
+resolver, and a view or another zone embeds it, at any depth. When an action returns
+a refresh response that names a zone, the client requests only that zone. The
+request goes to the zone's own address, and the server does not run the view
+callback. Use a zone for a part of a page that changes after an action, or that is
+slow to load. A zone is not a unit to divide a UI into components.
 
 See [Zones](/reference/views/zone).
 

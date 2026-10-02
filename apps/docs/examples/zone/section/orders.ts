@@ -11,15 +11,19 @@ const revenue = fields.number('revenue', {
   currency: 'USD',
 })
 
+const revenueZone = orders
+  .zone('revenue')
+  .use(() =>
+    widget()
+      .setTitle('Total revenue')
+      .setStat({ value: 48_120, field: revenue })
+  )
+
 orders.view('overview').use(() =>
-  blocks.section('Sales').setContent([
-    // [!code highlight:5]
-    blocks.zone('revenue', () =>
-      widget()
-        .setTitle('Total revenue')
-        .setStat({ value: 48_120, field: revenue })
-    ),
-  ])
+  blocks
+    .section('Sales')
+    // [!code highlight]
+    .setContent([blocks.embed(revenueZone)])
 )
 
 export default orders

@@ -58,13 +58,13 @@ These methods return protocol responses:
 | Method         | Arguments after the method name                    |
 | -------------- | -------------------------------------------------- |
 | `renderView`   | `resource, view, args?, transport?, search?`       |
-| `renderZone`   | `resource, view, zone, args?, transport?, search?` |
+| `renderZone`   | `resource, zone, args?, id?, transport?, search?`  |
 | `handleAction` | `resource, action, payload, args?, transport?`     |
 | `handleLookup` | `resource, lookup, searchQuery, args?, transport?` |
 
 Arguments are strings in parameter order. The argument count must match the
-definition exactly. An unknown resource or endpoint returns a `404` response.
-A missing zone returns `E_ZONE_NOT_FOUND`.
+definition exactly. An unknown resource or endpoint, including an unknown zone,
+returns a `404` response.
 
 The app does not start an HTTP server. A host adapter maps requests to these
 methods. Use [Request handling](/reference/requests) for middleware and transport.

@@ -13,8 +13,9 @@ import type { GroupNode } from '@backlit/contract'
 import { table } from '../src/builders/table.ts'
 import { group } from '../src/builders/group.ts'
 import { section } from '../src/builders/section.ts'
-import { zone } from '../src/builders/zone.ts'
-import { RESOLVE, RESOLVE_FOR } from '../src/symbols.ts'
+import { embed } from '../src/builders/embed.ts'
+import { defineResource } from '../src/resource.ts'
+import { RESOLVE } from '../src/symbols.ts'
 import { RequestContext } from '../src/request_context.ts'
 
 /** The view these builders are resolved under. */
@@ -44,14 +45,26 @@ test.group('Group', () => {
     assert.equal(node.slots.content[0]?.kind, 'group')
   })
 
-  test('find a zone below it without building the group', async ({ assert }) => {
-    const found = await group([zone('orders', () => table([]).setFields([]))])[RESOLVE_FOR](
-      new RequestContext(request),
-      'orders'
-    )
+  test('hold an embedded zone', async ({ assert }) => {
+    const recent = defineResource('orders', [])
+      .zone('recent')
+      .use(() => section('Recent'))
+    const node = await group([embed(recent)])[RESOLVE](new RequestContext(request))
 
-    assert.equal(found?.kind, 'zone')
-    assert.equal(found?.name, 'orders')
+    assert.deepEqual(node, {
+      kind: 'group',
+      slots: {
+        content: [
+          {
+            kind: 'zone',
+            id: 'orders_recent',
+            resource: 'orders',
+            name: 'recent',
+            slots: { content: [{ kind: 'section', title: 'Recent', slots: { content: [] } }] },
+          },
+        ],
+      },
+    })
   })
 
   test('emit a node assignable to the contract type', async ({ expectTypeOf }) => {

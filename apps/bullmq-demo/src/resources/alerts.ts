@@ -92,142 +92,133 @@ const acknowledge = resource.action('acknowledge', ['id'], z.object({})).use((ct
     return ctx.fail(message(error))
   }
 })
-const createView = resource
-  .view('create')
-  .use((_ctx, view) => {
-    view.setTitle('Create alert rule')
-    const builder = blocks.form(create)
-    return blocks
-      .section('Create alert rule')
-      .setDescription(
-        'The monitor runs every 5 seconds. Alerts appear in this app. No email or webhook is sent. For connection and worker checks, use zero for both thresholds.'
-      )
-      .setContent([
-        builder
-          .setContent([builder.fields(...ruleFields)])
-          .withInitialData({
-            name: 'Waiting jobs',
-            queue: 'emails',
-            metric: 'backlog',
-            threshold: 10,
-            recovery: 5,
-            duration: 10,
-            window: 60,
-            repeat: 300,
-            severity: 'warning',
-          })
-          .setSubmitAction({ label: 'Create rule' }),
-      ])
-  })
-const editView = resource
-  .view('edit', ['id'])
-  .use((ctx, view) => {
-    view.setTitle('Edit alert rule')
-    const rule = store.rules().find((r) => r.id === ctx.paramValues.id)
-    if (!rule) return blocks.callout('This rule no longer exists.').setTone('warning')
-    const builder = blocks.form(update)
-    return blocks
-      .section(rule.name)
-      .setDescription(
-        'Saving closes the current incident and starts evaluation with the new settings.'
-      )
-      .setContent([
-        builder
-          .setContent([builder.fields(...ruleFields)])
-          .withInitialData(rule)
-          .setSubmitAction({ label: 'Save rule' }),
-      ])
-  })
-export const alertList = resource
-  .view('list')
-  .use((_ctx, view) => {
-    view.setTitle('Alerts')
-    return blocks
-      .section('Alerts')
-      .setDescription('The server evaluates rules even when the browser is closed.')
-      .setActions([
-        visitTo(createView, [], { text: 'Create alert rule', mode: 'drawer', primary: true }),
-      ])
-      .setContent([
-        blocks.zone<Block>('live', () => {
-          const rules = store
-            .rules()
-            .map((r) => ({ ...r, state: r.enabled ? 'Enabled' : 'Disabled' }))
-          const incidents = store.incidents()
-          return [
-            blocks.section('Rules').setContent(
-              rules.length
-                ? [
-                    blocks
-                      .table(rules)
-                      .setFields([
-                        fields.text('name', { label: 'Rule' }),
-                        fields.text('queue', { label: 'Queue' }),
-                        fields.enum('metric', metrics, { label: 'Metric' }),
-                        fields.number('threshold', { label: 'Trigger above' }),
-                        fields.text('state', { label: 'State' }),
-                      ])
-                      .setRowActions([
-                        visitTo(editView, (row) => [row.id], { text: 'Edit rule', mode: 'drawer' }),
-                        submitTo(
-                          toggle,
-                          (row: (typeof rules)[number]) => [row.id],
-                          (row) => ({ text: row.enabled ? 'Disable rule' : 'Enable rule' })
-                        ).setDialog((row) => ({
-                          title: row.enabled ? 'Disable this rule?' : 'Enable this rule?',
-                          description: 'An existing incident closes when the rule state changes.',
-                          submitLabel: row.enabled ? 'Disable rule' : 'Enable rule',
-                        })),
-                      ]),
-                  ]
-                : [
-                    blocks.callout(
-                      'No alert rules. Create a rule to monitor waiting jobs, failures, or connection health.'
-                    ),
-                  ]
-            ),
+const createView = resource.view('create').use((_ctx, view) => {
+  view.setTitle('Create alert rule')
+  const builder = blocks.form(create)
+  return blocks
+    .section('Create alert rule')
+    .setDescription(
+      'The monitor runs every 5 seconds. Alerts appear in this app. No email or webhook is sent. For connection and worker checks, use zero for both thresholds.'
+    )
+    .setContent([
+      builder
+        .setContent([builder.fields(...ruleFields)])
+        .withInitialData({
+          name: 'Waiting jobs',
+          queue: 'emails',
+          metric: 'backlog',
+          threshold: 10,
+          recovery: 5,
+          duration: 10,
+          window: 60,
+          repeat: 300,
+          severity: 'warning',
+        })
+        .setSubmitAction({ label: 'Create rule' }),
+    ])
+})
+const editView = resource.view('edit', ['id']).use((ctx, view) => {
+  view.setTitle('Edit alert rule')
+  const rule = store.rules().find((r) => r.id === ctx.paramValues.id)
+  if (!rule) return blocks.callout('This rule no longer exists.').setTone('warning')
+  const builder = blocks.form(update)
+  return blocks
+    .section(rule.name)
+    .setDescription(
+      'Saving closes the current incident and starts evaluation with the new settings.'
+    )
+    .setContent([
+      builder
+        .setContent([builder.fields(...ruleFields)])
+        .withInitialData(rule)
+        .setSubmitAction({ label: 'Save rule' }),
+    ])
+})
+export const alertList = resource.view('list').use((_ctx, view) => {
+  view.setTitle('Alerts')
+  return blocks
+    .section('Alerts')
+    .setDescription('The server evaluates rules even when the browser is closed.')
+    .setActions([
+      visitTo(createView, [], { text: 'Create alert rule', mode: 'drawer', primary: true }),
+    ])
+    .setContent([blocks.embed(alertLive)])
+})
+const alertLive = resource.zone('live').use<Block>(() => {
+  const rules = store.rules().map((r) => ({ ...r, state: r.enabled ? 'Enabled' : 'Disabled' }))
+  const incidents = store.incidents()
+  return [
+    blocks.section('Rules').setContent(
+      rules.length
+        ? [
             blocks
-              .section('Incidents')
-              .setDescription(
-                'Latest 100 incidents. Acknowledged incidents stay open until the metric recovers.'
-              )
-              .setContent(
-                incidents.length
-                  ? [
-                      blocks
-                        .table(incidents)
-                        .setFields([
-                          fields.text('name', { label: 'Alert' }),
-                          fields.text('queue', { label: 'Queue' }),
-                          fields.enum(
-                            'severity',
-                            [
-                              { value: 'warning', label: 'Warning', tone: 'warning' },
-                              { value: 'critical', label: 'Critical', tone: 'danger' },
-                            ],
-                            { label: 'Severity', displayVariant: 'badge' }
-                          ),
-                          fields.text('status', { label: 'State' }),
-                          fields.number('value', { label: 'Observed value' }),
-                          fields.number('reminders', { label: 'Reminders' }),
-                          dateField('opened', 'Opened'),
-                          dateField('updated', 'Last change'),
-                        ])
-                        .setRowActions([
-                          submitTo(
-                            acknowledge,
-                            (row) => [row.id],
-                            (row) => ({ text: 'Acknowledge', skip: row.status !== 'open' })
-                          ),
-                        ]),
-                    ]
-                  : [blocks.callout('No incidents recorded.')]
-              ),
+              .table(rules)
+              .setFields([
+                fields.text('name', { label: 'Rule' }),
+                fields.text('queue', { label: 'Queue' }),
+                fields.enum('metric', metrics, { label: 'Metric' }),
+                fields.number('threshold', { label: 'Trigger above' }),
+                fields.text('state', { label: 'State' }),
+              ])
+              .setRowActions([
+                visitTo(editView, (row) => [row.id], { text: 'Edit rule', mode: 'drawer' }),
+                submitTo(
+                  toggle,
+                  (row: (typeof rules)[number]) => [row.id],
+                  (row) => ({ text: row.enabled ? 'Disable rule' : 'Enable rule' })
+                ).setDialog((row) => ({
+                  title: row.enabled ? 'Disable this rule?' : 'Enable this rule?',
+                  description: 'An existing incident closes when the rule state changes.',
+                  submitLabel: row.enabled ? 'Disable rule' : 'Enable rule',
+                })),
+              ]),
+          ]
+        : [
             blocks.callout(
-              'Failure rate uses observed terminal events and excludes operator cancellations. A full observation window is required after startup or a connection failure. Active duration checks inspect up to 100 active jobs per queue.'
+              'No alert rules. Create a rule to monitor waiting jobs, failures, or connection health.'
             ),
           ]
-        }),
-      ])
-  })
+    ),
+    blocks
+      .section('Incidents')
+      .setDescription(
+        'Latest 100 incidents. Acknowledged incidents stay open until the metric recovers.'
+      )
+      .setContent(
+        incidents.length
+          ? [
+              blocks
+                .table(incidents)
+                .setFields([
+                  fields.text('name', { label: 'Alert' }),
+                  fields.text('queue', { label: 'Queue' }),
+                  fields.enum(
+                    'severity',
+                    [
+                      { value: 'warning', label: 'Warning', tone: 'warning' },
+                      { value: 'critical', label: 'Critical', tone: 'danger' },
+                    ],
+                    { label: 'Severity', displayVariant: 'badge' }
+                  ),
+                  fields.text('status', { label: 'State' }),
+                  fields.number('value', { label: 'Observed value' }),
+                  fields.number('reminders', { label: 'Reminders' }),
+                  dateField('opened', 'Opened'),
+                  dateField('updated', 'Last change'),
+                ])
+                .setRowActions([
+                  submitTo(
+                    acknowledge,
+                    (row) => [row.id],
+                    (row) => ({ text: 'Acknowledge', skip: row.status !== 'open' })
+                  ),
+                ]),
+            ]
+          : [blocks.callout('No incidents recorded.')]
+      ),
+    blocks.callout(
+      'Failure rate uses observed terminal events and excludes operator cancellations. A full observation window is required after startup or a connection failure. Active duration checks inspect up to 100 active jobs per queue.'
+    ),
+  ]
+})
 export default resource
