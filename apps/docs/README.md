@@ -47,7 +47,7 @@ SDK dependencies before you run package checks directly.
 
 ## API reference
 
-The three pages under `docs/reference/api` are generated from the SDK's built
+The three pages under `docs/sdk/api` are generated from the SDK's built
 public declarations. They include all exports from `@backlit/sdk`,
 `@backlit/sdk/types`, and `@backlit/sdk/symbols`, including overloads and public
 class members. Do not edit or format these generated pages by hand.

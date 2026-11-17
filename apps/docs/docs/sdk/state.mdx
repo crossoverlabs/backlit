@@ -1,0 +1,128 @@
+---
+title: Search state
+description: Register filters, sorting, and pagination on views and zones.
+---
+
+State definitions do not belong to a scope until a view or zone registers them.
+Register an object of state atoms. Its keys are local names for the bindings.
+Read all values with `ctx.parse(view)` or `ctx.parse(zone)`. Each key holds the
+atom's `values`. Place controls with `view.state.name` or `zone.state.name`.
+
+## Filter, sort, and paginate records
+
+The SDK parses state and describes controls. Your resolver must apply filters,
+sorting, and pagination to the query. It must also calculate the total count.
+
+<BacklitExample path="state/table" view="list" />
+
+## Apply state to a query
+
+Each definer takes an optional callback as its second argument. The callback
+receives the parsed values of the atom and an accumulator, and returns the
+accumulator or a wider object. You annotate the accumulator type: a `where`
+object, a query builder, or a condition expression. The SDK never creates,
+copies, or reads it. `apply` returns what the callback returns, so a flat query
+object can grow through the chain and end with the type your repository takes.
+
+`ctx.parse(scope)` then gives the atom an `apply` method. It runs the callback
+once with the values, the accumulator, and any extra arguments the callback
+declares after the accumulator. An atom defined without a callback has no
+`apply`.
+
+```ts
+const listFilters = defineFilters(
+  [filters.text('search'), filters.select('status', STATUSES)],
+  (values, where: OrdersWhere) => ({
+    ...where,
+    ...(values.search && { title: { contains: values.search } }),
+    ...(values.status && { status: values.status }),
+  })
+)
+
+const sorter = defineSorter(
+  { columns: orders.pick('createdAt', 'title') },
+  (sorts, orderBy: OrdersOrderBy[]) => [
+    ...sorts.map(({ column, direction }) => ({ [column]: direction })),
+    { id: 'asc' },
+  ]
+)
+
+const paginator = definePaginator({ perPage: 25 }, (page, args: OrdersFindMany) => ({
+  ...args,
+  skip: (page.page - 1) * page.perPage,
+  take: page.perPage,
+}))
+```
+
+The filter callback receives every value of the group at once, with `undefined`
+for a filter that is not applied. It can read a sibling filter. The sorter
+callback receives the sorts in priority order, or an empty list when unsorted.
+Put the tie breaker there, so a page boundary cannot repeat or drop a row.
+
+Filters are predicates and apply to the count query and the rows query. The
+sorter and the paginator apply to the rows query only. Apply the filters, fork
+the accumulator, and apply the sorter and the paginator on one side:
+
+```ts
+const { filters, sorter, paginator } = ctx.parse(view)
+const where = filters.apply({})
+
+const [rows, total] = await Promise.all([
+  prisma.order.findMany(paginator.apply({ where, orderBy: sorter.apply([]) })),
+  prisma.order.count({ where }),
+])
+```
+
+A filter that is not a predicate, for example a period that scopes a chart, can
+sit in the same group. The callback ignores it, and the resolver reads it from
+`values`.
+
+`defineFilters` creates a `FilterBar`. `definePaginator({ perPage, param? })`
+uses `page` as its default parameter. `defineSorter({ columns, param? })` uses
+`by` as its default parameter. Supply field builders in `columns`.
+
+A missing, repeated, fractional, zero, or negative page parses to page `1`.
+The page size comes from the definition. A sorter parses to an ordered array
+of `{ column, direction }`. It drops unknown columns and repeated columns.
+The first occurrence of a column takes precedence.
+
+Place bindings with `setPaginator(binding, { total })` and `setSorter(binding)`
+on tables, record lists, or record timelines. Item lists and item timelines
+support pagination but do not expose a sorter. Pagination and sorting on one
+block must use the same scope.
+
+## URL format
+
+The root keywords are `f` for filters, `p` for pagination, and `s` for sorting.
+A zone adds its zone ID below the keyword. The zone ID is the resource, the zone
+name, and the args, joined with `_`. See [Zone ID](/sdk/views/zone#zone-id).
+
+```text title="Example query strings"
+f[status]=open&p[page]=2&s[by]=-createdAt,title
+f[todos_list_42][status]=open&p[todos_list_42][page]=2
+f[tags]=new&f[tags]=urgent
+```
+
+A minus sign selects descending sort. A comma separates sort columns in
+priority order. Array values use repeated keys.
+
+`parseSearchParams(query)` accepts a leading `?` and returns a search object.
+`stringifySearchParams(search)` returns text without a leading `?`. Unknown
+keys remain in the object. These functions encode data; state atoms validate it.
+Pass the parsed object as the final argument of `app.renderView` or
+`app.renderZone`.
+
+## Registration rules
+
+State field names, zone names, and zone args use letters, digits, underscores,
+and hyphens. Two atoms with the same keyword in one scope cannot share a field
+name. Use `param` to rename a paginator or sorter when a scope needs more than
+one. A zone ID cannot equal a view field name under the same keyword.
+
+Filters and sorters have `definesResult: true`. A paginator has
+`dependsOnResult: true`. The client uses these flags to clear an old page when
+the result changes. State atoms sharing a keyword must use the same flags.
+
+An extension can implement `StateAtomContract` with `KEYWORD`, `PARSE`,
+`fieldNames`, `definesResult`, and `dependsOnResult`. Import symbols from
+`@backlit/sdk/symbols` and the contract type from `@backlit/sdk/types`.

@@ -125,7 +125,7 @@ const menu = await readFile(resolve(docs, '../blume.config.ts'), 'utf8')
 const navigation = new Set(
   [
     ...menu.matchAll(
-      /'(\/(?:introduction|sdui|concepts|getting-started|extensions|manifesto|reference|advanced)[^']*)'/g
+      /'(\/(?:guides|sdk|protocol)\/[^']*)'/g
     ),
   ].map((match) => match[1])
 )

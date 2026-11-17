@@ -8,51 +8,51 @@ protocol node tree. A Backlit renderer displays that tree.
 
 This site documents the SDK input and the protocol output for each interface element.
 
-To learn why Backlit exists and where it is going, read the [manifesto](/manifesto).
+To learn why Backlit exists and where it is going, read the [manifesto](/guides/manifesto).
 
 <CardGroup cols={2}>
-  <Card title="Resources" href="/reference/resources" icon="database">
+  <Card title="Resources" href="/sdk/resources" icon="database">
     Declare named entities, their fields, and their endpoints.
   </Card>
-  <Card title="Fields" href="/reference/fields" icon="list-tree">
+  <Card title="Fields" href="/sdk/fields" icon="list-tree">
     Declare how record values travel and appear.
   </Card>
-  <Card title="Filters" href="/reference/filters" icon="list-filter">
+  <Card title="Filters" href="/sdk/filters" icon="list-filter">
     Declare controls that narrow data.
   </Card>
   <Card
     title="Views, zones, and actions"
-    href="/reference/views"
+    href="/sdk/views"
     icon="panels-top-left"
   >
     Define screens, refresh boundaries, and operations.
   </Card>
-  <Card title="Blocks" href="/reference/blocks" icon="blocks">
+  <Card title="Blocks" href="/sdk/blocks" icon="blocks">
     Compose the content shown on a screen.
   </Card>
   <Card
     title="Form and form fields"
-    href="/reference/forms"
+    href="/sdk/forms"
     icon="clipboard-list"
   >
     Collect data and submit it to an action.
   </Card>
-  <Card title="Widgets" href="/reference/widgets" icon="chart-no-axes-combined">
+  <Card title="Widgets" href="/sdk/widgets" icon="chart-no-axes-combined">
     Display small figures that summarize data.
   </Card>
-  <Card title="Targets" href="/reference/targets" icon="move-up-right">
+  <Card title="Targets" href="/sdk/targets" icon="move-up-right">
     Connect fields to another Backlit view or lookup.
   </Card>
 </CardGroup>
 
 ## App and runtime
 
-- [App and areas](/reference/app): register resources and navigation.
-- [Request handling](/reference/requests): use middleware, context, and responses.
-- [Search state](/reference/state): apply filters, pagination, and sorting.
-- [Agent tools](/reference/agents): expose selected endpoints to an agent host.
-- [Extensions](/advanced/extensions): register custom builders and remappers.
-- [API declarations](/reference/api): inspect every public export.
+- [App and areas](/sdk/app): register resources and navigation.
+- [Request handling](/sdk/requests): use middleware, context, and responses.
+- [Search state](/sdk/state): apply filters, pagination, and sorting.
+- [Agent tools](/sdk/agents): expose selected endpoints to an agent host.
+- [Extensions](/guides/advanced/extensions): register custom builders and remappers.
+- [API declarations](/sdk/api): inspect every public export.
 
 Examples show complete SDK resource files and protocol output from the current
 SDK. Each example runs during the build. The docs do not include interactive

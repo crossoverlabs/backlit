@@ -1,0 +1,62 @@
+---
+title: Image field
+description: Display an image, such as a product photo or an avatar, from its URL.
+---
+
+An image field declares an image that a record carries: a product photo, a
+thumbnail, or the avatar of a person. The value is the URL of the image.
+
+## API
+
+```ts
+fields.image<Name extends string>(
+  name: Name,
+  options?: ImageFieldOptions
+): ImageFieldBuilder<Name>
+```
+
+| Option           | Input                   | Result                                       |
+| ---------------- | ----------------------- | -------------------------------------------- |
+| `label`          | `string`                | Sets the text shown for the field.           |
+| `description`    | `string`                | Adds supporting text for the label.          |
+| `displayVariant` | `thumbnail` or `avatar` | Draws a square or a circle.                  |
+| `alt`            | `string`                | Fixes the alternative text for every record. |
+
+`configure(options)` returns a configured clone. `configure(callback)` reads the
+alternative text from each record. `clone()` returns an independent copy with
+the same options.
+
+## Basic image field
+
+The record gives the URL as a string. A media library that gives an image as an
+object with a `url` or a `src` works too: the field reads that member. The
+resolver owns a signed URL, a base URL, or a CDN, so the field never sees a
+storage key.
+
+<BacklitExample path="fields/image/basic" view="detail" />
+
+## Display variants
+
+`thumbnail` is the default and draws a small square. `avatar` draws a circle.
+An avatar with no URL draws a placeholder circle, so a person with no photo
+keeps a place in a list. A thumbnail with no URL draws nothing.
+
+## Alternative text
+
+Set `alt` on the field when the text is the same for every record. Read it from
+each record through `configure(callback)` when it differs, for example the name
+of the person an avatar shows. A per-record text travels beside the URL as
+`{ value, alt }`.
+
+## An image beside a value
+
+Put the image in a [group](/sdk/fields/group) with the fields it belongs
+to. The group draws the image first and stacks the other members to its right,
+the way an avatar sits beside a name.
+
+<BacklitExample path="fields/image/beside_a_value" view="list" />
+
+## Forms
+
+A form edits the URL in a single-line input with the URL keyboard. Uploading a
+file is not part of the image field.

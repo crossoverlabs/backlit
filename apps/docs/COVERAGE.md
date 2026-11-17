@@ -7,26 +7,26 @@ an older ADR does not override the current source.
 
 | SDK area                                                                                        | Reference                                           |
 | ----------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| App, areas, navigation, manifest, resource loading                                              | [App](docs/reference/app.mdx)                       |
-| Resource fields, groups, endpoint registration, discovery                                       | [Resources](docs/reference/resources.mdx)           |
-| Kernel, middleware, context, transport, HTTP request accessors, responses                       | [Requests](docs/reference/requests.mdx)             |
-| View definitions, arguments, addresses, breadcrumbs                                             | [Views](docs/reference/views/view.mdx)              |
-| Zones, partial requests, registration                                                           | [Zones](docs/reference/views/zone.mdx)              |
-| Action validation, execution, rejections, notifications, redirects, refreshes                   | [Actions](docs/reference/views/action.mdx)          |
-| Lookup definitions, parameters, data, roles, input consumers                                    | [Lookups](docs/reference/views/lookup.mdx)          |
-| State atoms, filter bindings, pagination, sorting, URL serialization                            | [State](docs/reference/state.mdx)                   |
-| All six filter kinds                                                                            | [Filters](docs/reference/filters/index.mdx)         |
-| All eight field kinds, options, copies, data conversion                                         | [Fields](docs/reference/fields/index.mdx)           |
-| Table, datalist, list modes, timeline modes, panels, sections, groups, callouts, tabs, segments | [Blocks](docs/reference/blocks/index.mdx)           |
-| Forms, fields, roles, conditions, repeaters                                                     | [Forms](docs/reference/forms/index.mdx)             |
-| Widgets, widget groups, all four chart kinds                                                    | [Widgets](docs/reference/widgets/index.mdx)         |
-| Links, visits, small action forms, search inputs, options inputs                                | [Targets](docs/reference/targets/index.mdx)         |
-| View, lookup, and action agent metadata                                                         | [Agents](docs/reference/agents.mdx)                 |
-| Extensions, macros, remappers, defects, builder contracts                                       | [Extensions](docs/advanced/extensions.mdx)          |
-| Custom field roles                                                                              | [Field roles](docs/advanced/field-roles.mdx)        |
-| Public classes, factories, helpers, error exports                                               | [Generated SDK API](docs/reference/api/sdk.mdx)     |
-| Exported types and type helpers                                                                 | [Generated types](docs/reference/api/types.mdx)     |
-| All exported builder and state symbols                                                          | [Generated symbols](docs/reference/api/symbols.mdx) |
+| App, areas, navigation, manifest, resource loading                                              | [App](docs/sdk/app.mdx)                             |
+| Resource fields, groups, endpoint registration, discovery                                       | [Resources](docs/sdk/resources.mdx)                 |
+| Kernel, middleware, context, transport, HTTP request accessors, responses                       | [Requests](docs/sdk/requests.mdx)                   |
+| View definitions, arguments, addresses, breadcrumbs                                             | [Views](docs/sdk/views/view.mdx)                    |
+| Zones, partial requests, registration                                                           | [Zones](docs/sdk/views/zone.mdx)                    |
+| Action validation, execution, rejections, notifications, redirects, refreshes                   | [Actions](docs/sdk/views/action.mdx)                |
+| Lookup definitions, parameters, data, roles, input consumers                                    | [Lookups](docs/sdk/views/lookup.mdx)                |
+| State atoms, filter bindings, pagination, sorting, URL serialization                            | [State](docs/sdk/state.mdx)                         |
+| All six filter kinds                                                                            | [Filters](docs/sdk/filters/index.mdx)               |
+| All eight field kinds, options, copies, data conversion                                         | [Fields](docs/sdk/fields/index.mdx)                 |
+| Table, datalist, list modes, timeline modes, panels, sections, groups, callouts, tabs, segments | [Blocks](docs/sdk/blocks/index.mdx)                 |
+| Forms, fields, roles, conditions, repeaters                                                     | [Forms](docs/sdk/forms/index.mdx)                   |
+| Widgets, widget groups, all four chart kinds                                                    | [Widgets](docs/sdk/widgets/index.mdx)               |
+| Links, visits, small action forms, search inputs, options inputs                                | [Targets](docs/sdk/targets/index.mdx)               |
+| View, lookup, and action agent metadata                                                         | [Agents](docs/sdk/agents.mdx)                       |
+| Extensions, macros, remappers, defects, builder contracts                                       | [Extensions](docs/guides/advanced/extensions.mdx)   |
+| Custom field roles                                                                              | [Field roles](docs/guides/advanced/field-roles.mdx) |
+| Public classes, factories, helpers, error exports                                               | [Generated SDK API](docs/sdk/api/sdk.mdx)           |
+| Exported types and type helpers                                                                 | [Generated types](docs/sdk/api/types.mdx)           |
+| All exported builder and state symbols                                                          | [Generated symbols](docs/sdk/api/symbols.mdx)       |
 
 ## Verification limits
 

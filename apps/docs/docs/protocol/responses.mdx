@@ -1,0 +1,260 @@
+---
+title: Responses
+description: The response kinds of the Backlit protocol and the requests that return them.
+---
+
+A Backlit server answers each protocol request with one JSON object, the response.
+A response has a `kind`, and the kind tells the client what to do next. The protocol
+has four response kinds: `success`, `redirect`, `refresh`, and `error`.
+
+This page describes each response kind, the requests of the protocol, and the
+response kinds that each request can return.
+
+## The response object
+
+Each response has these properties.
+
+| Property        | Type             | Description                                                    |
+| --------------- | ---------------- | -------------------------------------------------------------- |
+| `kind`          | `string`         | One of `success`, `redirect`, `refresh`, or `error`.           |
+| `status`        | `number`         | An HTTP status code. The set of valid codes depends on `kind`. |
+| `notifications` | `Notification[]` | Optional. Text for the client to show to the person.           |
+
+The server sends the value of `status` as the HTTP status of the response. The
+client does not select its behavior from the HTTP status. It reads `kind` from the
+body. A body that is not JSON, or that has no valid `kind`, is not a protocol
+response, and the client reports a failed request.
+
+A response has one kind. A server cannot send a redirect and a refresh in one
+response.
+
+## Success
+
+A `success` response reports that the request completed. It can contain a `node`,
+which is the content that the request asked for.
+
+| Property | Type                                 | Description                           |
+| -------- | ------------------------------------ | ------------------------------------- |
+| `kind`   | `'success'`                          |                                       |
+| `status` | `number`                             | A `2xx` status code.                  |
+| `node`   | `ViewNode \| ZoneNode \| LookupNode` | Optional. The content of the request. |
+
+The `kind` property of the node identifies the content. A view request returns a
+`view` node, a zone request returns a `zone` node, and a lookup request returns a
+`lookup` node.
+
+```json
+{
+  "kind": "success",
+  "status": 200,
+  "node": {
+    "kind": "view",
+    "resource": "orders",
+    "name": "list",
+    "title": "Orders",
+    "slots": { "content": [] }
+  }
+}
+```
+
+A success response without a node reports that an operation completed and that the
+server has no content to send. An action returns this form.
+
+```json
+{
+  "kind": "success",
+  "status": 200,
+  "notifications": [{ "tone": "success", "text": "The order is archived." }]
+}
+```
+
+## Redirect
+
+A `redirect` response tells the client to open a different location.
+
+| Property | Type             | Description                         |
+| -------- | ---------------- | ----------------------------------- |
+| `kind`   | `'redirect'`     |                                     |
+| `status` | `number`         | A `3xx` status code.                |
+| `target` | `RedirectTarget` | The location that the client opens. |
+
+The target is a Backlit view or an external URL.
+
+| Target kind | Properties                  | Client behavior                                |
+| ----------- | --------------------------- | ---------------------------------------------- |
+| `view`      | `resource`, `view`, `args?` | Navigates to the view through the host router. |
+| `url`       | `url`                       | Loads the URL in the browser.                  |
+
+```json
+{
+  "kind": "redirect",
+  "status": 302,
+  "target": {
+    "kind": "view",
+    "resource": "orders",
+    "view": "show",
+    "args": ["42"]
+  }
+}
+```
+
+The response has no `Location` header. A client makes protocol requests in the
+background, with `fetch` in a browser or with a different HTTP client in a native
+application. The redirect is data for the client, not an instruction for the
+browser. The client reads `target` from the body and navigates.
+
+A `Location` header would also stop the redirect from reaching the client, because
+`fetch` follows the header and returns the response of the new location. A view
+target is a Backlit address, and only the host router can convert it to a URL.
+
+## Refresh
+
+A `refresh` response reports that an operation completed and that the data on the
+screen is out of date. The client requests the data again.
+
+| Property | Type        | Description                                      |
+| -------- | ----------- | ------------------------------------------------ |
+| `kind`   | `'refresh'` |                                                  |
+| `status` | `number`    | A `2xx` status code.                             |
+| `zones`  | `string[]`  | Optional. The IDs of the zones to request again. |
+
+With `zones`, the client requests each zone on the page whose ID is equal to one of
+the values. The comparison uses the full ID. Without `zones`, the client requests
+the complete view again.
+
+```json
+{
+  "kind": "refresh",
+  "status": 200,
+  "zones": ["todos_list"]
+}
+```
+
+A refresh response contains no content. The new content arrives in the responses
+to the requests that the client makes next.
+
+## Error
+
+An `error` response reports an expected failure: an address that does not exist, a
+person who is not logged in, or input that is not valid.
+
+| Property  | Type                | Description                                       |
+| --------- | ------------------- | ------------------------------------------------- |
+| `kind`    | `'error'`           |                                                   |
+| `status`  | `number`            | A `4xx` or `5xx` status code.                     |
+| `code`    | `string`            | A code that identifies the failure for a program. |
+| `message` | `string`            | The text of the failure for a person.             |
+| `errors`  | `ValidationError[]` | Optional. The errors for the input of a person.   |
+
+A client identifies an error response by `kind` only. The `status`, `code`,
+`message`, and `errors` properties describe the error. A client does not use them
+to decide if the response is an error.
+
+```json
+{
+  "kind": "error",
+  "status": 422,
+  "code": "E_ACTION_VALIDATION_FAILED",
+  "message": "The order was not saved. Correct the fields and try again.",
+  "errors": [{ "path": "email", "message": "Enter a valid email address." }]
+}
+```
+
+An error response has three places for text, and a renderer shows each in a
+different location.
+
+| Property        | Location                                                        |
+| --------------- | --------------------------------------------------------------- |
+| `message`       | A permanent location on the screen, where the renderer has one. |
+| `errors`        | At the input field that each error belongs to.                  |
+| `notifications` | Toast messages. See [Notifications](#notifications).            |
+
+The `message` stays on the screen until the person acts. A renderer does not show
+it as a toast message, because a toast message goes away.
+
+A validation error has a `message` and an optional `path`. The path identifies the
+input field that the error belongs to. Its segments are joined with a period, for
+example `address.city`. A renderer shows the error at that field while the field is
+visible to the person. An error without a path belongs to the complete input.
+
+The server sends these codes.
+
+| Code                         | Status | Cause                                                             |
+| ---------------------------- | ------ | ----------------------------------------------------------------- |
+| `E_RESOURCE_NOT_FOUND`       | `404`  | The resource of the address does not exist.                       |
+| `E_VIEW_NOT_FOUND`           | `404`  | The resource has no view for the address.                         |
+| `E_ZONE_NOT_FOUND`           | `404`  | The resource has no zone for the address.                         |
+| `E_ACTION_NOT_FOUND`         | `404`  | The resource has no action for the address.                       |
+| `E_LOOKUP_NOT_FOUND`         | `404`  | The resource has no lookup for the address.                       |
+| `E_UNAUTHENTICATED`          | `401`  | The address is private and the request has no user.               |
+| `E_INVALID_BODY`             | `400`  | The body of an action request is not valid JSON.                  |
+| `E_ACTION_VALIDATION_FAILED` | `422`  | The payload of an action did not pass its schema.                 |
+| `E_ACTION_FAILED`            | `422`  | The handler of an action rejected the payload.                    |
+| `E_INTERNAL_SERVER_ERROR`    | `500`  | The server failed and the application did not handle the failure. |
+
+An application can send its own codes and statuses.
+
+A server sends an error response for each failure, and also for a failure that the
+application did not handle. That response has the status `500` and the code
+`E_INTERNAL_SERVER_ERROR`. Its `message` does not contain details of the failure.
+
+## Notifications
+
+Each response kind can contain `notifications`. A notification is a toast message:
+text that the client shows to the person for a short time, independent of what the
+response does to the screen.
+
+| Property | Type     | Description                                                     |
+| -------- | -------- | --------------------------------------------------------------- |
+| `text`   | `string` | The text of the notification.                                   |
+| `title`  | `string` | Optional. A short title above the text.                         |
+| `tone`   | `string` | Optional. `neutral`, `info`, `success`, `warning`, or `danger`. |
+
+The client shows the notifications before it applies the response. A notification
+on a redirect response stays visible on the location that the client opens.
+
+## Requests
+
+The protocol has five requests. Each request has an address: a resource, a name,
+and an ordered list of args. The paths in this table are relative to the URL where
+the host mounts the Backlit routes.
+
+| Request  | Method and path                          | Returns                                |
+| -------- | ---------------------------------------- | -------------------------------------- |
+| Manifest | `GET /manifest`                          | The manifest of the application.       |
+| View     | `GET /:resource/:view/:args*`            | One page.                              |
+| Zone     | `GET /:resource/zones/:zone/:args*`      | One refresh unit of a page.            |
+| Action   | `POST /:resource/actions/:action/:args*` | The result of one operation.           |
+| Lookup   | `GET /:resource/lookups/:lookup/:args*`  | The records that match a search query. |
+
+Each arg is one URL-encoded path segment. The server reads the args by position.
+
+A view request and a zone request send the search state of the page in the query
+string. An action request sends its payload as a JSON body. A lookup request sends
+the search text in the `searchQuery` query parameter. An empty value is valid.
+
+A request can send these headers.
+
+| Header              | Request                    | Description                                                                  |
+| ------------------- | -------------------------- | ---------------------------------------------------------------------------- |
+| `X-Backlit-Mode`    | View, zone, action, lookup | The surface that shows the result: `modal` or `drawer`. Absent means `page`. |
+| `X-Backlit-Zone-Id` | Zone                       | The ID of the zone on the page.                                              |
+
+## Responses for each request
+
+A request can return only some of the response kinds.
+
+| Request | `success`               | `redirect` | `refresh` | `error` |
+| ------- | ----------------------- | ---------- | --------- | ------- |
+| View    | Yes, with a view node   | Yes        | No        | Yes     |
+| Zone    | Yes, with a zone node   | Yes        | No        | Yes     |
+| Action  | Yes, without a node     | Yes        | Yes       | Yes     |
+| Lookup  | Yes, with a lookup node | Yes        | No        | Yes     |
+
+The manifest request is not in this table. It returns the manifest object as the
+body, not a response object. A manifest request that fails has a status outside
+`2xx`, and the client reports a failed request.
+
+Only an action can return a refresh response. A view, a zone, and a lookup are
+read requests: they return content and change no data, so there is nothing to
+request again.

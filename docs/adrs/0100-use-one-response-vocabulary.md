@@ -1,7 +1,10 @@
 # 0100. Use one response vocabulary
 
 - Status: Accepted; response structure defined on 2026-08-11; content nodes moved
-  under success responses on 2026-08-11
+  under success responses on 2026-08-11; status range and redirect header
+  clarified on 2026-10-07; error message added on 2026-10-07;
+  response for an unhandled failure defined on 2026-10-07; continued work and
+  server-started messages excluded on 2026-10-07
 - Date: 2026-08-06
 
 ## Context
@@ -77,6 +80,7 @@ type ErrorResponse = ResponseBase & {
   kind: 'error'
   status: HttpErrorStatusCode
   code: string
+  message: string
   errors?: ValidationError[]
 }
 ```
@@ -86,9 +90,20 @@ body. It excludes `204` and `205`.
 `HttpRedirectStatusCode` includes `301`, `302`, `303`, `307`, and `308`.
 `HttpErrorStatusCode` includes all valid HTTP `4xx` and `5xx` status codes.
 
+The status sets cover the complete range that each response kind permits. The
+protocol defines what a producer can send. The statuses that the SDK sends today do
+not limit it. A status set that is wider than its current use is not a defect.
+
 A redirect has one target. A view target contains a Backlit address. A URL target
 contains an external URL. These target structures are part of one redirect response
 type.
+
+A redirect response has no `Location` header. A client makes protocol requests in
+the background, with `fetch` in a browser or with a different HTTP client in a native
+application. The redirect is data for the client, not an instruction for the browser.
+A `Location` header would make `fetch` follow the redirect, and the client would not
+receive the response. A view target is also a Backlit address, and only the host
+router can convert it to a URL.
 
 A refresh response names the zones to refresh. An absent or empty `zones` list refreshes
 the complete view.
@@ -96,14 +111,60 @@ the complete view.
 An error response uses `code` for the application-specific meaning. Its optional
 `errors` list contains user or field messages.
 
+A client identifies an error response by `kind` only. The `status`, `code`,
+`message`, and `errors` properties describe the error, and a client does not use
+them to decide if the response is an error.
+
+An error response has a required `message`, the text of the error for a person. The
+`code` is for a program and the `message` is for a person, so an error response has
+the two.
+
+The three text properties of an error response have different locations in a
+renderer:
+
+- `message`: a permanent location, where the renderer has one. It is not a toast
+  message, because a toast message goes away.
+- `errors`: the input field that `path` names, while that field is visible to the
+  person.
+- `notifications`: toast messages. This is the same for each response kind.
+
 Not found, forbidden, and unauthenticated are status values. They are not separate
 response types.
 
 `notifications` is the shared protocol property. `Notification` is valid on all
 response kinds.
 
+Work that continues after the response has no response kind of its own. An action
+that starts a job answers with a redirect response to a view that reports the
+progress.
+
+The vocabulary covers answers to requests only. A message that the server starts is
+not a response. It needs realtime communication, which is a separate design.
+
 Expected responses are values, not exceptions. Unexpected faults continue to throw.
 An application can return an explicit `5xx` error response when the error is expected.
+
+A server always answers with a protocol response. Application code still throws for
+an unexpected fault, and the server converts an exception that the application did
+not handle to an error response before it answers:
+
+```json
+{
+  "kind": "error",
+  "status": 500,
+  "code": "E_INTERNAL_SERVER_ERROR",
+  "message": "The server could not complete the request."
+}
+```
+
+The `message` of this response does not contain details of the exception. The server
+writes those to its log. The protocol does not say which part of the server does the
+conversion. That is a decision for the SDK and the host adapters.
+
+A reply that is not a protocol response is a failed request: a network failure, or a
+body with no valid `kind`, such as a page from a proxy. No Backlit server answered,
+so the protocol has no response for it, and the client reports the failure itself. A
+client has two cases only: a protocol response, or no protocol response.
 
 If a zone request names a zone that composition does not find, the SDK returns an
 `ErrorResponse` with status `404` and code `E_ZONE_NOT_FOUND`. It does not return

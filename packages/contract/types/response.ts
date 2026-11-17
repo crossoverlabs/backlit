@@ -62,20 +62,27 @@ export type HttpErrorStatusCode =
   | 510
   | 511
 
-/** Text for a renderer to show after a response. */
+/** A toast message that a renderer shows for a response. */
 export type Notification = {
   tone?: Tone
   title?: string
   text: string
 }
 
-/** One user or field error. */
+/**
+ * One error for the input of a person. `path` names the input field that the
+ * error belongs to. A renderer shows the message at that field while the field
+ * is visible. An error without a path belongs to the complete input.
+ */
 export type ValidationError = {
   path?: string
   message: string
 }
 
-/** Properties that any response kind can include. */
+/**
+ * Properties that any response kind can include. A renderer shows each
+ * notification as a toast message.
+ */
 export type ResponseBase = {
   notifications?: Notification[]
 }
@@ -110,13 +117,32 @@ export type RefreshResponse = ResponseBase & {
   zones?: string[]
 }
 
-/** An expected error with a standard status and application code. */
+/**
+ * An expected error. `kind` is the property that identifies the response as an
+ * error. A client reads only `kind` to make that decision. The other properties
+ * describe the error.
+ *
+ * - `status` is the standard category of the error.
+ * - `code` identifies the error for a program.
+ * - `message` is the text of the error for a person. A renderer shows it in a
+ *   permanent location where it can, and not as a toast message.
+ * - `errors` holds the errors for input fields.
+ */
 export type ErrorResponse = ResponseBase & {
   kind: 'error'
   status: HttpErrorStatusCode
   code: string
+  message: string
   errors?: ValidationError[]
 }
 
-/** All protocol response kinds. */
+/**
+ * All protocol response kinds. A server answers each request with one of them.
+ * A failure that the application did not handle is an `ErrorResponse` with the
+ * status `500` and the code `E_INTERNAL_SERVER_ERROR`, and its `message` does
+ * not contain details of the failure.
+ *
+ * A reply that is not one of these kinds did not come from a Backlit server,
+ * and a client reports it as a failed request.
+ */
 export type Response = SuccessResponse | RedirectResponse | RefreshResponse | ErrorResponse

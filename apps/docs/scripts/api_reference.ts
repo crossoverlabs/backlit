@@ -28,7 +28,7 @@ const program = ts.createProgram(files, {
 })
 const checker = program.getTypeChecker()
 const printer = ts.createPrinter({ removeComments: true })
-const output = resolve(import.meta.dirname, '../docs/reference/api')
+const output = resolve(import.meta.dirname, '../docs/sdk/api')
 await mkdir(output, { recursive: true })
 let count = 0
 for (const [index, entry] of entries.entries()) {
@@ -41,7 +41,7 @@ for (const [index, entry] of entries.entries()) {
     .sort((a, b) => a.name.localeCompare(b.name))
   let text = `---\ntitle: ${entry.title}\ndescription: Complete public declarations from ${entry.module}.\n---\n\n`
   text += `This page is generated from the built SDK declarations. Import these names\nfrom \`${entry.module}\`. The signatures include overloads, type parameters,\noptions, and public members. Do not edit this page by hand.\n\n`
-  text += `Start with [App and areas](/reference/app), [Resources](/reference/resources),\n[Search state](/reference/state), or [Extensions](/advanced/extensions) for usage.\n\n`
+  text += `Start with [App and areas](/sdk/app), [Resources](/sdk/resources),\n[Search state](/sdk/state), or [Extensions](/guides/advanced/extensions) for usage.\n\n`
   for (const exported of exports) {
     const symbol =
       exported.flags & ts.SymbolFlags.Alias
