@@ -1,0 +1,19 @@
+{
+  "name": "@backlit/foundation",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=25.0.0"
+  },
+  "scripts": {
+    "lint": "oxlint"
+  },
+  "devDependencies": {
+    "@backlit/oxlint-config": "workspace:*",
+    "@backlit/tsconfig": "workspace:*",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "typescript": "catalog:"
+  }
+}

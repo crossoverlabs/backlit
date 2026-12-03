@@ -1,26 +1,29 @@
 import { CLIENT_RULES, SERVER_RULES } from './rules.js'
-import { CATEGORIES_OFF, CLIENT_JS_PLUGINS, IGNORE_PATTERNS, merge } from './shared.js'
+import { CATEGORIES_OFF, CLIENT_JS_PLUGINS, IGNORE_PATTERNS, build } from './shared.js'
 
 /**
  * The oxlint preset for a React package. It lints `.ts` and `.tsx` files, with
  * type information, as the old ESLint config did. Type-aware rules need the
- * `oxlint-tsgolint` package and a `tsconfig.json` that includes each file.
+ * `oxlint-tsgolint` package and a `tsconfig.json` that includes each file. It
+ * adds the rules of the package that `name` gives.
  *
  * @example
  * ```ts
  * // oxlint.config.ts
  * import { clientPreset } from '@backlit/oxlint-config/client'
  *
- * export default clientPreset()
+ * export default clientPreset('ui')
  * ```
  */
-export function clientPreset(overrides = {}) {
-  return merge(
+export function clientPreset(name, overrides = {}) {
+  return build(
     {
       categories: CATEGORIES_OFF,
-      plugins: ['eslint', 'typescript', 'unicorn', 'react'],
+      plugins: ['eslint', 'typescript', 'unicorn', 'react', 'vitest'],
       jsPlugins: CLIENT_JS_PLUGINS,
-      settings: { 'react-x': { version: 'detect', importSource: 'react', polymorphicPropName: 'as' } },
+      settings: {
+        'react-x': { version: 'detect', importSource: 'react', polymorphicPropName: 'as' },
+      },
       options: { typeAware: true },
       env: { browser: true },
       ignorePatterns: IGNORE_PATTERNS,
@@ -36,6 +39,7 @@ export function clientPreset(overrides = {}) {
         },
       ],
     },
+    name,
     overrides
   )
 }

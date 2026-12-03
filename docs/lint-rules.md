@@ -1,6 +1,6 @@
 # Lint rules
 
-`packages/oxlint-config` holds the rules of the old ESLint config, ported to native oxlint rules. Its README lists the rules with no native port, and the rules whose native port gives different results. Each package uses its `server` or `client` preset. The sections below are the new rules on top of those presets.
+`packages/oxlint-config` holds the rules of the old ESLint config, ported to native oxlint rules. Its README lists the rules with no native port, and the rules whose native port gives different results. Each package passes its name to its `server` or `client` preset, for example `serverPreset('sdk')`. The preset then adds the rules below for that package. `packages/oxlint-config/packages.js` holds them, and `packages/oxlint-config/rules/` holds each `backlit/*` rule.
 
 ## `backlit/protocol-json-only`
 
@@ -30,14 +30,14 @@
 - Applies to: each package, with its own list
 - Reports: an import of a package that `docs/packages.md` does not allow. Type imports count.
 
-| Package | Banned imports |
-|---|---|
-| `protocol` | Each import that does not start with `.` (`regex: "^[^.]"`) |
-| `foundation` | `@backlit/sdk`, `@backlit/design-system`, `@backlit/ui-core`, `@backlit/ui`, and their subpaths |
-| `sdk` | `@backlit/design-system`, `@backlit/ui-core`, `@backlit/ui`, and their subpaths |
-| `design-system` | `@backlit/*` |
-| `ui-core` | `@backlit/foundation`, `@backlit/sdk`, `@backlit/design-system`, `@backlit/ui`, and their subpaths. The router libraries `react-router`, `react-router-dom`, `@tanstack/react-router`, `next/router`, `next/navigation` and `wouter`. |
-| `ui` | `@backlit/foundation`, `@backlit/sdk`, and their subpaths |
+| Package         | Banned imports                                                                                                                                                                                                                        |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `protocol`      | Each import that does not start with `.` (`regex: "^[^.]"`)                                                                                                                                                                           |
+| `foundation`    | `@backlit/sdk`, `@backlit/design-system`, `@backlit/ui-core`, `@backlit/ui`, and their subpaths                                                                                                                                       |
+| `sdk`           | `@backlit/design-system`, `@backlit/ui-core`, `@backlit/ui`, and their subpaths                                                                                                                                                       |
+| `design-system` | `@backlit/*`                                                                                                                                                                                                                          |
+| `ui-core`       | `@backlit/foundation`, `@backlit/sdk`, `@backlit/design-system`, `@backlit/ui`, and their subpaths. The router libraries `react-router`, `react-router-dom`, `@tanstack/react-router`, `next/router`, `next/navigation` and `wouter`. |
+| `ui`            | `@backlit/foundation`, `@backlit/sdk`, and their subpaths                                                                                                                                                                             |
 
 - Message: "`<package>` can import only <the allowed packages>. See `docs/packages.md`."
 
@@ -109,9 +109,9 @@
 ## `backlit/disable-reason`
 
 - Applies to: `packages/**`
-- Reports: an `oxlint-disable…` or `eslint-disable…` comment with no reason after ` -- `, for example `// oxlint-disable-next-line no-empty` alone
-- Message: "Give the reason for this exception after ` -- `."
-- To check on the first run of oxlint: whether oxlint accepts ` -- reason` in a disable comment. If it does not, the reason goes on the comment line just above the disable comment, and the rule checks that line.
+- Reports: an `oxlint-disable…` or `eslint-disable…` comment with no reason after `--`, for example `// oxlint-disable-next-line no-empty` alone
+- Message: "Give the reason for this exception after `--`."
+- Example: `// oxlint-disable-next-line no-empty -- the reason`. oxlint reads the rule names before `--`, so the rule stays turned off.
 
 ## `backlit/no-top-level-functions`
 

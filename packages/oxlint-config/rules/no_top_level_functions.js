@@ -1,0 +1,98 @@
+import path from 'node:path'
+
+/** The name of a factory: `create` or `make`, then a capital letter. */
+const FACTORY_NAME = /^(?:create|make)[A-Z]/
+
+/** The function expressions that a `const` can hold. */
+const FUNCTION_EXPRESSIONS = new Set(['ArrowFunctionExpression', 'FunctionExpression'])
+
+/** The name of the block folder of a file in `src/<block>/`, in camelCase. */
+function blockBuilderName(filename) {
+  const parts = filename.split(path.sep)
+  const src = parts.indexOf('src')
+  if (src === -1 || parts.length - src < 3) {
+    return undefined
+  }
+  return parts[src + 1].replace(/_([a-z0-9])/g, (_, letter) => letter.toUpperCase())
+}
+
+/** The functions that a top-level statement declares, with whether the statement exports them. */
+function topLevelFunctions(statement) {
+  const exported =
+    statement.type === 'ExportNamedDeclaration' || statement.type === 'ExportDefaultDeclaration'
+  const node = exported ? statement.declaration : statement
+  if (!node) {
+    return []
+  }
+  if (
+    [
+      'FunctionDeclaration',
+      'TSDeclareFunction',
+      'FunctionExpression',
+      'ArrowFunctionExpression',
+    ].includes(node.type)
+  ) {
+    return [{ node, name: node.id?.name, exported }]
+  }
+  if (node.type === 'VariableDeclaration') {
+    return node.declarations
+      .filter(
+        (declarator) =>
+          declarator.id.type === 'Identifier' && FUNCTION_EXPRESSIONS.has(declarator.init?.type)
+      )
+      .map((declarator) => ({ node: declarator, name: declarator.id.name, exported }))
+  }
+  return []
+}
+
+/** Reports a function at the top level of a module, except a factory. */
+export default {
+  meta: {
+    type: 'suggestion',
+    schema: [
+      {
+        type: 'object',
+        properties: { allowBlockBuilders: { type: 'boolean' } },
+        additionalProperties: false,
+      },
+    ],
+    messages: {
+      method:
+        'Write this as a method of a class. Only a factory can be a top-level function: `create…`, `make…`, or the builder of a block, named after its folder.',
+    },
+  },
+  create(context) {
+    const allowBlockBuilders = context.options[0]?.allowBlockBuilders === true
+    const builderName = allowBlockBuilders ? blockBuilderName(context.filename) : undefined
+
+    return {
+      Program(program) {
+        const exportedNames = new Set()
+        for (const statement of program.body) {
+          if (statement.type === 'ExportNamedDeclaration' && !statement.source) {
+            for (const specifier of statement.specifiers) {
+              exportedNames.add(specifier.local.name)
+            }
+          }
+          if (
+            statement.type === 'ExportDefaultDeclaration' &&
+            statement.declaration.type === 'Identifier'
+          ) {
+            exportedNames.add(statement.declaration.name)
+          }
+        }
+
+        for (const statement of program.body) {
+          for (const fn of topLevelFunctions(statement)) {
+            const exported = fn.exported || exportedNames.has(fn.name)
+            const isFactory =
+              fn.name !== undefined && (FACTORY_NAME.test(fn.name) || fn.name === builderName)
+            if (!(exported && isFactory)) {
+              context.report({ node: fn.node, messageId: 'method' })
+            }
+          }
+        }
+      },
+    }
+  },
+}

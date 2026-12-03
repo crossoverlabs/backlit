@@ -1,26 +1,29 @@
 import { SERVER_RULES } from './rules.js'
-import { CATEGORIES_OFF, IGNORE_PATTERNS, merge } from './shared.js'
+import { BACKLIT_JS_PLUGIN, CATEGORIES_OFF, IGNORE_PATTERNS, build } from './shared.js'
 
 /**
- * The oxlint preset for a server package. It lints `.ts` files only, as the
- * old ESLint config did.
+ * The oxlint preset for a server package, or for `protocol`. It lints `.ts`
+ * files only, as the old ESLint config did. It adds the rules of the package
+ * that `name` gives.
  *
  * @example
  * ```ts
  * // oxlint.config.ts
  * import { serverPreset } from '@backlit/oxlint-config/server'
  *
- * export default serverPreset()
+ * export default serverPreset('sdk')
  * ```
  */
-export function serverPreset(overrides = {}) {
-  return merge(
+export function serverPreset(name, overrides = {}) {
+  return build(
     {
       categories: CATEGORIES_OFF,
       plugins: ['eslint', 'typescript', 'unicorn'],
+      jsPlugins: [BACKLIT_JS_PLUGIN],
       ignorePatterns: [...IGNORE_PATTERNS, '**/*.tsx'],
       rules: SERVER_RULES,
     },
+    name,
     overrides
   )
 }

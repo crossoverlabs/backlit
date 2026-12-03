@@ -1,0 +1,15 @@
+packages:
+  - packages/*
+
+catalog:
+  '@japa/assert': 4.2.0
+  '@japa/runner': 5.4.0
+  '@shadcn/lint': 0.2.5
+  '@types/node': 26.6.11
+  '@types/react': 19.3.3
+  oxfmt: 0.81.0
+  oxlint: 1.96.0
+  oxlint-tsgolint: 7.0.2009
+  react: 19.3.1
+  # typescript-estree, which `eslint_react_plugin.js` uses, does not support TypeScript 7.
+  typescript: 6.0.3

@@ -207,9 +207,12 @@ test('shows the name from the server', async ({ worker }) => {
 import { expect, test } from 'vitest'
 import { render } from 'vitest-browser-react'
 
-test.each([{ label: 'Save' }, { label: 'Delete' }])('renders the $label button', async ({ label }) => {
-  const screen = await render(<button>{label}</button>)
+test.each([{ label: 'Save' }, { label: 'Delete' }])(
+  'renders the $label button',
+  async ({ label }) => {
+    const screen = await render(<button>{label}</button>)
 
-  await expect.element(screen.getByRole('button', { name: label })).toBeVisible()
-})
+    await expect.element(screen.getByRole('button', { name: label })).toBeVisible()
+  }
+)
 ```

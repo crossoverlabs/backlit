@@ -1,0 +1,191 @@
+/**
+ * The rules of each Backlit package, on top of its preset. `docs/lint-rules.md`
+ * at the root of the repository describes each rule. The globs are relative to
+ * the package, because oxlint reads them relative to its config file.
+ */
+
+/** The test files of a package. Files in `tests/helpers/` and `tests/setup.ts` are not test files. */
+const TEST_FILES = ['tests/**/*.spec.ts', 'tests/**/*.test.ts', 'tests/**/*.test.tsx']
+
+/** The imports that a test cannot make, for each package. */
+const TEST_BANNED_PATHS = [
+  'sinon',
+  'jest-mock',
+  '@jest/globals',
+  '@testing-library/react',
+  '@testing-library/user-event',
+].map((name) => ({
+  name,
+  message: 'Use the tools that `docs/testing/japa.md` or `docs/testing/vitest.md` names.',
+}))
+
+/** The router libraries that `ui-core` gets through a provider. */
+const ROUTER_LIBRARIES = [
+  'react-router',
+  'react-router-dom',
+  '@tanstack/react-router',
+  'next/router',
+  'next/navigation',
+  'wouter',
+]
+
+/** A `no-restricted-imports` pattern for a Backlit package and its subpaths. */
+const backlitPackages = (names) =>
+  names.flatMap((name) => [`@backlit/${name}`, `@backlit/${name}/*`])
+
+/**
+ * The imports that each package cannot make, from the package table of
+ * `docs/packages.md`. Type imports count.
+ */
+const IMPORTS = {
+  'protocol': {
+    allowed: 'relative files. It has no dependencies',
+    patterns: [{ regex: '^[^.]' }],
+  },
+  'foundation': {
+    allowed: '`protocol`',
+    patterns: [{ group: backlitPackages(['sdk', 'design-system', 'ui-core', 'ui']) }],
+  },
+  'sdk': {
+    allowed: '`protocol` and `foundation`',
+    patterns: [{ group: backlitPackages(['design-system', 'ui-core', 'ui']) }],
+  },
+  'design-system': {
+    allowed: 'no Backlit package',
+    patterns: [{ group: ['@backlit/*'] }],
+  },
+  'ui-core': {
+    allowed: '`protocol`',
+    patterns: [
+      {
+        group: [
+          ...backlitPackages(['foundation', 'sdk', 'design-system', 'ui']),
+          ...ROUTER_LIBRARIES,
+        ],
+      },
+    ],
+  },
+  'ui': {
+    allowed: '`protocol`, `ui-core` and `design-system`',
+    patterns: [{ group: backlitPackages(['foundation', 'sdk']) }],
+  },
+}
+
+/** The `no-restricted-imports` options of a package, with the test bans when `forTests` is true. */
+function restrictedImports(name, forTests) {
+  const { allowed, patterns } = IMPORTS[name]
+  const message = `\`${name}\` can import only ${allowed}. See \`docs/packages.md\`.`
+  return [
+    'error',
+    {
+      paths: forTests ? TEST_BANNED_PATHS : [],
+      patterns: patterns.map((pattern) => ({ ...pattern, message })),
+    },
+  ]
+}
+
+/** The rules of each package that runs on the server, or that has no side. */
+const SERVER_CODE = {
+  'backlit/no-top-level-functions': 'error',
+  'backlit/no-utility-modules': 'error',
+  'typescript/no-extraneous-class': 'error',
+}
+
+/** The extra config of each package. */
+const PACKAGE_CONFIG = {
+  'protocol': {
+    src: {
+      'backlit/protocol-json-only': 'error',
+      'backlit/protocol-types-only': 'error',
+    },
+  },
+  'foundation': {
+    src: SERVER_CODE,
+  },
+  'sdk': {
+    src: {
+      ...SERVER_CODE,
+      'backlit/no-top-level-functions': ['error', { allowBlockBuilders: true }],
+      'backlit/types-in-types-folder': 'error',
+    },
+    overrides: [{ files: ['src/types/**'], rules: { 'backlit/types-in-types-folder': 'off' } }],
+  },
+  'design-system': {
+    overrides: [{ files: ['src/components/**'], rules: { 'backlit/design-system-slot': 'error' } }],
+  },
+  'ui-core': {
+    src: {
+      'backlit/no-markup': 'error',
+      'no-restricted-globals': [
+        'error',
+        ...['window', 'document', 'location', 'history', 'fetch'].map((name) => ({
+          name,
+          message: `\`ui-core\` gets the router, the \`Link\` component, the fetch client, notifications and translations through providers. Do not use \`${name}\` directly.`,
+        })),
+      ],
+    },
+  },
+  'ui': {
+    shadcn: true,
+    src: {
+      'shadcn/no-restyle': ['error', { allow: ['layout', 'spacing'] }],
+      'shadcn/no-inline-styles': 'error',
+      'shadcn/no-raw-colors': 'error',
+      'shadcn/no-arbitrary-values': 'error',
+    },
+  },
+}
+
+/** The packages that run in the browser, and test with Vitest. */
+const CLIENT_PACKAGES = new Set(['design-system', 'ui-core', 'ui'])
+
+/** The names of the Backlit packages that a preset accepts. */
+export const PACKAGE_NAMES = Object.keys(IMPORTS)
+
+/**
+ * The rules and overrides of one package, ready to merge into its preset.
+ */
+export function packageConfig(name) {
+  const config = PACKAGE_CONFIG[name]
+  if (!config) {
+    throw new TypeError(
+      `Unknown Backlit package "${name}". Use one of: ${PACKAGE_NAMES.join(', ')}`
+    )
+  }
+  const client = CLIENT_PACKAGES.has(name)
+
+  const testRules = {
+    'backlit/catch-rethrows': 'off',
+    'backlit/throw-typed-errors': 'off',
+    'no-restricted-imports': restrictedImports(name, true),
+    'no-restricted-globals': [
+      'error',
+      { name: 'setTimeout', message: 'Wait for a condition, not for time.' },
+    ],
+    ...(client ? { 'backlit/no-dom-queries': 'error', 'vitest/no-focused-tests': 'error' } : {}),
+  }
+
+  return {
+    shadcn: config.shadcn === true,
+    rules: {
+      'no-empty': 'error',
+      'typescript/no-explicit-any': 'error',
+      'typescript/no-non-null-assertion': 'error',
+      'backlit/disable-reason': 'error',
+      'no-restricted-imports': restrictedImports(name, false),
+    },
+    overrides: [
+      {
+        files: ['src/**'],
+        rules: {
+          'backlit/throw-typed-errors': 'error',
+          'backlit/catch-rethrows': 'error',
+          ...config.src,
+        },
+      },
+      ...(config.overrides ?? []),
+      { files: ['tests/**'], rules: testRules },
+      { files: TEST_FILES, rules: { 'backlit/test-file-top-level': 'error' } },
+    ],
+  }
+}

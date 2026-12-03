@@ -7,5 +7,6 @@
   "trailingComma": "es5",
   "bracketSpacing": true,
   "arrowParens": "always",
-  "sortPackageJson": false
+  "sortPackageJson": false,
+  "ignorePatterns": ["packages/oxlint-config/fixtures/**"]
 }

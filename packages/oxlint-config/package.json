@@ -11,10 +11,13 @@
   },
   "files": [
     "client.js",
-    "eslint_react_plugin.js",
-    "rules.js",
     "server.js",
-    "shared.js"
+    "shared.js",
+    "rules.js",
+    "packages.js",
+    "backlit_plugin.js",
+    "eslint_react_plugin.js",
+    "rules"
   ],
   "peerDependencies": {
     "oxlint": "^1.96.0",
@@ -23,8 +26,23 @@
   },
   "dependencies": {
     "@eslint-react/eslint-plugin": "5.14.7",
+    "@shadcn/lint": "catalog:",
     "@typescript-eslint/typescript-estree": "8.63.0",
     "@typescript-eslint/visitor-keys": "8.63.0",
     "eslint": "10.7.0"
+  },
+  "scripts": {
+    "test": "node bin/test.ts"
+  },
+  "devDependencies": {
+    "@backlit/tsconfig": "workspace:*",
+    "@japa/assert": "catalog:",
+    "@japa/runner": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "react": "catalog:",
+    "typescript": "catalog:"
   }
 }
