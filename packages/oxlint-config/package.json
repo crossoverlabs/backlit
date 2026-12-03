@@ -1,0 +1,30 @@
+{
+  "name": "@backlit/oxlint-config",
+  "version": "0.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=25.0.0"
+  },
+  "exports": {
+    "./server": "./server.js",
+    "./client": "./client.js"
+  },
+  "files": [
+    "client.js",
+    "eslint_react_plugin.js",
+    "rules.js",
+    "server.js",
+    "shared.js"
+  ],
+  "peerDependencies": {
+    "oxlint": "^1.96.0",
+    "oxlint-tsgolint": "^7.0.2009",
+    "typescript": "*"
+  },
+  "dependencies": {
+    "@eslint-react/eslint-plugin": "5.14.7",
+    "@typescript-eslint/typescript-estree": "8.63.0",
+    "@typescript-eslint/visitor-keys": "8.63.0",
+    "eslint": "10.7.0"
+  }
+}
