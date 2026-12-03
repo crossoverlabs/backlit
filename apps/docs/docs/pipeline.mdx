@@ -1,0 +1,23 @@
+---
+title: Pipeline
+description: Checks that a case runs on the server and its JSON reaches the page.
+---
+
+import plainJson from './_cases/pipeline/plain_json.case.ts'
+
+export const json = plainJson()
+
+<CaseView json={json} />
+
+<Tabs>
+  <Tab title="SDK">
+
+<include meta='title="plain_json.case.ts"'>./_cases/pipeline/plain_json.case.ts</include>
+
+  </Tab>
+  <Tab title="Protocol JSON">
+
+<ProtocolJson json={json} />
+
+  </Tab>
+</Tabs>

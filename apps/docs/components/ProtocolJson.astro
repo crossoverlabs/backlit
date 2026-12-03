@@ -1,0 +1,15 @@
+---
+/**
+ * The protocol JSON of a case, highlighted like a code fence. It writes the
+ * `<pre>` with no wrapper, so a `Tab` shows it flush, as it shows a fence.
+ */
+import { highlightCode } from 'blume/markdown'
+
+interface Props {
+  json: unknown
+}
+
+const html = await highlightCode(JSON.stringify(Astro.props.json, null, 2), 'json')
+---
+
+<Fragment set:html={html} />

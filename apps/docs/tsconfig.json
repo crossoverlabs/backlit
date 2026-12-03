@@ -1,0 +1,7 @@
+{
+  "extends": "@backlit/tsconfig/client",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["docs", "islands", "blume.config.ts"]
+}
