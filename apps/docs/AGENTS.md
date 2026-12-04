@@ -10,3 +10,4 @@ The public docs of Backlit, built with Blume (https://useblume.dev). We also set
 - An island is a React component in `islands/`, named in PascalCase. Its props must be JSON.
 - Blume restyles each `<pre>` on the server. An island that renders a `<pre>` gives a hydration mismatch. Use `<code style={{ display: 'block', whiteSpace: 'pre' }}>`.
 - Run it with `pnpm --filter @backlit/docs dev`. It runs at `http://localhost:4321`.
+- Each page follows the rules in `WRITING.md`.

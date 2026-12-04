@@ -1,0 +1,8 @@
+/* A highlighted line fills the full width of the code block. Blume puts the
+   inline padding (1.25rem) on the code element, so the line steps out into it. */
+.prose pre > code .line.highlighted,
+.prose pre > code .line.diff {
+  margin-inline: -1.25rem;
+  padding-inline: 1.25rem;
+  width: calc(100% + 2.5rem);
+}
