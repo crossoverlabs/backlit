@@ -3,17 +3,31 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "engines": {
     "node": ">=25.0.0"
   },
+  "exports": {
+    ".": "./src/main.ts"
+  },
   "scripts": {
-    "lint": "oxlint"
+    "lint": "oxlint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@backlit/protocol": "workspace:*"
   },
   "devDependencies": {
     "@backlit/oxlint-config": "workspace:*",
     "@backlit/tsconfig": "workspace:*",
+    "@vitest/browser-playwright": "catalog:",
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",
-    "typescript": "catalog:"
+    "playwright": "catalog:",
+    "react": "catalog:",
+    "react-hook-form": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

@@ -9,14 +9,18 @@ catalog:
   '@types/node': 26.6.11
   '@types/react': 19.3.3
   '@types/react-dom': 19.3.0
+  '@vitest/browser-playwright': 5.1.2
   blume: 2.2.7
   oxfmt: 0.81.0
   oxlint: 1.96.0
   oxlint-tsgolint: 7.0.2009
+  playwright: 1.65.2
   react: 19.3.1
   react-dom: 19.3.1
+  react-hook-form: 7.92.0
   # typescript-estree, which `eslint_react_plugin.js` uses, does not support TypeScript 7.
   typescript: 6.0.3
+  vitest: 5.1.2
 
 allowBuilds:
   esbuild: true

@@ -1,4 +1,7 @@
 {
   "extends": "@backlit/tsconfig/client",
-  "include": ["src", "tests", "bin"]
+  "compilerOptions": {
+    "allowImportingTsExtensions": true
+  },
+  "include": ["src", "tests", "vitest.config.ts"]
 }
