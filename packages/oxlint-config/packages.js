@@ -39,8 +39,8 @@ const backlitPackages = (names) =>
  */
 const IMPORTS = {
   'protocol': {
-    allowed: 'relative files. It has no dependencies',
-    patterns: [{ regex: '^[^.]' }],
+    allowed: 'relative files and `@poppinss/types`',
+    patterns: [{ group: ['**', '!./**', '!../**', '!@poppinss/types'] }],
   },
   'foundation': {
     allowed: '`protocol`',

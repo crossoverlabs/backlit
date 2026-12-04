@@ -32,7 +32,7 @@
 
 | Package         | Banned imports                                                                                                                                                                                                                        |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `protocol`      | Each import that does not start with `.` (`regex: "^[^.]"`)                                                                                                                                                                           |
+| `protocol`      | Each import, except a relative file (`./`, `../`) and `@poppinss/types` (`group: ["**", "!./**", "!../**", "!@poppinss/types"]`)                                                                                                      |
 | `foundation`    | `@backlit/sdk`, `@backlit/design-system`, `@backlit/ui-core`, `@backlit/ui`, and their subpaths                                                                                                                                       |
 | `sdk`           | `@backlit/design-system`, `@backlit/ui-core`, `@backlit/ui`, and their subpaths                                                                                                                                                       |
 | `design-system` | `@backlit/*`                                                                                                                                                                                                                          |

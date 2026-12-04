@@ -3,11 +3,16 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "engines": {
     "node": ">=25.0.0"
   },
+  "exports": {
+    ".": "./src/main.ts"
+  },
   "scripts": {
-    "lint": "oxlint"
+    "lint": "oxlint",
+    "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@backlit/oxlint-config": "workspace:*",

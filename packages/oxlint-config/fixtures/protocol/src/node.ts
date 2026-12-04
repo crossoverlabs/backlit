@@ -1,6 +1,8 @@
 import type { Tone } from './tone.ts'
 import { type Other } from './tone.ts' // expect: backlit/protocol-types-only
 import type { Json } from 'type-fest' // expect: no-restricted-imports
+import type { Prettify } from '@poppinss/types'
+import type { Other as Deep } from '@poppinss/types/deep' // expect: no-restricted-imports
 
 export type { Tone } from './tone.ts'
 export { type Other as Again } from './tone.ts' // expect: backlit/protocol-types-only
@@ -12,6 +14,8 @@ export interface Node {
   tone: Tone
   other: Other
   json: Json
+  pretty: Prettify<{ a: string }>
+  deep: Deep
   meta: { [key: string]: string | number | boolean | null }
   createdAt: Date // expect: backlit/protocol-json-only
   tags: Set<string> // expect: backlit/protocol-json-only
