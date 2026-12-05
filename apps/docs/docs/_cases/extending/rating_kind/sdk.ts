@@ -1,26 +1,33 @@
-import type { FieldRole } from '@backlit/protocol'
+import type { FieldBase } from '@backlit/protocol'
 import {
   FIELD_NAME,
+  FieldBuilder,
   FieldsFactory,
+  NODE_FOR,
   remappers,
-  TO_NODE,
   VALUE_FOR,
   type FieldBuilderContract,
+  type FieldNodeOptions,
+  type GetFieldRoleOptionsFor,
   type ReportDefect,
 } from '@backlit/sdk'
 
 import type { RatingField } from './protocol.ts'
 
-export type RatingFieldOptions = Partial<
-  Pick<RatingField, 'label' | 'description' | 'max' | 'summaryVariant' | 'detailVariant'>
->
+export type RatingFieldOptions = Partial<Pick<FieldBase, 'label' | 'description'>> & {
+  max?: number
+} & GetFieldRoleOptionsFor<'rating'>
 
 /** Builds a rating field's protocol JSON and normalizes its value for each record. */
-export class RatingFieldBuilder<Name extends string> implements FieldBuilderContract<Name, number> {
+export class RatingFieldBuilder<Name extends string>
+  extends FieldBuilder
+  implements FieldBuilderContract<Name, number, Record<string, unknown>>
+{
   #name: Name
   #options: RatingFieldOptions
 
   constructor(name: Name, options: RatingFieldOptions = {}) {
+    super()
     this.#name = name
     this.#options = options
   }
@@ -29,19 +36,20 @@ export class RatingFieldBuilder<Name extends string> implements FieldBuilderCont
     return this.#name
   }
 
-  [TO_NODE](): RatingField {
-    const { label, ...options } = this.#options
-    return { kind: 'rating', name: this.#name, ...options, label: label ?? '' }
+  [NODE_FOR](options: FieldNodeOptions): RatingField {
+    const { label, description, max } = this.#options
+    return {
+      kind: 'rating',
+      name: this.#name,
+      label: label ?? '',
+      ...(description !== undefined && { description }),
+      ...(max !== undefined && { max }),
+      ...this.resolveRoleAndVariant('rating', this.#name, options, this.#options),
+    } as RatingField
   }
 
-  [VALUE_FOR](
-    record: Record<string, unknown>,
-    node: RatingField,
-    report: ReportDefect,
-    options: { role?: FieldRole } = {}
-  ): unknown {
-    const role = options.role ?? 'summary'
-    return remappers.remapField(node, record, record[this.#name], role, 'summary', report)
+  [VALUE_FOR](record: Record<string, unknown>, node: RatingField, report: ReportDefect): unknown {
+    return remappers.remapField(node, record, record[this.#name], report)
   }
 }
 
@@ -69,9 +77,15 @@ function normalizeRating(value: unknown, field: RatingField, report: ReportDefec
 }
 
 remappers.registerRemappers('summary', {
-  rating: (value, field, _record, _parent, report) => normalizeRating(value, field, report),
+  rating: {
+    remap: (value, field, _record, _parent, report) => normalizeRating(value, field, report),
+    defaultVariant: 'stars',
+  },
 })
 
 remappers.registerRemappers('detail', {
-  rating: (value, field, _record, _parent, report) => normalizeRating(value, field, report),
+  rating: {
+    remap: (value, field, _record, _parent, report) => normalizeRating(value, field, report),
+    defaultVariant: 'stars',
+  },
 })

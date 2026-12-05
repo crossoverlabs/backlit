@@ -4,8 +4,8 @@ import { builtinComponents, type ComponentRegistry, type FieldValueProps } from 
 const BuiltinBooleanSummary = builtinComponents.booleanSummary
 
 /** Renders the `dot` variant, and delegates `check` and `badge` to the built-in component. */
-function BooleanSummary(props: FieldValueProps<BooleanField>) {
-  if (props.field.summaryVariant !== 'dot') {
+function BooleanSummary(props: FieldValueProps<Extract<BooleanField, { role: 'summary' }>>) {
+  if (props.field.variant !== 'dot') {
     return <BuiltinBooleanSummary {...props} />
   }
 

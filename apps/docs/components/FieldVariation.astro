@@ -31,7 +31,9 @@ interface Props {
   record: Record<string, unknown>
 }
 
-const builders = import.meta.glob<() => FieldBuilderContract<string>>('../docs/_cases/**/*.case.ts', {
+const builders = import.meta.glob<
+  () => FieldBuilderContract<string, unknown, Record<string, unknown>>
+>('../docs/_cases/**/*.case.ts', {
   eager: true,
   import: 'default',
 })
@@ -101,7 +103,7 @@ const example = componentsSource === undefined ? undefined : folder.replace('../
       <slot />
     </div>
   </figcaption>
-  <FieldPreview client:visible json={json} role={role} example={example} />
+  <FieldPreview client:visible json={json} example={example} />
   <div class="border-t border-border [&>blume-tabs]:my-0! [&>blume-tabs]:rounded-none! [&>blume-tabs]:border-0!">
     <Tabs hash={false} syncKey="field-variation">
       {

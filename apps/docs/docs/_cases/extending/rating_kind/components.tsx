@@ -12,15 +12,7 @@ function Stars({ value, max }: { value: number; max: number }) {
   )
 }
 
-function Rating({
-  value,
-  max,
-  variant,
-}: {
-  value: unknown
-  max: number
-  variant: string | undefined
-}) {
+function Rating({ value, max, variant }: { value: unknown; max: number; variant: string }) {
   if (typeof value !== 'number') {
     return null
   }
@@ -30,12 +22,15 @@ function Rating({
   return <Stars value={value} max={max} />
 }
 
-function RatingSummary({ field, value }: FieldValueProps<RatingField>) {
-  return <Rating value={value} max={field.max ?? 5} variant={field.summaryVariant} />
+function RatingSummary({
+  field,
+  value,
+}: FieldValueProps<Extract<RatingField, { role: 'summary' }>>) {
+  return <Rating value={value} max={field.max ?? 5} variant={field.variant} />
 }
 
-function RatingDetail({ field, value }: FieldValueProps<RatingField>) {
-  return <Rating value={value} max={field.max ?? 5} variant={field.detailVariant} />
+function RatingDetail({ field, value }: FieldValueProps<Extract<RatingField, { role: 'detail' }>>) {
+  return <Rating value={value} max={field.max ?? 5} variant={field.variant} />
 }
 
 export const components = {

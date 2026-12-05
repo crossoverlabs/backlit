@@ -101,8 +101,8 @@ In the following example, your `BooleanSummary` component renders a green dot fo
 You add a field kind for a value that no built-in kind describes, such as a rating from 0 to 5 stars. A field kind changes each step of the path:
 
 1. **Protocol types:** declare the field type, and the variants of each role that the kind supports. Merge the field into `Fields`, under the same key as its `kind`. Merge the kind into the registry of each role that it supports, such as `SummaryRoleVariants`.
-2. **SDK:** write a builder that implements `FieldBuilderContract`. Its `[TO_NODE]` method returns the field's protocol JSON, and its `[VALUE_FOR]` method reads the key from the record and normalizes it through `remappers.remapField`. Attach the builder to `fields` with `FieldsFactory.macro` and declare the method type on `FieldsFactory`.
-3. **Remappers:** register a remapper for each role the kind supports with `remappers.registerRemappers`.
+2. **SDK:** write a builder that extends `FieldBuilder` and implements `FieldBuilderContract`. Its `[NODE_FOR]` method returns the field's protocol JSON in the role that the block asks for, and spreads `resolveRoleAndVariant` to add the role and the variant. Its `[VALUE_FOR]` method reads the key from the record and normalizes it through `remappers.remapField`. Attach the builder to `fields` with `FieldsFactory.macro` and declare the method type on `FieldsFactory`.
+3. **Remappers:** register a remapper and a default variant for each role the kind supports with `remappers.registerRemappers`.
 4. **UI:** write a component for each role the kind supports and register them under their kind-and-role keys, such as `ratingSummary` and `ratingDetail`.
 
 A custom field kind supports only the roles you register it with. Because your remapper validates and normalizes the value on the server, every UI component can rely on receiving a valid value or `null`.
@@ -125,16 +125,23 @@ Add a role when you need to render fields for a purpose the built-in roles do no
 
 1. **Protocol types:** declare a variant map for the role with one key for each field kind it supports, and merge it into `FieldRoleRegistry`. Each kind in the role gets a variant option named after the role (such as `printVariant`), unless its variant type is `never`.
 2. **SDK:** existing field builders need no changes. They already normalize values for any registered role through `remappers`.
-3. **Remappers:** register the role's remappers with `remappers.registerRole`. Each remapper receives the registry as its `parent` argument, so it can delegate to another role's remapper with `parent.remapField`.
+3. **Remappers:** register the role with `remappers.registerRole`, with a remapper and a default variant for each kind in it. A remapper can reuse a built-in one, such as `builtinRemappers.summary.boolean.remap`.
 4. **UI:** write a component for each kind in the role and register them under their kind-and-role keys, such as `booleanPrint`.
 
-Because no built-in block uses a custom role, your own components render fields in that role with `FieldValue`. If a custom role has no registered component for a field kind, `FieldValue` falls back to that kind's `summary` component and reports a defect. In the following example, you render a field in the `print` role:
+No built-in block uses a custom role. A block that you write asks for the role when it emits a field, and can name a fallback role that it also renders. When a field kind has no remapper in your role, the SDK emits the field in the fallback role, so the block still works with field kinds that do not support your role. In the following example, a PDF block asks for the `print` role and falls back to `summary`:
 
-```tsx title="src/invoice.tsx"
-<FieldValue field={field} value={value} role="print" />
+```ts title="src/blocks/pdf.ts"
+const node = field[NODE_FOR]({ role: 'print', fallbackRole: 'summary' })
+const value = field[VALUE_FOR](record, node, report)
 ```
 
-In the following example, the `print` remapper delegates boolean normalization to the `summary` role, and your `BooleanPrint` component renders the value as "Yes" or "No".
+The node carries the role that the SDK used, so `FieldValue` renders it with the component of that role:
+
+```tsx title="src/blocks/pdf.tsx"
+<FieldValue field={node} value={value} />
+```
+
+In the following example, the `print` role reuses the built-in summary remapper for booleans, and your `BooleanPrint` component renders the value as "Yes" or "No".
 
 <FieldVariation
   case="extending/print_role/field"

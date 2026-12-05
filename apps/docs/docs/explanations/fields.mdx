@@ -101,9 +101,9 @@ You do not pick a role for each field. Each block uses the role that matches its
 
 Inside a role, Backlit can support more than one presentation for a field kind. These presentations are the **variants** of the role. For example, a boolean field has the Summary role variants `check` and `badge`, and the Input role variants `checkbox` and `toggle`.
 
-Each built-in role has its own option on the field: `summaryVariant`, `detailVariant`, and `inputVariant`. You set each option independently, and TypeScript type-checks each one against the variants defined for that field kind and role. For example, `inputVariant: 'badge'` is a type error because `badge` is a Summary role variant and a Detail role variant for a boolean field, not an Input role variant. When you omit an option, the UI falls back to the default variant for that role.
+Each built-in role has its own option on the field: `summaryVariant`, `detailVariant`, and `inputVariant`. You set each option independently, and TypeScript type-checks each one against the variants defined for that field kind and role. For example, `inputVariant: 'badge'` is a type error because `badge` is a Summary role variant and a Detail role variant for a boolean field, not an Input role variant. When you omit an option, the SDK uses the default variant for that role. The options stay on the server: the field node that the browser receives carries only its role and the variant for that role.
 
-In the following example, you configure `isPaid` to render as a badge in tables and as a toggle in forms. Because you omit `detailVariant`, the UI falls back to `check` on an order's show page, which is the default Detail role variant of a boolean field.
+In the following example, you configure `isPaid` to render as a badge in tables and as a toggle in forms. Because you omit `detailVariant`, the SDK uses `check` on an order's show page, which is the default Detail role variant of a boolean field.
 
 ```ts title="src/resources/orders.ts"
 fields.boolean('isPaid', {

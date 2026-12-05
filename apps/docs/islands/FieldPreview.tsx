@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { FormProvider, useForm } from 'react-hook-form'
-import type { Field, FieldRole } from '@backlit/protocol'
+import type { Field } from '@backlit/protocol'
 import { BacklitProvider, FieldInput, FieldValue, type ComponentRegistry } from '@backlit/ui'
 import designSystemCss from '@backlit/design-system/styles.css?inline'
 
@@ -66,10 +66,10 @@ function useDarkMode() {
   return isDark
 }
 
-function RoleView({ field, value, role }: { field: Field; value: unknown; role: string }) {
+function RoleView({ field, value }: { field: Field; value: unknown }) {
   const form = useForm({ defaultValues: { [field.name]: value } })
-  if (role !== 'input') {
-    return <FieldValue field={field} value={value} role={role as Exclude<FieldRole, 'input'>} />
+  if (field.role !== 'input') {
+    return <FieldValue field={field} value={value} />
   }
   return (
     <FormProvider {...form}>
@@ -85,11 +85,9 @@ function RoleView({ field, value, role }: { field: Field; value: unknown; role: 
  */
 export default function FieldPreview({
   json,
-  role,
   example,
 }: {
   json: { field: Field; value: unknown }
-  role: string
   /** The folder of an extension example, whose components the preview uses. */
   example?: string | undefined
 }) {
@@ -113,7 +111,7 @@ export default function FieldPreview({
             <div className={isDark ? 'dark' : undefined}>
               <div className="flex min-h-28 items-center justify-center bg-background p-6 font-sans text-sm text-foreground antialiased">
                 <BacklitProvider {...(components && { components })}>
-                  <RoleView field={json.field} value={json.value} role={role} />
+                  <RoleView field={json.field} value={json.value} />
                 </BacklitProvider>
               </div>
             </div>,

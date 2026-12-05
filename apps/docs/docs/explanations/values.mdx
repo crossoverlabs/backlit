@@ -34,9 +34,9 @@ A remapper only normalizes the value. It never controls how the value looks. Pre
 
 ## Customizing a remapper across your app
 
-You override a field kind's remapper with `remappers.registerRemappers`. Pass the role name and an object mapping each field kind you want to override to its new remapper function. Your remapper replaces the built-in remapper for that kind in that role.
+You override a field kind's remapper with `remappers.registerRemappers`. Pass the role name and an object that maps each field kind you want to override to an entry with its new `remap` function and its `defaultVariant`. Your remapper replaces the built-in remapper for that kind in that role.
 
-You do not have to reimplement the built-in normalization. `builtinRemappers` exposes each built-in remapper by role and kind, such as `builtinRemappers.summary.boolean`. Your remapper can normalize only the extra stored values you want to support, then forward the result and remaining arguments to the built-in remapper. The built-in remapper handles all standard values and reports a defect for anything it still cannot normalize.
+You do not have to reimplement the built-in normalization. `builtinRemappers` exposes each built-in remapper by role and kind, such as `builtinRemappers.summary.boolean`, which holds the built-in `remap` function and default variant. Your remapper can normalize only the extra stored values you want to support, then forward the result and remaining arguments to the built-in remapper. The built-in remapper handles all standard values and reports a defect for anything it still cannot normalize.
 
 In the following example, the database driver returns booleans as `"t"` or `"f"`, which the built-in boolean remapper does not normalize. Your remapper converts `"t"` to `true` and `"f"` to `false`, then passes the result to the built-in remapper. You register this remapper for all three roles (`summary`, `detail`, and `input`) so the SDK normalizes `"t"` and `"f"` the same way for tables, show pages, and forms.
 

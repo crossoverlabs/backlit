@@ -9,13 +9,22 @@ function fromDriver(value: unknown): unknown {
 }
 
 remappers.registerRemappers('summary', {
-  boolean: (value, ...rest) => builtinRemappers.summary.boolean(fromDriver(value), ...rest),
+  boolean: {
+    ...builtinRemappers.summary.boolean,
+    remap: (value, ...rest) => builtinRemappers.summary.boolean.remap(fromDriver(value), ...rest),
+  },
 })
 
 remappers.registerRemappers('detail', {
-  boolean: (value, ...rest) => builtinRemappers.detail.boolean(fromDriver(value), ...rest),
+  boolean: {
+    ...builtinRemappers.detail.boolean,
+    remap: (value, ...rest) => builtinRemappers.detail.boolean.remap(fromDriver(value), ...rest),
+  },
 })
 
 remappers.registerRemappers('input', {
-  boolean: (value, ...rest) => builtinRemappers.input.boolean(fromDriver(value), ...rest),
+  boolean: {
+    ...builtinRemappers.input.boolean,
+    remap: (value, ...rest) => builtinRemappers.input.boolean.remap(fromDriver(value), ...rest),
+  },
 })

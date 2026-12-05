@@ -1,4 +1,4 @@
-import type { FieldBase, GetFieldRoleOptionsFor } from '@backlit/protocol'
+import type { FieldBase, GetFieldRoleAndVariantFor } from '@backlit/protocol'
 
 export interface RatingSummaryVariants {
   stars: 'stars'
@@ -14,12 +14,11 @@ export interface RatingDetailVariants {
 
 export type RatingDetailVariant = RatingDetailVariants[keyof RatingDetailVariants]
 
-export type RatingField = FieldBase &
-  GetFieldRoleOptionsFor<'rating'> & {
-    kind: 'rating'
-    /** The highest rating. The default is 5. */
-    max?: number
-  }
+export type RatingField = FieldBase & {
+  kind: 'rating'
+  /** The highest rating. The default is 5. */
+  max?: number
+} & GetFieldRoleAndVariantFor<'rating'>
 
 declare module '@backlit/protocol' {
   interface Fields {
