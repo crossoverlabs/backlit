@@ -7,12 +7,16 @@
     "node": ">=25.0.0"
   },
   "scripts": {
-    "lint": "pnpm -r --no-bail lint",
-    "test": "pnpm -r test",
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint --continue",
+    "test": "turbo run test",
     "format": "oxfmt",
     "format:check": "oxfmt --check"
   },
   "devDependencies": {
-    "oxfmt": "catalog:"
+    "oxfmt": "catalog:",
+    "turbo": "catalog:"
   }
 }

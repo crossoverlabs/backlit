@@ -18,6 +18,7 @@ export const CATEGORIES_OFF = {
 /** The files that no preset lints. The paths are relative to the package. */
 export const IGNORE_PATTERNS = [
   'oxlint.config.ts',
+  'tsdown.config.ts',
   'node_modules/**',
   '*.min.*',
   '*.d.ts',

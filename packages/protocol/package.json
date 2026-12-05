@@ -8,9 +8,17 @@
     "node": ">=25.0.0"
   },
   "exports": {
-    ".": "./src/main.ts"
+    ".": {
+      "types": "./dist/main.d.ts",
+      "default": "./dist/main.js"
+    }
   },
+  "files": [
+    "dist"
+  ],
   "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
     "lint": "oxlint",
     "typecheck": "tsc --noEmit"
   },
@@ -19,6 +27,10 @@
     "@backlit/tsconfig": "workspace:*",
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",
+    "tsdown": "catalog:",
     "typescript": "catalog:"
+  },
+  "dependencies": {
+    "@poppinss/types": "catalog:"
   }
 }

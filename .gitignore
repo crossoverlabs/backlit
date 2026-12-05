@@ -8,3 +8,5 @@ coverage
 .env.*
 .blume
 .blume-verify
+.vitest
+.turbo

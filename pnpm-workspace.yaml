@@ -3,14 +3,27 @@ packages:
   - apps/*
 
 catalog:
+  '@base-ui/react': 1.9.0
+  '@fontsource-variable/inter': 5.3.0
+  '@fontsource-variable/jetbrains-mono': 5.3.0
+  '@hugeicons/core-free-icons': 4.4.0
+  '@hugeicons/react': 1.1.10
   '@japa/assert': 4.2.0
+  '@japa/expect-type': 2.0.4
   '@japa/runner': 5.4.0
+  '@poppinss/exception': 1.2.3
+  '@poppinss/macroable': 1.1.2
+  '@poppinss/types': 1.2.1
   '@shadcn/lint': 0.2.5
+  '@tailwindcss/vite': 4.3.5
   '@types/node': 26.6.11
   '@types/react': 19.3.3
   '@types/react-dom': 19.3.0
+  '@vitejs/plugin-react': 6.3.1
   '@vitest/browser-playwright': 5.1.2
   blume: 2.2.7
+  class-variance-authority: 0.7.1
+  clsx: 2.1.1
   oxfmt: 0.81.0
   oxlint: 1.96.0
   oxlint-tsgolint: 7.0.2009
@@ -18,9 +31,21 @@ catalog:
   react: 19.3.1
   react-dom: 19.3.1
   react-hook-form: 7.92.0
+  shadcn: 4.24.0
+  tailwind-merge: 3.7.3
+  tailwindcss: 4.3.5
+  tsdown: 0.22.7
+  turbo: 2.10.4
+  tw-animate-css: 1.4.0
   # typescript-estree, which `eslint_react_plugin.js` uses, does not support TypeScript 7.
   typescript: 6.0.3
+  vite: 8.4.1
   vitest: 5.1.2
+  vitest-browser-react: 2.3.0
 
 allowBuilds:
   esbuild: true
+
+minimumReleaseAgeExclude:
+  - '@shadcn/registry@0.3.0'
+  - shadcn@4.24.0

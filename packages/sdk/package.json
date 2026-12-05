@@ -6,14 +6,38 @@
   "engines": {
     "node": ">=25.0.0"
   },
+  "exports": {
+    ".": {
+      "types": "./dist/main.d.ts",
+      "default": "./dist/main.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
   "scripts": {
-    "lint": "oxlint"
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "lint": "oxlint",
+    "typecheck": "tsc --noEmit",
+    "test": "node bin/test.ts"
+  },
+  "dependencies": {
+    "@backlit/protocol": "workspace:*",
+    "@poppinss/exception": "catalog:",
+    "@poppinss/macroable": "catalog:",
+    "@poppinss/types": "catalog:"
   },
   "devDependencies": {
     "@backlit/oxlint-config": "workspace:*",
     "@backlit/tsconfig": "workspace:*",
+    "@japa/assert": "catalog:",
+    "@japa/expect-type": "catalog:",
+    "@japa/runner": "catalog:",
+    "@types/node": "catalog:",
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",
+    "tsdown": "catalog:",
     "typescript": "catalog:"
   }
 }
