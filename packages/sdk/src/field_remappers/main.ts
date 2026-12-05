@@ -1,0 +1,85 @@
+/*
+ * @backlit/sdk
+ *
+ * (c) Backlit
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+import type { Field, FieldRole } from '@backlit/protocol'
+
+import { builtinRemappers } from './builtin.ts'
+import { E_MISSING_FIELD_REMAPPER, E_UNKNOWN_FIELD_REMAPPER_ROLE } from '../errors.ts'
+import type { FieldRemapperFallbackRole, FieldRemapperMap, ReportDefect } from '../types/main.ts'
+
+/** Owns the registered field remappers and runs them for SDK data. */
+export class FieldRemappers {
+  /** The complete remapper map registered for each field role. */
+  #roleRemappers = new Map<FieldRole, Record<string, unknown>>()
+
+  /** Registers the complete built-in role maps. */
+  constructor() {
+    this.registerRole('summary', builtinRemappers.summary)
+    this.registerRole('detail', builtinRemappers.detail)
+    this.registerRole('input', builtinRemappers.input)
+  }
+
+  /**
+   * Registers a complete role map. Calling it again for the same role replaces
+   * the complete map.
+   */
+  registerRole<Role extends FieldRole>(role: Role, remappers: FieldRemapperMap<Role>): void {
+    this.#roleRemappers.set(role, remappers)
+  }
+
+  /** Adds or replaces selected remappers on an existing role. */
+  registerRemappers<Role extends FieldRole>(
+    role: Role,
+    remappers: Partial<FieldRemapperMap<Role>>
+  ): void {
+    const registered = this.#roleRemappers.get(role)
+
+    if (registered === undefined) {
+      throw new E_UNKNOWN_FIELD_REMAPPER_ROLE([role])
+    }
+
+    this.#roleRemappers.set(role, { ...registered, ...remappers })
+  }
+
+  /**
+   * Remaps a field from its complete record and selected value. The main role
+   * is tried first. When it has no remapper for the field kind, the defect is
+   * reported and the built-in fallback role is used.
+   */
+  remapField<Role extends FieldRole>(
+    field: Field,
+    record: Record<string, unknown>,
+    value: unknown,
+    role: Role,
+    fallbackRole: FieldRemapperFallbackRole,
+    report: ReportDefect
+  ): unknown {
+    const remap = this.#roleRemappers.get(role)?.[field.kind]
+    if (typeof remap === 'function') {
+      return remap(value, field, record, this, report)
+    }
+
+    report(
+      `role "${role}" has no remapper for field kind "${field.kind}"; ` +
+        `using the "${fallbackRole}" fallback`
+    )
+
+    const fallback = this.#roleRemappers.get(fallbackRole)?.[field.kind]
+    if (typeof fallback !== 'function') {
+      throw new E_MISSING_FIELD_REMAPPER([fallbackRole, field.kind, field.name])
+    }
+
+    return fallback(value, field, record, this, report)
+  }
+}
+
+export { builtinRemappers } from './builtin.ts'
+
+/** The process-wide field remapper registry used by SDK builders and extensions. */
+export const remappers = new FieldRemappers()

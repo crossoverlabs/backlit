@@ -1,0 +1,34 @@
+/*
+ * @backlit/sdk
+ *
+ * (c) Backlit
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+import Macroable from '@poppinss/macroable'
+
+import { BooleanFieldBuilder } from './boolean.ts'
+import type { BooleanFieldOptions } from '../types/main.ts'
+
+/**
+ * The factory behind the `fields` export. The built-in kinds are the methods
+ * below.
+ *
+ * It is macroable, so a host can add a builder for its own field kind with
+ * `FieldsFactory.macro('image', ...)` and declare the method's type through
+ * `declare module '@backlit/sdk'`. Whatever it adds still has to satisfy
+ * `FieldBuilderContract<Name>`.
+ */
+export class FieldsFactory extends Macroable {
+  /**
+   * Defines a boolean field.
+   */
+  boolean<Name extends string>(name: Name, options: BooleanFieldOptions = {}) {
+    return new BooleanFieldBuilder(name, options)
+  }
+}
+
+/** The field builders, and where a host's own fields are added. */
+export const fields = new FieldsFactory()
