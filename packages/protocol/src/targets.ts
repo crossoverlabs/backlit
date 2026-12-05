@@ -1,0 +1,27 @@
+/*
+ * @backlit/protocol
+ *
+ * (c) Backlit
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+/**
+ * The surface a target opens in. Absent reads as `page`: the view replaces
+ * the current one. `modal` and `drawer` open the view over the current one,
+ * with its own URL — a fresh load of that URL renders it as a page.
+ */
+export type TargetMode = 'page' | 'modal' | 'drawer'
+
+/** The address fields shared by links and standalone visit controls. */
+export type ViewTargetAddress = {
+  resource: string
+  view: string
+  mode?: TargetMode
+}
+
+/** A navigation address attached to existing content. */
+export type LinkTargetAddress = ViewTargetAddress & {
+  kind: 'link'
+}
