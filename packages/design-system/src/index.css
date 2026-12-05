@@ -1,0 +1,113 @@
+/* =========================================================================
+   The design system stylesheet.
+
+   This file holds what every theme shares: the Tailwind import, the variant
+   for dark mode, the map from Tailwind utilities to design tokens, and the
+   base layer. It ends with the default theme.
+
+   A theme file gives values to the tokens. It scopes them to a `data-theme`
+   attribute on the `html` element, so a page can change theme at run time.
+   To add a theme, import its file and set `data-theme` to its name.
+   ========================================================================= */
+
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/jetbrains-mono';
+@import './themes/default.css';
+
+/*
+ * The design system scans its own components. A `@source` path is read from the
+ * file that holds it, so a package that imports this file gets these classes
+ * and writes no path of its own.
+ */
+@source './**/*.{ts,tsx}';
+
+@custom-variant dark (&:is(.dark *));
+@custom-variant not-dark (&:not(.dark *));
+
+/* The font tokens are not inline, so a theme can change them at run time. */
+@theme {
+  --font-sans: 'Inter Variable', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-heading: var(--font-sans);
+}
+
+/* The shadows that give the parts their depth. Each one gives a utility of the
+   same name, for example `shadow-control`.
+
+   - control: under a control that takes input or a click, such as an input,
+     a select, or an outline button.
+   - surface: a 1px ring and a short drop, for a white surface that sits in a
+     grey tray, such as the content of a card.
+   - primary: a faint light line along the top edge and a short drop, for a
+     filled button. It has no dark line along the bottom edge, because that
+     line shows as a grey stripe under a light fill in the dark mode.
+   - overlay: a short drop and a long soft drop, for a part that floats over
+     the page, such as a dialog or a sheet. The values come from the modal
+     and the stack of Statamic.
+
+   The ring of the surface shadow reads the border token, so it follows the
+   colour mode. The other values are black and white at low strength, so they
+   work in both modes. */
+@theme {
+  --shadow-control: 0 2px 3px -2px rgb(0 0 0 / 0.15);
+  --shadow-surface: 0 0 0 1px var(--border), 0 2px 4px -2px rgb(0 0 0 / 0.25);
+  --shadow-primary: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 1px 2px rgb(0 0 0 / 0.2);
+  --shadow-overlay:
+    0 8px 5px -6px rgb(0 0 0 / 0.12), 0 3px 8px 0 rgb(0 0 0 / 0.02),
+    0 30px 22px -22px rgb(39 39 42 / 0.35);
+}
+
+/* Each utility reads a token through `var()`, so a theme changes the value. */
+@theme inline {
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-invert: var(--invert);
+  --color-invert-foreground: var(--invert-foreground);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+
+  html {
+    @apply font-sans antialiased;
+  }
+}
