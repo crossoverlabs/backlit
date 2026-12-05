@@ -7,3 +7,7 @@ test('the rules of {$self} report each finding that its fixture expects, and no 
     const { expected, actual } = await lintFixture(name)
     assert.deepEqual(actual, expected)
   })
+  // Each test starts oxlint with the type-aware rules and the React plugin. On a GitHub runner,
+  // with the browser tests of other packages beside it, a React fixture takes more than the
+  // default 2 seconds.
+  .timeout(30_000)
