@@ -11,10 +11,19 @@ import { test } from '@japa/runner'
 import type { BooleanField } from '@backlit/protocol'
 
 import { collectDefects } from '../helpers/defects.ts'
-import { fields, TO_NODE, VALUE_FOR, type BooleanFieldBuilder } from '../../src/main.ts'
+import {
+  builtinRemappers,
+  E_MISSING_FIELD_REMAPPER,
+  fields,
+  remappers,
+  NODE_FOR,
+  VALUE_FOR,
+  BooleanFieldBuilder,
+  type FieldBuilderContract,
+} from '../../src/main.ts'
 
 test.group('Field | boolean | node', () => {
-  test('produce a node with every option set', ({ assert }) => {
+  test('produce a node in the role that the block asks for', ({ assert }) => {
     const node = fields
       .boolean('verified', {
         label: 'Verified',
@@ -23,33 +32,87 @@ test.group('Field | boolean | node', () => {
         detailVariant: 'check',
         inputVariant: 'toggle',
       })
-      [TO_NODE]()
+      [NODE_FOR]({ role: 'summary' })
 
     assert.deepEqual(node, {
       kind: 'boolean',
       name: 'verified',
       label: 'Verified',
       description: 'Checked by the team',
-      summaryVariant: 'badge',
-      detailVariant: 'check',
-      inputVariant: 'toggle',
+      role: 'summary',
+      variant: 'badge',
     })
   })
 
-  test('default the label to an empty string', ({ assert }) => {
-    assert.deepEqual(fields.boolean('active')[TO_NODE](), {
+  test('use the variant option of the {role} role')
+    .with([
+      { role: 'summary', variant: 'badge' },
+      { role: 'detail', variant: 'check' },
+      { role: 'input', variant: 'toggle' },
+    ] as const)
+    .run(({ assert }, { role, variant }) => {
+      const field = fields.boolean('verified', {
+        summaryVariant: 'badge',
+        detailVariant: 'check',
+        inputVariant: 'toggle',
+      })
+
+      assert.equal(field[NODE_FOR]({ role }).variant, variant)
+    })
+
+  test('use the default variant {variant} of the {role} role')
+    .with([
+      { role: 'summary', variant: 'check' },
+      { role: 'detail', variant: 'check' },
+      { role: 'input', variant: 'checkbox' },
+    ] as const)
+    .run(({ assert }, { role, variant }) => {
+      assert.equal(fields.boolean('active')[NODE_FOR]({ role }).variant, variant)
+    })
+
+  test('default the label to an empty string, and omit an unset description', ({ assert }) => {
+    assert.deepEqual(fields.boolean('active')[NODE_FOR]({ role: 'summary' }), {
       kind: 'boolean',
       name: 'active',
       label: '',
+      role: 'summary',
+      variant: 'check',
     })
   })
+})
 
-  test('omit optionals that were never set', ({ assert }) => {
-    const node = fields.boolean('active', { label: 'Active' })[TO_NODE]()
+test.group('Field | boolean | fallback role', (group) => {
+  group.each.setup(() => {
+    // @ts-expect-error the test removes the boolean remapper of the detail role
+    remappers.registerRole('detail', {})
+    return () => remappers.registerRole('detail', builtinRemappers.detail)
+  })
 
-    assert.notProperty(node, 'summaryVariant')
-    assert.notProperty(node, 'detailVariant')
-    assert.notProperty(node, 'inputVariant')
+  test('emit the node in the fallback role when the kind has no remapper in the role', ({
+    assert,
+  }) => {
+    const node = fields
+      .boolean('isPaid', { detailVariant: 'badge' })
+      [NODE_FOR]({ role: 'detail', fallbackRole: 'summary' })
+
+    assert.equal(node.role, 'summary')
+    assert.equal(node.variant, 'check')
+  })
+
+  test('throw when the kind has no remapper in the role and no fallback role is given', ({
+    assert,
+  }) => {
+    assert.throws(
+      () => fields.boolean('isPaid')[NODE_FOR]({ role: 'detail' }),
+      E_MISSING_FIELD_REMAPPER
+    )
+  })
+
+  test('throw when the kind has no remapper in the role nor in the fallback role', ({ assert }) => {
+    assert.throws(
+      () => fields.boolean('isPaid')[NODE_FOR]({ role: 'detail', fallbackRole: 'detail' }),
+      E_MISSING_FIELD_REMAPPER
+    )
   })
 })
 
@@ -72,25 +135,19 @@ test.group('Field | boolean | value', () => {
       const { report, reasons } = collectDefects()
 
       assert.strictEqual(
-        field[VALUE_FOR]({ isPaid: raw }, field[TO_NODE](), report, { role }),
+        field[VALUE_FOR]({ isPaid: raw }, field[NODE_FOR]({ role }), report),
         expected
       )
       assert.deepEqual(reasons, [])
     })
 
-  test('use the summary role by default', ({ assert }) => {
-    const field = fields.boolean('isPaid')
-    const { report } = collectDefects()
-
-    assert.isTrue(field[VALUE_FOR]({ isPaid: 1 }, field[TO_NODE](), report))
-  })
-
   test('report a value that is not a boolean', ({ assert }) => {
     const field = fields.boolean('isPaid')
+    const node = field[NODE_FOR]({ role: 'summary' })
     const { report, reasons } = collectDefects()
 
-    assert.isUndefined(field[VALUE_FOR]({ isPaid: 'yes' }, field[TO_NODE](), report))
-    assert.isUndefined(field[VALUE_FOR]({ isPaid: 2 }, field[TO_NODE](), report))
+    assert.isUndefined(field[VALUE_FOR]({ isPaid: 'yes' }, node, report))
+    assert.isUndefined(field[VALUE_FOR]({ isPaid: 2 }, node, report))
     assert.deepEqual(reasons, ['expected a boolean, got "yes"', 'expected a boolean, got 2'])
   })
 
@@ -98,7 +155,7 @@ test.group('Field | boolean | value', () => {
     const field = fields.boolean('isPaid')
     const { report, reasons } = collectDefects()
 
-    assert.isUndefined(field[VALUE_FOR]({}, field[TO_NODE](), report))
+    assert.isUndefined(field[VALUE_FOR]({}, field[NODE_FOR]({ role: 'summary' }), report))
     assert.deepEqual(reasons, ['the field is missing from the record'])
   })
 })
@@ -109,7 +166,21 @@ test.group('Field | boolean | types', () => {
   })
 
   test('emit a node assignable to the protocol type', ({ expectTypeOf }) => {
-    expectTypeOf(fields.boolean('active')[TO_NODE]()).toExtend<BooleanField>()
+    expectTypeOf(fields.boolean('active')[NODE_FOR]({ role: 'summary' })).toExtend<BooleanField>()
+  })
+
+  test('accept the rows of the field in VALUE_FOR, and refuse other rows', () => {
+    type Order = { isPaid: boolean }
+    const field: FieldBuilderContract<'isPaid', unknown, Order> = new BooleanFieldBuilder<
+      'isPaid',
+      Order
+    >('isPaid')
+    const node = field[NODE_FOR]({ role: 'summary' })
+    const { report } = collectDefects()
+
+    field[VALUE_FOR]({ isPaid: true }, node, report)
+    // @ts-expect-error a customer is not the row of this field
+    field[VALUE_FOR]({ name: 'Ada' }, node, report)
   })
 
   test('reject a variant outside the allowed union', () => {
@@ -122,16 +193,19 @@ test.group('Field | boolean | types', () => {
 
 test.group('Field | boolean | clone', () => {
   test('copy the full configuration', ({ assert }) => {
-    const source = fields.boolean('verified', { label: 'Verified', summaryVariant: 'check' })
+    const source = fields.boolean('verified', { label: 'Verified', summaryVariant: 'badge' })
 
-    assert.deepEqual(source.clone()[TO_NODE](), source[TO_NODE]())
+    assert.deepEqual(
+      source.clone()[NODE_FOR]({ role: 'summary' }),
+      source[NODE_FOR]({ role: 'summary' })
+    )
   })
 
   test('detach the configured copy from the source', ({ assert }) => {
     const source = fields.boolean('verified', { summaryVariant: 'check' })
     const copy = source.configure({ summaryVariant: 'badge' })
 
-    assert.equal(source[TO_NODE]().summaryVariant, 'check')
-    assert.equal(copy[TO_NODE]().summaryVariant, 'badge')
+    assert.equal(source[NODE_FOR]({ role: 'summary' }).variant, 'check')
+    assert.equal(copy[NODE_FOR]({ role: 'summary' }).variant, 'badge')
   })
 })

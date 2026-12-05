@@ -7,14 +7,15 @@
  * file that was distributed with this source code.
  */
 
-/** Builds the node of a builder that has no slots. */
-export const TO_NODE = Symbol.for('toNode')
+/**
+ * Builds the node of a field in the role that a block asks for. The block
+ * calls it once, then calls `VALUE_FOR` with the node for each record.
+ */
+export const NODE_FOR = Symbol.for('nodeFor')
 
 /**
- * Builds the per-record half of a builder whose node's per-record members
- * travel with the data. A builder that wants per-record data to travel
- * defines it, and the consumer of the builder calls it once per record; a
- * builder without it has nothing that varies per record.
+ * Builds the value of a field for one record, in the role of the node that
+ * `NODE_FOR` returned. The block calls it once for each record.
  */
 export const VALUE_FOR = Symbol.for('valueFor')
 

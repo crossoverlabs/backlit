@@ -10,9 +10,10 @@
 import { createError } from '@poppinss/exception'
 
 /**
- * Thrown at emit when a field kind reaches remapping with no registered
- * fallback remapper. That is a configuration gap, not bad data, so it fails
- * loud. Args fill the message: field role, field kind, then field name.
+ * Thrown at emit when a field kind has no remapper in the role that the block
+ * asks for, nor in the fallback role of the block. That is a configuration
+ * gap, not bad data, so it fails loud. Args fill the message: field role,
+ * field kind, then field name.
  */
 export const E_MISSING_FIELD_REMAPPER = createError<[role: string, kind: string, name: string]>(
   'No remapper for role "%s" and field kind "%s" (field "%s"). Register one with ' +

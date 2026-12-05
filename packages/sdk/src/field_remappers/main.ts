@@ -11,12 +11,12 @@ import type { Field, FieldRole } from '@backlit/protocol'
 
 import { builtinRemappers } from './builtin.ts'
 import { E_MISSING_FIELD_REMAPPER, E_UNKNOWN_FIELD_REMAPPER_ROLE } from '../errors.ts'
-import type { FieldRemapperFallbackRole, FieldRemapperMap, ReportDefect } from '../types/main.ts'
+import type { FieldRemapperMap, RegisteredFieldRemapper, ReportDefect } from '../types/main.ts'
 
 /** Owns the registered field remappers and runs them for SDK data. */
 export class FieldRemappers {
   /** The complete remapper map registered for each field role. */
-  #roleRemappers = new Map<FieldRole, Record<string, unknown>>()
+  #roleRemappers = new Map<FieldRole, Partial<Record<string, RegisteredFieldRemapper>>>()
 
   /** Registers the complete built-in role maps. */
   constructor() {
@@ -48,34 +48,30 @@ export class FieldRemappers {
   }
 
   /**
-   * Remaps a field from its complete record and selected value. The main role
-   * is tried first. When it has no remapper for the field kind, the defect is
-   * reported and the built-in fallback role is used.
+   * Returns what the kind registered in the role: its remapper and its
+   * default variant. Returns `undefined` when the kind has no remapper in the
+   * role.
    */
-  remapField<Role extends FieldRole>(
+  get(role: FieldRole, kind: string): RegisteredFieldRemapper | undefined {
+    return this.#roleRemappers.get(role)?.[kind]
+  }
+
+  /**
+   * Remaps a field from its complete record and selected value, with the
+   * remapper of the kind in the role of the field node.
+   */
+  remapField(
     field: Field,
     record: Record<string, unknown>,
     value: unknown,
-    role: Role,
-    fallbackRole: FieldRemapperFallbackRole,
     report: ReportDefect
   ): unknown {
-    const remap = this.#roleRemappers.get(role)?.[field.kind]
-    if (typeof remap === 'function') {
-      return remap(value, field, record, this, report)
+    const entry = this.get(field.role, field.kind)
+    if (entry === undefined) {
+      throw new E_MISSING_FIELD_REMAPPER([field.role, field.kind, field.name])
     }
 
-    report(
-      `role "${role}" has no remapper for field kind "${field.kind}"; ` +
-        `using the "${fallbackRole}" fallback`
-    )
-
-    const fallback = this.#roleRemappers.get(fallbackRole)?.[field.kind]
-    if (typeof fallback !== 'function') {
-      throw new E_MISSING_FIELD_REMAPPER([fallbackRole, field.kind, field.name])
-    }
-
-    return fallback(value, field, record, this, report)
+    return entry.remap(value, field, record, this, report)
   }
 }
 

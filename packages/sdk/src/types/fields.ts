@@ -9,21 +9,38 @@
 
 import type { Prettify } from '@poppinss/types'
 import type {
-  BooleanField,
-  Conditioned,
   Field,
+  FieldBase,
   FieldRole,
   GetFieldKindsForRole,
+  GetFieldRolesForKind,
+  GetFieldVariantsFor,
 } from '@backlit/protocol'
 
-import type { Nodeable, ReportDefect } from './common.ts'
+import type { ReportDefect } from './common.ts'
 import type { FieldRemappers } from '../field_remappers/main.ts'
-import type { FIELD_NAME, FIELD_ROW, FIELD_VALUE, VALUE_FOR } from '../symbols.ts'
+import type { FIELD_NAME, FIELD_ROW, FIELD_VALUE, NODE_FOR, VALUE_FOR } from '../symbols.ts'
 
 /**
- * A field builder. Every field is a builder without slots, so it converts to its
- * node directly, and it carries its own name at the type level. The name is on a
- * symbol so it cannot clash with anything on the field node.
+ * The role that a block asks for when it emits a field. A block that can also
+ * render a second role names it in `fallbackRole`. When the kind of the field
+ * has no remapper in `role`, the field is emitted in `fallbackRole`. When it
+ * has no remapper in either role, emitting the field throws.
+ *
+ * @example
+ * ```ts
+ * const options: FieldNodeOptions = { role: 'print', fallbackRole: 'summary' }
+ * ```
+ */
+export type FieldNodeOptions = {
+  role: FieldRole
+  fallbackRole?: FieldRole | undefined
+}
+
+/**
+ * A field builder. A block emits it with `NODE_FOR`, and gets the value of each
+ * record with `VALUE_FOR`. It carries its own name at the type level. The name
+ * is on a symbol so it cannot clash with anything on the field node.
  *
  * `Value` is the value the field puts on the wire once the remapper has run —
  * declared by each kind where the kind is written, never assigned, and read by
@@ -41,7 +58,7 @@ export interface FieldBuilderContract<
   // `never` accepts any field. Values default to the first; bounds that
   // must take every field write the second out.
   in Row = unknown,
-> extends Nodeable<Field> {
+> {
   readonly [FIELD_NAME]: Name
   readonly [FIELD_VALUE]?: Value
 
@@ -55,13 +72,19 @@ export interface FieldBuilderContract<
   readonly [FIELD_ROW]?: (row: Row) => void
 
   /**
-   * Builds the value for one record. Required on every field builder — a
-   * consumer holding a field calls it without checking — while the wider
-   * `Nodeable` keeps it optional for builders whose node is complete on its
-   * own. The shapes are `never` for the reason they are on `Nodeable`: each
-   * builder declares its own.
+   * Builds the node of the field in the role that the block asks for, or in
+   * its fallback role. The node carries the role that was used, and its
+   * variant. It throws `E_MISSING_FIELD_REMAPPER` when the kind of the field
+   * has a remapper in neither role.
    */
-  [VALUE_FOR](record: never, node: Field, report: ReportDefect, options?: never): unknown
+  [NODE_FOR](options: FieldNodeOptions): Field
+
+  /**
+   * Builds the value for one record, in the role of `node`. The record is the
+   * row that the field reads, so a block calls it with its own rows and no
+   * cast, and a field built for other rows is refused at the call.
+   */
+  [VALUE_FOR](record: Row, node: Field, report: ReportDefect): unknown
 }
 
 /**
@@ -79,7 +102,8 @@ export interface FieldBuilderContract<
  * went wrong.
  *
  * The role is a type-level association. It is not passed to the remapper at
- * runtime because the role registry has already selected the function.
+ * runtime because the role registry has already selected the function. The
+ * field carries the role too, as `field.role`.
  *
  * @example
  * ```ts
@@ -103,6 +127,43 @@ export type FieldRemapper<Role extends FieldRole, Kind extends GetFieldKindsForR
 ) => unknown
 
 /**
+ * What one field kind registers in one role: the remapper that normalizes its
+ * value, and the variant that a field of the kind uses when its declaration
+ * names no variant for the role. A kind whose variants are `never` in the role
+ * has no default variant.
+ *
+ * @example
+ * ```ts
+ * const entry: FieldRemapperEntry<'summary', 'boolean'> = {
+ *   remap: (value, _field, _record, _parent, report) =>
+ *     typeof value === 'boolean' ? value : report('expected a boolean'),
+ *   defaultVariant: 'check',
+ * }
+ * ```
+ */
+export type FieldRemapperEntry<Role extends FieldRole, Kind extends GetFieldKindsForRole<Role>> = {
+  remap: FieldRemapper<Role, Kind>
+} & ([GetFieldVariantsFor<Role, Kind>] extends [never]
+  ? { defaultVariant?: never }
+  : { defaultVariant: GetFieldVariantsFor<Role, Kind> })
+
+/**
+ * What one field kind registered in one role, as `remappers.get` returns it
+ * for any role and kind: the remapper, and the default variant when the kind
+ * has variants in the role.
+ */
+export type RegisteredFieldRemapper = {
+  remap(
+    value: unknown,
+    field: Field,
+    record: Record<string, unknown>,
+    parent: FieldRemappers,
+    report: ReportDefect
+  ): unknown
+  defaultVariant?: string | undefined
+}
+
+/**
  * Creates the complete field-kind remapper map for one role. Every field kind
  * supported by the role is required, including a kind whose variant is `never`.
  *
@@ -110,27 +171,38 @@ export type FieldRemapper<Role extends FieldRole, Kind extends GetFieldKindsForR
  * ```ts
  * type SummaryRemappers = FieldRemapperMap<'summary'>
  * // {
- * //   boolean: FieldRemapper<'summary', 'boolean'>
+ * //   boolean: FieldRemapperEntry<'summary', 'boolean'>
  * // }
  * ```
  */
 export type FieldRemapperMap<Role extends FieldRole> = Prettify<{
-  [Kind in GetFieldKindsForRole<Role>]: FieldRemapper<Role, Kind>
+  [Kind in GetFieldKindsForRole<Role>]: FieldRemapperEntry<Role, Kind>
 }>
 
 /**
- * Creates the union of complete built-in roles that can recover a missing
- * main-role remapper.
+ * Creates the optional variant options of one field kind, one for each role
+ * that supports the kind. A role with a `never` variant creates no option.
+ * The options are SDK only. The node carries the variant of its own role.
  *
  * @example
  * ```ts
- * type FallbackRole = FieldRemapperFallbackRole
- * // 'summary' | 'input'
+ * type BooleanRoleOptions = GetFieldRoleOptionsFor<'boolean'>
+ * // {
+ * //   summaryVariant?: 'check' | 'badge'
+ * //   detailVariant?: 'check' | 'badge'
+ * //   inputVariant?: 'checkbox' | 'toggle'
+ * // }
  * ```
  */
-export type FieldRemapperFallbackRole = 'summary' | 'input'
+export type GetFieldRoleOptionsFor<Kind extends PropertyKey> = Prettify<{
+  [
+    Role in GetFieldRolesForKind<Kind> as [GetFieldVariantsFor<Role, Kind>] extends [never]
+      ? never
+      : `${Role}Variant`
+  ]?: GetFieldVariantsFor<Role, Kind>
+}>
 
 /** The configuration accepted by a boolean field. */
 export type BooleanFieldOptions = Prettify<
-  Partial<Omit<BooleanField, 'kind' | 'name' | 'link' | keyof Conditioned>>
+  Partial<Pick<FieldBase, 'label' | 'description'>> & GetFieldRoleOptionsFor<'boolean'>
 >
