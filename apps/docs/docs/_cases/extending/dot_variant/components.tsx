@@ -1,5 +1,5 @@
-import type { BooleanField } from '@backlit/protocol'
-import { builtinComponents, type ComponentRegistry, type FieldValueProps } from '@backlit/ui'
+import type { BooleanField } from '@usebacklit/protocol'
+import { builtinComponents, type ComponentRegistry, type FieldValueProps } from '@usebacklit/ui'
 
 const BuiltinBooleanSummary = builtinComponents.booleanSummary
 

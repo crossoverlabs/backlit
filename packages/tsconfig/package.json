@@ -1,5 +1,5 @@
 {
-  "name": "@backlit/tsconfig",
+  "name": "@usebacklit/tsconfig",
   "version": "0.0.0",
   "type": "module",
   "engines": {

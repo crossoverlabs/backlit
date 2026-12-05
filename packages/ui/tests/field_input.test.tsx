@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import type { Field } from '@backlit/protocol'
+import type { Field } from '@usebacklit/protocol'
 
 import { FieldInput, type FieldInputProps } from '../src/main.ts'
 import { TestForm } from './helpers/form.tsx'

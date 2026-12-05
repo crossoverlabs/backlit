@@ -1,4 +1,4 @@
 {
-  "extends": "@backlit/tsconfig/server",
+  "extends": "@usebacklit/tsconfig/server",
   "include": ["src", "tests"]
 }

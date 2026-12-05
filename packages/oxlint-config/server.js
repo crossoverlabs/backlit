@@ -9,7 +9,7 @@ import { BACKLIT_JS_PLUGIN, CATEGORIES_OFF, IGNORE_PATTERNS, build } from './sha
  * @example
  * ```ts
  * // oxlint.config.ts
- * import { serverPreset } from '@backlit/oxlint-config/server'
+ * import { serverPreset } from '@usebacklit/oxlint-config/server'
  *
  * export default serverPreset('sdk')
  * ```

@@ -1,4 +1,4 @@
-import type { ComponentRegistry, FieldValueProps } from '@backlit/ui'
+import type { ComponentRegistry, FieldValueProps } from '@usebacklit/ui'
 
 import type { RatingField } from './protocol.ts'
 

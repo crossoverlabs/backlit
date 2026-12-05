@@ -1,5 +1,5 @@
 /*
- * @backlit/ui
+ * @usebacklit/ui
  *
  * (c) Backlit
  *
@@ -8,8 +8,12 @@
  */
 
 import type React from 'react'
-import type { BooleanDetailVariant, BooleanField, BooleanSummaryVariant } from '@backlit/protocol'
-import { Badge, CheckMark } from '@backlit/design-system'
+import type {
+  BooleanDetailVariant,
+  BooleanField,
+  BooleanSummaryVariant,
+} from '@usebacklit/protocol'
+import { Badge, CheckMark } from '@usebacklit/design-system'
 
 import type { FieldValueProps } from '../types.ts'
 

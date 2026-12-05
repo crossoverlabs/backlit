@@ -1,5 +1,5 @@
 /*
- * @backlit/protocol
+ * @usebacklit/protocol
  *
  * (c) Backlit
  *
@@ -24,7 +24,7 @@ export type * from './boolean.ts'
  * `Field['kind']`, `Extract<Field, { kind }>` and every consumer automatically:
  *
  * ```ts
- * declare module '@backlit/protocol' {
+ * declare module '@usebacklit/protocol' {
  *   interface Fields {
  *     avatar: AvatarField
  *   }

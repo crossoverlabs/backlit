@@ -1,4 +1,4 @@
-declare module '@backlit/protocol' {
+declare module '@usebacklit/protocol' {
   interface BooleanSummaryVariants {
     dot: 'dot'
   }

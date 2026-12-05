@@ -1,5 +1,5 @@
 /*
- * @backlit/ui
+ * @usebacklit/ui
  *
  * (c) Backlit
  *
@@ -9,8 +9,8 @@
 
 import type React from 'react'
 import { useMemo, useState } from 'react'
-import { createDefectReporter, type DefectReporter } from '@backlit/ui-core'
-import { defaultIcons, IconsProvider, type IconRegistry } from '@backlit/design-system'
+import { createDefectReporter, type DefectReporter } from '@usebacklit/ui-core'
+import { defaultIcons, IconsProvider, type IconRegistry } from '@usebacklit/design-system'
 
 import { BacklitContext } from './context.ts'
 import { builtinComponents } from './fields/registry.ts'

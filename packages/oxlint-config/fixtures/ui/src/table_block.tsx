@@ -1,7 +1,7 @@
-import type { Node } from '@backlit/protocol'
-import { useAction } from '@backlit/ui-core'
-import { Button } from '@backlit/design-system'
-import { createRouter } from '@backlit/foundation' // expect: no-restricted-imports
+import type { Node } from '@usebacklit/protocol'
+import { useAction } from '@usebacklit/ui-core'
+import { Button } from '@usebacklit/design-system'
+import { createRouter } from '@usebacklit/foundation' // expect: no-restricted-imports
 
 export function TableBlock({ node }: { node: Node }) {
   const action = useAction(node)

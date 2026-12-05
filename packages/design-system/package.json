@@ -1,5 +1,5 @@
 {
-  "name": "@backlit/design-system",
+  "name": "@usebacklit/design-system",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -44,8 +44,8 @@
     "react-dom": "catalog:"
   },
   "devDependencies": {
-    "@backlit/oxlint-config": "workspace:*",
-    "@backlit/tsconfig": "workspace:*",
+    "@usebacklit/oxlint-config": "workspace:*",
+    "@usebacklit/tsconfig": "workspace:*",
     "@tailwindcss/vite": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",

@@ -1,6 +1,6 @@
 import type React from 'react'
-import type { GetFieldRoleAndVariantFor } from '@backlit/protocol'
-import type { Defect } from '@backlit/ui-core'
+import type { GetFieldRoleAndVariantFor } from '@usebacklit/protocol'
+import type { Defect } from '@usebacklit/ui-core'
 
 import { BacklitProvider, type ComponentRegistry, type IconRegistry } from '../../src/main.ts'
 

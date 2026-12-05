@@ -1,4 +1,4 @@
-import { builtinRemappers, remappers } from '@backlit/sdk'
+import { builtinRemappers, remappers } from '@usebacklit/sdk'
 
 remappers.registerRole('print', {
   boolean: {

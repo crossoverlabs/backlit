@@ -1,5 +1,5 @@
 /*
- * @backlit/sdk
+ * @usebacklit/sdk
  *
  * (c) Backlit
  *
@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { Field } from '@backlit/protocol'
+import type { Field } from '@usebacklit/protocol'
 
 import type { ReportDefect } from '../types/main.ts'
 

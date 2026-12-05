@@ -1,1 +1,1 @@
-import '@backlit/design-system/styles.css'
+import '@usebacklit/design-system/styles.css'

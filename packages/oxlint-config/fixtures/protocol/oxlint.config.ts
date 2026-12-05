@@ -1,3 +1,3 @@
-import { serverPreset } from '@backlit/oxlint-config/server'
+import { serverPreset } from '@usebacklit/oxlint-config/server'
 
 export default serverPreset('protocol')

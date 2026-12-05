@@ -134,16 +134,16 @@ importers:
 
   apps/docs:
     dependencies:
-      '@backlit/design-system':
+      '@usebacklit/design-system':
         specifier: workspace:*
         version: link:../../packages/design-system
-      '@backlit/protocol':
+      '@usebacklit/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
-      '@backlit/sdk':
+      '@usebacklit/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
-      '@backlit/ui':
+      '@usebacklit/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       blume:
@@ -159,9 +159,6 @@ importers:
         specifier: 'catalog:'
         version: 7.92.0(@types/react@19.3.3)(react@19.3.1)
     devDependencies:
-      '@backlit/tsconfig':
-        specifier: workspace:*
-        version: link:../../packages/tsconfig
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
@@ -171,6 +168,9 @@ importers:
       '@types/react-dom':
         specifier: 'catalog:'
         version: 19.3.0(@types/react@19.3.3)
+      '@usebacklit/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -208,12 +208,6 @@ importers:
         specifier: 'catalog:'
         version: 1.4.0
     devDependencies:
-      '@backlit/oxlint-config':
-        specifier: workspace:*
-        version: link:../oxlint-config
-      '@backlit/tsconfig':
-        specifier: workspace:*
-        version: link:../tsconfig
       '@tailwindcss/vite':
         specifier: 'catalog:'
         version: 4.3.5(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
@@ -223,6 +217,12 @@ importers:
       '@types/react-dom':
         specifier: 'catalog:'
         version: 19.3.0(@types/react@19.3.3)
+      '@usebacklit/oxlint-config':
+        specifier: workspace:*
+        version: link:../oxlint-config
+      '@usebacklit/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
       '@vitejs/plugin-react':
         specifier: 'catalog:'
         version: 6.3.1(oxc-transform-react@0.145.0)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
@@ -265,10 +265,10 @@ importers:
 
   packages/foundation:
     devDependencies:
-      '@backlit/oxlint-config':
+      '@usebacklit/oxlint-config':
         specifier: workspace:*
         version: link:../oxlint-config
-      '@backlit/tsconfig':
+      '@usebacklit/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       oxlint:
@@ -299,9 +299,6 @@ importers:
         specifier: 10.7.0
         version: 10.7.0(jiti@2.7.0)
     devDependencies:
-      '@backlit/tsconfig':
-        specifier: workspace:*
-        version: link:../tsconfig
       '@japa/assert':
         specifier: 'catalog:'
         version: 4.2.0(@japa/runner@5.4.0)
@@ -314,6 +311,9 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 19.3.3
+      '@usebacklit/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
       oxlint:
         specifier: 'catalog:'
         version: 1.96.0(oxlint-tsgolint@7.0.2009)
@@ -333,10 +333,10 @@ importers:
         specifier: 'catalog:'
         version: 1.2.1
     devDependencies:
-      '@backlit/oxlint-config':
+      '@usebacklit/oxlint-config':
         specifier: workspace:*
         version: link:../oxlint-config
-      '@backlit/tsconfig':
+      '@usebacklit/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       oxlint:
@@ -354,9 +354,6 @@ importers:
 
   packages/sdk:
     dependencies:
-      '@backlit/protocol':
-        specifier: workspace:*
-        version: link:../protocol
       '@poppinss/exception':
         specifier: 'catalog:'
         version: 1.2.3
@@ -366,13 +363,10 @@ importers:
       '@poppinss/types':
         specifier: 'catalog:'
         version: 1.2.1
+      '@usebacklit/protocol':
+        specifier: workspace:*
+        version: link:../protocol
     devDependencies:
-      '@backlit/oxlint-config':
-        specifier: workspace:*
-        version: link:../oxlint-config
-      '@backlit/tsconfig':
-        specifier: workspace:*
-        version: link:../tsconfig
       '@japa/assert':
         specifier: 'catalog:'
         version: 4.2.0(@japa/runner@5.4.0)
@@ -385,6 +379,12 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
+      '@usebacklit/oxlint-config':
+        specifier: workspace:*
+        version: link:../oxlint-config
+      '@usebacklit/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
       oxlint:
         specifier: 'catalog:'
         version: 1.96.0(oxlint-tsgolint@7.0.2009)
@@ -402,28 +402,22 @@ importers:
 
   packages/ui:
     dependencies:
-      '@backlit/design-system':
-        specifier: workspace:*
-        version: link:../design-system
-      '@backlit/protocol':
-        specifier: workspace:*
-        version: link:../protocol
-      '@backlit/ui-core':
-        specifier: workspace:*
-        version: link:../ui-core
       '@poppinss/types':
         specifier: 'catalog:'
         version: 1.2.1
+      '@usebacklit/design-system':
+        specifier: workspace:*
+        version: link:../design-system
+      '@usebacklit/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+      '@usebacklit/ui-core':
+        specifier: workspace:*
+        version: link:../ui-core
       react-hook-form:
         specifier: 'catalog:'
         version: 7.92.0(@types/react@19.3.3)(react@19.3.1)
     devDependencies:
-      '@backlit/oxlint-config':
-        specifier: workspace:*
-        version: link:../oxlint-config
-      '@backlit/tsconfig':
-        specifier: workspace:*
-        version: link:../tsconfig
       '@tailwindcss/vite':
         specifier: 'catalog:'
         version: 4.3.5(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
@@ -433,6 +427,12 @@ importers:
       '@types/react-dom':
         specifier: 'catalog:'
         version: 19.3.0(@types/react@19.3.3)
+      '@usebacklit/oxlint-config':
+        specifier: workspace:*
+        version: link:../oxlint-config
+      '@usebacklit/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
       '@vitejs/plugin-react':
         specifier: 'catalog:'
         version: 6.3.1(oxc-transform-react@0.145.0)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
@@ -475,14 +475,14 @@ importers:
 
   packages/ui-core:
     dependencies:
-      '@backlit/protocol':
+      '@usebacklit/protocol':
         specifier: workspace:*
         version: link:../protocol
     devDependencies:
-      '@backlit/oxlint-config':
+      '@usebacklit/oxlint-config':
         specifier: workspace:*
         version: link:../oxlint-config
-      '@backlit/tsconfig':
+      '@usebacklit/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       '@vitest/browser-playwright':

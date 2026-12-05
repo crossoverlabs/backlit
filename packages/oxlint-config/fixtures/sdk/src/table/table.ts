@@ -1,4 +1,4 @@
-import type { Ui } from '@backlit/ui' // expect: no-restricted-imports
+import type { Ui } from '@usebacklit/ui' // expect: no-restricted-imports
 import { E_TABLE } from '../errors.ts'
 
 export interface TableConfig { name: string } // expect: backlit/types-in-types-folder

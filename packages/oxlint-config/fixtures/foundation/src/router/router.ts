@@ -1,6 +1,6 @@
-import type { Node } from '@backlit/protocol'
-import { table } from '@backlit/sdk/table' // expect: no-restricted-imports
-import type { Button } from '@backlit/design-system' // expect: no-restricted-imports
+import type { Node } from '@usebacklit/protocol'
+import { table } from '@usebacklit/sdk/table' // expect: no-restricted-imports
+import type { Button } from '@usebacklit/design-system' // expect: no-restricted-imports
 import { E_ROUTE } from '../errors.ts'
 
 export function createRouter() {

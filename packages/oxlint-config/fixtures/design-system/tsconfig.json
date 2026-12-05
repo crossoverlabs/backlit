@@ -1,4 +1,4 @@
 {
-  "extends": "@backlit/tsconfig/client",
+  "extends": "@usebacklit/tsconfig/client",
   "include": ["src", "tests", "../stubs.d.ts"]
 }

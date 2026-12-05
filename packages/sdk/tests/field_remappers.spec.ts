@@ -1,5 +1,5 @@
 /*
- * @backlit/sdk
+ * @usebacklit/sdk
  *
  * (c) Backlit
  *
@@ -8,7 +8,7 @@
  */
 
 import { test } from '@japa/runner'
-import type { Field } from '@backlit/protocol'
+import type { Field } from '@usebacklit/protocol'
 
 import { collectDefects } from './helpers/defects.ts'
 import {

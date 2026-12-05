@@ -1,5 +1,5 @@
 /*
- * @backlit/sdk
+ * @usebacklit/sdk
  *
  * (c) Backlit
  *
@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { BooleanField } from '@backlit/protocol'
+import type { BooleanField } from '@usebacklit/protocol'
 
 import { FieldBuilder } from './field_builder.ts'
 import { remappers } from '../field_remappers/main.ts'

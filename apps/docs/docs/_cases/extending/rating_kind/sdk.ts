@@ -1,4 +1,4 @@
-import type { FieldBase } from '@backlit/protocol'
+import type { FieldBase } from '@usebacklit/protocol'
 import {
   FIELD_NAME,
   FieldBuilder,
@@ -10,7 +10,7 @@ import {
   type FieldNodeOptions,
   type GetFieldRoleOptionsFor,
   type ReportDefect,
-} from '@backlit/sdk'
+} from '@usebacklit/sdk'
 
 import type { RatingField } from './protocol.ts'
 
@@ -53,7 +53,7 @@ export class RatingFieldBuilder<Name extends string>
   }
 }
 
-declare module '@backlit/sdk' {
+declare module '@usebacklit/sdk' {
   interface FieldsFactory {
     rating<Name extends string>(name: Name, options?: RatingFieldOptions): RatingFieldBuilder<Name>
   }

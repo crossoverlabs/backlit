@@ -1,4 +1,4 @@
-# `@backlit/ui-core`
+# `@usebacklit/ui-core`
 
 - Side: Client
 - It holds: Headless: fetching, state and actions over the protocol

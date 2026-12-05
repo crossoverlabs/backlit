@@ -1,5 +1,5 @@
 /*
- * @backlit/protocol
+ * @usebacklit/protocol
  *
  * (c) Backlit
  *
@@ -55,7 +55,7 @@ export interface InputRoleVariants {
  *   boolean: BooleanPrintVariant
  * }
  *
- * declare module '@backlit/protocol' {
+ * declare module '@usebacklit/protocol' {
  *   interface FieldRoleRegistry {
  *     print: PrintRoleVariants
  *   }

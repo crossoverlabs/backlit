@@ -1,4 +1,4 @@
-import { builtinRemappers, remappers } from '@backlit/sdk'
+import { builtinRemappers, remappers } from '@usebacklit/sdk'
 
 /** The database driver returns booleans as "t" or "f". */
 const STORED_BOOLEANS: Record<string, boolean> = { t: true, f: false }

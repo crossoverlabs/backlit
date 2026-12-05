@@ -1,5 +1,5 @@
 /*
- * @backlit/ui
+ * @usebacklit/ui
  *
  * (c) Backlit
  *
@@ -29,9 +29,9 @@ export default defineConfig({
       'react',
       'react-dom',
       'react/jsx-runtime',
-      '@backlit/protocol',
-      '@backlit/design-system',
-      '@backlit/ui-core',
+      '@usebacklit/protocol',
+      '@usebacklit/design-system',
+      '@usebacklit/ui-core',
     ],
   },
 })

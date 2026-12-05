@@ -1,5 +1,5 @@
 /*
- * @backlit/protocol
+ * @usebacklit/protocol
  *
  * (c) Backlit
  *

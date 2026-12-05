@@ -1,5 +1,5 @@
 {
-  "name": "@backlit/docs",
+  "name": "@usebacklit/docs",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -12,17 +12,17 @@
     "preview": "blume preview"
   },
   "dependencies": {
-    "@backlit/design-system": "workspace:*",
-    "@backlit/protocol": "workspace:*",
-    "@backlit/sdk": "workspace:*",
-    "@backlit/ui": "workspace:*",
+    "@usebacklit/design-system": "workspace:*",
+    "@usebacklit/protocol": "workspace:*",
+    "@usebacklit/sdk": "workspace:*",
+    "@usebacklit/ui": "workspace:*",
     "blume": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "react-hook-form": "catalog:"
   },
   "devDependencies": {
-    "@backlit/tsconfig": "workspace:*",
+    "@usebacklit/tsconfig": "workspace:*",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",

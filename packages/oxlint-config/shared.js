@@ -80,7 +80,7 @@ export function build(preset, name, overrides) {
   const { shadcn, rules, overrides: packageOverrides } = packageConfig(name)
   const withPackage = merge(preset, {
     jsPlugins: shadcn ? [SHADCN_JS_PLUGIN] : [],
-    settings: shadcn ? { shadcn: { ui: '@backlit/design-system' } } : {},
+    settings: shadcn ? { shadcn: { ui: '@usebacklit/design-system' } } : {},
     rules,
     overrides: packageOverrides,
   })

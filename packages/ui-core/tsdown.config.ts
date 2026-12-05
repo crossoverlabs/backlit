@@ -1,5 +1,5 @@
 /*
- * @backlit/ui-core
+ * @usebacklit/ui-core
  *
  * (c) Backlit
  *
@@ -19,6 +19,6 @@ export default defineConfig({
   platform: 'neutral',
   dts: true,
   deps: {
-    neverBundle: ['react', 'react-dom', 'react/jsx-runtime', '@backlit/protocol'],
+    neverBundle: ['react', 'react-dom', 'react/jsx-runtime', '@usebacklit/protocol'],
   },
 })

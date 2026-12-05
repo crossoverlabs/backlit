@@ -1,5 +1,5 @@
 {
-  "name": "@backlit/foundation",
+  "name": "@usebacklit/foundation",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -10,8 +10,8 @@
     "lint": "oxlint"
   },
   "devDependencies": {
-    "@backlit/oxlint-config": "workspace:*",
-    "@backlit/tsconfig": "workspace:*",
+    "@usebacklit/oxlint-config": "workspace:*",
+    "@usebacklit/tsconfig": "workspace:*",
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",
     "typescript": "catalog:"

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { FormProvider, useForm } from 'react-hook-form'
-import type { Field } from '@backlit/protocol'
-import { BacklitProvider, FieldInput, FieldValue, type ComponentRegistry } from '@backlit/ui'
-import designSystemCss from '@backlit/design-system/styles.css?inline'
+import type { Field } from '@usebacklit/protocol'
+import { BacklitProvider, FieldInput, FieldValue, type ComponentRegistry } from '@usebacklit/ui'
+import designSystemCss from '@usebacklit/design-system/styles.css?inline'
 
 /**
  * The components of each extension example, keyed by its folder under

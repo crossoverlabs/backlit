@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
-import type { Node } from '@backlit/protocol'
+import type { Node } from '@usebacklit/protocol'
 import { useNavigate } from 'react-router' // expect: no-restricted-imports
-import type { ButtonProps } from '@backlit/design-system' // expect: no-restricted-imports
+import type { ButtonProps } from '@usebacklit/design-system' // expect: no-restricted-imports
 import { useLink, type LinkComponent } from './link_context.tsx'
 
 export function useAction(node: Node) {

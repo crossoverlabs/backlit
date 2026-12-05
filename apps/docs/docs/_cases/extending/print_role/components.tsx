@@ -1,5 +1,5 @@
-import type { BooleanField } from '@backlit/protocol'
-import type { ComponentRegistry, FieldValueProps } from '@backlit/ui'
+import type { BooleanField } from '@usebacklit/protocol'
+import type { ComponentRegistry, FieldValueProps } from '@usebacklit/ui'
 
 /** Renders a boolean as "Yes" or "No", or as a checked or empty box. */
 function BooleanPrint({ field, value }: FieldValueProps<Extract<BooleanField, { role: 'print' }>>) {

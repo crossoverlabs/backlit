@@ -1,5 +1,5 @@
 {
-  "extends": "@backlit/tsconfig/client",
+  "extends": "@usebacklit/tsconfig/client",
   "compilerOptions": {
     "types": ["node"]
   },
