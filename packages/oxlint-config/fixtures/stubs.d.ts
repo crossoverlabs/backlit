@@ -1,16 +1,16 @@
 /** Types for the imports of the client fixtures, so that type-aware rules see no `any`. */
 
-declare module '@backlit/protocol' {
+declare module '@usebacklit/protocol' {
   export interface Node {
     kind: string
   }
 }
 
-declare module '@backlit/ui-core' {
-  export function useAction(node: import('@backlit/protocol').Node): { label: string }
+declare module '@usebacklit/ui-core' {
+  export function useAction(node: import('@usebacklit/protocol').Node): { label: string }
 }
 
-declare module '@backlit/design-system' {
+declare module '@usebacklit/design-system' {
   export interface ButtonProps {
     className?: string
     children?: import('react').ReactNode
@@ -18,7 +18,7 @@ declare module '@backlit/design-system' {
   export function Button(props: ButtonProps): import('react').ReactNode
 }
 
-declare module '@backlit/foundation' {
+declare module '@usebacklit/foundation' {
   export function createRouter(): void
 }
 

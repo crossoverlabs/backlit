@@ -3,7 +3,7 @@
  * component draws it, so the app draws it and hands the other variants to the
  * built-in component.
  */
-declare module '@backlit/protocol' {
+declare module '@usebacklit/protocol' {
   interface BooleanSummaryVariants {
     icon: 'icon'
   }

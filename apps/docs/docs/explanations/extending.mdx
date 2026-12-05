@@ -15,7 +15,7 @@ This guide covers how to extend the fields of Backlit. You will learn how to:
 
 Each field goes through the same path, from your declaration on the server to the component in the browser:
 
-1. **Protocol types** define which field kinds, roles, and variants exist. They are TypeScript declarations in `@backlit/protocol`.
+1. **Protocol types** define which field kinds, roles, and variants exist. They are TypeScript declarations in `@usebacklit/protocol`.
 2. **The SDK** turns your field declaration into protocol JSON through a field builder, such as the builder returned by `fields.boolean`.
 3. **Remappers** normalize the stored value of each record into the protocol value expected for a field kind and role.
 4. **The UI** selects a component by field kind and role, such as `booleanSummary`, and renders the value.
@@ -31,7 +31,7 @@ The UI keeps its components in a registry. The key of each component joins the f
 To replace a display component, write a React component that accepts `FieldValueProps` for that field kind, and pass it to `BacklitProvider` under the key you want to replace. For the `input` role, write a component that accepts `FieldInputProps` instead, because it renders an editable control inside a form. The components you pass are layered over the built-in components. In the following example, `App` passes custom components to `BacklitProvider`:
 
 ```tsx title="src/app.tsx"
-import { BacklitProvider } from '@backlit/ui'
+import { BacklitProvider } from '@usebacklit/ui'
 import { components } from './components.tsx'
 
 export function App({ children }: { children: React.ReactNode }) {
@@ -62,7 +62,7 @@ To replace an icon, pass `BacklitProvider` an `icons` object, keyed by icon name
 In the following example, a check mark inside a circle replaces the `check` icon. Every component that renders `check` uses the new icon, including the check mark of a boolean field in a table and the tick inside a checkbox in a form:
 
 ```tsx title="src/app.tsx"
-import { BacklitProvider, createIcon } from '@backlit/ui'
+import { BacklitProvider, createIcon } from '@usebacklit/ui'
 import { CheckmarkCircle02Icon } from '@hugeicons/core-free-icons'
 
 const icons = {
@@ -82,7 +82,7 @@ A variant is one presentation of a field kind in a role. Add a variant when a fi
 
 The variants for each kind and role are declared as an interface, such as `BooleanSummaryVariants`. To add a variant, merge a new key into that interface. TypeScript then accepts the new variant in that role's variant option, such as `summaryVariant: 'dot'`. The SDK needs no other changes, because a variant only affects how the UI renders the value.
 
-In the UI, replace the component for that kind and role. Your component renders the new variant and delegates all other variants to the built-in component, which `@backlit/ui` exports in `builtinComponents` under its registry key. If your component is not registered, the built-in component falls back to the role's default variant (for example, rendering `dot` as a check mark).
+In the UI, replace the component for that kind and role. Your component renders the new variant and delegates all other variants to the built-in component, which `@usebacklit/ui` exports in `builtinComponents` under its registry key. If your component is not registered, the built-in component falls back to the role's default variant (for example, rendering `dot` as a check mark).
 
 In the following example, your `BooleanSummary` component renders a green dot for the `dot` variant when the order is paid, and a gray dot when it is not.
 
@@ -191,9 +191,9 @@ If a field kind is omitted from a role's variant map, that kind does not support
 
 Backlit declares the variants for each kind and role as an interface, such as `BooleanSummaryVariants`, rather than a union type like `'check' | 'badge'`. A union type is closed, so no one can add a member to it after it is declared. An interface stays open, allowing any package to add a variant through module augmentation. When you add your own roles and field kinds, follow the same pattern and export each interface so other packages can extend your variants too.
 
-In the following example, `@backlit/protocol` declares `BooleanSummaryVariants` as an open interface and derives `BooleanSummaryVariant` from its values:
+In the following example, `@usebacklit/protocol` declares `BooleanSummaryVariants` as an open interface and derives `BooleanSummaryVariant` from its values:
 
-```ts title="@backlit/protocol"
+```ts title="@usebacklit/protocol"
 export interface BooleanSummaryVariants {
   check: 'check'
   badge: 'badge'

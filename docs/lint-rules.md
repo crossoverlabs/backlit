@@ -30,14 +30,14 @@
 - Applies to: each package, with its own list
 - Reports: an import of a package that `docs/packages.md` does not allow. Type imports count.
 
-| Package         | Banned imports                                                                                                                                                                                                                        |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `protocol`      | Each import, except a relative file (`./`, `../`) and `@poppinss/types` (`group: ["**", "!./**", "!../**", "!@poppinss/types"]`)                                                                                                      |
-| `foundation`    | `@backlit/sdk`, `@backlit/design-system`, `@backlit/ui-core`, `@backlit/ui`, and their subpaths                                                                                                                                       |
-| `sdk`           | `@backlit/design-system`, `@backlit/ui-core`, `@backlit/ui`, and their subpaths                                                                                                                                                       |
-| `design-system` | `@backlit/*`                                                                                                                                                                                                                          |
-| `ui-core`       | `@backlit/foundation`, `@backlit/sdk`, `@backlit/design-system`, `@backlit/ui`, and their subpaths. The router libraries `react-router`, `react-router-dom`, `@tanstack/react-router`, `next/router`, `next/navigation` and `wouter`. |
-| `ui`            | `@backlit/foundation`, `@backlit/sdk`, and their subpaths                                                                                                                                                                             |
+| Package         | Banned imports                                                                                                                                                                                                                                    |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `protocol`      | Each import, except a relative file (`./`, `../`) and `@poppinss/types` (`group: ["**", "!./**", "!../**", "!@poppinss/types"]`)                                                                                                                  |
+| `foundation`    | `@usebacklit/sdk`, `@usebacklit/design-system`, `@usebacklit/ui-core`, `@usebacklit/ui`, and their subpaths                                                                                                                                       |
+| `sdk`           | `@usebacklit/design-system`, `@usebacklit/ui-core`, `@usebacklit/ui`, and their subpaths                                                                                                                                                          |
+| `design-system` | `@usebacklit/*`                                                                                                                                                                                                                                   |
+| `ui-core`       | `@usebacklit/foundation`, `@usebacklit/sdk`, `@usebacklit/design-system`, `@usebacklit/ui`, and their subpaths. The router libraries `react-router`, `react-router-dom`, `@tanstack/react-router`, `next/router`, `next/navigation` and `wouter`. |
+| `ui`            | `@usebacklit/foundation`, `@usebacklit/sdk`, and their subpaths                                                                                                                                                                                   |
 
 - Message: "`<package>` can import only <the allowed packages>. See `docs/packages.md`."
 

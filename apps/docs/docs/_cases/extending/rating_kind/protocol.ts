@@ -1,4 +1,4 @@
-import type { FieldBase, GetFieldRoleAndVariantFor } from '@backlit/protocol'
+import type { FieldBase, GetFieldRoleAndVariantFor } from '@usebacklit/protocol'
 
 export interface RatingSummaryVariants {
   stars: 'stars'
@@ -20,7 +20,7 @@ export type RatingField = FieldBase & {
   max?: number
 } & GetFieldRoleAndVariantFor<'rating'>
 
-declare module '@backlit/protocol' {
+declare module '@usebacklit/protocol' {
   interface Fields {
     rating: RatingField
   }

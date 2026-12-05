@@ -1,4 +1,4 @@
-# `@backlit/ui`
+# `@usebacklit/ui`
 
 - Side: Client
 - It holds: The package that an app installs. It maps the protocol to design system components through `ui-core`.

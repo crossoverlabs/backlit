@@ -1,4 +1,4 @@
-# `@backlit/design-system`
+# `@usebacklit/design-system`
 
 - Side: Client
 - It holds: Standard components, and compositions shaped like the protocol data, driven by plain props

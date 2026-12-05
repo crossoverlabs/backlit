@@ -1,5 +1,5 @@
 {
-  "name": "@backlit/ui-core",
+  "name": "@usebacklit/ui-core",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -24,11 +24,11 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@backlit/protocol": "workspace:*"
+    "@usebacklit/protocol": "workspace:*"
   },
   "devDependencies": {
-    "@backlit/oxlint-config": "workspace:*",
-    "@backlit/tsconfig": "workspace:*",
+    "@usebacklit/oxlint-config": "workspace:*",
+    "@usebacklit/tsconfig": "workspace:*",
     "@vitest/browser-playwright": "catalog:",
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",

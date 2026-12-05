@@ -3,8 +3,8 @@
  * the field node in one role, and the value of the record in that role. A
  * block does the same work when it sends a field with its data.
  */
-import type { Field, FieldRole } from '@backlit/protocol'
-import { NODE_FOR, VALUE_FOR, type FieldBuilderContract } from '@backlit/sdk'
+import type { Field, FieldRole } from '@usebacklit/protocol'
+import { NODE_FOR, VALUE_FOR, type FieldBuilderContract } from '@usebacklit/sdk'
 
 export type FieldJson = { field: Field; value: unknown }
 

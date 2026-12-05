@@ -1,5 +1,5 @@
 /*
- * @backlit/sdk
+ * @usebacklit/sdk
  *
  * (c) Backlit
  *
@@ -18,7 +18,7 @@ import type { BooleanFieldOptions } from '../types/main.ts'
  *
  * It is macroable, so a host can add a builder for its own field kind with
  * `FieldsFactory.macro('image', ...)` and declare the method's type through
- * `declare module '@backlit/sdk'`. Whatever it adds still has to satisfy
+ * `declare module '@usebacklit/sdk'`. Whatever it adds still has to satisfy
  * `FieldBuilderContract<Name>`.
  */
 export class FieldsFactory extends Macroable {

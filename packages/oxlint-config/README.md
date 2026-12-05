@@ -1,9 +1,9 @@
-# @backlit/oxlint-config
+# @usebacklit/oxlint-config
 
 The rules of the old ESLint config, ported to oxlint, and the rules of each Backlit package. Each package passes its name to the `server` or the `client` preset in its `oxlint.config.ts`:
 
 ```ts
-import { serverPreset } from '@backlit/oxlint-config/server'
+import { serverPreset } from '@usebacklit/oxlint-config/server'
 
 export default serverPreset('sdk')
 ```

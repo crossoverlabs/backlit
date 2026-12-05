@@ -1,3 +1,3 @@
-import { clientPreset } from '@backlit/oxlint-config/client'
+import { clientPreset } from '@usebacklit/oxlint-config/client'
 
 export default clientPreset('ui')

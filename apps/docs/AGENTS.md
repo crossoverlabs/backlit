@@ -1,4 +1,4 @@
-# `@backlit/docs`
+# `@usebacklit/docs`
 
 The public docs of Backlit, built with Blume (https://useblume.dev). We also settle each block here: its protocol, its SDK API, and how `ui` renders it. It is an app, not a package, so it can import both `sdk` and `ui`.
 

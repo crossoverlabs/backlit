@@ -1,5 +1,5 @@
 {
-  "name": "@backlit/oxlint-config",
+  "name": "@usebacklit/oxlint-config",
   "version": "0.0.0",
   "type": "module",
   "engines": {
@@ -35,7 +35,7 @@
     "test": "node bin/test.ts"
   },
   "devDependencies": {
-    "@backlit/tsconfig": "workspace:*",
+    "@usebacklit/tsconfig": "workspace:*",
     "@japa/assert": "catalog:",
     "@japa/runner": "catalog:",
     "@types/node": "catalog:",

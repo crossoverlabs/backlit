@@ -6,7 +6,7 @@ export interface PrintRoleVariants {
   boolean: never
 }
 
-declare module '@backlit/protocol' {
+declare module '@usebacklit/protocol' {
   interface FieldRoleRegistry {
     print: PrintRoleVariants
   }

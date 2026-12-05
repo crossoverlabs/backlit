@@ -1,5 +1,5 @@
 /*
- * @backlit/ui-core
+ * @usebacklit/ui-core
  *
  * (c) Backlit
  *

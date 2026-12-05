@@ -1,5 +1,5 @@
 /*
- * @backlit/ui
+ * @usebacklit/ui
  *
  * (c) Backlit
  *
@@ -9,8 +9,8 @@
 
 import type React from 'react'
 import type { Prettify } from '@poppinss/types'
-import type { Field, FieldRole, GetFieldKindsForRole } from '@backlit/protocol'
-import type { DefectReporter } from '@backlit/ui-core'
+import type { Field, FieldRole, GetFieldKindsForRole } from '@usebacklit/protocol'
+import type { DefectReporter } from '@usebacklit/ui-core'
 
 /**
  * The props of a field value: a component that shows one value of a field in

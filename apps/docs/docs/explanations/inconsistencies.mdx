@@ -60,7 +60,7 @@ In production, pass an `onDefect` callback to forward UI defects (such as missin
 
 ```tsx title="src/app.tsx"
 import * as Sentry from '@sentry/react'
-import { BacklitProvider, type DefectReporter } from '@backlit/ui'
+import { BacklitProvider, type DefectReporter } from '@usebacklit/ui'
 
 const reportDefect: DefectReporter = (defect) => {
   Sentry.captureMessage(defect.message, 'warning') // [!code highlight]

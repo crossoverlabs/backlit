@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import type { BooleanField, Field } from '@backlit/protocol'
+import type { BooleanField, Field } from '@usebacklit/protocol'
 
 import {
   builtinComponents,

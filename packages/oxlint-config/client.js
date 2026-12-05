@@ -10,7 +10,7 @@ import { CATEGORIES_OFF, CLIENT_JS_PLUGINS, IGNORE_PATTERNS, build } from './sha
  * @example
  * ```ts
  * // oxlint.config.ts
- * import { clientPreset } from '@backlit/oxlint-config/client'
+ * import { clientPreset } from '@usebacklit/oxlint-config/client'
  *
  * export default clientPreset('ui')
  * ```

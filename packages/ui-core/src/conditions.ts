@@ -1,5 +1,5 @@
 /*
- * @backlit/ui-core
+ * @usebacklit/ui-core
  *
  * (c) Backlit
  *
@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { Condition, ConditionPredicate, ConditionQuantifier } from '@backlit/protocol'
+import type { Condition, ConditionPredicate, ConditionQuantifier } from '@usebacklit/protocol'
 import type { DefectReporter } from './defect_reporters.ts'
 
 /** What `evaluateCondition` needs from its caller. */

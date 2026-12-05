@@ -1,5 +1,5 @@
 /*
- * @backlit/sdk
+ * @usebacklit/sdk
  *
  * (c) Backlit
  *
@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { FieldRole } from '@backlit/protocol'
+import type { FieldRole } from '@usebacklit/protocol'
 
 import { E_MISSING_FIELD_REMAPPER } from '../errors.ts'
 import { remappers } from '../field_remappers/main.ts'

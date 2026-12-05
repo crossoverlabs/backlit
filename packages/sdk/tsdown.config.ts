@@ -1,5 +1,5 @@
 /*
- * @backlit/sdk
+ * @usebacklit/sdk
  *
  * (c) Backlit
  *
@@ -24,6 +24,6 @@ export default defineConfig({
   platform: 'neutral',
   dts: true,
   deps: {
-    neverBundle: ['@backlit/protocol'],
+    neverBundle: ['@usebacklit/protocol'],
   },
 })

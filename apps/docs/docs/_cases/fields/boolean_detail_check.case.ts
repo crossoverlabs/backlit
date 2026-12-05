@@ -1,4 +1,4 @@
-import { fields } from '@backlit/sdk'
+import { fields } from '@usebacklit/sdk'
 
 export default () => {
   return fields.boolean('isPaid', {

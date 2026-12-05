@@ -1,5 +1,5 @@
 /*
- * @backlit/ui
+ * @usebacklit/ui
  *
  * (c) Backlit
  *
@@ -9,8 +9,8 @@
 
 import type React from 'react'
 import { Controller, useFormContext } from 'react-hook-form'
-import type { BooleanField } from '@backlit/protocol'
-import { Checkbox, Switch } from '@backlit/design-system'
+import type { BooleanField } from '@usebacklit/protocol'
+import { Checkbox, Switch } from '@usebacklit/design-system'
 
 import type { FieldInputProps } from '../types.ts'
 

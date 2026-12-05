@@ -1,4 +1,4 @@
-import { fields } from '@backlit/sdk'
+import { fields } from '@usebacklit/sdk'
 import './sdk.ts'
 
 export default () => {

@@ -1,5 +1,5 @@
 /*
- * @backlit/sdk
+ * @usebacklit/sdk
  *
  * (c) Backlit
  *
@@ -15,7 +15,7 @@ import type {
   GetFieldKindsForRole,
   GetFieldRolesForKind,
   GetFieldVariantsFor,
-} from '@backlit/protocol'
+} from '@usebacklit/protocol'
 
 import type { ReportDefect } from './common.ts'
 import type { FieldRemappers } from '../field_remappers/main.ts'

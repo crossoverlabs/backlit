@@ -1,5 +1,5 @@
 {
-  "name": "@backlit/protocol",
+  "name": "@usebacklit/protocol",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -23,8 +23,8 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@backlit/oxlint-config": "workspace:*",
-    "@backlit/tsconfig": "workspace:*",
+    "@usebacklit/oxlint-config": "workspace:*",
+    "@usebacklit/tsconfig": "workspace:*",
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",
     "tsdown": "catalog:",

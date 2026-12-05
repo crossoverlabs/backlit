@@ -1,5 +1,5 @@
 /*
- * @backlit/ui
+ * @usebacklit/ui
  *
  * (c) Backlit
  *
@@ -9,7 +9,7 @@
 
 import type React from 'react'
 
-import type { Field } from '@backlit/protocol'
+import type { Field } from '@usebacklit/protocol'
 
 import { useBacklit } from '../context.ts'
 import { FallbackInput } from './registry.ts'

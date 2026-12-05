@@ -1,5 +1,5 @@
 import { get } from 'react-hook-form'
-import type { Condition, ConditionOperand, ConditionPredicate } from '@backlit/protocol'
+import type { Condition, ConditionOperand, ConditionPredicate } from '@usebacklit/protocol'
 import type { Defect, EvaluateConditionOptions } from '../../src/main.ts'
 
 /**

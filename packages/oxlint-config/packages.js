@@ -31,7 +31,7 @@ const ROUTER_LIBRARIES = [
 
 /** A `no-restricted-imports` pattern for a Backlit package and its subpaths. */
 const backlitPackages = (names) =>
-  names.flatMap((name) => [`@backlit/${name}`, `@backlit/${name}/*`])
+  names.flatMap((name) => [`@usebacklit/${name}`, `@usebacklit/${name}/*`])
 
 /**
  * The imports that each package cannot make, from the package table of
@@ -52,7 +52,7 @@ const IMPORTS = {
   },
   'design-system': {
     allowed: 'no Backlit package',
-    patterns: [{ group: ['@backlit/*'] }],
+    patterns: [{ group: ['@usebacklit/*'] }],
   },
   'ui-core': {
     allowed: '`protocol`',

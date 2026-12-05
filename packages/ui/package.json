@@ -1,5 +1,5 @@
 {
-  "name": "@backlit/ui",
+  "name": "@usebacklit/ui",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -24,9 +24,9 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@backlit/design-system": "workspace:*",
-    "@backlit/protocol": "workspace:*",
-    "@backlit/ui-core": "workspace:*",
+    "@usebacklit/design-system": "workspace:*",
+    "@usebacklit/protocol": "workspace:*",
+    "@usebacklit/ui-core": "workspace:*",
     "@poppinss/types": "catalog:",
     "react-hook-form": "catalog:"
   },
@@ -35,8 +35,8 @@
     "react-dom": "catalog:"
   },
   "devDependencies": {
-    "@backlit/oxlint-config": "workspace:*",
-    "@backlit/tsconfig": "workspace:*",
+    "@usebacklit/oxlint-config": "workspace:*",
+    "@usebacklit/tsconfig": "workspace:*",
     "@tailwindcss/vite": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
