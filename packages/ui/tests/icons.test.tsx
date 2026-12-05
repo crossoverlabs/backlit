@@ -1,0 +1,22 @@
+import { expect, test } from 'vitest'
+import { page } from 'vitest/browser'
+import { render } from 'vitest-browser-react'
+
+import { FieldValue } from '../src/main.ts'
+import { booleanField, providerWith } from './helpers/fields.tsx'
+
+test('an app replaces an icon through the provider', async () => {
+  const { Provider } = providerWith(undefined, {
+    check: (props) => <svg data-testid="app-check" {...props} />,
+  })
+  await render(<FieldValue field={booleanField()} value={true} />, { wrapper: Provider })
+  await expect.element(page.getByTestId('app-check')).toBeInTheDocument()
+})
+
+test('an app that adds an icon keeps the default icons', async () => {
+  const { Provider } = providerWith(undefined, {
+    close: (props) => <svg data-testid="app-close" {...props} />,
+  })
+  await render(<FieldValue field={booleanField()} value={true} />, { wrapper: Provider })
+  await expect.element(page.getByRole('img', { name: 'Yes' })).not.toBeEmptyDOMElement()
+})

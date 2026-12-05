@@ -1,11 +1,12 @@
 ---
 title: Extending Backlit
-description: Replace a component, add a variant, add a field kind or add a role, from the protocol to the rendered result.
+description: Replace a component or an icon, add a variant, add a field kind or add a role, from the protocol to the rendered result.
 ---
 
 This guide covers how to extend the fields of Backlit. You will learn how to:
 
 - Replace the component that renders a field kind in a role
+- Replace or add an icon
 - Add a variant to a field kind
 - Add your own field kind
 - Add your own role
@@ -49,6 +50,31 @@ In the following example, your `booleanDetail` component renders `isPaid` as "Ye
 >
   Your `booleanDetail` component renders the value as "Yes" or "No".
 </FieldVariation>
+
+## Replacing an icon
+
+The built-in components render their icons by name, such as `check` for the check mark of a boolean field. The name describes what the icon is for, not how it looks, so you can swap the icon without changing the components that use it.
+
+To replace an icon, pass `BacklitProvider` an `icons` object, keyed by icon name. The icons you pass are layered over the default icons, so the UI keeps the default icon for each name you leave out. To switch to a different icon set, pass an icon for every name.
+
+`createIcon` turns an icon from [Hugeicons](https://hugeicons.com), the set that Backlit uses by default, into an icon component. An icon from another set works too, as long as it is a React component that accepts `className`, `style` and `aria-hidden`.
+
+In the following example, a check mark inside a circle replaces the `check` icon. Every component that renders `check` uses the new icon, including the check mark of a boolean field in a table and the tick inside a checkbox in a form:
+
+```tsx title="src/app.tsx"
+import { BacklitProvider, createIcon } from '@backlit/ui'
+import { CheckmarkCircle02Icon } from '@hugeicons/core-free-icons'
+
+const icons = {
+  check: createIcon(CheckmarkCircle02Icon), // [!code highlight]
+}
+
+export function App({ children }: { children: React.ReactNode }) {
+  return <BacklitProvider icons={icons}>{children}</BacklitProvider>
+}
+```
+
+Declare `icons` outside the component, so each render of `App` passes the same object to the provider.
 
 ## Adding a variant
 

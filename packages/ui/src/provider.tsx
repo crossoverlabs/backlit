@@ -10,6 +10,7 @@
 import type React from 'react'
 import { useMemo, useState } from 'react'
 import { createDefectReporter, type DefectReporter } from '@backlit/ui-core'
+import { defaultIcons, IconsProvider, type IconRegistry } from '@backlit/design-system'
 
 import { BacklitContext } from './context.ts'
 import { builtinComponents } from './fields/registry.ts'
@@ -19,16 +20,19 @@ import type { BacklitContextValue, ComponentRegistry } from './types.ts'
  * Gives the components below it the Backlit context.
  *
  * `components` is the app's field components. They are layered over the
- * built-in ones, so the app replaces only the entries it gives. `onDefect`
- * receives each defect that a component finds. Without it, each defect is
- * written once to the console.
+ * built-in ones, so the app replaces only the entries it gives. `icons` is
+ * layered over the default icons in the same way, so the app adds or replaces
+ * only the icons it gives. `onDefect` receives each defect that a component
+ * finds. Without it, each defect is written once to the console.
  */
 export function BacklitProvider({
   components,
+  icons,
   onDefect,
   children,
 }: {
   components?: ComponentRegistry
+  icons?: IconRegistry
   onDefect?: DefectReporter
   children: React.ReactNode
 }): React.ReactElement {
@@ -40,5 +44,11 @@ export function BacklitProvider({
     [components, reporter]
   )
 
-  return <BacklitContext value={value}>{children}</BacklitContext>
+  const iconRegistry = useMemo(() => ({ ...defaultIcons, ...icons }), [icons])
+
+  return (
+    <BacklitContext value={value}>
+      <IconsProvider icons={iconRegistry}>{children}</IconsProvider>
+    </BacklitContext>
+  )
 }
