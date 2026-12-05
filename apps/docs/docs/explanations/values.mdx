@@ -1,0 +1,75 @@
+---
+title: Normalizing values
+description: How Backlit normalizes stored record values into a consistent protocol value for each field kind, and when to customize a remapper.
+---
+
+This guide covers how Backlit normalizes the values of your records. You will learn:
+
+- Why the SDK normalizes a value before sending it to the UI
+- What a remapper is, and why each role has its own
+- How to override a field kind's remapper across your app
+- When to use a remapper, and when to compute a value in your query instead
+
+## Overview
+
+Different databases, drivers, and column types represent the same value in different ways. A boolean can come back from your database as `true`, `1`, `"true"`, or `"t"`. UI components should not have to handle every database representation. If every component parsed those representations itself, each one would repeat the same checks, and an unfamiliar representation would break them all.
+
+Instead, the SDK normalizes each value on the server before sending the protocol JSON. The UI always receives a single, predictable protocol value for each field kind. For a boolean field, that protocol value is always `true`, `false`, or `null`.
+
+## What Backlit normalizes by default
+
+Every field kind has a built-in remapper that normalizes the stored values common for that kind. For example, the built-in boolean remapper normalizes `true`, `1`, `"true"`, and `"1"` to `true`. Each field kind's reference page lists the exact values its built-in remapper accepts. See the [Boolean field](/fields/boolean#values-that-backlit-normalizes) page for an example.
+
+When a remapper cannot normalize a value, the SDK reports a defect and omits the value from the protocol JSON. For a missing boolean value, the `summary` and `detail` components render nothing, while the `input` component renders an unchecked checkbox or an off toggle.
+
+## Remappers
+
+A function called a **remapper** normalizes values. Backlit registers one remapper for each field kind in each role. A remapper receives five arguments, `(value, field, record, parent, report)`: the stored value, the field node, the full record, the parent `FieldRemappers` registry (for remapping nested fields), and the defect reporter. It returns the normalized value for the protocol JSON.
+
+Each role has its own remapper, so you can customize how values are normalized for one role without changing the others.
+
+A missing key and a `null` value are handled differently. When a record is missing the key for a field, the SDK reports the missing key as a defect in every role because your field declaration expects that key on the record. When the key is present and its value is `null`, the remapper returns `null` in every role with no defect. For a `null` boolean, the `summary` and `detail` components render nothing, and the `input` component renders an unchecked checkbox or an off toggle.
+
+A remapper only normalizes the value. It never controls how the value looks. Presentation choices such as a check mark, a badge, a checkbox, or a toggle belong to a role variant or a UI component. See [Fields](/explanations/fields) for roles and variants.
+
+## Customizing a remapper across your app
+
+You override a field kind's remapper with `remappers.registerRemappers`. Pass the role name and an object mapping each field kind you want to override to its new remapper function. Your remapper replaces the built-in remapper for that kind in that role.
+
+You do not have to reimplement the built-in normalization. `builtinRemappers` exposes each built-in remapper by role and kind, such as `builtinRemappers.summary.boolean`. Your remapper can normalize only the extra stored values you want to support, then forward the result and remaining arguments to the built-in remapper. The built-in remapper handles all standard values and reports a defect for anything it still cannot normalize.
+
+In the following example, the database driver returns booleans as `"t"` or `"f"`, which the built-in boolean remapper does not normalize. Your remapper converts `"t"` to `true` and `"f"` to `false`, then passes the result to the built-in remapper. You register this remapper for all three roles (`summary`, `detail`, and `input`) so the SDK normalizes `"t"` and `"f"` the same way for tables, show pages, and forms.
+
+<FieldVariation
+  case="normalizing/t_f_booleans/field"
+  role="summary"
+  variant="check"
+  isDefault
+  record={{ isPaid: 't' }}
+>
+  The record stores `"t"`. The UI receives `true`.
+</FieldVariation>
+
+## When to use a remapper
+
+A remapper is global. It applies to every field of that kind in that role across your entire app, so use it only for app-wide storage rules.
+
+Use a remapper when your database or driver represents an entire kind of value in a specific format, such as returning booleans as `"t"` and `"f"`. Because every boolean column follows that format, registering one remapper handles every boolean field in your app.
+
+Compute the value in your query or model when a rule belongs to a single field. For instance, suppose a customer is active when their `status` column is `"active"`. That rule applies only to `status`. If you wrote a boolean remapper that normalized `"active"` to `true`, it would apply to every boolean field in your app (such as `isPaid`), treating `"active"` as a valid boolean everywhere.
+
+In the following example, you compute `isActive` when loading customer records and declare a boolean field for that computed key. The field reads `isActive` the same way it reads a database column (see [Fields](/explanations/fields) for more on computed properties).
+
+```ts title="src/resources/customers.ts"
+const records = rows.map((row) => ({
+  ...row,
+  isActive: row.status === 'active', // [!code highlight]
+}))
+
+fields.boolean('isActive', { label: 'Active' })
+```
+
+## Next steps
+
+- When a stored value cannot be normalized, the SDK reports a defect. See [Data inconsistencies](/explanations/inconsistencies) to learn how Backlit handles defects and when it throws an error instead.
+- A new field kind or a new role needs its own remappers. See [Extending Backlit](/explanations/extending).

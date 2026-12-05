@@ -1,0 +1,6 @@
+import { fields } from '@backlit/sdk'
+import './sdk.ts'
+
+export default () => {
+  return fields.boolean('isPaid', { label: 'Paid' })
+}

@@ -9,5 +9,8 @@ The public docs of Backlit, built with Blume (https://useblume.dev). We also set
 - A change to `components.ts` needs a restart of `blume dev`.
 - An island is a React component in `islands/`, named in PascalCase. Its props must be JSON.
 - Blume restyles each `<pre>` on the server. An island that renders a `<pre>` gives a hydration mismatch. Use `<code style={{ display: 'block', whiteSpace: 'pre' }}>`.
-- Run it with `pnpm --filter @backlit/docs dev`. It runs at `http://localhost:4321`.
+- A field page shows each variation with `<FieldVariation case="fields/<case>" role="summary" variant="badge" record={{ ... }}>description</FieldVariation>` (`components/FieldVariation.astro`). The unit shows the title, the description, the preview, and the code tabs. The SDK tab shows only the expression that the case returns. The record stays in the page.
+- An extension example is a folder in `docs/_cases/extending/` with `field.case.ts`, and with `protocol.ts`, `sdk.ts` and `components.tsx` when it needs them. Each file that exists gets a tab. `components.tsx` exports `components`, and the preview gives them to `BacklitProvider`.
+- The preview (`islands/FieldPreview.tsx`) renders in a shadow root, so the styles of the design system and of the docs site do not reach each other.
+- The docs import the build output of the packages. Run `pnpm dev` at the root: it watches each package and runs `blume dev`. It runs at `http://localhost:4321`.
 - Each page follows the rules in `WRITING.md`.

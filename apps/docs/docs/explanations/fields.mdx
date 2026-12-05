@@ -1,0 +1,120 @@
+---
+title: Fields
+description: How Backlit displays and edits your data in tables, on show pages, and in forms from a single field declaration.
+---
+
+This guide covers fields, which Backlit uses to display and edit your data. You will learn:
+
+- What problem fields solve
+- What a field describes, and where its value can come from
+- How fields connect the blocks of an admin panel
+- How Backlit renders one field differently depending on its role
+- How a block picks a role, and how you choose a variant for each role
+
+## Overview
+
+In most admin panels, you define the same field three times. In an orders table, you format `isPaid` as a small icon in a cell. On an order's show page, you format it again for the detail view. In the edit form, you wire up a checkbox for it. Because those three definitions live in separate places, they drift apart. Whenever you change something, such as a label, you have to update all three.
+
+Backlit replaces those three definitions with a single **field**. You declare the field once on the server, and every block that displays or edits it uses that same declaration.
+
+## A field describes one piece of your data
+
+A field describes one value on a record: its kind, its name, and its label. Backlit uses the kind, such as `boolean`, to decide how to normalize and render the value. The name is the key to read from each record, and the label is the text shown to users.
+
+In the following example, you declare a boolean field that reads the `isPaid` key of each order record and labels it `Paid`.
+
+```ts title="src/resources/orders.ts"
+fields.boolean('isPaid', { label: 'Paid' })
+```
+
+A field reads one key of a record. Because the SDK only reads that key from the record, a field can represent more than a database column:
+
+- A database column, such as `isPaid`.
+- An aggregate, such as `hasPaidOrders` to indicate whether a customer has any paid orders.
+- A computed property, such as `hasOverdueInvoices` to indicate whether a customer has an overdue invoice.
+
+Your query or model computes the aggregate or computed property and includes it on the record under that key. Backlit then handles it the same way as a database column.
+
+In the following example, your query computes `hasOverdueInvoices` on each customer record, and you declare a boolean field for it in the same way as `isPaid`.
+
+```ts title="src/resources/customers.ts"
+fields.boolean('hasOverdueInvoices', { label: 'Overdue invoices' })
+```
+
+## Fields connect the blocks
+
+An admin panel is made of blocks, such as a table, a datalist, and a form. Each block accepts fields. The field is the shared connector across blocks, much like LEGO bricks sharing the same studs.
+
+Because every block accepts the same connector, you can move a field from one block to another without changing its declaration. You can also pass the same fields to a table and a form instead of writing a separate table cell and form input.
+
+## One field, many roles
+
+The same field needs to render differently depending on where it appears. A table has limited space for each cell, a record's show page has room to display the value in full, and a form needs an editable control. Backlit calls each of these purposes a **role**, and ships with three built-in roles:
+
+- `summary`: used in list-style views, such as a table or a timeline. Because space is tight, the UI keeps the value compact.
+- `detail`: used on a record's show page, typically inside a datalist block. The UI displays the value in full, regardless of its length.
+- `input`: used inside a form. The UI renders an editable control so the user can change the value.
+
+In the following example, the UI renders the same `isPaid` field in each of the three roles with the value `true`.
+
+<FieldVariation
+  case="fields/boolean_is_paid"
+  role="summary"
+  variant="check"
+  isDefault
+  record={{ isPaid: true }}
+>
+  In a table, the UI renders a check mark.
+</FieldVariation>
+
+<FieldVariation
+  case="fields/boolean_is_paid"
+  role="detail"
+  variant="check"
+  isDefault
+  record={{ isPaid: true }}
+>
+  On the order's show page, the UI renders a check mark.
+</FieldVariation>
+
+<FieldVariation
+  case="fields/boolean_is_paid"
+  role="input"
+  variant="checkbox"
+  isDefault
+  record={{ isPaid: true }}
+>
+  In a form, the UI renders a checkbox that the user can toggle.
+</FieldVariation>
+
+## How a block picks a role
+
+You do not pick a role for each field. Each block uses the role that matches its purpose, so the UI renders the same field differently when you place it in a different block.
+
+| Block                            | Role      |
+| -------------------------------- | --------- |
+| Table, timeline and other lists  | `summary` |
+| Datalist on a record's show page | `detail`  |
+| Form fields and repeaters        | `input`   |
+
+## Choosing a variant
+
+Inside a role, Backlit can support more than one presentation for a field kind. These presentations are the **variants** of the role. For example, a boolean field has the Summary role variants `check` and `badge`, and the Input role variants `checkbox` and `toggle`.
+
+Each built-in role has its own option on the field: `summaryVariant`, `detailVariant`, and `inputVariant`. You set each option independently, and TypeScript type-checks each one against the variants defined for that field kind and role. For example, `inputVariant: 'badge'` is a type error because `badge` is a Summary role variant and a Detail role variant for a boolean field, not an Input role variant. When you omit an option, the UI falls back to the default variant for that role.
+
+In the following example, you configure `isPaid` to render as a badge in tables and as a toggle in forms. Because you omit `detailVariant`, the UI falls back to `check` on an order's show page, which is the default Detail role variant of a boolean field.
+
+```ts title="src/resources/orders.ts"
+fields.boolean('isPaid', {
+  label: 'Paid',
+  summaryVariant: 'badge', // [!code highlight]
+  inputVariant: 'toggle', // [!code highlight]
+})
+```
+
+You can find every role's variants and live previews on each field kind's reference page, such as the [Boolean field](/fields/boolean) page.
+
+## Extending fields
+
+You can replace the component that renders a field kind in a role, add a new variant to a field kind, or define your own field kind or role. See [Extending Backlit](/explanations/extending) for examples covering everything from protocol types to rendered components.

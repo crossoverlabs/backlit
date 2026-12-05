@@ -16,15 +16,15 @@ This guide covers form conditions. You will learn how to:
 
 Forms often have parts that only matter in certain situations. A callback number is only needed when the customer orders by phone, and a shipping method only makes sense when the order is shipped. Conditions let you express these rules.
 
-A condition is a rule about the values in a form, for example "the delivery method is `ship`". You write the condition on the server, next to the form, and attach it to the part of the form that it controls. Backlit sends the condition to the browser along with the form, and the browser checks it again every time the user changes one of the values the condition depends on. No request is made to the server.
+A **condition** is a rule about the values in a form, such as "the delivery method is `ship`". You write the condition on the server alongside the form declaration and attach it to the part of the form it applies to. Backlit sends the condition to the UI with the form, and the UI re-evaluates it whenever the user changes a value the condition depends on, without making a request to the server.
 
 There are two ways to attach a condition:
 
-- `revealWhen` shows the part while the condition is true, and hides it while the condition is false.
-- `enableWhen` lets the user edit a field while the condition is true, and disables the field while the condition is false.
+- `revealWhen`: tells the UI to show the part while the condition is true, and hide it while the condition is false.
+- `enableWhen`: tells the UI to let the user edit a field while the condition is true, and disable it while the condition is false.
 
 :::note
-The browser does not submit the value of a hidden or disabled field. Therefore, every field that has a condition should be marked as optional in the schema of the action. Otherwise, the action will reject the data whenever the field is hidden or disabled.
+The UI omits hidden and disabled fields when submitting a form. Mark every conditioned field as optional in the action's schema; otherwise, the action will reject the submission whenever that field is hidden or disabled.
 :::
 
 ## Writing a condition
@@ -71,7 +71,7 @@ Fields can be both hidden and disabled. Larger parts of the form, such as panels
 
 When you call `enableWhen` on a block of fields, the condition is shared by all the fields inside the block. However, if a field inside the block has its own `enableWhen` condition, the field uses its own condition instead of the block's condition.
 
-In the following example, the `deposit` field is enabled once a customer is selected. The `payNow` field ignores that rule and is enabled only when the payment terms ask for a deposit.
+In the following example, `deposit` is enabled once a customer is selected, while `payNow` overrides the block's condition and is enabled only when the payment terms require a deposit.
 
 ```ts title="src/resources/orders.ts"
 orderForm
@@ -90,7 +90,7 @@ You refer to a field by its path. For a top-level field, the path is the name of
 
 The paths are type-checked against the schema of the action. Your editor will suggest the available paths, and TypeScript will report a typo before you run the code. A path can be up to 8 levels deep.
 
-A condition can only read values that the form itself collects. If the path does not match a field in the form, Backlit throws the `E_CONDITION_PATH_WITHOUT_FIELD` error when it renders the form. The same error is thrown for a `has` field, because a `has` field does not render an input for the user to fill.
+A condition can only read values that the form itself collects. If the path does not match a field in the form, Backlit throws `E_CONDITION_PATH_WITHOUT_FIELD` when building the form. Backlit throws the same error for a `has` field, because the UI does not render an editable input for it.
 
 :::tip
 Sometimes a condition depends on a value that the user never edits. In that case, add a hidden field for the value and point the condition at the hidden field.
@@ -104,27 +104,27 @@ The sections below list the operators for each type of field. The operators for 
 
 ### Strings
 
-| Method                       | The condition is true when                                                    |
-| ---------------------------- | ----------------------------------------------------------------------------- |
-| `equals(value)`              | The value of the field is `value`                                             |
-| `doesNotEqual(value)`        | The value of the field is anything but `value`                                |
-| `isOneOf(values)`            | The value of the field is one of the items in `values`                        |
-| `isNoneOf(values)`           | The value of the field is not in `values`                                     |
-| `containsText(text)`         | The value of the field contains `text`                                        |
-| `startsWith(text)`           | The value of the field starts with `text`                                     |
-| `endsWith(text)`             | The value of the field ends with `text`                                       |
-| `isGreaterThan(value)`       | The value of the field comes after `value` in alphabetical order              |
-| `isAtLeast(value)`           | The value of the field is `value`, or comes after it in alphabetical order    |
-| `isLessThan(value)`          | The value of the field comes before `value` in alphabetical order             |
-| `isAtMost(value)`            | The value of the field is `value`, or comes before it in alphabetical order   |
-| `isBetween(lower, upper)`    | The value of the field is between `lower` and `upper`, including both of them |
-| `lengthEquals(count)`        | The value of the field has exactly `count` characters                         |
-| `lengthIsGreaterThan(count)` | The value of the field has more than `count` characters                       |
-| `lengthIsAtLeast(count)`     | The value of the field has `count` characters or more                         |
-| `lengthIsLessThan(count)`    | The value of the field has fewer than `count` characters                      |
-| `lengthIsAtMost(count)`      | The value of the field has `count` characters or fewer                        |
+| Method                       | The condition is true when                                                     |
+| ---------------------------- | ------------------------------------------------------------------------------ |
+| `equals(value)`              | The value of the field is `value`                                              |
+| `doesNotEqual(value)`        | The value of the field is anything but `value`                                 |
+| `isOneOf(values)`            | The value of the field is one of the items in `values`                         |
+| `isNoneOf(values)`           | The value of the field is not in `values`                                      |
+| `containsText(text)`         | The value of the field contains `text`                                         |
+| `startsWith(text)`           | The value of the field starts with `text`                                      |
+| `endsWith(text)`             | The value of the field ends with `text`                                        |
+| `isGreaterThan(value)`       | The value of the field comes after `value` in lexicographical order            |
+| `isAtLeast(value)`           | The value of the field is `value`, or comes after it in lexicographical order  |
+| `isLessThan(value)`          | The value of the field comes before `value` in lexicographical order           |
+| `isAtMost(value)`            | The value of the field is `value`, or comes before it in lexicographical order |
+| `isBetween(lower, upper)`    | The value of the field is between `lower` and `upper`, including both of them  |
+| `lengthEquals(count)`        | The value of the field has exactly `count` characters                          |
+| `lengthIsGreaterThan(count)` | The value of the field has more than `count` characters                        |
+| `lengthIsAtLeast(count)`     | The value of the field has `count` characters or more                          |
+| `lengthIsLessThan(count)`    | The value of the field has fewer than `count` characters                       |
+| `lengthIsAtMost(count)`      | The value of the field has `count` characters or fewer                         |
 
-The text operators are case-sensitive, so `'PO-'` does not match `'po-'`.
+The text operators are case-sensitive, so `'PO-'` does not match `'po-'`. In the following examples, you test string fields for equality, membership, prefixes, and character length:
 
 ```ts title="src/resources/orders.ts"
 orderForm.when('channel').equals('phone')
@@ -147,6 +147,8 @@ orderForm.when('note').lengthIsGreaterThan(200)
 | `isAtMost(value)`         | The value of the field is less than or equal to `value`                       |
 | `isBetween(lower, upper)` | The value of the field is between `lower` and `upper`, including both of them |
 
+In the following examples, you test numeric fields with minimum, range, and membership operators:
+
 ```ts title="src/resources/orders.ts"
 orderForm.when('subtotal').isAtLeast(100)
 orderForm.when('subtotal').isBetween(100, 500)
@@ -160,7 +162,7 @@ orderForm.when('quantity').isOneOf([6, 12, 24])
 | `equals(value)`       | The value of the field is `value`              |
 | `doesNotEqual(value)` | The value of the field is anything but `value` |
 
-`isOneOf` and `isNoneOf` are available too, but `equals` is clearer for a field that has only two values.
+`isOneOf` and `isNoneOf` are available too, but `equals` is clearer for a field that has only two values. In the following example, the condition is true when `isGift` is `true`:
 
 ```ts title="src/resources/orders.ts"
 orderForm.when('isGift').equals(true)
@@ -168,9 +170,11 @@ orderForm.when('isGift').equals(true)
 
 ### Dates
 
-A date field stores its value as an ISO date string, such as `'2026-09-01T00:00:00.000Z'`. Therefore, a date field has the same operators as a [string field](#strings). Comparing two ISO date strings in alphabetical order gives the same result as comparing the dates on a calendar, so `isGreaterThan` means "later than" and `isLessThan` means "earlier than".
+A date field represents its value as an ISO date string, such as `'2026-09-01T00:00:00.000Z'`, so it supports the same operators as a [string field](#strings). Comparing two ISO date strings in lexicographical order produces the same result as comparing them chronologically, so `isGreaterThan` means "later than" and `isLessThan` means "earlier than".
 
-You can write the date in the short form, such as `'2026-09-01'`. Backlit converts it to the format of the field before it compares. See [Values are converted like the field value](#values-are-converted-like-the-field-value).
+You can pass a date in the short format, such as `'2026-09-01'`. The SDK normalizes it to match the field's protocol format before sending the condition. See [Values are normalized like the field value](#values-are-normalized-like-the-field-value).
+
+In the following examples, you compare a date field against a fixed date and against another date field:
 
 ```ts title="src/resources/events.ts"
 eventForm.when('startsAt').isAtLeast('2026-09-01')
@@ -192,6 +196,8 @@ A list of values is a field that holds several strings, numbers or booleans, suc
 | `lengthIsLessThan(count)`    | The list has fewer than `count` items                   |
 | `lengthIsAtMost(count)`      | The list has `count` items or fewer                     |
 
+In the following examples, you check a list of tags for specific values and minimum length:
+
 ```ts title="src/resources/orders.ts"
 orderForm.when('tags').contains('priority')
 orderForm.when('tags').containsAny(['priority', 'express'])
@@ -200,7 +206,7 @@ orderForm.when('tags').lengthIsAtLeast(1)
 
 ### Repeaters
 
-A repeater holds a list of rows. It has the same length operators as a [list of values](#lists-of-values), which count the rows. To write a condition about the fields inside the rows, use `some`, `every` and `none`, which are covered in [Repeater rows](#repeater-rows).
+A repeater holds a list of rows. It has the same length operators as a [list of values](#lists-of-values), which count the rows. To write a condition about the fields inside the rows, use `some`, `every` and `none`, which are covered in [Repeater rows](#repeater-rows). In the following example, the condition is true while the `lines` repeater has 10 or fewer rows:
 
 ```ts title="src/resources/orders.ts"
 orderForm.when('lines').lengthIsAtMost(10)
@@ -212,7 +218,7 @@ The following operators work with fields of every type. They check whether a fie
 
 | Method         | The condition is true when                                           |
 | -------------- | -------------------------------------------------------------------- |
-| `isMissing()`  | The field has no value at all                                        |
+| `isMissing()`  | The field is absent or its value is `undefined`                      |
 | `isPresent()`  | The field has a value. `null` counts as a value here.                |
 | `isNull()`     | The value of the field is `null`                                     |
 | `isNotNull()`  | The value of the field is anything but `null`                        |
@@ -223,7 +229,9 @@ The following operators work with fields of every type. They check whether a fie
 
 In most cases, you want to know whether the user has entered something into a field. Use `isFilled` and `isUnfilled` for that. Note that `false` and `0` count as filled, so an unchecked checkbox and a quantity of zero are both filled values.
 
-These are the only operators that are true for a field without a value. Every other operator is false until the user enters a value. See [Fields without a value](#fields-without-a-value).
+These are the only operators that can be true for a field without a value. Every other operator evaluates to `false` until the user enters a value. See [Fields without a value](#fields-without-a-value).
+
+In the following example, `hasCustomer` is true when the user has selected a customer:
 
 ```ts title="src/resources/orders.ts"
 const hasCustomer = orderForm.when('customer').isFilled()
@@ -233,15 +241,15 @@ const hasCustomer = orderForm.when('customer').isFilled()
 
 Instead of comparing a field with a fixed value, you can compare it with another field of the same form. To do so, pass the path of the other field to the `ref` method of the form instance, and use the result as the value.
 
+The path you pass to `ref` is type-checked in the same way as the path you pass to `when`. Both fields must hold the same type of value. For `isOneOf`, `isNoneOf`, `containsAny` and `containsAll`, the other field must hold a list. Like `when`, the path given to `ref` must match a field in the form.
+
+If either field has no value yet, the condition is false. See [Fields without a value](#fields-without-a-value).
+
 In the following example, the condition is true while the deposit is less than the subtotal.
 
 ```ts title="src/resources/orders.ts"
 const isDepositBelowSubtotal = orderForm.when('deposit').isLessThan(orderForm.ref('subtotal')) // [!code highlight]
 ```
-
-The path you pass to `ref` is type-checked in the same way as the path you pass to `when`. Both fields must hold the same type of value. For `isOneOf`, `isNoneOf`, `containsAny` and `containsAll`, the other field must hold a list. Like `when`, the path given to `ref` must match a field in the form.
-
-If either field has no value yet, the condition is false. See [Fields without a value](#fields-without-a-value).
 
 ## Combining conditions
 
@@ -282,6 +290,8 @@ When the path given to `when` points at a repeater, you get three extra operator
 | `every(row => ...)` | The row condition is true for every row        |
 | `none(row => ...)`  | The row condition is false for every row       |
 
+When the repeater has no rows, `some` and `every` are both `false`, and `none` is `true`. If the path does not point at a repeater in the form, Backlit throws `E_CONDITION_PATH_WITHOUT_FIELD`.
+
 In the following example, `hasGiftLine` is true when at least one line of the order is marked as a gift, and `hasAllLinesPicked` is true when every line has a SKU.
 
 ```ts title="src/resources/orders.ts"
@@ -290,13 +300,11 @@ const hasGiftLine = orderForm.when('lines').some((row) => row.when('isGift').equ
 const hasAllLinesPicked = orderForm.when('lines').every((row) => row.when('sku').isFilled()) // [!code highlight]
 ```
 
-When the repeater has no rows, both `some` and `every` are false. If the path does not point at a repeater in the form, Backlit throws the `E_CONDITION_PATH_WITHOUT_FIELD` error.
-
 ### Conditions inside a row
 
 Sometimes a field in a row depends on another field in the same row. For example, each line of an order can have a gift note that only appears when that line is marked as a gift.
 
-To write such a condition, pass a callback to `repeater` instead of an array of fields. The callback receives a `row` object, and `row.when` reads the fields of the row that the field belongs to. The `row` object also has `ref`, `all`, `any` and `none`.
+To write a row-level condition, pass a callback to `repeater` instead of an array of fields. The callback receives a `row` object whose `row.when` method reads fields from the same row, along with `ref`, `all`, `any`, and `none`. In the following example, each row's `giftNote` field appears only when that row's `isGift` field is `true`:
 
 ```ts title="src/resources/orders.ts"
 orderForm.repeater('lines', (row) => [
@@ -308,15 +316,15 @@ orderForm.repeater('lines', (row) => [
 
 ## How values are compared
 
-### Values are converted like the field value
+### Values are normalized like the field value
 
-Before Backlit sends a condition to the browser, it converts the value you compare with in the same way the field converts its own value. This keeps both sides of the comparison in the same format.
+Before the SDK sends a condition to the UI, it normalizes the literal value you compare against using the same remapper that normalizes the field's value. This keeps both sides of the comparison in the same protocol format.
 
-For example, a date field stores `'2026-09-01'` as `'2026-09-01T00:00:00.000Z'`. When you write `when('startsAt').equals('2026-09-01')`, Backlit converts your value to `'2026-09-01T00:00:00.000Z'` too, so the comparison works. The number given to a length operator is never converted.
+For example, a date remapper normalizes `'2026-09-01'` to `'2026-09-01T00:00:00.000Z'`. When you write `when('startsAt').equals('2026-09-01')`, the SDK normalizes `'2026-09-01'` to `'2026-09-01T00:00:00.000Z'` as well so the comparison works. The count passed to a length operator is never normalized.
 
 ### Fields without a value
 
-A field that the user has not filled yet must not show, hide, enable or disable anything by accident. Therefore, every operator is false while the field has no value. This includes `doesNotEqual` and `isNoneOf`. For example, `orderForm.when('channel').doesNotEqual('phone')` stays false until the user picks a channel.
+An unfilled field must not accidentally trigger a condition. Therefore, every comparison operator evaluates to `false` while the field has no value, including `doesNotEqual` and `isNoneOf`. For example, `orderForm.when('channel').doesNotEqual('phone')` stays `false` until the user picks a channel.
 
 A field has no value when it is not set, when it is `null`, when it is an empty string `''` (a text input the user has not typed in), or when it is an empty list `[]` (a multi-select with nothing selected). `false` and `0` are values, so an unchecked checkbox and a quantity of zero still trigger conditions.
 
@@ -325,7 +333,7 @@ The same rule applies to the other side of a comparison. When you compare with a
 The operators in [Empty and filled values](#empty-and-filled-values), such as `isFilled` and `isUnfilled`, are the exception. They exist to check whether a field has a value, so they work on fields without a value too.
 
 :::tip
-Sometimes you want a field without a value to count. For example, you want to show a field for every channel except `phone`, including before the user has picked a channel. Wrap an `equals` condition in `none`. The `equals` condition is false while the field has no value, so the `none` condition is true.
+Sometimes you want a field without a value to match, such as showing a field for every channel except `phone` even before the user picks a channel. Wrap an `equals` condition in `none`: while the field has no value, `equals` evaluates to `false`, so `none` evaluates to `true`. In the following example, `isNotPhoneOrder` is `true` before a channel is picked and for every channel except `phone`:
 
 ```ts title="src/resources/orders.ts"
 const isNotPhoneOrder = orderForm.none(orderForm.when('channel').equals('phone')) // [!code highlight]
@@ -337,7 +345,7 @@ const isNotPhoneOrder = orderForm.none(orderForm.when('channel').equals('phone')
 
 Backlit never converts a value to a different type before comparing it. The number `5` is not equal to the string `'5'`, and a number cannot be compared with a string.
 
-The SDK types prevent most of these mistakes when you write the condition. If a field still ends up with a value of the wrong type, the condition is false, and the browser console shows a warning that explains the mismatch. Each warning is shown only once.
+The SDK types catch most type mismatches at compile time. If a runtime value still has the wrong type for an ordered, membership, text, list, length, or repeater operator, the UI evaluates the predicate as `false` and reports a defect to `onDefect` on `BacklitProvider`. With the default reporter, each unique message is logged once to `console.warn` with the prefix `[backlit] ` (see [Data inconsistencies](/explanations/inconsistencies#where-the-reports-go)):
 
 ```txt
 [backlit] condition "gt" on "subtotal" compared a string with a number; the predicate is false.

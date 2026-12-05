@@ -1,0 +1,170 @@
+---
+title: Extending Backlit
+description: Replace a component, add a variant, add a field kind or add a role, from the protocol to the rendered result.
+---
+
+This guide covers how to extend the fields of Backlit. You will learn how to:
+
+- Replace the component that renders a field kind in a role
+- Add a variant to a field kind
+- Add your own field kind
+- Add your own role
+
+## Overview
+
+Each field goes through the same path, from your declaration on the server to the component in the browser:
+
+1. **Protocol types** define which field kinds, roles, and variants exist. They are TypeScript declarations in `@backlit/protocol`.
+2. **The SDK** turns your field declaration into protocol JSON through a field builder, such as the builder returned by `fields.boolean`.
+3. **Remappers** normalize the stored value of each record into the protocol value expected for a field kind and role.
+4. **The UI** selects a component by field kind and role, such as `booleanSummary`, and renders the value.
+
+Each extension updates one or more steps of this path. Replacing a component changes only step 4. Adding a variant updates steps 1 and 4. Adding a role updates steps 1, 3, and 4. Adding a field kind updates all four steps.
+
+See [Fields](/explanations/fields) to learn what roles and variants are.
+
+## Replacing a component
+
+The UI keeps its components in a registry. The key of each component joins the field kind and the role, such as `booleanSummary`, `booleanDetail` and `booleanInput`. You can replace any of them, and keep the others.
+
+To replace a display component, write a React component that accepts `FieldValueProps` for that field kind, and pass it to `BacklitProvider` under the key you want to replace. For the `input` role, write a component that accepts `FieldInputProps` instead, because it renders an editable control inside a form. The components you pass are layered over the built-in components. In the following example, `App` passes custom components to `BacklitProvider`:
+
+```tsx title="src/app.tsx"
+import { BacklitProvider } from '@backlit/ui'
+import { components } from './components.tsx'
+
+export function App({ children }: { children: React.ReactNode }) {
+  return <BacklitProvider components={components}>{children}</BacklitProvider>
+}
+```
+
+In the following example, your `booleanDetail` component renders `isPaid` as "Yes" or "No" on an order's show page instead of a check mark. Because you only replace `booleanDetail`, the UI still uses the built-in `booleanSummary` component in tables.
+
+<FieldVariation
+  case="extending/replace_component/field"
+  role="detail"
+  variant="check"
+  isDefault
+  record={{ isPaid: true }}
+>
+  Your `booleanDetail` component renders the value as "Yes" or "No".
+</FieldVariation>
+
+## Adding a variant
+
+A variant is one presentation of a field kind in a role. Add a variant when a field kind already normalizes the right value, but you need another way to render it, such as displaying whether an order is paid as a small colored dot in a table.
+
+The variants for each kind and role are declared as an interface, such as `BooleanSummaryVariants`. To add a variant, merge a new key into that interface. TypeScript then accepts the new variant in that role's variant option, such as `summaryVariant: 'dot'`. The SDK needs no other changes, because a variant only affects how the UI renders the value.
+
+In the UI, replace the component for that kind and role. Your component renders the new variant and delegates all other variants to the built-in component, which `@backlit/ui` exports in `builtinComponents` under its registry key. If your component is not registered, the built-in component falls back to the role's default variant (for example, rendering `dot` as a check mark).
+
+In the following example, your `BooleanSummary` component renders a green dot for the `dot` variant when the order is paid, and a gray dot when it is not.
+
+<FieldVariation
+  case="extending/dot_variant/field"
+  role="summary"
+  variant="dot"
+  record={{ isPaid: true }}
+>
+  Your custom component renders the `dot` variant, and delegates `check` and `badge` to the built-in
+  component.
+</FieldVariation>
+
+## Adding a field kind
+
+You add a field kind for a value that no built-in kind describes, such as a rating from 0 to 5 stars. A field kind changes each step of the path:
+
+1. **Protocol types:** declare the field type, and the variants of each role that the kind supports. Merge the field into `Fields`, under the same key as its `kind`. Merge the kind into the registry of each role that it supports, such as `SummaryRoleVariants`.
+2. **SDK:** write a builder that implements `FieldBuilderContract`. Its `[TO_NODE]` method returns the field's protocol JSON, and its `[VALUE_FOR]` method reads the key from the record and normalizes it through `remappers.remapField`. Attach the builder to `fields` with `FieldsFactory.macro` and declare the method type on `FieldsFactory`.
+3. **Remappers:** register a remapper for each role the kind supports with `remappers.registerRemappers`.
+4. **UI:** write a component for each role the kind supports and register them under their kind-and-role keys, such as `ratingSummary` and `ratingDetail`.
+
+A custom field kind supports only the roles you register it with. Because your remapper validates and normalizes the value on the server, every UI component can rely on receiving a valid value or `null`.
+
+In the following example, the `rating` kind supports the `summary` and `detail` roles, and has no `inputVariant` option because it does not support `input`. Its remapper normalizes whole numbers from `0` to `max` and reports any other stored value as a defect so the SDK omits it.
+
+<FieldVariation
+  case="extending/rating_kind/field"
+  role="summary"
+  variant="stars"
+  isDefault
+  record={{ rating: 4 }}
+>
+  A rating of 4 out of 5, rendered as stars in a table.
+</FieldVariation>
+
+## Adding a role
+
+Add a role when you need to render fields for a purpose the built-in roles do not cover, such as a printed invoice. Adding a role updates the protocol types, remappers, and UI (SDK field builders need no changes):
+
+1. **Protocol types:** declare a variant map for the role with one key for each field kind it supports, and merge it into `FieldRoleRegistry`. Each kind in the role gets a variant option named after the role (such as `printVariant`), unless its variant type is `never`.
+2. **SDK:** existing field builders need no changes. They already normalize values for any registered role through `remappers`.
+3. **Remappers:** register the role's remappers with `remappers.registerRole`. Each remapper receives the registry as its `parent` argument, so it can delegate to another role's remapper with `parent.remapField`.
+4. **UI:** write a component for each kind in the role and register them under their kind-and-role keys, such as `booleanPrint`.
+
+Because no built-in block uses a custom role, your own components render fields in that role with `FieldValue`. If a custom role has no registered component for a field kind, `FieldValue` falls back to that kind's `summary` component and reports a defect. In the following example, you render a field in the `print` role:
+
+```tsx title="src/invoice.tsx"
+<FieldValue field={field} value={value} role="print" />
+```
+
+In the following example, the `print` remapper delegates boolean normalization to the `summary` role, and your `BooleanPrint` component renders the value as "Yes" or "No".
+
+<FieldVariation
+  case="extending/print_role/field"
+  role="print"
+  variant="yes_no"
+  record={{ isPaid: true }}
+>
+  Your `booleanPrint` component renders the value as "Yes" or "No".
+</FieldVariation>
+
+## How the registry is organized
+
+All roles and variants live in one registry with three levels:
+
+1. `FieldRoleRegistry` has one key for each role. Its value is the registry of that role, such as `SummaryRoleVariants`.
+2. The registry of a role has one key for each field kind that the role supports. Its value is the union of the variants of that kind in that role, such as `BooleanSummaryVariant`.
+3. The variants for a kind in a role are declared as their own interface, such as `BooleanSummaryVariants`, with one property for each variant. The union at level 2 is derived from the values of this interface.
+
+The following tree shows the built-in registry, together with the `dot` variant, the `rating` kind and the `print` role of the examples above.
+
+```txt
+FieldRoleRegistry                       level 1: one key for each role
+├── summary: SummaryRoleVariants        level 2: one key for each field kind
+│   ├── boolean: BooleanSummaryVariant  level 3: the keys of BooleanSummaryVariants
+│   │   ├── check
+│   │   ├── badge
+│   │   └── dot                         added by a new variant
+│   └── rating: RatingSummaryVariant    added by a new field kind
+├── detail: DetailRoleVariants
+│   ├── boolean: BooleanDetailVariant
+│   └── rating: RatingDetailVariant     added by a new field kind
+├── input: InputRoleVariants
+│   └── boolean: BooleanInputVariant
+└── print: PrintRoleVariants            added by a new role
+    └── boolean: BooleanPrintVariant
+```
+
+Each kind of extension adds to one level:
+
+- A new variant adds a key at level 3, in the variants of one kind and one role.
+- A new field kind adds a key at level 2, in the registry of each existing role that the kind supports.
+- A new role adds a key at level 1, in `FieldRoleRegistry`. Its value is the new registry of the role, which lists the kinds at level 2.
+
+If a field kind is omitted from a role's variant map, that kind does not support the role. If a field kind supports a role with only one presentation and no variants to choose from, set its entry to `never`. TypeScript will then omit the `*Variant` option for that role.
+
+## Why variants are declared as interfaces
+
+Backlit declares the variants for each kind and role as an interface, such as `BooleanSummaryVariants`, rather than a union type like `'check' | 'badge'`. A union type is closed, so no one can add a member to it after it is declared. An interface stays open, allowing any package to add a variant through module augmentation. When you add your own roles and field kinds, follow the same pattern and export each interface so other packages can extend your variants too.
+
+In the following example, `@backlit/protocol` declares `BooleanSummaryVariants` as an open interface and derives `BooleanSummaryVariant` from its values:
+
+```ts title="@backlit/protocol"
+export interface BooleanSummaryVariants {
+  check: 'check'
+  badge: 'badge'
+}
+
+export type BooleanSummaryVariant = BooleanSummaryVariants[keyof BooleanSummaryVariants]
+```

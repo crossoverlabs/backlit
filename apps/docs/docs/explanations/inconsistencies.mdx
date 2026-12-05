@@ -1,0 +1,138 @@
+---
+title: Data inconsistencies
+description: How Backlit reports data and configuration defects while keeping your admin panel running, when it throws errors instead, and how to handle UI defects.
+---
+
+This guide covers how Backlit handles problems in your data and mistakes in your setup. You will learn:
+
+- Which problems Backlit reports as defects, and what the UI renders for each one
+- Where UI defects go, and how to forward them to your error tracker
+- Which mistakes make Backlit throw, and how to fix each one
+
+## Overview
+
+Backlit separates two kinds of problems, because each kind needs a different response.
+
+When Backlit encounters a recoverable problem, such as bad data in a row or a missing component for a custom role, it reports a **defect** and keeps the admin panel running. Your data comes from a database that other code writes to as well, so a bad row can arrive at any time. If one bad value crashed the page, a single broken row would hide every valid row from your users. Instead, the SDK omits the unusable value or uses a fallback, the UI renders every other field and row as usual, and Backlit reports the defect.
+
+When your setup has an unrecoverable mistake, Backlit throws an error. That kind of mistake breaks the page for every record, not just one row. Backlit throws as soon as that code path runs, so you catch the mistake during development rather than in production.
+
+## Problems that Backlit reports
+
+### A stored value that a remapper cannot normalize
+
+Every field kind has a built-in remapper that normalizes the stored values common for that kind. For example, the built-in boolean remapper normalizes `true`, `1`, `"true"`, and `"1"` to `true`. When a record stores a value that the remapper cannot normalize, such as `"maybe"` in a boolean column, the SDK omits the value from the protocol JSON. The UI renders every other field of the record as usual. For the missing boolean value, the `summary` and `detail` components render nothing, while the `input` component renders an unchecked checkbox or an off toggle.
+
+The SDK reports a defect message containing the unexpected value:
+
+```txt
+expected a boolean, got "maybe"
+```
+
+When your database or driver represents a value in a custom format, such as `"t"` for true, override the field kind's remapper across your app. See [Normalizing values](/explanations/values).
+
+### A record with no key for the field
+
+A field reads one key of each record. When a record is missing that key, the SDK omits the value and reports the missing key as a defect. In the UI, the `summary` and `detail` components render nothing, and the `input` component renders an unchecked checkbox or an off toggle. This usually means your query did not select the column or your model did not compute the property. The SDK reports this defect message:
+
+```txt
+the field is missing from the record
+```
+
+### A role with no remapper for the field kind
+
+The SDK normalizes each stored value with the remapper registered for that field kind and role. When the role has no remapper for that kind, the SDK falls back to the fallback role's remapper (`summary` for built-in fields) and reports a defect. This happens when you add a custom role without registering a remapper for every field kind, or add a field kind without registering it on that role. The SDK reports a defect message like this:
+
+```txt
+role "print" has no remapper for field kind "boolean"; using the "summary" fallback
+```
+
+### A field kind with no component for the role
+
+The UI renders each field using the component registered for its kind and role, such as `booleanDetail`. When no component is registered under that key, the UI falls back to the next available component and reports a defect:
+
+- For a display role other than `summary`, `FieldValue` falls back to the kind's `summary` component.
+- When a kind has no `summary` component either, `FieldValue` falls back to `fallbackValue`, which renders the value as plain text.
+- When a kind has no `input` component, `FieldInput` falls back to `fallbackInput`, which renders nothing in the form.
+
+With the default console reporter, the warning looks like this:
+
+```txt
+[backlit] no component for role "print" and field kind "boolean"; using the summary component.
+```
+
+## Where the reports go
+
+The UI passes each defect it finds to the `onDefect` callback on `BacklitProvider`. When you omit `onDefect`, the default reporter logs each unique message once to `console.warn` with the prefix `[backlit] `. Deduplication prevents a component from flooding the console across re-renders.
+
+In production, pass an `onDefect` callback to forward UI defects (such as missing components or condition mismatches) to your error tracker. A custom `onDefect` callback receives every report without deduplication, including repeated reports on re-renders. Declare the callback outside your component so `BacklitProvider` receives the same function reference on every render. In the following example, your `onDefect` callback forwards each defect to Sentry:
+
+```tsx title="src/app.tsx"
+import * as Sentry from '@sentry/react'
+import { BacklitProvider, type DefectReporter } from '@backlit/ui'
+
+const reportDefect: DefectReporter = (defect) => {
+  Sentry.captureMessage(defect.message, 'warning') // [!code highlight]
+}
+
+export function App({ children }: { children: React.ReactNode }) {
+  return <BacklitProvider onDefect={reportDefect}>{children}</BacklitProvider>
+}
+```
+
+On the server, the SDK passes defects (such as a missing key or a value a remapper cannot normalize) to the `report` callback supplied by the caller. Where server blocks send those defects is not settled yet because no blocks have been ported.
+
+## Mistakes that throw
+
+### `E_MISSING_FIELD_REMAPPER`
+
+The SDK throws this error when a field kind has no remapper in its requested role and no remapper in its fallback role (`summary` for built-in fields), leaving the SDK with no way to normalize the value. This happens when you add a custom field kind without registering a remapper for it.
+
+```txt
+No remapper for role "summary" and field kind "rating" (field "rating"). Register one with remappers.registerRole() or remappers.registerRemappers().
+```
+
+To fix this error, register a remapper for the field kind in every role it supports. In the following example, you register a remapper for the `rating` field kind in the `summary` and `detail` roles:
+
+```ts title="src/backlit/rating.ts"
+remappers.registerRemappers('summary', { rating: normalizeRating })
+remappers.registerRemappers('detail', { rating: normalizeRating })
+```
+
+### `E_UNKNOWN_FIELD_REMAPPER_ROLE`
+
+The SDK throws this error when you call `remappers.registerRemappers` for a role that has not been registered. Because `registerRemappers` adds or overrides individual remappers on an existing role, the role must be registered first.
+
+```txt
+Cannot register remappers for field role "print". Register the complete role first with remappers.registerRole().
+```
+
+To fix this error, register the role with `remappers.registerRole` and provide a remapper for every field kind in that role. In the following example, you register the `print` role and delegate `boolean` normalization to the `summary` role:
+
+```ts title="src/backlit/print.ts"
+remappers.registerRole('print', {
+  boolean: (value, field, record, parent, report) =>
+    parent.remapField(field, record, value, 'summary', 'summary', report),
+})
+```
+
+### `E_MISSING_BACKLIT_PROVIDER`
+
+The UI throws this error when a Backlit component renders outside `BacklitProvider`. Each component reads its registry of components and its `onDefect` function from the provider.
+
+```txt
+No Backlit context. Wrap the tree in <BacklitProvider>.
+```
+
+To fix this error, wrap your component tree in `BacklitProvider`. In the following example, `App` wraps its children in `BacklitProvider`:
+
+```tsx title="src/app.tsx"
+export function App({ children }: { children: React.ReactNode }) {
+  return <BacklitProvider>{children}</BacklitProvider>
+}
+```
+
+## Next steps
+
+- Customize how values are normalized across your app by overriding a field kind's remapper. See [Normalizing values](/explanations/values).
+- Add a field kind or a role, with its remappers and components. See [Extending Backlit](/explanations/extending).

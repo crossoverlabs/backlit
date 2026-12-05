@@ -1,0 +1,116 @@
+---
+/**
+ * One variation of a field: its name and description, the preview that `ui`
+ * renders, and the code and the protocol JSON below the preview. The case
+ * file gives the field declaration. The page gives the record, so the record
+ * stays out of the code.
+ *
+ * A case can sit in a folder with the files of an extension. Each file that
+ * exists gets a tab, and the preview uses the components of the folder:
+ *
+ * - `protocol.ts`: the type declarations of the extension
+ * - `sdk.ts`: the setup on the server, such as a builder or a remapper
+ * - `components.tsx`: the components that the app gives to `ui`, exported as `components`
+ */
+import type { FieldRole } from '@backlit/protocol'
+import type { FieldBuilderContract } from '@backlit/sdk'
+import { highlightCode } from 'blume/markdown'
+import Tab from 'blume/components/content/Tab.astro'
+import Tabs from 'blume/components/content/Tabs.astro'
+import FieldPreview from '../islands/FieldPreview.tsx'
+import { fieldJson } from '../docs/_cases/fields/field_json.ts'
+
+interface Props {
+  /** The case file under `docs/_cases`, without `.case.ts`, such as `fields/boolean_summary_badge`. */
+  case: string
+  role: string
+  variant: string
+  /** Whether the variant is the default of the role. */
+  isDefault?: boolean
+  /** The record that gives the field its value. */
+  record: Record<string, unknown>
+}
+
+const builders = import.meta.glob<() => FieldBuilderContract<string>>('../docs/_cases/**/*.case.ts', {
+  eager: true,
+  import: 'default',
+})
+const sources = import.meta.glob<string>(
+  ['../docs/_cases/**/*.case.ts', '../docs/_cases/**/protocol.ts', '../docs/_cases/**/sdk.ts', '../docs/_cases/**/components.tsx'],
+  { eager: true, import: 'default', query: '?raw' }
+)
+
+const { case: casePath, role, variant, isDefault = false, record } = Astro.props
+const key = `../docs/_cases/${casePath}.case.ts`
+const folder = key.slice(0, key.lastIndexOf('/'))
+const builder = builders[key]
+const source = sources[key]
+if (builder === undefined || source === undefined) {
+  throw new Error(`No case file at docs/_cases/${casePath}.case.ts`)
+}
+
+const json = fieldJson(builder(), record, role as FieldRole)
+const roleName = `${role.charAt(0).toUpperCase()}${role.slice(1)} role`
+
+/*
+ * The SDK tab shows only the field declaration: the expression that the case
+ * returns. The import and the function around it would make the reader think
+ * that they must export the field.
+ */
+const returned = /^( *)return ([\s\S]*?)\n\}\s*$/m.exec(source)
+if (returned === null) {
+  throw new Error(`The case docs/_cases/${casePath}.case.ts must return the field from its default export`)
+}
+const indent = new RegExp(`^${returned[1]}`, 'gm')
+const declaration = returned[2].replace(indent, '').trim()
+
+const protocolSource = sources[`${folder}/protocol.ts`]
+const sdkSource = sources[`${folder}/sdk.ts`]
+const componentsSource = sources[`${folder}/components.tsx`]
+
+const tabs = [
+  protocolSource && { title: 'Protocol types', html: await highlightCode(protocolSource.trim(), 'ts') },
+  sdkSource && { title: 'SDK setup', html: await highlightCode(sdkSource.trim(), 'ts') },
+  { title: 'SDK', html: await highlightCode(declaration, 'ts') },
+  componentsSource && { title: 'UI components', html: await highlightCode(componentsSource.trim(), 'tsx') },
+  { title: 'Protocol JSON', html: await highlightCode(JSON.stringify(json, null, 2), 'json') },
+].filter((tab) => typeof tab === 'object')
+
+/* The preview names the folder only when the folder gives components. */
+const example = componentsSource === undefined ? undefined : folder.replace('../docs/_cases/', '')
+---
+
+<figure
+  class="field-variation my-6 overflow-hidden rounded-blume border border-border bg-background"
+  data-field-variation
+>
+  <figcaption class="not-prose border-b border-border px-4 py-3">
+    <div class="flex items-center gap-2">
+      <span class="text-xs text-muted-foreground">{roleName}</span>
+      <span class="text-muted-foreground/50 text-xs" aria-hidden="true">/</span>
+      <code class="font-mono text-sm font-medium text-foreground">{variant}</code>
+      {
+        isDefault && (
+          <span class="rounded-full border border-border px-1.5 py-px text-[11px] text-muted-foreground">
+            Default
+          </span>
+        )
+      }
+    </div>
+    <div class="mt-1 text-sm text-muted-foreground [&_p]:m-0">
+      <slot />
+    </div>
+  </figcaption>
+  <FieldPreview client:visible json={json} role={role} example={example} />
+  <div class="border-t border-border [&>blume-tabs]:my-0! [&>blume-tabs]:rounded-none! [&>blume-tabs]:border-0!">
+    <Tabs hash={false} syncKey="field-variation">
+      {
+        tabs.map((tab) => (
+          <Tab title={tab.title}>
+            <Fragment set:html={tab.html} />
+          </Tab>
+        ))
+      }
+    </Tabs>
+  </div>
+</figure>

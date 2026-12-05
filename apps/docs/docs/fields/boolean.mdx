@@ -1,0 +1,95 @@
+---
+title: Boolean field
+description: A field whose value is true or false, such as whether an order is paid.
+---
+
+This guide covers the boolean field. You will learn how to:
+
+- Define a boolean field
+- Choose its Summary role variants, Detail role variants and Input role variants
+- See which stored values the built-in boolean remapper normalizes
+
+## Overview
+
+A boolean field represents a true-or-false value, such as whether an order is paid or a user is active. You declare the field once, and by default the UI renders it as a check mark in tables and on a record's show page, and as a checkbox in forms.
+
+## Defining a boolean field
+
+You define a boolean field by calling `fields.boolean` with the field name and an optional options object. The name is the key the SDK reads from each record.
+
+The UI renders a boolean field differently depending on its role. You choose the variant for each role with the `summaryVariant`, `detailVariant`, and `inputVariant` options. When you omit an option, the UI falls back to that role's default variant. See [Fields](/explanations/fields) to learn how blocks pick roles.
+
+In the following examples, the UI renders the `isPaid` field in each role and variant with the value `true`.
+
+<FieldVariation
+  case="fields/boolean_summary_check"
+  role="summary"
+  variant="check"
+  isDefault
+  record={{ isPaid: true }}
+>
+  Renders a check mark for `true` and a dash for `false`.
+</FieldVariation>
+
+<FieldVariation
+  case="fields/boolean_summary_badge"
+  role="summary"
+  variant="badge"
+  record={{ isPaid: true }}
+>
+  Renders a "Yes" badge for `true` and a "No" badge for `false`.
+</FieldVariation>
+
+<FieldVariation
+  case="fields/boolean_detail_check"
+  role="detail"
+  variant="check"
+  isDefault
+  record={{ isPaid: true }}
+>
+  Renders a check mark for `true` and a dash for `false`.
+</FieldVariation>
+
+<FieldVariation
+  case="fields/boolean_detail_badge"
+  role="detail"
+  variant="badge"
+  record={{ isPaid: true }}
+>
+  Renders a "Yes" badge for `true` and a "No" badge for `false`.
+</FieldVariation>
+
+<FieldVariation
+  case="fields/boolean_input_checkbox"
+  role="input"
+  variant="checkbox"
+  isDefault
+  record={{ isPaid: true }}
+>
+  Renders a checkbox so the user can toggle the value.
+</FieldVariation>
+
+<FieldVariation
+  case="fields/boolean_input_toggle"
+  role="input"
+  variant="toggle"
+  record={{ isPaid: true }}
+>
+  Renders a toggle switch so the user can change the value.
+</FieldVariation>
+
+## Values that Backlit normalizes
+
+Your database can store a boolean in several formats. Before sending the protocol JSON to the UI, the built-in boolean remapper normalizes these stored values (when the key is present on the record):
+
+| Stored value                   | Protocol value |
+| ------------------------------ | -------------- |
+| `true`, `1`, `"true"`, `"1"`   | `true`         |
+| `false`, `0`, `"false"`, `"0"` | `false`        |
+| `null`, `undefined`            | `null`         |
+
+For string values, the built-in boolean remapper trims surrounding whitespace and ignores letter case, so `" TRUE "` also normalizes to `true`.
+
+When the protocol value is `null` (or omitted after a defect), the `summary` and `detail` components render nothing in tables and on a record's show page, while the `input` component renders an unchecked checkbox or an off toggle in forms.
+
+When a stored value is not in this table, such as `"yes"` or `2`, the remapper reports a defect and the SDK omits the value from the protocol JSON. Unlike a present key whose value is `null`, a record missing the field's key is also reported as a defect in every role and its value is omitted. See [Normalizing values](/explanations/values) to support additional database formats, and [Data inconsistencies](/explanations/inconsistencies) to learn how defects work.
