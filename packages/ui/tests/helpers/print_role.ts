@@ -1,6 +1,6 @@
 /**
- * A custom role that the tests register and give no component, so a field in
- * this role falls back to its summary component.
+ * A custom role that the tests give no component, so a field in this role
+ * shows its value as plain text.
  */
 export interface PrintRoleVariants {
   boolean: never

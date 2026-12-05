@@ -9,7 +9,10 @@ test('an app replaces an icon through the provider', async () => {
   const { Provider } = providerWith(undefined, {
     check: (props) => <svg data-testid="app-check" {...props} />,
   })
-  await render(<FieldValue field={booleanField()} value={true} />, { wrapper: Provider })
+  await render(
+    <FieldValue field={booleanField({ role: 'summary', variant: 'check' })} value={true} />,
+    { wrapper: Provider }
+  )
   await expect.element(page.getByTestId('app-check')).toBeInTheDocument()
 })
 
@@ -17,6 +20,9 @@ test('an app that adds an icon keeps the default icons', async () => {
   const { Provider } = providerWith(undefined, {
     close: (props) => <svg data-testid="app-close" {...props} />,
   })
-  await render(<FieldValue field={booleanField()} value={true} />, { wrapper: Provider })
+  await render(
+    <FieldValue field={booleanField({ role: 'summary', variant: 'check' })} value={true} />,
+    { wrapper: Provider }
+  )
   await expect.element(page.getByRole('img', { name: 'Yes' })).not.toBeEmptyDOMElement()
 })

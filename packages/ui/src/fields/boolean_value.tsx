@@ -38,13 +38,17 @@ function renderBoolean(
 }
 
 /** A boolean value in a list-style view. The default variant is `check`. */
-// oxlint-disable-next-line typescript/no-unnecessary-type-arguments -- `Field` is only `BooleanField` until more kinds come; the props name the kind on purpose.
-export function BooleanSummary({ field, value }: FieldValueProps<BooleanField>): React.ReactNode {
-  return renderBoolean(value, field.summaryVariant)
+export function BooleanSummary({
+  field,
+  value,
+}: FieldValueProps<Extract<BooleanField, { role: 'summary' }>>): React.ReactNode {
+  return renderBoolean(value, field.variant)
 }
 
 /** A boolean value on the page of one record. The default variant is `check`. */
-// oxlint-disable-next-line typescript/no-unnecessary-type-arguments -- `Field` is only `BooleanField` until more kinds come; the props name the kind on purpose.
-export function BooleanDetail({ field, value }: FieldValueProps<BooleanField>): React.ReactNode {
-  return renderBoolean(value, field.detailVariant)
+export function BooleanDetail({
+  field,
+  value,
+}: FieldValueProps<Extract<BooleanField, { role: 'detail' }>>): React.ReactNode {
+  return renderBoolean(value, field.variant)
 }

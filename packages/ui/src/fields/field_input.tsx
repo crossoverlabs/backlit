@@ -9,6 +9,8 @@
 
 import type React from 'react'
 
+import type { Field } from '@backlit/protocol'
+
 import { useBacklit } from '../context.ts'
 import { FallbackInput } from './registry.ts'
 import type { FieldInputProps } from '../types.ts'
@@ -18,10 +20,14 @@ import type { FieldInputProps } from '../types.ts'
  * under the kind and the `input` role, such as `booleanInput`. It must render
  * inside the form that holds the value.
  *
- * A kind with no input component uses `fallbackInput`, which renders nothing,
- * and reports a defect.
+ * A kind with no input component uses `fallbackInput`, which shows the
+ * current value of the form as plain text, and reports a defect.
  */
-export function FieldInput({ field, name, disabled = false }: FieldInputProps): React.ReactNode {
+export function FieldInput({
+  field,
+  name,
+  disabled = false,
+}: FieldInputProps<Extract<Field, { role: 'input' }>>): React.ReactNode {
   const { components, onDefect } = useBacklit()
   const registry = components as Record<string, React.ComponentType<FieldInputProps> | undefined>
 
@@ -29,7 +35,7 @@ export function FieldInput({ field, name, disabled = false }: FieldInputProps): 
 
   if (Component === undefined) {
     onDefect({
-      message: `no input component for field kind "${field.kind}"; rendering nothing.`,
+      message: `no input component for field kind "${field.kind}"; showing the value as plain text.`,
     })
     Component = registry.fallbackInput ?? FallbackInput
   }

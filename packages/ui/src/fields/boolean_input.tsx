@@ -19,8 +19,7 @@ export function BooleanInput({
   field,
   name,
   disabled = false,
-  // oxlint-disable-next-line typescript/no-unnecessary-type-arguments -- `Field` is only `BooleanField` until more kinds come; the props name the kind on purpose.
-}: FieldInputProps<BooleanField>): React.ReactElement {
+}: FieldInputProps<Extract<BooleanField, { role: 'input' }>>): React.ReactElement {
   const { control } = useFormContext()
 
   return (
@@ -29,7 +28,7 @@ export function BooleanInput({
       name={name}
       disabled={disabled}
       render={({ field: wiring }) =>
-        field.inputVariant === 'toggle' ? (
+        field.variant === 'toggle' ? (
           <Switch
             checked={Boolean(wiring.value)}
             disabled={wiring.disabled}

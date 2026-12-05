@@ -11,7 +11,7 @@ test('a boolean edits its value with a checkbox by default', async () => {
   const { Provider } = providerWith()
   await render(
     <TestForm values={{ isPaid: true }}>
-      <FieldInput field={booleanField()} name="isPaid" />
+      <FieldInput field={booleanField({ role: 'input', variant: 'checkbox' })} name="isPaid" />
     </TestForm>,
     { wrapper: Provider }
   )
@@ -28,7 +28,7 @@ test('a boolean with the toggle variant edits its value with a switch', async ()
   const { Provider } = providerWith()
   await render(
     <TestForm values={{ isPaid: false }}>
-      <FieldInput field={booleanField({ inputVariant: 'toggle' })} name="isPaid" />
+      <FieldInput field={booleanField({ role: 'input', variant: 'toggle' })} name="isPaid" />
     </TestForm>,
     { wrapper: Provider }
   )
@@ -43,7 +43,11 @@ test('a disabled boolean ignores a click', async () => {
   const { Provider } = providerWith()
   await render(
     <TestForm values={{ isPaid: false }}>
-      <FieldInput field={booleanField()} name="isPaid" disabled />
+      <FieldInput
+        field={booleanField({ role: 'input', variant: 'checkbox' })}
+        name="isPaid"
+        disabled
+      />
     </TestForm>,
     { wrapper: Provider }
   )
@@ -61,7 +65,7 @@ test('an app replaces the input component of a kind', async () => {
   const { Provider } = providerWith({ booleanInput: YesNoInput })
   await render(
     <TestForm values={{ isPaid: false }}>
-      <FieldInput field={booleanField()} name="isPaid" />
+      <FieldInput field={booleanField({ role: 'input', variant: 'checkbox' })} name="isPaid" />
     </TestForm>,
     { wrapper: Provider }
   )
@@ -69,9 +73,14 @@ test('an app replaces the input component of a kind', async () => {
   await expect.element(page.getByText('yes or no for isPaid')).toBeVisible()
 })
 
-test('a kind with no input component renders nothing and reports a defect', async () => {
+test('a kind with no input component shows the value as text and reports a defect', async () => {
   const { Provider, defects } = providerWith()
-  const field = { kind: 'rating', name: 'score', label: 'Score' } as unknown as Field
+  const field = {
+    kind: 'rating',
+    name: 'score',
+    label: 'Score',
+    role: 'input',
+  } as unknown as Extract<Field, { role: 'input' }>
   await render(
     <span data-testid="cell">
       <TestForm values={{ score: 3 }}>
@@ -81,8 +90,8 @@ test('a kind with no input component renders nothing and reports a defect', asyn
     { wrapper: Provider }
   )
 
-  await expect.element(page.getByTestId('cell')).toHaveTextContent('{"score":3}')
+  await expect.element(page.getByTestId('cell')).toHaveTextContent('3{"score":3}')
   expect(defects).toEqual([
-    { message: 'no input component for field kind "rating"; rendering nothing.' },
+    { message: 'no input component for field kind "rating"; showing the value as plain text.' },
   ])
 })

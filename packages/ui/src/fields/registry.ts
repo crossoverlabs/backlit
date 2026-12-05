@@ -8,13 +8,14 @@
  */
 
 import type React from 'react'
+import { useWatch } from 'react-hook-form'
 
 import { BooleanInput } from './boolean_input.tsx'
 import { BooleanDetail, BooleanSummary } from './boolean_value.tsx'
 import type { FieldInputProps, ComponentRegistry, FieldValueProps } from '../types.ts'
 
-/** Shows a value as plain text, for a field kind that has no component. */
-export function FallbackValue({ value }: FieldValueProps): React.ReactNode {
+/** Writes a value as plain text. A value that is not set is an empty string. */
+function toPlainText(value: unknown): string {
   if (value === null || value === undefined) {
     return ''
   }
@@ -27,9 +28,18 @@ export function FallbackValue({ value }: FieldValueProps): React.ReactNode {
   return JSON.stringify(value)
 }
 
-/** Renders nothing, for a field kind that has no input component. */
-export function FallbackInput(_props: FieldInputProps): React.ReactNode {
-  return null
+/** Shows a value as plain text, for a field kind that has no component for its role. */
+export function FallbackValue({ value }: FieldValueProps): React.ReactNode {
+  return toPlainText(value)
+}
+
+/**
+ * Shows the current value of the form as plain text, for a field kind that
+ * has no input component. The user cannot edit it, but sees the value.
+ */
+export function FallbackInput({ name }: FieldInputProps): React.ReactNode {
+  const value: unknown = useWatch({ name })
+  return toPlainText(value)
 }
 
 /**

@@ -1,12 +1,14 @@
 import type React from 'react'
-import type { BooleanField } from '@backlit/protocol'
+import type { GetFieldRoleAndVariantFor } from '@backlit/protocol'
 import type { Defect } from '@backlit/ui-core'
 
 import { BacklitProvider, type ComponentRegistry, type IconRegistry } from '../../src/main.ts'
 
-/** A boolean field named `isPaid`, with the options of one test. */
-export function booleanField(options: Partial<BooleanField> = {}): BooleanField {
-  return { kind: 'boolean', name: 'isPaid', label: 'Paid', ...options }
+/** A boolean field named `isPaid`, as the server sends it in one role and variant. */
+export function booleanField<const RoleAndVariant extends GetFieldRoleAndVariantFor<'boolean'>>(
+  roleAndVariant: RoleAndVariant
+) {
+  return { kind: 'boolean' as const, name: 'isPaid', label: 'Paid', ...roleAndVariant }
 }
 
 /**

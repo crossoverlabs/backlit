@@ -8,7 +8,7 @@
  */
 
 import type React from 'react'
-import type { Field, FieldRole } from '@backlit/protocol'
+import type { Field } from '@backlit/protocol'
 
 import { useBacklit } from '../context.ts'
 import { FallbackValue } from './registry.ts'
@@ -20,38 +20,29 @@ function componentKey(kind: string, role: string): string {
 }
 
 /**
- * Shows one value of a field in one role, through the component registered
- * under the kind and the role, such as `booleanSummary`.
+ * Shows one value of a field, through the component registered under the
+ * kind and the role of the field node, such as `booleanSummary`. The server
+ * picked the role and normalized the value for it, so no other component can
+ * be trusted with the value.
  *
- * A role with no component for the kind falls back to the summary component
- * of the kind, and reports a defect. A kind with no summary component either
- * falls back to `fallbackValue`, which shows the value as plain text, and
- * reports a defect.
+ * A kind with no component for the role shows the value as plain text with
+ * `fallbackValue`, and reports a defect.
  */
 export function FieldValue({
   field,
   value,
-  role = 'summary',
 }: {
-  field: Field
+  field: Exclude<Field, { role: 'input' }>
   value: unknown
-  role?: Exclude<FieldRole, 'input'>
 }): React.ReactElement {
   const { components, onDefect } = useBacklit()
   const registry = components as Record<string, React.ComponentType<FieldValueProps> | undefined>
 
-  let Component = registry[componentKey(field.kind, role)]
-
-  if (Component === undefined && role !== 'summary') {
-    onDefect({
-      message: `no component for role "${role}" and field kind "${field.kind}"; using the summary component.`,
-    })
-    Component = registry[componentKey(field.kind, 'summary')]
-  }
+  let Component = registry[componentKey(field.kind, field.role)]
 
   if (Component === undefined) {
     onDefect({
-      message: `no summary component for field kind "${field.kind}"; showing the value as plain text.`,
+      message: `no component for role "${field.role}" and field kind "${field.kind}"; showing the value as plain text.`,
     })
     Component = registry.fallbackValue ?? FallbackValue
   }

@@ -52,18 +52,18 @@ export type FieldInputProps<F extends Field = Field> = {
  * @example
  * ```ts
  * type BooleanSummaryComponent = GetFieldComponentFor<'summary', 'boolean'>
- * // React.ComponentType<FieldValueProps<BooleanField>>
+ * // React.ComponentType<FieldValueProps<BooleanField & { role: 'summary' }>>
  *
  * type BooleanInputComponent = GetFieldComponentFor<'input', 'boolean'>
- * // React.ComponentType<FieldInputProps<BooleanField>>
+ * // React.ComponentType<FieldInputProps<BooleanField & { role: 'input' }>>
  * ```
  */
 export type GetFieldComponentFor<
   Role extends FieldRole,
   Kind extends GetFieldKindsForRole<Role>,
 > = Role extends 'input'
-  ? React.ComponentType<FieldInputProps<Extract<Field, { kind: Kind }>>>
-  : React.ComponentType<FieldValueProps<Extract<Field, { kind: Kind }>>>
+  ? React.ComponentType<FieldInputProps<Extract<Field, { kind: Kind; role: Role }>>>
+  : React.ComponentType<FieldValueProps<Extract<Field, { kind: Kind; role: Role }>>>
 
 /**
  * Creates the complete component map for one field role. Each key joins the
@@ -100,10 +100,11 @@ type MergeFieldRoleComponentMaps<Maps> = (
  * Every key is optional so an application can supply only the ones it wants to
  * change; the built-in components fill in the rest.
  *
- * `fallbackValue` renders any field whose kind has no component for a value
- * role, so an unrecognised kind still shows something instead of breaking the
- * page. `fallbackInput` is its input-role twin — the two cannot be one
- * component because their props differ. Both sit in the map like the others,
+ * `fallbackValue` renders any field whose kind has no component for its role,
+ * as plain text, so an unrecognised kind still shows something instead of
+ * breaking the page. `fallbackInput` is its input-role twin: it shows the
+ * current value of the form as plain text. The two cannot be one component
+ * because their props differ. Both sit in the map like the others,
  * so they can be replaced the same way.
  */
 export type ComponentRegistry = Partial<
