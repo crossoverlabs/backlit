@@ -10,7 +10,7 @@
 import type { Prettify } from '@poppinss/types'
 
 import type { FieldBase } from './base.ts'
-import type { GetFieldRoleOptionsFor } from './roles.ts'
+import type { GetFieldRoleAndVariantFor } from './roles.ts'
 
 /** The Summary role variants of a boolean field. The default is `check`. */
 export interface BooleanSummaryVariants {
@@ -36,9 +36,9 @@ export interface BooleanInputVariants {
 
 export type BooleanInputVariant = BooleanInputVariants[keyof BooleanInputVariants]
 
+/** A boolean field, as the server sends it for one role. */
 export type BooleanField = Prettify<
-  FieldBase &
-    GetFieldRoleOptionsFor<'boolean'> & {
-      kind: 'boolean'
-    }
+  FieldBase & {
+    kind: 'boolean'
+  } & GetFieldRoleAndVariantFor<'boolean'>
 >

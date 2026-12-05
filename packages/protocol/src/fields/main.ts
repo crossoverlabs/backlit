@@ -33,6 +33,8 @@ export type * from './boolean.ts'
  *
  * Each member's value must be a `FieldBase & { kind: '<key>' }` whose `kind`
  * literal equals its key, or it will not slot into the discriminated union.
+ * It also carries `GetFieldRoleAndVariantFor<'<key>'>`, the role and the
+ * variant that the server picked for the node.
  */
 export interface Fields {
   boolean: BooleanField

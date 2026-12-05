@@ -7,8 +7,6 @@
  * file that was distributed with this source code.
  */
 
-import type { Prettify } from '@poppinss/types'
-
 import type { Field } from './main.ts'
 import type { BooleanDetailVariant, BooleanInputVariant, BooleanSummaryVariant } from './boolean.ts'
 
@@ -130,23 +128,24 @@ export type GetFieldVariantsFor<
 > = Kind extends keyof FieldRoleRegistry[Role] ? FieldRoleRegistry[Role][Kind] : never
 
 /**
- * Creates the optional role-variant properties for one field kind. A role with
- * a `never` variant does not create a property.
+ * Creates the role and the variant that a field node of one kind carries. It
+ * is a union with one member for each role that supports the kind, so a node
+ * with `role: 'summary'` accepts only the Summary role variants of the kind.
+ * A role whose variants are `never` creates a member with no `variant`.
+ *
+ * The server picks the role and the variant. The UI renders the node with the
+ * component of its kind and role, and does not pick anything.
  *
  * @example
  * ```ts
- * type BooleanRoleOptions = GetFieldRoleOptionsFor<'boolean'>
- * // {
- * //   summaryVariant?: 'check' | 'badge'
- * //   detailVariant?: 'check' | 'badge'
- * //   inputVariant?: 'checkbox' | 'toggle'
- * // }
+ * type BooleanRoleAndVariant = GetFieldRoleAndVariantFor<'boolean'>
+ * // | { role: 'summary'; variant: 'check' | 'badge' }
+ * // | { role: 'detail'; variant: 'check' | 'badge' }
+ * // | { role: 'input'; variant: 'checkbox' | 'toggle' }
  * ```
  */
-export type GetFieldRoleOptionsFor<Kind extends PropertyKey> = Prettify<{
-  [
-    Role in GetFieldRolesForKind<Kind> as [GetFieldVariantsFor<Role, Kind>] extends [never]
-      ? never
-      : `${Role}Variant`
-  ]?: GetFieldVariantsFor<Role, Kind>
-}>
+export type GetFieldRoleAndVariantFor<Kind extends PropertyKey> = {
+  [Role in GetFieldRolesForKind<Kind>]: [GetFieldVariantsFor<Role, Kind>] extends [never]
+    ? { role: Role }
+    : { role: Role; variant: GetFieldVariantsFor<Role, Kind> }
+}[GetFieldRolesForKind<Kind>]
