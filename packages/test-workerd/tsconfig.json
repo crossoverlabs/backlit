@@ -1,0 +1,7 @@
+{
+  "extends": "@usebacklit/tsconfig/server",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["src", "bin", "tests", "fixtures"]
+}

@@ -12,6 +12,8 @@
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint --continue",
     "test": "turbo run test",
+    "test:bun": "turbo run test:bun",
+    "test:workerd": "turbo run test:workerd",
     "format": "oxfmt",
     "format:check": "oxfmt --check"
   },
