@@ -18,7 +18,11 @@ const boolean = new BooleanRemapper()
  * changes a conversion can handle its own stored values and hand each other
  * value to the built-in remapper.
  */
-export const builtinRemappers = {
+export const builtinRemappers: {
+  summary: Pick<FieldRemapperMap<'summary'>, 'boolean'>
+  detail: Pick<FieldRemapperMap<'detail'>, 'boolean'>
+  input: Pick<FieldRemapperMap<'input'>, 'boolean'>
+} = {
   summary: {
     boolean: {
       remap: (value, field, record, _parent, report) =>
@@ -39,4 +43,4 @@ export const builtinRemappers = {
       defaultVariant: 'checkbox',
     },
   },
-} satisfies { [Role in 'summary' | 'detail' | 'input']: Partial<FieldRemapperMap<Role>> }
+}
