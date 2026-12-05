@@ -1,10 +1,19 @@
 {
   "name": "@usebacklit/sdk",
   "version": "0.0.0",
-  "private": true,
+  "homepage": "https://usebacklit.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/crossoverlabs/backlit.git",
+    "directory": "packages/sdk"
+  },
   "type": "module",
   "engines": {
-    "node": ">=25.0.0"
+    "node": ">=26"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   },
   "exports": {
     ".": {
