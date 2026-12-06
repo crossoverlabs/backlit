@@ -8,7 +8,9 @@
     "directory": "packages/ui"
   },
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "*.css"
+  ],
   "engines": {
     "node": ">=26"
   },
@@ -20,10 +22,12 @@
     ".": {
       "types": "./dist/main.d.ts",
       "default": "./dist/main.js"
-    }
+    },
+    "./styles.css": "./src/styles.css"
   },
   "files": [
-    "dist"
+    "dist",
+    "src/styles.css"
   ],
   "scripts": {
     "build": "tsdown",
@@ -33,17 +37,18 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@usebacklit/design-system": "workspace:*",
     "@usebacklit/protocol": "workspace:*",
     "@usebacklit/ui-core": "workspace:*",
     "@poppinss/types": "catalog:",
     "react-hook-form": "catalog:"
   },
   "peerDependencies": {
-    "react": "catalog:",
-    "react-dom": "catalog:"
+    "@usebacklit/design-system": "workspace:*",
+    "react": "catalog:peers",
+    "react-dom": "catalog:peers"
   },
   "devDependencies": {
+    "@usebacklit/design-system": "workspace:*",
     "@usebacklit/oxlint-config": "workspace:*",
     "@usebacklit/tsconfig": "workspace:*",
     "@tailwindcss/vite": "catalog:",

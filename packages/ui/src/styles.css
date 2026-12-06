@@ -1,0 +1,14 @@
+/*
+ * The stylesheet of `@usebacklit/ui`. An app imports it after its own import of
+ * `tailwindcss`, and the app's Tailwind compiles it.
+ *
+ * It imports the stylesheet of the design system, which holds the tokens, the
+ * theme and the classes of the components.
+ *
+ * A `@source` path is read from the file that holds it. This one scans the
+ * built JavaScript of `ui`, which holds its class names, and skips the `.d.ts`
+ * files. Tailwind does not scan `node_modules` by default, so without it the
+ * classes of `ui` are not generated.
+ */
+@import '@usebacklit/design-system/styles.css';
+@source '../dist/**/*.js';
