@@ -222,9 +222,6 @@ importers:
       clsx:
         specifier: 'catalog:'
         version: 2.1.1
-      shadcn:
-        specifier: 'catalog:'
-        version: 4.24.0
       tailwind-merge:
         specifier: 'catalog:'
         version: 3.7.3
@@ -268,6 +265,9 @@ importers:
       react-dom:
         specifier: 'catalog:'
         version: 19.3.1(react@19.3.1)
+      shadcn:
+        specifier: 'catalog:'
+        version: 4.24.0
       tailwindcss:
         specifier: 'catalog:'
         version: 4.3.5
