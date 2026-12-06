@@ -1,13 +1,22 @@
 {
   "name": "@usebacklit/design-system",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "homepage": "https://usebacklit.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/crossoverlabs/backlit.git",
+    "directory": "packages/design-system"
+  },
   "type": "module",
   "sideEffects": [
     "*.css"
   ],
   "engines": {
-    "node": ">=25.0.0"
+    "node": ">=26"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   },
   "exports": {
     ".": {

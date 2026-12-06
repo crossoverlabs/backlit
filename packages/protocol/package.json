@@ -1,11 +1,20 @@
 {
   "name": "@usebacklit/protocol",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "homepage": "https://usebacklit.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/crossoverlabs/backlit.git",
+    "directory": "packages/protocol"
+  },
   "type": "module",
   "sideEffects": false,
   "engines": {
-    "node": ">=25.0.0"
+    "node": ">=26"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   },
   "exports": {
     ".": {
