@@ -6,7 +6,7 @@
  * page, link and asset of the docs must start with `/docs/`, and the build
  * must be in `site/docs/`, with `_headers` at the root of `site/`.
  *
- * Run `pnpm --filter @usebacklit/docs package` first.
+ * Run `pnpm turbo run package --filter=@usebacklit/docs` first.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'

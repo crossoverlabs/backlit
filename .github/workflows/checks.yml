@@ -117,8 +117,7 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm turbo run build --filter=@usebacklit/docs^...
-      - run: pnpm --filter @usebacklit/docs package
+      - run: pnpm turbo run package --filter=@usebacklit/docs
       - run: node scripts/check_docs_site.mjs
       - run: pnpm --filter @usebacklit/docs exec wrangler deploy --dry-run
 
