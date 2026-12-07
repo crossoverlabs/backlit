@@ -31,7 +31,7 @@ export function computedColour(value: string): string {
   return colour
 }
 
-/** Gives the computed colour of a fill of `value` at 10%. */
-export function computedFill(value: string): string {
-  return computedColour(`color-mix(in oklab, ${value} 10%, transparent)`)
+/** Gives the computed colour of a fill of `value` at `percent`, 10% by default. */
+export function computedFill(value: string, percent = 10): string {
+  return computedColour(`color-mix(in oklab, ${value} ${percent}%, transparent)`)
 }

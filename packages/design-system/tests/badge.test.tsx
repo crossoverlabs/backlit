@@ -1,28 +1,23 @@
 import { expect, test } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { Badge, BadgeGroup } from '../src/main.ts'
 import { computedColour, computedFill, palette } from './helpers/colours.ts'
 
-test('a badge shows its text and gives a theme its slot and its default variant', async () => {
+test('a badge shows its text and gives a theme its slot', async () => {
   await render(<Badge>Paid</Badge>)
   const badge = page.getByText('Paid')
 
   await expect.element(badge).toHaveAttribute('data-slot', 'badge')
-  await expect.element(badge).toHaveClass('cn-badge', 'cn-badge-variant-default')
+  await expect.element(badge).toHaveClass('cn-badge')
 })
 
-test.each(['default', 'secondary', 'outline', 'ghost', 'link'] as const)(
-  'a %s badge gives a theme its variant class',
-  async (variant) => {
-    await render(<Badge variant={variant}>Paid</Badge>)
-    await expect.element(page.getByText('Paid')).toHaveClass(`cn-badge-variant-${variant}`)
-  }
-)
-
-test('a badge with no tone writes no tone', async () => {
+test('a badge with no tone draws with the colours of neutral', async () => {
   await render(<Badge>Paid</Badge>)
-  await expect.element(page.getByText('Paid')).not.toHaveAttribute('data-tone')
+  await expect.element(page.getByText('Paid')).toHaveStyle({
+    color: 'rgb(97, 97, 97)',
+    backgroundColor: computedFill('rgb(97, 97, 97)'),
+  })
 })
 
 test('a badge with a tone writes the tone', async () => {
@@ -99,6 +94,21 @@ test('a badge renders as the element of its render prop', async () => {
   await expect
     .element(page.getByRole('link', { name: 'Paid' }))
     .toHaveAttribute('href', '/orders?paid=1')
+})
+
+test('a badge that renders as a link fills its tone at 20% on hover', async () => {
+  await render(
+    <Badge tone="success" render={<a href="/orders?paid=1" />}>
+      Paid
+    </Badge>
+  )
+  const link = page.getByRole('link', { name: 'Paid' })
+
+  await userEvent.hover(link)
+  await expect.element(link).toHaveStyle({
+    color: computedColour(palette['emerald-600']),
+    backgroundColor: computedFill(palette['emerald-500'], 20),
+  })
 })
 
 test('a badge group holds several badges', async () => {

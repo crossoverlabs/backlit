@@ -35,7 +35,7 @@ function renderBoolean(
   const checked = Boolean(value)
 
   if (variant === 'badge') {
-    return checked ? <Badge tone="success">Yes</Badge> : <Badge variant="secondary">No</Badge>
+    return checked ? <Badge tone="success">Yes</Badge> : <Badge tone="neutral">No</Badge>
   }
 
   return <CheckMark checked={checked} />
