@@ -16,10 +16,17 @@ import type { NumberField } from '@usebacklit/protocol'
  * `2`, 1.5 shows as "1.50", and the input rounds a typed value to 2 digits.
  * Each format adds its options here.
  *
+ * `integer` shows no fraction digits, and ignores `decimals`: 3.7 shows as
+ * "4". The input then takes only whole numbers.
+ *
  * `percent` shows the ratio with the sign of the locale: 0.0342 shows as
  * "3.4%". With no `decimals`, it shows at most 1 fraction digit.
  */
 export function numberFormatOptions(field: NumberField): Intl.NumberFormatOptions {
+  if (field.format === 'integer') {
+    return { maximumFractionDigits: 0 }
+  }
+
   const fractionDigits = numberFractionDigits(field)
 
   if (field.format === 'percent') {

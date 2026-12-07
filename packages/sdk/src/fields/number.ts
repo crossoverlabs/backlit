@@ -17,6 +17,7 @@ import type {
   FieldBuilderContract,
   FieldNodeOptions,
   NumberFieldConfigureCallback,
+  NumberFieldFormat,
   NumberFieldOptions,
   NumberFieldRecordOptions,
   ReportDefect,
@@ -27,8 +28,16 @@ import type {
  * set on the field goes on the node. An option that a `configure` callback
  * sets for one record goes with the value of that record, as
  * `{ value, ...options }`.
+ *
+ * `Format` is the format of the field, or `undefined` for a plain number. The
+ * options and the `configure` callbacks accept only the options of that
+ * format, such as no `decimals` with `integer`.
  */
-export class NumberFieldBuilder<Name extends string = string, Row = unknown>
+export class NumberFieldBuilder<
+  Name extends string = string,
+  Row = unknown,
+  Format extends NumberFieldFormat = undefined,
+>
   extends FieldBuilder
   implements FieldBuilderContract<Name, number, Row>
 {
@@ -57,32 +66,41 @@ export class NumberFieldBuilder<Name extends string = string, Row = unknown>
 
   /** Returns a configured copy with a per-record callback appended, leaving this field unchanged. */
   configure<NextRow = Row>(
-    callback: NumberFieldConfigureCallback<NextRow>
-  ): NumberFieldBuilder<Name, Row & NextRow>
-  /** Returns a configured copy with updated options, leaving this field unchanged. */
-  configure<R = Row>(options: NumberFieldOptions): NumberFieldBuilder<Name, R>
+    callback: NumberFieldConfigureCallback<NextRow, Format>
+  ): NumberFieldBuilder<Name, Row & NextRow, Format>
+  /**
+   * Returns a configured copy with updated options, leaving this field
+   * unchanged. The options keep the format of the field unless they give a
+   * new `format`.
+   */
+  configure<R = Row, NextFormat extends NumberFieldFormat = Format>(
+    options: { format?: NextFormat } & NumberFieldOptions<NoInfer<NextFormat>>
+  ): NumberFieldBuilder<Name, R, NextFormat>
   configure<NextRow = Row>(
     optionsOrCallback: NumberFieldOptions | NumberFieldConfigureCallback<NextRow>
-  ): NumberFieldBuilder<Name, Row & NextRow> {
+  ): NumberFieldBuilder<Name, Row & NextRow, NumberFieldFormat> {
     const callbacks = this.#callbacks as unknown as NumberFieldConfigureCallback<Row & NextRow>[]
 
     if (typeof optionsOrCallback === 'function') {
-      return new NumberFieldBuilder<Name, Row & NextRow>(this.#name, { ...this.#options }, [
-        ...callbacks,
-        optionsOrCallback as unknown as NumberFieldConfigureCallback<Row & NextRow>,
-      ])
+      return new NumberFieldBuilder<Name, Row & NextRow, NumberFieldFormat>(
+        this.#name,
+        { ...this.#options },
+        [...callbacks, optionsOrCallback as unknown as NumberFieldConfigureCallback<Row & NextRow>]
+      )
     }
 
-    return new NumberFieldBuilder<Name, Row & NextRow>(
+    return new NumberFieldBuilder<Name, Row & NextRow, NumberFieldFormat>(
       this.#name,
-      { ...this.#options, ...optionsOrCallback },
+      { ...this.#options, ...optionsOrCallback } as NumberFieldOptions,
       [...callbacks]
     )
   }
 
   /** Returns an independent copy with the same configuration and callbacks. */
-  clone(): NumberFieldBuilder<Name, Row> {
-    return new NumberFieldBuilder(this.#name, { ...this.#options }, [...this.#callbacks])
+  clone(): NumberFieldBuilder<Name, Row, Format> {
+    return new NumberFieldBuilder<Name, Row, Format>(this.#name, { ...this.#options }, [
+      ...this.#callbacks,
+    ])
   }
 
   /**

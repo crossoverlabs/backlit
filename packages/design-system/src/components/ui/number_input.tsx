@@ -43,9 +43,13 @@ const stepClasses =
  * button stacked inside it on the right. The arrow keys step the value too.
  *
  * It takes the props of the Base UI root, such as `value`, `onValueChange`,
- * `format`, `min`, `max`, `step`, `allowOutOfRange` and `disabled`. A cleared
- * input gives `null` to `onValueChange`. Inside a Base UI `Field`, it takes
- * the label of the field.
+ * `format`, `locale`, `min`, `max`, `step`, `allowOutOfRange` and `disabled`.
+ * A cleared input gives `null` to `onValueChange`. Inside a Base UI `Field`,
+ * it takes the label of the field.
+ *
+ * With `format.maximumFractionDigits` at 0, the input takes only whole
+ * numbers: it refuses the key of the decimal mark of the locale, such as "."
+ * in en-US and "," in de-DE. A pasted fraction is rounded by Base UI.
  *
  * `suffix` is a fixed text after the value, such as "%" or "kg", in the
  * muted colour. It is outside the text that the person edits, so the value
@@ -53,12 +57,19 @@ const stepClasses =
  */
 function NumberInput({
   className,
+  format,
+  locale,
   suffix,
   ...props
 }: Omit<React.ComponentProps<typeof NumberFieldPrimitive.Root>, 'children' | 'render'> & {
   suffix?: string | undefined
 }) {
   const variantClasses = getVariantClasses('cn-number-input', {})
+  const decimalMark =
+    format?.maximumFractionDigits === 0
+      ? new Intl.NumberFormat(locale).formatToParts(1.5).find((part) => part.type === 'decimal')
+          ?.value
+      : undefined
   const suffixId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -66,6 +77,8 @@ function NumberInput({
     <NumberFieldPrimitive.Root
       data-slot="number-input"
       className={cn('w-full', className, variantClasses)}
+      format={format}
+      locale={locale}
       {...props}
     >
       <NumberFieldPrimitive.Group
@@ -77,6 +90,11 @@ function NumberInput({
           data-slot="number-input-input"
           aria-describedby={suffix === undefined ? undefined : suffixId}
           className={cn(inputClasses, getVariantClasses('cn-number-input-input', {}))}
+          onKeyDown={(event) => {
+            if (decimalMark !== undefined && event.key === decimalMark) {
+              event.preventDefault()
+            }
+          }}
         />
         {suffix !== undefined && (
           <span

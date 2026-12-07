@@ -12,7 +12,12 @@ import Macroable from '@poppinss/macroable'
 import { BooleanFieldBuilder } from './boolean.ts'
 import { TextFieldBuilder } from './text.ts'
 import { NumberFieldBuilder } from './number.ts'
-import type { BooleanFieldOptions, NumberFieldOptions, TextFieldOptions } from '../types/main.ts'
+import type {
+  BooleanFieldOptions,
+  NumberFieldFormat,
+  NumberFieldOptions,
+  TextFieldOptions,
+} from '../types/main.ts'
 
 /**
  * The factory behind the `fields` export. The built-in kinds are the methods
@@ -40,10 +45,13 @@ export class FieldsFactory extends Macroable {
 
   /**
    * Defines a number field. `format` says what the number is, such as
-   * `percent`.
+   * `integer` or `percent`. The other options are the options of that format.
    */
-  number<Name extends string>(name: Name, options: NumberFieldOptions = {}) {
-    return new NumberFieldBuilder(name, options)
+  number<Name extends string, Format extends NumberFieldFormat = undefined>(
+    name: Name,
+    options?: { format?: Format } & NumberFieldOptions<NoInfer<Format>>
+  ) {
+    return new NumberFieldBuilder<Name, unknown, Format>(name, options)
   }
 }
 

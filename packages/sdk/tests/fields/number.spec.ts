@@ -48,6 +48,21 @@ test.group('Field | number | node', () => {
     })
   })
 
+  test('carry the integer format on the node', ({ assert }) => {
+    const node = fields
+      .number('seats', { label: 'Seats', format: 'integer' })
+      [NODE_FOR]({ role: 'summary' })
+
+    assert.deepEqual(node, {
+      kind: 'number',
+      name: 'seats',
+      label: 'Seats',
+      format: 'integer',
+      role: 'summary',
+      variant: 'plain',
+    })
+  })
+
   test('carry the percent format on the node', ({ assert }) => {
     const node = fields
       .number('discount', { label: 'Discount', format: 'percent', max: 1 })
@@ -62,6 +77,16 @@ test.group('Field | number | node', () => {
       role: 'summary',
       variant: 'plain',
     })
+  })
+
+  test('keep the format when configure gives other options', ({ assert }) => {
+    const node = fields
+      .number('seats', { format: 'integer' })
+      .configure({ max: 50 })
+      [NODE_FOR]({ role: 'input' })
+
+    assert.equal(node.format, 'integer')
+    assert.equal(node.max, 50)
   })
 
   test('use the default variant {variant} of the {role} role')
@@ -248,6 +273,25 @@ test.group('Field | number | types', () => {
     fields.number('price').configure(() => ({ decimals: 2 }))
     // @ts-expect-error format is set only on the field
     fields.number('price').configure(() => ({ format: 'percent' }))
+  })
+
+  test('refuse decimals with the integer format in the options', () => {
+    fields.number('seats', { format: 'integer', max: 50 })
+    // @ts-expect-error a whole number has no fraction digits
+    fields.number('seats', { format: 'integer', decimals: 2 })
+    // @ts-expect-error a whole number has no fraction digits
+    fields.number('seats', { format: 'integer' }).configure({ decimals: 2 })
+  })
+
+  test('refuse decimals with the integer format in a configure callback', () => {
+    fields.number('seats', { format: 'integer' }).configure(() => ({ max: 50 }))
+    // @ts-expect-error a whole number has no fraction digits
+    fields.number('seats', { format: 'integer' }).configure(() => ({ decimals: 2, max: 50 }))
+    fields
+      .number('seats')
+      .configure({ format: 'integer' })
+      // @ts-expect-error a whole number has no fraction digits
+      .configure(() => ({ decimals: 2 }))
   })
 })
 

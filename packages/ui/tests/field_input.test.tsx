@@ -223,6 +223,44 @@ test('a number field steps by 1 with no step', async () => {
   await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":3.5}')
 })
 
+test('an integer field puts a pasted fraction in the form as a whole number', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <>
+      <p>3.7</p>
+      <TestForm values={{ stock: null }}>
+        <FieldInput
+          field={numberField({ role: 'input', variant: 'input', format: 'integer' })}
+          name="stock"
+        />
+      </TestForm>
+    </>,
+    { wrapper: Provider }
+  )
+
+  await userEvent.tripleClick(page.getByText('3.7'))
+  await userEvent.copy()
+  await userEvent.click(page.getByRole('textbox'))
+  await userEvent.paste()
+  await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":4}')
+})
+
+test('an integer field steps by 1', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: 3 }}>
+      <FieldInput
+        field={numberField({ role: 'input', variant: 'input', format: 'integer' })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await page.getByRole('button', { name: 'Increase' }).click()
+  await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":4}')
+})
+
 test('a number field gives min, max and step to the input', async () => {
   const { Provider } = providerWith()
   await render(
