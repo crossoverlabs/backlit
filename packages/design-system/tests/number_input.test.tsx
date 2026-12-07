@@ -85,3 +85,31 @@ test('a disabled number input ignores typing', async () => {
   await userEvent.type(input, '1', { skipClick: true })
   await expect.element(page.getByTestId('value')).toHaveTextContent('7')
 })
+
+test.each([
+  { locale: 'en-US', typed: '3.' },
+  { locale: 'de-DE', typed: '3,' },
+])('a whole number input refuses the decimal mark of $locale', async ({ locale, typed }) => {
+  await render(<StockInput initial={null} locale={locale} format={{ maximumFractionDigits: 0 }} />)
+  const input = page.getByLabelText('Stock')
+
+  await userEvent.type(input, typed)
+
+  await expect.element(input).toHaveValue('3')
+})
+
+test('a whole number input rounds a pasted fraction', async () => {
+  await render(
+    <>
+      <input aria-label="Source" defaultValue="3.7" />
+      <StockInput initial={null} locale="en-US" format={{ maximumFractionDigits: 0 }} />
+    </>
+  )
+
+  await userEvent.tripleClick(page.getByLabelText('Source'))
+  await userEvent.copy()
+  await userEvent.click(page.getByLabelText('Stock'))
+  await userEvent.paste()
+
+  await expect.element(page.getByTestId('value')).toHaveTextContent('4')
+})

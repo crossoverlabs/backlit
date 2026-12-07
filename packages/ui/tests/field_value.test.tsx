@@ -295,6 +295,24 @@ test('a number takes the decimals of its record over the decimals of the field',
   await expect.element(page.getByTestId('cell')).toHaveTextContent('1.50')
 })
 
+test.each(['summary', 'detail'] as const)(
+  'an integer in the %s role shows 3.7 rounded as "4"',
+  async (role) => {
+    const { Provider } = providerWith()
+    await render(
+      <span data-testid="cell">
+        <FieldValue
+          field={numberField({ role, variant: 'plain', format: 'integer' })}
+          value={3.7}
+        />
+      </span>,
+      { wrapper: Provider }
+    )
+
+    await expect.element(page.getByTestId('cell')).toHaveTextContent('4')
+  }
+)
+
 test('a number with no value shows a dash', async () => {
   const { Provider } = providerWith()
   await render(

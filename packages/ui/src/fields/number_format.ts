@@ -15,8 +15,15 @@ import type { NumberField } from '@usebacklit/protocol'
  * shows and edits in the same way. `decimals` fixes the fraction digits: with
  * `2`, 1.5 shows as "1.50", and the input rounds a typed value to 2 digits.
  * Each format adds its options here.
+ *
+ * `integer` shows no fraction digits, and ignores `decimals`: 3.7 shows as
+ * "4". The input then takes only whole numbers.
  */
 export function numberFormatOptions(field: NumberField): Intl.NumberFormatOptions {
+  if (field.format === 'integer') {
+    return { maximumFractionDigits: 0 }
+  }
+
   if (field.decimals === undefined) {
     return {}
   }
