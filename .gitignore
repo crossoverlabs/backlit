@@ -13,3 +13,7 @@ coverage
 
 # The tarballs that the release packs and publishes
 *.tgz
+
+# The Worker assets that `pnpm package` writes in `apps/docs`, and the state of Wrangler
+/apps/docs/site
+.wrangler

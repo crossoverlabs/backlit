@@ -20,6 +20,10 @@
     "lint": {
       "dependsOn": ["^build"]
     },
+    "package": {
+      "dependsOn": ["^build"],
+      "outputs": ["site/**"]
+    },
     "dev": {
       "cache": false,
       "persistent": true
