@@ -4,3 +4,12 @@ updates:
     directory: /
     schedule:
       interval: weekly
+  # `workerd` and `wrangler` only. Each update runs the tests in `workerd` against the defaults
+  # that a new Worker gets.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    allow:
+      - dependency-name: workerd
+      - dependency-name: wrangler

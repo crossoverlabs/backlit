@@ -1,0 +1,29 @@
+{
+  "name": "@usebacklit/test-workerd",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "bin": {
+    "test-workerd": "./bin/test_workerd.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node bin/test.ts"
+  },
+  "dependencies": {
+    "@poppinss/exception": "catalog:",
+    "workerd": "catalog:",
+    "wrangler": "catalog:"
+  },
+  "devDependencies": {
+    "@usebacklit/tsconfig": "workspace:*",
+    "@japa/assert": "catalog:",
+    "@japa/expect-type": "catalog:",
+    "@japa/runner": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

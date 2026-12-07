@@ -11,6 +11,12 @@
     "test": {
       "dependsOn": ["^build"]
     },
+    "test:bun": {
+      "dependsOn": ["^build"]
+    },
+    "test:workerd": {
+      "dependsOn": ["^build"]
+    },
     "lint": {
       "dependsOn": ["^build"]
     },
