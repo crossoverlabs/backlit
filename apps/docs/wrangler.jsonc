@@ -1,0 +1,22 @@
+/**
+ * The Worker that serves the docs at `usebacklit.com/docs`. It serves only
+ * static assets and has no script. Workers Builds deploys it when the branch
+ * `docs` moves, and `release.yml` moves `docs` after each release.
+ *
+ * Run `pnpm package` first. It writes the build under `site/docs/`, because
+ * the Worker gets the path `/docs/...` and looks for the asset at that path.
+ */
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "backlit-docs",
+  "compatibility_date": "2026-12-02",
+  "assets": {
+    "directory": "./site",
+    // Blume links to each page without a trailing slash. The default
+    // `auto-trailing-slash` answers such a link with a redirect.
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "404-page",
+  },
+  // The website on AdonisJS serves each other path of `usebacklit.com`.
+  "routes": [{ "pattern": "usebacklit.com/docs*", "zone_name": "usebacklit.com" }],
+}

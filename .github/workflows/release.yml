@@ -53,3 +53,8 @@ jobs:
       - run: pnpm release --ci
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Workers Builds deploys the docs when the branch `docs` moves. This step runs only after
+      # each package is published, so a release that fails does not change the live docs.
+      - name: Publish the docs
+        run: git push --force origin HEAD:refs/heads/docs
