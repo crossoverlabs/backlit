@@ -74,3 +74,59 @@
   --invert: #2a2a2a;
   --invert-foreground: #e3e3e3;
 }
+
+/* -------------------------------------------------------------------------
+   Tones. A tone names the meaning of a colour, such as `success` or
+   `danger`. A component writes the tone as `data-tone="<name>"`, and draws it
+   with two variables: `--tone`, the colour of a fill, and
+   `--tone-foreground`, the colour of text on that fill.
+
+   An app adds a tone with one rule `[data-tone='<name>']` that sets both
+   variables. The rule `:where([data-tone])` has no specificity, so the rule
+   of each tone wins over it, and a tone with no rule draws as `neutral`.
+   ------------------------------------------------------------------------- */
+
+:where([data-tone]),
+[data-tone='neutral'] {
+  --tone: var(--muted-foreground);
+  --tone-foreground: var(--muted-foreground);
+}
+
+[data-tone='info'] {
+  --tone: var(--color-blue-500);
+  --tone-foreground: var(--color-blue-600);
+}
+
+[data-tone='success'] {
+  --tone: var(--color-emerald-500);
+  --tone-foreground: var(--color-emerald-600);
+}
+
+[data-tone='warning'] {
+  --tone: var(--color-amber-500);
+  --tone-foreground: var(--color-amber-600);
+}
+
+[data-tone='danger'] {
+  --tone: var(--color-rose-500);
+  --tone-foreground: var(--color-rose-600);
+}
+
+/* In the dark mode, the text is one step lighter, so it reads on the dark
+   fill. The fill does not change. */
+
+.dark [data-tone='info'] {
+  --tone-foreground: var(--color-blue-400);
+}
+
+.dark [data-tone='success'] {
+  --tone-foreground: var(--color-emerald-400);
+}
+
+.dark [data-tone='warning'] {
+  --tone-foreground: var(--color-amber-400);
+}
+
+.dark [data-tone='danger'] {
+  --tone-foreground: var(--color-rose-400);
+}

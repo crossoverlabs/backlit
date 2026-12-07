@@ -34,6 +34,15 @@ test('a boolean with the badge variant shows a badge', async () => {
   await expect.element(page.getByText('Yes')).toHaveAttribute('data-slot', 'badge')
 })
 
+test('a true boolean with the badge variant shows a badge in the success tone', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <FieldValue field={booleanField({ role: 'summary', variant: 'badge' })} value={true} />,
+    { wrapper: Provider }
+  )
+  await expect.element(page.getByText('Yes')).toHaveAttribute('data-tone', 'success')
+})
+
 test('a field in the detail role uses the detail component', async () => {
   const { Provider } = providerWith({ booleanDetail: () => <span>detail component</span> })
   await render(
