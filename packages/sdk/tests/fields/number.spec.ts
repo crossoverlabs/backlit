@@ -156,7 +156,7 @@ test.group('Field | number | value', () => {
         format: 'identifier',
         role: 'summary',
         reason:
-          'cannot hold "000123" exactly as a number, because it has leading zeros. ' +
+          'cannot hold "000123" exactly as a number, because the number is 123. ' +
           'Use fields.text for this value',
       },
       {
@@ -164,7 +164,7 @@ test.group('Field | number | value', () => {
         format: undefined,
         role: 'input',
         reason:
-          'cannot hold "000123" exactly as a number, because it has leading zeros. ' +
+          'cannot hold "000123" exactly as a number, because the number is 123. ' +
           'Use fields.text for this value',
       },
       {
@@ -181,6 +181,14 @@ test.group('Field | number | value', () => {
         role: 'summary',
         reason:
           'cannot hold "1234567890123456789" exactly as a number, because its size is ' +
+          'above 9007199254740991. Use fields.text for this value',
+      },
+      {
+        raw: '9007199254740992',
+        format: 'identifier',
+        role: 'input',
+        reason:
+          'cannot hold "9007199254740992" exactly as a number, because its size is ' +
           'above 9007199254740991. Use fields.text for this value',
       },
     ] as const)
