@@ -63,6 +63,22 @@ test.group('Field | number | node', () => {
     })
   })
 
+  test('carry the percent format on the node', ({ assert }) => {
+    const node = fields
+      .number('discount', { label: 'Discount', format: 'percent', max: 1 })
+      [NODE_FOR]({ role: 'summary' })
+
+    assert.deepEqual(node, {
+      kind: 'number',
+      name: 'discount',
+      label: 'Discount',
+      format: 'percent',
+      max: 1,
+      role: 'summary',
+      variant: 'plain',
+    })
+  })
+
   test('keep the format when configure gives other options', ({ assert }) => {
     const node = fields
       .number('seats', { format: 'integer' })

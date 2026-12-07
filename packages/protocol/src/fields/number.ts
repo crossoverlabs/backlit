@@ -45,6 +45,12 @@ export type NumberInputVariant = NumberInputVariants[keyof NumberInputVariants]
 export interface NumberFormats {
   /** A whole number, such as a count of seats. It shows no fraction digits. */
   integer: 'integer'
+  /**
+   * A share of a whole, such as a discount. The value is the ratio: `0.42`
+   * shows as "42%". `min` and `max` are ratios too, and `step` is in percent
+   * units.
+   */
+  percent: 'percent'
 }
 
 export type NumberFormat = NumberFormats[keyof NumberFormats]
