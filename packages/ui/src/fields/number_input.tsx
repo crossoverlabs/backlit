@@ -22,6 +22,9 @@ import type { FieldInputProps } from '../types.ts'
  * The form holds a number, or `null` when the person clears the input.
  * `min`, `max`, `step` and `allowOutOfRange` of the field go to the input.
  * With `decimals`, the input rounds the typed value to that count.
+ *
+ * An `identifier` is monospace, and has no step buttons, because going from
+ * 104213 to 104214 is another record. The arrow keys do not step it.
  */
 export function NumberInput({
   field,
@@ -46,6 +49,8 @@ export function NumberInput({
           max={field.max}
           step={field.step}
           allowOutOfRange={field.allowOutOfRange}
+          steppers={field.format !== 'identifier'}
+          monospace={field.format === 'identifier'}
           onBlur={wiring.onBlur}
           onValueChange={(value) => wiring.onChange(value)}
         />

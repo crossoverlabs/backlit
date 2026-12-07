@@ -45,6 +45,12 @@ export type NumberInputVariant = NumberInputVariants[keyof NumberInputVariants]
 export interface NumberFormats {
   /** A whole number, such as a count of seats. It shows no fraction digits. */
   integer: 'integer'
+  /**
+   * A whole number that names a record and that a person copies, such as an
+   * order number. It is not a quantity: no one adds to it or compares its
+   * size.
+   */
+  identifier: 'identifier'
 }
 
 export type NumberFormat = NumberFormats[keyof NumberFormats]

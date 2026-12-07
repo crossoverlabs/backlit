@@ -34,14 +34,26 @@ const stepClasses =
  * With `format.maximumFractionDigits` at 0, the input takes only whole
  * numbers: it refuses the key of the decimal mark of the locale, such as "."
  * in en-US and "," in de-DE. A pasted fraction is rounded by Base UI.
+ *
+ * With `steppers={false}`, the input has no step buttons, and the arrow keys
+ * do not step the value. Use it for a number that is not a quantity, such as
+ * an order number. `monospace` draws the value in the monospace font.
  */
 function NumberInput({
   className,
   format,
   locale,
+  steppers = true,
+  monospace = false,
   ...props
-}: Omit<React.ComponentProps<typeof NumberFieldPrimitive.Root>, 'children' | 'render'>) {
-  const variantClasses = getVariantClasses('cn-number-input', {})
+}: Omit<React.ComponentProps<typeof NumberFieldPrimitive.Root>, 'children' | 'render'> & {
+  steppers?: boolean | undefined
+  monospace?: boolean | undefined
+}) {
+  const variantClasses = getVariantClasses('cn-number-input', {
+    steppers: steppers ? 'on' : 'off',
+    font: monospace ? 'mono' : 'sans',
+  })
   const decimalMark =
     format?.maximumFractionDigits === 0
       ? new Intl.NumberFormat(locale).formatToParts(1.5).find((part) => part.type === 'decimal')
@@ -59,33 +71,47 @@ function NumberInput({
       <NumberFieldPrimitive.Group data-slot="number-input-group" className="relative">
         <NumberFieldPrimitive.Input
           data-slot="number-input-input"
-          className={cn(inputClasses, getVariantClasses('cn-number-input-input', {}))}
+          className={cn(
+            inputClasses,
+            !steppers && 'pr-3',
+            monospace && 'font-mono',
+            getVariantClasses('cn-number-input-input', {})
+          )}
           onKeyDown={(event) => {
             if (decimalMark !== undefined && event.key === decimalMark) {
               event.preventDefault()
             }
+            /*
+             * Base UI steps the value on Arrow Up and Arrow Down, and skips a
+             * key event that is already prevented.
+             */
+            if (!steppers && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+              event.preventDefault()
+            }
           }}
         />
-        <span
-          data-slot="number-input-steppers"
-          className={cn(
-            'absolute inset-y-1 right-1 flex w-7 flex-col overflow-hidden rounded-[calc(var(--radius-md)-0.25rem)]',
-            getVariantClasses('cn-number-input-steppers', {})
-          )}
-        >
-          <NumberFieldPrimitive.Increment
-            data-slot="number-input-increment"
-            className={cn(stepClasses, getVariantClasses('cn-number-input-increment', {}))}
+        {steppers && (
+          <span
+            data-slot="number-input-steppers"
+            className={cn(
+              'absolute inset-y-1 right-1 flex w-7 flex-col overflow-hidden rounded-[calc(var(--radius-md)-0.25rem)]',
+              getVariantClasses('cn-number-input-steppers', {})
+            )}
           >
-            <Icon name="chevron-up" aria-hidden />
-          </NumberFieldPrimitive.Increment>
-          <NumberFieldPrimitive.Decrement
-            data-slot="number-input-decrement"
-            className={cn(stepClasses, getVariantClasses('cn-number-input-decrement', {}))}
-          >
-            <Icon name="chevron-down" aria-hidden />
-          </NumberFieldPrimitive.Decrement>
-        </span>
+            <NumberFieldPrimitive.Increment
+              data-slot="number-input-increment"
+              className={cn(stepClasses, getVariantClasses('cn-number-input-increment', {}))}
+            >
+              <Icon name="chevron-up" aria-hidden />
+            </NumberFieldPrimitive.Increment>
+            <NumberFieldPrimitive.Decrement
+              data-slot="number-input-decrement"
+              className={cn(stepClasses, getVariantClasses('cn-number-input-decrement', {}))}
+            >
+              <Icon name="chevron-down" aria-hidden />
+            </NumberFieldPrimitive.Decrement>
+          </span>
+        )}
       </NumberFieldPrimitive.Group>
     </NumberFieldPrimitive.Root>
   )

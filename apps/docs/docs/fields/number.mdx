@@ -9,6 +9,7 @@ This guide covers the number field. You will learn how to:
 - Choose its Summary role variant, Detail role variant and Input role variant
 - Fix the count of fraction digits with `decimals`
 - Mark a whole number, such as a count of seats, with `format: 'integer'`
+- Mark a number that a user copies, such as an order number, with `format: 'identifier'`
 - Limit the input with `min`, `max`, `step` and `allowOutOfRange`
 - Set an option for each record with `configure`
 - See which stored values the built-in number remapper normalizes
@@ -103,6 +104,43 @@ In the following example, the seats of a plan show as a whole number in a table,
   Renders a number input that refuses the decimal mark.
 </FieldVariation>
 
+## Showing an identifier
+
+Set `format: 'identifier'` when the number names a record, such as an order number or an invoice number. A user copies an identifier, and does not add to it or compare its size.
+
+In the summary role and the detail role, the UI shows the number as a chip in the monospace font, with no group separators. For example, the UI shows 104213 as "104213", not as "104,213". A click on the chip copies the number. A tooltip says "Copy" when the pointer rests on the chip, and "Copied" for about 1 second after the click. When the browser refuses the clipboard, the tooltip says "Copy failed". For example, a browser refuses the clipboard on a page over `http` that is not `localhost`.
+
+The click on the chip does not reach the elements around it. For example, in a table row that opens the record on a click, a click on the chip only copies the number.
+
+The input uses the monospace font, and shows no group separators. It has no up button and no down button, and the arrow keys do not change the value, because the next number is another record. The input refuses the decimal mark of the locale of the browser, as the input of an `integer` does.
+
+In the following example, the order number shows as a chip in a table, and the input takes only whole numbers.
+
+<FieldVariation
+  case="fields/number_identifier"
+  role="summary"
+  variant="plain"
+  record={{ orderNumber: 104213 }}
+>
+  Renders 104213 as a chip that copies the number.
+</FieldVariation>
+
+<FieldVariation
+  case="fields/number_identifier"
+  role="input"
+  variant="input"
+  record={{ orderNumber: 104213 }}
+>
+  Renders a number input with no step buttons.
+</FieldVariation>
+
+A number cannot hold each identifier exactly. Use [`fields.text`](/fields/text) for an identifier in these cases:
+
+- The identifier has leading zeros, such as "000123". A number drops the zeros.
+- The identifier has more digits than a number holds, such as "1234567890123456789". A number holds each whole number up to 9,007,199,254,740,991. A database that stores a 64-bit integer, such as a PostgreSQL `bigint` column, can give a larger identifier as a string.
+
+For each format, the remapper reports a defect for such a string, and the SDK omits the value. See [Values that Backlit normalizes](#values-that-backlit-normalizes).
+
 ## Limiting the input
 
 The `min` and `max` options set the lowest and the highest value of the input. The `step` option sets the amount that the up button, the down button and the arrow keys add or remove. Without `step`, the amount is 1. The buttons and the arrow keys stop at `min` and `max`.
@@ -177,5 +215,12 @@ In the following example, the record has no stock, so the UI shows a muted "—"
 >
   Renders "—" in the muted colour for a record with no value.
 </FieldVariation>
+
+A string of digits that a number cannot hold exactly is a defect, in each format:
+
+- A string with leading zeros, such as `"000123"`.
+- A string of a whole number above `Number.MAX_SAFE_INTEGER`, such as `"1234567890123456789"`.
+
+A string with a fraction, such as `"1.50"`, is not a string of digits. The remapper normalizes it to 1.5.
 
 When a stored value is not in this table, such as an object, a boolean, an empty string, `NaN`, `Infinity` or a bigint above `Number.MAX_SAFE_INTEGER`, the remapper reports a defect and the SDK omits the value from the protocol JSON. When a record is missing the key of the field, the `summary` and `detail` remappers report a defect and omit the value. The `input` remapper normalizes the missing key to `null` with no defect, so a new form can render an empty input. See [Normalizing values](/explanations/values) to customize remappers, and [Data inconsistencies](/explanations/inconsistencies) to learn how defects work.

@@ -32,7 +32,9 @@ export class NumberRemapper {
   /**
    * Reads a raw value as a number: a finite number stays, a bigint in the safe
    * integer range becomes a number, a string that parses to a finite number
-   * becomes that number, and `null` or `undefined` becomes `null`. Each other
+   * becomes that number, and `null` or `undefined` becomes `null`. A string
+   * of digits that a number cannot hold exactly is a defect: one with leading
+   * zeros, such as "000123", or one above the safe integer range. Each other
    * value is a defect. The `input` role uses it alone, because a new form has
    * no record.
    */
@@ -54,7 +56,30 @@ export class NumberRemapper {
     }
 
     if (typeof value === 'string' && value.trim() !== '') {
-      const parsed = Number(value)
+      const text = value.trim()
+
+      /*
+       * A string of digits can be an identifier from a text column or an
+       * `int8` column, such as "000123" or "1234567890123456789". A number
+       * drops the leading zeros of the first, and rounds the second. Each
+       * one is a defect, so a wrong value never shows.
+       */
+      if (/^-?\d+$/.test(text)) {
+        if (/^-?0\d/.test(text)) {
+          return report(
+            `cannot hold "${text}" exactly as a number, because it has leading zeros. ` +
+              'Use fields.text for this value'
+          )
+        }
+        if (!Number.isSafeInteger(Number(text))) {
+          return report(
+            `cannot hold "${text}" exactly as a number, because its size is above ` +
+              `${Number.MAX_SAFE_INTEGER}. Use fields.text for this value`
+          )
+        }
+      }
+
+      const parsed = Number(text)
       if (Number.isFinite(parsed)) {
         return parsed
       }
