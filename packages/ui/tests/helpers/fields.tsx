@@ -1,5 +1,11 @@
 import type React from 'react'
-import type { GetFieldRoleAndVariantFor, NumberOptions, Tone } from '@usebacklit/protocol'
+import type {
+  GetFieldRoleAndVariantFor,
+  NumberCurrencyOptions,
+  NumberFormat,
+  NumberOptions,
+  Tone,
+} from '@usebacklit/protocol'
 import type { Defect } from '@usebacklit/ui-core'
 
 import { BacklitProvider, type ComponentRegistry, type IconRegistry } from '../../src/main.ts'
@@ -20,7 +26,7 @@ export function textField<const RoleAndVariant extends GetFieldRoleAndVariantFor
 
 /** A number field named `stock`, as the server sends it in one role and variant. */
 export function numberField<const RoleAndVariant extends GetFieldRoleAndVariantFor<'number'>>(
-  roleAndVariant: RoleAndVariant & NumberOptions
+  roleAndVariant: RoleAndVariant & NumberOptions & NumberCurrencyOptions & { format?: NumberFormat }
 ) {
   return { kind: 'number' as const, name: 'stock', label: 'Stock', ...roleAndVariant }
 }

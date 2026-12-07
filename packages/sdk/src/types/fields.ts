@@ -15,6 +15,8 @@ import type {
   GetFieldKindsForRole,
   GetFieldRolesForKind,
   GetFieldVariantsFor,
+  NumberCurrencyOptions,
+  NumberFormat,
   NumberOptions,
   Tone,
 } from '@usebacklit/protocol'
@@ -225,21 +227,66 @@ export type TextFieldRecordOptions = {
 /** A callback that computes per-record options for a text field from each row. */
 export type TextFieldConfigureCallback<Row = unknown> = (row: Row) => TextFieldRecordOptions
 
-/** The configuration accepted by a number field. */
-export type NumberFieldOptions = Prettify<
-  Partial<Pick<FieldBase, 'label' | 'description'>> &
-    GetFieldRoleOptionsFor<'number'> &
-    NumberOptions
->
+/**
+ * The format of a number field, as a builder of the SDK carries it at the
+ * type level: a value of `NumberFormats`, or `undefined` for a plain number.
+ */
+export type NumberFieldFormat = NumberFormat | undefined
+
+/**
+ * The options of a number value for each format. A format that this
+ * interface does not name takes each option of `NumberOptions`. A format adds
+ * itself here by declaration merging to change the options that apply to it.
+ *
+ * `currency` adds `currency` and `minorUnits`, which apply only to money.
+ * Nothing checks it at run time.
+ */
+export interface NumberFormatOptions {
+  currency: Prettify<NumberOptions & NumberCurrencyOptions>
+}
+
+/** The options of a number value with the format `Format`. */
+export type GetNumberOptionsFor<Format extends NumberFieldFormat> =
+  Format extends keyof NumberFormatOptions ? NumberFormatOptions[Format] : NumberOptions
+
+/**
+ * The configuration accepted by a number field. It has one member for each
+ * format, and the member of a format has only the options of that format.
+ *
+ * @example
+ * ```ts
+ * const price: NumberFieldOptions<'currency'> = { format: 'currency', currency: 'USD' }
+ * ```
+ */
+export type NumberFieldOptions<Format extends NumberFieldFormat = NumberFieldFormat> =
+  Format extends unknown
+    ? Prettify<
+        Partial<Pick<FieldBase, 'label' | 'description'>> &
+          GetFieldRoleOptionsFor<'number'> & {
+            format?: Format
+          } & GetNumberOptionsFor<Format>
+      >
+    : never
 
 /**
  * The per-record options returned by a `configure` callback on a number
- * field: each option of the value except `format`. `format` says what the
- * value is, so it is set only on the field.
+ * field with the format `Format`: each option of its value. `format` says
+ * what the value is, so it is set only on the field.
  */
-export type NumberFieldRecordOptions = {
-  [Option in Exclude<keyof NumberOptions, 'format'>]?: NumberOptions[Option] | undefined
-}
+export type NumberFieldRecordOptions<Format extends NumberFieldFormat = NumberFieldFormat> =
+  Format extends unknown
+    ? {
+        [Option in Exclude<keyof GetNumberOptionsFor<Format>, 'format'>]?:
+          | GetNumberOptionsFor<Format>[Option]
+          | undefined
+      }
+    : never
 
-/** A callback that computes per-record options for a number field from each row. */
-export type NumberFieldConfigureCallback<Row = unknown> = (row: Row) => NumberFieldRecordOptions
+/**
+ * A callback that computes per-record options for a number field with the
+ * format `Format` from each row.
+ */
+export type NumberFieldConfigureCallback<
+  Row = unknown,
+  Format extends NumberFieldFormat = NumberFieldFormat,
+> = (row: Row) => NumberFieldRecordOptions<Format>

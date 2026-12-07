@@ -17,6 +17,7 @@
     "@usebacklit/protocol": "workspace:*",
     "@usebacklit/sdk": "workspace:*",
     "@usebacklit/ui": "workspace:*",
+    "@usebacklit/ui-core": "workspace:*",
     "blume": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",

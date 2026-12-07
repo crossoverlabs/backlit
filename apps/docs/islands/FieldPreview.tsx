@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { FormProvider, useForm } from 'react-hook-form'
 import type { Field } from '@usebacklit/protocol'
 import { BacklitProvider, FieldInput, FieldValue, type ComponentRegistry } from '@usebacklit/ui'
+import { resolveField } from '@usebacklit/ui-core'
 import designSystemCss from '@usebacklit/ui/styles.css?inline'
 
 /**
@@ -67,13 +68,22 @@ function useDarkMode() {
 }
 
 function RoleView({ field, value }: { field: Field; value: unknown }) {
-  const form = useForm({ defaultValues: { [field.name]: value } })
   if (field.role !== 'input') {
     return <FieldValue field={field} value={value} />
   }
+  return <InputView field={field} value={value} />
+}
+
+/**
+ * Edits the field in a form. `resolveField` moves the options of the record
+ * onto the field, so the form holds only the plain value, as a form does.
+ */
+function InputView({ field, value }: { field: Extract<Field, { role: 'input' }>; value: unknown }) {
+  const resolved = resolveField(field, value)
+  const form = useForm({ defaultValues: { [field.name]: resolved.value } })
   return (
     <FormProvider {...form}>
-      <FieldInput field={field} name={field.name} />
+      <FieldInput field={resolved.field} name={field.name} />
     </FormProvider>
   )
 }

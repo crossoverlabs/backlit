@@ -48,6 +48,23 @@ test.group('Field | number | node', () => {
     })
   })
 
+  test('carry the currency format and its options on the node', ({ assert }) => {
+    const node = fields
+      .number('price', { label: 'Price', format: 'currency', currency: 'USD', minorUnits: true })
+      [NODE_FOR]({ role: 'summary' })
+
+    assert.deepEqual(node, {
+      kind: 'number',
+      name: 'price',
+      label: 'Price',
+      format: 'currency',
+      currency: 'USD',
+      minorUnits: true,
+      role: 'summary',
+      variant: 'plain',
+    })
+  })
+
   test('use the default variant {variant} of the {role} role')
     .with([
       { role: 'summary', variant: 'plain' },
@@ -130,7 +147,7 @@ test.group('Field | number | value', () => {
 
 test.group('Field | number | configure callbacks', () => {
   test('wrap the value with the options of the record in the {role} role')
-    .with(['summary', 'detail'] as const)
+    .with(['summary', 'detail', 'input'] as const)
     .run(({ assert }, role) => {
       const field = fields
         .number('price')
@@ -147,14 +164,6 @@ test.group('Field | number | configure callbacks', () => {
         max: 100,
       })
     })
-
-  test('send only the number in the input role', ({ assert }) => {
-    const field = fields.number('price').configure(() => ({ decimals: 2, max: 100 }))
-    const node = field[NODE_FOR]({ role: 'input' })
-    const { report } = collectDefects()
-
-    assert.strictEqual(field[VALUE_FOR]({ price: 12.5 }, node, report), 12.5)
-  })
 
   test('keep the plain number when a callback returns no option', ({ assert }) => {
     const field = fields.number('price').configure(() => ({ decimals: undefined }))
@@ -197,6 +206,111 @@ test.group('Field | number | configure callbacks', () => {
   })
 })
 
+test.group('Field | number | currency', () => {
+  test('send a plain number when the currency is on the field', ({ assert }) => {
+    const field = fields.number('price', { format: 'currency', currency: 'USD' })
+    const node = field[NODE_FOR]({ role: 'summary' })
+    const { report, reasons } = collectDefects()
+
+    assert.strictEqual(field[VALUE_FOR]({ price: 1200 }, node, report), 1200)
+    assert.deepEqual(reasons, [])
+  })
+
+  test('send the currency of the record with the value in the {role} role')
+    .with(['summary', 'detail', 'input'] as const)
+    .run(({ assert }, role) => {
+      const field = fields
+        .number('price', { format: 'currency' })
+        .configure((row: { price: number; currency: string }) => ({ currency: row.currency }))
+      const node = field[NODE_FOR]({ role })
+      const { report, reasons } = collectDefects()
+
+      assert.deepEqual(field[VALUE_FOR]({ price: 940, currency: 'EUR' }, node, report), {
+        value: 940,
+        currency: 'EUR',
+      })
+      assert.deepEqual(reasons, [])
+    })
+
+  test('prefer the currency of the record over the currency of the field', ({ assert }) => {
+    const field = fields
+      .number('price', { format: 'currency', currency: 'USD' })
+      .configure(() => ({ currency: 'JPY' }))
+    const node = field[NODE_FOR]({ role: 'summary' })
+    const { report } = collectDefects()
+
+    assert.deepEqual(field[VALUE_FOR]({ price: 15800 }, node, report), {
+      value: 15800,
+      currency: 'JPY',
+    })
+  })
+
+  test('send null and report a defect for money with no currency in the {role} role')
+    .with(['summary', 'detail', 'input'] as const)
+    .run(({ assert }, role) => {
+      const field = fields
+        .number('price', { format: 'currency' })
+        .configure((row: { price: number; currency?: string }) => ({ currency: row.currency }))
+      const node = field[NODE_FOR]({ role })
+      const { report, reasons } = collectDefects()
+
+      assert.isNull(field[VALUE_FOR]({ price: 1200 }, node, report))
+      assert.deepEqual(reasons, ['money has no currency'])
+    })
+
+  test('send null and report a defect for the currency code {currency}')
+    .with([{ currency: 'US' }, { currency: 'USDX' }, { currency: 'U$D' }, { currency: '' }])
+    .run(({ assert }, { currency }) => {
+      const field = fields.number('price', { format: 'currency', currency })
+      const node = field[NODE_FOR]({ role: 'summary' })
+      const { report, reasons } = collectDefects()
+
+      assert.isNull(field[VALUE_FOR]({ price: 1200 }, node, report))
+      assert.deepEqual(reasons, [
+        `expected a currency code of three letters, got ${JSON.stringify(currency)}`,
+      ])
+    })
+
+  test('send null and report a defect for a code of the record that is not three letters', ({
+    assert,
+  }) => {
+    const field = fields
+      .number('price', { format: 'currency', currency: 'USD' })
+      .configure(() => ({ currency: 'US' }))
+    const node = field[NODE_FOR]({ role: 'detail' })
+    const { report, reasons } = collectDefects()
+
+    assert.isNull(field[VALUE_FOR]({ price: 1200 }, node, report))
+    assert.deepEqual(reasons, ['expected a currency code of three letters, got "US"'])
+  })
+
+  test('pass a code of three letters that Intl does not know', ({ assert }) => {
+    const field = fields.number('price', { format: 'currency', currency: 'USX' })
+    const node = field[NODE_FOR]({ role: 'summary' })
+    const { report, reasons } = collectDefects()
+
+    assert.strictEqual(field[VALUE_FOR]({ price: 1 }, node, report), 1)
+    assert.deepEqual(reasons, [])
+  })
+
+  test('send null with no defect when money with no currency has no value', ({ assert }) => {
+    const field = fields.number('price', { format: 'currency' })
+    const node = field[NODE_FOR]({ role: 'input' })
+    const { report, reasons } = collectDefects()
+
+    assert.isNull(field[VALUE_FOR]({}, node, report))
+    assert.deepEqual(reasons, [])
+  })
+
+  test('send the value in the stored unit with minorUnits', ({ assert }) => {
+    const field = fields.number('price', { format: 'currency', currency: 'USD', minorUnits: true })
+    const node = field[NODE_FOR]({ role: 'input' })
+    const { report } = collectDefects()
+
+    assert.strictEqual(field[VALUE_FOR]({ price: 120050 }, node, report), 120050)
+  })
+})
+
 test.group('Field | number | types', () => {
   test('preserve the field name as a literal', ({ expectTypeOf }) => {
     expectTypeOf(fields.number('stock')).toEqualTypeOf<NumberFieldBuilder<'stock'>>()
@@ -232,6 +346,32 @@ test.group('Field | number | types', () => {
     fields.number('price').configure(() => ({ decimals: 2 }))
     // @ts-expect-error format is set only on the field
     fields.number('price').configure(() => ({ format: 'percent' }))
+  })
+
+  test('accept currency and minorUnits with the currency format', ({ expectTypeOf }) => {
+    const field = fields.number('price', { format: 'currency', currency: 'USD', minorUnits: true })
+    expectTypeOf(field).toEqualTypeOf<NumberFieldBuilder<'price', unknown, 'currency'>>()
+
+    fields
+      .number('price', { format: 'currency' })
+      .configure((row: { currency: string }) => ({ currency: row.currency, minorUnits: true }))
+    fields.number('price').configure({ format: 'currency', currency: 'EUR' })
+  })
+
+  test('refuse currency and minorUnits with another format in the options', () => {
+    // @ts-expect-error currency applies only to the currency format
+    fields.number('price', { currency: 'USD' })
+    // @ts-expect-error minorUnits applies only to the currency format
+    fields.number('price', { minorUnits: true })
+    // @ts-expect-error currency applies only to the currency format
+    fields.number('price').configure({ currency: 'USD' })
+  })
+
+  test('refuse currency and minorUnits with another format in a configure callback', () => {
+    // @ts-expect-error currency applies only to the currency format
+    fields.number('price').configure(() => ({ currency: 'USD' }))
+    // @ts-expect-error minorUnits applies only to the currency format
+    fields.number('price').configure(() => ({ minorUnits: true }))
   })
 })
 

@@ -306,3 +306,115 @@ test('a number with no value shows a dash', async () => {
 
   await expect.element(page.getByTestId('cell')).toHaveTextContent('—')
 })
+
+test.each([
+  { role: 'summary', value: 1200, currency: 'USD', text: '$1,200.00' },
+  { role: 'detail', value: 1200, currency: 'USD', text: '$1,200.00' },
+  { role: 'summary', value: 15800, currency: 'JPY', text: '¥15,800' },
+  { role: 'detail', value: 3.5, currency: 'KWD', text: 'KWD 3.500' },
+  { role: 'summary', value: 1, currency: 'USX', text: 'USX 1.00' },
+] as const)(
+  'money in the $role role shows $value $currency as "$text"',
+  async ({ role, value, currency, text }) => {
+    const { Provider } = providerWith()
+    await render(
+      <span data-testid="cell">
+        <FieldValue
+          field={numberField({ role, variant: 'plain', format: 'currency', currency })}
+          value={value}
+        />
+      </span>,
+      { wrapper: Provider }
+    )
+
+    await expect.element(page.getByTestId('cell')).toHaveTextContent(text)
+  }
+)
+
+test('money with minorUnits shows 120050 USD as "$1,200.50"', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <span data-testid="cell">
+      <FieldValue
+        field={numberField({
+          role: 'summary',
+          variant: 'plain',
+          format: 'currency',
+          currency: 'USD',
+          minorUnits: true,
+        })}
+        value={120050}
+      />
+    </span>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByTestId('cell')).toHaveTextContent('$1,200.50')
+})
+
+test('money takes the currency of its record over the currency of the field', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <span data-testid="cell">
+      <FieldValue
+        field={numberField({
+          role: 'detail',
+          variant: 'plain',
+          format: 'currency',
+          currency: 'USD',
+        })}
+        value={{ value: 940, currency: 'EUR' }}
+      />
+    </span>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByTestId('cell')).toHaveTextContent('€940.00')
+})
+
+test('money with decimals fixes its fraction digits', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <span data-testid="cell">
+      <FieldValue
+        field={numberField({
+          role: 'summary',
+          variant: 'plain',
+          format: 'currency',
+          currency: 'USD',
+          decimals: 0,
+        })}
+        value={1200.4}
+      />
+    </span>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByTestId('cell')).toHaveTextContent('$1,200')
+})
+
+test.each([{ currency: undefined }, { currency: 'US' }])(
+  'money with the currency $currency shows a dash and reports a defect',
+  async ({ currency }) => {
+    const { Provider, defects } = providerWith()
+    await render(
+      <span data-testid="cell">
+        <FieldValue
+          field={numberField({
+            role: 'summary',
+            variant: 'plain',
+            format: 'currency',
+            ...(currency !== undefined && { currency }),
+          })}
+          value={1200}
+        />
+      </span>,
+      { wrapper: Provider }
+    )
+
+    await expect.element(page.getByTestId('cell')).toHaveTextContent('—')
+    expect(defects).toContainEqual({
+      message: 'money in field "stock" has no currency code of three letters; showing "—".',
+    })
+  }
+)

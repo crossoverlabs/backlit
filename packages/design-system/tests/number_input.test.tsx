@@ -85,3 +85,67 @@ test('a disabled number input ignores typing', async () => {
   await userEvent.type(input, '1', { skipClick: true })
   await expect.element(page.getByTestId('value')).toHaveTextContent('7')
 })
+
+test('a number input shows its suffix outside the text that the person edits', async () => {
+  await render(<StockInput initial={42} suffix="%" />)
+
+  await expect.element(page.getByText('%')).toBeVisible()
+  await expect.element(page.getByLabelText('Stock')).toHaveValue('42')
+})
+
+test('a number input with a suffix gives the typed number with no suffix', async () => {
+  await render(<StockInput initial={null} suffix="%" />)
+  const input = page.getByLabelText('Stock')
+
+  await userEvent.type(input, '15')
+  await userEvent.tab()
+
+  await expect.element(page.getByTestId('value')).toHaveTextContent('15')
+  await expect.element(input).toHaveValue('15')
+})
+
+test('a number input names its suffix as its description', async () => {
+  await render(<StockInput initial={42} suffix="%" />)
+
+  await expect.element(page.getByLabelText('Stock')).toHaveAccessibleDescription('%')
+})
+
+test('a press on the suffix puts the focus in the input', async () => {
+  await render(<StockInput initial={42} suffix="%" />)
+
+  await page.getByText('%').click()
+
+  await expect.element(page.getByLabelText('Stock')).toHaveFocus()
+})
+
+test('a number input shows its prefix outside the text that the person edits', async () => {
+  await render(<StockInput initial={1200} prefix="$" />)
+
+  await expect.element(page.getByText('$')).toBeVisible()
+  await expect.element(page.getByLabelText('Stock')).toHaveValue('1,200')
+})
+
+test('a number input with a prefix gives the typed number with no prefix', async () => {
+  await render(<StockInput initial={null} prefix="$" />)
+  const input = page.getByLabelText('Stock')
+
+  await userEvent.type(input, '49')
+  await userEvent.tab()
+
+  await expect.element(page.getByTestId('value')).toHaveTextContent('49')
+  await expect.element(input).toHaveValue('49')
+})
+
+test('a number input names its prefix as its description', async () => {
+  await render(<StockInput initial={42} prefix="$" />)
+
+  await expect.element(page.getByLabelText('Stock')).toHaveAccessibleDescription('$')
+})
+
+test('a press on the prefix puts the focus in the input', async () => {
+  await render(<StockInput initial={42} prefix="$" />)
+
+  await page.getByText('$').click()
+
+  await expect.element(page.getByLabelText('Stock')).toHaveFocus()
+})
