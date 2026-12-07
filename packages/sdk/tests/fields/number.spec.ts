@@ -48,6 +48,22 @@ test.group('Field | number | node', () => {
     })
   })
 
+  test('carry the percent format on the node', ({ assert }) => {
+    const node = fields
+      .number('discount', { label: 'Discount', format: 'percent', max: 1 })
+      [NODE_FOR]({ role: 'summary' })
+
+    assert.deepEqual(node, {
+      kind: 'number',
+      name: 'discount',
+      label: 'Discount',
+      format: 'percent',
+      max: 1,
+      role: 'summary',
+      variant: 'plain',
+    })
+  })
+
   test('use the default variant {variant} of the {role} role')
     .with([
       { role: 'summary', variant: 'plain' },

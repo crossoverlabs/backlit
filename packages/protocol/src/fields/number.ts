@@ -42,7 +42,14 @@ export type NumberInputVariant = NumberInputVariants[keyof NumberInputVariants]
  * as a percentage or an amount of money. A number with no format is a plain
  * number. Each format adds itself here by declaration merging.
  */
-export interface NumberFormats {}
+export interface NumberFormats {
+  /**
+   * A share of a whole, such as a discount. The value is the ratio: `0.42`
+   * shows as "42%". `min` and `max` are ratios too, and `step` is in percent
+   * units.
+   */
+  percent: 'percent'
+}
 
 export type NumberFormat = NumberFormats[keyof NumberFormats]
 
@@ -81,6 +88,8 @@ export type NumberRecordValue = Prettify<
 export type NumberField = Prettify<
   FieldBase & {
     kind: 'number'
+    /** What the number is. With no format, the number is a plain number. */
+    format?: NumberFormat
   } & NumberOptions &
     GetFieldRoleAndVariantFor<'number'>
 >

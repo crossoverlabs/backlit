@@ -90,13 +90,14 @@ export class NumberFieldBuilder<Name extends string = string, Row = unknown>
    * role. The node carries each option that the field sets.
    */
   [NODE_FOR](options: FieldNodeOptions): NumberField {
-    const { label, description, decimals, min, max, step, allowOutOfRange } = this.#options
+    const { label, description, format, decimals, min, max, step, allowOutOfRange } = this.#options
 
     return {
       kind: 'number',
       name: this.#name,
       label: label ?? '',
       ...(description !== undefined && { description }),
+      ...(format !== undefined && { format }),
       ...(decimals !== undefined && { decimals }),
       ...(min !== undefined && { min }),
       ...(max !== undefined && { max }),
