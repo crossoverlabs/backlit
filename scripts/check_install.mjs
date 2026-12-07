@@ -48,6 +48,20 @@ const FIXTURE_CLASS = '[--backlit-install-check:1]'
  */
 const DESIGN_SYSTEM_CLASS = '[&>svg]:size-3.5'
 
+/**
+ * The classes of a badge with a tone. They read the variables of the tone
+ * through `var()`, so each version of the peer range must compile them.
+ */
+const TONE_CLASSES = ['bg-(--tone)/10', 'text-(--tone-foreground)']
+
+/**
+ * A rule of one tone of the default theme, and a colour of the Tailwind
+ * palette that it reads. The colour must be declared, or the tone has no
+ * colour.
+ */
+const TONE_RULE = '[data-tone=success]'
+const TONE_COLOUR = '--color-emerald-600:'
+
 const failures = []
 
 function fail(message) {
@@ -348,8 +362,8 @@ function checkOldestTailwind(folder, tarballs, catalog, packageManager) {
 }
 
 /**
- * The CSS holds a class of `design-system`, and the class of the fixture in
- * the build of `ui`.
+ * The CSS holds a class of `design-system`, the class of the fixture in the
+ * build of `ui`, the tone classes of the badge, and the rule of a tone.
  */
 function checkClasses(css, label) {
   for (const [name, className] of [
@@ -361,6 +375,24 @@ function checkClasses(css, label) {
     } else {
       fail(`${label}: the CSS does not hold the class ${className} of ${name}`)
     }
+  }
+
+  for (const className of TONE_CLASSES) {
+    if (css.includes(selectorOf(className))) {
+      pass(`${label}: the CSS holds the tone class ${className}`)
+    } else {
+      fail(`${label}: the CSS does not hold the tone class ${className}`)
+    }
+  }
+
+  const toneRule = css.replace(/["']/g, '').includes(TONE_RULE)
+  const toneColour = css.includes(TONE_COLOUR)
+  if (toneRule && toneColour) {
+    pass(`${label}: the CSS holds the rule ${TONE_RULE} and declares ${TONE_COLOUR}`)
+  } else {
+    fail(
+      `${label}: the CSS holds the rule ${TONE_RULE}: ${toneRule}, declares ${TONE_COLOUR}: ${toneColour}`
+    )
   }
 }
 
