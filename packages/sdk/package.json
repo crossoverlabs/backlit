@@ -29,7 +29,9 @@
     "dev": "tsdown --watch",
     "lint": "oxlint",
     "typecheck": "tsc --noEmit",
-    "test": "node bin/test.ts"
+    "test": "node bin/test.ts",
+    "test:bun": "bun bin/test.ts",
+    "test:workerd": "test-workerd"
   },
   "dependencies": {
     "@usebacklit/protocol": "workspace:*",
@@ -39,6 +41,7 @@
   },
   "devDependencies": {
     "@usebacklit/oxlint-config": "workspace:*",
+    "@usebacklit/test-workerd": "workspace:*",
     "@usebacklit/tsconfig": "workspace:*",
     "@japa/assert": "catalog:",
     "@japa/expect-type": "catalog:",
