@@ -15,10 +15,38 @@ import type { NumberField } from '@usebacklit/protocol'
  * shows and edits in the same way. `decimals` fixes the fraction digits: with
  * `2`, 1.5 shows as "1.50", and the input rounds a typed value to 2 digits.
  * Each format adds its options here.
+ *
+ * `percent` shows the ratio with the sign of the locale: 0.0342 shows as
+ * "3.4%". With no `decimals`, it shows at most 1 fraction digit.
  */
 export function numberFormatOptions(field: NumberField): Intl.NumberFormatOptions {
+  const fractionDigits = numberFractionDigits(field)
+
+  if (field.format === 'percent') {
+    return { style: 'percent', ...(fractionDigits ?? { maximumFractionDigits: 1 }) }
+  }
+
+  return fractionDigits ?? {}
+}
+
+/**
+ * Maps the options of a number field to the options of `Intl.NumberFormat`
+ * for its input. A percentage edits in percent units with a fixed "%" after
+ * the value, so its input formats a plain number. Each other format edits as
+ * it shows.
+ */
+export function numberInputFormatOptions(field: NumberField): Intl.NumberFormatOptions {
+  if (field.format === 'percent') {
+    return numberFractionDigits(field) ?? {}
+  }
+
+  return numberFormatOptions(field)
+}
+
+/** Fixes both fraction digits at `decimals`, when the field sets it. */
+function numberFractionDigits(field: NumberField): Intl.NumberFormatOptions | undefined {
   if (field.decimals === undefined) {
-    return {}
+    return undefined
   }
 
   return {
