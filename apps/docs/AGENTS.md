@@ -13,4 +13,5 @@ The public docs of Backlit, built with Blume (https://useblume.dev). We also set
 - An extension example is a folder in `docs/_cases/extending/` with `field.case.ts`, and with `protocol.ts`, `sdk.ts` and `components.tsx` when it needs them. Each file that exists gets a tab. `components.tsx` exports `components`, and the preview gives them to `BacklitProvider`.
 - The preview (`islands/FieldPreview.tsx`) renders in a shadow root, so the styles of the design system and of the docs site do not reach each other.
 - The docs import the build output of the packages. Run `pnpm dev` at the root: it watches each package and runs `blume dev`. It runs at `http://localhost:4321`.
-- Each page follows the rules in `WRITING.md`.
+- Each page follows the rules in `WRITING.md`. An existing page is not a rule: when a page that you copy breaks a rule, follow the rule.
+- Before you hand back, read each page that you added or changed against `WRITING.md`, one sentence at a time, as a developer who uses Backlit. Fix each sentence that breaks a rule.

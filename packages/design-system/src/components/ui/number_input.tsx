@@ -1,4 +1,5 @@
 import type * as React from 'react'
+import { useId, useRef } from 'react'
 import { NumberField as NumberFieldPrimitive } from '@base-ui/react/number-field'
 
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
@@ -6,13 +7,28 @@ import { cn } from '../../lib/utils.ts'
 import { Icon } from '../../icons/registry.tsx'
 
 /*
- * The input of `Input`, with tabular figures and room on the right for the
- * step buttons: 40px high, 8px corners, a 1px `--input` border with a darker
- * bottom edge in light mode, `shadow-xs`, 14px text, and a quiet focus ring.
+ * The box of the input, drawn by the group, so a suffix sits inside the box
+ * beside the editable text: 40px high, 8px corners, a 1px `--input` border
+ * with a darker bottom edge in light mode, `shadow-xs`, and a quiet focus
+ * ring. The group leaves room on the right for the step buttons. The focus,
+ * the invalid and the disabled styles follow the state of the input.
+ */
+const groupClasses =
+  'relative flex h-10 w-full min-w-0 rounded-md border border-input border-b-[color-mix(in_oklab,var(--input)_80%,var(--foreground))] bg-background pr-8 shadow-xs transition-[color,border-color,box-shadow] has-[[data-slot=number-input-input]:focus-visible]:border-ring has-[[data-slot=number-input-input]:focus-visible]:ring-2 has-[[data-slot=number-input-input]:focus-visible]:ring-ring/25 has-[[data-slot=number-input-input]:disabled]:cursor-not-allowed has-[[data-slot=number-input-input]:disabled]:opacity-50 has-[[data-slot=number-input-input]:disabled]:shadow-none has-[[data-slot=number-input-input][aria-invalid=true]]:border-destructive has-[[data-slot=number-input-input][aria-invalid=true]]:border-b-destructive has-[[data-slot=number-input-input][aria-invalid=true]]:ring-0 dark:border-b-input dark:bg-input/30 dark:shadow-none'
+
+/*
+ * The editable text, with tabular figures, 14px text and no box of its own.
  * The value stays at the left edge, as in the text input.
  */
 const inputClasses =
-  'h-10 w-full min-w-0 rounded-md border border-input border-b-[color-mix(in_oklab,var(--input)_80%,var(--foreground))] bg-background py-2 pr-9 pl-3 text-sm text-foreground tabular-nums shadow-xs transition-[color,border-color,box-shadow] outline-none selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none aria-invalid:border-destructive aria-invalid:border-b-destructive aria-invalid:ring-0 aria-invalid:focus-visible:border-destructive aria-invalid:focus-visible:ring-0 dark:border-b-input dark:bg-input/30 dark:shadow-none'
+  'h-full min-w-0 flex-1 bg-transparent py-2 pr-1 pl-3 text-sm text-foreground tabular-nums outline-none selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground disabled:cursor-not-allowed'
+
+/*
+ * The fixed text after the value, in the muted colour. The person cannot
+ * select or edit it. A press on it puts the focus in the input.
+ */
+const suffixClasses =
+  'flex shrink-0 cursor-text items-center pr-2 pl-1 text-sm whitespace-nowrap text-muted-foreground select-none'
 
 /*
  * One step button. The two buttons stack inside the input on the right, 4px
@@ -38,6 +54,10 @@ const stepClasses =
  * With `steppers={false}`, the input has no step buttons, and the arrow keys
  * do not step the value. Use it for a number that is not a quantity, such as
  * an order number. `monospace` draws the value in the monospace font.
+ *
+ * `suffix` is a fixed text after the value, such as "%" or "kg", in the
+ * muted colour. It is outside the text that the person edits, so the value
+ * does not hold it. The input names it as its description.
  */
 function NumberInput({
   className,
@@ -45,10 +65,12 @@ function NumberInput({
   locale,
   steppers = true,
   monospace = false,
+  suffix,
   ...props
 }: Omit<React.ComponentProps<typeof NumberFieldPrimitive.Root>, 'children' | 'render'> & {
   steppers?: boolean | undefined
   monospace?: boolean | undefined
+  suffix?: string | undefined
 }) {
   const variantClasses = getVariantClasses('cn-number-input', {
     steppers: steppers ? 'on' : 'off',
@@ -59,6 +81,8 @@ function NumberInput({
       ? new Intl.NumberFormat(locale).formatToParts(1.5).find((part) => part.type === 'decimal')
           ?.value
       : undefined
+  const suffixId = useId()
+  const inputRef = useRef<HTMLInputElement>(null)
 
   return (
     <NumberFieldPrimitive.Root
@@ -68,12 +92,20 @@ function NumberInput({
       locale={locale}
       {...props}
     >
-      <NumberFieldPrimitive.Group data-slot="number-input-group" className="relative">
+      <NumberFieldPrimitive.Group
+        data-slot="number-input-group"
+        className={cn(
+          groupClasses,
+          !steppers && 'pr-2',
+          getVariantClasses('cn-number-input-group', {})
+        )}
+      >
         <NumberFieldPrimitive.Input
+          ref={inputRef}
           data-slot="number-input-input"
+          aria-describedby={suffix === undefined ? undefined : suffixId}
           className={cn(
             inputClasses,
-            !steppers && 'pr-3',
             monospace && 'font-mono',
             getVariantClasses('cn-number-input-input', {})
           )}
@@ -90,6 +122,19 @@ function NumberInput({
             }
           }}
         />
+        {suffix !== undefined && (
+          <span
+            id={suffixId}
+            data-slot="number-input-suffix"
+            className={cn(suffixClasses, getVariantClasses('cn-number-input-suffix', {}))}
+            onPointerDown={(event) => {
+              event.preventDefault()
+              inputRef.current?.focus()
+            }}
+          >
+            {suffix}
+          </span>
+        )}
         {steppers && (
           <span
             data-slot="number-input-steppers"

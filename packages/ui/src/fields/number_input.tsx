@@ -12,7 +12,7 @@ import { Controller, useFormContext } from 'react-hook-form'
 import type { NumberField } from '@usebacklit/protocol'
 import { NumberInput as NumberInputControl } from '@usebacklit/design-system'
 
-import { numberFormatOptions } from './number_format.ts'
+import { numberInputFormatOptions } from './number_format.ts'
 import type { FieldInputProps } from '../types.ts'
 
 /**
@@ -25,6 +25,10 @@ import type { FieldInputProps } from '../types.ts'
  *
  * An `identifier` is monospace, and has no step buttons, because going from
  * 104213 to 104214 is another record. The arrow keys do not step it.
+ *
+ * A percentage edits in percent units, with a fixed "%" after the value: the
+ * form holds `0.42`, and the input shows 42. `min` and `max` are ratios, as
+ * the value is, and `step` is in percent units.
  */
 export function NumberInput({
   field,
@@ -32,6 +36,7 @@ export function NumberInput({
   disabled = false,
 }: FieldInputProps<Extract<NumberField, { role: 'input' }>>): React.ReactElement {
   const { control } = useFormContext()
+  const scale = field.format === 'percent' ? new PercentScale(field.decimals) : undefined
 
   return (
     <Controller
@@ -42,19 +47,59 @@ export function NumberInput({
         <NumberInputControl
           inputRef={wiring.ref}
           name={wiring.name}
-          value={typeof wiring.value === 'number' ? wiring.value : null}
+          value={
+            typeof wiring.value === 'number' ? (scale?.toShown(wiring.value) ?? wiring.value) : null
+          }
           disabled={Boolean(wiring.disabled)}
-          format={numberFormatOptions(field)}
-          min={field.min}
-          max={field.max}
+          format={numberInputFormatOptions(field)}
+          min={field.min === undefined ? undefined : (scale?.toLimit(field.min) ?? field.min)}
+          max={field.max === undefined ? undefined : (scale?.toLimit(field.max) ?? field.max)}
           step={field.step}
           allowOutOfRange={field.allowOutOfRange}
           steppers={field.format !== 'identifier'}
           monospace={field.format === 'identifier'}
+          suffix={scale === undefined ? undefined : '%'}
           onBlur={wiring.onBlur}
-          onValueChange={(value) => wiring.onChange(value)}
+          onValueChange={(value) =>
+            wiring.onChange(value === null ? null : (scale?.toValue(value) ?? value))
+          }
         />
       )}
     />
   )
+}
+
+/**
+ * Scales a ratio to percent units for the input, and back. A scale by 100
+ * gives float noise, such as 0.29 × 100 = 28.999999999999996, so each
+ * direction cuts the result to 15 significant digits, as Base UI 1.9.0 cleans
+ * its own steps (`number-field/utils/validate.mjs`). With `decimals`, the
+ * shown number rounds to `decimals`, and the ratio to `decimals` + 2.
+ */
+class PercentScale {
+  #decimals: number | undefined
+
+  constructor(decimals: number | undefined) {
+    this.#decimals = decimals
+  }
+
+  /** The ratio in the form as the number that the input shows: 0.29 is 29. */
+  toShown(ratio: number): number {
+    return this.#round(ratio * 100, this.#decimals)
+  }
+
+  /** The number that the person typed as the ratio for the form: 14.3 is 0.143. */
+  toValue(shown: number): number {
+    return this.#round(shown / 100, this.#decimals === undefined ? undefined : this.#decimals + 2)
+  }
+
+  /** A limit of the field, a ratio, in percent units: `max: 1` is 100. */
+  toLimit(ratio: number): number {
+    return this.#round(ratio * 100, undefined)
+  }
+
+  #round(value: number, digits: number | undefined): number {
+    const cut = Number.parseFloat(value.toPrecision(15))
+    return digits === undefined ? cut : Number(cut.toFixed(digits))
+  }
 }

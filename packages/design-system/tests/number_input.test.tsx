@@ -134,3 +134,35 @@ test.each(['ArrowUp', 'ArrowDown'])(
     await expect.element(page.getByTestId('value')).toHaveTextContent('104213')
   }
 )
+
+test('a number input shows its suffix outside the text that the person edits', async () => {
+  await render(<StockInput initial={42} suffix="%" />)
+
+  await expect.element(page.getByText('%')).toBeVisible()
+  await expect.element(page.getByLabelText('Stock')).toHaveValue('42')
+})
+
+test('a number input with a suffix gives the typed number with no suffix', async () => {
+  await render(<StockInput initial={null} suffix="%" />)
+  const input = page.getByLabelText('Stock')
+
+  await userEvent.type(input, '15')
+  await userEvent.tab()
+
+  await expect.element(page.getByTestId('value')).toHaveTextContent('15')
+  await expect.element(input).toHaveValue('15')
+})
+
+test('a number input names its suffix as its description', async () => {
+  await render(<StockInput initial={42} suffix="%" />)
+
+  await expect.element(page.getByLabelText('Stock')).toHaveAccessibleDescription('%')
+})
+
+test('a press on the suffix puts the focus in the input', async () => {
+  await render(<StockInput initial={42} suffix="%" />)
+
+  await page.getByText('%').click()
+
+  await expect.element(page.getByLabelText('Stock')).toHaveFocus()
+})

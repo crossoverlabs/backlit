@@ -363,3 +363,129 @@ test('a number field pulls a typed number inside max with no allowOutOfRange', a
   await userEvent.tab()
   await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":10}')
 })
+
+test.each([
+  { typed: '14.35', value: 0.1435 },
+  { typed: '14.3', value: 0.143 },
+  { typed: '42', value: 0.42 },
+])('a percent field puts $value in the form when $typed is typed', async ({ typed, value }) => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: null }}>
+      <FieldInput
+        field={numberField({ role: 'input', variant: 'input', format: 'percent' })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await userEvent.type(page.getByRole('textbox'), typed)
+  await expect
+    .element(page.getByTestId('values'))
+    .toHaveTextContent(JSON.stringify({ stock: value }))
+})
+
+test('a percent field shows the ratio in the form in percent units', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: 0.29 }}>
+      <FieldInput
+        field={numberField({ role: 'input', variant: 'input', format: 'percent' })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByRole('textbox')).toHaveValue('29')
+})
+
+test('a percent field shows a fixed "%" after the value', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: 0.42 }}>
+      <FieldInput
+        field={numberField({ role: 'input', variant: 'input', format: 'percent' })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByRole('textbox')).toHaveAccessibleDescription('%')
+  await expect.element(page.getByRole('textbox')).toHaveValue('42')
+})
+
+test('a percent field with decimals rounds the shown number and the ratio', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: 0.12345 }}>
+      <FieldInput
+        field={numberField({ role: 'input', variant: 'input', format: 'percent', decimals: 1 })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  const input = page.getByRole('textbox')
+  await expect.element(input).toHaveValue('12.3')
+
+  await userEvent.clear(input)
+  await userEvent.type(input, '14.36')
+  await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":0.144}')
+})
+
+test('a percent field with max 1 stops Arrow Up at 100', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: 0.995 }}>
+      <FieldInput
+        field={numberField({ role: 'input', variant: 'input', format: 'percent', max: 1 })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  const input = page.getByRole('textbox')
+  await userEvent.click(input)
+  await userEvent.keyboard('{ArrowUp}')
+  await expect.element(input).toHaveValue('100')
+  await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":1}')
+
+  await userEvent.keyboard('{ArrowUp}')
+  await expect.element(input).toHaveValue('100')
+  await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":1}')
+})
+
+test.each([
+  { step: undefined, value: 0.43 },
+  { step: 5, value: 0.47 },
+])(
+  'a percent field with step $step adds it in percent units on Arrow Up',
+  async ({ step, value }) => {
+    const { Provider } = providerWith()
+    await render(
+      <TestForm values={{ stock: 0.42 }}>
+        <FieldInput
+          field={numberField({
+            role: 'input',
+            variant: 'input',
+            format: 'percent',
+            ...(step !== undefined && { step }),
+          })}
+          name="stock"
+        />
+      </TestForm>,
+      { wrapper: Provider }
+    )
+
+    await userEvent.click(page.getByRole('textbox'))
+    await userEvent.keyboard('{ArrowUp}')
+    await expect
+      .element(page.getByTestId('values'))
+      .toHaveTextContent(JSON.stringify({ stock: value }))
+  }
+)
