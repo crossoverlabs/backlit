@@ -23,12 +23,19 @@ const CURRENCY_CODE = /^[A-Za-z]{3}$/
  * `2`, 1.5 shows as "1.50", and the input rounds a typed value to 2 digits.
  * Each format adds its options here.
  *
+ * `percent` shows the ratio with the sign of the locale: 0.0342 shows as
+ * "3.4%". With no `decimals`, it shows at most 1 fraction digit.
+ *
  * `currency` shows the symbol of the locale, and the fraction digits of the
  * currency: 1200 USD shows as "$1,200.00", and 15800 JPY as "¥15,800".
  */
 export function numberFormatOptions(field: NumberField): Intl.NumberFormatOptions {
   const fractionDigits = numberFractionDigits(field)
   const currency = fieldCurrency(field)
+
+  if (field.format === 'percent') {
+    return { style: 'percent', ...(fractionDigits ?? { maximumFractionDigits: 1 }) }
+  }
 
   if (currency !== undefined) {
     return { style: 'currency', currency, ...fractionDigits }
@@ -39,11 +46,17 @@ export function numberFormatOptions(field: NumberField): Intl.NumberFormatOption
 
 /**
  * Maps the options of a number field to the options of `Intl.NumberFormat`
- * for its input. Money edits as a plain number, with the symbol as a fixed
- * marker beside it, and with the fraction digits of the currency: a typed
- * 1.234 USD gives 1.23. Each other format edits as it shows.
+ * for its input. A percentage edits in percent units with a fixed "%" after
+ * the value, so its input formats a plain number. Money edits as a plain
+ * number, with the symbol as a fixed marker beside it, and with the fraction
+ * digits of the currency: a typed 1.234 USD gives 1.23. Each other format
+ * edits as it shows.
  */
 export function numberInputFormatOptions(field: NumberField): Intl.NumberFormatOptions {
+  if (field.format === 'percent') {
+    return numberFractionDigits(field) ?? {}
+  }
+
   if (field.format === 'currency') {
     const currency = fieldCurrency(field)
     const digits =
@@ -117,14 +130,19 @@ export class MinorUnitScale {
     this.#factor = 10 ** currencyFractionDigits(currency)
   }
 
-  /** The stored value as the amount: 120050 is 1200.5. */
-  toAmount(minorUnits: number): number {
+  /** The stored value as the amount that the input shows: 120050 is 1200.5. */
+  toShown(minorUnits: number): number {
     return minorUnits / this.#factor
   }
 
-  /** The amount as a whole number of the smallest unit: 1200.5 is 120050. */
-  toMinorUnits(amount: number): number {
+  /** The amount that the person typed as a whole number of the smallest unit: 1200.5 is 120050. */
+  toValue(amount: number): number {
     return Math.round(amount * this.#factor)
+  }
+
+  /** A limit of the field, in the unit of the value, as an amount: `max: 100000` is 1000. */
+  toLimit(minorUnits: number): number {
+    return minorUnits / this.#factor
   }
 }
 
@@ -154,5 +172,5 @@ export function numberToShow(
     return null
   }
 
-  return field.minorUnits === true ? new MinorUnitScale(currency).toAmount(value) : value
+  return field.minorUnits === true ? new MinorUnitScale(currency).toShown(value) : value
 }

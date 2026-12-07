@@ -418,3 +418,31 @@ test.each([{ currency: undefined }, { currency: 'US' }])(
     })
   }
 )
+
+test.each([
+  { role: 'summary', decimals: undefined, value: 0.0342, text: '3.4%' },
+  { role: 'detail', decimals: undefined, value: 0.42, text: '42%' },
+  { role: 'summary', decimals: 2, value: 0.0342, text: '3.42%' },
+  { role: 'detail', decimals: 2, value: 0.04, text: '4.00%' },
+] as const)(
+  'a percentage in the $role role with decimals $decimals shows $value as "$text"',
+  async ({ role, decimals, value, text }) => {
+    const { Provider } = providerWith()
+    await render(
+      <span data-testid="cell">
+        <FieldValue
+          field={numberField({
+            role,
+            variant: 'plain',
+            format: 'percent',
+            ...(decimals !== undefined && { decimals }),
+          })}
+          value={value}
+        />
+      </span>,
+      { wrapper: Provider }
+    )
+
+    await expect.element(page.getByTestId('cell')).toHaveTextContent(text)
+  }
+)

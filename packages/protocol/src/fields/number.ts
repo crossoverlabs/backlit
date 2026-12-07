@@ -44,6 +44,12 @@ export type NumberInputVariant = NumberInputVariants[keyof NumberInputVariants]
  */
 export interface NumberFormats {
   /**
+   * A share of a whole, such as a discount. The value is the ratio: `0.42`
+   * shows as "42%". `min` and `max` are ratios too, and `step` is in percent
+   * units.
+   */
+  percent: 'percent'
+  /**
    * An amount of money. The value is a number in the currency of `currency`:
    * 1200 USD shows as "$1,200.00", with the fraction digits of the currency.
    * With `minorUnits`, the value is a whole number of the smallest unit, such

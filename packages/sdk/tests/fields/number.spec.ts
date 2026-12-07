@@ -48,6 +48,22 @@ test.group('Field | number | node', () => {
     })
   })
 
+  test('carry the percent format on the node', ({ assert }) => {
+    const node = fields
+      .number('discount', { label: 'Discount', format: 'percent', max: 1 })
+      [NODE_FOR]({ role: 'summary' })
+
+    assert.deepEqual(node, {
+      kind: 'number',
+      name: 'discount',
+      label: 'Discount',
+      format: 'percent',
+      max: 1,
+      role: 'summary',
+      variant: 'plain',
+    })
+  })
+
   test('carry the currency format and its options on the node', ({ assert }) => {
     const node = fields
       .number('price', { label: 'Price', format: 'currency', currency: 'USD', minorUnits: true })
