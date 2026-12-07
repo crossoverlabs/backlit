@@ -9,7 +9,7 @@ import {
   FieldValue,
   type FieldValueProps,
 } from '../src/main.ts'
-import { booleanField, providerWith } from './helpers/fields.tsx'
+import { booleanField, providerWith, textField } from './helpers/fields.tsx'
 import type {} from './helpers/icon_variant.ts'
 import type {} from './helpers/print_role.ts'
 
@@ -138,4 +138,113 @@ test('a field value outside a provider throws', async () => {
   await expect(
     render(<FieldValue field={booleanField({ role: 'summary', variant: 'check' })} value={true} />)
   ).rejects.toThrow(E_MISSING_BACKLIT_PROVIDER)
+})
+
+test('a plain text field in summary keeps the full text on one line with an ellipsis', async () => {
+  const { Provider } = providerWith()
+  const longText = 'A long customer note that stays on one line in a summary view'
+  await render(
+    <div style={{ width: '120px' }}>
+      <FieldValue field={textField({ role: 'summary', variant: 'plain' })} value={longText} />
+    </div>,
+    { wrapper: Provider }
+  )
+
+  const element = page.getByText(longText)
+  await expect.element(element).toHaveTextContent(longText)
+  await expect.element(element).toHaveStyle({
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+  })
+})
+
+test('a plain text field in detail keeps line breaks', async () => {
+  const { Provider } = providerWith()
+  const multiline = 'First line\nSecond line'
+  await render(
+    <FieldValue field={textField({ role: 'detail', variant: 'plain' })} value={multiline} />,
+    { wrapper: Provider }
+  )
+
+  const element = page.getByText(multiline)
+  await expect.element(element).toHaveStyle({ whiteSpace: 'pre-line' })
+  expect(element.element().textContent).toBe(multiline)
+})
+
+test('a text badge takes the tone of the value over the tone of the node', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <FieldValue
+      field={textField({ role: 'summary', variant: 'badge', tone: 'info' })}
+      value={{ value: 'Overdue', tone: 'danger' }}
+    />,
+    { wrapper: Provider }
+  )
+
+  const badge = page.getByText('Overdue')
+  await expect.element(badge).toHaveAttribute('data-slot', 'badge')
+  await expect.element(badge).toHaveAttribute('data-tone', 'danger')
+})
+
+test('a text badge falls back to the tone of the node, and draws neutral with no tone', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <>
+      <FieldValue
+        field={textField({ role: 'summary', variant: 'badge', tone: 'success' })}
+        value="Active"
+      />
+      <FieldValue field={textField({ role: 'detail', variant: 'badge' })} value="Draft" />
+    </>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByText('Active')).toHaveAttribute('data-tone', 'success')
+  await expect.element(page.getByText('Draft')).toHaveAttribute('data-tone', 'neutral')
+})
+
+test('a text indicator takes the tone of the value over the tone of the node', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <FieldValue
+      field={textField({ role: 'summary', variant: 'indicator', tone: 'info' })}
+      value={{ value: 'Failed', tone: 'danger' }}
+    />,
+    { wrapper: Provider }
+  )
+
+  const root = page.getByText('Failed').element().parentElement
+  expect(root?.getAttribute('data-slot')).toBe('indicator')
+  expect(root?.getAttribute('data-tone')).toBe('danger')
+})
+
+test('a text indicator falls back to the tone of the node, and draws neutral with no tone', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <>
+      <FieldValue
+        field={textField({ role: 'summary', variant: 'indicator', tone: 'warning' })}
+        value="Pending"
+      />
+      <FieldValue field={textField({ role: 'detail', variant: 'indicator' })} value="Queued" />
+    </>,
+    { wrapper: Provider }
+  )
+
+  const pendingRoot = page.getByText('Pending').element().parentElement
+  const queuedRoot = page.getByText('Queued').element().parentElement
+  expect(pendingRoot?.getAttribute('data-tone')).toBe('warning')
+  expect(queuedRoot?.getAttribute('data-tone')).toBe('neutral')
+})
+
+test('a text field with no value shows nothing', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <span data-testid="cell">
+      <FieldValue field={textField({ role: 'summary', variant: 'badge' })} value={null} />
+    </span>,
+    { wrapper: Provider }
+  )
+  await expect.element(page.getByTestId('cell')).toBeEmptyDOMElement()
 })

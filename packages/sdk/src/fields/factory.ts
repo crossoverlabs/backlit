@@ -10,7 +10,8 @@
 import Macroable from '@poppinss/macroable'
 
 import { BooleanFieldBuilder } from './boolean.ts'
-import type { BooleanFieldOptions } from '../types/main.ts'
+import { TextFieldBuilder } from './text.ts'
+import type { BooleanFieldOptions, TextFieldOptions } from '../types/main.ts'
 
 /**
  * The factory behind the `fields` export. The built-in kinds are the methods
@@ -27,6 +28,13 @@ export class FieldsFactory extends Macroable {
    */
   boolean<Name extends string>(name: Name, options: BooleanFieldOptions = {}) {
     return new BooleanFieldBuilder(name, options)
+  }
+
+  /**
+   * Defines a text field.
+   */
+  text<Name extends string>(name: Name, options: TextFieldOptions = {}) {
+    return new TextFieldBuilder(name, options)
   }
 }
 
