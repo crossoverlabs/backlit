@@ -48,8 +48,9 @@
     "tw-animate-css": "catalog:"
   },
   "peerDependencies": {
-    "react": "catalog:",
-    "react-dom": "catalog:"
+    "react": "catalog:peers",
+    "react-dom": "catalog:peers",
+    "tailwindcss": "catalog:peers"
   },
   "devDependencies": {
     "@usebacklit/oxlint-config": "workspace:*",

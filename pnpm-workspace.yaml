@@ -49,6 +49,15 @@ catalog:
   workerd: 1.20261201.1
   wrangler: 4.171.0
 
+# The peer dependency ranges of the published packages. The default catalog
+# pins one exact version for the dev dependencies, so the tests run on one
+# version, and an app installs any version in these ranges.
+catalogs:
+  peers:
+    react: ^19.0.0
+    react-dom: ^19.0.0
+    tailwindcss: ^4.0.0
+
 allowBuilds:
   esbuild: true
   workerd: true

@@ -1,0 +1,103 @@
+---
+title: Installation
+description: Install the Backlit SDK on your server, and the Backlit UI in a frontend that you build with Vite.
+---
+
+This guide covers how to install Backlit. You will learn how to:
+
+- Install the SDK on your server
+- Install the UI in a frontend that you build with Vite
+- Load the styles of Backlit through your own Tailwind CSS setup
+
+## Overview
+
+Backlit has two sides. On the server, you declare your fields with the SDK, `@usebacklit/sdk`. The SDK turns each declaration into protocol JSON. In the browser, the UI, `@usebacklit/ui`, renders that protocol JSON with React components.
+
+You install each side in its own project. The SDK goes in your server project. The UI goes in the frontend project that renders your admin panel. The frontend can be a small folder inside your app, with its own Vite build.
+
+## Server setup
+
+### Requirements
+
+The SDK needs Node.js 26 or later. You can check the version that you use with the following command.
+
+```sh
+node --version
+```
+
+### Installing the SDK
+
+Install the SDK in your server project.
+
+```sh
+npm install @usebacklit/sdk
+```
+
+## Client setup
+
+The client setup uses Vite, React and Tailwind CSS. Your Tailwind CSS setup compiles the styles of Backlit together with your own styles. So your classes, your theme and the classes of Backlit end up in one stylesheet, and Tailwind writes each rule once.
+
+### Requirements
+
+The UI needs React 19 and Tailwind CSS 4. The steps below start from a Vite project with React, which has `vite` and `@vitejs/plugin-react` installed. You can create one with the following command.
+
+```sh
+npm create vite@latest my-admin -- --template react-ts
+```
+
+### Installing the packages
+
+Install the UI, the design system, React and Tailwind CSS in your frontend project.
+
+```sh
+npm install @usebacklit/ui @usebacklit/design-system react react-dom tailwindcss @tailwindcss/vite
+```
+
+You install `@usebacklit/design-system`, `react`, `react-dom` and `tailwindcss` yourself, because Backlit lists them as peer dependencies. Your project then holds one copy of each, and your package manager does not need to hoist a package for the build to work. Install the same version of `@usebacklit/ui` and `@usebacklit/design-system`, because Backlit releases them together.
+
+### Adding the Tailwind CSS plugin
+
+Add the Tailwind CSS plugin to your Vite config.
+
+```ts title="vite.config.ts"
+import tailwindcss from '@tailwindcss/vite'
+import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vite'
+
+export default defineConfig({
+  plugins: [
+    react(),
+    tailwindcss(), // [!code highlight]
+  ],
+})
+```
+
+### Importing the styles
+
+Import Tailwind CSS first, and then the styles of Backlit, in the main CSS file of your frontend.
+
+```css title="src/app.css"
+@import 'tailwindcss';
+@import '@usebacklit/ui/styles.css';
+```
+
+The styles of Backlit hold the theme of the design system and tell Tailwind where to find the classes of Backlit. You do not add a `@source` path for Backlit yourself.
+
+### Changing the styles
+
+Your own styles come after the import of Backlit, so they win. You can change a theme variable of Tailwind in a `@theme` block, and change a token of the design system on `:root`.
+
+In the following example, the UI uses Georgia as its font, and red as its primary colour.
+
+```css title="src/app.css"
+@import 'tailwindcss';
+@import '@usebacklit/ui/styles.css';
+
+@theme {
+  --font-sans: 'Georgia', serif; /* [!code highlight] */
+}
+
+:root {
+  --primary: red; /* [!code highlight] */
+}
+```

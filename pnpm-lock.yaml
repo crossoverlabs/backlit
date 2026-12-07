@@ -469,9 +469,6 @@ importers:
       '@poppinss/types':
         specifier: 'catalog:'
         version: 1.2.1
-      '@usebacklit/design-system':
-        specifier: workspace:*
-        version: link:../design-system
       '@usebacklit/protocol':
         specifier: workspace:*
         version: link:../protocol
@@ -491,6 +488,9 @@ importers:
       '@types/react-dom':
         specifier: 'catalog:'
         version: 19.3.0(@types/react@19.3.3)
+      '@usebacklit/design-system':
+        specifier: workspace:*
+        version: link:../design-system
       '@usebacklit/oxlint-config':
         specifier: workspace:*
         version: link:../oxlint-config
