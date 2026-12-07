@@ -8,5 +8,5 @@
   "bracketSpacing": true,
   "arrowParens": "always",
   "sortPackageJson": false,
-  "ignorePatterns": ["packages/oxlint-config/fixtures/**"]
+  "ignorePatterns": ["packages/oxlint-config/fixtures/**", ".claude/skills/**"]
 }
