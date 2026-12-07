@@ -5,10 +5,9 @@ description: Install the Backlit SDK on your server, and the Backlit UI in a fro
 
 This guide covers how to install Backlit. You will learn how to:
 
-- Install the SDK on your server, and declare your first field
+- Install the SDK on your server
 - Install the UI in a frontend that you build with Vite
 - Load the styles of Backlit through your own Tailwind CSS setup
-- Render your first field in React
 
 ## Overview
 
@@ -33,24 +32,6 @@ Install the SDK in your server project.
 ```sh
 npm install @usebacklit/sdk
 ```
-
-### Declaring your first field
-
-You declare a field by calling a method of `fields`, such as `fields.boolean`. The method returns a field builder. A block uses the field builder to send the field and its value to the UI as protocol JSON.
-
-In the following example, you declare `isPaid` as a boolean field with the label "Paid". The SDK tab shows the declaration, and the Protocol JSON tab shows what the SDK sends for an order whose `isPaid` value is `true`.
-
-<FieldVariation
-  case="fields/boolean_is_paid"
-  role="summary"
-  variant="check"
-  isDefault
-  record={{ isPaid: true }}
->
-  In a table, the UI renders a check mark.
-</FieldVariation>
-
-See [Boolean field](/fields/boolean) to learn the options of a boolean field.
 
 ## Client setup
 
@@ -120,32 +101,3 @@ In the following example, the UI uses Georgia as its font, and red as its primar
   --primary: red; /* [!code highlight] */
 }
 ```
-
-### Rendering your first field
-
-Wrap your frontend in `BacklitProvider`. Then render a field with `FieldValue`, and give it the field and the value from the protocol JSON that the server sends.
-
-In the following example, `App` renders the `isPaid` field from the server setup with the value `true`.
-
-```tsx title="src/app.tsx"
-import { BacklitProvider, FieldValue } from '@usebacklit/ui'
-import './app.css'
-
-const isPaid = {
-  kind: 'boolean',
-  name: 'isPaid',
-  label: 'Paid',
-  role: 'summary',
-  variant: 'check',
-} as const
-
-export function App() {
-  return (
-    <BacklitProvider>
-      <FieldValue field={isPaid} value={true} />
-    </BacklitProvider>
-  )
-}
-```
-
-The UI renders a check mark for `true` and a dash for `false`.
