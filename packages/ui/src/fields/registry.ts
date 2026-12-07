@@ -14,6 +14,8 @@ import { BooleanInput } from './boolean_input.tsx'
 import { BooleanDetail, BooleanSummary } from './boolean_value.tsx'
 import { TextInput } from './text_input.tsx'
 import { TextDetail, TextSummary } from './text_value.tsx'
+import { NumberInput } from './number_input.tsx'
+import { NumberDetail, NumberSummary } from './number_value.tsx'
 import type { FieldInputProps, ComponentRegistry, FieldValueProps } from '../types.ts'
 
 /** Writes a value as plain text. A value that is not set is an empty string. */
@@ -56,6 +58,9 @@ export const builtinComponents = {
   textSummary: TextSummary,
   textDetail: TextDetail,
   textInput: TextInput,
+  numberSummary: NumberSummary,
+  numberDetail: NumberDetail,
+  numberInput: NumberInput,
   fallbackValue: FallbackValue,
   fallbackInput: FallbackInput,
 } satisfies ComponentRegistry

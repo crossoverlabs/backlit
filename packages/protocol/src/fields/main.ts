@@ -9,11 +9,13 @@
 
 import type { BooleanField } from './boolean.ts'
 import type { TextField } from './text.ts'
+import type { NumberField } from './number.ts'
 
 export type * from './base.ts'
 export type * from './roles.ts'
 export type * from './boolean.ts'
 export type * from './text.ts'
+export type * from './number.ts'
 
 /**
  * The registry of field kinds, keyed by each kind's `kind` discriminant. `Field`
@@ -41,6 +43,7 @@ export type * from './text.ts'
 export interface Fields {
   boolean: BooleanField
   text: TextField
+  number: NumberField
 }
 
 export type Field = Fields[keyof Fields]

@@ -1,0 +1,263 @@
+/*
+ * @usebacklit/sdk
+ *
+ * (c) Backlit
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+import { test } from '@japa/runner'
+import type { NumberField } from '@usebacklit/protocol'
+
+import { collectDefects } from '../helpers/defects.ts'
+import {
+  fields,
+  NODE_FOR,
+  VALUE_FOR,
+  type FieldBuilderContract,
+  type NumberFieldBuilder,
+} from '../../src/main.ts'
+
+test.group('Field | number | node', () => {
+  test('produce a node with each option of the field', ({ assert }) => {
+    const node = fields
+      .number('stock', {
+        label: 'Stock',
+        description: 'Units in the warehouse',
+        decimals: 2,
+        min: 0,
+        max: 500,
+        step: 5,
+        allowOutOfRange: true,
+      })
+      [NODE_FOR]({ role: 'input' })
+
+    assert.deepEqual(node, {
+      kind: 'number',
+      name: 'stock',
+      label: 'Stock',
+      description: 'Units in the warehouse',
+      decimals: 2,
+      min: 0,
+      max: 500,
+      step: 5,
+      allowOutOfRange: true,
+      role: 'input',
+      variant: 'input',
+    })
+  })
+
+  test('use the default variant {variant} of the {role} role')
+    .with([
+      { role: 'summary', variant: 'plain' },
+      { role: 'detail', variant: 'plain' },
+      { role: 'input', variant: 'input' },
+    ] as const)
+    .run(({ assert }, { role, variant }) => {
+      assert.deepEqual(fields.number('stock')[NODE_FOR]({ role }), {
+        kind: 'number',
+        name: 'stock',
+        label: '',
+        role,
+        variant,
+      })
+    })
+})
+
+test.group('Field | number | value', () => {
+  test('normalize the {label} to {expected} in the {role} role')
+    .with([
+      { label: 'integer', raw: 42, expected: 42, role: 'summary' },
+      { label: 'negative float', raw: -3.5, expected: -3.5, role: 'detail' },
+      { label: 'zero', raw: 0, expected: 0, role: 'input' },
+      { label: 'safe bigint', raw: 9007199254740991n, expected: 9007199254740991, role: 'summary' },
+      { label: 'string of a number', raw: '12.75', expected: 12.75, role: 'detail' },
+      { label: 'string of a number', raw: ' 8 ', expected: 8, role: 'input' },
+      { label: 'null', raw: null, expected: null, role: 'summary' },
+      { label: 'null', raw: null, expected: null, role: 'input' },
+      { label: 'undefined', raw: undefined, expected: null, role: 'input' },
+    ] as const)
+    .run(({ assert }, { raw, expected, role }) => {
+      const field = fields.number('stock')
+      const { report, reasons } = collectDefects()
+
+      assert.strictEqual(
+        field[VALUE_FOR]({ stock: raw }, field[NODE_FOR]({ role }), report),
+        expected
+      )
+      assert.deepEqual(reasons, [])
+    })
+
+  test('report a value that is not a number: {reason}')
+    .with([
+      { raw: 9007199254740993n, reason: 'expected a number, got 9007199254740993' },
+      { raw: 'many', reason: 'expected a number, got "many"' },
+      { raw: '', reason: 'expected a number, got ""' },
+      { raw: true, reason: 'expected a number, got true' },
+      { raw: { amount: 1 }, reason: 'expected a number, got {"amount":1}' },
+      { raw: [1], reason: 'expected a number, got [1]' },
+      { raw: Number.NaN, reason: 'expected a number, got NaN' },
+      { raw: Number.POSITIVE_INFINITY, reason: 'expected a number, got Infinity' },
+    ])
+    .run(({ assert }, { raw, reason }) => {
+      const field = fields.number('stock')
+      const node = field[NODE_FOR]({ role: 'summary' })
+      const { report, reasons } = collectDefects()
+
+      assert.isUndefined(field[VALUE_FOR]({ stock: raw }, node, report))
+      assert.deepEqual(reasons, [reason])
+    })
+
+  test('report a missing key as a defect in the {role} role')
+    .with(['summary', 'detail'] as const)
+    .run(({ assert }, role) => {
+      const field = fields.number('stock')
+      const { report, reasons } = collectDefects()
+
+      assert.isUndefined(field[VALUE_FOR]({}, field[NODE_FOR]({ role }), report))
+      assert.deepEqual(reasons, ['the field is missing from the record'])
+    })
+
+  test('normalize a missing key to null in the input role', ({ assert }) => {
+    const field = fields.number('stock')
+    const { report, reasons } = collectDefects()
+
+    assert.isNull(field[VALUE_FOR]({}, field[NODE_FOR]({ role: 'input' }), report))
+    assert.deepEqual(reasons, [])
+  })
+})
+
+test.group('Field | number | configure callbacks', () => {
+  test('wrap the value with the options of the record in the {role} role')
+    .with(['summary', 'detail'] as const)
+    .run(({ assert }, role) => {
+      const field = fields
+        .number('price')
+        .configure((row: { price: number; precise: boolean }) => ({
+          decimals: row.precise ? 3 : 1,
+          max: 100,
+        }))
+      const node = field[NODE_FOR]({ role })
+      const { report } = collectDefects()
+
+      assert.deepEqual(field[VALUE_FOR]({ price: 12.5, precise: true }, node, report), {
+        value: 12.5,
+        decimals: 3,
+        max: 100,
+      })
+    })
+
+  test('send only the number in the input role', ({ assert }) => {
+    const field = fields.number('price').configure(() => ({ decimals: 2, max: 100 }))
+    const node = field[NODE_FOR]({ role: 'input' })
+    const { report } = collectDefects()
+
+    assert.strictEqual(field[VALUE_FOR]({ price: 12.5 }, node, report), 12.5)
+  })
+
+  test('keep the plain number when a callback returns no option', ({ assert }) => {
+    const field = fields.number('price').configure(() => ({ decimals: undefined }))
+    const node = field[NODE_FOR]({ role: 'summary' })
+    const { report } = collectDefects()
+
+    assert.strictEqual(field[VALUE_FOR]({ price: 12.5 }, node, report), 12.5)
+  })
+
+  test('keep null when the value is null even if a callback returns an option', ({ assert }) => {
+    const field = fields.number('price').configure(() => ({ decimals: 2 }))
+    const node = field[NODE_FOR]({ role: 'summary' })
+    const { report } = collectDefects()
+
+    assert.isNull(field[VALUE_FOR]({ price: null }, node, report))
+  })
+
+  test('merge the callbacks in order so a later callback wins', ({ assert }) => {
+    const field = fields
+      .number('price')
+      .configure(() => ({ decimals: 1, min: 0 }))
+      .configure(() => ({ decimals: 2 }))
+    const node = field[NODE_FOR]({ role: 'summary' })
+    const { report } = collectDefects()
+
+    assert.deepEqual(field[VALUE_FOR]({ price: 4 }, node, report), {
+      value: 4,
+      decimals: 2,
+      min: 0,
+    })
+  })
+
+  test('keep the options of the field on the node, not on the value', ({ assert }) => {
+    const field = fields.number('price', { decimals: 2 })
+    const node = field[NODE_FOR]({ role: 'summary' })
+    const { report } = collectDefects()
+
+    assert.equal(node.decimals, 2)
+    assert.strictEqual(field[VALUE_FOR]({ price: 4 }, node, report), 4)
+  })
+})
+
+test.group('Field | number | types', () => {
+  test('preserve the field name as a literal', ({ expectTypeOf }) => {
+    expectTypeOf(fields.number('stock')).toEqualTypeOf<NumberFieldBuilder<'stock'>>()
+  })
+
+  test('emit a node assignable to the protocol type', ({ expectTypeOf }) => {
+    expectTypeOf(fields.number('stock')[NODE_FOR]({ role: 'summary' })).toExtend<NumberField>()
+  })
+
+  test('accept the rows of the field in VALUE_FOR, and refuse other rows', () => {
+    type Product = { stock: number }
+    const field: FieldBuilderContract<'stock', number, Product> = fields
+      .number('stock')
+      .configure((row: Product) => ({ max: row.stock > 10 ? 100 : 10 }))
+    const node = field[NODE_FOR]({ role: 'summary' })
+    const { report } = collectDefects()
+
+    field[VALUE_FOR]({ stock: 4 }, node, report)
+    // @ts-expect-error a customer is not the row of this field
+    field[VALUE_FOR]({ name: 'Ada' }, node, report)
+  })
+
+  test('reject a variant outside the allowed union', () => {
+    // @ts-expect-error 'badge' is not a Summary role variant of a number field
+    fields.number('stock', { summaryVariant: 'badge' })
+    // @ts-expect-error 'compact' is not a Detail role variant of a number field
+    fields.number('stock', { detailVariant: 'compact' })
+    // @ts-expect-error 'textarea' is not an Input role variant of a number field
+    fields.number('stock', { inputVariant: 'textarea' })
+  })
+
+  test('refuse format from a configure callback', () => {
+    fields.number('price').configure(() => ({ decimals: 2 }))
+    // @ts-expect-error format is set only on the field
+    fields.number('price').configure(() => ({ format: 'percent' }))
+  })
+})
+
+test.group('Field | number | clone', () => {
+  test('copy the full configuration and callbacks', ({ assert }) => {
+    const source = fields
+      .number('price', { label: 'Price', decimals: 2 })
+      .configure(() => ({ max: 10 }))
+    const copy = source.clone()
+    const node = copy[NODE_FOR]({ role: 'summary' })
+    const { report } = collectDefects()
+
+    assert.deepEqual(node, source[NODE_FOR]({ role: 'summary' }))
+    assert.deepEqual(copy[VALUE_FOR]({ price: 4 }, node, report), { value: 4, max: 10 })
+  })
+
+  test('detach the configured copy from the source', ({ assert }) => {
+    const source = fields.number('price', { decimals: 1 })
+    const copy = source.configure({ decimals: 3 }).configure(() => ({ max: 9 }))
+    const sourceNode = source[NODE_FOR]({ role: 'summary' })
+    const copyNode = copy[NODE_FOR]({ role: 'summary' })
+    const { report } = collectDefects()
+
+    assert.equal(sourceNode.decimals, 1)
+    assert.equal(copyNode.decimals, 3)
+    assert.strictEqual(source[VALUE_FOR]({ price: 4 }, sourceNode, report), 4)
+    assert.deepEqual(copy[VALUE_FOR]({ price: 4 }, copyNode, report), { value: 4, max: 9 })
+  })
+})

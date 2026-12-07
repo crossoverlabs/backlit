@@ -9,10 +9,12 @@
 
 import { BooleanRemapper } from './boolean.ts'
 import { TextRemapper } from './text.ts'
+import { NumberRemapper } from './number.ts'
 import type { FieldRemapperMap } from '../types/main.ts'
 
 const boolean = new BooleanRemapper()
 const text = new TextRemapper()
+const number = new NumberRemapper()
 
 /**
  * The remappers that Backlit gives, for each built-in role and kind, with the
@@ -21,9 +23,9 @@ const text = new TextRemapper()
  * value to the built-in remapper.
  */
 export const builtinRemappers: {
-  summary: Pick<FieldRemapperMap<'summary'>, 'boolean' | 'text'>
-  detail: Pick<FieldRemapperMap<'detail'>, 'boolean' | 'text'>
-  input: Pick<FieldRemapperMap<'input'>, 'boolean' | 'text'>
+  summary: Pick<FieldRemapperMap<'summary'>, 'boolean' | 'text' | 'number'>
+  detail: Pick<FieldRemapperMap<'detail'>, 'boolean' | 'text' | 'number'>
+  input: Pick<FieldRemapperMap<'input'>, 'boolean' | 'text' | 'number'>
 } = {
   summary: {
     boolean: {
@@ -34,6 +36,11 @@ export const builtinRemappers: {
     text: {
       remap: (value, field, record, _parent, report) =>
         text.remapShown(value, field, record, report),
+      defaultVariant: 'plain',
+    },
+    number: {
+      remap: (value, field, record, _parent, report) =>
+        number.remapShown(value, field, record, report),
       defaultVariant: 'plain',
     },
   },
@@ -48,6 +55,11 @@ export const builtinRemappers: {
         text.remapShown(value, field, record, report),
       defaultVariant: 'plain',
     },
+    number: {
+      remap: (value, field, record, _parent, report) =>
+        number.remapShown(value, field, record, report),
+      defaultVariant: 'plain',
+    },
   },
   input: {
     boolean: {
@@ -56,6 +68,10 @@ export const builtinRemappers: {
     },
     text: {
       remap: (value, _field, _record, _parent, report) => text.read(value, report),
+      defaultVariant: 'input',
+    },
+    number: {
+      remap: (value, _field, _record, _parent, report) => number.read(value, report),
       defaultVariant: 'input',
     },
   },
