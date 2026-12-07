@@ -96,11 +96,11 @@ The server does not check that the value is whole. Validate the number in your f
 In the following example, the seats of a plan show as a whole number in a table, and the input takes only whole numbers.
 
 <FieldVariation case="fields/number_integer" role="summary" variant="plain" record={{ seats: 3.7 }}>
-  Renders 3.7 as "4".
+  Use it in a list for a count that has no fractions, such as the seats of a plan.
 </FieldVariation>
 
 <FieldVariation case="fields/number_integer" role="input" variant="input" record={{ seats: 12 }}>
-  Renders a number input that refuses the decimal mark.
+  Use it when the user enters a count, such as the seats of a plan, and a fraction is not valid.
 </FieldVariation>
 
 ## Limiting the input
