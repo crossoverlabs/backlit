@@ -22,9 +22,9 @@ The UI renders a text field differently depending on its role. You choose the va
 
 Long text also follows the space available in each role:
 
-- In the `summary` role, the `plain` and `indicator` Summary role variants stay on a single line and truncate overflow with an ellipsis while keeping the full text in the DOM for screen readers.
-- In the `detail` role, the `plain` and `indicator` Detail role variants show the full value, wrap across lines, and preserve line breaks. For `indicator`, the coloured dot stays aligned with the start of the first line.
-- The `badge` Summary role variant and Detail role variant never wrap.
+- In the `summary` role, the `plain` and `indicator` Summary role variants keep a long value on one line and cut it off at the end, so each row of a list keeps the same height. A screen reader still reads the full value.
+- In the `detail` role, the `plain` and `indicator` Detail role variants show the full value with its line breaks.
+- The `badge` Summary role variant and Detail role variant keep the value on one line, so use them only for short values.
 
 In the following examples, the UI renders a text field in each role and variant.
 
@@ -35,7 +35,7 @@ In the following examples, the UI renders a text field in each role and variant.
   isDefault
   record={{ name: 'Ada Lovelace' }}
 >
-  Renders the string on one line, truncating overflow with an ellipsis.
+  Use it for most text in a list, such as a customer name.
 </FieldVariation>
 
 <FieldVariation
@@ -44,7 +44,8 @@ In the following examples, the UI renders a text field in each role and variant.
   variant="badge"
   record={{ plan: 'Pro' }}
 >
-  Renders the string inside a badge styled with its tone.
+  Use it for a short value from a fixed set, such as a plan, when a person scans a list for it. Give
+  it a tone to show what each value means.
 </FieldVariation>
 
 <FieldVariation
@@ -53,7 +54,8 @@ In the following examples, the UI renders a text field in each role and variant.
   variant="indicator"
   record={{ status: 'Active' }}
 >
-  Renders a coloured dot in its tone before the string.
+  Use it for a status in a list, such as "Active" or "Suspended". The tone shows the state at a
+  glance, and the text stays as plain as the rest of the row.
 </FieldVariation>
 
 <FieldVariation
@@ -63,7 +65,8 @@ In the following examples, the UI renders a text field in each role and variant.
   isDefault
   record={{ notes: 'Leave the parcel at the front desk.\nCall on arrival.' }}
 >
-  Renders the full string, wrapping across lines and keeping line breaks.
+  Use it for most text on the page of one record, such as a note. The full value shows with its line
+  breaks.
 </FieldVariation>
 
 <FieldVariation
@@ -72,7 +75,8 @@ In the following examples, the UI renders a text field in each role and variant.
   variant="badge"
   record={{ plan: 'Pro' }}
 >
-  Renders the string inside a badge styled with its tone.
+  Use it for a short value from a fixed set, such as a plan, on the page of one record. Give it a
+  tone to show what each value means.
 </FieldVariation>
 
 <FieldVariation
@@ -81,7 +85,8 @@ In the following examples, the UI renders a text field in each role and variant.
   variant="indicator"
   record={{ status: 'Active' }}
 >
-  Renders a coloured dot at the start of the first line before the string.
+  Use it for a status on the page of one record, such as "Active". The tone shows the state, and the
+  text stays readable when it is long.
 </FieldVariation>
 
 <FieldVariation
@@ -91,7 +96,7 @@ In the following examples, the UI renders a text field in each role and variant.
   isDefault
   record={{ name: 'Ada Lovelace' }}
 >
-  Renders a one-line text input so the user can edit the value.
+  Use it for a short value on one line, such as a name.
 </FieldVariation>
 
 <FieldVariation
@@ -100,7 +105,7 @@ In the following examples, the UI renders a text field in each role and variant.
   variant="textarea"
   record={{ notes: 'Leave the parcel at the front desk.\nCall on arrival.' }}
 >
-  Renders a multi-line text area so the user can edit longer text.
+  Use it for a long value with line breaks, such as a note.
 </FieldVariation>
 
 ## Choosing a tone
