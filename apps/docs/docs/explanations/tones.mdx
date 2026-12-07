@@ -1,0 +1,99 @@
+---
+title: Tones
+description: How Backlit gives colour meaning to badges and indicators with built-in tones, per-row tones, and custom tones.
+---
+
+This guide covers tones in Backlit. You will learn how to:
+
+- Use the five built-in tones
+- Set a fixed tone on a field
+- Choose a tone for each record with `configure`
+- Add your own tone with module augmentation and CSS
+- Rely on the `neutral` fallback when a tone is missing or has no CSS rule
+
+## Overview
+
+A **tone** names the meaning of a colour, such as `success` or `danger`, instead of naming a raw colour value like `#10b981`. On the server, the SDK sends only the tone name in the protocol JSON. On the client, the UI writes that name to a `data-tone` attribute, and the active theme supplies the colours through CSS variables. Because the server never hard-codes visual colours, switching themes or dark mode updates every toned element automatically.
+
+## The five built-in tones
+
+Backlit ships with five built-in tones in `@usebacklit/protocol`:
+
+| Tone      | Meaning                                                       |
+| --------- | ------------------------------------------------------------- |
+| `neutral` | Default or unremarkable state, such as a draft or free tier   |
+| `info`    | Informational label or active context, such as a plan name    |
+| `success` | Positive or completed state, such as a paid order             |
+| `warning` | State that needs attention, such as a pending renewal         |
+| `danger`  | Error, failure, or destructive state, such as a failed charge |
+
+## Setting a fixed tone
+
+When every record for a field shares the same tone, pass the `tone` option when you declare the field. The SDK puts that `tone` on the field node whenever the selected variant draws colour, such as the `badge` or `indicator` Summary role variants and Detail role variants of a text field. When the same field renders with a variant that does not draw colour, such as `plain` or an Input role variant, the SDK leaves `tone` off the node so you can reuse one field declaration across tables, show pages, and forms.
+
+In the following example, you declare a `plan` text field with the `badge` Summary role variant and a fixed `info` tone.
+
+<FieldVariation
+  case="fields/text_summary_badge"
+  role="summary"
+  variant="badge"
+  record={{ plan: 'Pro' }}
+>
+  Every record displays its plan as an `info` badge.
+</FieldVariation>
+
+## Setting a tone for each record
+
+When the tone depends on the data of each record, call the `configure` method on the text field builder with a callback. The SDK runs your callback on the server for each record. When the selected variant draws colour (`badge` or `indicator`) and your callback returns a `tone`, the SDK wraps the record's protocol value as `{ value, tone }`.
+
+If a field has both a fixed `tone` option and a `configure` callback, the tone returned for the record takes precedence over the fixed tone on the node. If you chain more than one `configure` callback on the same text field builder, the SDK runs them in order and the tone returned by a later callback wins. When the selected variant does not draw colour, such as `plain` or an Input role variant, the SDK still runs your callbacks for each record and leaves the tone out so the protocol value stays a plain string.
+
+In the following example, your `configure` callback inspects each record's `status` and returns `success` for active records and `warning` for all other records.
+
+<FieldVariation
+  case="fields/text_tone_configure"
+  role="summary"
+  variant="indicator"
+  record={{ status: 'Active' }}
+>
+  The server computes the tone for each record and sends `{ value, tone }`.
+</FieldVariation>
+
+## Adding a custom tone
+
+The built-in tones live in the open `Tones` interface in `@usebacklit/protocol`. You add a custom tone in two steps: declare its name for TypeScript, and define its colours in CSS.
+
+First, merge your tone name into the `Tones` interface with `declare module '@usebacklit/protocol'`. Once declared, TypeScript accepts your tone name in the `tone` option and in `configure` callbacks, while still rejecting undeclared names.
+
+In the following example, your declaration adds the `brand` tone so TypeScript accepts `tone: 'brand'` on `fields.text`:
+
+```ts title="src/types/backlit.ts"
+declare module '@usebacklit/protocol' {
+  interface Tones {
+    brand: 'brand' // [!code highlight]
+  }
+}
+
+export {}
+```
+
+Next, add a `[data-tone='<name>']` CSS rule to your stylesheet that sets two CSS variables: `--tone` for fills and indicator dots, and `--tone-foreground` for text drawn on a tinted fill such as a badge. Add a matching `.dark [data-tone='<name>']` rule if you want a lighter text shade in dark mode.
+
+In the following example, your stylesheet defines the light-mode and dark-mode colours for the `brand` tone:
+
+```css title="src/styles.css"
+[data-tone='brand'] {
+  --tone: var(--color-violet-500);
+  --tone-foreground: var(--color-violet-600);
+}
+
+.dark [data-tone='brand'] {
+  --tone-foreground: var(--color-violet-400);
+}
+```
+
+## The `neutral` fallback
+
+The UI always has a safe colour to draw. When neither the record value nor the field node provides a tone, the UI sets `data-tone="neutral"`.
+
+The SDK does not reject tone names at runtime because the set of tones is open to custom additions. If the server sends a tone name that has no matching `[data-tone='<name>']` rule in your CSS, the default stylesheet's zero-specificity `:where([data-tone])` rule applies the `neutral` variables automatically. As a result, a missing stylesheet rule degrades cleanly to `neutral` instead of leaving invisible text or an uncoloured indicator.

@@ -8,9 +8,11 @@
  */
 
 import { BooleanRemapper } from './boolean.ts'
+import { TextRemapper } from './text.ts'
 import type { FieldRemapperMap } from '../types/main.ts'
 
 const boolean = new BooleanRemapper()
+const text = new TextRemapper()
 
 /**
  * The remappers that Backlit gives, for each built-in role and kind, with the
@@ -19,15 +21,20 @@ const boolean = new BooleanRemapper()
  * value to the built-in remapper.
  */
 export const builtinRemappers: {
-  summary: Pick<FieldRemapperMap<'summary'>, 'boolean'>
-  detail: Pick<FieldRemapperMap<'detail'>, 'boolean'>
-  input: Pick<FieldRemapperMap<'input'>, 'boolean'>
+  summary: Pick<FieldRemapperMap<'summary'>, 'boolean' | 'text'>
+  detail: Pick<FieldRemapperMap<'detail'>, 'boolean' | 'text'>
+  input: Pick<FieldRemapperMap<'input'>, 'boolean' | 'text'>
 } = {
   summary: {
     boolean: {
       remap: (value, field, record, _parent, report) =>
         boolean.remapShown(value, field, record, report),
       defaultVariant: 'check',
+    },
+    text: {
+      remap: (value, field, record, _parent, report) =>
+        text.remapShown(value, field, record, report),
+      defaultVariant: 'plain',
     },
   },
   detail: {
@@ -36,11 +43,20 @@ export const builtinRemappers: {
         boolean.remapShown(value, field, record, report),
       defaultVariant: 'check',
     },
+    text: {
+      remap: (value, field, record, _parent, report) =>
+        text.remapShown(value, field, record, report),
+      defaultVariant: 'plain',
+    },
   },
   input: {
     boolean: {
       remap: (value, _field, _record, _parent, report) => boolean.read(value, report),
       defaultVariant: 'checkbox',
+    },
+    text: {
+      remap: (value, _field, _record, _parent, report) => text.read(value, report),
+      defaultVariant: 'input',
     },
   },
 }

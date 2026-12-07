@@ -1,5 +1,5 @@
 import type React from 'react'
-import type { GetFieldRoleAndVariantFor } from '@usebacklit/protocol'
+import type { GetFieldRoleAndVariantFor, Tone } from '@usebacklit/protocol'
 import type { Defect } from '@usebacklit/ui-core'
 
 import { BacklitProvider, type ComponentRegistry, type IconRegistry } from '../../src/main.ts'
@@ -9,6 +9,13 @@ export function booleanField<const RoleAndVariant extends GetFieldRoleAndVariant
   roleAndVariant: RoleAndVariant
 ) {
   return { kind: 'boolean' as const, name: 'isPaid', label: 'Paid', ...roleAndVariant }
+}
+
+/** A text field named `status`, as the server sends it in one role and variant. */
+export function textField<const RoleAndVariant extends GetFieldRoleAndVariantFor<'text'>>(
+  roleAndVariant: RoleAndVariant & { tone?: Tone }
+) {
+  return { kind: 'text' as const, name: 'status', label: 'Status', ...roleAndVariant }
 }
 
 /**

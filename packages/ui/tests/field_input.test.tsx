@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import type { Field } from '@usebacklit/protocol'
 
 import { FieldInput, type FieldInputProps } from '../src/main.ts'
 import { TestForm } from './helpers/form.tsx'
-import { booleanField, providerWith } from './helpers/fields.tsx'
+import { booleanField, providerWith, textField } from './helpers/fields.tsx'
 
 test('a boolean edits its value with a checkbox by default', async () => {
   const { Provider } = providerWith()
@@ -94,4 +94,70 @@ test('a kind with no input component shows the value as text and reports a defec
   expect(defects).toEqual([
     { message: 'no input component for field kind "rating"; showing the value as plain text.' },
   ])
+})
+
+test('a text field with the input variant edits its value in a one-line input', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ status: 'Ada' }}>
+      <FieldInput field={textField({ role: 'input', variant: 'input' })} name="status" />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  const input = page.getByRole('textbox')
+  await expect.element(input).toHaveAttribute('data-slot', 'input')
+  await expect.element(input).toHaveValue('Ada')
+
+  await userEvent.type(input, ' Lovelace')
+  await expect.element(page.getByTestId('values')).toHaveTextContent('{"status":"Ada Lovelace"}')
+})
+
+test('a text field with the textarea variant edits its value in a text area', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ status: '' }}>
+      <FieldInput field={textField({ role: 'input', variant: 'textarea' })} name="status" />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  const textarea = page.getByRole('textbox')
+  await expect.element(textarea).toHaveAttribute('data-slot', 'textarea')
+
+  await userEvent.type(textarea, 'Line one{Enter}Line two')
+  await expect
+    .element(page.getByTestId('values'))
+    .toHaveTextContent('{"status":"Line one\\nLine two"}')
+})
+
+test('a text input starts empty when the form value is null', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ status: null }}>
+      <FieldInput field={textField({ role: 'input', variant: 'input' })} name="status" />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  const input = page.getByRole('textbox')
+  await expect.element(input).toHaveValue('')
+
+  await userEvent.type(input, 'Pro')
+  await expect.element(page.getByTestId('values')).toHaveTextContent('{"status":"Pro"}')
+})
+
+test('a disabled text field ignores typing', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ status: 'Locked' }}>
+      <FieldInput field={textField({ role: 'input', variant: 'input' })} name="status" disabled />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  const input = page.getByRole('textbox')
+  await expect.element(input).toBeDisabled()
+  await userEvent.type(input, ' more', { skipClick: true })
+  await expect.element(page.getByTestId('values')).toHaveTextContent('{"status":"Locked"}')
 })

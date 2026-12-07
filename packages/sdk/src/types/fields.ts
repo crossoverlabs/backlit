@@ -15,6 +15,7 @@ import type {
   GetFieldKindsForRole,
   GetFieldRolesForKind,
   GetFieldVariantsFor,
+  Tone,
 } from '@usebacklit/protocol'
 
 import type { ReportDefect } from './common.ts'
@@ -206,3 +207,19 @@ export type GetFieldRoleOptionsFor<Kind extends PropertyKey> = Prettify<{
 export type BooleanFieldOptions = Prettify<
   Partial<Pick<FieldBase, 'label' | 'description'>> & GetFieldRoleOptionsFor<'boolean'>
 >
+
+/** The configuration accepted by a text field. */
+export type TextFieldOptions = Prettify<
+  Partial<Pick<FieldBase, 'label' | 'description'>> &
+    GetFieldRoleOptionsFor<'text'> & {
+      tone?: Tone
+    }
+>
+
+/** The per-record options returned by a `configure` callback on a text field. */
+export type TextFieldRecordOptions = {
+  tone?: Tone | undefined
+}
+
+/** A callback that computes per-record options for a text field from each row. */
+export type TextFieldConfigureCallback<Row = unknown> = (row: Row) => TextFieldRecordOptions

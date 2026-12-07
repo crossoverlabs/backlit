@@ -12,6 +12,8 @@ import { useWatch } from 'react-hook-form'
 
 import { BooleanInput } from './boolean_input.tsx'
 import { BooleanDetail, BooleanSummary } from './boolean_value.tsx'
+import { TextInput } from './text_input.tsx'
+import { TextDetail, TextSummary } from './text_value.tsx'
 import type { FieldInputProps, ComponentRegistry, FieldValueProps } from '../types.ts'
 
 /** Writes a value as plain text. A value that is not set is an empty string. */
@@ -51,6 +53,9 @@ export const builtinComponents = {
   booleanSummary: BooleanSummary,
   booleanDetail: BooleanDetail,
   booleanInput: BooleanInput,
+  textSummary: TextSummary,
+  textDetail: TextDetail,
+  textInput: TextInput,
   fallbackValue: FallbackValue,
   fallbackInput: FallbackInput,
 } satisfies ComponentRegistry

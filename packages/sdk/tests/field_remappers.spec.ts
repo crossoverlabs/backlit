@@ -28,6 +28,7 @@ test.group('Field remappers', () => {
 
     registry.registerRole('detail', {
       boolean: { remap: (value) => (value === 'Y' ? true : null), defaultVariant: 'check' },
+      text: builtinRemappers.detail.text,
     })
 
     assert.isTrue(registry.remapField(node, { isPaid: 'Y' }, 'Y', report))

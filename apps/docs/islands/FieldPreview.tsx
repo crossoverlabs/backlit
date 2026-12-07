@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { FormProvider, useForm } from 'react-hook-form'
 import type { Field } from '@usebacklit/protocol'
 import { BacklitProvider, FieldInput, FieldValue, type ComponentRegistry } from '@usebacklit/ui'
-import designSystemCss from '@usebacklit/design-system/styles.css?inline'
+import designSystemCss from '@usebacklit/ui/styles.css?inline'
 
 /**
  * The components of each extension example, keyed by its folder under
@@ -109,7 +109,10 @@ export default function FieldPreview({
         ? null
         : createPortal(
             <div className={isDark ? 'dark' : undefined}>
-              <div className="flex min-h-28 items-center justify-center bg-background p-6 font-sans text-sm text-foreground antialiased">
+              <div
+                className="flex min-h-28 items-center justify-center bg-background p-6 font-sans text-sm text-foreground antialiased"
+                style={{ minHeight: '7rem' }}
+              >
                 <BacklitProvider {...(components && { components })}>
                   <RoleView field={json.field} value={json.value} />
                 </BacklitProvider>
