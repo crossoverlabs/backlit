@@ -8,7 +8,6 @@ This guide covers the number field. You will learn how to:
 - Define a number field
 - Choose its Summary role variant, Detail role variant and Input role variant
 - Fix the count of fraction digits with `decimals`
-- Mark a whole number, such as a count of seats, with `format: 'integer'`
 - Limit the input with `min`, `max`, `step` and `allowOutOfRange`
 - Set an option for each record with `configure`
 - See which stored values the built-in number remapper normalizes
@@ -81,28 +80,6 @@ In the following example, a weight shows with 2 fraction digits in a table, and 
   The input rounds a typed weight to 2 fraction digits.
 </FieldVariation>
 
-## Counting whole numbers
-
-Set `format: 'integer'` when the number is a whole count, such as the seats of a plan or the stock of a product. The UI then shows no fraction digits in the summary role and the detail role.
-
-When a stored value is not whole, the UI rounds it for display. For example, the UI shows 3.7 as "4". This is not a defect, and the SDK sends the stored value as it is.
-
-The input steps by 1, and refuses the decimal mark of the locale of the browser: "." in `en-US` and "," in `de-DE`. For example, the user types "3." and the input shows "3". When the user pastes a fraction, such as 3.7, the input rounds it to 4.
-
-The `integer` format has no `decimals` option. TypeScript reports an error when you pass `decimals` with `format: 'integer'`, in the options and in the return value of a `configure` callback. The SDK does not check it at run time.
-
-The server does not check that the value is whole. Validate the number in your form handler when it must be whole.
-
-In the following example, the seats of a plan show as a whole number in a table, and the input takes only whole numbers.
-
-<FieldVariation case="fields/number_integer" role="summary" variant="plain" record={{ seats: 3.7 }}>
-  Use it in a list for a count that has no fractions, such as the seats of a plan.
-</FieldVariation>
-
-<FieldVariation case="fields/number_integer" role="input" variant="input" record={{ seats: 12 }}>
-  Use it when the user enters a count, such as the seats of a plan, and a fraction is not valid.
-</FieldVariation>
-
 ## Limiting the input
 
 The `min` and `max` options set the lowest and the highest value of the input. The `step` option sets the amount that the up button, the down button and the arrow keys add or remove. Without `step`, the amount is 1. The buttons and the arrow keys stop at `min` and `max`.
@@ -135,7 +112,7 @@ When a typed number outside the limits is valid for your data, set `allowOutOfRa
 
 ## Setting an option for each record
 
-When an option depends on the data of each record, call the `configure` method on the number field builder with a callback. The SDK runs your callback on the server for each record. Your callback can return `decimals`, `min`, `max`, `step` and `allowOutOfRange`. With `format: 'integer'`, your callback cannot return `decimals`. The format is set only on the field, so your callback cannot return `format`.
+When an option depends on the data of each record, call the `configure` method on the number field builder with a callback. The SDK runs your callback on the server for each record. Your callback can return `decimals`, `min`, `max`, `step` and `allowOutOfRange`.
 
 An option that you pass to `fields.number` goes on the field node, and each value is a plain number. An option that your callback returns for a record goes with the value of that record, as `{ value, ...options }`. The UI then uses the option of the record in place of the option of the field. If you chain more than one `configure` callback, the SDK runs them in order, and an option returned by a later callback wins.
 
