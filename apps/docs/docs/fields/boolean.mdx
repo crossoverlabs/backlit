@@ -28,7 +28,8 @@ In the following examples, the UI renders the `isPaid` field in each role and va
   isDefault
   record={{ isPaid: true }}
 >
-  Renders a check mark for `true` and a dash for `false`.
+  Use it when a column of `true` and `false` values must not draw attention, such as whether an
+  order is paid. `false` shows a dash, so it reads differently from a record with no value.
 </FieldVariation>
 
 <FieldVariation
@@ -37,7 +38,8 @@ In the following examples, the UI renders the `isPaid` field in each role and va
   variant="badge"
   record={{ isPaid: true }}
 >
-  Renders a "Yes" badge for `true` and a "No" badge for `false`.
+  Use it when a person scans a list for the value, such as the paid orders. The UI shows the words
+  "Yes" and "No".
 </FieldVariation>
 
 <FieldVariation
@@ -47,7 +49,8 @@ In the following examples, the UI renders the `isPaid` field in each role and va
   isDefault
   record={{ isPaid: true }}
 >
-  Renders a check mark for `true` and a dash for `false`.
+  Use it on the page of one record when the value needs little attention, such as whether an order
+  is paid. `false` shows a dash, so it reads differently from a record with no value.
 </FieldVariation>
 
 <FieldVariation
@@ -56,7 +59,8 @@ In the following examples, the UI renders the `isPaid` field in each role and va
   variant="badge"
   record={{ isPaid: true }}
 >
-  Renders a "Yes" badge for `true` and a "No" badge for `false`.
+  Use it when the value is the first thing a person checks on the page of one record. The UI shows
+  the words "Yes" and "No".
 </FieldVariation>
 
 <FieldVariation
@@ -66,7 +70,7 @@ In the following examples, the UI renders the `isPaid` field in each role and va
   isDefault
   record={{ isPaid: true }}
 >
-  Renders a checkbox so the user can toggle the value.
+  Use it for a yes-or-no question in a form, such as whether an order is paid.
 </FieldVariation>
 
 <FieldVariation
@@ -75,7 +79,8 @@ In the following examples, the UI renders the `isPaid` field in each role and va
   variant="toggle"
   record={{ isPaid: true }}
 >
-  Renders a toggle switch so the user can change the value.
+  Use it for a setting that the user turns on or off, such as whether a user gets email
+  notifications.
 </FieldVariation>
 
 ## Values that Backlit normalizes
