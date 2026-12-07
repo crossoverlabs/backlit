@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react'
-import { Tick02Icon } from '@hugeicons/core-free-icons'
+import { ArrowDown01Icon, ArrowUp01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 
 /**
  * What an icon component receives.
@@ -59,7 +59,9 @@ function createIcon(icon: IconSvgElement): IconComponent {
  * are used.
  */
 export const defaultIcons: IconRegistry = {
-  check: createIcon(Tick02Icon),
+  'check': createIcon(Tick02Icon),
+  'chevron-up': createIcon(ArrowUp01Icon),
+  'chevron-down': createIcon(ArrowDown01Icon),
 }
 
 const IconRegistryContext = React.createContext<IconRegistry>(defaultIcons)

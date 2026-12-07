@@ -1,0 +1,87 @@
+import { expect, test } from 'vitest'
+import { page, userEvent } from 'vitest/browser'
+import { render } from 'vitest-browser-react'
+
+import { StockInput } from './helpers/number_input.tsx'
+
+test('a number input gives a theme its slot and its class', async () => {
+  await render(<StockInput initial={3} />)
+  const input = page.getByLabelText('Stock')
+
+  await expect.element(input).toHaveAttribute('data-slot', 'number-input-input')
+  await expect.element(input).toHaveClass('cn-number-input-input')
+})
+
+test('a number input gives the typed value to onValueChange', async () => {
+  await render(<StockInput initial={null} />)
+
+  await userEvent.type(page.getByLabelText('Stock'), '12.5')
+
+  await expect.element(page.getByTestId('value')).toHaveTextContent('12.5')
+})
+
+test('a cleared number input gives null to onValueChange', async () => {
+  await render(<StockInput initial={42} />)
+
+  await userEvent.clear(page.getByLabelText('Stock'))
+
+  await expect.element(page.getByTestId('value')).toHaveTextContent('null')
+})
+
+test('the up button stops at max', async () => {
+  await render(<StockInput initial={4} max={5} />)
+  const increase = page.getByRole('button', { name: 'Increase' })
+
+  await increase.click()
+  await expect.element(page.getByTestId('value')).toHaveTextContent('5')
+  await expect.element(increase).toBeDisabled()
+})
+
+test('the down button stops at min', async () => {
+  await render(<StockInput initial={1} min={0} />)
+  const decrease = page.getByRole('button', { name: 'Decrease' })
+
+  await decrease.click()
+  await expect.element(page.getByTestId('value')).toHaveTextContent('0')
+  await expect.element(decrease).toBeDisabled()
+})
+
+test('the arrow keys step the value by step', async () => {
+  await render(<StockInput initial={10} step={5} />)
+
+  await userEvent.click(page.getByLabelText('Stock'))
+  await userEvent.keyboard('{ArrowUp}')
+
+  await expect.element(page.getByTestId('value')).toHaveTextContent('15')
+})
+
+test('a typed value outside max goes back inside max', async () => {
+  await render(<StockInput initial={null} max={100} />)
+  const input = page.getByLabelText('Stock')
+
+  await userEvent.type(input, '250')
+  await userEvent.tab()
+
+  await expect.element(page.getByTestId('value')).toHaveTextContent('100')
+  await expect.element(input).toHaveValue('100')
+})
+
+test('a typed value outside max stays with allowOutOfRange', async () => {
+  await render(<StockInput initial={null} max={100} allowOutOfRange />)
+  const input = page.getByLabelText('Stock')
+
+  await userEvent.type(input, '250')
+  await userEvent.tab()
+
+  await expect.element(page.getByTestId('value')).toHaveTextContent('250')
+  await expect.element(input).toHaveValue('250')
+})
+
+test('a disabled number input ignores typing', async () => {
+  await render(<StockInput initial={7} disabled />)
+  const input = page.getByLabelText('Stock')
+
+  await expect.element(input).toBeDisabled()
+  await userEvent.type(input, '1', { skipClick: true })
+  await expect.element(page.getByTestId('value')).toHaveTextContent('7')
+})

@@ -9,6 +9,7 @@
 
 import type React from 'react'
 import type { Field } from '@usebacklit/protocol'
+import { resolveField } from '@usebacklit/ui-core'
 
 import { useBacklit } from '../context.ts'
 import { FallbackValue } from './registry.ts'
@@ -24,6 +25,10 @@ function componentKey(kind: string, role: string): string {
  * kind and the role of the field node, such as `booleanSummary`. The server
  * picked the role and normalized the value for it, so no other component can
  * be trusted with the value.
+ *
+ * The value of a record can carry its own options, as `{ value, ...options }`.
+ * `resolveField` moves them onto the field first, so the component reads each
+ * option from the field and gets the plain value.
  *
  * A kind with no component for the role shows the value as plain text with
  * `fallbackValue`, and reports a defect.
@@ -47,5 +52,6 @@ export function FieldValue({
     Component = registry.fallbackValue ?? FallbackValue
   }
 
-  return <Component field={field} value={value} />
+  const resolved = resolveField(field, value)
+  return <Component field={resolved.field} value={resolved.value} />
 }

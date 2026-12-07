@@ -9,7 +9,7 @@ import {
   FieldValue,
   type FieldValueProps,
 } from '../src/main.ts'
-import { booleanField, providerWith, textField } from './helpers/fields.tsx'
+import { booleanField, numberField, providerWith, textField } from './helpers/fields.tsx'
 import type {} from './helpers/icon_variant.ts'
 import type {} from './helpers/print_role.ts'
 
@@ -247,4 +247,62 @@ test('a text field with no value shows nothing', async () => {
     { wrapper: Provider }
   )
   await expect.element(page.getByTestId('cell')).toBeEmptyDOMElement()
+})
+
+test.each([
+  { role: 'summary', value: 1240.5, text: '1,240.5' },
+  { role: 'detail', value: -3, text: '-3' },
+  { role: 'summary', value: 0, text: '0' },
+] as const)('a number in the $role role shows $value as "$text"', async ({ role, value, text }) => {
+  const { Provider } = providerWith()
+  await render(
+    <span data-testid="cell">
+      <FieldValue field={numberField({ role, variant: 'plain' })} value={value} />
+    </span>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByTestId('cell')).toHaveTextContent(text)
+})
+
+test('a number with decimals on the field fixes its fraction digits', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <span data-testid="cell">
+      <FieldValue
+        field={numberField({ role: 'summary', variant: 'plain', decimals: 2 })}
+        value={3}
+      />
+    </span>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByTestId('cell')).toHaveTextContent('3.00')
+})
+
+test('a number takes the decimals of its record over the decimals of the field', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <span data-testid="cell">
+      <FieldValue
+        field={numberField({ role: 'detail', variant: 'plain', decimals: 0 })}
+        value={{ value: 1.5, decimals: 2 }}
+      />
+    </span>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByTestId('cell')).toHaveTextContent('1.50')
+})
+
+test('a number with no value shows a dash', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <span data-testid="cell">
+      <FieldValue field={numberField({ role: 'summary', variant: 'plain' })} value={null} />
+    </span>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByTestId('cell')).toHaveTextContent('—')
 })

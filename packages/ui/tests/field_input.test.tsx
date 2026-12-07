@@ -5,7 +5,7 @@ import type { Field } from '@usebacklit/protocol'
 
 import { FieldInput, type FieldInputProps } from '../src/main.ts'
 import { TestForm } from './helpers/form.tsx'
-import { booleanField, providerWith, textField } from './helpers/fields.tsx'
+import { booleanField, numberField, providerWith, textField } from './helpers/fields.tsx'
 
 test('a boolean edits its value with a checkbox by default', async () => {
   const { Provider } = providerWith()
@@ -160,4 +160,117 @@ test('a disabled text field ignores typing', async () => {
   await expect.element(input).toBeDisabled()
   await userEvent.type(input, ' more', { skipClick: true })
   await expect.element(page.getByTestId('values')).toHaveTextContent('{"status":"Locked"}')
+})
+
+test('a number field puts the typed number in the form', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: null }}>
+      <FieldInput field={numberField({ role: 'input', variant: 'input' })} name="stock" />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  const input = page.getByRole('textbox')
+  await expect.element(input).toHaveValue('')
+
+  await userEvent.type(input, '1.2345')
+  await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":1.2345}')
+})
+
+test('a cleared number field puts null in the form', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: 42 }}>
+      <FieldInput field={numberField({ role: 'input', variant: 'input' })} name="stock" />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  const input = page.getByRole('textbox')
+  await expect.element(input).toHaveValue('42')
+
+  await userEvent.clear(input)
+  await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":null}')
+})
+
+test('a number field with decimals rounds the typed number to them', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: null }}>
+      <FieldInput
+        field={numberField({ role: 'input', variant: 'input', decimals: 2 })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await userEvent.type(page.getByRole('textbox'), '1.234')
+  await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":1.23}')
+})
+
+test('a number field steps by 1 with no step', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: 2.5 }}>
+      <FieldInput field={numberField({ role: 'input', variant: 'input' })} name="stock" />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await page.getByRole('button', { name: 'Increase' }).click()
+  await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":3.5}')
+})
+
+test('a number field gives min, max and step to the input', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: 8 }}>
+      <FieldInput
+        field={numberField({ role: 'input', variant: 'input', min: 0, max: 10, step: 5 })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  const increase = page.getByRole('button', { name: 'Increase' })
+  await increase.click()
+  await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":10}')
+  await expect.element(increase).toBeDisabled()
+
+  await page.getByRole('button', { name: 'Decrease' }).click()
+  await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":5}')
+})
+
+test('a number field keeps a typed number outside max with allowOutOfRange', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: null }}>
+      <FieldInput
+        field={numberField({ role: 'input', variant: 'input', max: 10, allowOutOfRange: true })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await userEvent.type(page.getByRole('textbox'), '25')
+  await userEvent.tab()
+  await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":25}')
+})
+
+test('a number field pulls a typed number inside max with no allowOutOfRange', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: null }}>
+      <FieldInput field={numberField({ role: 'input', variant: 'input', max: 10 })} name="stock" />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await userEvent.type(page.getByRole('textbox'), '25')
+  await userEvent.tab()
+  await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":10}')
 })

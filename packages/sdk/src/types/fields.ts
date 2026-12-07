@@ -15,6 +15,7 @@ import type {
   GetFieldKindsForRole,
   GetFieldRolesForKind,
   GetFieldVariantsFor,
+  NumberOptions,
   Tone,
 } from '@usebacklit/protocol'
 
@@ -223,3 +224,22 @@ export type TextFieldRecordOptions = {
 
 /** A callback that computes per-record options for a text field from each row. */
 export type TextFieldConfigureCallback<Row = unknown> = (row: Row) => TextFieldRecordOptions
+
+/** The configuration accepted by a number field. */
+export type NumberFieldOptions = Prettify<
+  Partial<Pick<FieldBase, 'label' | 'description'>> &
+    GetFieldRoleOptionsFor<'number'> &
+    NumberOptions
+>
+
+/**
+ * The per-record options returned by a `configure` callback on a number
+ * field: each option of the value except `format`. `format` says what the
+ * value is, so it is set only on the field.
+ */
+export type NumberFieldRecordOptions = {
+  [Option in Exclude<keyof NumberOptions, 'format'>]?: NumberOptions[Option] | undefined
+}
+
+/** A callback that computes per-record options for a number field from each row. */
+export type NumberFieldConfigureCallback<Row = unknown> = (row: Row) => NumberFieldRecordOptions

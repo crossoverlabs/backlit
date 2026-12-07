@@ -10,6 +10,7 @@
 import type { Field } from './main.ts'
 import type { BooleanDetailVariant, BooleanInputVariant, BooleanSummaryVariant } from './boolean.ts'
 import type { TextDetailVariant, TextInputVariant, TextSummaryVariant } from './text.ts'
+import type { NumberDetailVariant, NumberInputVariant, NumberSummaryVariant } from './number.ts'
 
 /**
  * The Summary role variants of each built-in field kind. The summary role
@@ -19,6 +20,7 @@ import type { TextDetailVariant, TextInputVariant, TextSummaryVariant } from './
 export interface SummaryRoleVariants {
   boolean: BooleanSummaryVariant
   text: TextSummaryVariant
+  number: NumberSummaryVariant
 }
 
 /**
@@ -29,6 +31,7 @@ export interface SummaryRoleVariants {
 export interface DetailRoleVariants {
   boolean: BooleanDetailVariant
   text: TextDetailVariant
+  number: NumberDetailVariant
 }
 
 /**
@@ -38,6 +41,7 @@ export interface DetailRoleVariants {
 export interface InputRoleVariants {
   boolean: BooleanInputVariant
   text: TextInputVariant
+  number: NumberInputVariant
 }
 
 /**

@@ -1,0 +1,76 @@
+import type * as React from 'react'
+import { NumberField as NumberFieldPrimitive } from '@base-ui/react/number-field'
+
+import { getVariantClasses } from '../../lib/get_variant_classes.ts'
+import { cn } from '../../lib/utils.ts'
+import { Icon } from '../../icons/registry.tsx'
+
+/*
+ * The input of `Input`, with tabular figures and room on the right for the
+ * step buttons: 40px high, 8px corners, a 1px `--input` border with a darker
+ * bottom edge in light mode, `shadow-xs`, 14px text, and a quiet focus ring.
+ * The value stays at the left edge, as in the text input.
+ */
+const inputClasses =
+  'h-10 w-full min-w-0 rounded-md border border-input border-b-[color-mix(in_oklab,var(--input)_80%,var(--foreground))] bg-background py-2 pr-9 pl-3 text-sm text-foreground tabular-nums shadow-xs transition-[color,border-color,box-shadow] outline-none selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none aria-invalid:border-destructive aria-invalid:border-b-destructive aria-invalid:ring-0 aria-invalid:focus-visible:border-destructive aria-invalid:focus-visible:ring-0 dark:border-b-input dark:bg-input/30 dark:shadow-none'
+
+/*
+ * One step button. The two buttons stack inside the input on the right, 4px
+ * from its edges, so their corners are the corners of the input less 4px.
+ * A button at a limit is disabled by Base UI, and draws at 40%.
+ */
+const stepClasses =
+  'flex flex-1 items-center justify-center text-muted-foreground transition-[color,background-color] hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40 [&>svg]:size-3'
+
+/**
+ * A number input on Base UI `NumberField`, with an up button and a down
+ * button stacked inside it on the right. The arrow keys step the value too.
+ *
+ * It takes the props of the Base UI root, such as `value`, `onValueChange`,
+ * `format`, `min`, `max`, `step`, `allowOutOfRange` and `disabled`. A cleared
+ * input gives `null` to `onValueChange`. Inside a Base UI `Field`, it takes
+ * the label of the field.
+ */
+function NumberInput({
+  className,
+  ...props
+}: Omit<React.ComponentProps<typeof NumberFieldPrimitive.Root>, 'children' | 'render'>) {
+  const variantClasses = getVariantClasses('cn-number-input', {})
+
+  return (
+    <NumberFieldPrimitive.Root
+      data-slot="number-input"
+      className={cn('w-full', className, variantClasses)}
+      {...props}
+    >
+      <NumberFieldPrimitive.Group data-slot="number-input-group" className="relative">
+        <NumberFieldPrimitive.Input
+          data-slot="number-input-input"
+          className={cn(inputClasses, getVariantClasses('cn-number-input-input', {}))}
+        />
+        <span
+          data-slot="number-input-steppers"
+          className={cn(
+            'absolute inset-y-1 right-1 flex w-7 flex-col overflow-hidden rounded-[calc(var(--radius-md)-0.25rem)]',
+            getVariantClasses('cn-number-input-steppers', {})
+          )}
+        >
+          <NumberFieldPrimitive.Increment
+            data-slot="number-input-increment"
+            className={cn(stepClasses, getVariantClasses('cn-number-input-increment', {}))}
+          >
+            <Icon name="chevron-up" aria-hidden />
+          </NumberFieldPrimitive.Increment>
+          <NumberFieldPrimitive.Decrement
+            data-slot="number-input-decrement"
+            className={cn(stepClasses, getVariantClasses('cn-number-input-decrement', {}))}
+          >
+            <Icon name="chevron-down" aria-hidden />
+          </NumberFieldPrimitive.Decrement>
+        </span>
+      </NumberFieldPrimitive.Group>
+    </NumberFieldPrimitive.Root>
+  )
+}
+
+export { NumberInput }
