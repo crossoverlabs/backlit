@@ -30,12 +30,6 @@
   --input: #cccccc;
   --ring: oklch(0.708 0 0);
   --radius: 0.625rem;
-  --success: var(--color-emerald-500);
-  --success-foreground: var(--color-emerald-900);
-  --info: var(--color-blue-500);
-  --info-foreground: var(--color-blue-900);
-  --warning: var(--color-yellow-500);
-  --warning-foreground: var(--color-yellow-900);
   --invert: #0a0a0a;
   --invert-foreground: #f1f1f1;
 }
@@ -63,12 +57,6 @@
   --border: #2a2a2a;
   --input: color-mix(in oklab, var(--color-white) 12%, transparent);
   --ring: oklch(0.556 0 0);
-  --success: var(--color-emerald-500);
-  --success-foreground: var(--color-emerald-600);
-  --info: var(--color-blue-500);
-  --info-foreground: var(--color-blue-600);
-  --warning: var(--color-yellow-500);
-  --warning-foreground: var(--color-yellow-600);
   /* An inverted part, such as a tooltip, is lighter than the page in the dark
      mode, so it reads as raised. */
   --invert: #2a2a2a;

@@ -17,12 +17,13 @@ function BooleanSummary(props: FieldValueProps<Extract<BooleanField, { role: 'su
     <span
       role="img"
       aria-label={props.value === true ? 'Yes' : 'No'}
+      data-tone={props.value === true ? 'success' : 'neutral'}
       style={{
         display: 'inline-block',
         width: 8,
         height: 8,
         borderRadius: 9999,
-        background: props.value === true ? 'var(--success)' : 'var(--muted-foreground)',
+        background: 'var(--tone)',
       }}
     />
   )

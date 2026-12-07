@@ -6,7 +6,9 @@ import type { RatingField } from './protocol.ts'
 function Stars({ value, max }: { value: number; max: number }) {
   return (
     <span role="img" aria-label={`${value} out of ${max}`} style={{ letterSpacing: 2 }}>
-      <span style={{ color: 'var(--warning)' }}>{'★'.repeat(value)}</span>
+      <span data-tone="warning" style={{ color: 'var(--tone)' }}>
+        {'★'.repeat(value)}
+      </span>
       <span style={{ color: 'var(--border)' }}>{'★'.repeat(max - value)}</span>
     </span>
   )
