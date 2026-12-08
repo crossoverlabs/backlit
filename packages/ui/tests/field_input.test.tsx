@@ -836,3 +836,174 @@ test('a file size with an input unit that it does not know edits in megabyte, an
     message: 'a file size in field "stock" has the input unit "byte"; editing it in megabyte.',
   })
 })
+
+test.each([
+  { storedUnit: undefined, value: 5400 },
+  { storedUnit: 'millisecond', value: 5_400_000 },
+] as const)(
+  'a duration with storedUnit $storedUnit puts $value in the form when 90 minutes are typed',
+  async ({ storedUnit, value }) => {
+    const { Provider } = providerWith()
+    await render(
+      <TestForm values={{ stock: null }}>
+        <FieldInput
+          field={numberField({
+            role: 'input',
+            variant: 'input',
+            format: 'duration',
+            ...(storedUnit !== undefined && { storedUnit }),
+          })}
+          name="stock"
+        />
+      </TestForm>,
+      { wrapper: Provider }
+    )
+
+    await userEvent.type(page.getByRole('textbox'), '90')
+    await userEvent.tab()
+    await expect.element(page.getByTestId('values')).toHaveTextContent(`{"stock":${value}}`)
+  }
+)
+
+test.each([
+  { storedUnit: undefined, value: 5400 },
+  { storedUnit: 'millisecond', value: 5_400_000 },
+] as const)(
+  'a duration with storedUnit $storedUnit shows $value as 90 and a fixed "min" after it',
+  async ({ storedUnit, value }) => {
+    const { Provider } = providerWith()
+    await render(
+      <TestForm values={{ stock: value }}>
+        <FieldInput
+          field={numberField({
+            role: 'input',
+            variant: 'input',
+            format: 'duration',
+            ...(storedUnit !== undefined && { storedUnit }),
+          })}
+          name="stock"
+        />
+      </TestForm>,
+      { wrapper: Provider }
+    )
+
+    const input = page.getByRole('textbox')
+    await expect.element(input).toHaveValue('90')
+    await expect.element(input).toHaveAccessibleDescription('min')
+    await expect.element(page.getByText('min')).toHaveAttribute('data-slot', 'number-input-suffix')
+  }
+)
+
+test('a duration edits in its inputUnit', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: 5400 }}>
+      <FieldInput
+        field={numberField({
+          role: 'input',
+          variant: 'input',
+          format: 'duration',
+          inputUnit: 'hour',
+        })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  const input = page.getByRole('textbox')
+  await expect.element(input).toHaveValue('1.5')
+  await expect.element(input).toHaveAccessibleDescription('hr')
+
+  await userEvent.clear(input)
+  await userEvent.type(input, '2')
+  await userEvent.tab()
+  await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":7200}')
+})
+
+test('a duration puts a whole stored unit in the form', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: null }}>
+      <FieldInput
+        field={numberField({ role: 'input', variant: 'input', format: 'duration' })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await userEvent.type(page.getByRole('textbox'), '1.0123')
+  await userEvent.tab()
+  await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":61}')
+})
+
+test.each([
+  { step: undefined, value: 120 },
+  { step: 5, value: 360 },
+])('a duration with step $step adds it in its inputUnit on Arrow Up', async ({ step, value }) => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: 60 }}>
+      <FieldInput
+        field={numberField({
+          role: 'input',
+          variant: 'input',
+          format: 'duration',
+          ...(step !== undefined && { step }),
+        })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await userEvent.click(page.getByRole('textbox'))
+  await userEvent.keyboard('{ArrowUp}')
+  await expect.element(page.getByTestId('values')).toHaveTextContent(`{"stock":${value}}`)
+})
+
+test('a duration takes max in its stored unit', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: 3_540_000 }}>
+      <FieldInput
+        field={numberField({
+          role: 'input',
+          variant: 'input',
+          format: 'duration',
+          storedUnit: 'millisecond',
+          max: 3_600_000,
+        })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  const increase = page.getByRole('button', { name: 'Increase' })
+  await increase.click()
+  await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":3600000}')
+  await expect.element(page.getByRole('textbox')).toHaveValue('60')
+  await expect.element(increase).toBeDisabled()
+})
+
+test('a duration with an input unit that it does not know edits in minute, and reports a defect', async () => {
+  const { Provider, defects } = providerWith()
+  const field = {
+    ...numberField({ role: 'input', variant: 'input', format: 'duration' }),
+    inputUnit: 'week',
+  } as unknown as Extract<Field, { kind: 'number'; role: 'input' }>
+  await render(
+    <TestForm values={{ stock: 5400 }}>
+      <FieldInput field={field} name="stock" />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByRole('textbox')).toHaveValue('90')
+  await expect.element(page.getByRole('textbox')).toHaveAccessibleDescription('min')
+  expect(defects).toEqual([
+    { message: 'a duration in field "stock" has the input unit "week"; editing it in minute.' },
+  ])
+})
