@@ -14,6 +14,7 @@ import type { Field, FieldRole } from '@usebacklit/protocol'
 import {
   E_MISSING_BAR_MAX,
   E_MISSING_FIELD_REMAPPER,
+  E_MISSING_SLIDER_RANGE,
   E_UNKNOWN_FIELD_REMAPPER_ROLE,
   fields,
   FieldBuilder,
@@ -162,6 +163,13 @@ test.group('Types | block author | errors', () => {
     expectTypeOf(new E_MISSING_BAR_MAX(['sent'])).toExtend<Exception>()
     // @ts-expect-error the message needs the name of the field
     new E_MISSING_BAR_MAX([])
+  })
+
+  test('throw E_MISSING_SLIDER_RANGE with the name of the field', ({ expectTypeOf }) => {
+    expectTypeOf(E_MISSING_SLIDER_RANGE).toBeConstructibleWith(['hours'])
+    expectTypeOf(new E_MISSING_SLIDER_RANGE(['hours'])).toExtend<Exception>()
+    // @ts-expect-error the message needs the name of the field
+    new E_MISSING_SLIDER_RANGE([])
   })
 
   test('throw E_UNKNOWN_FIELD_REMAPPER_ROLE with the role', ({ expectTypeOf }) => {

@@ -269,12 +269,13 @@ type NumberFormatWithNoCompact = 'identifier' | 'fileSize' | 'duration'
 
 /**
  * The variants that the option `Option` of a number field with the format
- * `Format` refuses. An `identifier` has no total to show a bar against, so it
- * refuses `bar` in each role. `identifier`, `fileSize` and `duration` have no
- * short form, so `summaryVariant` refuses `compact`.
+ * `Format` refuses. An `identifier` has no total to show a bar against, and
+ * no range to pick from, so it refuses `bar` and `slider` in each role.
+ * `identifier`, `fileSize` and `duration` have no short form, so
+ * `summaryVariant` refuses `compact`.
  */
 type NumberRefusedVariants<Format extends NumberFieldFormat, Option extends PropertyKey> =
-  | (Format extends 'identifier' ? 'bar' : never)
+  | (Format extends 'identifier' ? 'bar' | 'slider' : never)
   | (Option extends 'summaryVariant'
       ? Format extends NumberFormatWithNoCompact
         ? 'compact'
@@ -284,7 +285,8 @@ type NumberRefusedVariants<Format extends NumberFieldFormat, Option extends Prop
 /**
  * The variant option of each role of a number field with the format
  * `Format`, such as `summaryVariant`, `detailVariant` and the option of each
- * role that an app adds. An `identifier` refuses `bar` in each role.
+ * role that an app adds. An `identifier` has no total to show a bar against,
+ * and no range to pick from, so it refuses `bar` and `slider` in each role.
  * `identifier`, `fileSize` and `duration` refuse the `compact` Summary role
  * variant. Each other format accepts each variant.
  *
@@ -327,11 +329,39 @@ export type NumberBarMax<
 > = 'bar' extends Variant ? (Format extends 'percent' ? unknown : { max: number }) : unknown
 
 /**
+ * Requires `min` and `max` when `Variant` has `slider`, because a slider
+ * picks a number between its two ends. A percentage is already a share, so
+ * with `percent` the slider uses a `min` of 0 and a `max` of 1 when the field
+ * sets none, and both stay optional. `Variant` is the union of the variants
+ * that the options of a number field give, in each role, or `never` when they
+ * give none.
+ *
+ * @example
+ * ```ts
+ * type Discount = NumberSliderRange<undefined, 'slider'>
+ * // { min: number; max: number }
+ * type Share = NumberSliderRange<'percent', 'slider'>
+ * // unknown
+ * type Typed = NumberSliderRange<undefined, 'input'>
+ * // unknown
+ * ```
+ */
+export type NumberSliderRange<
+  Format extends NumberFieldFormat,
+  Variant extends string,
+> = 'slider' extends Variant
+  ? Format extends 'percent'
+    ? unknown
+    : { min: number; max: number }
+  : unknown
+
+/**
  * The configuration accepted by a number field. It has one member for each
  * format, and the member of a format has only the options of that format.
  * `identifier`, `fileSize` and `duration` refuse `summaryVariant: 'compact'`.
  * `fields.number` and `configure` also require `max` with `bar`, as
- * `NumberBarMax` gives.
+ * `NumberBarMax` gives, and `min` and `max` with `slider`, as
+ * `NumberSliderRange` gives.
  *
  * @example
  * ```ts

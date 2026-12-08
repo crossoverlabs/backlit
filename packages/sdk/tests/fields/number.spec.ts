@@ -11,7 +11,13 @@ import { test } from '@japa/runner'
 import type { NumberUnit } from '@usebacklit/protocol'
 
 import { collectDefects } from '../helpers/defects.ts'
-import { E_MISSING_BAR_MAX, fields, NODE_FOR, VALUE_FOR } from '../../src/main.ts'
+import {
+  E_MISSING_BAR_MAX,
+  E_MISSING_SLIDER_RANGE,
+  fields,
+  NODE_FOR,
+  VALUE_FOR,
+} from '../../src/main.ts'
 
 test.group('Field | number | node', () => {
   test('produce a node with each option of the field', ({ assert }) => {
@@ -723,5 +729,81 @@ test.group('Field | number | bar', () => {
     const { report } = collectDefects()
 
     assert.strictEqual(field[VALUE_FOR]({ sent: 42 }, node, report), 42)
+  })
+})
+
+test.group('Field | number | slider', () => {
+  test('give a percentage in the slider variant a min of 0 and a max of 1', ({ assert }) => {
+    const node = fields
+      .number('discount', { format: 'percent', inputVariant: 'slider' })
+      [NODE_FOR]({ role: 'input' })
+
+    assert.deepEqual(node, {
+      kind: 'number',
+      name: 'discount',
+      label: '',
+      format: 'percent',
+      min: 0,
+      max: 1,
+      role: 'input',
+      variant: 'slider',
+    })
+  })
+
+  test('keep the min and the max of a percentage in the slider variant', ({ assert }) => {
+    const node = fields
+      .number('discount', { format: 'percent', inputVariant: 'slider', min: 0.1, max: 0.5 })
+      [NODE_FOR]({ role: 'input' })
+
+    assert.equal(node.min, 0.1)
+    assert.equal(node.max, 0.5)
+  })
+
+  test('give no min and no max to a percentage in the input variant', ({ assert }) => {
+    const node = fields.number('discount', { format: 'percent' })[NODE_FOR]({ role: 'input' })
+
+    assert.notProperty(node, 'min')
+    assert.notProperty(node, 'max')
+  })
+
+  test('throw E_MISSING_SLIDER_RANGE when the field and the record give no max', ({ assert }) => {
+    // @ts-expect-error a slider needs max, and a developer who skips the types gets the error
+    const field = fields.number('hours', { inputVariant: 'slider', min: 0 })
+    const node = field[NODE_FOR]({ role: 'input' })
+    const { report } = collectDefects()
+
+    assert.throws(() => field[VALUE_FOR]({ hours: 12 }, node, report), E_MISSING_SLIDER_RANGE)
+  })
+
+  test('throw E_MISSING_SLIDER_RANGE when the field and the record give no min', ({ assert }) => {
+    // @ts-expect-error a slider needs min, and a developer who skips the types gets the error
+    const field = fields.number('hours', { inputVariant: 'slider', max: 40 })
+    const node = field[NODE_FOR]({ role: 'input' })
+    const { report } = collectDefects()
+
+    assert.throws(() => field[VALUE_FOR]({ hours: 12 }, node, report), E_MISSING_SLIDER_RANGE)
+  })
+
+  test('send the range of the record when a configure callback gives min and max', ({ assert }) => {
+    const field = fields
+      // @ts-expect-error a slider needs min and max on the field, and this field gives them for each record
+      .number('hours', { inputVariant: 'slider' })
+      .configure((row: { hours: number; budget: number }) => ({ min: 0, max: row.budget }))
+    const node = field[NODE_FOR]({ role: 'input' })
+    const { report } = collectDefects()
+
+    assert.deepEqual(field[VALUE_FOR]({ hours: 12, budget: 40 }, node, report), {
+      value: 12,
+      min: 0,
+      max: 40,
+    })
+  })
+
+  test('send a plain number when the field gives min and max', ({ assert }) => {
+    const field = fields.number('hours', { inputVariant: 'slider', min: 0, max: 40 })
+    const node = field[NODE_FOR]({ role: 'input' })
+    const { report } = collectDefects()
+
+    assert.strictEqual(field[VALUE_FOR]({ hours: 45 }, node, report), 45)
   })
 })

@@ -8,63 +8,20 @@
  */
 
 import type React from 'react'
-import type { NumberField } from '@usebacklit/protocol'
-import { NumberInput as NumberInputControl } from '@usebacklit/design-system'
 
-import { FormControl } from '../form_control.tsx'
-import type { NumberScale } from './number_scale.ts'
+import { NumberInputControl, type NumberControlProps } from './number_input_control.tsx'
+import { NumberSliderControl } from './slider/number_slider_control.tsx'
 
 /**
- * Edits a number in the form with the number input of `design-system`. Each
- * format gives its `Intl.NumberFormat` options, its scale and its fixed
- * markers. `min`, `max`, `step` and `allowOutOfRange` of the field go to the
- * input. The scale converts the value and the limits, and not `step`. The
- * form holds a number, or `null` when the person clears the input.
+ * Edits a number in the form in the variant of the field: a slider for
+ * `slider`, and a number input for `input` and for a variant that `ui` does
+ * not know. Each format gives its `Intl.NumberFormat` options, its scale and
+ * its fixed markers. The slider uses only the scale.
  */
-export function NumberControl({
-  field,
-  name,
-  disabled = false,
-  format,
-  scale,
-  steppers,
-  monospace,
-  prefix,
-  suffix,
-}: {
-  field: Extract<NumberField, { role: 'input' }>
-  name: string
-  disabled?: boolean | undefined
-  format: Intl.NumberFormatOptions
-  scale: NumberScale
-  steppers?: boolean | undefined
-  monospace?: boolean | undefined
-  prefix?: string | undefined
-  suffix?: string | undefined
-}): React.ReactElement {
-  return (
-    <FormControl
-      name={name}
-      disabled={disabled}
-      render={(state) => (
-        <NumberInputControl
-          inputRef={state.ref}
-          name={state.name}
-          value={scale.toShown(typeof state.value === 'number' ? state.value : null)}
-          disabled={state.disabled}
-          format={format}
-          min={scale.toLimit(field.min)}
-          max={scale.toLimit(field.max)}
-          step={field.step}
-          allowOutOfRange={field.allowOutOfRange}
-          steppers={steppers}
-          monospace={monospace}
-          prefix={prefix}
-          suffix={suffix}
-          onBlur={state.onBlur}
-          onValueChange={(value) => state.onChange(scale.toValue(value))}
-        />
-      )}
-    />
-  )
+export function NumberControl(props: NumberControlProps): React.ReactElement {
+  if (props.field.variant === 'slider') {
+    return <NumberSliderControl {...props} />
+  }
+
+  return <NumberInputControl {...props} />
 }
