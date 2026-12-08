@@ -513,7 +513,7 @@ test.group('Types | fields | number', () => {
     fields.number('stock', { inputVariant: 'textarea' })
   })
 
-  test('accept bar with max in the summary role and the detail role', () => {
+  test('accept bar with max in each role', () => {
     fields.number('sent', { summaryVariant: 'bar', max: 500 })
     fields.number('sent', { detailVariant: 'bar', max: 500 })
     fields.number('raised', {
@@ -532,13 +532,22 @@ test.group('Types | fields | number', () => {
       detailVariant: 'bar',
       max: 5e9,
     })
+    fields.number('callLength', {
+      format: 'duration',
+      storedUnit: 'millisecond',
+      inputUnit: 'hour',
+      summaryVariant: 'bar',
+      max: 3_600_000,
+    })
+    fields.number('sent', { summaryVariant: 'plain', detailVariant: 'bar', max: 500 })
   })
 
   test('require max when a variant is bar', ({ expectTypeOf }) => {
-    expectTypeOf<NumberBarMax<undefined, 'bar', undefined>>().toEqualTypeOf<{ max: number }>()
-    expectTypeOf<NumberBarMax<'currency', undefined, 'bar'>>().toEqualTypeOf<{ max: number }>()
-    expectTypeOf<NumberBarMax<undefined, 'plain', 'plain'>>().toEqualTypeOf<unknown>()
-    expectTypeOf<NumberBarMax<undefined, undefined, undefined>>().toEqualTypeOf<unknown>()
+    expectTypeOf<NumberBarMax<undefined, 'bar'>>().toEqualTypeOf<{ max: number }>()
+    expectTypeOf<NumberBarMax<'currency', 'plain' | 'bar'>>().toEqualTypeOf<{ max: number }>()
+    expectTypeOf<NumberBarMax<'duration', 'bar'>>().toEqualTypeOf<{ max: number }>()
+    expectTypeOf<NumberBarMax<undefined, 'plain'>>().toEqualTypeOf<unknown>()
+    expectTypeOf<NumberBarMax<undefined, never>>().toEqualTypeOf<unknown>()
   })
 
   test('refuse bar with no max', () => {
@@ -551,11 +560,15 @@ test.group('Types | fields | number', () => {
     // @ts-expect-error a bar shows the value against max
     fields.number('storage', { format: 'fileSize', binary: true, detailVariant: 'bar' })
     // @ts-expect-error a bar shows the value against max
+    fields.number('callLength', { format: 'duration', summaryVariant: 'bar' })
+    // @ts-expect-error a bar shows the value against max
+    fields.number('sent', { summaryVariant: 'plain', detailVariant: 'bar' })
+    // @ts-expect-error a bar shows the value against max
     fields.number('sent', { max: 500 }).configure({ summaryVariant: 'bar' })
   })
 
   test('accept a percentage in bar with no max', ({ expectTypeOf }) => {
-    expectTypeOf<NumberBarMax<'percent', 'bar', 'bar'>>().toEqualTypeOf<unknown>()
+    expectTypeOf<NumberBarMax<'percent', 'bar'>>().toEqualTypeOf<unknown>()
 
     fields.number('done', { format: 'percent', summaryVariant: 'bar' })
     fields.number('done', { format: 'percent', detailVariant: 'bar' })
@@ -565,6 +578,7 @@ test.group('Types | fields | number', () => {
     expectTypeOf<NumberVariantOptions<'identifier'>>().toEqualTypeOf<{
       summaryVariant?: 'plain' | 'compact'
       detailVariant?: 'plain'
+      inputVariant?: 'input' | 'slider'
     }>()
 
     fields.number('orderId', { format: 'identifier', summaryVariant: 'compact' })

@@ -112,4 +112,5 @@ remappers.registerRemappers('input', {
 remappers.registerRole('print', {
   boolean: { remap: builtinRemappers.summary.boolean.remap, defaultVariant: 'yes_no' },
   text: { remap: builtinRemappers.summary.text.remap },
+  number: { remap: builtinRemappers.summary.number.remap, defaultVariant: 'plain' },
 })

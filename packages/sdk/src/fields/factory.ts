@@ -8,7 +8,6 @@
  */
 
 import Macroable from '@poppinss/macroable'
-import type { NumberDetailVariant, NumberSummaryVariant } from '@usebacklit/protocol'
 
 import { BooleanFieldBuilder } from './boolean.ts'
 import { TextFieldBuilder } from './text.ts'
@@ -19,6 +18,7 @@ import type {
   NumberFieldFormat,
   NumberFieldOptions,
   TextFieldOptions,
+  GetFieldRoleOptionsFor,
 } from '../types/main.ts'
 
 /**
@@ -48,22 +48,20 @@ export class FieldsFactory extends Macroable {
   /**
    * Defines a number field. `format` says what the number is, such as
    * `integer`, `percent` or `currency`. The other options are the options of
-   * that format. `bar` in the summary role or the detail role requires
-   * `max`, except with `percent`.
+   * that format. `bar` in any role requires `max`, except with `percent`.
+   * `Variant` is the union of the variants that the options give, in each
+   * role of the number kind, the roles that an app adds too.
    */
   number<
     Name extends string,
     Format extends NumberFieldFormat = undefined,
-    Summary extends NumberSummaryVariant | undefined = undefined,
-    Detail extends NumberDetailVariant | undefined = undefined,
+    Variant extends string = never,
   >(
     name: Name,
-    options?: {
-      format?: Format
-      summaryVariant?: Summary
-      detailVariant?: Detail
+    options?: { format?: Format } & {
+      [Option in keyof GetFieldRoleOptionsFor<'number'>]?: Variant
     } & NumberFieldOptions<NoInfer<Format>> &
-      NumberBarMax<NoInfer<Format>, NoInfer<Summary>, NoInfer<Detail>>
+      NumberBarMax<NoInfer<Format>, NoInfer<Variant>>
   ) {
     return new NumberFieldBuilder<Name, unknown, Format>(name, options)
   }

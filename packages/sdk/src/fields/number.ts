@@ -9,12 +9,10 @@
 
 import type {
   NumberCurrencyOptions,
-  NumberDetailVariant,
   NumberDurationOptions,
   NumberField,
   NumberFileSizeOptions,
   NumberSimpleUnit,
-  NumberSummaryVariant,
   NumberUnitOptions,
 } from '@usebacklit/protocol'
 
@@ -27,6 +25,7 @@ import type { FIELD_ROW, FIELD_VALUE } from '../symbols.ts'
 import type {
   FieldBuilderContract,
   FieldNodeOptions,
+  GetFieldRoleOptionsFor,
   NumberBarMax,
   NumberFieldConfigureCallback,
   NumberFieldFormat,
@@ -156,21 +155,15 @@ export class NumberFieldBuilder<
   /**
    * Returns a configured copy with updated options, leaving this field
    * unchanged. The options keep the format of the field unless they give a
-   * new `format`. `bar` in the summary role or the detail role requires
-   * `max`, except with `percent`.
+   * new `format`. `bar` in any role requires `max`, except with `percent`.
+   * `Variant` is the union of the variants that the options give, in each
+   * role of the number kind, the roles that an app adds too.
    */
-  configure<
-    R = Row,
-    NextFormat extends NumberFieldFormat = Format,
-    Summary extends NumberSummaryVariant | undefined = undefined,
-    Detail extends NumberDetailVariant | undefined = undefined,
-  >(
-    options: {
-      format?: NextFormat
-      summaryVariant?: Summary
-      detailVariant?: Detail
+  configure<R = Row, NextFormat extends NumberFieldFormat = Format, Variant extends string = never>(
+    options: { format?: NextFormat } & {
+      [Option in keyof GetFieldRoleOptionsFor<'number'>]?: Variant
     } & NumberFieldOptions<NoInfer<NextFormat>> &
-      NumberBarMax<NoInfer<NextFormat>, NoInfer<Summary>, NoInfer<Detail>>
+      NumberBarMax<NoInfer<NextFormat>, NoInfer<Variant>>
   ): NumberFieldBuilder<Name, R, NextFormat>
   configure<NextRow = Row>(
     optionsOrCallback: NumberFieldOptions | NumberFieldConfigureCallback<NextRow>
