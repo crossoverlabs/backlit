@@ -25,5 +25,5 @@ export function FileSizeValue({ field, value }: FieldValueProps<NumberField>): R
   }
 
   const size = new FileSize(value, field)
-  return <NumberValue value={size.toShown()} format={size.toFormat()} />
+  return <NumberValue value={size.toShown()} format={size.toFormat()} tone={field.tone} />
 }

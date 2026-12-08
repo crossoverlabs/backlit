@@ -31,3 +31,21 @@ test('a number value draws a dash for null', async () => {
   await expect.element(value).toHaveTextContent('—')
   await expect.element(value).toHaveClass('cn-number-value-state-empty')
 })
+
+test('a number value with a tone writes the tone', async () => {
+  await render(<NumberValue value={8} tone="warning" data-testid="value" />)
+
+  await expect.element(page.getByTestId('value')).toHaveAttribute('data-tone', 'warning')
+})
+
+test('a number value with the neutral tone writes no tone, so it draws as normal text', async () => {
+  await render(<NumberValue value={1240} tone="neutral" data-testid="value" />)
+
+  await expect.element(page.getByTestId('value')).not.toHaveAttribute('data-tone')
+})
+
+test('a number value with a tone draws a dash for null with no tone', async () => {
+  await render(<NumberValue value={null} tone="warning" data-testid="value" />)
+
+  await expect.element(page.getByTestId('value')).not.toHaveAttribute('data-tone')
+})

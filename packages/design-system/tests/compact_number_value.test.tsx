@@ -86,3 +86,21 @@ test('a compact number gives a theme its slot and its class', async () => {
   await expect.element(value).toHaveAttribute('data-slot', 'compact-number-value')
   await expect.element(value).toHaveClass('cn-compact-number-value')
 })
+
+test('a compact number with a tone writes the tone on the short text', async () => {
+  await render(<CompactNumberValue value={12480} tone="danger" data-testid="value" />)
+
+  await expect.element(page.getByTestId('value')).toHaveAttribute('data-tone', 'danger')
+})
+
+test('a compact number that Intl does not shorten keeps its tone', async () => {
+  await render(<CompactNumberValue value={8} tone="warning" data-testid="value" />)
+
+  await expect.element(page.getByTestId('value')).toHaveAttribute('data-tone', 'warning')
+})
+
+test('a compact number with the neutral tone writes no tone', async () => {
+  await render(<CompactNumberValue value={12480} tone="neutral" data-testid="value" />)
+
+  await expect.element(page.getByTestId('value')).not.toHaveAttribute('data-tone')
+})

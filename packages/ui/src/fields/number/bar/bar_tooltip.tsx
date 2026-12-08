@@ -13,23 +13,32 @@ import { Meter, Tooltip, TooltipContent, TooltipTrigger } from '@usebacklit/desi
 import type { Share } from './share.ts'
 
 /**
- * A bar with no text next to it. Its text shows in a tooltip when the pointer
- * rests on the bar, or when the bar gets the keyboard focus.
+ * A bar with no text next to it. Its fill takes the tone of the field. Its
+ * text shows in a tooltip when the pointer rests on the bar, or when the bar
+ * gets the keyboard focus.
  */
 export function BarTooltip({
   share,
   label,
+  tone,
   children,
 }: {
   share: Share
   label: string
+  tone: string | undefined
   children: React.ReactNode
 }): React.ReactNode {
   return (
     <Tooltip>
       <TooltipTrigger
         render={
-          <Meter {...share.toMeter()} aria-label={label} tabIndex={0} className="w-32 shrink-0" />
+          <Meter
+            {...share.toMeter()}
+            aria-label={label}
+            tone={tone}
+            tabIndex={0}
+            className="w-32 shrink-0"
+          />
         }
       />
       <TooltipContent>{children}</TooltipContent>

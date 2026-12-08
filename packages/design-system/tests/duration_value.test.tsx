@@ -37,3 +37,15 @@ test('a duration value draws a dash for null', async () => {
   await expect.element(value).toHaveTextContent('—')
   await expect.element(value).toHaveClass('cn-duration-value-state-empty')
 })
+
+test('a duration value with a tone writes the tone', async () => {
+  await render(<DurationValue value={{ minutes: 5 }} tone="warning" data-testid="value" />)
+
+  await expect.element(page.getByTestId('value')).toHaveAttribute('data-tone', 'warning')
+})
+
+test('a duration value with the neutral tone writes no tone', async () => {
+  await render(<DurationValue value={{ minutes: 5 }} tone="neutral" data-testid="value" />)
+
+  await expect.element(page.getByTestId('value')).not.toHaveAttribute('data-tone')
+})

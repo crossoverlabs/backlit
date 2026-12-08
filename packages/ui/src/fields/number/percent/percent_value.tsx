@@ -29,6 +29,7 @@ export function PercentValue({
     <Text
       value={typeof value === 'number' ? value : null}
       format={{ style: 'percent', ...digits }}
+      tone={field.tone}
     />
   )
 }
