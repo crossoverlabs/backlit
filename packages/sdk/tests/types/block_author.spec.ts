@@ -12,6 +12,7 @@ import type { Exception } from '@poppinss/exception'
 import type { Field, FieldRole } from '@usebacklit/protocol'
 
 import {
+  E_MISSING_BAR_MAX,
   E_MISSING_FIELD_REMAPPER,
   E_UNKNOWN_FIELD_REMAPPER_ROLE,
   fields,
@@ -154,6 +155,13 @@ test.group('Types | block author | errors', () => {
     expectTypeOf(new E_MISSING_FIELD_REMAPPER(['print', 'rating', 'stars'])).toExtend<Exception>()
     // @ts-expect-error the message needs the role, the kind and the name
     new E_MISSING_FIELD_REMAPPER(['print'])
+  })
+
+  test('throw E_MISSING_BAR_MAX with the name of the field', ({ expectTypeOf }) => {
+    expectTypeOf(E_MISSING_BAR_MAX).toBeConstructibleWith(['sent'])
+    expectTypeOf(new E_MISSING_BAR_MAX(['sent'])).toExtend<Exception>()
+    // @ts-expect-error the message needs the name of the field
+    new E_MISSING_BAR_MAX([])
   })
 
   test('throw E_UNKNOWN_FIELD_REMAPPER_ROLE with the role', ({ expectTypeOf }) => {

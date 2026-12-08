@@ -16,6 +16,7 @@ import {
   type FieldRemapperEntry,
   type FieldRemapperMap,
   type GetFieldRoleOptionsFor,
+  type NumberVariantOptions,
 } from '@usebacklit/sdk'
 
 import type { RatingField } from '../src/protocol.ts'
@@ -98,7 +99,7 @@ test('requires an entry for the merged kind in each role map that supports it', 
   expectTypeOf<keyof FieldRemapperMap<'summary'>>().toEqualTypeOf<
     'boolean' | 'text' | 'number' | 'rating'
   >()
-  expectTypeOf<keyof FieldRemapperMap<'print'>>().toEqualTypeOf<'boolean' | 'text'>()
+  expectTypeOf<keyof FieldRemapperMap<'print'>>().toEqualTypeOf<'boolean' | 'text' | 'number'>()
 
   const registry = new FieldRemappers()
   // @ts-expect-error the built-in map has no entry for the rating kind of the app
@@ -125,6 +126,7 @@ test('reuses a built-in remapper in the merged role', () => {
   registry.registerRole('print', {
     boolean: { remap: builtinRemappers.detail.boolean.remap, defaultVariant: 'check' },
     text: { remap: builtinRemappers.summary.text.remap },
+    number: { remap: builtinRemappers.detail.number.remap, defaultVariant: 'bar' },
   })
   registry.registerRemappers('print', {
     text: { remap: builtinRemappers.summary.text.remap },
@@ -138,4 +140,33 @@ test('refuses a default variant of another role when it reuses a built-in remapp
     // @ts-expect-error 'badge' is not a Print role variant of a boolean
     boolean: { remap: builtinRemappers.summary.boolean.remap, defaultVariant: 'badge' },
   })
+})
+
+test('requires max with bar in the merged role, except with percent', () => {
+  fields.number('pages', { printVariant: 'bar', max: 300 })
+  fields.number('pages', { summaryVariant: 'plain', printVariant: 'bar', max: 300 })
+  fields.number('done', { format: 'percent', printVariant: 'bar' })
+  fields.number('pages', { max: 300 }).configure({ printVariant: 'bar', max: 300 })
+
+  // @ts-expect-error a bar shows the value against max, in each role
+  fields.number('pages', { printVariant: 'bar' })
+  // @ts-expect-error a bar shows the value against max, in each role
+  fields.number('pages', { summaryVariant: 'plain', printVariant: 'bar' })
+  // @ts-expect-error a bar shows the value against max, in each role
+  fields.number('pages', { max: 300 }).configure({ printVariant: 'bar' })
+})
+
+test('refuses bar in the merged role with the identifier format', () => {
+  expectTypeOf<NumberVariantOptions<'identifier'>>().toEqualTypeOf<{
+    summaryVariant?: 'plain'
+    detailVariant?: 'plain'
+    inputVariant?: 'input' | 'slider'
+    printVariant?: 'plain'
+  }>()
+
+  fields.number('orderId', { format: 'identifier', printVariant: 'plain' })
+  // @ts-expect-error an identifier has no total to show a bar against, in each role
+  fields.number('orderId', { format: 'identifier', printVariant: 'bar', max: 500 })
+  // @ts-expect-error an identifier has no total to show a bar against, in each role
+  fields.number('orderId', { format: 'identifier' }).configure({ printVariant: 'bar', max: 500 })
 })

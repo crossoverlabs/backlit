@@ -14,9 +14,11 @@ import { TextFieldBuilder } from './text.ts'
 import { NumberFieldBuilder } from './number.ts'
 import type {
   BooleanFieldOptions,
+  NumberBarMax,
   NumberFieldFormat,
   NumberFieldOptions,
   TextFieldOptions,
+  GetFieldRoleOptionsFor,
 } from '../types/main.ts'
 
 /**
@@ -46,11 +48,20 @@ export class FieldsFactory extends Macroable {
   /**
    * Defines a number field. `format` says what the number is, such as
    * `integer`, `percent` or `currency`. The other options are the options of
-   * that format.
+   * that format. `bar` in any role requires `max`, except with `percent`.
+   * `Variant` is the union of the variants that the options give, in each
+   * role of the number kind, the roles that an app adds too.
    */
-  number<Name extends string, Format extends NumberFieldFormat = undefined>(
+  number<
+    Name extends string,
+    Format extends NumberFieldFormat = undefined,
+    Variant extends string = never,
+  >(
     name: Name,
-    options?: { format?: Format } & NumberFieldOptions<NoInfer<Format>>
+    options?: { format?: Format } & {
+      [Option in keyof GetFieldRoleOptionsFor<'number'>]?: Variant
+    } & NumberFieldOptions<NoInfer<Format>> &
+      NumberBarMax<NoInfer<Format>, NoInfer<Variant>>
   ) {
     return new NumberFieldBuilder<Name, unknown, Format>(name, options)
   }
