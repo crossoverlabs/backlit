@@ -35,7 +35,7 @@ Each role has its own remapper, so you can customize how values are normalized f
 A missing key and a `null` value are handled differently:
 
 - **Present key with `null` or `undefined`:** every built-in remapper normalizes `null` and `undefined` to `null` with no defect.
-- **Missing key on the record:** in the `summary` and `detail` roles, the SDK reports the missing key as a defect and omits the value because the field declaration expects that key on the record. In the `input` role, `text` and `number` normalize a missing key to `null` with no defect so a new form can render empty controls (while `boolean` currently reports a missing key in every role).
+- **Missing key on the record:** in the `summary` and `detail` roles, the SDK reports the missing key as a defect and omits the value because the field declaration expects that key on the record. In the `input` role, each built-in field kind normalizes a missing key to `null` with no defect, so a form for a new record can render empty controls.
 
 A remapper only normalizes the value. It never controls how the value looks. Presentation choices such as a check mark, a badge, a checkbox, or a toggle belong to a role variant or a UI component. See [Fields](/explanations/fields) for roles and variants.
 
