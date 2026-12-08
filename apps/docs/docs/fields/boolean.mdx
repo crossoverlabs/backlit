@@ -6,18 +6,18 @@ description: A field whose value is true or false, such as whether an order is p
 This guide covers the boolean field. You will learn how to:
 
 - Define a boolean field
-- Choose its Summary role variants, Detail role variants and Input role variants
+- Choose its Summary role variants, Detail role variants, and Input role variants
 - See which stored values the built-in boolean remapper normalizes
 
 ## Overview
 
-A boolean field represents a true-or-false value, such as whether an order is paid or a user is active. You declare the field once, and by default the UI renders it as a check mark in tables and on a record's show page, and as a checkbox in forms.
+A boolean field represents a true-or-false value, such as whether an order is paid or a user is active. You declare the field once on the server, and by default the UI renders it as a check mark in tables and on a record's show page, and as a checkbox in forms.
 
 ## Defining a boolean field
 
 You define a boolean field by calling `fields.boolean` with the field name and an optional options object. The name is the key the SDK reads from each record.
 
-The UI renders a boolean field differently depending on its role. You choose the variant for each role with the `summaryVariant`, `detailVariant`, and `inputVariant` options. When you omit an option, the SDK uses that role's default variant. See [Fields](/explanations/fields) to learn how blocks pick roles.
+The UI renders a boolean field differently depending on its role. You choose the variant for each role with the `summaryVariant`, `detailVariant`, and `inputVariant` options. When you omit an option, the SDK uses that role's default variant (`check` for `summary` and `detail`, and `checkbox` for `input`). See [Fields](/explanations/fields) to learn how blocks pick roles.
 
 In the following examples, the UI renders the `isPaid` field in each role and variant with the value `true`.
 
@@ -28,8 +28,8 @@ In the following examples, the UI renders the `isPaid` field in each role and va
   isDefault
   record={{ isPaid: true }}
 >
-  Use it when a column of `true` and `false` values must not draw attention, such as whether an
-  order is paid. `false` shows a dash, so it reads differently from a record with no value.
+  Use it when a column of `true` and `false` values should stay quiet, such as whether an order is
+  paid. `false` shows a dash, so it reads differently from a record with no value.
 </FieldVariation>
 
 <FieldVariation
@@ -38,8 +38,8 @@ In the following examples, the UI renders the `isPaid` field in each role and va
   variant="badge"
   record={{ isPaid: true }}
 >
-  Use it when a person scans a list for the value, such as the paid orders. The UI shows the words
-  "Yes" and "No".
+  Use it when users scan a list for a state, such as paid orders. The UI shows the words `"Yes"` and
+  `"No"`.
 </FieldVariation>
 
 <FieldVariation
@@ -49,7 +49,7 @@ In the following examples, the UI renders the `isPaid` field in each role and va
   isDefault
   record={{ isPaid: true }}
 >
-  Use it on the page of one record when the value needs little attention, such as whether an order
+  Use it on a record's show page when the value needs little visual weight, such as whether an order
   is paid. `false` shows a dash, so it reads differently from a record with no value.
 </FieldVariation>
 
@@ -59,8 +59,8 @@ In the following examples, the UI renders the `isPaid` field in each role and va
   variant="badge"
   record={{ isPaid: true }}
 >
-  Use it when the value is the first thing a person checks on the page of one record. The UI shows
-  the words "Yes" and "No".
+  Use it when the value is one of the first things users check on a record's show page. The UI shows
+  the words `"Yes"` and `"No"`.
 </FieldVariation>
 
 <FieldVariation
@@ -79,13 +79,12 @@ In the following examples, the UI renders the `isPaid` field in each role and va
   variant="toggle"
   record={{ isPaid: true }}
 >
-  Use it for a setting that the user turns on or off, such as whether a user gets email
-  notifications.
+  Use it for an on-or-off setting, such as whether a user receives email notifications.
 </FieldVariation>
 
 ## Values that Backlit normalizes
 
-Your database can store a boolean in several formats. Before sending the protocol JSON to the UI, the built-in boolean remapper normalizes these stored values (when the key is present on the record):
+Your database can store a boolean in several representations. Before sending the protocol JSON to the UI, the built-in boolean remapper normalizes these stored values (when the key is present on the record):
 
 | Stored value                   | Protocol value |
 | ------------------------------ | -------------- |
@@ -97,4 +96,10 @@ For string values, the built-in boolean remapper trims surrounding whitespace an
 
 When the protocol value is `null` (or omitted after a defect), the `summary` and `detail` components render nothing in tables and on a record's show page, while the `input` component renders an unchecked checkbox or an off toggle in forms.
 
-When a stored value is not in this table, such as `"yes"` or `2`, the remapper reports a defect and the SDK omits the value from the protocol JSON. Unlike a present key whose value is `null`, a record missing the field's key is also reported as a defect in every role and its value is omitted. See [Normalizing values](/explanations/values) to support additional database formats, and [Data inconsistencies](/explanations/inconsistencies) to learn how defects work.
+When a stored value is not in this table, such as `"yes"` or `2`, the remapper reports a defect and the SDK omits the value from the protocol JSON. Unlike a present key whose value is `null`, a record missing the field's key is also reported as a defect in every role and its value is omitted.
+
+## Next steps
+
+- Support extra database representations such as `"t"` and `"f"` in [Normalizing values](/explanations/values).
+- Learn how Backlit reports unexpected values and missing keys in [Data inconsistencies](/explanations/inconsistencies).
+- Explore how blocks pick roles and variants in [Fields](/explanations/fields).
