@@ -36,7 +36,8 @@ const CURRENCY_CODE = /^[A-Za-z]{3}$/
  *
  * `Format` is the format of the field, or `undefined` for a plain number. The
  * options and the `configure` callbacks accept only the options of that
- * format, such as `currency` only with `currency`.
+ * format, such as no `decimals` with `integer`, and `currency` only with
+ * `currency`.
  */
 export class NumberFieldBuilder<
   Name extends string = string,

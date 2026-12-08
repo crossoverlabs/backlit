@@ -238,10 +238,12 @@ export type NumberFieldFormat = NumberFormat | undefined
  * interface does not name takes each option of `NumberOptions`. A format adds
  * itself here by declaration merging to change the options that apply to it.
  *
- * `currency` adds `currency` and `minorUnits`, which apply only to money.
- * Nothing checks it at run time.
+ * `integer` leaves out `decimals`, because a whole number has no fraction
+ * digits. `currency` adds `currency` and `minorUnits`, which apply only to
+ * money. Nothing checks it at run time.
  */
 export interface NumberFormatOptions {
+  integer: Prettify<Omit<NumberOptions, 'decimals'> & { decimals?: never }>
   currency: Prettify<NumberOptions & NumberCurrencyOptions>
 }
 
@@ -255,6 +257,7 @@ export type GetNumberOptionsFor<Format extends NumberFieldFormat> =
  *
  * @example
  * ```ts
+ * const seats: NumberFieldOptions<'integer'> = { format: 'integer', max: 50 }
  * const price: NumberFieldOptions<'currency'> = { format: 'currency', currency: 'USD' }
  * ```
  */
