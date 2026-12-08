@@ -8,7 +8,13 @@
  */
 
 import { test } from '@japa/runner'
-import type { BooleanField, NumberField, TextField } from '@usebacklit/protocol'
+import type {
+  BooleanField,
+  NumberField,
+  NumberSimpleUnit,
+  NumberUnit,
+  TextField,
+} from '@usebacklit/protocol'
 
 import {
   fields,
@@ -263,17 +269,23 @@ test.group('Types | fields | number', () => {
     expectTypeOf(fields.number('n', { format: 'currency' })).toEqualTypeOf<
       NumberFieldBuilder<'n', unknown, 'currency'>
     >()
+    expectTypeOf(fields.number('n', { format: 'unit' })).toEqualTypeOf<
+      NumberFieldBuilder<'n', unknown, 'unit'>
+    >()
+    expectTypeOf(fields.number('n', { format: 'fileSize' })).toEqualTypeOf<
+      NumberFieldBuilder<'n', unknown, 'fileSize'>
+    >()
   })
 
   test('give the formats of a number field', ({ expectTypeOf }) => {
     expectTypeOf<NumberFieldFormat>().toEqualTypeOf<
-      'integer' | 'identifier' | 'percent' | 'currency' | undefined
+      'integer' | 'identifier' | 'percent' | 'currency' | 'unit' | 'fileSize' | undefined
     >()
   })
 
   test('refuse a format that is not registered', () => {
-    // @ts-expect-error 'fileSize' is not a format of a number yet
-    fields.number('size', { format: 'fileSize' })
+    // @ts-expect-error 'duration' is not a format of a number yet
+    fields.number('timeSpent', { format: 'duration' })
   })
 
   test('accept each option of a plain number', ({ expectTypeOf }) => {
@@ -349,6 +361,82 @@ test.group('Types | fields | number', () => {
     fields.number('price', { format: 'percent', minorUnits: true })
     // @ts-expect-error currency applies only to the currency format
     fields.number('price', { format: 'identifier', currency: 'USD' })
+  })
+
+  test('add unit to the unit format', ({ expectTypeOf }) => {
+    expectTypeOf<GetNumberOptionsFor<'unit'>>().toEqualTypeOf<{
+      decimals?: number
+      min?: number
+      max?: number
+      step?: number
+      allowOutOfRange?: boolean
+      unit?: NumberUnit
+    }>()
+
+    fields.number('weight', { format: 'unit', unit: 'kilogram', decimals: 1 })
+    fields.number('speed', { format: 'unit', unit: 'kilometer-per-hour' })
+  })
+
+  test('give the 45 units of Intl.NumberFormat, and two of them joined with -per-', ({
+    expectTypeOf,
+  }) => {
+    expectTypeOf<'kilogram'>().toExtend<NumberSimpleUnit>()
+    expectTypeOf<'fluid-ounce'>().toExtend<NumberSimpleUnit>()
+    expectTypeOf<'kilometer-per-hour'>().toExtend<NumberUnit>()
+    expectTypeOf<'kilometer-per-hour'>().not.toExtend<NumberSimpleUnit>()
+    expectTypeOf<'kilometer-per-hour-per-second'>().not.toExtend<NumberUnit>()
+  })
+
+  test('refuse a name that is not a unit of Intl.NumberFormat', () => {
+    // @ts-expect-error 'kgs' is not a unit of Intl.NumberFormat
+    fields.number('weight', { format: 'unit', unit: 'kgs' })
+    // @ts-expect-error 'kgs' is not a unit of Intl.NumberFormat
+    fields.number('speed', { format: 'unit', unit: 'kgs-per-hour' })
+    // @ts-expect-error a unit joins only two units with -per-
+    fields.number('speed', { format: 'unit', unit: 'kilometer-per-hour-per-second' })
+  })
+
+  test('refuse unit with another format', () => {
+    // @ts-expect-error unit applies only to the unit format
+    fields.number('weight', { unit: 'kilogram' })
+    // @ts-expect-error unit applies only to the unit format
+    fields.number('weight', { format: 'currency', currency: 'USD', unit: 'kilogram' })
+    // @ts-expect-error unit applies only to the unit format
+    fields.number('weight', { format: 'integer', unit: 'kilogram', max: 2 })
+  })
+
+  test('add binary and inputUnit to the fileSize format', ({ expectTypeOf }) => {
+    expectTypeOf<GetNumberOptionsFor<'fileSize'>>().toEqualTypeOf<{
+      decimals?: number
+      min?: number
+      max?: number
+      step?: number
+      allowOutOfRange?: boolean
+      binary?: boolean
+      inputUnit?: 'kilobyte' | 'megabyte' | 'gigabyte' | 'terabyte'
+    }>()
+
+    fields.number('size', { format: 'fileSize', binary: true, inputUnit: 'gigabyte', max: 5e9 })
+  })
+
+  test('refuse an inputUnit that is not a unit of a file size', () => {
+    // @ts-expect-error a file size edits in kilobyte, megabyte, gigabyte or terabyte
+    fields.number('size', { format: 'fileSize', inputUnit: 'byte' })
+    // @ts-expect-error a file size edits in kilobyte, megabyte, gigabyte or terabyte
+    fields.number('size', { format: 'fileSize', inputUnit: 'MB' })
+  })
+
+  test('refuse binary and inputUnit with another format', () => {
+    // @ts-expect-error binary applies only to the fileSize format
+    fields.number('size', { binary: true })
+    // @ts-expect-error inputUnit applies only to the fileSize format
+    fields.number('size', { inputUnit: 'megabyte' })
+    // @ts-expect-error binary applies only to the fileSize format
+    fields.number('size', { format: 'integer', binary: true, max: 2 })
+    // @ts-expect-error inputUnit applies only to the fileSize format
+    fields.number('size', { format: 'currency', currency: 'USD', inputUnit: 'megabyte' })
+    // @ts-expect-error binary applies only to the fileSize format
+    fields.number('size', { format: 'percent', binary: true })
   })
 
   test('give one member of the options for each format', ({ expectTypeOf }) => {

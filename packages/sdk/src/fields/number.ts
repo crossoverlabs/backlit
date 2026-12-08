@@ -7,7 +7,15 @@
  * file that was distributed with this source code.
  */
 
-import type { NumberDetailVariant, NumberField, NumberSummaryVariant } from '@usebacklit/protocol'
+import type {
+  NumberCurrencyOptions,
+  NumberDetailVariant,
+  NumberField,
+  NumberFileSizeOptions,
+  NumberSimpleUnit,
+  NumberSummaryVariant,
+  NumberUnitOptions,
+} from '@usebacklit/protocol'
 
 import { FieldBuilder } from './field_builder.ts'
 import { E_MISSING_BAR_MAX } from '../errors.ts'
@@ -33,6 +41,59 @@ import type {
 const CURRENCY_CODE = /^[A-Za-z]{3}$/
 
 /**
+ * The 45 units of `Intl.NumberFormat`, as ECMA-402 fixes them. `protocol`
+ * holds no values, so the check of a unit at run time reads this list.
+ * `Intl.NumberFormat` throws a `RangeError` for another name.
+ */
+const SIMPLE_UNITS: ReadonlySet<string> = new Set<NumberSimpleUnit>([
+  'acre',
+  'bit',
+  'byte',
+  'celsius',
+  'centimeter',
+  'day',
+  'degree',
+  'fahrenheit',
+  'fluid-ounce',
+  'foot',
+  'gallon',
+  'gigabit',
+  'gigabyte',
+  'gram',
+  'hectare',
+  'hour',
+  'inch',
+  'kilobit',
+  'kilobyte',
+  'kilogram',
+  'kilometer',
+  'liter',
+  'megabit',
+  'megabyte',
+  'meter',
+  'microsecond',
+  'mile',
+  'mile-scandinavian',
+  'milliliter',
+  'millimeter',
+  'millisecond',
+  'minute',
+  'month',
+  'nanosecond',
+  'ounce',
+  'percent',
+  'petabyte',
+  'pound',
+  'second',
+  'stone',
+  'terabit',
+  'terabyte',
+  'week',
+  'yard',
+  'year',
+])
+
+/**
  * Builds a number field, such as the stock of a product or a score. An option
  * set on the field goes on the node. An option that a `configure` callback
  * sets for one record goes with the value of that record, as
@@ -40,8 +101,9 @@ const CURRENCY_CODE = /^[A-Za-z]{3}$/
  *
  * `Format` is the format of the field, or `undefined` for a plain number. The
  * options and the `configure` callbacks accept only the options of that
- * format, such as no `decimals` with `integer`, and `currency` only with
- * `currency`.
+ * format, such as no `decimals` with `integer`, `currency` only with
+ * `currency`, `unit` only with `unit`, and `binary` and `inputUnit` only with
+ * `fileSize`.
  */
 export class NumberFieldBuilder<
   Name extends string = string,
@@ -137,7 +199,8 @@ export class NumberFieldBuilder<
 
   /**
    * Builds the node in the role that the block asks for, or in its fallback
-   * role. The node carries each option that the field sets.
+   * role. The node carries each option that the field sets. The method of the
+   * format of the field gives the options of that format.
    */
   [NODE_FOR](options: FieldNodeOptions): NumberField {
     const fieldOptions = this.#options
@@ -164,23 +227,15 @@ export class NumberFieldBuilder<
       ...(max !== undefined && { max }),
       ...(step !== undefined && { step }),
       ...(allowOutOfRange !== undefined && { allowOutOfRange }),
-      ...('currency' in fieldOptions &&
-        fieldOptions.currency !== undefined && { currency: fieldOptions.currency }),
-      ...('minorUnits' in fieldOptions &&
-        fieldOptions.minorUnits !== undefined && { minorUnits: fieldOptions.minorUnits }),
+      ...this.#formatNodeOptions(),
       ...roleAndVariant,
     } as NumberField
   }
 
   /**
    * Builds the value for one record: the raw value normalized through the
-   * remapper registry for the role of the node. A number is wrapped as
-   * `{ value, ...options }` when the `configure` callbacks return an option
-   * for the record, in each role.
-   *
-   * Money needs a currency of three letters, from the record or from the
-   * field. With no currency, or with a code of another form, the value is
-   * `null`, and a defect is reported.
+   * remapper registry for the role of the node. The method of the format of
+   * the node checks the options of that format and builds the value.
    *
    * A bar needs `max`, from the field or from the record. It throws
    * `E_MISSING_BAR_MAX` when neither gives one.
@@ -204,23 +259,138 @@ export class NumberFieldBuilder<
       return remapped
     }
 
-    if (node.format === 'currency') {
-      const currency =
-        ('currency' in recordOptions ? recordOptions.currency : undefined) ?? node.currency
-      if (currency === undefined) {
-        report('money has no currency')
-        return null
-      }
-      if (typeof currency !== 'string' || !CURRENCY_CODE.test(currency)) {
-        report(`expected a currency code of three letters, got ${JSON.stringify(currency)}`)
-        return null
-      }
+    switch (node.format) {
+      case 'currency':
+        return this.#currencyValue(remapped, recordOptions, node, report)
+      case 'unit':
+        return this.#unitValue(remapped, recordOptions, node, report)
+      default:
+        return this.#numberValue(remapped, recordOptions)
     }
+  }
 
+  /**
+   * Gives the options of the format of the field that go on the node. A
+   * format with no options of its own gives none.
+   */
+  #formatNodeOptions(): NumberCurrencyOptions | NumberUnitOptions | NumberFileSizeOptions {
+    const fieldOptions = this.#options
+
+    switch (fieldOptions.format) {
+      case 'currency':
+        return this.#currencyNodeOptions(fieldOptions)
+      case 'unit':
+        return this.#unitNodeOptions(fieldOptions)
+      case 'fileSize':
+        return this.#fileSizeNodeOptions(fieldOptions)
+      default:
+        return {}
+    }
+  }
+
+  /** Gives the currency and `minorUnits` that the field sets, for the node. */
+  #currencyNodeOptions(fieldOptions: NumberFieldOptions<'currency'>): NumberCurrencyOptions {
+    const { currency, minorUnits } = fieldOptions
+
+    return {
+      ...(currency !== undefined && { currency }),
+      ...(minorUnits !== undefined && { minorUnits }),
+    }
+  }
+
+  /** Gives the unit that the field sets, for the node. */
+  #unitNodeOptions(fieldOptions: NumberFieldOptions<'unit'>): NumberUnitOptions {
+    const { unit } = fieldOptions
+
+    return {
+      ...(unit !== undefined && { unit }),
+    }
+  }
+
+  /** Gives `binary` and the `inputUnit` that the field sets, for the node. */
+  #fileSizeNodeOptions(fieldOptions: NumberFieldOptions<'fileSize'>): NumberFileSizeOptions {
+    const { binary, inputUnit } = fieldOptions
+
+    return {
+      ...(binary !== undefined && { binary }),
+      ...(inputUnit !== undefined && { inputUnit }),
+    }
+  }
+
+  /**
+   * Builds the value of a number: the number, or `{ value, ...options }` when
+   * the `configure` callbacks return an option for the record, in each role.
+   */
+  #numberValue(value: number, recordOptions: Partial<NumberFieldRecordOptions>): unknown {
     if (Object.keys(recordOptions).length > 0) {
-      return { value: remapped, ...recordOptions }
+      return { value, ...recordOptions }
     }
 
-    return remapped
+    return value
+  }
+
+  /**
+   * Builds the value of money. Money needs a currency of three letters, from
+   * the record or from the field. With no currency, or with a code of another
+   * form, the value is `null`, and a defect is reported.
+   */
+  #currencyValue(
+    value: number,
+    recordOptions: Partial<NumberFieldRecordOptions>,
+    node: NumberField,
+    report: ReportDefect
+  ): unknown {
+    const currency =
+      ('currency' in recordOptions ? recordOptions.currency : undefined) ?? node.currency
+
+    if (currency === undefined) {
+      report('money has no currency')
+      return null
+    }
+    if (typeof currency !== 'string' || !CURRENCY_CODE.test(currency)) {
+      report(`expected a currency code of three letters, got ${JSON.stringify(currency)}`)
+      return null
+    }
+
+    return this.#numberValue(value, recordOptions)
+  }
+
+  /**
+   * Builds the value of a measurement. A measurement needs a unit of
+   * `Intl.NumberFormat`, or two of them joined with `-per-`, from the record
+   * or from the field. With no unit, or with another name, the value is
+   * `null`, and a defect is reported.
+   */
+  #unitValue(
+    value: number,
+    recordOptions: Partial<NumberFieldRecordOptions>,
+    node: NumberField,
+    report: ReportDefect
+  ): unknown {
+    const unit = ('unit' in recordOptions ? recordOptions.unit : undefined) ?? node.unit
+
+    if (unit === undefined) {
+      report('a measurement has no unit')
+      return null
+    }
+    if (!this.#isUnit(unit)) {
+      report(`expected a unit of Intl.NumberFormat, got ${JSON.stringify(unit)}`)
+      return null
+    }
+
+    return this.#numberValue(value, recordOptions)
+  }
+
+  /**
+   * Tells if a name is a unit of `Intl.NumberFormat`: one of the 45 units, or
+   * two of them joined with `-per-`, such as `kilometer-per-hour`.
+   */
+  #isUnit(name: unknown): boolean {
+    if (typeof name !== 'string') {
+      return false
+    }
+
+    const parts = name.split('-per-')
+    return parts.length <= 2 && parts.every((part) => SIMPLE_UNITS.has(part))
   }
 }

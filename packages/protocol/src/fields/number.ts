@@ -64,6 +64,19 @@ export interface NumberFormats {
    * as cents.
    */
   currency: 'currency'
+  /**
+   * A measurement, such as a weight or a speed. `unit` gives its unit:
+   * 2.4 `kilogram` shows as "2.4 kg", and 88 `kilometer-per-hour` as
+   * "88 km/h".
+   */
+  unit: 'unit'
+  /**
+   * A size in bytes, such as the size of an uploaded file. It shows in the
+   * largest unit that keeps the number at 1 or more, by 1000: 2,450,000
+   * shows as "2.45 MB". With `binary`, it divides by 1024. The input edits in
+   * `inputUnit`, and `step` is in `inputUnit`. `min` and `max` are bytes.
+   */
+  fileSize: 'fileSize'
 }
 
 export type NumberFormat = NumberFormats[keyof NumberFormats]
@@ -107,13 +120,105 @@ export type NumberCurrencyOptions = {
   minorUnits?: boolean
 }
 
+/** The unit that the input of a file size edits in. */
+export type NumberFileSizeInputUnit = 'kilobyte' | 'megabyte' | 'gigabyte' | 'terabyte'
+
+/**
+ * The options of a number with the format `fileSize`. Each one is set on the
+ * field, or for one record.
+ */
+export type NumberFileSizeOptions = {
+  /**
+   * Divides by 1024 in place of 1000: 2,450,000 bytes shows as "2.34 MB".
+   * The labels of the units do not change.
+   */
+  binary?: boolean
+  /**
+   * The unit that the input edits in. The default is `megabyte`: 25 typed in
+   * the input is 25,000,000 bytes, or 26,214,400 bytes with `binary`.
+   */
+  inputUnit?: NumberFileSizeInputUnit
+}
+
+/**
+ * A unit of `Intl.NumberFormat`: one of the 45 units of ECMA-402, as
+ * `Intl.supportedValuesOf('unit')` gives them, such as `kilogram`.
+ */
+export type NumberSimpleUnit =
+  | 'acre'
+  | 'bit'
+  | 'byte'
+  | 'celsius'
+  | 'centimeter'
+  | 'day'
+  | 'degree'
+  | 'fahrenheit'
+  | 'fluid-ounce'
+  | 'foot'
+  | 'gallon'
+  | 'gigabit'
+  | 'gigabyte'
+  | 'gram'
+  | 'hectare'
+  | 'hour'
+  | 'inch'
+  | 'kilobit'
+  | 'kilobyte'
+  | 'kilogram'
+  | 'kilometer'
+  | 'liter'
+  | 'megabit'
+  | 'megabyte'
+  | 'meter'
+  | 'microsecond'
+  | 'mile'
+  | 'mile-scandinavian'
+  | 'milliliter'
+  | 'millimeter'
+  | 'millisecond'
+  | 'minute'
+  | 'month'
+  | 'nanosecond'
+  | 'ounce'
+  | 'percent'
+  | 'petabyte'
+  | 'pound'
+  | 'second'
+  | 'stone'
+  | 'terabit'
+  | 'terabyte'
+  | 'week'
+  | 'yard'
+  | 'year'
+
+/**
+ * The unit of a measurement: a unit of `Intl.NumberFormat`, such as
+ * `kilogram`, or two of them joined with `-per-`, such as
+ * `kilometer-per-hour`.
+ */
+export type NumberUnit = NumberSimpleUnit | `${NumberSimpleUnit}-per-${NumberSimpleUnit}`
+
+/**
+ * The options of a number with the format `unit`. Each one is set on the
+ * field, or for one record.
+ */
+export type NumberUnitOptions = {
+  /**
+   * The unit of the measurement, such as `kilogram`. It shows in its short
+   * form: "2.4 kg". A measurement with no unit shows as "—".
+   */
+  unit?: NumberUnit
+}
+
 /**
  * The value of a number field when a `configure` callback gives options for
  * one record. With no options for the record, the value is a plain number.
  */
 export type NumberRecordValue = Prettify<
   NumberOptions &
-    NumberCurrencyOptions & {
+    NumberCurrencyOptions &
+    NumberUnitOptions &
+    NumberFileSizeOptions & {
       value: number
     }
 >
@@ -126,5 +231,7 @@ export type NumberField = Prettify<
     format?: NumberFormat
   } & NumberOptions &
     NumberCurrencyOptions &
+    NumberUnitOptions &
+    NumberFileSizeOptions &
     GetFieldRoleAndVariantFor<'number'>
 >

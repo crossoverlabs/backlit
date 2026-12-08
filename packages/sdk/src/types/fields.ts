@@ -17,9 +17,11 @@ import type {
   GetFieldVariantsFor,
   NumberCurrencyOptions,
   NumberDetailVariant,
+  NumberFileSizeOptions,
   NumberFormat,
   NumberOptions,
   NumberSummaryVariant,
+  NumberUnitOptions,
   Tone,
 } from '@usebacklit/protocol'
 
@@ -242,11 +244,15 @@ export type NumberFieldFormat = NumberFormat | undefined
  *
  * `integer` leaves out `decimals`, because a whole number has no fraction
  * digits. `currency` adds `currency` and `minorUnits`, which apply only to
- * money. Nothing checks it at run time.
+ * money. `unit` adds `unit`, which applies only to a measurement. `fileSize`
+ * adds `binary` and `inputUnit`, which apply only to a file size. Nothing
+ * checks it at run time.
  */
 export interface NumberFormatOptions {
   integer: Prettify<Omit<NumberOptions, 'decimals'> & { decimals?: never }>
   currency: Prettify<NumberOptions & NumberCurrencyOptions>
+  unit: Prettify<NumberOptions & NumberUnitOptions>
+  fileSize: Prettify<NumberOptions & NumberFileSizeOptions>
 }
 
 /** The options of a number value with the format `Format`. */
@@ -309,6 +315,8 @@ export type NumberBarMax<
  * ```ts
  * const seats: NumberFieldOptions<'integer'> = { format: 'integer', max: 50 }
  * const price: NumberFieldOptions<'currency'> = { format: 'currency', currency: 'USD' }
+ * const weight: NumberFieldOptions<'unit'> = { format: 'unit', unit: 'kilogram' }
+ * const upload: NumberFieldOptions<'fileSize'> = { format: 'fileSize', inputUnit: 'gigabyte' }
  * ```
  */
 export type NumberFieldOptions<Format extends NumberFieldFormat = NumberFieldFormat> =
