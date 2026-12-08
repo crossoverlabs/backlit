@@ -1,0 +1,8 @@
+import { fields } from '@usebacklit/sdk'
+
+export default () => {
+  return fields.number('discount', {
+    label: 'Discount',
+    format: 'percent', // [!code highlight]
+  })
+}

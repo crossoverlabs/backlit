@@ -10,6 +10,7 @@ This guide covers fields, which Backlit uses to display and edit your data. You 
 - How fields connect the blocks of an admin panel
 - How Backlit renders one field differently depending on its role
 - How a block picks a role, and how you choose a variant for each role
+- How to override field options per record with `configure`
 
 ## Overview
 
@@ -17,17 +18,19 @@ In most admin panels, you define the same field three times. In an orders table,
 
 Backlit replaces those three definitions with a single **field**. You declare the field once on the server, and every block that displays or edits it uses that same declaration.
 
+Backlit ships with three built-in field kinds: [Boolean](/fields/boolean), [Text](/fields/text), and [Number](/fields/number).
+
 ## A field describes one piece of your data
 
-A field describes one value on a record: its kind, its name, and its label. Backlit uses the kind, such as `boolean`, to decide how to normalize and render the value. The name is the key to read from each record, and the label is the text shown to users.
+A field describes one value on a record: its kind, its name, and its label. Backlit uses the kind, such as `boolean`, `text`, or `number`, to decide how to normalize and render the value. The name is the key the SDK reads from each record, and the label is the text shown to users.
 
-In the following example, you declare a boolean field that reads the `isPaid` key of each order record and labels it `Paid`.
+In the following example, you declare a boolean field that reads the `isPaid` key of each order record and labels it `Paid`:
 
 ```ts title="src/resources/orders.ts"
 fields.boolean('isPaid', { label: 'Paid' })
 ```
 
-A field reads one key of a record. Because the SDK only reads that key from the record, a field can represent more than a database column:
+Because the SDK only reads that key from each record, a field can represent more than a database column:
 
 - A database column, such as `isPaid`.
 - An aggregate, such as `hasPaidOrders` to indicate whether a customer has any paid orders.
@@ -35,7 +38,7 @@ A field reads one key of a record. Because the SDK only reads that key from the 
 
 Your query or model computes the aggregate or computed property and includes it on the record under that key. Backlit then handles it the same way as a database column.
 
-In the following example, your query computes `hasOverdueInvoices` on each customer record, and you declare a boolean field for it in the same way as `isPaid`.
+In the following example, your query computes `hasOverdueInvoices` on each customer record, and you declare a boolean field for it in the same way as `isPaid`:
 
 ```ts title="src/resources/customers.ts"
 fields.boolean('hasOverdueInvoices', { label: 'Overdue invoices' })
@@ -55,7 +58,7 @@ The same field needs to render differently depending on where it appears. A tabl
 - `detail`: used on a record's show page, typically inside a datalist block. The UI displays the value in full, regardless of its length.
 - `input`: used inside a form. The UI renders an editable control so the user can change the value.
 
-In the following example, the UI renders the same `isPaid` field in each of the three roles with the value `true`.
+In the following examples, the UI renders the same `isPaid` field in each of the three roles with the value `true`.
 
 <FieldVariation
   case="fields/boolean_is_paid"
@@ -64,7 +67,7 @@ In the following example, the UI renders the same `isPaid` field in each of the 
   isDefault
   record={{ isPaid: true }}
 >
-  In a table, the UI renders a check mark.
+  In a table or list, a block uses the `summary` role to keep rows compact.
 </FieldVariation>
 
 <FieldVariation
@@ -74,7 +77,7 @@ In the following example, the UI renders the same `isPaid` field in each of the 
   isDefault
   record={{ isPaid: true }}
 >
-  On the order's show page, the UI renders a check mark.
+  On a record's show page, a block uses the `detail` role to display the value in full.
 </FieldVariation>
 
 <FieldVariation
@@ -84,16 +87,16 @@ In the following example, the UI renders the same `isPaid` field in each of the 
   isDefault
   record={{ isPaid: true }}
 >
-  In a form, the UI renders a checkbox that the user can toggle.
+  In a form, a block uses the `input` role to render an editable control.
 </FieldVariation>
 
 ## How a block picks a role
 
-You do not pick a role for each field. Each block uses the role that matches its purpose, so the UI renders the same field differently when you place it in a different block.
+You do not pick a role for each field. Each block uses the role that matches its purpose, so the UI renders the same field differently when you place it in a different block:
 
 | Block                            | Role      |
 | -------------------------------- | --------- |
-| Table, timeline and other lists  | `summary` |
+| Table, timeline, and other lists | `summary` |
 | Datalist on a record's show page | `detail`  |
 | Form fields and repeaters        | `input`   |
 
@@ -101,9 +104,9 @@ You do not pick a role for each field. Each block uses the role that matches its
 
 Inside a role, Backlit can support more than one presentation for a field kind. These presentations are the **variants** of the role. For example, a boolean field has the Summary role variants `check` and `badge`, and the Input role variants `checkbox` and `toggle`.
 
-Each built-in role has its own option on the field: `summaryVariant`, `detailVariant`, and `inputVariant`. You set each option independently, and TypeScript type-checks each one against the variants defined for that field kind and role. For example, `inputVariant: 'badge'` is a type error because `badge` is a Summary role variant and a Detail role variant for a boolean field, not an Input role variant. When you omit an option, the SDK uses the default variant for that role. The options stay on the server: the field node that the browser receives carries only its role and the variant for that role.
+Each built-in role has its own option on the field: `summaryVariant`, `detailVariant`, and `inputVariant`. You set each option independently, and TypeScript type-checks each one against the variants defined for that field kind and role. For example, `inputVariant: 'badge'` is a type error because `badge` is a Summary role variant and a Detail role variant for a boolean field, not an Input role variant. When you omit an option, the SDK uses the default variant for that role. The role options stay on the server: the field node sent to the browser carries only its `role` and the `variant` chosen for that role.
 
-In the following example, you configure `isPaid` to render as a badge in tables and as a toggle in forms. Because you omit `detailVariant`, the SDK uses `check` on an order's show page, which is the default Detail role variant of a boolean field.
+In the following example, you configure `isPaid` to render as a badge in tables and as a toggle in forms. Because you omit `detailVariant`, the SDK uses `check` on an order's show page, which is the default Detail role variant of a boolean field:
 
 ```ts title="src/resources/orders.ts"
 fields.boolean('isPaid', {
@@ -113,8 +116,27 @@ fields.boolean('isPaid', {
 })
 ```
 
-You can find every role's variants and live previews on each field kind's reference page, such as the [Boolean field](/fields/boolean) page.
+## Configuring options per record
 
-## Extending fields
+Static options passed to a field builder (such as `tone` on a text field or `currency` and `decimals` on a number field) travel on the field node and apply to every record. When an option varies from one record to the next, such as a status tone or a multi-currency invoice's currency, call `configure` on the field builder with a callback `(row) => ({ ... })`.
 
-You can replace the component that renders a field kind in a role, add a new variant to a field kind, or define your own field kind or role. See [Extending Backlit](/explanations/extending) for examples covering everything from protocol types to rendered components.
+The SDK runs your callback on the server for each record. When the callback returns options for a non-null value, the SDK wraps that record's protocol value as `{ value, ...options }`, and those per-record options take precedence over the field's static options. Structural options like `format` on a number field stay fixed on the field declaration and cannot be returned from `configure`.
+
+In the following example, `total` reads each invoice's currency from the record with `configure`:
+
+```ts title="src/resources/invoices.ts"
+fields
+  .number('total', {
+    label: 'Total',
+    format: 'currency',
+  })
+  .configure((row: { currency: string }) => ({
+    currency: row.currency, // [!code highlight]
+  }))
+```
+
+## Next steps
+
+- Explore the built-in field references: [Boolean field](/fields/boolean), [Text field](/fields/text), and [Number field](/fields/number).
+- Learn how remappers normalize stored values in [Normalizing values](/explanations/values).
+- Replace components or icons, add variants, or define your own field kinds and roles in [Extending Backlit](/explanations/extending).
