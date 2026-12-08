@@ -10,6 +10,7 @@
 import type {
   NumberCurrencyOptions,
   NumberField,
+  NumberFileSizeOptions,
   NumberSimpleUnit,
   NumberUnitOptions,
 } from '@usebacklit/protocol'
@@ -97,7 +98,8 @@ const SIMPLE_UNITS: ReadonlySet<string> = new Set<NumberSimpleUnit>([
  * `Format` is the format of the field, or `undefined` for a plain number. The
  * options and the `configure` callbacks accept only the options of that
  * format, such as no `decimals` with `integer`, `currency` only with
- * `currency`, and `unit` only with `unit`.
+ * `currency`, `unit` only with `unit`, and `binary` and `inputUnit` only with
+ * `fileSize`.
  */
 export class NumberFieldBuilder<
   Name extends string = string,
@@ -234,7 +236,7 @@ export class NumberFieldBuilder<
    * Gives the options of the format of the field that go on the node. A
    * format with no options of its own gives none.
    */
-  #formatNodeOptions(): NumberCurrencyOptions | NumberUnitOptions {
+  #formatNodeOptions(): NumberCurrencyOptions | NumberUnitOptions | NumberFileSizeOptions {
     const fieldOptions = this.#options
 
     switch (fieldOptions.format) {
@@ -242,6 +244,8 @@ export class NumberFieldBuilder<
         return this.#currencyNodeOptions(fieldOptions)
       case 'unit':
         return this.#unitNodeOptions(fieldOptions)
+      case 'fileSize':
+        return this.#fileSizeNodeOptions(fieldOptions)
       default:
         return {}
     }
@@ -263,6 +267,16 @@ export class NumberFieldBuilder<
 
     return {
       ...(unit !== undefined && { unit }),
+    }
+  }
+
+  /** Gives `binary` and the `inputUnit` that the field sets, for the node. */
+  #fileSizeNodeOptions(fieldOptions: NumberFieldOptions<'fileSize'>): NumberFileSizeOptions {
+    const { binary, inputUnit } = fieldOptions
+
+    return {
+      ...(binary !== undefined && { binary }),
+      ...(inputUnit !== undefined && { inputUnit }),
     }
   }
 

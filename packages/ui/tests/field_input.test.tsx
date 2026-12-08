@@ -674,3 +674,165 @@ test('a measurement with no unit edits a plain number and reports a defect', asy
       'a measurement in field "stock" has no unit of Intl.NumberFormat; editing it as a plain number.',
   })
 })
+
+test.each([
+  { binary: false, value: 25000000 },
+  { binary: true, value: 26214400 },
+])(
+  'a file size with binary $binary puts $value bytes in the form when 25 is typed',
+  async ({ binary, value }) => {
+    const { Provider } = providerWith()
+    await render(
+      <TestForm values={{ stock: null }}>
+        <FieldInput
+          field={numberField({ role: 'input', variant: 'input', format: 'fileSize', binary })}
+          name="stock"
+        />
+      </TestForm>,
+      { wrapper: Provider }
+    )
+
+    await userEvent.type(page.getByRole('textbox'), '25')
+    await expect
+      .element(page.getByTestId('values'))
+      .toHaveTextContent(JSON.stringify({ stock: value }))
+  }
+)
+
+test.each([
+  { binary: false, value: 25000000 },
+  { binary: true, value: 26214400 },
+])(
+  'a file size with binary $binary shows $value bytes as 25 and a fixed "MB" after it',
+  async ({ binary, value }) => {
+    const { Provider } = providerWith()
+    await render(
+      <TestForm values={{ stock: value }}>
+        <FieldInput
+          field={numberField({ role: 'input', variant: 'input', format: 'fileSize', binary })}
+          name="stock"
+        />
+      </TestForm>,
+      { wrapper: Provider }
+    )
+
+    await expect.element(page.getByRole('textbox')).toHaveValue('25')
+    await expect.element(page.getByRole('textbox')).toHaveAccessibleDescription('MB')
+    await expect.element(page.getByText('MB')).toHaveAttribute('data-slot', 'number-input-suffix')
+  }
+)
+
+test('a file size edits in its inputUnit', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: 1500000000 }}>
+      <FieldInput
+        field={numberField({
+          role: 'input',
+          variant: 'input',
+          format: 'fileSize',
+          inputUnit: 'gigabyte',
+        })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  const input = page.getByRole('textbox')
+  await expect.element(input).toHaveValue('1.5')
+  await expect.element(input).toHaveAccessibleDescription('GB')
+
+  await userEvent.clear(input)
+  await userEvent.type(input, '2')
+  await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":2000000000}')
+})
+
+test('a file size puts whole bytes in the form', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: null }}>
+      <FieldInput
+        field={numberField({
+          role: 'input',
+          variant: 'input',
+          format: 'fileSize',
+          inputUnit: 'kilobyte',
+          binary: true,
+        })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await userEvent.type(page.getByRole('textbox'), '1.001')
+  await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":1025}')
+})
+
+test.each([
+  { step: undefined, value: 26000000 },
+  { step: 5, value: 30000000 },
+])('a file size with step $step adds it in its inputUnit on Arrow Up', async ({ step, value }) => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: 25000000 }}>
+      <FieldInput
+        field={numberField({
+          role: 'input',
+          variant: 'input',
+          format: 'fileSize',
+          ...(step !== undefined && { step }),
+        })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await userEvent.click(page.getByRole('textbox'))
+  await userEvent.keyboard('{ArrowUp}')
+  await expect
+    .element(page.getByTestId('values'))
+    .toHaveTextContent(JSON.stringify({ stock: value }))
+})
+
+test('a file size takes max in bytes', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: 4500000 }}>
+      <FieldInput
+        field={numberField({ role: 'input', variant: 'input', format: 'fileSize', max: 5000000 })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  const input = page.getByRole('textbox')
+  await userEvent.click(input)
+  await userEvent.keyboard('{ArrowUp}')
+  await expect.element(input).toHaveValue('5')
+  await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":5000000}')
+})
+
+test('a file size with an input unit that it does not know edits in megabyte, and reports a defect', async () => {
+  const { Provider, defects } = providerWith()
+  // A server that the SDK does not build can send a unit that the type refuses.
+  const field = {
+    ...numberField({ role: 'input', variant: 'input', format: 'fileSize' }),
+    inputUnit: 'byte',
+  } as unknown as Extract<Field, { role: 'input' }>
+  await render(
+    <TestForm values={{ stock: 25000000 }}>
+      <FieldInput field={field} name="stock" />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByRole('textbox')).toHaveValue('25')
+  await expect.element(page.getByRole('textbox')).toHaveAccessibleDescription('MB')
+  expect(defects).toContainEqual({
+    message: 'a file size in field "stock" has the input unit "byte"; editing it in megabyte.',
+  })
+})

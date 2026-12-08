@@ -16,6 +16,7 @@ import type {
   GetFieldRolesForKind,
   GetFieldVariantsFor,
   NumberCurrencyOptions,
+  NumberFileSizeOptions,
   NumberFormat,
   NumberOptions,
   NumberUnitOptions,
@@ -241,13 +242,15 @@ export type NumberFieldFormat = NumberFormat | undefined
  *
  * `integer` leaves out `decimals`, because a whole number has no fraction
  * digits. `currency` adds `currency` and `minorUnits`, which apply only to
- * money. `unit` adds `unit`, which applies only to a measurement. Nothing
+ * money. `unit` adds `unit`, which applies only to a measurement. `fileSize`
+ * adds `binary` and `inputUnit`, which apply only to a file size. Nothing
  * checks it at run time.
  */
 export interface NumberFormatOptions {
   integer: Prettify<Omit<NumberOptions, 'decimals'> & { decimals?: never }>
   currency: Prettify<NumberOptions & NumberCurrencyOptions>
   unit: Prettify<NumberOptions & NumberUnitOptions>
+  fileSize: Prettify<NumberOptions & NumberFileSizeOptions>
 }
 
 /** The options of a number value with the format `Format`. */
@@ -263,6 +266,7 @@ export type GetNumberOptionsFor<Format extends NumberFieldFormat> =
  * const seats: NumberFieldOptions<'integer'> = { format: 'integer', max: 50 }
  * const price: NumberFieldOptions<'currency'> = { format: 'currency', currency: 'USD' }
  * const weight: NumberFieldOptions<'unit'> = { format: 'unit', unit: 'kilogram' }
+ * const upload: NumberFieldOptions<'fileSize'> = { format: 'fileSize', inputUnit: 'gigabyte' }
  * ```
  */
 export type NumberFieldOptions<Format extends NumberFieldFormat = NumberFieldFormat> =

@@ -2,9 +2,10 @@ import type React from 'react'
 import type {
   GetFieldRoleAndVariantFor,
   NumberCurrencyOptions,
-  NumberUnitOptions,
+  NumberFileSizeOptions,
   NumberFormat,
   NumberOptions,
+  NumberUnitOptions,
   Tone,
 } from '@usebacklit/protocol'
 import type { Defect } from '@usebacklit/ui-core'
@@ -30,7 +31,8 @@ export function numberField<const RoleAndVariant extends GetFieldRoleAndVariantF
   roleAndVariant: RoleAndVariant &
     NumberOptions &
     NumberCurrencyOptions &
-    NumberUnitOptions & { format?: NumberFormat }
+    NumberUnitOptions &
+    NumberFileSizeOptions & { format?: NumberFormat }
 ) {
   return { kind: 'number' as const, name: 'stock', label: 'Stock', ...roleAndVariant }
 }

@@ -582,3 +582,88 @@ test.each([{ unit: undefined }, { unit: 'kgs' }])(
     })
   }
 )
+
+test.each([
+  { role: 'summary', value: 2450000, text: '2.45 MB' },
+  { role: 'detail', value: 2450000, text: '2.45 MB' },
+  { role: 'summary', value: 318000, text: '318 kB' },
+  { role: 'detail', value: 512, text: '512 byte' },
+  { role: 'summary', value: 12300000000, text: '12.3 GB' },
+  { role: 'summary', value: 0, text: '0 byte' },
+] as const)(
+  'a file size in the $role role shows $value as "$text"',
+  async ({ role, value, text }) => {
+    const { Provider } = providerWith()
+    await render(
+      <span data-testid="cell">
+        <FieldValue
+          field={numberField({ role, variant: 'plain', format: 'fileSize' })}
+          value={value}
+        />
+      </span>,
+      { wrapper: Provider }
+    )
+
+    await expect.element(page.getByTestId('cell')).toHaveTextContent(text)
+  }
+)
+
+test.each([
+  { decimals: undefined, value: 999999, text: '1 MB' },
+  { decimals: 2, value: 999999, text: '1.00 MB' },
+  { decimals: 1, value: 318000, text: '318.0 kB' },
+])(
+  'a file size with decimals $decimals shows $value as "$text"',
+  async ({ decimals, value, text }) => {
+    const { Provider } = providerWith()
+    await render(
+      <span data-testid="cell">
+        <FieldValue
+          field={numberField({
+            role: 'summary',
+            variant: 'plain',
+            format: 'fileSize',
+            ...(decimals !== undefined && { decimals }),
+          })}
+          value={value}
+        />
+      </span>,
+      { wrapper: Provider }
+    )
+
+    await expect.element(page.getByTestId('cell')).toHaveTextContent(text)
+  }
+)
+
+test.each([
+  { value: 2450000, text: '2.34 MB' },
+  { value: 1024000, text: '0.977 MB' },
+])('a binary file size shows $value as "$text"', async ({ value, text }) => {
+  const { Provider } = providerWith()
+  await render(
+    <span data-testid="cell">
+      <FieldValue
+        field={numberField({ role: 'summary', variant: 'plain', format: 'fileSize', binary: true })}
+        value={value}
+      />
+    </span>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByTestId('cell')).toHaveTextContent(text)
+})
+
+test('a file size takes binary from its record', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <span data-testid="cell">
+      <FieldValue
+        field={numberField({ role: 'summary', variant: 'plain', format: 'fileSize' })}
+        value={{ value: 2450000, binary: true }}
+      />
+    </span>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByTestId('cell')).toHaveTextContent('2.34 MB')
+})
