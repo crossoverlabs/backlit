@@ -622,6 +622,59 @@ test.each([
   }
 )
 
+test('a measurement shows its unit as a fixed marker after the value in en-US', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: 2.4 }}>
+      <FieldInput
+        field={numberField({ role: 'input', variant: 'input', format: 'unit', unit: 'kilogram' })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByRole('textbox')).toHaveValue('2.4')
+  await expect.element(page.getByRole('textbox')).toHaveAccessibleDescription('kg')
+  await expect.element(page.getByText('kg')).toHaveAttribute('data-slot', 'number-input-suffix')
+})
+
+test('a measurement puts the typed number in the form', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: null }}>
+      <FieldInput
+        field={numberField({ role: 'input', variant: 'input', format: 'unit', unit: 'kilogram' })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await userEvent.type(page.getByRole('textbox'), '2.5')
+  await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":2.5}')
+})
+
+test('a measurement with no unit edits a plain number and reports a defect', async () => {
+  const { Provider, defects } = providerWith()
+  await render(
+    <TestForm values={{ stock: 2.4 }}>
+      <FieldInput
+        field={numberField({ role: 'input', variant: 'input', format: 'unit' })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByRole('textbox')).toHaveValue('2.4')
+  await expect.element(page.getByRole('textbox')).not.toHaveAccessibleDescription()
+  expect(defects).toContainEqual({
+    message:
+      'a measurement in field "stock" has no unit of Intl.NumberFormat; editing it as a plain number.',
+  })
+})
+
 test.each([
   { binary: false, value: 25000000 },
   { binary: true, value: 26214400 },

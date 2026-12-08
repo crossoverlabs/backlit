@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import type { BooleanField, Field } from '@usebacklit/protocol'
+import type { BooleanField, Field, NumberUnit } from '@usebacklit/protocol'
 
 import {
   builtinComponents,
@@ -494,6 +494,92 @@ test.each([
     )
 
     await expect.element(page.getByTestId('cell')).toHaveTextContent(text)
+  }
+)
+
+test.each([
+  { role: 'summary', value: 2.4, unit: 'kilogram', text: '2.4 kg' },
+  { role: 'detail', value: 2.4, unit: 'kilogram', text: '2.4 kg' },
+  { role: 'summary', value: 88, unit: 'kilometer-per-hour', text: '88 km/h' },
+  { role: 'detail', value: 1840, unit: 'millisecond', text: '1,840 ms' },
+] as const)(
+  'a measurement in the $role role shows $value $unit as "$text"',
+  async ({ role, value, unit, text }) => {
+    const { Provider } = providerWith()
+    await render(
+      <span data-testid="cell">
+        <FieldValue
+          field={numberField({ role, variant: 'plain', format: 'unit', unit })}
+          value={value}
+        />
+      </span>,
+      { wrapper: Provider }
+    )
+
+    await expect.element(page.getByTestId('cell')).toHaveTextContent(text)
+  }
+)
+
+test('a measurement takes the unit of its record over the unit of the field', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <span data-testid="cell">
+      <FieldValue
+        field={numberField({ role: 'summary', variant: 'plain', format: 'unit', unit: 'kilogram' })}
+        value={{ value: 5, unit: 'pound' }}
+      />
+    </span>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByTestId('cell')).toHaveTextContent('5 lb')
+})
+
+test('a measurement with decimals fixes its fraction digits', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <span data-testid="cell">
+      <FieldValue
+        field={numberField({
+          role: 'detail',
+          variant: 'plain',
+          format: 'unit',
+          unit: 'kilogram',
+          decimals: 2,
+        })}
+        value={2.4}
+      />
+    </span>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByTestId('cell')).toHaveTextContent('2.40 kg')
+})
+
+test.each([{ unit: undefined }, { unit: 'kgs' }])(
+  'a measurement with the unit $unit shows a dash and reports a defect',
+  async ({ unit }) => {
+    const { Provider, defects } = providerWith()
+    await render(
+      <span data-testid="cell">
+        <FieldValue
+          field={numberField({
+            role: 'summary',
+            variant: 'plain',
+            format: 'unit',
+            // A node from another server can give any name.
+            ...(unit !== undefined && { unit: unit as NumberUnit }),
+          })}
+          value={2.4}
+        />
+      </span>,
+      { wrapper: Provider }
+    )
+
+    await expect.element(page.getByTestId('cell')).toHaveTextContent('—')
+    expect(defects).toContainEqual({
+      message: 'a measurement in field "stock" has no unit of Intl.NumberFormat; showing "—".',
+    })
   }
 )
 

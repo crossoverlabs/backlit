@@ -20,6 +20,7 @@ import type {
   NumberFileSizeOptions,
   NumberFormat,
   NumberOptions,
+  NumberUnitOptions,
   Tone,
 } from '@usebacklit/protocol'
 
@@ -242,14 +243,16 @@ export type NumberFieldFormat = NumberFormat | undefined
  *
  * `integer` leaves out `decimals`, because a whole number has no fraction
  * digits. `currency` adds `currency` and `minorUnits`, which apply only to
- * money. `fileSize` adds `binary` and `inputUnit`, which apply only to a
- * file size. `duration` leaves out `decimals`, because the value rounds to a
- * whole unit, and adds `storedUnit` and `inputUnit`, which apply only to a
- * duration. Nothing checks it at run time.
+ * money. `unit` adds `unit`, which applies only to a measurement. `fileSize`
+ * adds `binary` and `inputUnit`, which apply only to a file size. `duration`
+ * leaves out `decimals`, because the value rounds to a whole unit, and adds
+ * `storedUnit` and `inputUnit`, which apply only to a duration. Nothing
+ * checks it at run time.
  */
 export interface NumberFormatOptions {
   integer: Prettify<Omit<NumberOptions, 'decimals'> & { decimals?: never }>
   currency: Prettify<NumberOptions & NumberCurrencyOptions>
+  unit: Prettify<NumberOptions & NumberUnitOptions>
   fileSize: Prettify<NumberOptions & NumberFileSizeOptions>
   duration: Prettify<Omit<NumberOptions, 'decimals'> & { decimals?: never } & NumberDurationOptions>
 }
@@ -266,6 +269,7 @@ export type GetNumberOptionsFor<Format extends NumberFieldFormat> =
  * ```ts
  * const seats: NumberFieldOptions<'integer'> = { format: 'integer', max: 50 }
  * const price: NumberFieldOptions<'currency'> = { format: 'currency', currency: 'USD' }
+ * const weight: NumberFieldOptions<'unit'> = { format: 'unit', unit: 'kilogram' }
  * const upload: NumberFieldOptions<'fileSize'> = { format: 'fileSize', inputUnit: 'gigabyte' }
  * const call: NumberFieldOptions<'duration'> = { format: 'duration', inputUnit: 'hour' }
  * ```
