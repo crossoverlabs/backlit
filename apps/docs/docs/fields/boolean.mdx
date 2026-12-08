@@ -96,7 +96,7 @@ For string values, the built-in boolean remapper trims surrounding whitespace an
 
 When the protocol value is `null` (or omitted after a defect), the `summary` and `detail` components render nothing in tables and on a record's show page, while the `input` component renders an unchecked checkbox or an off toggle in forms.
 
-When a stored value is not in this table, such as `"yes"` or `2`, the remapper reports a defect and the SDK omits the value from the protocol JSON. Unlike a present key whose value is `null`, a record missing the field's key is also reported as a defect in every role and its value is omitted.
+When a stored value is not in this table, such as `"yes"` or `2`, the remapper reports a defect and the SDK omits the value from the protocol JSON. When a record is missing the field's key, the `summary` and `detail` remappers report a defect and the SDK omits the value. In the `input` role, the remapper normalizes a missing key to `null` with no defect, so a form for a new record renders an unchecked checkbox or an off toggle.
 
 ## Next steps
 
