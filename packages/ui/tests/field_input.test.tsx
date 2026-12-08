@@ -261,6 +261,57 @@ test('an integer field steps by 1', async () => {
   await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":4}')
 })
 
+test('an identifier field refuses the decimal mark', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: null }}>
+      <FieldInput
+        field={numberField({ role: 'input', variant: 'input', format: 'identifier' })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await userEvent.type(page.getByRole('textbox'), '104.213')
+
+  await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":104213}')
+})
+
+test('an identifier field has no step buttons, and the arrow keys keep its value', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: 104213 }}>
+      <FieldInput
+        field={numberField({ role: 'input', variant: 'input', format: 'identifier' })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await userEvent.click(page.getByRole('textbox'))
+  await userEvent.keyboard('{ArrowUp}')
+
+  await expect.element(page.getByRole('button', { name: 'Increase' })).not.toBeInTheDocument()
+  await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":104213}')
+})
+
+test('an identifier field shows its value with no group separators', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: 104213 }}>
+      <FieldInput
+        field={numberField({ role: 'input', variant: 'input', format: 'identifier' })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByRole('textbox')).toHaveValue('104213')
+})
+
 test('a number field gives min, max and step to the input', async () => {
   const { Provider } = providerWith()
   await render(

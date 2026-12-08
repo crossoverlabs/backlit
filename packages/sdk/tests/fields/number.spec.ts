@@ -63,6 +63,21 @@ test.group('Field | number | node', () => {
     })
   })
 
+  test('carry the identifier format on the node', ({ assert }) => {
+    const node = fields
+      .number('orderId', { label: 'Order', format: 'identifier' })
+      [NODE_FOR]({ role: 'detail' })
+
+    assert.deepEqual(node, {
+      kind: 'number',
+      name: 'orderId',
+      label: 'Order',
+      format: 'identifier',
+      role: 'detail',
+      variant: 'plain',
+    })
+  })
+
   test('carry the percent format on the node', ({ assert }) => {
     const node = fields
       .number('discount', { label: 'Discount', format: 'percent', max: 1 })
@@ -165,6 +180,83 @@ test.group('Field | number | value', () => {
 
       assert.isUndefined(field[VALUE_FOR]({ stock: raw }, node, report))
       assert.deepEqual(reasons, [reason])
+    })
+
+  test('report the string of digits {raw} of the {format} format in the {role} role')
+    .with([
+      {
+        raw: '000123',
+        format: 'identifier',
+        role: 'summary',
+        reason:
+          'cannot hold "000123" exactly as a number, because the number is 123. ' +
+          'Use fields.text for this value',
+      },
+      {
+        raw: '000123',
+        format: undefined,
+        role: 'input',
+        reason:
+          'cannot hold "000123" exactly as a number, because the number is 123. ' +
+          'Use fields.text for this value',
+      },
+      {
+        raw: '000123',
+        format: 'percent',
+        role: 'detail',
+        reason:
+          'cannot hold "000123" exactly as a number, because the number is 123. ' +
+          'Use fields.text for this value',
+      },
+      {
+        raw: '1234567890123456789',
+        format: 'identifier',
+        role: 'detail',
+        reason:
+          'cannot hold "1234567890123456789" exactly as a number, because its size is ' +
+          'above 9007199254740991. Use fields.text for this value',
+      },
+      {
+        raw: '1234567890123456789',
+        format: 'integer',
+        role: 'summary',
+        reason:
+          'cannot hold "1234567890123456789" exactly as a number, because its size is ' +
+          'above 9007199254740991. Use fields.text for this value',
+      },
+      {
+        raw: '9007199254740992',
+        format: 'identifier',
+        role: 'input',
+        reason:
+          'cannot hold "9007199254740992" exactly as a number, because its size is ' +
+          'above 9007199254740991. Use fields.text for this value',
+      },
+    ] as const)
+    .run(({ assert }, { raw, format, role, reason }) => {
+      const field = fields.number('orderId', { format })
+      const { report, reasons } = collectDefects()
+
+      assert.isUndefined(field[VALUE_FOR]({ orderId: raw }, field[NODE_FOR]({ role }), report))
+      assert.deepEqual(reasons, [reason])
+    })
+
+  test('read the string {raw} of an identifier as {expected}')
+    .with([
+      { raw: '104213', expected: 104213 },
+      { raw: '1.50', expected: 1.5 },
+      { raw: '0', expected: 0 },
+      { raw: '9007199254740991', expected: 9007199254740991 },
+    ])
+    .run(({ assert }, { raw, expected }) => {
+      const field = fields.number('orderId', { format: 'identifier' })
+      const { report, reasons } = collectDefects()
+
+      assert.strictEqual(
+        field[VALUE_FOR]({ orderId: raw }, field[NODE_FOR]({ role: 'summary' }), report),
+        expected
+      )
+      assert.deepEqual(reasons, [])
     })
 
   test('report a missing key as a defect in the {role} role')

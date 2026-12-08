@@ -11,10 +11,18 @@ export default defineConfig({
   test: {
     include: ['tests/**/*.test.ts', 'tests/**/*.test.tsx'],
     setupFiles: ['./tests/setup.ts'],
+    // The test files share the clipboard of one browser. A click on a copy chip
+    // in one file must not replace the text that a paste test in another file
+    // reads, so the files run one at a time.
+    fileParallelism: false,
     browser: {
       enabled: true,
       headless: true,
-      provider: playwright(),
+      // The copy chip writes to the clipboard. Chromium asks for the permission,
+      // and a headless browser has no person to grant it.
+      provider: playwright({
+        contextOptions: { permissions: ['clipboard-read', 'clipboard-write'] },
+      }),
       instances: [{ browser: 'chromium' }],
     },
   },

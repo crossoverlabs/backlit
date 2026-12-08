@@ -46,6 +46,12 @@ export interface NumberFormats {
   /** A whole number, such as a count of seats. It shows no fraction digits. */
   integer: 'integer'
   /**
+   * A whole number that names a record and that a person copies, such as an
+   * order number. It is not a quantity: no one adds to it or compares its
+   * size.
+   */
+  identifier: 'identifier'
+  /**
    * A share of a whole, such as a discount. The value is the ratio: `0.42`
    * shows as "42%". `min` and `max` are ratios too, and `step` is in percent
    * units.

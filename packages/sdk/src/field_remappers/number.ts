@@ -32,9 +32,11 @@ export class NumberRemapper {
   /**
    * Reads a raw value as a number: a finite number stays, a bigint in the safe
    * integer range becomes a number, a string that parses to a finite number
-   * becomes that number, and `null` or `undefined` becomes `null`. Each other
-   * value is a defect. The `input` role uses it alone, because a new form has
-   * no record.
+   * becomes that number, and `null` or `undefined` becomes `null`. A string
+   * of digits that a number cannot hold exactly is a defect: one that does not
+   * read back as the same text, such as "000123", or one above the safe
+   * integer range. Each other value is a defect. The `input` role uses it
+   * alone, because a new form has no record.
    */
   read(value: unknown, report: ReportDefect): unknown {
     if (value === null || value === undefined) {
@@ -53,10 +55,38 @@ export class NumberRemapper {
       return Number(value)
     }
 
-    if (typeof value === 'string' && value.trim() !== '') {
-      const parsed = Number(value)
-      if (Number.isFinite(parsed)) {
-        return parsed
+    if (typeof value === 'string') {
+      const text = value.trim()
+
+      if (text !== '') {
+        const parsed = Number(text)
+
+        /*
+         * A string of digits can be an identifier from a text column or an
+         * `int8` column, such as "000123" or "1234567890123456789". A number
+         * drops the leading zeros of the first, and rounds the second. Each
+         * one is a defect, so a wrong value never shows. The round trip finds
+         * the leading zeros. It accepts "9007199254740992", which a number
+         * holds, so the check of the safe integer range comes first.
+         */
+        if (/^-?\d+$/.test(text)) {
+          if (!Number.isSafeInteger(parsed)) {
+            return report(
+              `cannot hold "${text}" exactly as a number, because its size is above ` +
+                `${Number.MAX_SAFE_INTEGER}. Use fields.text for this value`
+            )
+          }
+          if (String(parsed) !== text) {
+            return report(
+              `cannot hold "${text}" exactly as a number, because the number is ${parsed}. ` +
+                'Use fields.text for this value'
+            )
+          }
+        }
+
+        if (Number.isFinite(parsed)) {
+          return parsed
+        }
       }
     }
 

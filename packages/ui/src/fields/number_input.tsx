@@ -29,6 +29,9 @@ import type { FieldInputProps } from '../types.ts'
  * `min`, `max`, `step` and `allowOutOfRange` of the field go to the input.
  * With `decimals`, the input rounds the typed value to that count.
  *
+ * An `identifier` is monospace, and has no step buttons, because going from
+ * 104213 to 104214 is another record. The arrow keys do not step it.
+ *
  * A percentage edits in percent units, with a fixed "%" after the value: the
  * form holds `0.42`, and the input shows 42. `min` and `max` are ratios, as
  * the value is, and `step` is in percent units.
@@ -80,6 +83,8 @@ export function NumberInput({
           max={field.max === undefined ? undefined : (scale?.toLimit(field.max) ?? field.max)}
           step={field.step}
           allowOutOfRange={field.allowOutOfRange}
+          steppers={field.format !== 'identifier'}
+          monospace={field.format === 'identifier'}
           prefix={affix.prefix}
           suffix={field.format === 'percent' ? '%' : affix.suffix}
           onBlur={wiring.onBlur}

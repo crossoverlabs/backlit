@@ -26,6 +26,9 @@ const CURRENCY_CODE = /^[A-Za-z]{3}$/
  * `integer` shows no fraction digits, and ignores `decimals`: 3.7 shows as
  * "4". The input then takes only whole numbers.
  *
+ * `identifier` shows no group separators and no fraction digits, and ignores
+ * `decimals`. The input then takes only whole numbers, such as 104213.
+ *
  * `percent` shows the ratio with the sign of the locale: 0.0342 shows as
  * "3.4%". With no `decimals`, it shows at most 1 fraction digit.
  *
@@ -35,6 +38,10 @@ const CURRENCY_CODE = /^[A-Za-z]{3}$/
 export function numberFormatOptions(field: NumberField): Intl.NumberFormatOptions {
   if (field.format === 'integer') {
     return { maximumFractionDigits: 0 }
+  }
+
+  if (field.format === 'identifier') {
+    return { useGrouping: false, maximumFractionDigits: 0 }
   }
 
   const fractionDigits = numberFractionDigits(field)

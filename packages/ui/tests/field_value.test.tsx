@@ -325,6 +325,38 @@ test('a number with no value shows a dash', async () => {
   await expect.element(page.getByTestId('cell')).toHaveTextContent('—')
 })
 
+test.each(['summary', 'detail'] as const)(
+  'an identifier in the %s role shows 104213 as a chip with no group separators',
+  async (role) => {
+    const { Provider } = providerWith()
+    await render(
+      <FieldValue
+        field={numberField({ role, variant: 'plain', format: 'identifier' })}
+        value={104213}
+      />,
+      { wrapper: Provider }
+    )
+
+    await expect.element(page.getByRole('button', { name: '104213' })).toBeVisible()
+  }
+)
+
+test('an identifier with no value shows a dash', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <span data-testid="cell">
+      <FieldValue
+        field={numberField({ role: 'summary', variant: 'plain', format: 'identifier' })}
+        value={null}
+      />
+    </span>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByTestId('cell')).toHaveTextContent('—')
+  await expect.element(page.getByRole('button')).not.toBeInTheDocument()
+})
+
 test.each([
   { role: 'summary', value: 1200, currency: 'USD', text: '$1,200.00' },
   { role: 'detail', value: 1200, currency: 'USD', text: '$1,200.00' },
