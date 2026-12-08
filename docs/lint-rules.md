@@ -74,6 +74,23 @@
 - Allows: components, context providers and fragments
 - Message: "`ui-core` renders no HTML element and has no styles. Rendering belongs to `ui`."
 
+## `backlit/no-callback-in-render`
+
+- Applies to: `packages/ui/src/**`
+- Reports: a call to a callback, a function whose name is `on` and a capital letter, such as `onDefect(…)` or `props.onChange(…)`, in the body of a component. A call inside a nested function, such as an event handler or the function of `useEffect`, is not reported.
+- Message: "Do not call `<name>` while the component renders. Call it in an event handler or in an effect. See the `component-design` skill."
+
+## `backlit/no-helper-functions`
+
+- Applies to: `packages/ui/src/**`
+- Reports: a function at the top level of a module that is not a component (a capital letter first), a hook (`use…`) or a factory (`create…`, `make…`), exported or not.
+- Message: "Only a component, a hook (`use…`) or a factory (`create…`, `make…`) can be a top-level function. Put this step in the component that uses it, or in a domain object. See the `component-design` skill."
+
+## `react/no-multi-comp` (built-in)
+
+- Applies to: `packages/ui/src/**`
+- Reports: a second component in a file. Each component has its own file, as the `component-design` skill gives.
+
 ## `@shadcn/lint` (external plugin)
 
 - Applies to: `packages/ui/src/**`

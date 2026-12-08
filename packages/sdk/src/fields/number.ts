@@ -11,6 +11,7 @@ import type { NumberField } from '@usebacklit/protocol'
 
 import { FieldBuilder } from './field_builder.ts'
 import { remappers } from '../field_remappers/main.ts'
+import { RecordOptions } from '../record_options/record_options.ts'
 import { FIELD_NAME, NODE_FOR, VALUE_FOR } from '../symbols.ts'
 import type { FIELD_ROW, FIELD_VALUE } from '../symbols.ts'
 import type {
@@ -19,6 +20,7 @@ import type {
   NumberFieldConfigureCallback,
   NumberFieldFormat,
   NumberFieldOptions,
+  NumberFieldRecordOptions,
   ReportDefect,
 } from '../types/main.ts'
 
@@ -49,7 +51,7 @@ export class NumberFieldBuilder<
 {
   #name: Name
   #options: NumberFieldOptions
-  #callbacks: NumberFieldConfigureCallback<Row>[]
+  #recordOptions: RecordOptions<Row, NumberFieldRecordOptions>
 
   declare readonly [FIELD_VALUE]?: number
 
@@ -58,12 +60,12 @@ export class NumberFieldBuilder<
   constructor(
     name: Name,
     options: NumberFieldOptions = {},
-    callbacks: NumberFieldConfigureCallback<Row>[] = []
+    recordOptions = new RecordOptions<Row, NumberFieldRecordOptions>()
   ) {
     super()
     this.#name = name
     this.#options = options
-    this.#callbacks = callbacks
+    this.#recordOptions = recordOptions
   }
 
   get [FIELD_NAME](): Name {
@@ -85,28 +87,28 @@ export class NumberFieldBuilder<
   configure<NextRow = Row>(
     optionsOrCallback: NumberFieldOptions | NumberFieldConfigureCallback<NextRow>
   ): NumberFieldBuilder<Name, Row & NextRow, NumberFieldFormat> {
-    const callbacks = this.#callbacks as unknown as NumberFieldConfigureCallback<Row & NextRow>[]
-
     if (typeof optionsOrCallback === 'function') {
       return new NumberFieldBuilder<Name, Row & NextRow, NumberFieldFormat>(
         this.#name,
         { ...this.#options },
-        [...callbacks, optionsOrCallback as unknown as NumberFieldConfigureCallback<Row & NextRow>]
+        this.#recordOptions.with(optionsOrCallback)
       )
     }
 
     return new NumberFieldBuilder<Name, Row & NextRow, NumberFieldFormat>(
       this.#name,
       { ...this.#options, ...optionsOrCallback } as NumberFieldOptions,
-      [...callbacks]
+      this.#recordOptions.clone()
     )
   }
 
   /** Returns an independent copy with the same configuration and callbacks. */
   clone(): NumberFieldBuilder<Name, Row, Format> {
-    return new NumberFieldBuilder<Name, Row, Format>(this.#name, { ...this.#options }, [
-      ...this.#callbacks,
-    ])
+    return new NumberFieldBuilder<Name, Row, Format>(
+      this.#name,
+      { ...this.#options },
+      this.#recordOptions.clone()
+    )
   }
 
   /**
@@ -150,21 +152,15 @@ export class NumberFieldBuilder<
     const record = row as Record<string, unknown>
     const remapped = remappers.remapField(node, record, record[this.#name], report)
 
-    const recordOptions: Record<string, unknown> = {}
-    for (const callback of this.#callbacks) {
-      for (const [option, value] of Object.entries(callback(row))) {
-        if (value !== undefined) {
-          recordOptions[option] = value
-        }
-      }
-    }
+    const recordOptions = this.#recordOptions.forRow(row)
 
     if (typeof remapped !== 'number') {
       return remapped
     }
 
     if (node.format === 'currency') {
-      const currency = recordOptions.currency ?? node.currency
+      const currency =
+        ('currency' in recordOptions ? recordOptions.currency : undefined) ?? node.currency
       if (currency === undefined) {
         report('money has no currency')
         return null

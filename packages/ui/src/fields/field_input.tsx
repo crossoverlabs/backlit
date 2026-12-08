@@ -8,20 +8,17 @@
  */
 
 import type React from 'react'
-
+import { useEffect } from 'react'
 import type { Field } from '@usebacklit/protocol'
 
 import { useBacklit } from '../context.ts'
-import { FallbackInput } from './registry.ts'
+import { FallbackInput } from './fallback/fallback_input.tsx'
 import type { FieldInputProps } from '../types.ts'
 
 /**
- * Renders the control that edits one field, through the component registered
- * under the kind and the `input` role, such as `booleanInput`. It must render
- * inside the form that holds the value.
- *
- * A kind with no input component uses `fallbackInput`, which shows the
- * current value of the form as plain text, and reports a defect.
+ * Edits one value of a field in the form around it, through the input
+ * component of its kind, such as `booleanInput`. A kind with no input
+ * component shows the value as plain text, and reports a defect once.
  */
 export function FieldInput({
   field,
@@ -30,15 +27,17 @@ export function FieldInput({
 }: FieldInputProps<Extract<Field, { role: 'input' }>>): React.ReactNode {
   const { components, onDefect } = useBacklit()
   const registry = components as Record<string, React.ComponentType<FieldInputProps> | undefined>
+  const Component = registry[`${field.kind}Input`]
+  const isMissing = Component === undefined
 
-  let Component = registry[`${field.kind}Input`]
+  useEffect(() => {
+    if (isMissing) {
+      onDefect({
+        message: `no input component for field kind "${field.kind}"; showing the value as plain text.`,
+      })
+    }
+  }, [isMissing, field.kind, onDefect])
 
-  if (Component === undefined) {
-    onDefect({
-      message: `no input component for field kind "${field.kind}"; showing the value as plain text.`,
-    })
-    Component = registry.fallbackInput ?? FallbackInput
-  }
-
-  return <Component field={field} name={name} disabled={disabled} />
+  const Shown = Component ?? registry.fallbackInput ?? FallbackInput
+  return <Shown field={field} name={name} disabled={disabled} />
 }

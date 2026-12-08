@@ -8,6 +8,7 @@ declare module '@usebacklit/protocol' {
 
 declare module '@usebacklit/ui-core' {
   export function useAction(node: import('@usebacklit/protocol').Node): { label: string }
+  export function useBacklit(): { onDefect: (defect: { message: string }) => void }
 }
 
 declare module '@usebacklit/design-system' {

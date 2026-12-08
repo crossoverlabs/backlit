@@ -13,7 +13,7 @@ This guide covers how Backlit handles problems in your data and mistakes in your
 
 Backlit separates two kinds of problems, because each kind needs a different response.
 
-When Backlit encounters a recoverable problem, such as bad data in a row or a missing component for a custom role, it reports a **defect** and keeps the admin panel running. Your data comes from a database that other code writes to as well, so a bad row can arrive at any time. If one bad value crashed the page, a single broken row would hide every valid row from your users. Instead, the SDK omits the unusable value, the UI renders every other field and row as usual, and Backlit reports the defect.
+When Backlit encounters a recoverable problem, such as bad data in a row, a missing currency code, or a missing component for a custom role, it reports a **defect** and keeps the admin panel running. Your data comes from a database that other code writes to as well, so a bad row can arrive at any time. If one bad value crashed the page, a single broken row would hide every valid row from your users. Instead, the SDK omits the unusable value (or sends `null`), the UI renders every other field and row as usual, and Backlit reports the defect.
 
 When your setup has an unrecoverable mistake, Backlit throws an error. That kind of mistake breaks the page for every record, not just one row. Backlit throws as soon as that code path runs, so you catch the mistake during development rather than in production.
 
@@ -21,7 +21,11 @@ When your setup has an unrecoverable mistake, Backlit throws an error. That kind
 
 ### A stored value that a remapper cannot normalize
 
-Every field kind has a built-in remapper that normalizes the stored values common for that kind. For example, the built-in boolean remapper normalizes `true`, `1`, `"true"`, and `"1"` to `true`. When a record stores a value that the remapper cannot normalize, such as `"maybe"` in a boolean column, the SDK omits the value from the protocol JSON. The UI renders every other field of the record as usual. For the missing boolean value, the `summary` and `detail` components render nothing, while the `input` component renders an unchecked checkbox or an off toggle.
+Every field kind has a built-in remapper that normalizes the stored values common for that kind. When a record stores a value that the remapper cannot normalize, such as `"maybe"` in a boolean column or `NaN` in a number column, the SDK omits the value from the protocol JSON. The UI renders every other field of the record as usual:
+
+- For a missing boolean value, the `summary` and `detail` components render nothing, and the `input` component renders an unchecked checkbox or an off toggle.
+- For a missing text value, the `summary` and `detail` components render nothing, and the `input` component renders an empty input or text area.
+- For a missing number value, the `summary` and `detail` components render `"—"`, and the `input` component renders an empty input.
 
 The SDK reports a defect message containing the unexpected value:
 
@@ -29,15 +33,53 @@ The SDK reports a defect message containing the unexpected value:
 expected a boolean, got "maybe"
 ```
 
-When your database or driver represents a value in a custom format, such as `"t"` for true, override the field kind's remapper across your app. See [Normalizing values](/explanations/values).
+When your database or driver represents a value in a custom way, such as `"t"` for true, override the field kind's remapper across your app. See [Normalizing values](/explanations/values).
+
+### A string of digits that a number cannot hold exactly
+
+JavaScript numbers drop leading zeros (turning `"000123"` into `123`) and round whole numbers outside the safe integer range (`Number.MIN_SAFE_INTEGER` to `Number.MAX_SAFE_INTEGER`, `9,007,199,254,740,991`). Whenever the built-in number remapper receives a digit-only string that would lose leading zeros, lose a negative zero, or lose precision, it reports a defect and omits the value in every format:
+
+```txt
+cannot hold "000123" exactly as a number, because the number is 123. Use fields.text for this value
+```
+
+```txt
+cannot hold "1234567890123456789" exactly as a number, because its size is above 9007199254740991. Use fields.text for this value
+```
+
+To fix this, declare the field with `fields.text` instead of `fields.number` so the exact string travels without numeric conversion.
 
 ### A record with no key for the field
 
-A field reads one key of each record. When a record is missing that key, the SDK omits the value and reports the missing key as a defect. In the UI, the `summary` and `detail` components render nothing, and the `input` component renders an unchecked checkbox or an off toggle. This usually means your query did not select the column or your model did not compute the property. The SDK reports this defect message:
+A field reads one key of each record. When a record is missing that key in the `summary` or `detail` role, the SDK omits the value and reports the missing key as a defect. This usually means your query did not select the column or your model did not compute the property. In the `input` role, `text` and `number` normalize a missing key to `null` with no defect so a new form can start empty (while `boolean` reports a missing key in every role). The SDK reports this defect message:
 
 ```txt
 the field is missing from the record
 ```
+
+### Money with a missing or invalid currency code
+
+A number field with `format: 'currency'` requires a three-letter ISO 4217 currency code (such as `'USD'` or `'EUR'`), provided either on the field or per record via `configure`. When a record has a numeric value and the currency code is missing or does not consist of three ASCII letters, the SDK reports a defect and sends `null`, so the UI displays `"—"` (or an empty input):
+
+```txt
+money has no currency
+```
+
+```txt
+expected a currency code of three letters, got "US"
+```
+
+If protocol JSON from another server reaches the UI without a valid three-letter currency code, the UI reports a defect, displays `"—"` in value roles, and falls back to a plain number input in forms:
+
+```txt
+[backlit] money in field "price" has no currency code of three letters; showing "—".
+```
+
+```txt
+[backlit] money in field "price" has no currency code of three letters; editing it as a plain number.
+```
+
+To fix this, pass a three-letter ISO 4217 code in `currency` on `fields.number` or return one for each record from `configure`.
 
 ### A field kind with no component for the role
 
@@ -54,9 +96,11 @@ With the default console reporter, the warning looks like this:
 
 ## Where the reports go
 
+### UI defects
+
 The UI passes each defect it finds to the `onDefect` callback on `BacklitProvider`. When you omit `onDefect`, the default reporter logs each unique message once to `console.warn` with the prefix `[backlit] `. Deduplication prevents a component from flooding the console across re-renders.
 
-In production, pass an `onDefect` callback to forward UI defects (such as missing components or condition mismatches) to your error tracker. A custom `onDefect` callback receives every report without deduplication, including repeated reports on re-renders. Declare the callback outside your component so `BacklitProvider` receives the same function reference on every render. In the following example, your `onDefect` callback forwards each defect to Sentry:
+In production, pass an `onDefect` callback to forward UI defects (such as missing components, invalid currencies, or condition mismatches) to your error tracker. A custom `onDefect` callback receives every report without deduplication, including repeated reports on re-renders. Declare the callback outside your component so `BacklitProvider` receives the same function reference on every render. In the following example, your `onDefect` callback forwards each defect to Sentry:
 
 ```tsx title="src/app.tsx"
 import * as Sentry from '@sentry/react'
@@ -71,13 +115,15 @@ export function App({ children }: { children: React.ReactNode }) {
 }
 ```
 
-On the server, the SDK passes defects (such as a missing key or a value a remapper cannot normalize) to the `report` callback supplied by the caller. Where server blocks send those defects is not settled yet because no blocks have been ported.
+### Server defects
+
+On the server, each field builder's `[VALUE_FOR]` method passes defects (such as a missing key, an invalid currency code, or a value a remapper cannot normalize) to the `report` callback supplied by the caller.
 
 ## Mistakes that throw
 
 ### `E_MISSING_FIELD_REMAPPER`
 
-The SDK throws this error when a block emits a field whose kind has no remapper in the role that the block asks for, nor in the block's fallback role when it names one. Without a remapper, the SDK has no way to normalize the value. This happens when you add a field kind without registering a remapper for it, or add a role without registering a remapper for each kind in it.
+The SDK throws this error when a block emits a field whose kind has no remapper in the role that the block asks for, nor in the block's fallback role when it names one. Without a remapper, the SDK has no way to normalize the value. This happens when you add a field kind without registering a remapper for it, or add a role without registering a remapper for each kind in it:
 
 ```txt
 No remapper for role "summary" and field kind "rating" (field "rating"). Register one with remappers.registerRole() or remappers.registerRemappers().
@@ -96,13 +142,13 @@ remappers.registerRemappers('detail', {
 
 ### `E_UNKNOWN_FIELD_REMAPPER_ROLE`
 
-The SDK throws this error when you call `remappers.registerRemappers` for a role that has not been registered. Because `registerRemappers` adds or overrides individual remappers on an existing role, the role must be registered first.
+The SDK throws this error when you call `remappers.registerRemappers` for a role that has not been registered. Because `registerRemappers` adds or overrides individual remappers on an existing role, the role must be registered first:
 
 ```txt
 Cannot register remappers for field role "print". Register the complete role first with remappers.registerRole().
 ```
 
-To fix this error, register the role with `remappers.registerRole` and provide a remapper for every field kind in that role. In the following example, you register the `print` role, and reuse the built-in summary remapper for booleans:
+To fix this error, register the role with `remappers.registerRole` and provide a remapper for every field kind in that role. In the following example, you register the `print` role and reuse the built-in summary remapper for booleans:
 
 ```ts title="src/backlit/print.ts"
 remappers.registerRole('print', {
@@ -112,7 +158,7 @@ remappers.registerRole('print', {
 
 ### `E_MISSING_BACKLIT_PROVIDER`
 
-The UI throws this error when a Backlit component renders outside `BacklitProvider`. Each component reads its registry of components and its `onDefect` function from the provider.
+The UI throws this error when a Backlit component renders outside `BacklitProvider`. Each component reads its registry of components and its `onDefect` function from the provider:
 
 ```txt
 No Backlit context. Wrap the tree in <BacklitProvider>.
@@ -128,5 +174,5 @@ export function App({ children }: { children: React.ReactNode }) {
 
 ## Next steps
 
-- Customize how values are normalized across your app by overriding a field kind's remapper. See [Normalizing values](/explanations/values).
-- Add a field kind or a role, with its remappers and components. See [Extending Backlit](/explanations/extending).
+- Customize how values are normalized across your app by overriding a field kind's remapper in [Normalizing values](/explanations/values).
+- Add a field kind or a role, with its remappers and components, in [Extending Backlit](/explanations/extending).

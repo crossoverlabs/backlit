@@ -5,21 +5,21 @@ description: Install the Backlit SDK on your server, and the Backlit UI in a fro
 
 This guide covers how to install Backlit. You will learn how to:
 
-- Install the SDK on your server
-- Install the UI in a frontend that you build with Vite
-- Load the styles of Backlit through your own Tailwind CSS setup
+- Install `@usebacklit/sdk` on your server
+- Install `@usebacklit/ui` and its peer dependencies in a Vite and React frontend
+- Load and customize Backlit's styles through your Tailwind CSS setup
 
 ## Overview
 
-Backlit has two sides. On the server, you declare your fields with the SDK, `@usebacklit/sdk`. The SDK turns each declaration into protocol JSON. In the browser, the UI, `@usebacklit/ui`, renders that protocol JSON with React components.
+Backlit has two sides. On the server, you declare your fields with `@usebacklit/sdk`, which turns each declaration into protocol JSON. In the browser, `@usebacklit/ui` renders that protocol JSON with React components.
 
-You install each side in its own project. The SDK goes in your server project. The UI goes in the frontend project that renders your admin panel. The frontend can be a small folder inside your app, with its own Vite build.
+You install each side in its own project. `@usebacklit/sdk` goes in your server project, and `@usebacklit/ui` goes in the frontend project that renders your admin panel (which can be a separate folder inside your repository with its own Vite build).
 
 ## Server setup
 
 ### Requirements
 
-The SDK needs Node.js 26 or later. You can check the version that you use with the following command.
+`@usebacklit/sdk` requires Node.js 26 or later (and also runs on Bun and Cloudflare Workers). Run the following command to check your Node.js version:
 
 ```sh
 node --version
@@ -27,7 +27,7 @@ node --version
 
 ### Installing the SDK
 
-Install the SDK in your server project.
+Install `@usebacklit/sdk` in your server project:
 
 ```sh
 npm install @usebacklit/sdk
@@ -35,11 +35,11 @@ npm install @usebacklit/sdk
 
 ## Client setup
 
-The client setup uses Vite, React and Tailwind CSS. Your Tailwind CSS setup compiles the styles of Backlit together with your own styles. So your classes, your theme and the classes of Backlit end up in one stylesheet, and Tailwind writes each rule once.
+The client setup uses Vite, React, and Tailwind CSS. Your Vite build compiles Backlit's styles together with your own stylesheet so your classes, theme tokens, and Backlit's classes end up in a single CSS bundle without duplicate rules.
 
 ### Requirements
 
-The UI needs React 19 and Tailwind CSS 4. The steps below start from a Vite project with React, which has `vite` and `@vitejs/plugin-react` installed. You can create one with the following command.
+`@usebacklit/ui` requires React 19 and Tailwind CSS 4. The steps below start from a Vite React TypeScript project (with `vite` and `@vitejs/plugin-react` installed). Run the following command if you need to create one:
 
 ```sh
 npm create vite@latest my-admin -- --template react-ts
@@ -47,17 +47,15 @@ npm create vite@latest my-admin -- --template react-ts
 
 ### Installing the packages
 
-Install the UI, the design system, React and Tailwind CSS in your frontend project.
+`@usebacklit/ui` lists `@usebacklit/design-system`, `react`, `react-dom`, and `tailwindcss` as peer dependencies so your project holds a single copy of each and does not rely on package-manager hoisting. Install the same version of `@usebacklit/ui` and `@usebacklit/design-system`, because Backlit releases them together:
 
 ```sh
 npm install @usebacklit/ui @usebacklit/design-system react react-dom tailwindcss @tailwindcss/vite
 ```
 
-You install `@usebacklit/design-system`, `react`, `react-dom` and `tailwindcss` yourself, because Backlit lists them as peer dependencies. Your project then holds one copy of each, and your package manager does not need to hoist a package for the build to work. Install the same version of `@usebacklit/ui` and `@usebacklit/design-system`, because Backlit releases them together.
-
 ### Adding the Tailwind CSS plugin
 
-Add the Tailwind CSS plugin to your Vite config.
+In the following example, you add `@tailwindcss/vite` to your Vite configuration:
 
 ```ts title="vite.config.ts"
 import tailwindcss from '@tailwindcss/vite'
@@ -74,20 +72,18 @@ export default defineConfig({
 
 ### Importing the styles
 
-Import Tailwind CSS first, and then the styles of Backlit, in the main CSS file of your frontend.
+`@usebacklit/ui/styles.css` imports the design system's default theme and includes the `@source` directives Tailwind needs to discover Backlit's classes, so you do not need to add `@source` paths yourself. In the following example, you import Tailwind CSS first and `@usebacklit/ui/styles.css` second in your frontend's main stylesheet:
 
 ```css title="src/app.css"
 @import 'tailwindcss';
 @import '@usebacklit/ui/styles.css';
 ```
 
-The styles of Backlit hold the theme of the design system and tell Tailwind where to find the classes of Backlit. You do not add a `@source` path for Backlit yourself.
-
 ### Changing the styles
 
-Your own styles come after the import of Backlit, so they win. You can change a theme variable of Tailwind in a `@theme` block, and change a token of the design system on `:root`.
+Place your overrides after `@import '@usebacklit/ui/styles.css'` so they take precedence. You can override Tailwind theme variables inside `@theme` and design system tokens on `:root` (or `.dark` for dark mode).
 
-In the following example, the UI uses Georgia as its font, and red as its primary colour.
+In the following example, your stylesheet switches the UI font to Georgia and changes the primary colour to red:
 
 ```css title="src/app.css"
 @import 'tailwindcss';
@@ -101,3 +97,8 @@ In the following example, the UI uses Georgia as its font, and red as its primar
   --primary: red; /* [!code highlight] */
 }
 ```
+
+## Next steps
+
+- Learn how fields adapt across tables, show pages, and forms in [Fields](/explanations/fields).
+- Explore the built-in [Boolean](/fields/boolean), [Text](/fields/text), and [Number](/fields/number) fields.

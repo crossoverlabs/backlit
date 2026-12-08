@@ -6,25 +6,25 @@ description: A field whose value is a string, such as a customer name, account p
 This guide covers the text field. You will learn how to:
 
 - Define a text field
-- Choose its Summary role variants, Detail role variants and Input role variants
+- Choose its Summary role variants, Detail role variants, and Input role variants
 - Style badges and indicators with fixed or per-record tones
 - See which stored values the built-in text remapper normalizes
 
 ## Overview
 
-A text field represents a string value, such as a customer's name, an account's plan, or a multi-line note. You declare the field once, and by default the UI renders it as plain text in tables and on a record's show page, and as a one-line input in forms.
+A text field represents a string value, such as a customer's name, an account's plan, or a multi-line note. You declare the field once on the server, and by default the UI renders it as plain text in tables and on a record's show page, and as a single-line input in forms.
 
 ## Defining a text field
 
 You define a text field by calling `fields.text` with the field name and an optional options object. The name is the key the SDK reads from each record.
 
-The UI renders a text field differently depending on its role. You choose the variant for each role with the `summaryVariant`, `detailVariant`, and `inputVariant` options. When you omit an option, the SDK uses that role's default variant. See [Fields](/explanations/fields) to learn how blocks pick roles.
+The UI renders a text field differently depending on its role. You choose the variant for each role with the `summaryVariant`, `detailVariant`, and `inputVariant` options. When you omit an option, the SDK uses that role's default variant (`plain` for `summary` and `detail`, and `input` for `input`). See [Fields](/explanations/fields) to learn how blocks pick roles.
 
-Long text also follows the space available in each role:
+Long text adapts to the space available in each role:
 
-- In the `summary` role, the `plain` and `indicator` Summary role variants keep a long value on one line and cut it off at the end, so each row of a list keeps the same height. A screen reader still reads the full value.
-- In the `detail` role, the `plain` and `indicator` Detail role variants show the full value with its line breaks.
-- The `badge` Summary role variant and Detail role variant keep the value on one line, so use them only for short values.
+- In the `summary` role, the UI keeps a long value on one line and truncates it with an ellipsis for the `plain` and `indicator` Summary role variants so every row of a list keeps the same height. The full text stays in the DOM for screen readers.
+- In the `detail` role, the UI displays the full value and preserves line breaks for the `plain` and `indicator` Detail role variants.
+- For the `badge` Summary role variant and Detail role variant, the UI keeps the value on one line, so use them only for short values.
 
 In the following examples, the UI renders a text field in each role and variant.
 
@@ -44,8 +44,8 @@ In the following examples, the UI renders a text field in each role and variant.
   variant="badge"
   record={{ plan: 'Pro' }}
 >
-  Use it for a short value from a fixed set, such as a plan, when a person scans a list for it. Give
-  it a tone to show what each value means.
+  Use it for a short value from a fixed set, such as a plan, when users scan a list for it. Pair it
+  with a tone to convey meaning.
 </FieldVariation>
 
 <FieldVariation
@@ -54,8 +54,8 @@ In the following examples, the UI renders a text field in each role and variant.
   variant="indicator"
   record={{ status: 'Active' }}
 >
-  Use it for a status in a list, such as "Active" or "Suspended". The tone shows the state at a
-  glance, and the text stays as plain as the rest of the row.
+  Use it for a status in a list, such as `"Active"` or `"Suspended"`, when you want colour to signal
+  state while keeping the text plain.
 </FieldVariation>
 
 <FieldVariation
@@ -65,8 +65,8 @@ In the following examples, the UI renders a text field in each role and variant.
   isDefault
   record={{ notes: 'Leave the parcel at the front desk.\nCall on arrival.' }}
 >
-  Use it for most text on the page of one record, such as a note. The full value shows with its line
-  breaks.
+  Use it for most text on a record's show page, such as a multi-line note, so the full value wraps
+  and keeps its line breaks.
 </FieldVariation>
 
 <FieldVariation
@@ -75,8 +75,8 @@ In the following examples, the UI renders a text field in each role and variant.
   variant="badge"
   record={{ plan: 'Pro' }}
 >
-  Use it for a short value from a fixed set, such as a plan, on the page of one record. Give it a
-  tone to show what each value means.
+  Use it on a record's show page for a short value from a fixed set, such as a plan, paired with a
+  tone.
 </FieldVariation>
 
 <FieldVariation
@@ -85,8 +85,8 @@ In the following examples, the UI renders a text field in each role and variant.
   variant="indicator"
   record={{ status: 'Active' }}
 >
-  Use it for a status on the page of one record, such as "Active". The tone shows the state, and the
-  text stays readable when it is long.
+  Use it on a record's show page for a status, such as `"Active"`, when you want a tone signal
+  beside full wrapping text.
 </FieldVariation>
 
 <FieldVariation
@@ -96,7 +96,7 @@ In the following examples, the UI renders a text field in each role and variant.
   isDefault
   record={{ name: 'Ada Lovelace' }}
 >
-  Use it for a short value on one line, such as a name.
+  Use it for a short single-line value in a form, such as a name.
 </FieldVariation>
 
 <FieldVariation
@@ -105,14 +105,31 @@ In the following examples, the UI renders a text field in each role and variant.
   variant="textarea"
   record={{ notes: 'Leave the parcel at the front desk.\nCall on arrival.' }}
 >
-  Use it for a long value with line breaks, such as a note.
+  Use it for a longer value with line breaks in a form, such as a note or description.
 </FieldVariation>
 
 ## Choosing a tone
 
-The `badge` and `indicator` Summary role variants and Detail role variants accept a tone. You can pass a fixed `tone` option to `fields.text`, or call `configure` on the text field builder with a callback `(row) => ({ tone })` to compute a tone for each record on the server. When neither sets a tone, the UI draws the badge or indicator as `neutral`.
+The `badge` and `indicator` Summary role variants and Detail role variants accept a tone. You can pass a fixed `tone` option to `fields.text`, or call `configure` on the text field builder with a callback `(row) => ({ tone })` to compute a tone for each record on the server. When neither sets a tone, the UI draws the badge or indicator as `neutral`. When the field renders in a variant that does not use colour (`plain`, `input`, or `textarea`), the SDK omits the tone so you can reuse one field declaration across tables, show pages, and forms. See [Tones](/explanations/tones) to learn about the five built-in tones, chaining `configure` callbacks, adding custom tones, and the `neutral` fallback.
 
-See [Tones](/explanations/tones) to learn about the five built-in tones, per-record tones through `configure`, adding custom tones, and the `neutral` fallback.
+In the following example, `plan` uses a fixed `info` tone, while `status` computes a tone for each record with `configure`:
+
+```ts title="src/resources/customers.ts"
+fields.text('plan', {
+  label: 'Plan',
+  summaryVariant: 'badge',
+  tone: 'info', // [!code highlight]
+})
+
+fields
+  .text('status', {
+    label: 'Status',
+    summaryVariant: 'indicator',
+  })
+  .configure((row: { status: string }) => ({
+    tone: row.status === 'Active' ? 'success' : 'warning', // [!code highlight]
+  }))
+```
 
 ## Values that Backlit normalizes
 
@@ -121,10 +138,16 @@ Your database can store a text-like value as a string, a number, or a bigint. Be
 | Stored value        | Protocol value |
 | ------------------- | -------------- |
 | `string`            | Same string    |
-| Finite `number`     | String form    |
-| `bigint`            | String form    |
+| Finite `number`     | String         |
+| `bigint`            | String         |
 | `null`, `undefined` | `null`         |
 
 When the protocol value is `null` (or omitted after a defect), the `summary` and `detail` components render nothing in tables and on a record's show page, while the `input` component renders an empty input or text area in forms.
 
-When a stored value is not in this table, such as an object, a boolean, an array, `NaN`, or `Infinity`, the remapper reports a defect and the SDK omits the value from the protocol JSON. When a record is missing the field's key altogether, the `summary` and `detail` remappers report a defect and omit the value, whereas the `input` remapper normalizes the missing key to `null` with no defect so a new form can render an empty control. See [Normalizing values](/explanations/values) to customize remappers, and [Data inconsistencies](/explanations/inconsistencies) to learn how defects work.
+When a stored value is not in this table, such as an object, a boolean, an array, `NaN`, or `Infinity`, the remapper reports a defect and the SDK omits the value from the protocol JSON. When a record is missing the field's key altogether, the `summary` and `detail` remappers report a defect and omit the value, whereas the `input` remapper normalizes the missing key to `null` with no defect so a new form can render an empty control.
+
+## Next steps
+
+- Learn about built-in, per-record, and custom tones in [Tones](/explanations/tones).
+- Customize how stored values are normalized across your app in [Normalizing values](/explanations/values).
+- Understand how Backlit reports unexpected values and missing keys in [Data inconsistencies](/explanations/inconsistencies).

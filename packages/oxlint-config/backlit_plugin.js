@@ -7,7 +7,9 @@
 import catchRethrows from './rules/catch_rethrows.js'
 import designSystemSlot from './rules/design_system_slot.js'
 import disableReason from './rules/disable_reason.js'
+import noCallbackInRender from './rules/no_callback_in_render.js'
 import noDomQueries from './rules/no_dom_queries.js'
+import noHelperFunctions from './rules/no_helper_functions.js'
 import noMarkup from './rules/no_markup.js'
 import noTopLevelFunctions from './rules/no_top_level_functions.js'
 import noUtilityModules from './rules/no_utility_modules.js'
@@ -23,7 +25,9 @@ export default {
     'catch-rethrows': catchRethrows,
     'design-system-slot': designSystemSlot,
     'disable-reason': disableReason,
+    'no-callback-in-render': noCallbackInRender,
     'no-dom-queries': noDomQueries,
+    'no-helper-functions': noHelperFunctions,
     'no-markup': noMarkup,
     'no-top-level-functions': noTopLevelFunctions,
     'no-utility-modules': noUtilityModules,

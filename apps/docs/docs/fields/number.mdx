@@ -1,30 +1,34 @@
 ---
 title: Number field
-description: A field whose value is a number, such as the stock of a product or a score.
+description: A field whose value is a number, including plain numbers, whole counts, identifiers, percentages, and currency amounts.
 ---
 
 This guide covers the number field. You will learn how to:
 
-- Define a number field
-- Choose its Summary role variant, Detail role variant and Input role variant
-- Fix the count of fraction digits with `decimals`
-- Limit the input with `min`, `max`, `step` and `allowOutOfRange`
-- Set an option for each record with `configure`
-- See which stored values the built-in number remapper normalizes
+- Define a number field and choose its Summary role variant, Detail role variant, and Input role variant
+- Format numbers as whole counts (`integer`), copyable IDs (`identifier`), percentages (`percent`), and money (`currency`)
+- Store and edit currency amounts in minor units such as cents
+- Fix fraction digits with `decimals` and limit input values with `min`, `max`, `step`, and `allowOutOfRange`
+- Configure options per record with `configure`
+- See which stored values the built-in number remapper normalizes and rejects
 
 ## Overview
 
-A number field represents a number, such as the stock of a product, a weight or a score. You declare the field once. By default, the UI renders the number as text in tables and on the show page of a record, and as a number input in forms.
+A number field represents a numeric value, such as a product's stock, a seat count, an order number, a discount rate, or a price. You declare the field once on the server. By default, the UI displays the value as locale-formatted text in tables and on a record's show page, and renders an editable number input in forms.
+
+When a number has a specific meaning, such as a percentage or an amount of money, set the `format` option on the field. The format shapes how the UI displays the value, how the input edits and scales it, and which options TypeScript accepts on the field and in `configure` callbacks.
 
 ## Defining a number field
 
-You define a number field by calling `fields.number` with the field name and an optional options object. The name is the key that the SDK reads from each record.
+You define a number field by calling `fields.number` with the field name and an optional options object. The name is the key the SDK reads from each record.
 
-The UI renders a number field differently depending on its role. You choose the variant for each role with the `summaryVariant`, `detailVariant` and `inputVariant` options. When you omit an option, the SDK uses the default variant of that role. See [Fields](/explanations/fields) to learn how blocks pick roles.
+You choose the presentation for each role with the `summaryVariant`, `detailVariant`, and `inputVariant` options. When you omit an option, the SDK uses that role's default variant: `plain` for the `summary` and `detail` roles, and `input` for the `input` role. See [Fields](/explanations/fields) to learn how blocks pick roles.
 
-The `plain` Summary role variant and Detail role variant show the number as text. The UI formats the number in the locale of the browser. Without `decimals`, the UI shows up to 3 fraction digits and drops the trailing zeros. A negative number shows the minus sign of the locale. When the record has no value, the UI shows a dash, so an empty value reads differently from zero.
+In the `summary` and `detail` roles, the UI formats the `plain` Summary role variant and Detail role variant using `Intl.NumberFormat` in the browser's locale. Without `decimals`, the UI displays up to 3 fraction digits and omits trailing zeros, and negative numbers keep the locale's minus sign. When a record's value is `null`, the UI renders `"—"` so an empty value reads differently from `0`.
 
-In the following examples, the UI renders a number field in each role.
+In the `input` role, the UI renders the `input` Input role variant and writes the typed number into the form state. When the user clears the input, the UI writes `null` into the form state so the form submits `null` for that field. By default, the up and down buttons and the arrow keys step the value by `1`.
+
+In the following examples, the UI renders a plain number field in the `summary`, `detail`, and `input` roles.
 
 <FieldVariation
   case="fields/number_summary_plain"
@@ -33,7 +37,7 @@ In the following examples, the UI renders a number field in each role.
   isDefault
   record={{ stock: 1240.5 }}
 >
-  Use it for a count or an amount in a list, such as the stock of a product.
+  Use it for a general count, quantity, or measurement in a list, such as product stock.
 </FieldVariation>
 
 <FieldVariation
@@ -43,8 +47,8 @@ In the following examples, the UI renders a number field in each role.
   isDefault
   record={{ stock: -12 }}
 >
-  Use it for a count or an amount on the page of one record. A negative number keeps the minus sign
-  of the locale.
+  Use it for a general count, quantity, or measurement on a record's show page, including negative
+  balances or adjustments.
 </FieldVariation>
 
 <FieldVariation
@@ -54,105 +58,379 @@ In the following examples, the UI renders a number field in each role.
   isDefault
   record={{ stock: 38 }}
 >
-  Use it when the user types a number, or changes it by one step with the buttons or the arrow keys.
+  Use it when the user types a number or adjusts it with the step buttons or arrow keys.
 </FieldVariation>
 
-The number input puts the typed number in the form. When the user clears the input, the form holds `null`, and the form sends `null` for the field. The up button, the down button and the arrow keys add or remove 1 from the value.
+## Formats
+
+When you omit the `format` option, the SDK and UI treat the value as a plain decimal number. Pass `format` when your number represents a whole count, a record identifier, a percentage, or an amount of money:
+
+| Format       | Use for                                  | Stored protocol value                  |
+| ------------ | ---------------------------------------- | -------------------------------------- |
+| None         | General quantities, scores, or weights   | Plain number (for example, `1240.5`)   |
+| `integer`    | Whole counts without fractions           | Whole number (for example, `12`)       |
+| `identifier` | Numeric IDs that users copy              | Whole number (for example, `104213`)   |
+| `percent`    | Shares of a whole, such as discounts     | Ratio (for example, `0.42` for `42%`)  |
+| `currency`   | Amounts of money in an ISO 4217 currency | Major units, or minor units if enabled |
+
+You can only set `format` on the field declaration itself, not inside a per-record `configure` callback. A field's format determines how the column, the input, and the remaining options behave, so every record in that field shares the same format.
+
+### Whole numbers (`integer`)
+
+Set `format: 'integer'` when fractions have no meaning for your data, such as plan seats, inventory units, or retry counts.
+
+In the `summary` and `detail` roles, the UI renders no fraction digits. If a record stores a fractional number such as `3.7`, the UI displays it rounded (`4`) without reporting a defect.
+
+In the `input` role, the UI refuses the browser locale's decimal separator key (`.` in `en-US`, `,` in `de-DE`), rounds any pasted fractional number to the nearest whole number (pasting `3.7` writes `4` into the form state), and steps by `1` by default.
+
+TypeScript rejects the `decimals` option whenever `format: 'integer'` is set, both in `fields.number` and in `configure` callbacks.
+
+In the following examples, the `seats` field uses `format: 'integer'` in the `summary` and `input` roles.
+
+<FieldVariation
+  case="fields/number_integer"
+  role="summary"
+  variant="plain"
+  isDefault
+  record={{ seats: 12 }}
+>
+  Use it in a list or on a record's show page for a count that cannot have fractions, such as plan
+  seats.
+</FieldVariation>
+
+<FieldVariation
+  case="fields/number_integer"
+  role="input"
+  variant="input"
+  isDefault
+  record={{ seats: 12 }}
+>
+  Use it in a form when the user enters a whole count and decimal input should be blocked.
+</FieldVariation>
+
+### Identifiers (`identifier`)
+
+Set `format: 'identifier'` for a numeric ID that names a record rather than measuring a quantity, such as an order number, invoice number, or ticket ID.
+
+In the `summary` and `detail` roles, the UI renders the raw digits without thousands separators inside a button chip. Clicking the chip copies the raw value to the clipboard and stops the click event from bubbling up to parent elements, such as a clickable table row. The chip's tooltip shows `"Copy"` on hover, `"Copied"` for about one second after copying, and `"Copy failed"` for about one second if the browser blocks clipboard access (for example, on a plain `http` page other than `localhost`). When the value is `null`, the UI renders `"—"` instead of an empty chip.
+
+In the `input` role, the UI hides the step buttons, disables arrow-key stepping (because stepping from `104213` to `104214` refers to a different record), omits thousands separators, and refuses the decimal separator key.
+
+In the following examples, the `orderNumber` field uses `format: 'identifier'` in the `summary` and `input` roles.
+
+<FieldVariation
+  case="fields/number_identifier"
+  role="summary"
+  variant="plain"
+  isDefault
+  record={{ orderNumber: 104213 }}
+>
+  Use it in a list or on a record's show page for a numeric ID that users copy without thousands
+  separators.
+</FieldVariation>
+
+<FieldVariation
+  case="fields/number_identifier"
+  role="input"
+  variant="input"
+  isDefault
+  record={{ orderNumber: 104213 }}
+>
+  Use it in a form when the user enters a numeric ID that should not have step controls or grouping
+  separators.
+</FieldVariation>
+
+:::warning
+Do not use `fields.number` for identifiers with leading zeros (such as `"000123"`) or integers larger than `Number.MAX_SAFE_INTEGER` (`9,007,199,254,740,991`), such as 64-bit snowflake IDs returned as strings by `pg` or `mysql2`. JavaScript numbers drop leading zeros and lose precision above `9,007,199,254,740,991`, so the built-in number remapper reports a defect and omits those values.
+
+Declare those columns with `fields.text` instead so the exact string travels untouched:
+
+```ts title="src/resources/orders.ts"
+fields.text('orderCode', { label: 'Order code' }) // [!code highlight]
+```
+
+:::
+
+### Percentages (`percent`)
+
+Set `format: 'percent'` when the number represents a share of a whole, such as a discount, conversion rate, or tax rate. Backlit stores and transmits percentages as **ratios**, where `0.42` means `42%` and `1` means `100%`.
+
+In the `summary` and `detail` roles, the UI formats the ratio using `Intl.NumberFormat` with `style: 'percent'`. Without `decimals`, the UI shows at most 1 fraction digit (`0.0342` displays as `3.4%`, and `0.42` displays as `42%`). Pass `decimals` to fix the exact number of fraction digits (`0.04` with `decimals: 2` displays as `4.00%`).
+
+In the `input` role, the user edits in **percent units** with a fixed `%` suffix outside the editable text, while the UI converts the typed percentage back to a **ratio** in the form state. When the user types `42`, the form holds `0.42`. Scaling by `100` in JavaScript can introduce floating-point noise (such as `0.29 * 100 === 28.999999999999996`), so the UI trims both directions to 15 significant digits (`0.29` displays as `29`, and typing `14.3` stores `0.143`). Without `decimals`, the UI preserves every typed digit (`14.35` stores `0.1435`). With `decimals`, the UI rounds the displayed percentage to `decimals` digits and the stored ratio to `decimals + 2` digits.
+
+Because stored values are ratios while users type percent units, input limits and step sizes use different units:
+
+- `min` and `max` are **ratios**, matching the stored value. Set `max: 1` for `100%` and `min: 0` for `0%`.
+- `step` is in **percent units**, matching what the user types. The default step of `1` adds `1%`, and `step: 5` adds `5%`.
+
+In the following examples, `discount` and `taxRate` use `format: 'percent'` across default formatting, fixed decimals, and bounded input.
+
+<FieldVariation
+  case="fields/number_percent"
+  role="summary"
+  variant="plain"
+  isDefault
+  record={{ discount: 0.0342 }}
+>
+  Use it for a share of a whole stored as a ratio, such as a discount or completion rate.
+</FieldVariation>
+
+<FieldVariation
+  case="fields/number_percent_decimals"
+  role="summary"
+  variant="plain"
+  isDefault
+  record={{ taxRate: 0.04 }}
+>
+  Use `decimals` with `percent` when exact precision matters, such as tax rates or interest rates.
+</FieldVariation>
+
+<FieldVariation
+  case="fields/number_percent_limits"
+  role="input"
+  variant="input"
+  isDefault
+  record={{ discount: 0.25 }}
+>
+  Use it in a form so users type percent units while your server receives the ratio.
+</FieldVariation>
+
+### Currency (`currency`)
+
+Set `format: 'currency'` for an amount of money, and provide a three-letter ISO 4217 currency code in the `currency` option (such as `'USD'`, `'EUR'`, `'JPY'`, or `'KWD'`). TypeScript accepts `currency` and `minorUnits` only when `format: 'currency'` is set, both on `fields.number` and in `configure` callbacks.
+
+In the `summary` and `detail` roles, the UI formats the amount using `Intl.NumberFormat` with `style: 'currency'` in the browser's locale. The UI always displays the currency's standard fraction digits (`$1,200.00` for USD, `¥15,800` for JPY, `KWD 3.500` for KWD, and `1.200,00 €` in `de-DE`) so amounts align cleanly in columns. Pass `decimals` if you want to override the currency's default fraction digit count.
+
+In the `input` role, the UI displays the currency symbol as a fixed marker outside the editable text, placed on whichever side the browser's locale puts it (`$` before the input in `en-US`, `€` after the input in `de-DE`). The UI rounds typed amounts to the currency's standard fraction digits (or to `decimals` when set), so typing `1.234` in USD writes `1.23` into the form state.
+
+The SDK checks only that the currency code consists of three ASCII letters. If a numeric record value has no currency code on the field or from `configure`, or has a malformed code such as `'US'`, the SDK reports a defect and sends `null`, so the UI renders `"—"`. When the record's value is `null`, the SDK reports no currency defect so new forms can start empty. Any valid three-letter code that `Intl` does not recognize (such as `'USX'`) passes validation and renders using the code itself (`USX 1.00`).
+
+In the following examples, `price` uses a fixed `USD` currency in the `summary` and `input` roles.
+
+<FieldVariation
+  case="fields/number_currency"
+  role="summary"
+  variant="plain"
+  isDefault
+  record={{ price: 1200 }}
+>
+  Use a fixed `currency` when every record in the field uses the same currency, such as a
+  single-currency product catalog.
+</FieldVariation>
+
+<FieldVariation
+  case="fields/number_currency"
+  role="input"
+  variant="input"
+  isDefault
+  record={{ price: 1200 }}
+>
+  Use it in a form so the currency symbol stays fixed outside the editable amount.
+</FieldVariation>
+
+When each record can have its own currency, such as multi-currency invoices or orders, omit `currency` on `fields.number` and return it from a `configure` callback. The SDK sends `{ value, currency }` in every role, including `input`, so both the display and the form input show that record's currency symbol.
+
+In the following examples, `configure` reads `row.currency` for each order in both the `summary` and `input` roles.
+
+<FieldVariation
+  case="fields/number_currency_configure"
+  role="summary"
+  variant="plain"
+  isDefault
+  record={{ total: 1200, currency: 'EUR' }}
+>
+  Use `configure` when records in the same table or show page use different currencies.
+</FieldVariation>
+
+<FieldVariation
+  case="fields/number_currency_configure"
+  role="input"
+  variant="input"
+  isDefault
+  record={{ total: 1200, currency: 'EUR' }}
+>
+  Use `configure` with `input` so the edit form shows the symbol for the record being edited.
+</FieldVariation>
+
+#### Storing currency in minor units
+
+Many payment processors and databases store money as whole numbers of the currency's smallest unit (such as cents for USD) to avoid floating-point rounding errors. Set `minorUnits: true` to keep your stored and submitted values in minor units while letting users read and type standard major-unit amounts.
+
+When `minorUnits: true` is set, the UI scales values by `10` to the power of the currency's standard fraction digits in `Intl.NumberFormat` (2 for USD, 0 for JPY, 3 for KWD). A stored value of `120050` in USD displays as `$1,200.50`, shows as `1200.50` in the input, and submits back as `120050` when edited.
+
+Just like percentages, limits and step sizes follow the stored and edited units respectively:
+
+- `min` and `max` are in **stored minor units** (for example, `max: 100000` for `$1,000.00`).
+- `step` is in the **major units the user types** (the default step of `1` adds `$1.00`, and `step: 0.5` adds `$0.50`).
+
+In the following examples, `price` stores USD cents with `minorUnits: true` in the `summary` and `input` roles.
+
+<FieldVariation
+  case="fields/number_currency_minor_units"
+  role="summary"
+  variant="plain"
+  isDefault
+  record={{ price: 120050 }}
+>
+  Use `minorUnits: true` when your database stores amounts in the currency's smallest unit, such as
+  cents.
+</FieldVariation>
+
+<FieldVariation
+  case="fields/number_currency_minor_units"
+  role="input"
+  variant="input"
+  isDefault
+  record={{ price: 120050 }}
+>
+  Use `minorUnits: true` in forms so users type standard amounts while the form state holds minor
+  units.
+</FieldVariation>
+
+:::warning
+`minorUnits` always follows `Intl.NumberFormat` (ISO 4217), where zero-decimal currencies such as `ISK` and `UGX` have a scale of `0`. Stripe APIs represent `ISK` and `UGX` with two extra decimal digits for backward compatibility, which would make Stripe amounts display 100 times too large.
+
+If your records store Stripe amounts for `ISK` or `UGX`, divide them by `100` in your custom number remapper (see [Normalizing values](/explanations/values)) or when loading the records:
+
+```ts title="src/resources/payments.ts"
+const STRIPE_TWO_DECIMAL_ZERO_CURRENCIES = new Set(['ISK', 'UGX'])
+
+const records = rows.map((row) => ({
+  ...row,
+  amount: STRIPE_TWO_DECIMAL_ZERO_CURRENCIES.has(row.currency)
+    ? Math.round(row.amount / 100) // [!code highlight]
+    : row.amount,
+}))
+```
+
+:::
 
 ## Fixing the fraction digits
 
-The `decimals` option fixes the count of fraction digits. The UI then always shows that many digits, and adds zeros when the number has fewer. For example, with `decimals: 2`, the UI shows 1.5 as "1.50" and 3 as "3.00".
+Pass `decimals` to fix the exact number of fraction digits on a plain number, percentage, or currency field. The UI always displays that many digits, padding with zeros when needed: with `decimals: 2`, `1.5` displays as `1.50` and `3` displays as `3.00`.
 
-In the input, `decimals` also rounds the number that the user types. For example, with `decimals: 2`, the user types 1.234 and the form holds 1.23. Without `decimals`, the form keeps each digit that the user types.
+In the `input` role, the UI also rounds the number the user types to `decimals` fraction digits. With `decimals: 2`, typing `1.234` writes `1.23` into the form state. Without `decimals`, a plain number input keeps every digit the user types. (`integer` fields reject `decimals` at the type level, and `identifier` fields ignore it.)
 
-In the following example, a weight shows with 2 fraction digits in a table, and the input rounds the weight to 2 fraction digits.
+In the following examples, `weight` fixes 2 fraction digits in both the `summary` and `input` roles.
 
-<FieldVariation case="fields/number_decimals" role="summary" variant="plain" record={{ weight: 3 }}>
-  With `decimals: 2`, a weight of 3 shows as "3.00".
+<FieldVariation
+  case="fields/number_decimals"
+  role="summary"
+  variant="plain"
+  isDefault
+  record={{ weight: 3 }}
+>
+  Use `decimals` when every value in a column should line up to the same precision, such as weights
+  or measurements.
 </FieldVariation>
 
 <FieldVariation
   case="fields/number_decimals"
   role="input"
   variant="input"
+  isDefault
   record={{ weight: 18.5 }}
 >
-  The input rounds a typed weight to 2 fraction digits.
+  Use `decimals` on an input when you want typed values rounded to a fixed number of fraction
+  digits.
 </FieldVariation>
 
 ## Limiting the input
 
-The `min` and `max` options set the lowest and the highest value of the input. The `step` option sets the amount that the up button, the down button and the arrow keys add or remove. Without `step`, the amount is 1. The buttons and the arrow keys stop at `min` and `max`.
+The `min` and `max` options set the lowest and highest values of the input, and `step` sets the amount that the step buttons and arrow keys add or subtract. Without `step`, the default step is `1` even when `decimals` is set. The step buttons and arrow keys always stop at `min` and `max`.
 
-When the user types a number below `min` or above `max`, the input changes the number to the nearest limit. For example, with `max: 50`, the user types 80 and the form holds 50.
+By default, when the user types a number outside `min` or `max`, the UI clamps it to the nearest limit. For example, with `max: 50`, typing `80` writes `50` into the form state.
 
-In the following example, the number of seats is between 1 and 50, and the buttons change it by 5.
+In the following example, `seats` restricts values between `1` and `50` and steps by `5`.
 
 <FieldVariation
   case="fields/number_input_limits"
   role="input"
   variant="input"
+  isDefault
   record={{ seats: 10 }}
 >
-  The input stops at 1 and at 50, and the buttons change the seats by 5.
+  Use `min`, `max`, and `step` when the input should stay within fixed bounds and step by a known
+  increment.
 </FieldVariation>
 
-When a typed number outside the limits is valid for your data, set `allowOutOfRange: true`. The input then keeps the number as the user types it. The buttons and the arrow keys still stop at `min` and `max`. For example, a timesheet sets `max: 40` for the hours of a normal week, and the user can still type 45 hours for a week with overtime.
+When a typed value outside `min` and `max` is valid in your workflow, set `allowOutOfRange: true`. The UI then keeps whatever number the user types while the step buttons and arrow keys still stop at `min` and `max`. For example, a timesheet can guide normal entry up to `40` hours while still accepting `45` hours for overtime.
+
+:::note
+`allowOutOfRange` only controls whether the UI clamps typed values in the browser. Always validate numeric bounds on the server in your action handler when limits must be enforced.
+:::
+
+In the following example, `hours` allows typed overtime values above `40` while stopping the step buttons at `40`.
 
 <FieldVariation
   case="fields/number_input_out_of_range"
   role="input"
   variant="input"
+  isDefault
   record={{ hours: 45 }}
 >
-  The input keeps a typed 45, and the up button stops at 40.
+  Use `allowOutOfRange: true` when `min` and `max` are soft guides for stepping rather than hard
+  typing limits.
 </FieldVariation>
 
-`allowOutOfRange` does not check the number on the server. Validate the number in your form handler when the limits must hold.
+## Configuring options per record
 
-## Setting an option for each record
+When an option depends on each record's data, call `configure` on the number field builder with a callback `(row) => ({ ... })`. The SDK runs your callback on the server for each record. Your callback can return any option supported by the field's format (`decimals`, `min`, `max`, `step`, `allowOutOfRange`, and `currency` or `minorUnits` when `format: 'currency'`). TypeScript prevents the callback from returning `format` or options disallowed by that format (such as `decimals` on an `integer` field).
 
-When an option depends on the data of each record, call the `configure` method on the number field builder with a callback. The SDK runs your callback on the server for each record. Your callback can return `decimals`, `min`, `max`, `step` and `allowOutOfRange`.
+An option passed to `fields.number` travels on the field node, and each record's value stays a plain number. When a `configure` callback returns one or more options for a numeric value, the SDK wraps that record's protocol value as `{ value, ...options }` in every role, including `input`. Record options override the field's static options, and chained `configure` callbacks run in order so later callbacks win. When the normalized value is `null`, the SDK leaves it as `null` without wrapping it.
 
-An option that you pass to `fields.number` goes on the field node, and each value is a plain number. An option that your callback returns for a record goes with the value of that record, as `{ value, ...options }`. The UI then uses the option of the record in place of the option of the field. If you chain more than one `configure` callback, the SDK runs them in order, and an option returned by a later callback wins.
+In the UI, `FieldValue` automatically merges per-record options onto `field` before rendering value components, so both built-in and custom value components read every option from `field` and receive the plain number in `value`. For forms, call `resolveField(node, value)` from `@usebacklit/ui-core` before rendering `FieldInput` so the form state holds only the plain number while `FieldInput` receives the record's resolved options.
 
-In the summary role and the detail role, the SDK sends the options of the record. In the input role, the SDK sends only the number, so the form holds only the numbers.
-
-In the following example, your `configure` callback shows 3 fraction digits for a precise weight and 1 fraction digit for each other weight.
+In the following example, your `configure` callback returns `decimals: 3` for high-precision items and `decimals: 1` for all other items.
 
 <FieldVariation
   case="fields/number_configure"
   role="summary"
   variant="plain"
+  isDefault
   record={{ weight: 2.5, isPrecise: true }}
 >
-  Your callback returns `decimals: 3` for this record, so 2.5 shows as "2.500".
+  Use `configure` when an option such as `decimals`, `max`, or `currency` varies from one record to
+  the next.
 </FieldVariation>
-
-A custom component of the summary role or the detail role reads each option from `field`. `FieldValue` moves the options of the record onto the field before it renders your component, so your component gets the plain number in `value`.
 
 ## Values that Backlit normalizes
 
-Your database can store a number as a number, a bigint or a string. Before sending the protocol JSON to the UI, the built-in number remapper normalizes these stored values:
+Your database or driver can return a numeric value as a JavaScript number, a bigint, or a string. Before sending the protocol JSON to the UI, the built-in number remapper normalizes these stored values:
 
 | Stored value                            | Protocol value |
 | --------------------------------------- | -------------- |
 | Finite `number`                         | Same number    |
-| `bigint` in the safe integer range      | Number         |
+| `bigint` within the safe integer range  | Number         |
 | `string` that parses to a finite number | Number         |
 | `null`, `undefined`                     | `null`         |
 
-When the protocol value is `null`, the `summary` and `detail` components show "—", and the `input` component renders an empty input.
+For strings, the built-in number remapper trims surrounding whitespace before parsing. In every format, a digit-only string (with an optional leading `-`) that a JavaScript number cannot represent losslessly is reported as a defect and omitted:
 
-In the following example, the record has no stock, so the UI shows a dash.
+- Leading zeros (such as `"000123"`) or `"-0"`, because converting the number back to text drops the leading zeros or sign.
+- Whole numbers outside the safe integer range (above `9,007,199,254,740,991` or below `-9,007,199,254,740,991`, such as `"1234567890123456789"`), because JavaScript numbers round them silently.
+
+Strings with a decimal fraction (such as `"1.50"`) are not digit-only strings and normalize to their numeric value (`1.5`).
+
+When a stored value is not in the table above (such as an object, a boolean, an empty string `""`, `NaN`, `Infinity`, or a `bigint` outside the safe integer range), the remapper reports a defect and the SDK omits the value from the protocol JSON. When a record is missing the field's key altogether, the `summary` and `detail` remappers report a defect and omit the value, whereas the `input` remapper normalizes the missing key to `null` with no defect so a new form can render an empty input.
+
+When the protocol value is `null` (or omitted after a defect), the `summary` and `detail` components display `"—"` across all formats, and the `input` component renders an empty input.
+
+In the following example, a record with `stock: null` displays `"—"` instead of `0`.
 
 <FieldVariation
   case="fields/number_summary_plain"
   role="summary"
   variant="plain"
+  isDefault
   record={{ stock: null }}
 >
-  This record has no stock, so the UI shows a dash in place of a number.
+  Empty records render a dash so missing values stay visually distinct from zero.
 </FieldVariation>
 
-When a stored value is not in this table, such as an object, a boolean, an empty string, `NaN`, `Infinity` or a bigint above `Number.MAX_SAFE_INTEGER`, the remapper reports a defect and the SDK omits the value from the protocol JSON. When a record is missing the key of the field, the `summary` and `detail` remappers report a defect and omit the value. The `input` remapper normalizes the missing key to `null` with no defect, so a new form can render an empty input. See [Normalizing values](/explanations/values) to customize remappers, and [Data inconsistencies](/explanations/inconsistencies) to learn how defects work.
+## Next steps
+
+- Customize how stored values are normalized across your app in [Normalizing values](/explanations/values).
+- Learn how Backlit reports missing keys, invalid currency codes, and unrepresentable digit strings in [Data inconsistencies](/explanations/inconsistencies).
+- Understand how blocks pick roles and variants in [Fields](/explanations/fields).
