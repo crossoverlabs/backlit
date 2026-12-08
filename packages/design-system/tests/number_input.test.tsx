@@ -114,6 +114,27 @@ test('a whole number input rounds a pasted fraction', async () => {
   await expect.element(page.getByTestId('value')).toHaveTextContent('4')
 })
 
+test('a number input with steppers off has no step buttons', async () => {
+  await render(<StockInput initial={104213} steppers={false} />)
+
+  await expect.element(page.getByLabelText('Stock')).toBeVisible()
+  await expect.element(page.getByRole('button', { name: 'Increase' })).not.toBeInTheDocument()
+  await expect.element(page.getByRole('button', { name: 'Decrease' })).not.toBeInTheDocument()
+})
+
+test.each(['ArrowUp', 'ArrowDown'])(
+  'a number input with steppers off keeps its value on %s',
+  async (key) => {
+    await render(<StockInput initial={104213} steppers={false} />)
+
+    await userEvent.click(page.getByLabelText('Stock'))
+    await userEvent.keyboard(`{${key}}`)
+
+    await expect.element(page.getByLabelText('Stock')).toHaveValue('104,213')
+    await expect.element(page.getByTestId('value')).toHaveTextContent('104213')
+  }
+)
+
 test('a number input shows its suffix outside the text that the person edits', async () => {
   await render(<StockInput initial={42} suffix="%" />)
 
