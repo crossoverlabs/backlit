@@ -2,6 +2,7 @@ import type * as React from 'react'
 
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { joinAffixes } from '../../lib/join_affixes.ts'
+import { TextTone } from '../../lib/text_tone.ts'
 import { cn } from '../../lib/utils.ts'
 import { NumberValue } from './number_value.tsx'
 import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip.tsx'
@@ -37,13 +38,18 @@ const triggerClasses =
  * `NumberValue` does, with no tooltip. `null` draws "—" alone in the muted
  * colour.
  *
+ * `tone` colours the short text as `NumberValue` colours a number: it writes
+ * `data-tone` and draws in `--tone-foreground`, except for `neutral`. The
+ * full value in the tooltip has no tone.
+ *
  * `prefix` and `suffix` are free text around the value, joined with a space,
  * in the short form and in the full value of the tooltip: "12.5K views", and
- * "12,480 views" on hover.
+ * "12,480 views" on hover. They take the colour of the text that they wrap.
  */
 function CompactNumberValue({
   value,
   format,
+  tone,
   prefix,
   suffix,
   className,
@@ -51,6 +57,7 @@ function CompactNumberValue({
 }: Omit<React.ComponentProps<'span'>, 'children' | 'prefix'> & {
   value: number | null
   format?: Intl.NumberFormatOptions | undefined
+  tone?: string | undefined
   prefix?: string | undefined
   suffix?: string | undefined
 }) {
@@ -65,6 +72,7 @@ function CompactNumberValue({
         data-slot="number-value"
         value={value}
         format={format}
+        tone={tone}
         prefix={prefix}
         suffix={suffix}
         className={className}
@@ -73,15 +81,19 @@ function CompactNumberValue({
     )
   }
 
+  const textTone = new TextTone(tone)
+
   return (
     <Tooltip data-slot="compact-number-value-tooltip">
       <TooltipTrigger
         render={
           <span
             data-slot="compact-number-value"
+            data-tone={textTone.toAttribute()}
             tabIndex={0}
             className={cn(
               triggerClasses,
+              textTone.toClassName(),
               className,
               getVariantClasses('cn-compact-number-value', {})
             )}

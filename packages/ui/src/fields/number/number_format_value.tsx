@@ -48,7 +48,7 @@ export function NumberFormatValue({
 
   switch (field.format) {
     case 'integer':
-      return <IntegerValue value={value} text={text} {...affixes} />
+      return <IntegerValue field={field} value={value} text={text} {...affixes} />
     case 'identifier':
       return <IdentifierValue value={value} prefix={prefix} />
     case 'percent':

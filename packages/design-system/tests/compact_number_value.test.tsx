@@ -87,6 +87,24 @@ test('a compact number gives a theme its slot and its class', async () => {
   await expect.element(value).toHaveClass('cn-compact-number-value')
 })
 
+test('a compact number with a tone writes the tone on the short text', async () => {
+  await render(<CompactNumberValue value={12480} tone="danger" data-testid="value" />)
+
+  await expect.element(page.getByTestId('value')).toHaveAttribute('data-tone', 'danger')
+})
+
+test('a compact number that Intl does not shorten keeps its tone', async () => {
+  await render(<CompactNumberValue value={8} tone="warning" data-testid="value" />)
+
+  await expect.element(page.getByTestId('value')).toHaveAttribute('data-tone', 'warning')
+})
+
+test('a compact number with the neutral tone writes no tone', async () => {
+  await render(<CompactNumberValue value={12480} tone="neutral" data-testid="value" />)
+
+  await expect.element(page.getByTestId('value')).not.toHaveAttribute('data-tone')
+})
+
 test('a compact number with the suffix "views" shows "12.5K views"', async () => {
   await render(<CompactNumberValue value={12480} suffix="views" data-testid="value" />)
 
@@ -113,4 +131,14 @@ test('a compact number that Intl does not shorten joins its suffix to the full v
   await render(<CompactNumberValue value={12} suffix="views" data-testid="value" />)
 
   await expect.element(page.getByText('12 views', { exact: true })).toBeVisible()
+})
+
+test('a compact number with a tone draws the suffix in the tone of the short text', async () => {
+  await render(
+    <CompactNumberValue value={12480} tone="danger" suffix="views" data-testid="value" />
+  )
+
+  const value = page.getByTestId('value')
+  await expect.element(value).toHaveTextContent('12.5K views')
+  await expect.element(value).toHaveAttribute('data-tone', 'danger')
 })

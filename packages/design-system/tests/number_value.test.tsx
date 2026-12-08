@@ -32,6 +32,24 @@ test('a number value draws a dash for null', async () => {
   await expect.element(value).toHaveClass('cn-number-value-state-empty')
 })
 
+test('a number value with a tone writes the tone', async () => {
+  await render(<NumberValue value={8} tone="warning" data-testid="value" />)
+
+  await expect.element(page.getByTestId('value')).toHaveAttribute('data-tone', 'warning')
+})
+
+test('a number value with the neutral tone writes no tone, so it draws as normal text', async () => {
+  await render(<NumberValue value={1240} tone="neutral" data-testid="value" />)
+
+  await expect.element(page.getByTestId('value')).not.toHaveAttribute('data-tone')
+})
+
+test('a number value with a tone draws a dash for null with no tone', async () => {
+  await render(<NumberValue value={null} tone="warning" data-testid="value" />)
+
+  await expect.element(page.getByTestId('value')).not.toHaveAttribute('data-tone')
+})
+
 test('a number value with the suffix "sets" draws 12 as "12 sets"', async () => {
   await render(<NumberValue value={12} suffix="sets" data-testid="value" />)
 
@@ -56,4 +74,14 @@ test('a number value draws a dash alone for null, with no prefix and no suffix',
   await render(<NumberValue value={null} prefix="approx." suffix="sets" data-testid="value" />)
 
   await expect.element(page.getByText('—', { exact: true })).toBeVisible()
+})
+
+test('a number value with a tone draws the prefix and the suffix in the tone of the value', async () => {
+  await render(
+    <NumberValue value={12} tone="warning" prefix="approx." suffix="sets" data-testid="value" />
+  )
+
+  const value = page.getByTestId('value')
+  await expect.element(value).toHaveTextContent('approx. 12 sets')
+  await expect.element(value).toHaveAttribute('data-tone', 'warning')
 })

@@ -241,15 +241,18 @@ export type NumberFieldFormat = NumberFormat | undefined
  * interface does not name takes each option of `NumberOptions`. A format adds
  * itself here by declaration merging to change the options that apply to it.
  *
- * `integer` leaves out `decimals`, because a whole number has no fraction
- * digits. `currency` adds `currency` and `minorUnits`, which apply only to
- * money. `unit` adds `unit`, which applies only to a measurement. `fileSize`
+ * `identifier` leaves out `tone`, because a code that names a record has no
+ * good or bad meaning. `integer` leaves out `decimals`, because a whole
+ * number has no fraction digits. `currency` adds `currency` and
+ * `minorUnits`, which apply only to money. `unit` adds `unit`, which applies
+ * only to a measurement. `fileSize`
  * adds `binary` and `inputUnit`, which apply only to a file size. `duration`
  * leaves out `decimals`, because the value rounds to a whole unit, and adds
  * `storedUnit` and `inputUnit`, which apply only to a duration. Nothing
  * checks it at run time.
  */
 export interface NumberFormatOptions {
+  identifier: Prettify<Omit<NumberOptions, 'tone'> & { tone?: never }>
   integer: Prettify<Omit<NumberOptions, 'decimals'> & { decimals?: never }>
   currency: Prettify<NumberOptions & NumberCurrencyOptions>
   unit: Prettify<NumberOptions & NumberUnitOptions>

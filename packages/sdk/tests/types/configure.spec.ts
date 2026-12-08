@@ -112,6 +112,7 @@ test.group('Types | configure | number', () => {
       max?: number | undefined
       step?: number | undefined
       allowOutOfRange?: boolean | undefined
+      tone?: Tone | undefined
       prefix?: string | undefined
       suffix?: string | undefined
     }>()
@@ -121,6 +122,7 @@ test.group('Types | configure | number', () => {
       max?: number | undefined
       step?: number | undefined
       allowOutOfRange?: boolean | undefined
+      tone?: Tone | undefined
       prefix?: string | undefined
       suffix?: string | undefined
     }>()
@@ -130,6 +132,7 @@ test.group('Types | configure | number', () => {
       max?: number | undefined
       step?: number | undefined
       allowOutOfRange?: boolean | undefined
+      tone?: Tone | undefined
       prefix?: string | undefined
       suffix?: string | undefined
       currency?: string | undefined
@@ -141,6 +144,7 @@ test.group('Types | configure | number', () => {
       max?: number | undefined
       step?: number | undefined
       allowOutOfRange?: boolean | undefined
+      tone?: Tone | undefined
       prefix?: string | undefined
       suffix?: string | undefined
       binary?: boolean | undefined
@@ -152,6 +156,7 @@ test.group('Types | configure | number', () => {
       max?: number | undefined
       step?: number | undefined
       allowOutOfRange?: boolean | undefined
+      tone?: Tone | undefined
       prefix?: string | undefined
       suffix?: string | undefined
       storedUnit?: 'second' | 'millisecond' | undefined
@@ -207,6 +212,7 @@ test.group('Types | configure | number', () => {
       max?: number | undefined
       step?: number | undefined
       allowOutOfRange?: boolean | undefined
+      tone?: Tone | undefined
       prefix?: string | undefined
       suffix?: string | undefined
       unit?: NumberUnit | undefined
@@ -324,6 +330,22 @@ test.group('Types | configure | number', () => {
     fields.number('price', { format: 'percent' }).configure(() => ({ minorUnits: true, max: 1 }))
   })
 
+  test('accept a tone from a callback', ({ expectTypeOf }) => {
+    const field = fields
+      .number('stock')
+      .configure((row: { stock: number }) => ({ tone: row.stock < 10 ? 'warning' : 'neutral' }))
+
+    expectTypeOf(field).toEqualTypeOf<NumberFieldBuilder<'stock', { stock: number }, undefined>>()
+    fields
+      .number('balance', { format: 'currency', currency: 'USD' })
+      .configure((row: { balance: number }) => ({ tone: row.balance < 0 ? 'danger' : 'success' }))
+  })
+
+  test('refuse a tone from a callback with the identifier format', () => {
+    // @ts-expect-error a code that names a record has no good or bad meaning
+    fields.number('orderNumber', { format: 'identifier' }).configure(() => ({ tone: 'warning' }))
+  })
+
   test('refuse format from a callback', () => {
     fields.number('price').configure(() => ({ decimals: 2 }))
     // @ts-expect-error format is set only on the field
@@ -340,6 +362,7 @@ test.group('Types | configure | number', () => {
       max?: number
       step?: number
       allowOutOfRange?: boolean
+      tone?: Tone
       prefix?: string
       suffix?: string
       currency?: string

@@ -30,6 +30,7 @@ export function PlainNumberValue({
     <Text
       value={typeof value === 'number' ? value : null}
       format={new FractionDigits(field.decimals).toFormat()}
+      tone={field.tone}
       prefix={prefix}
       suffix={suffix}
     />

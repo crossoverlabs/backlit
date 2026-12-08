@@ -55,6 +55,7 @@ export function UnitValue({
     <Text
       value={amount}
       format={{ ...unit.toFormat(), ...new FractionDigits(field.decimals).toFormat() }}
+      tone={field.tone}
       prefix={prefix}
       suffix={suffix}
     />

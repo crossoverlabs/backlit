@@ -64,6 +64,7 @@ export function CurrencyValue({
         currency: currency.code,
         ...new FractionDigits(field.decimals).toFormat(),
       }}
+      tone={field.tone}
       prefix={prefix}
       suffix={suffix}
     />

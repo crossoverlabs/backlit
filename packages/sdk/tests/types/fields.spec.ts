@@ -14,6 +14,7 @@ import type {
   NumberSimpleUnit,
   NumberUnit,
   TextField,
+  Tone,
 } from '@usebacklit/protocol'
 
 import {
@@ -432,6 +433,7 @@ test.group('Types | fields | number', () => {
       max?: number
       step?: number
       allowOutOfRange?: boolean
+      tone?: Tone
       prefix?: string
       suffix?: string
     }>()
@@ -457,6 +459,7 @@ test.group('Types | fields | number', () => {
       max?: number
       step?: number
       allowOutOfRange?: boolean
+      tone?: Tone
       prefix?: string
       suffix?: string
       decimals?: never
@@ -467,14 +470,46 @@ test.group('Types | fields | number', () => {
     fields.number('seats', { format: 'integer', decimals: 2 })
   })
 
-  test('accept each option of a plain number with identifier and percent', ({ expectTypeOf }) => {
-    expectTypeOf<GetNumberOptionsFor<'identifier'>>().toEqualTypeOf<
-      GetNumberOptionsFor<undefined>
-    >()
+  test('accept each option of a plain number with percent', ({ expectTypeOf }) => {
     expectTypeOf<GetNumberOptionsFor<'percent'>>().toEqualTypeOf<GetNumberOptionsFor<undefined>>()
 
-    fields.number('orderNumber', { format: 'identifier', min: 1 })
     fields.number('discount', { format: 'percent', decimals: 1, min: 0, max: 1, step: 5 })
+  })
+
+  test('leave tone out of the identifier format', ({ expectTypeOf }) => {
+    expectTypeOf<GetNumberOptionsFor<'identifier'>>().toEqualTypeOf<
+      NumberFormatOptions['identifier']
+    >()
+    expectTypeOf<GetNumberOptionsFor<'identifier'>>().toEqualTypeOf<{
+      decimals?: number
+      min?: number
+      max?: number
+      step?: number
+      allowOutOfRange?: boolean
+      tone?: never
+      prefix?: string
+      suffix?: string
+    }>()
+
+    fields.number('orderNumber', { format: 'identifier', min: 1 })
+  })
+
+  test('accept a fixed tone with each format but identifier', () => {
+    fields.number('stock', { tone: 'warning' })
+    fields.number('seats', { format: 'integer', tone: 'info' })
+    fields.number('discount', { format: 'percent', tone: 'success' })
+    fields.number('balance', { format: 'currency', currency: 'USD', tone: 'danger' })
+    fields.number('weight', { format: 'unit', unit: 'kilogram', tone: 'neutral' })
+    fields.number('upload', { format: 'fileSize', tone: 'warning' })
+    fields.number('call', { format: 'duration', tone: 'warning' })
+    fields.number('stock').configure({ tone: 'warning' })
+  })
+
+  test('refuse tone with the identifier format', () => {
+    // @ts-expect-error a code that names a record has no good or bad meaning
+    fields.number('orderNumber', { format: 'identifier', tone: 'warning' })
+    // @ts-expect-error a code that names a record has no good or bad meaning
+    fields.number('orderNumber', { format: 'identifier' }).configure({ tone: 'warning' })
   })
 
   test('add currency and minorUnits to the currency format', ({ expectTypeOf }) => {
@@ -484,6 +519,7 @@ test.group('Types | fields | number', () => {
       max?: number
       step?: number
       allowOutOfRange?: boolean
+      tone?: Tone
       prefix?: string
       suffix?: string
       currency?: string
@@ -527,6 +563,7 @@ test.group('Types | fields | number', () => {
       max?: number
       step?: number
       allowOutOfRange?: boolean
+      tone?: Tone
       prefix?: string
       suffix?: string
       unit?: NumberUnit
@@ -571,6 +608,7 @@ test.group('Types | fields | number', () => {
       max?: number
       step?: number
       allowOutOfRange?: boolean
+      tone?: Tone
       prefix?: string
       suffix?: string
       binary?: boolean
@@ -610,6 +648,7 @@ test.group('Types | fields | number', () => {
       max?: number
       step?: number
       allowOutOfRange?: boolean
+      tone?: Tone
       prefix?: string
       suffix?: string
       decimals?: never
@@ -802,11 +841,6 @@ test.group('Types | fields | number', () => {
     fields.number('orderId', { format: 'identifier', inputVariant: 'input' })
     // @ts-expect-error an identifier has no range to pick from
     fields.number('orderId', { format: 'identifier', inputVariant: 'slider', min: 0, max: 9 })
-  })
-
-  test('refuse an option of another kind', () => {
-    // @ts-expect-error a number field has no tone
-    fields.number('stock', { tone: 'success' })
   })
 
   test('accept the compact summary variant with each format that has a short form', () => {

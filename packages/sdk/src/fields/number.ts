@@ -8,6 +8,7 @@
  */
 
 import type {
+  FieldRole,
   NumberCurrencyOptions,
   NumberDurationOptions,
   NumberField,
@@ -196,12 +197,13 @@ export class NumberFieldBuilder<
 
   /**
    * Builds the node in the role that the block asks for, or in its fallback
-   * role. The node carries each option that the field sets. The method of the
-   * format of the field gives the options of that format.
+   * role. The node carries each option that the field sets, except `tone`
+   * in the input role. The method of the format of the field gives the
+   * options of that format.
    */
   [NODE_FOR](options: FieldNodeOptions): NumberField {
     const fieldOptions = this.#options
-    const { label, description, format, decimals, step, allowOutOfRange, prefix, suffix } =
+    const { label, description, format, decimals, step, allowOutOfRange, tone, prefix, suffix } =
       fieldOptions
     const roleAndVariant = this.resolveRoleAndVariant('number', this.#name, options, fieldOptions)
     const variant = roleAndVariant.variant
@@ -230,6 +232,7 @@ export class NumberFieldBuilder<
       ...(max !== undefined && { max }),
       ...(step !== undefined && { step }),
       ...(allowOutOfRange !== undefined && { allowOutOfRange }),
+      ...(tone !== undefined && this.#acceptsTone(roleAndVariant.role) && { tone }),
       ...(prefix !== undefined && { prefix }),
       ...(suffix !== undefined && { suffix }),
       ...this.#formatNodeOptions(),
@@ -240,7 +243,8 @@ export class NumberFieldBuilder<
   /**
    * Builds the value for one record: the raw value normalized through the
    * remapper registry for the role of the node. The method of the format of
-   * the node checks the options of that format and builds the value.
+   * the node checks the options of that format and builds the value. The
+   * input role leaves out the tone of the record.
    *
    * A bar needs `max`, from the field or from the record. It throws
    * `E_MISSING_BAR_MAX` when neither gives one. A slider needs `min` and
@@ -250,6 +254,9 @@ export class NumberFieldBuilder<
   [VALUE_FOR](row: Row, node: NumberField, report: ReportDefect): unknown {
     const record = row as Record<string, unknown>
     const recordOptions = this.#recordOptions.forRow(row)
+    if (!this.#acceptsTone(node.role)) {
+      delete recordOptions.tone
+    }
 
     if (
       'variant' in node &&
@@ -283,6 +290,15 @@ export class NumberFieldBuilder<
       default:
         return this.#numberValue(remapped, recordOptions)
     }
+  }
+
+  /**
+   * Tells if a node in `role` carries a tone. The input role edits the
+   * number, so it has no tone. Each other role shows the number in the colour
+   * of its tone.
+   */
+  #acceptsTone(role: FieldRole): boolean {
+    return role !== 'input'
   }
 
   /**

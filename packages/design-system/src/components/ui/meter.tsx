@@ -14,6 +14,10 @@ import { cn } from '../../lib/utils.ts'
  * readers read the fill as a percentage. The caller gives the bar a name with
  * `aria-label` or `aria-labelledby`, and draws any text next to it.
  *
+ * `tone` gives the meaning of the colour of the fill, such as `danger` for a
+ * quota that is nearly used. The fill writes it as `data-tone`, and draws in
+ * `--tone`. With no tone, the fill draws in the text colour at 70%.
+ *
  * The track uses `--secondary`, because `--muted` is darker than the
  * background in the dark mode. A meter that gets the keyboard focus, such as
  * the trigger of a tooltip, draws the focus ring.
@@ -21,11 +25,13 @@ import { cn } from '../../lib/utils.ts'
 function Meter({
   value,
   max,
+  tone,
   className,
   ...props
 }: Omit<MeterPrimitive.Root.Props, 'value' | 'max' | 'min' | 'children' | 'format'> & {
   value: number
   max: number
+  tone?: string | undefined
 }) {
   const fill = max > 0 ? Math.min(Math.max(value / max, 0), 1) : 0
 
@@ -56,8 +62,10 @@ function Meter({
       >
         <MeterPrimitive.Indicator
           data-slot="meter-indicator"
+          data-tone={tone}
           className={cn(
-            'h-full rounded-full bg-foreground/70',
+            'h-full rounded-full',
+            tone === undefined ? 'bg-foreground/70' : 'bg-(--tone)',
             getVariantClasses('cn-meter-indicator', {})
           )}
           style={{ width: `${fill * 100}%` }}

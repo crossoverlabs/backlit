@@ -16,7 +16,8 @@ import { Share } from './share.ts'
 
 /**
  * The bar of a count, the percentage, and the count in the muted colour, such
- * as "42% $4,200.00 / $10,000.00". With no percentage, such as with a `max`
+ * as "42% $4,200.00 / $10,000.00". The fill of the bar takes the tone of the
+ * field, and the text keeps its own colours. With no percentage, such as with a `max`
  * of 0, it shows the count alone.
  */
 export function CountBarDetail({
@@ -30,7 +31,12 @@ export function CountBarDetail({
 
   return (
     <span className="inline-flex items-center gap-3">
-      <Meter {...share.toMeter()} aria-label={field.label} className="w-40 shrink-0" />
+      <Meter
+        {...share.toMeter()}
+        aria-label={field.label}
+        tone={field.tone}
+        className="w-40 shrink-0"
+      />
       <MeterText
         percentage={share.percentage()}
         count={<NumberBarCount field={field} value={value} />}

@@ -1056,6 +1056,122 @@ test('a number in the detail role shows 1248930 in full', async () => {
   await expect.element(page.getByTestId('cell')).toHaveTextContent('1,248,930')
 })
 
+test('a number in the summary role shows the warning tone of its record', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <FieldValue
+      field={numberField({ role: 'summary', variant: 'plain' })}
+      value={{ value: 8, tone: 'warning' }}
+    />,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByText('8', { exact: true })).toHaveAttribute('data-tone', 'warning')
+})
+
+test('a number in the detail role shows the fixed tone of its field', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <FieldValue
+      field={numberField({ role: 'detail', variant: 'plain', tone: 'success' })}
+      value={312}
+    />,
+    { wrapper: Provider }
+  )
+
+  await expect
+    .element(page.getByText('312', { exact: true }))
+    .toHaveAttribute('data-tone', 'success')
+})
+
+test('a number with the neutral tone draws as normal text, with no tone', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <FieldValue
+      field={numberField({ role: 'summary', variant: 'plain' })}
+      value={{ value: 1240, tone: 'neutral' }}
+    />,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByText('1,240', { exact: true })).not.toHaveAttribute('data-tone')
+})
+
+test.each([
+  { format: 'integer', options: {}, value: 8, text: '8' },
+  { format: 'percent', options: {}, value: 0.05, text: '5%' },
+  { format: 'currency', options: { currency: 'USD' }, value: -1250.75, text: '-$1,250.75' },
+  { format: 'unit', options: { unit: 'kilogram' }, value: 2.4, text: '2.4 kg' },
+  { format: 'fileSize', options: {}, value: 2450000, text: '2.45 MB' },
+  { format: 'duration', options: {}, value: 90, text: '1m 30s' },
+] as const)(
+  'a number with the $format format shows the danger tone of its record',
+  async ({ format, options, value, text }) => {
+    const { Provider } = providerWith()
+    await render(
+      <FieldValue
+        field={numberField({ role: 'summary', variant: 'plain', format, ...options })}
+        value={{ value, tone: 'danger' }}
+      />,
+      { wrapper: Provider }
+    )
+
+    await expect
+      .element(page.getByText(text, { exact: true }))
+      .toHaveAttribute('data-tone', 'danger')
+  }
+)
+
+test('a compact number in the summary role shows the tone of its record', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <FieldValue
+      field={numberField({ role: 'summary', variant: 'compact' })}
+      value={{ value: 12480, tone: 'warning' }}
+    />,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByText('12.5K')).toHaveAttribute('data-tone', 'warning')
+})
+
+test('a bar in the detail role takes the tone on its fill, and its text keeps its own colours', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <FieldValue
+      field={numberField({ role: 'detail', variant: 'bar', max: 100 })}
+      value={{ value: 95, tone: 'danger' }}
+    />,
+    { wrapper: Provider }
+  )
+
+  const meter = page.getByRole('meter', { name: 'Stock' })
+  await expect.element(meter).toBeVisible()
+  const fill = meter.element().firstElementChild?.firstElementChild
+  expect(fill?.getAttribute('data-slot')).toBe('meter-indicator')
+  expect(fill?.getAttribute('data-tone')).toBe('danger')
+  await expect.element(page.getByText('95%', { exact: true })).not.toHaveAttribute('data-tone')
+  await expect.element(page.getByText('95', { exact: true })).not.toHaveAttribute('data-tone')
+  await expect.element(page.getByText('100', { exact: true })).not.toHaveAttribute('data-tone')
+})
+
+test('a bar in the summary role takes the tone of its field on its fill', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <FieldValue
+      field={numberField({ role: 'summary', variant: 'bar', max: 100, tone: 'warning' })}
+      value={60}
+    />,
+    { wrapper: Provider }
+  )
+
+  const meter = page.getByRole('meter', { name: 'Stock' })
+  await expect.element(meter).toBeVisible()
+  const fill = meter.element().firstElementChild?.firstElementChild
+  expect(fill?.getAttribute('data-slot')).toBe('meter-indicator')
+  expect(fill?.getAttribute('data-tone')).toBe('warning')
+})
+
 test('money with the suffix "/ month" in the summary role shows "$49.00 / month"', async () => {
   const { Provider } = providerWith()
   await render(
@@ -1181,4 +1297,43 @@ test('a bar in the summary role wraps the count of its tooltip once', async () =
   await userEvent.hover(page.getByRole('meter', { name: 'Stock' }))
 
   await expect.element(page.getByText('42% · approx. 4,200 / 10,000 sets')).toBeVisible()
+})
+
+test('a number with a suffix and the tone of its record draws the suffix in the tone', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <FieldValue
+      field={numberField({ role: 'summary', variant: 'plain', suffix: 'sets' })}
+      value={{ value: 8, tone: 'warning' }}
+    />,
+    { wrapper: Provider }
+  )
+
+  await expect
+    .element(page.getByText('8 sets', { exact: true }))
+    .toHaveAttribute('data-tone', 'warning')
+})
+
+test('a bar with a prefix, a suffix and a tone keeps the tone off its count', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <FieldValue
+      field={numberField({
+        role: 'detail',
+        variant: 'bar',
+        max: 10000,
+        prefix: 'approx.',
+        suffix: 'sets',
+      })}
+      value={{ value: 4200, tone: 'danger' }}
+    />,
+    { wrapper: Provider }
+  )
+
+  await expect
+    .element(page.getByText('approx. 4,200', { exact: true }))
+    .not.toHaveAttribute('data-tone')
+  await expect
+    .element(page.getByText('10,000 sets', { exact: true }))
+    .not.toHaveAttribute('data-tone')
 })

@@ -34,6 +34,12 @@ export function FileSizeValue({
 
   const size = new FileSize(value, field)
   return (
-    <NumberValue value={size.toShown()} format={size.toFormat()} prefix={prefix} suffix={suffix} />
+    <NumberValue
+      value={size.toShown()}
+      format={size.toFormat()}
+      tone={field.tone}
+      prefix={prefix}
+      suffix={suffix}
+    />
   )
 }

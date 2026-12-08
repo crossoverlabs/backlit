@@ -667,6 +667,83 @@ test.group('Field | number | duration', () => {
     })
 })
 
+test.group('Field | number | tone', () => {
+  test('keep a fixed tone on the node in the {role} role')
+    .with(['summary', 'detail'] as const)
+    .run(({ assert }, role) => {
+      const node = fields.number('stock', { tone: 'warning' })[NODE_FOR]({ role })
+
+      assert.equal(node.tone, 'warning')
+    })
+
+  test('keep a fixed tone on the node in the {variant} variant')
+    .with(['bar', 'compact'] as const)
+    .run(({ assert }, variant) => {
+      const node = fields
+        .number('stock', { tone: 'warning', max: 500, summaryVariant: variant })
+        [NODE_FOR]({ role: 'summary' })
+
+      assert.equal(node.tone, 'warning')
+    })
+
+  test('omit a fixed tone on the node in the input role', ({ assert }) => {
+    const node = fields.number('stock', { tone: 'warning' })[NODE_FOR]({ role: 'input' })
+
+    assert.notProperty(node, 'tone')
+  })
+
+  test('send the tone of the record with the value in the {role} role')
+    .with(['summary', 'detail'] as const)
+    .run(({ assert }, role) => {
+      const field = fields
+        .number('stock')
+        .configure((row: { stock: number }) => ({ tone: row.stock < 10 ? 'warning' : 'neutral' }))
+      const node = field[NODE_FOR]({ role })
+      const { report } = collectDefects()
+
+      assert.deepEqual(field[VALUE_FOR]({ stock: 8 }, node, report), {
+        value: 8,
+        tone: 'warning',
+      })
+    })
+
+  test('send a plain number when the record gives only a tone in the input role', ({ assert }) => {
+    let calls = 0
+    const field = fields.number('stock').configure(() => {
+      calls++
+      return { tone: 'warning' }
+    })
+    const node = field[NODE_FOR]({ role: 'input' })
+    const { report } = collectDefects()
+
+    assert.strictEqual(field[VALUE_FOR]({ stock: 8 }, node, report), 8)
+    assert.equal(calls, 1)
+  })
+
+  test('keep the other options of the record and leave out its tone in the input role', ({
+    assert,
+  }) => {
+    const field = fields.number('stock').configure(() => ({ tone: 'warning', max: 500 }))
+    const node = field[NODE_FOR]({ role: 'input' })
+    const { report } = collectDefects()
+
+    assert.deepEqual(field[VALUE_FOR]({ stock: 8 }, node, report), { value: 8, max: 500 })
+  })
+
+  test('send the tone of the record with money in the summary role', ({ assert }) => {
+    const field = fields
+      .number('balance', { format: 'currency', currency: 'USD' })
+      .configure((row: { balance: number }) => ({ tone: row.balance < 0 ? 'danger' : 'success' }))
+    const node = field[NODE_FOR]({ role: 'summary' })
+    const { report } = collectDefects()
+
+    assert.deepEqual(field[VALUE_FOR]({ balance: -1250.75 }, node, report), {
+      value: -1250.75,
+      tone: 'danger',
+    })
+  })
+})
+
 test.group('Field | number | clone', () => {
   test('copy the full configuration and callbacks', ({ assert }) => {
     const source = fields

@@ -38,6 +38,7 @@ export function DurationValue({
     <DurationText
       value={duration.toParts()}
       format={duration.toFormat()}
+      tone={field.tone}
       prefix={prefix}
       suffix={suffix}
     />
