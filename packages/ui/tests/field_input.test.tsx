@@ -1007,3 +1007,130 @@ test('a duration with an input unit that it does not know edits in minute, and r
     { message: 'a duration in field "stock" has the input unit "week"; editing it in minute.' },
   ])
 })
+
+test('a percent slider shows the value in the form in the format of the field', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: 0.15 }}>
+      <FieldInput
+        field={numberField({ role: 'input', variant: 'slider', format: 'percent', min: 0, max: 1 })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByText('15%')).toBeVisible()
+  await expect.element(page.getByRole('slider')).toHaveAttribute('aria-valuenow', '15')
+})
+
+test('a percent slider steps by step in percent units on Arrow Right', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: 0.15 }}>
+      <FieldInput
+        field={numberField({
+          role: 'input',
+          variant: 'slider',
+          format: 'percent',
+          min: 0,
+          max: 1,
+          step: 5,
+        })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await userEvent.tab()
+  await userEvent.keyboard('{ArrowRight}')
+
+  await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":0.2}')
+  await expect.element(page.getByText('20%')).toBeVisible()
+})
+
+test('a slider with no value shows an empty value row, and keeps null until a key is pressed', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: null }}>
+      <FieldInput
+        field={numberField({ role: 'input', variant: 'slider', format: 'percent', min: 0, max: 1 })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByText(/%/)).not.toBeInTheDocument()
+  await expect.element(page.getByRole('slider')).toHaveAttribute('aria-valuenow', '0')
+  await userEvent.tab()
+  await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":null}')
+
+  await userEvent.keyboard('{ArrowRight}')
+  await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":0.01}')
+})
+
+test('a slider with a value above max shows the value, and keeps it in the form', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: 45 }}>
+      <FieldInput
+        field={numberField({ role: 'input', variant: 'slider', min: 0, max: 40 })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByText('45')).toBeVisible()
+  await expect.element(page.getByRole('slider')).toHaveAttribute('aria-valuenow', '40')
+  await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":45}')
+})
+
+test('a money slider with minorUnits takes its limits in cents, and shows the amount', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: 200000 }}>
+      <FieldInput
+        field={numberField({
+          role: 'input',
+          variant: 'slider',
+          format: 'currency',
+          currency: 'USD',
+          minorUnits: true,
+          min: 0,
+          max: 500000,
+          step: 100,
+        })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByText('$2,000.00')).toBeVisible()
+  const slider = page.getByRole('slider')
+  await expect.element(slider).toHaveAttribute('max', '5000')
+
+  await userEvent.tab()
+  await userEvent.keyboard('{ArrowRight}')
+  await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":210000}')
+})
+
+test('a slider with no max edits with a number input and reports a defect', async () => {
+  const { Provider, defects } = providerWith()
+  await render(
+    <TestForm values={{ stock: 12 }}>
+      <FieldInput field={numberField({ role: 'input', variant: 'slider', min: 0 })} name="stock" />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByRole('textbox')).toHaveValue('12')
+  expect(defects).toEqual([
+    {
+      message: 'the slider of field "stock" has no min or no max; editing it with a number input.',
+    },
+  ])
+})

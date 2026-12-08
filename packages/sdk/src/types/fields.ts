@@ -265,7 +265,8 @@ export type GetNumberOptionsFor<Format extends NumberFieldFormat> =
  * The variant option of each role of a number field with the format
  * `Format`, such as `summaryVariant`, `detailVariant` and the option of each
  * role that an app adds. An `identifier` has no total to show a bar against,
- * so it refuses `bar` in each role. Each other format accepts each variant.
+ * and no range to pick from, so it refuses `bar` and `slider` in each role.
+ * Each other format accepts each variant.
  *
  * @example
  * ```ts
@@ -277,7 +278,7 @@ export type NumberVariantOptions<Format extends NumberFieldFormat> = Format exte
   ? {
       [Option in keyof GetFieldRoleOptionsFor<'number'>]?: Exclude<
         GetFieldRoleOptionsFor<'number'>[Option],
-        'bar' | undefined
+        'bar' | 'slider' | undefined
       >
     }
   : GetFieldRoleOptionsFor<'number'>
@@ -305,10 +306,38 @@ export type NumberBarMax<
 > = 'bar' extends Variant ? (Format extends 'percent' ? unknown : { max: number }) : unknown
 
 /**
+ * Requires `min` and `max` when `Variant` has `slider`, because a slider
+ * picks a number between its two ends. A percentage is already a share, so
+ * with `percent` the slider uses a `min` of 0 and a `max` of 1 when the field
+ * sets none, and both stay optional. `Variant` is the union of the variants
+ * that the options of a number field give, in each role, or `never` when they
+ * give none.
+ *
+ * @example
+ * ```ts
+ * type Discount = NumberSliderRange<undefined, 'slider'>
+ * // { min: number; max: number }
+ * type Share = NumberSliderRange<'percent', 'slider'>
+ * // unknown
+ * type Typed = NumberSliderRange<undefined, 'input'>
+ * // unknown
+ * ```
+ */
+export type NumberSliderRange<
+  Format extends NumberFieldFormat,
+  Variant extends string,
+> = 'slider' extends Variant
+  ? Format extends 'percent'
+    ? unknown
+    : { min: number; max: number }
+  : unknown
+
+/**
  * The configuration accepted by a number field. It has one member for each
  * format, and the member of a format has only the options of that format.
  * `fields.number` and `configure` also require `max` with `bar`, as
- * `NumberBarMax` gives.
+ * `NumberBarMax` gives, and `min` and `max` with `slider`, as
+ * `NumberSliderRange` gives.
  *
  * @example
  * ```ts
