@@ -9,6 +9,7 @@
 
 import type React from 'react'
 import type { NumberField } from '@usebacklit/protocol'
+import { NumberValue } from '@usebacklit/design-system'
 
 import { NumberFormatValue } from './number_format_value.tsx'
 import type { FieldValueProps } from '../../types.ts'
@@ -22,5 +23,5 @@ export function NumberDetail({
   field,
   value,
 }: FieldValueProps<Extract<NumberField, { role: 'detail' }>>): React.ReactNode {
-  return <NumberFormatValue field={field} value={value} />
+  return <NumberFormatValue field={field} value={value} text={NumberValue} />
 }

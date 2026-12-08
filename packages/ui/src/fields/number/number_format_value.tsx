@@ -18,30 +18,37 @@ import { IntegerValue } from './integer/integer_value.tsx'
 import { PercentValue } from './percent/percent_value.tsx'
 import { PlainNumberValue } from './plain/plain_number_value.tsx'
 import { UnitValue } from './unit/unit_value.tsx'
+import type { NumberText } from './number_text.ts'
 import type { FieldValueProps } from '../../types.ts'
 
 /**
  * Shows a number with the component of the format of the field. A number
  * with no format, or with a format that `ui` does not know, shows as a plain
- * number.
+ * number. `text` draws the formatted number, such as `CompactNumberValue` for
+ * the short form. An identifier, a file size and a duration have no short
+ * form, so they ignore `text`.
  */
-export function NumberFormatValue({ field, value }: FieldValueProps<NumberField>): React.ReactNode {
+export function NumberFormatValue({
+  field,
+  value,
+  text,
+}: FieldValueProps<NumberField> & { text: NumberText }): React.ReactNode {
   switch (field.format) {
     case 'integer':
-      return <IntegerValue value={value} />
+      return <IntegerValue value={value} text={text} />
     case 'identifier':
       return <IdentifierValue value={value} />
     case 'percent':
-      return <PercentValue field={field} value={value} />
+      return <PercentValue field={field} value={value} text={text} />
     case 'currency':
-      return <CurrencyValue field={field} value={value} />
+      return <CurrencyValue field={field} value={value} text={text} />
     case 'unit':
-      return <UnitValue field={field} value={value} />
+      return <UnitValue field={field} value={value} text={text} />
     case 'fileSize':
       return <FileSizeValue field={field} value={value} />
     case 'duration':
       return <DurationValue field={field} value={value} />
     default:
-      return <PlainNumberValue field={field} value={value} />
+      return <PlainNumberValue field={field} value={value} text={text} />
   }
 }

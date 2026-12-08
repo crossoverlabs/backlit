@@ -516,6 +516,36 @@ test.group('Types | fields | number', () => {
     fields.number('stock', { tone: 'success' })
   })
 
+  test('accept the compact summary variant with each format that has a short form', () => {
+    fields.number('visits', { summaryVariant: 'compact' })
+    fields.number('seats', { format: 'integer', summaryVariant: 'compact' })
+    fields.number('discount', { format: 'percent', summaryVariant: 'compact' })
+    fields.number('revenue', { format: 'currency', currency: 'USD', summaryVariant: 'compact' })
+    fields.number('weight', { format: 'unit', unit: 'kilogram', summaryVariant: 'compact' })
+    fields.number('revenue', { format: 'currency', currency: 'USD' }).configure({
+      summaryVariant: 'compact',
+    })
+  })
+
+  test('refuse the compact summary variant with identifier, fileSize and duration', () => {
+    // @ts-expect-error an identifier has no short form
+    fields.number('orderNumber', { format: 'identifier', summaryVariant: 'compact' })
+    // @ts-expect-error a file size has no short form
+    fields.number('upload', { format: 'fileSize', summaryVariant: 'compact' })
+    // @ts-expect-error a duration has no short form
+    fields.number('call', { format: 'duration', summaryVariant: 'compact' })
+    // @ts-expect-error an identifier has no short form
+    fields.number('orderNumber', { format: 'identifier' }).configure({ summaryVariant: 'compact' })
+    // @ts-expect-error a file size has no short form
+    fields.number('visits').configure({ format: 'fileSize', summaryVariant: 'compact' })
+  })
+
+  test('accept the other summary variants with identifier, fileSize and duration', () => {
+    fields.number('orderNumber', { format: 'identifier', summaryVariant: 'plain' })
+    fields.number('upload', { format: 'fileSize', summaryVariant: 'bar', detailVariant: 'bar' })
+    fields.number('call', { format: 'duration', summaryVariant: 'plain', inputVariant: 'slider' })
+  })
+
   test('emit a number node', ({ expectTypeOf }) => {
     expectTypeOf(fields.number('stock')[NODE_FOR]({ role: 'summary' })).toEqualTypeOf<NumberField>()
   })

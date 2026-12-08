@@ -1,7 +1,10 @@
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { playwright } from '@vitest/browser-playwright'
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
+
+/** The tests of a person in Germany, such as `compact_number_value.de_de.test.tsx`. */
+const germanTests = ['tests/**/*.de_de.test.tsx']
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
@@ -23,7 +26,21 @@ export default defineConfig({
       provider: playwright({
         contextOptions: { permissions: ['clipboard-read', 'clipboard-write'] },
       }),
-      instances: [{ browser: 'chromium' }],
+      instances: [
+        { browser: 'chromium', exclude: [...configDefaults.exclude, ...germanTests] },
+        // `Intl` reads the locale of the browser once, so a test cannot change it.
+        {
+          browser: 'chromium',
+          name: 'chromium-de-DE',
+          include: germanTests,
+          provider: playwright({
+            contextOptions: {
+              locale: 'de-DE',
+              permissions: ['clipboard-read', 'clipboard-write'],
+            },
+          }),
+        },
+      ],
     },
   },
 })

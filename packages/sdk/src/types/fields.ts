@@ -262,8 +262,28 @@ export type GetNumberOptionsFor<Format extends NumberFieldFormat> =
   Format extends keyof NumberFormatOptions ? NumberFormatOptions[Format] : NumberOptions
 
 /**
+ * The formats with no short form. An identifier names a record, and its short
+ * form no longer names it. A file size and a duration choose their own unit.
+ */
+type NumberFormatWithNoCompact = 'identifier' | 'fileSize' | 'duration'
+
+/**
+ * The variant options of a number field with the format `Format`. A format
+ * with no short form leaves out the `compact` Summary role variant.
+ */
+type GetNumberRoleOptionsFor<Format extends NumberFieldFormat> =
+  Format extends NumberFormatWithNoCompact
+    ? Prettify<
+        Omit<GetFieldRoleOptionsFor<'number'>, 'summaryVariant'> & {
+          summaryVariant?: Exclude<GetFieldVariantsFor<'summary', 'number'>, 'compact'>
+        }
+      >
+    : GetFieldRoleOptionsFor<'number'>
+
+/**
  * The configuration accepted by a number field. It has one member for each
  * format, and the member of a format has only the options of that format.
+ * `identifier`, `fileSize` and `duration` refuse `summaryVariant: 'compact'`.
  *
  * @example
  * ```ts
@@ -278,7 +298,7 @@ export type NumberFieldOptions<Format extends NumberFieldFormat = NumberFieldFor
   Format extends unknown
     ? Prettify<
         Partial<Pick<FieldBase, 'label' | 'description'>> &
-          GetFieldRoleOptionsFor<'number'> & {
+          GetNumberRoleOptionsFor<Format> & {
             format?: Format
           } & GetNumberOptionsFor<Format>
       >

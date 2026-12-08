@@ -10,11 +10,11 @@
 import type React from 'react'
 import { useEffect } from 'react'
 import type { NumberField } from '@usebacklit/protocol'
-import { NumberValue } from '@usebacklit/design-system'
 
 import { useBacklit } from '../../../context.ts'
 import { FractionDigits } from '../fraction_digits.ts'
 import { MeasurementUnit } from './measurement_unit.ts'
+import type { NumberText } from '../number_text.ts'
 import type { FieldValueProps } from '../../../types.ts'
 
 /**
@@ -23,7 +23,11 @@ import type { FieldValueProps } from '../../../types.ts'
  * as "88 km/h". A measurement with no unit, or with a name that
  * `Intl.NumberFormat` does not know, draws as "—", and reports a defect once.
  */
-export function UnitValue({ field, value }: FieldValueProps<NumberField>): React.ReactNode {
+export function UnitValue({
+  field,
+  value,
+  text: Text,
+}: FieldValueProps<NumberField> & { text: NumberText }): React.ReactNode {
   const { onDefect } = useBacklit()
   const unit = MeasurementUnit.fromField(field)
   const amount = typeof value === 'number' ? value : null
@@ -38,11 +42,11 @@ export function UnitValue({ field, value }: FieldValueProps<NumberField>): React
   }, [isMissingUnit, field.name, onDefect])
 
   if (amount === null || unit === undefined) {
-    return <NumberValue value={null} />
+    return <Text value={null} />
   }
 
   return (
-    <NumberValue
+    <Text
       value={amount}
       format={{ ...unit.toFormat(), ...new FractionDigits(field.decimals).toFormat() }}
     />

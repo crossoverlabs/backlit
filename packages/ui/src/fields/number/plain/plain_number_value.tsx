@@ -9,15 +9,19 @@
 
 import type React from 'react'
 import type { NumberField } from '@usebacklit/protocol'
-import { NumberValue } from '@usebacklit/design-system'
 
 import { FractionDigits } from '../fraction_digits.ts'
+import type { NumberText } from '../number_text.ts'
 import type { FieldValueProps } from '../../../types.ts'
 
 /** A number with no format. With no `decimals`, it shows up to 3 fraction digits. */
-export function PlainNumberValue({ field, value }: FieldValueProps<NumberField>): React.ReactNode {
+export function PlainNumberValue({
+  field,
+  value,
+  text: Text,
+}: FieldValueProps<NumberField> & { text: NumberText }): React.ReactNode {
   return (
-    <NumberValue
+    <Text
       value={typeof value === 'number' ? value : null}
       format={new FractionDigits(field.decimals).toFormat()}
     />
