@@ -7,10 +7,11 @@
  * file that was distributed with this source code.
  */
 
-import type { TextField, Tone } from '@usebacklit/protocol'
+import type { FieldRole, TextField } from '@usebacklit/protocol'
 
 import { FieldBuilder } from './field_builder.ts'
 import { remappers } from '../field_remappers/main.ts'
+import { RecordOptions } from '../record_options/record_options.ts'
 import { FIELD_NAME, NODE_FOR, VALUE_FOR } from '../symbols.ts'
 import type { FIELD_ROW, FIELD_VALUE } from '../symbols.ts'
 import type {
@@ -19,6 +20,7 @@ import type {
   ReportDefect,
   TextFieldConfigureCallback,
   TextFieldOptions,
+  TextFieldRecordOptions,
 } from '../types/main.ts'
 
 /** Builds a text field: a string value, optionally carrying a tone. */
@@ -28,7 +30,7 @@ export class TextFieldBuilder<Name extends string = string, Row = unknown>
 {
   #name: Name
   #options: TextFieldOptions
-  #callbacks: TextFieldConfigureCallback<Row>[]
+  #recordOptions: RecordOptions<Row, TextFieldRecordOptions>
 
   declare readonly [FIELD_VALUE]?: string
 
@@ -37,12 +39,12 @@ export class TextFieldBuilder<Name extends string = string, Row = unknown>
   constructor(
     name: Name,
     options: TextFieldOptions = {},
-    callbacks: TextFieldConfigureCallback<Row>[] = []
+    recordOptions = new RecordOptions<Row, TextFieldRecordOptions>()
   ) {
     super()
     this.#name = name
     this.#options = options
-    this.#callbacks = callbacks
+    this.#recordOptions = recordOptions
   }
 
   get [FIELD_NAME](): Name {
@@ -59,23 +61,23 @@ export class TextFieldBuilder<Name extends string = string, Row = unknown>
     optionsOrCallback: TextFieldOptions | TextFieldConfigureCallback<NextRow>
   ): TextFieldBuilder<Name, Row & NextRow> {
     if (typeof optionsOrCallback === 'function') {
-      const callbacks = [
-        ...(this.#callbacks as unknown as TextFieldConfigureCallback<Row & NextRow>[]),
-        optionsOrCallback as unknown as TextFieldConfigureCallback<Row & NextRow>,
-      ]
-      return new TextFieldBuilder<Name, Row & NextRow>(this.#name, { ...this.#options }, callbacks)
+      return new TextFieldBuilder<Name, Row & NextRow>(
+        this.#name,
+        { ...this.#options },
+        this.#recordOptions.with(optionsOrCallback)
+      )
     }
 
     return new TextFieldBuilder<Name, Row & NextRow>(
       this.#name,
       { ...this.#options, ...optionsOrCallback },
-      [...(this.#callbacks as unknown as TextFieldConfigureCallback<Row & NextRow>[])]
+      this.#recordOptions.clone()
     )
   }
 
   /** Returns an independent copy with the same configuration and callbacks. */
   clone(): TextFieldBuilder<Name, Row> {
-    return new TextFieldBuilder(this.#name, { ...this.#options }, [...this.#callbacks])
+    return new TextFieldBuilder(this.#name, { ...this.#options }, this.#recordOptions.clone())
   }
 
   /**
@@ -86,9 +88,7 @@ export class TextFieldBuilder<Name extends string = string, Row = unknown>
   [NODE_FOR](options: FieldNodeOptions): TextField {
     const { label, description, tone } = this.#options
     const roleAndVariant = this.resolveRoleAndVariant('text', this.#name, options, this.#options)
-    const acceptsTone =
-      roleAndVariant.role !== 'input' &&
-      (roleAndVariant.variant === 'badge' || roleAndVariant.variant === 'indicator')
+    const acceptsTone = this.#acceptsTone(roleAndVariant.role, roleAndVariant.variant)
 
     return {
       kind: 'text',
@@ -110,23 +110,18 @@ export class TextFieldBuilder<Name extends string = string, Row = unknown>
     const record = row as Record<string, unknown>
     const remapped = remappers.remapField(node, record, record[this.#name], report)
 
-    let tone: Tone | undefined
-    for (const callback of this.#callbacks) {
-      const configured = callback(row)
-      if (configured.tone !== undefined) {
-        tone = configured.tone
-      }
-    }
-
-    const acceptsTone =
-      node.role !== 'input' &&
-      'variant' in node &&
-      (node.variant === 'badge' || node.variant === 'indicator')
+    const { tone } = this.#recordOptions.forRow(row)
+    const acceptsTone = this.#acceptsTone(node.role, 'variant' in node ? node.variant : undefined)
 
     if (typeof remapped === 'string' && acceptsTone && tone !== undefined) {
       return { value: remapped, tone }
     }
 
     return remapped
+  }
+
+  /** A tone goes out only with the `badge` and `indicator` variants, outside the input role. */
+  #acceptsTone(role: FieldRole, variant: string | undefined): boolean {
+    return role !== 'input' && (variant === 'badge' || variant === 'indicator')
   }
 }
