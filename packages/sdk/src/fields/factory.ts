@@ -45,7 +45,8 @@ export class FieldsFactory extends Macroable {
 
   /**
    * Defines a number field. `format` says what the number is, such as
-   * `integer` or `percent`. The other options are the options of that format.
+   * `integer`, `percent` or `currency`. The other options are the options of
+   * that format.
    */
   number<Name extends string, Format extends NumberFieldFormat = undefined>(
     name: Name,

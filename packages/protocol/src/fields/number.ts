@@ -57,6 +57,13 @@ export interface NumberFormats {
    * units.
    */
   percent: 'percent'
+  /**
+   * An amount of money. The value is a number in the currency of `currency`:
+   * 1200 USD shows as "$1,200.00", with the fraction digits of the currency.
+   * With `minorUnits`, the value is a whole number of the smallest unit, such
+   * as cents.
+   */
+  currency: 'currency'
 }
 
 export type NumberFormat = NumberFormats[keyof NumberFormats]
@@ -83,13 +90,32 @@ export type NumberOptions = {
 }
 
 /**
+ * The options of a number with the format `currency`. Each one is set on the
+ * field, or for one record.
+ */
+export type NumberCurrencyOptions = {
+  /**
+   * The ISO 4217 code of the currency, such as `USD`. Money with no currency
+   * shows as "—".
+   */
+  currency?: string
+  /**
+   * The value is a whole number of the smallest unit of the currency, such as
+   * cents for USD. The scale is the fraction digits of the currency: 2 for
+   * USD, 0 for JPY and 3 for KWD.
+   */
+  minorUnits?: boolean
+}
+
+/**
  * The value of a number field when a `configure` callback gives options for
  * one record. With no options for the record, the value is a plain number.
  */
 export type NumberRecordValue = Prettify<
-  NumberOptions & {
-    value: number
-  }
+  NumberOptions &
+    NumberCurrencyOptions & {
+      value: number
+    }
 >
 
 /** A number field, as the server sends it for one role. */
@@ -99,5 +125,6 @@ export type NumberField = Prettify<
     /** What the number is. With no format, the number is a plain number. */
     format?: NumberFormat
   } & NumberOptions &
+    NumberCurrencyOptions &
     GetFieldRoleAndVariantFor<'number'>
 >

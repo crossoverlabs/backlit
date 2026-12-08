@@ -12,31 +12,173 @@ import { Controller, useFormContext } from 'react-hook-form'
 import type { NumberField } from '@usebacklit/protocol'
 import { NumberInput as NumberInputControl } from '@usebacklit/design-system'
 
-import { numberInputFormatOptions } from './number_format.ts'
+import { useBacklit } from '../context.ts'
+import {
+  currencyFractionDigits,
+  decimalsFormat,
+  fieldCurrency,
+  MinorUnitScale,
+} from './number_format.ts'
 import type { FieldInputProps } from '../types.ts'
+
+type NumberInputProps = FieldInputProps<Extract<NumberField, { role: 'input' }>>
 
 /**
  * Edits a number with the input variant of the field. The default variant is
  * `input`. A variant that this component does not know draws as `input`.
  *
+ * The component of the format of the field draws the input. A number with no
+ * format, or with a format that `ui` does not know, edits as a plain number.
  * The form holds a number, or `null` when the person clears the input.
- * `min`, `max`, `step` and `allowOutOfRange` of the field go to the input.
- * With `decimals`, the input rounds the typed value to that count.
- *
- * An `identifier` is monospace, and has no step buttons, because going from
- * 104213 to 104214 is another record. The arrow keys do not step it.
- *
- * A percentage edits in percent units, with a fixed "%" after the value: the
- * form holds `0.42`, and the input shows 42. `min` and `max` are ratios, as
- * the value is, and `step` is in percent units.
  */
-export function NumberInput({
+export function NumberInput(props: NumberInputProps): React.ReactElement {
+  switch (props.field.format) {
+    case 'integer':
+      return <IntegerInput {...props} />
+    case 'identifier':
+      return <IdentifierInput {...props} />
+    case 'percent':
+      return <PercentInput {...props} />
+    case 'currency':
+      return <CurrencyInput {...props} />
+    default:
+      return <PlainNumberInput {...props} />
+  }
+}
+
+/**
+ * A number with no format. With `decimals`, the input rounds the typed value
+ * to that count.
+ */
+function PlainNumberInput(props: NumberInputProps): React.ReactElement {
+  return <NumberControl {...props} format={decimalsFormat(props.field) ?? {}} />
+}
+
+/**
+ * A whole number. The input takes only whole numbers, and ignores `decimals`.
+ */
+function IntegerInput(props: NumberInputProps): React.ReactElement {
+  return <NumberControl {...props} format={{ maximumFractionDigits: 0 }} />
+}
+
+/**
+ * A number that names a record. It is monospace, with no group separators,
+ * and takes only whole numbers. It has no step buttons, because going from
+ * 104213 to 104214 is another record. The arrow keys do not step it.
+ */
+function IdentifierInput(props: NumberInputProps): React.ReactElement {
+  return (
+    <NumberControl
+      {...props}
+      format={{ useGrouping: false, maximumFractionDigits: 0 }}
+      steppers={false}
+      monospace
+    />
+  )
+}
+
+/**
+ * A share of a whole. It edits in percent units, with a fixed "%" after the
+ * value: the form holds `0.42`, and the input shows 42. `min` and `max` are
+ * ratios, as the value is, and `step` is in percent units.
+ */
+function PercentInput(props: NumberInputProps): React.ReactElement {
+  return (
+    <NumberControl
+      {...props}
+      format={decimalsFormat(props.field) ?? {}}
+      scale={new PercentScale(props.field.decimals)}
+      suffix="%"
+    />
+  )
+}
+
+/**
+ * An amount of money. It shows the symbol of its currency as a fixed marker,
+ * on the side where the locale puts it, and edits with the fraction digits of
+ * the currency: a typed 1.234 USD gives 1.23. With `minorUnits`, the form
+ * holds a whole number of the smallest unit, such as `120050` cents, and the
+ * input shows the amount, 1200.50. `min` and `max` are in the unit of the
+ * value, and `step` is in the unit that the person types. Money with no
+ * currency code of three letters edits as a plain number, and reports a
+ * defect.
+ */
+function CurrencyInput(props: NumberInputProps): React.ReactElement {
+  const { onDefect } = useBacklit()
+  const { field } = props
+  const currency = fieldCurrency(field)
+
+  if (currency === undefined) {
+    onDefect({
+      message: `money in field "${field.name}" has no currency code of three letters; editing it as a plain number.`,
+    })
+    return <PlainNumberInput {...props} />
+  }
+
+  const digits = field.decimals ?? currencyFractionDigits(currency)
+
+  return (
+    <NumberControl
+      {...props}
+      format={{ minimumFractionDigits: digits, maximumFractionDigits: digits }}
+      scale={field.minorUnits === true ? new MinorUnitScale(currency) : undefined}
+      {...currencyAffix(currency)}
+    />
+  )
+}
+
+/**
+ * The symbol of a currency in the locale, on the side where the locale puts
+ * it: `{ prefix: '$' }` for USD in en-US, and `{ suffix: '€' }` for EUR in
+ * de-DE. A code that `Intl` does not know gives the code, such as "USX".
+ */
+function currencyAffix(currency: string): { prefix: string } | { suffix: string } {
+  const parts = new Intl.NumberFormat(undefined, { style: 'currency', currency }).formatToParts(1)
+  const symbol = parts.find((part) => part.type === 'currency')?.value ?? currency
+  const symbolIndex = parts.findIndex((part) => part.type === 'currency')
+  const numberIndex = parts.findIndex((part) => part.type === 'integer')
+
+  return symbolIndex < numberIndex ? { prefix: symbol } : { suffix: symbol }
+}
+
+/**
+ * Converts the value in the form to the number that the input shows, and
+ * back, for a format that edits in another unit than it stores.
+ */
+interface NumberScale {
+  /** The value in the form as the number that the input shows. */
+  toShown(value: number): number
+  /** The number that the person typed as the value for the form. */
+  toValue(shown: number): number
+  /** A limit of the field, in the unit of the value, in the unit of the input. */
+  toLimit(limit: number): number
+}
+
+/**
+ * Wires the number input of `design-system` to the form. Each format
+ * component gives its `Intl.NumberFormat` options, its scale and its fixed
+ * markers. `min`, `max`, `step` and `allowOutOfRange` of the field go to the
+ * input. A scale converts the value and the limits, and not `step`.
+ */
+function NumberControl({
   field,
   name,
   disabled = false,
-}: FieldInputProps<Extract<NumberField, { role: 'input' }>>): React.ReactElement {
+  format,
+  scale,
+  steppers,
+  monospace,
+  prefix,
+  suffix,
+}: NumberInputProps & {
+  format: Intl.NumberFormatOptions
+  scale?: NumberScale | undefined
+  steppers?: boolean | undefined
+  monospace?: boolean | undefined
+  prefix?: string | undefined
+  suffix?: string | undefined
+}): React.ReactElement {
   const { control } = useFormContext()
-  const scale = field.format === 'percent' ? new PercentScale(field.decimals) : undefined
 
   return (
     <Controller
@@ -51,14 +193,15 @@ export function NumberInput({
             typeof wiring.value === 'number' ? (scale?.toShown(wiring.value) ?? wiring.value) : null
           }
           disabled={Boolean(wiring.disabled)}
-          format={numberInputFormatOptions(field)}
+          format={format}
           min={field.min === undefined ? undefined : (scale?.toLimit(field.min) ?? field.min)}
           max={field.max === undefined ? undefined : (scale?.toLimit(field.max) ?? field.max)}
           step={field.step}
           allowOutOfRange={field.allowOutOfRange}
-          steppers={field.format !== 'identifier'}
-          monospace={field.format === 'identifier'}
-          suffix={scale === undefined ? undefined : '%'}
+          steppers={steppers}
+          monospace={monospace}
+          prefix={prefix}
+          suffix={suffix}
           onBlur={wiring.onBlur}
           onValueChange={(value) =>
             wiring.onChange(value === null ? null : (scale?.toValue(value) ?? value))
@@ -76,7 +219,7 @@ export function NumberInput({
  * its own steps (`number-field/utils/validate.mjs`). With `decimals`, the
  * shown number rounds to `decimals`, and the ratio to `decimals` + 2.
  */
-class PercentScale {
+class PercentScale implements NumberScale {
   #decimals: number | undefined
 
   constructor(decimals: number | undefined) {

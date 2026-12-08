@@ -364,6 +364,138 @@ test('a number field pulls a typed number inside max with no allowOutOfRange', a
   await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":10}')
 })
 
+test('money shows the symbol of its currency before the value in en-US', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: 1200 }}>
+      <FieldInput
+        field={numberField({
+          role: 'input',
+          variant: 'input',
+          format: 'currency',
+          currency: 'USD',
+        })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByRole('textbox')).toHaveValue('1,200.00')
+  await expect.element(page.getByRole('textbox')).toHaveAccessibleDescription('$')
+  await expect.element(page.getByText('$')).toHaveAttribute('data-slot', 'number-input-prefix')
+})
+
+test('money rounds a typed amount to the fraction digits of its currency', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: null }}>
+      <FieldInput
+        field={numberField({
+          role: 'input',
+          variant: 'input',
+          format: 'currency',
+          currency: 'USD',
+        })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await userEvent.type(page.getByRole('textbox'), '1.234')
+  await userEvent.tab()
+  await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":1.23}')
+})
+
+test('money with minorUnits puts the typed amount in the form in cents', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: null }}>
+      <FieldInput
+        field={numberField({
+          role: 'input',
+          variant: 'input',
+          format: 'currency',
+          currency: 'USD',
+          minorUnits: true,
+        })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await userEvent.type(page.getByRole('textbox'), '1200.50')
+  await userEvent.tab()
+  await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":120050}')
+})
+
+test('money with minorUnits shows the cents in the form as the amount', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: 120050 }}>
+      <FieldInput
+        field={numberField({
+          role: 'input',
+          variant: 'input',
+          format: 'currency',
+          currency: 'USD',
+          minorUnits: true,
+        })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByRole('textbox')).toHaveValue('1,200.50')
+})
+
+test('money with minorUnits takes max in the unit of the value', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: 99950 }}>
+      <FieldInput
+        field={numberField({
+          role: 'input',
+          variant: 'input',
+          format: 'currency',
+          currency: 'USD',
+          minorUnits: true,
+          max: 100000,
+        })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  const increase = page.getByRole('button', { name: 'Increase' })
+  await increase.click()
+  await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":100000}')
+  await expect.element(increase).toBeDisabled()
+})
+
+test('money with no currency edits a plain number and reports a defect', async () => {
+  const { Provider, defects } = providerWith()
+  await render(
+    <TestForm values={{ stock: 12 }}>
+      <FieldInput
+        field={numberField({ role: 'input', variant: 'input', format: 'currency' })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByRole('textbox')).toHaveValue('12')
+  expect(defects).toContainEqual({
+    message:
+      'money in field "stock" has no currency code of three letters; editing it as a plain number.',
+  })
+})
+
 test.each([
   { typed: '14.35', value: 0.1435 },
   { typed: '14.3', value: 0.143 },

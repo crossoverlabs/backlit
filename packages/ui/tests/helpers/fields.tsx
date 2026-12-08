@@ -1,6 +1,7 @@
 import type React from 'react'
 import type {
   GetFieldRoleAndVariantFor,
+  NumberCurrencyOptions,
   NumberFormat,
   NumberOptions,
   Tone,
@@ -25,7 +26,7 @@ export function textField<const RoleAndVariant extends GetFieldRoleAndVariantFor
 
 /** A number field named `stock`, as the server sends it in one role and variant. */
 export function numberField<const RoleAndVariant extends GetFieldRoleAndVariantFor<'number'>>(
-  roleAndVariant: RoleAndVariant & NumberOptions & { format?: NumberFormat }
+  roleAndVariant: RoleAndVariant & NumberOptions & NumberCurrencyOptions & { format?: NumberFormat }
 ) {
   return { kind: 'number' as const, name: 'stock', label: 'Stock', ...roleAndVariant }
 }

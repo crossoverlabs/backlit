@@ -7,8 +7,8 @@ import { cn } from '../../lib/utils.ts'
 import { Icon } from '../../icons/registry.tsx'
 
 /*
- * The box of the input, drawn by the group, so a suffix sits inside the box
- * beside the editable text: 40px high, 8px corners, a 1px `--input` border
+ * The box of the input, drawn by the group, so a prefix and a suffix sit
+ * inside the box beside the editable text: 40px high, 8px corners, a 1px `--input` border
  * with a darker bottom edge in light mode, `shadow-xs`, and a quiet focus
  * ring. The group leaves room on the right for the step buttons. The focus,
  * the invalid and the disabled styles follow the state of the input.
@@ -22,6 +22,14 @@ const groupClasses =
  */
 const inputClasses =
   'h-full min-w-0 flex-1 bg-transparent py-2 pr-1 pl-3 text-sm text-foreground tabular-nums outline-none selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground disabled:cursor-not-allowed'
+
+/*
+ * The fixed text before the value, in the muted colour. The person cannot
+ * select or edit it. A press on it puts the focus in the input. The editable
+ * text then starts 4px after it.
+ */
+const prefixClasses =
+  'flex shrink-0 cursor-text items-center pr-1 pl-3 text-sm whitespace-nowrap text-muted-foreground select-none'
 
 /*
  * The fixed text after the value, in the muted colour. The person cannot
@@ -55,7 +63,8 @@ const stepClasses =
  * do not step the value. Use it for a number that is not a quantity, such as
  * an order number. `monospace` draws the value in the monospace font.
  *
- * `suffix` is a fixed text after the value, such as "%" or "kg", in the
+ * `prefix` is a fixed text before the value, such as "$", and `suffix` is a
+ * fixed text after the value, such as "%" or "kg". Each one shows in the
  * muted colour. It is outside the text that the person edits, so the value
  * does not hold it. The input names it as its description.
  */
@@ -65,11 +74,13 @@ function NumberInput({
   locale,
   steppers = true,
   monospace = false,
+  prefix,
   suffix,
   ...props
 }: Omit<React.ComponentProps<typeof NumberFieldPrimitive.Root>, 'children' | 'render'> & {
   steppers?: boolean | undefined
   monospace?: boolean | undefined
+  prefix?: string | undefined
   suffix?: string | undefined
 }) {
   const variantClasses = getVariantClasses('cn-number-input', {
@@ -81,8 +92,20 @@ function NumberInput({
       ? new Intl.NumberFormat(locale).formatToParts(1.5).find((part) => part.type === 'decimal')
           ?.value
       : undefined
+  const prefixId = useId()
   const suffixId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
+  const describedBy = [
+    prefix === undefined ? [] : [prefixId],
+    suffix === undefined ? [] : [suffixId],
+  ]
+    .flat()
+    .join(' ')
+
+  function focusInput(event: React.PointerEvent<HTMLSpanElement>) {
+    event.preventDefault()
+    inputRef.current?.focus()
+  }
 
   return (
     <NumberFieldPrimitive.Root
@@ -100,12 +123,23 @@ function NumberInput({
           getVariantClasses('cn-number-input-group', {})
         )}
       >
+        {prefix !== undefined && (
+          <span
+            id={prefixId}
+            data-slot="number-input-prefix"
+            className={cn(prefixClasses, getVariantClasses('cn-number-input-prefix', {}))}
+            onPointerDown={focusInput}
+          >
+            {prefix}
+          </span>
+        )}
         <NumberFieldPrimitive.Input
           ref={inputRef}
           data-slot="number-input-input"
-          aria-describedby={suffix === undefined ? undefined : suffixId}
+          aria-describedby={describedBy === '' ? undefined : describedBy}
           className={cn(
             inputClasses,
+            prefix !== undefined && 'pl-0',
             monospace && 'font-mono',
             getVariantClasses('cn-number-input-input', {})
           )}
@@ -127,10 +161,7 @@ function NumberInput({
             id={suffixId}
             data-slot="number-input-suffix"
             className={cn(suffixClasses, getVariantClasses('cn-number-input-suffix', {}))}
-            onPointerDown={(event) => {
-              event.preventDefault()
-              inputRef.current?.focus()
-            }}
+            onPointerDown={focusInput}
           >
             {suffix}
           </span>
