@@ -33,6 +33,26 @@ test('a meter gives a theme its slots and its classes', async () => {
   await expect.element(meter).toHaveClass('cn-meter')
 })
 
+test('a meter with a tone writes the tone on its fill', async () => {
+  await render(<Meter aria-label="Quota" value={95} max={100} tone="danger" />)
+
+  const meter = page.getByRole('meter', { name: 'Quota' })
+  await expect.element(meter).not.toHaveAttribute('data-tone')
+  const fill = meter.element().firstElementChild?.firstElementChild
+  expect(fill?.getAttribute('data-slot')).toBe('meter-indicator')
+  expect(fill?.getAttribute('data-tone')).toBe('danger')
+})
+
+test('a meter with no tone writes no tone on its fill', async () => {
+  await render(<Meter aria-label="Quota" value={95} max={100} />)
+
+  const meter = page.getByRole('meter', { name: 'Quota' })
+  await expect.element(meter).toBeVisible()
+  const fill = meter.element().firstElementChild?.firstElementChild
+  expect(fill?.getAttribute('data-slot')).toBe('meter-indicator')
+  expect(fill?.hasAttribute('data-tone')).toBe(false)
+})
+
 test('meter text shows the percentage, then the count in the muted colour', async () => {
   await render(<MeterText percentage="42%" count="4,200 / 10,000" />)
 

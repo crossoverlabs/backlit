@@ -9,6 +9,7 @@
 
 import type { Prettify } from '@poppinss/types'
 
+import type { Tone } from '../tones.ts'
 import type { FieldBase } from './base.ts'
 import type { GetFieldRoleAndVariantFor } from './roles.ts'
 
@@ -108,6 +109,12 @@ export type NumberOptions = {
   step?: number
   /** Keeps a typed value outside `min` and `max` as it is typed. */
   allowOutOfRange?: boolean
+  /**
+   * The meaning of the colour of the number, such as `warning` for low
+   * stock. The summary role and the detail role show it. The input role has
+   * no tone.
+   */
+  tone?: Tone
 }
 
 /**

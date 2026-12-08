@@ -35,7 +35,7 @@ export function NumberFormatValue({
 }: FieldValueProps<NumberField> & { text: NumberText }): React.ReactNode {
   switch (field.format) {
     case 'integer':
-      return <IntegerValue value={value} text={text} />
+      return <IntegerValue field={field} value={value} text={text} />
     case 'identifier':
       return <IdentifierValue value={value} />
     case 'percent':

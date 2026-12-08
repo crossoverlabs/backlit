@@ -26,5 +26,5 @@ export function DurationValue({ field, value }: FieldValueProps<NumberField>): R
   }
 
   const duration = new Duration(value, field)
-  return <DurationText value={duration.toParts()} format={duration.toFormat()} />
+  return <DurationText value={duration.toParts()} format={duration.toFormat()} tone={field.tone} />
 }

@@ -1,6 +1,7 @@
 import type * as React from 'react'
 
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
+import { TextTone } from '../../lib/text_tone.ts'
 import { cn } from '../../lib/utils.ts'
 import { NumberValue } from './number_value.tsx'
 import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip.tsx'
@@ -34,15 +35,21 @@ const triggerClasses =
  * The locale decides what shortens. When `Intl.NumberFormat` does not shorten
  * the value, such as $12.50, or 12,480 in `de-DE`, it draws the full value as
  * `NumberValue` does, with no tooltip. `null` draws "—" in the muted colour.
+ *
+ * `tone` colours the short text as `NumberValue` colours a number: it writes
+ * `data-tone` and draws in `--tone-foreground`, except for `neutral`. The
+ * full value in the tooltip has no tone.
  */
 function CompactNumberValue({
   value,
   format,
+  tone,
   className,
   ...props
 }: Omit<React.ComponentProps<'span'>, 'children'> & {
   value: number | null
   format?: Intl.NumberFormatOptions | undefined
+  tone?: string | undefined
 }) {
   const parts =
     value === null
@@ -55,11 +62,14 @@ function CompactNumberValue({
         data-slot="number-value"
         value={value}
         format={format}
+        tone={tone}
         className={className}
         {...props}
       />
     )
   }
+
+  const textTone = new TextTone(tone)
 
   return (
     <Tooltip data-slot="compact-number-value-tooltip">
@@ -67,9 +77,11 @@ function CompactNumberValue({
         render={
           <span
             data-slot="compact-number-value"
+            data-tone={textTone.toAttribute()}
             tabIndex={0}
             className={cn(
               triggerClasses,
+              textTone.toClassName(),
               className,
               getVariantClasses('cn-compact-number-value', {})
             )}
