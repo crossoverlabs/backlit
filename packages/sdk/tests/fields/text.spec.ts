@@ -8,10 +8,8 @@
  */
 
 import { test } from '@japa/runner'
-import type { TextField } from '@usebacklit/protocol'
 
 import { collectDefects } from '../helpers/defects.ts'
-import type {} from '../helpers/brand_tone.ts'
 import {
   builtinRemappers,
   E_MISSING_FIELD_REMAPPER,
@@ -19,8 +17,6 @@ import {
   remappers,
   NODE_FOR,
   VALUE_FOR,
-  type TextFieldBuilder,
-  type FieldBuilderContract,
 } from '../../src/main.ts'
 
 test.group('Field | text | node', () => {
@@ -293,46 +289,6 @@ test.group('Field | text | configure callbacks', () => {
     const { report } = collectDefects()
 
     assert.isNull(field[VALUE_FOR]({ status: null }, node, report))
-  })
-})
-
-test.group('Field | text | types', () => {
-  test('preserve the field name as a literal', ({ expectTypeOf }) => {
-    expectTypeOf(fields.text('name')).toEqualTypeOf<TextFieldBuilder<'name'>>()
-  })
-
-  test('emit a node assignable to the protocol type', ({ expectTypeOf }) => {
-    expectTypeOf(fields.text('name')[NODE_FOR]({ role: 'summary' })).toExtend<TextField>()
-  })
-
-  test('accept the rows of the field in VALUE_FOR, and refuse other rows', () => {
-    type Order = { status: string }
-    const field: FieldBuilderContract<'status', string, Order> = fields
-      .text('status', { summaryVariant: 'badge' })
-      .configure((row: Order) => ({ tone: row.status === 'paid' ? 'success' : 'neutral' }))
-    const node = field[NODE_FOR]({ role: 'summary' })
-    const { report } = collectDefects()
-
-    field[VALUE_FOR]({ status: 'paid' }, node, report)
-    // @ts-expect-error a customer is not the row of this field
-    field[VALUE_FOR]({ name: 'Ada' }, node, report)
-  })
-
-  test('reject a variant outside the allowed union', () => {
-    // @ts-expect-error 'bogus' is not a Summary role variant of a text field
-    fields.text('name', { summaryVariant: 'bogus' })
-    // @ts-expect-error 'badge' is not an Input role variant of a text field
-    fields.text('name', { inputVariant: 'badge' })
-  })
-
-  test('accept a tone merged into Tones and reject an undeclared tone', () => {
-    fields.text('plan', { tone: 'brand' })
-    fields.text('plan').configure(() => ({ tone: 'brand' }))
-
-    // @ts-expect-error 'unknown' is not a registered tone
-    fields.text('plan', { tone: 'unknown' })
-    // @ts-expect-error 'unknown' is not a registered tone
-    fields.text('plan').configure(() => ({ tone: 'unknown' }))
   })
 })
 

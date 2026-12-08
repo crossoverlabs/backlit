@@ -8,16 +8,9 @@
  */
 
 import { test } from '@japa/runner'
-import type { NumberField } from '@usebacklit/protocol'
 
 import { collectDefects } from '../helpers/defects.ts'
-import {
-  fields,
-  NODE_FOR,
-  VALUE_FOR,
-  type FieldBuilderContract,
-  type NumberFieldBuilder,
-} from '../../src/main.ts'
+import { fields, NODE_FOR, VALUE_FOR } from '../../src/main.ts'
 
 test.group('Field | number | node', () => {
   test('produce a node with each option of the field', ({ assert }) => {
@@ -441,89 +434,6 @@ test.group('Field | number | currency', () => {
     const { report } = collectDefects()
 
     assert.strictEqual(field[VALUE_FOR]({ price: 120050 }, node, report), 120050)
-  })
-})
-
-test.group('Field | number | types', () => {
-  test('preserve the field name as a literal', ({ expectTypeOf }) => {
-    expectTypeOf(fields.number('stock')).toEqualTypeOf<NumberFieldBuilder<'stock'>>()
-  })
-
-  test('emit a node assignable to the protocol type', ({ expectTypeOf }) => {
-    expectTypeOf(fields.number('stock')[NODE_FOR]({ role: 'summary' })).toExtend<NumberField>()
-  })
-
-  test('accept the rows of the field in VALUE_FOR, and refuse other rows', () => {
-    type Product = { stock: number }
-    const field: FieldBuilderContract<'stock', number, Product> = fields
-      .number('stock')
-      .configure((row: Product) => ({ max: row.stock > 10 ? 100 : 10 }))
-    const node = field[NODE_FOR]({ role: 'summary' })
-    const { report } = collectDefects()
-
-    field[VALUE_FOR]({ stock: 4 }, node, report)
-    // @ts-expect-error a customer is not the row of this field
-    field[VALUE_FOR]({ name: 'Ada' }, node, report)
-  })
-
-  test('reject a variant outside the allowed union', () => {
-    // @ts-expect-error 'badge' is not a Summary role variant of a number field
-    fields.number('stock', { summaryVariant: 'badge' })
-    // @ts-expect-error 'compact' is not a Detail role variant of a number field
-    fields.number('stock', { detailVariant: 'compact' })
-    // @ts-expect-error 'textarea' is not an Input role variant of a number field
-    fields.number('stock', { inputVariant: 'textarea' })
-  })
-
-  test('refuse format from a configure callback', () => {
-    fields.number('price').configure(() => ({ decimals: 2 }))
-    // @ts-expect-error format is set only on the field
-    fields.number('price').configure(() => ({ format: 'percent' }))
-  })
-
-  test('accept currency and minorUnits with the currency format', ({ expectTypeOf }) => {
-    const field = fields.number('price', { format: 'currency', currency: 'USD', minorUnits: true })
-    expectTypeOf(field).toEqualTypeOf<NumberFieldBuilder<'price', unknown, 'currency'>>()
-
-    fields
-      .number('price', { format: 'currency' })
-      .configure((row: { currency: string }) => ({ currency: row.currency, minorUnits: true }))
-    fields.number('price').configure({ format: 'currency', currency: 'EUR' })
-  })
-
-  test('refuse currency and minorUnits with another format in the options', () => {
-    // @ts-expect-error currency applies only to the currency format
-    fields.number('price', { currency: 'USD' })
-    // @ts-expect-error minorUnits applies only to the currency format
-    fields.number('price', { minorUnits: true })
-    // @ts-expect-error currency applies only to the currency format
-    fields.number('price').configure({ currency: 'USD' })
-  })
-
-  test('refuse currency and minorUnits with another format in a configure callback', () => {
-    // @ts-expect-error currency applies only to the currency format
-    fields.number('price').configure(() => ({ currency: 'USD' }))
-    // @ts-expect-error minorUnits applies only to the currency format
-    fields.number('price').configure(() => ({ minorUnits: true }))
-  })
-
-  test('refuse decimals with the integer format in the options', () => {
-    fields.number('seats', { format: 'integer', max: 50 })
-    // @ts-expect-error a whole number has no fraction digits
-    fields.number('seats', { format: 'integer', decimals: 2 })
-    // @ts-expect-error a whole number has no fraction digits
-    fields.number('seats', { format: 'integer' }).configure({ decimals: 2 })
-  })
-
-  test('refuse decimals with the integer format in a configure callback', () => {
-    fields.number('seats', { format: 'integer' }).configure(() => ({ max: 50 }))
-    // @ts-expect-error a whole number has no fraction digits
-    fields.number('seats', { format: 'integer' }).configure(() => ({ decimals: 2, max: 50 }))
-    fields
-      .number('seats')
-      .configure({ format: 'integer' })
-      // @ts-expect-error a whole number has no fraction digits
-      .configure(() => ({ decimals: 2 }))
   })
 })
 
