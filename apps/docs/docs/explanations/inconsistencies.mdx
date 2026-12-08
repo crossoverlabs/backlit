@@ -13,7 +13,7 @@ This guide covers how Backlit handles problems in your data and mistakes in your
 
 Backlit separates two kinds of problems, because each kind needs a different response.
 
-When Backlit encounters a recoverable problem, such as bad data in a row, a missing currency code, or a missing component for a custom role, it reports a **defect** and keeps the admin panel running. Your data comes from a database that other code writes to as well, so a bad row can arrive at any time. If one bad value crashed the page, a single broken row would hide every valid row from your users. Instead, the SDK omits the unusable value (or sends `null`), the UI renders every other field and row as usual, and Backlit reports the defect.
+When Backlit encounters a recoverable problem, such as bad data in a row, a missing currency code or unit, or a missing component for a custom role, it reports a **defect** and keeps the admin panel running. Your data comes from a database that other code writes to as well, so a bad row can arrive at any time. If one bad value crashed the page, a single broken row would hide every valid row from your users. Instead, the SDK omits the unusable value (or sends `null`), the UI renders every other field and row as usual, and Backlit reports the defect.
 
 When your setup has an unrecoverable mistake, Backlit throws an error. That kind of mistake breaks the page for every record, not just one row. Backlit throws as soon as that code path runs, so you catch the mistake during development rather than in production.
 
@@ -25,7 +25,7 @@ Every field kind has a built-in remapper that normalizes the stored values commo
 
 - For a missing boolean value, the `summary` and `detail` components render nothing, and the `input` component renders an unchecked checkbox or an off toggle.
 - For a missing text value, the `summary` and `detail` components render nothing, and the `input` component renders an empty input or text area.
-- For a missing number value, the `summary` and `detail` components render `"—"`, and the `input` component renders an empty input.
+- For a missing number value, the `summary` and `detail` components render `"—"` (across every format and variant), `input` renders an empty box, and `slider` renders an empty value row with the thumb at `min` while keeping `null` in the form state.
 
 The SDK reports a defect message containing the unexpected value:
 
@@ -51,7 +51,7 @@ To fix this, declare the field with `fields.text` instead of `fields.number` so 
 
 ### A record with no key for the field
 
-A field reads one key of each record. When a record is missing that key in the `summary` or `detail` role, the SDK omits the value and reports the missing key as a defect. This usually means your query did not select the column or your model did not compute the property. In the `input` role, `text` and `number` normalize a missing key to `null` with no defect so a new form can start empty (while `boolean` reports a missing key in every role). The SDK reports this defect message:
+A field reads one key of each record. When a record is missing that key in the `summary` or `detail` role, the SDK omits the value and reports the missing key as a defect. This usually means your query did not select the column or your model did not compute the property. In the `input` role, every built-in field kind (`boolean`, `text`, and `number`) normalizes a missing key to `null` with no defect so a new form can start empty. The SDK reports this defect message:
 
 ```txt
 the field is missing from the record
@@ -81,6 +81,52 @@ If protocol JSON from another server reaches the UI without a valid three-letter
 
 To fix this, pass a three-letter ISO 4217 code in `currency` on `fields.number` or return one for each record from `configure`.
 
+### A measurement with a missing or invalid unit
+
+A number field with `format: 'unit'` requires one of the 45 ECMA-402 units supported by `Intl.NumberFormat` (or two joined with `-per-`), provided either on the field or per record via `configure`. TypeScript checks unit names at compile time, but untyped JavaScript or a `string`-typed variable can still pass a missing or invalid name at runtime. When a record has a numeric value and the unit is missing or invalid, the SDK reports a defect and sends `null`, so the UI displays `"—"` (or an empty input):
+
+```txt
+a measurement has no unit
+```
+
+```txt
+expected a unit of Intl.NumberFormat, got "kgs"
+```
+
+If protocol JSON from another server reaches the UI without a valid `Intl.NumberFormat` unit, the UI reports a defect, displays `"—"` in value roles, and falls back to a plain number input in forms:
+
+```txt
+[backlit] a measurement in field "weight" has no unit of Intl.NumberFormat; showing "—".
+```
+
+```txt
+[backlit] a measurement in field "weight" has no unit of Intl.NumberFormat; editing it as a plain number.
+```
+
+To fix this, pass a valid `NumberUnit` name in `unit` on `fields.number` or return one for each record from `configure`.
+
+### A file size, duration, or slider with invalid protocol options in the UI
+
+When protocol JSON from another server reaches the UI with an `inputUnit` that a format does not edit in, or with a `slider` node missing `min` or `max`, the UI recovers with a safe fallback and reports a defect:
+
+- When `format: 'fileSize'` receives an unknown `inputUnit`, the UI falls back to editing in `megabyte`:
+
+```txt
+[backlit] a file size in field "size" has the input unit "byte"; editing it in megabyte.
+```
+
+- When `format: 'duration'` receives an unknown `inputUnit`, the UI falls back to editing in `minute`:
+
+```txt
+[backlit] a duration in field "callLength" has the input unit "millisecond"; editing it in minute.
+```
+
+- When a `slider` node is missing `min` or `max`, the UI falls back to a standard number input:
+
+```txt
+[backlit] the slider of field "hours" has no min or no max; editing it with a number input.
+```
+
 ### A field kind with no component for the role
 
 The UI renders each field using the component registered for its kind and role, such as `booleanDetail`. When no component is registered under that key, the UI shows the value as plain text and reports a defect. The UI does not use the component of another role, because the SDK normalized the value for the field's role only:
@@ -100,7 +146,7 @@ With the default console reporter, the warning looks like this:
 
 The UI passes each defect it finds to the `onDefect` callback on `BacklitProvider`. When you omit `onDefect`, the default reporter logs each unique message once to `console.warn` with the prefix `[backlit] `. Deduplication prevents a component from flooding the console across re-renders.
 
-In production, pass an `onDefect` callback to forward UI defects (such as missing components, invalid currencies, or condition mismatches) to your error tracker. A custom `onDefect` callback receives every report without deduplication, including repeated reports on re-renders. Declare the callback outside your component so `BacklitProvider` receives the same function reference on every render. In the following example, your `onDefect` callback forwards each defect to Sentry:
+In production, pass an `onDefect` callback to forward UI defects (such as missing components, invalid currencies or units, or condition mismatches) to your error tracker. A custom `onDefect` callback receives every report without deduplication, including repeated reports on re-renders. Declare the callback outside your component so `BacklitProvider` receives the same function reference on every render. In the following example, your `onDefect` callback forwards each defect to Sentry:
 
 ```tsx title="src/app.tsx"
 import * as Sentry from '@sentry/react'
@@ -117,7 +163,7 @@ export function App({ children }: { children: React.ReactNode }) {
 
 ### Server defects
 
-On the server, each field builder's `[VALUE_FOR]` method passes defects (such as a missing key, an invalid currency code, or a value a remapper cannot normalize) to the `report` callback supplied by the caller.
+On the server, each field builder's `[VALUE_FOR]` method passes defects (such as a missing key, an invalid currency code or unit, or a value a remapper cannot normalize) to the `report` callback supplied by the caller.
 
 ## Mistakes that throw
 
@@ -153,6 +199,43 @@ To fix this error, register the role with `remappers.registerRole` and provide a
 ```ts title="src/backlit/print.ts"
 remappers.registerRole('print', {
   boolean: { remap: builtinRemappers.summary.boolean.remap, defaultVariant: 'yes_no' },
+})
+```
+
+### `E_MISSING_BAR_MAX`
+
+The SDK throws this error when a block evaluates a record for a number field with `bar` in any role and neither the field nor the record's `configure` callbacks provide `max` (even if the record's value is `null`, because a missing `max` is a configuration mistake rather than bad data):
+
+```txt
+The number field "sent" shows a bar, but it has no max. Set max on the field, or return it from a configure callback.
+```
+
+To fix this error, set `max` on `fields.number` (or return `max` for every record from `configure`, alongside a fallback `max` on `fields.number` in TypeScript). In the following example, `sent` declares `max` on the field:
+
+```ts title="src/resources/campaigns.ts"
+fields.number('sent', {
+  label: 'Sent',
+  summaryVariant: 'bar',
+  max: 500, // [!code highlight]
+})
+```
+
+### `E_MISSING_SLIDER_RANGE`
+
+The SDK throws this error when a block evaluates a record for a number field using the `slider` Input role variant and neither the field nor the record's `configure` callbacks provide both `min` and `max`:
+
+```txt
+The number field "hours" shows a slider, but it has no min or no max. Set min and max on the field, or return them from a configure callback.
+```
+
+To fix this error, set both `min` and `max` on `fields.number` (unless `format: 'percent'` is set, which defaults `min` to `0` and `max` to `1`). In the following example, `hours` declares both bounds:
+
+```ts title="src/resources/timesheets.ts"
+fields.number('hours', {
+  label: 'Weekly hours',
+  inputVariant: 'slider',
+  min: 0, // [!code highlight]
+  max: 40, // [!code highlight]
 })
 ```
 
