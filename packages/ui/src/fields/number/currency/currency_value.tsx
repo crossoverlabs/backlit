@@ -10,13 +10,13 @@
 import type React from 'react'
 import { useEffect } from 'react'
 import type { NumberField } from '@usebacklit/protocol'
-import { NumberValue } from '@usebacklit/design-system'
 
 import { useBacklit } from '../../../context.ts'
 import { FractionDigits } from '../fraction_digits.ts'
 import { SameUnitScale } from '../same_unit_scale.ts'
 import { Currency } from './currency.ts'
 import { MinorUnitScale } from './minor_unit_scale.ts'
+import type { NumberText } from '../number_text.ts'
 import type { FieldValueProps } from '../../../types.ts'
 
 /**
@@ -26,7 +26,11 @@ import type { FieldValueProps } from '../../../types.ts'
  * shows the amount: 120050 USD shows as "$1,200.50". An amount with no
  * currency code of three letters draws as "—", and reports a defect once.
  */
-export function CurrencyValue({ field, value }: FieldValueProps<NumberField>): React.ReactNode {
+export function CurrencyValue({
+  field,
+  value,
+  text: Text,
+}: FieldValueProps<NumberField> & { text: NumberText }): React.ReactNode {
   const { onDefect } = useBacklit()
   const currency = Currency.fromField(field)
   const amount = typeof value === 'number' ? value : null
@@ -41,13 +45,13 @@ export function CurrencyValue({ field, value }: FieldValueProps<NumberField>): R
   }, [isMissingCurrency, field.name, onDefect])
 
   if (amount === null || currency === undefined) {
-    return <NumberValue value={null} />
+    return <Text value={null} />
   }
 
   const scale = field.minorUnits === true ? new MinorUnitScale(currency) : new SameUnitScale()
 
   return (
-    <NumberValue
+    <Text
       value={scale.toShown(amount)}
       format={{
         style: 'currency',

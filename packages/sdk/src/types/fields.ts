@@ -262,26 +262,49 @@ export type GetNumberOptionsFor<Format extends NumberFieldFormat> =
   Format extends keyof NumberFormatOptions ? NumberFormatOptions[Format] : NumberOptions
 
 /**
+ * The formats with no short form. An identifier names a record, and its short
+ * form no longer names it. A file size and a duration choose their own unit.
+ */
+type NumberFormatWithNoCompact = 'identifier' | 'fileSize' | 'duration'
+
+/**
+ * The variants that the option `Option` of a number field with the format
+ * `Format` refuses. An `identifier` has no total to show a bar against, and
+ * no range to pick from, so it refuses `bar` and `slider` in each role.
+ * `identifier`, `fileSize` and `duration` have no short form, so
+ * `summaryVariant` refuses `compact`.
+ */
+type NumberRefusedVariants<Format extends NumberFieldFormat, Option extends PropertyKey> =
+  | (Format extends 'identifier' ? 'bar' | 'slider' : never)
+  | (Option extends 'summaryVariant'
+      ? Format extends NumberFormatWithNoCompact
+        ? 'compact'
+        : never
+      : never)
+
+/**
  * The variant option of each role of a number field with the format
  * `Format`, such as `summaryVariant`, `detailVariant` and the option of each
  * role that an app adds. An `identifier` has no total to show a bar against,
  * and no range to pick from, so it refuses `bar` and `slider` in each role.
- * Each other format accepts each variant.
+ * `identifier`, `fileSize` and `duration` refuse the `compact` Summary role
+ * variant. Each other format accepts each variant.
  *
  * @example
  * ```ts
  * const orderId: NumberVariantOptions<'identifier'> = { summaryVariant: 'plain' }
  * const sent: NumberVariantOptions<undefined> = { summaryVariant: 'bar' }
+ * const visits: NumberVariantOptions<'integer'> = { summaryVariant: 'compact' }
  * ```
  */
-export type NumberVariantOptions<Format extends NumberFieldFormat> = Format extends 'identifier'
+export type NumberVariantOptions<Format extends NumberFieldFormat> = Format extends unknown
   ? {
       [Option in keyof GetFieldRoleOptionsFor<'number'>]?: Exclude<
         GetFieldRoleOptionsFor<'number'>[Option],
-        'bar' | 'slider' | undefined
+        NumberRefusedVariants<Format, Option> | undefined
       >
     }
-  : GetFieldRoleOptionsFor<'number'>
+  : never
 
 /**
  * Requires `max` when `Variant` has `bar`, because a bar shows the value
@@ -335,6 +358,7 @@ export type NumberSliderRange<
 /**
  * The configuration accepted by a number field. It has one member for each
  * format, and the member of a format has only the options of that format.
+ * `identifier`, `fileSize` and `duration` refuse `summaryVariant: 'compact'`.
  * `fields.number` and `configure` also require `max` with `bar`, as
  * `NumberBarMax` gives, and `min` and `max` with `slider`, as
  * `NumberSliderRange` gives.

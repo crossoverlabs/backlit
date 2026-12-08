@@ -9,7 +9,7 @@
 
 import type React from 'react'
 import type { NumberField } from '@usebacklit/protocol'
-import { NumberSlider } from '@usebacklit/design-system'
+import { NumberSlider, NumberValue } from '@usebacklit/design-system'
 
 import { FormControl } from '../../form_control.tsx'
 import { NumberFormatValue } from '../number_format_value.tsx'
@@ -58,7 +58,9 @@ export function RangedNumberSlider({
             max={max}
             step={field.step}
             valueText={
-              value === null ? undefined : <NumberFormatValue field={field} value={value} />
+              value === null ? undefined : (
+                <NumberFormatValue field={field} value={value} text={NumberValue} />
+              )
             }
             onBlur={state.onBlur}
             onValueChange={(shown) => state.onChange(scale.toValue(shown))}

@@ -932,3 +932,126 @@ test('a duration with no value shows a dash', async () => {
 
   await expect.element(page.getByTestId('cell').getByText('—', { exact: true })).toBeVisible()
 })
+
+test.each([
+  { value: 1248930, format: undefined, currency: undefined, text: '1.2M' },
+  { value: 12480, format: 'currency', currency: 'USD', text: '$12.5K' },
+  { value: 1234.5, format: 'percent', currency: undefined, text: '123.5K%' },
+  { value: 12480, format: 'integer', currency: undefined, text: '12.5K' },
+] as const)(
+  'a compact $format number in the summary role shows $value as "$text"',
+  async ({ value, format, currency, text }) => {
+    const { Provider } = providerWith()
+    await render(
+      <span data-testid="cell">
+        <FieldValue
+          field={numberField({
+            role: 'summary',
+            variant: 'compact',
+            ...(format !== undefined && { format }),
+            ...(currency !== undefined && { currency }),
+          })}
+          value={value}
+        />
+      </span>,
+      { wrapper: Provider }
+    )
+
+    await expect.element(page.getByTestId('cell')).toHaveTextContent(text)
+  }
+)
+
+test.each([
+  { value: 1248930, format: undefined, currency: undefined, text: '1.2M', full: '1,248,930' },
+  { value: 12480, format: 'currency', currency: 'USD', text: '$12.5K', full: '$12,480.00' },
+] as const)(
+  'a compact number in the summary role shows its full value $full in a tooltip on hover',
+  async ({ value, format, currency, text, full }) => {
+    const { Provider } = providerWith()
+    await render(
+      <FieldValue
+        field={numberField({
+          role: 'summary',
+          variant: 'compact',
+          ...(format !== undefined && { format }),
+          ...(currency !== undefined && { currency }),
+        })}
+        value={value}
+      />,
+      { wrapper: Provider }
+    )
+
+    await userEvent.hover(page.getByText(text))
+
+    await expect.element(page.getByText(full)).toBeVisible()
+  }
+)
+
+test('a compact number in the summary role shows $12.50 in full', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <span data-testid="cell">
+      <FieldValue
+        field={numberField({
+          role: 'summary',
+          variant: 'compact',
+          format: 'currency',
+          currency: 'USD',
+        })}
+        value={12.5}
+      />
+    </span>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByTestId('cell')).toHaveTextContent('$12.50')
+})
+
+test('a compact number with decimals applies them only to the full value', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <FieldValue
+      field={numberField({ role: 'summary', variant: 'compact', decimals: 2 })}
+      value={12480}
+    />,
+    { wrapper: Provider }
+  )
+
+  await userEvent.hover(page.getByText('12.5K'))
+
+  await expect.element(page.getByText('12,480.00')).toBeVisible()
+})
+
+test.each([
+  { format: 'identifier', value: 104213, text: '104213' },
+  { format: 'fileSize', value: 2450000, text: '2.45 MB' },
+  { format: 'duration', value: 187450, text: '2d 4h 4m 10s' },
+] as const)(
+  'a compact $format in the summary role shows $value in full',
+  async ({ format, value, text }) => {
+    const { Provider } = providerWith()
+    await render(
+      <span data-testid="cell">
+        <FieldValue
+          field={numberField({ role: 'summary', variant: 'compact', format })}
+          value={value}
+        />
+      </span>,
+      { wrapper: Provider }
+    )
+
+    await expect.element(page.getByTestId('cell')).toHaveTextContent(text)
+  }
+)
+
+test('a number in the detail role shows 1248930 in full', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <span data-testid="cell">
+      <FieldValue field={numberField({ role: 'detail', variant: 'plain' })} value={1248930} />
+    </span>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByTestId('cell')).toHaveTextContent('1,248,930')
+})

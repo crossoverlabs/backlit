@@ -9,6 +9,7 @@
 
 import type React from 'react'
 import type { NumberField } from '@usebacklit/protocol'
+import { NumberValue } from '@usebacklit/design-system'
 
 import { NumberBarDetail } from './bar/number_bar_detail.tsx'
 import { NumberFormatValue } from './number_format_value.tsx'
@@ -28,6 +29,6 @@ export function NumberDetail({
     case 'bar':
       return <NumberBarDetail field={field} value={value} />
     default:
-      return <NumberFormatValue field={field} value={value} />
+      return <NumberFormatValue field={field} value={value} text={NumberValue} />
   }
 }

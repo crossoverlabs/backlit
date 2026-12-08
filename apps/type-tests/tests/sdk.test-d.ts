@@ -158,7 +158,7 @@ test('requires max with bar in the merged role, except with percent', () => {
 
 test('refuses bar in the merged role with the identifier format', () => {
   expectTypeOf<NumberVariantOptions<'identifier'>>().toEqualTypeOf<{
-    summaryVariant?: 'plain' | 'compact'
+    summaryVariant?: 'plain'
     detailVariant?: 'plain'
     inputVariant?: 'input'
     printVariant?: 'plain'

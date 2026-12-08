@@ -703,12 +703,12 @@ test.group('Types | fields | number', () => {
 
   test('refuse bar with the identifier format', ({ expectTypeOf }) => {
     expectTypeOf<NumberVariantOptions<'identifier'>>().toEqualTypeOf<{
-      summaryVariant?: 'plain' | 'compact'
+      summaryVariant?: 'plain'
       detailVariant?: 'plain'
       inputVariant?: 'input'
     }>()
 
-    fields.number('orderId', { format: 'identifier', summaryVariant: 'compact' })
+    fields.number('orderId', { format: 'identifier', summaryVariant: 'plain' })
     // @ts-expect-error an identifier has no total to show a bar against
     fields.number('orderId', { format: 'identifier', summaryVariant: 'bar', max: 500 })
     // @ts-expect-error an identifier has no total to show a bar against
@@ -781,6 +781,59 @@ test.group('Types | fields | number', () => {
   test('refuse an option of another kind', () => {
     // @ts-expect-error a number field has no tone
     fields.number('stock', { tone: 'success' })
+  })
+
+  test('accept the compact summary variant with each format that has a short form', () => {
+    fields.number('visits', { summaryVariant: 'compact' })
+    fields.number('seats', { format: 'integer', summaryVariant: 'compact' })
+    fields.number('discount', { format: 'percent', summaryVariant: 'compact' })
+    fields.number('revenue', { format: 'currency', currency: 'USD', summaryVariant: 'compact' })
+    fields.number('weight', { format: 'unit', unit: 'kilogram', summaryVariant: 'compact' })
+    fields.number('revenue', { format: 'currency', currency: 'USD' }).configure({
+      summaryVariant: 'compact',
+    })
+  })
+
+  test('refuse the compact summary variant with identifier, fileSize and duration', () => {
+    // @ts-expect-error an identifier has no short form
+    fields.number('orderNumber', { format: 'identifier', summaryVariant: 'compact' })
+    // @ts-expect-error a file size has no short form
+    fields.number('upload', { format: 'fileSize', summaryVariant: 'compact' })
+    // @ts-expect-error a duration has no short form
+    fields.number('call', { format: 'duration', summaryVariant: 'compact' })
+    // @ts-expect-error an identifier has no short form
+    fields.number('orderNumber', { format: 'identifier' }).configure({ summaryVariant: 'compact' })
+    // @ts-expect-error a file size has no short form
+    fields.number('visits').configure({ format: 'fileSize', summaryVariant: 'compact' })
+  })
+
+  test('accept the other summary variants with identifier, fileSize and duration', () => {
+    fields.number('orderNumber', { format: 'identifier', summaryVariant: 'plain' })
+    fields.number('upload', {
+      format: 'fileSize',
+      summaryVariant: 'bar',
+      detailVariant: 'bar',
+      max: 5_000_000_000,
+    })
+    fields.number('call', {
+      format: 'duration',
+      summaryVariant: 'plain',
+      inputVariant: 'slider',
+      min: 0,
+      max: 3600,
+    })
+  })
+
+  test('accept compact in the summary role with bar in the detail role', ({ expectTypeOf }) => {
+    expectTypeOf<NumberVariantOptions<'fileSize'>>().toEqualTypeOf<{
+      summaryVariant?: 'plain' | 'bar'
+      detailVariant?: 'plain' | 'bar'
+      inputVariant?: 'input' | 'slider'
+    }>()
+
+    fields.number('visits', { summaryVariant: 'compact', detailVariant: 'bar', max: 50_000 })
+    // @ts-expect-error a bar shows the value against max
+    fields.number('visits', { summaryVariant: 'compact', detailVariant: 'bar' })
   })
 
   test('emit a number node', ({ expectTypeOf }) => {

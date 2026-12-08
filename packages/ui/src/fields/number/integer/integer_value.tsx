@@ -8,14 +8,18 @@
  */
 
 import type React from 'react'
-import { NumberValue } from '@usebacklit/design-system'
+
+import type { NumberText } from '../number_text.ts'
 
 /** A whole number. It shows no fraction digits, and ignores `decimals`: 3.7 shows as "4". */
-export function IntegerValue({ value }: { value: unknown }): React.ReactNode {
+export function IntegerValue({
+  value,
+  text: Text,
+}: {
+  value: unknown
+  text: NumberText
+}): React.ReactNode {
   return (
-    <NumberValue
-      value={typeof value === 'number' ? value : null}
-      format={{ maximumFractionDigits: 0 }}
-    />
+    <Text value={typeof value === 'number' ? value : null} format={{ maximumFractionDigits: 0 }} />
   )
 }
