@@ -464,6 +464,15 @@ test.group('Types | fields | number', () => {
       max: 1e4,
     })
     fields.number('seats', { format: 'integer', detailVariant: 'bar', max: 50 })
+    fields.number('weight', { format: 'unit', unit: 'kilogram', summaryVariant: 'bar', max: 20 })
+    fields.number('storage', {
+      format: 'fileSize',
+      binary: true,
+      inputUnit: 'gigabyte',
+      summaryVariant: 'bar',
+      detailVariant: 'bar',
+      max: 5e9,
+    })
   })
 
   test('require max when a variant is bar', ({ expectTypeOf }) => {
@@ -480,6 +489,8 @@ test.group('Types | fields | number', () => {
     fields.number('sent', { detailVariant: 'bar' })
     // @ts-expect-error a bar shows the value against max
     fields.number('raised', { format: 'currency', currency: 'USD', summaryVariant: 'bar' })
+    // @ts-expect-error a bar shows the value against max
+    fields.number('storage', { format: 'fileSize', binary: true, detailVariant: 'bar' })
     // @ts-expect-error a bar shows the value against max
     fields.number('sent', { max: 500 }).configure({ summaryVariant: 'bar' })
   })

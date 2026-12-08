@@ -808,6 +808,21 @@ test('a bar takes the max of its record over the max of the field', async () => 
   await expect.element(page.getByText('42 / 100')).toBeVisible()
 })
 
+test('a bar of a file size gives its count in the file size format', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <FieldValue
+      field={numberField({ role: 'detail', variant: 'bar', format: 'fileSize', max: 5000000 })}
+      value={2340000}
+    />,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByRole('meter', { name: 'Stock' })).toBeVisible()
+  await expect.element(page.getByText('47%', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('2.34 MB / 5 MB')).toBeVisible()
+})
+
 test('a bar with no value shows a dash and no meter', async () => {
   const { Provider } = providerWith()
   await render(
