@@ -1,0 +1,26 @@
+/*
+ * @usebacklit/ui
+ *
+ * (c) Backlit
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+import type React from 'react'
+import type { NumberField } from '@usebacklit/protocol'
+
+import { NumberFormatValue } from './number_format_value.tsx'
+import type { FieldValueProps } from '../../types.ts'
+
+/**
+ * A number in a list-style view. `plain` is the default, and a variant that
+ * this component does not know draws as `plain`. A value that is not a number
+ * draws as "—".
+ */
+export function NumberSummary({
+  field,
+  value,
+}: FieldValueProps<Extract<NumberField, { role: 'summary' }>>): React.ReactNode {
+  return <NumberFormatValue field={field} value={value} />
+}

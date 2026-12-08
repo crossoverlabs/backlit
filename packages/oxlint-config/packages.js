@@ -132,6 +132,9 @@ const PACKAGE_CONFIG = {
       'shadcn/no-inline-styles': 'error',
       'shadcn/no-raw-colors': 'error',
       'shadcn/no-arbitrary-values': 'error',
+      'backlit/no-callback-in-render': 'error',
+      'backlit/no-helper-functions': 'error',
+      'react/no-multi-comp': 'error',
     },
   },
 }
