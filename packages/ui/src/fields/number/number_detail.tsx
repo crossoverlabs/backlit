@@ -29,6 +29,14 @@ export function NumberDetail({
     case 'bar':
       return <NumberBarDetail field={field} value={value} />
     default:
-      return <NumberFormatValue field={field} value={value} text={NumberValue} />
+      return (
+        <NumberFormatValue
+          field={field}
+          value={value}
+          text={NumberValue}
+          prefix={field.prefix}
+          suffix={field.suffix}
+        />
+      )
   }
 }

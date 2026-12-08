@@ -23,3 +23,27 @@ test('money shows the "€" of its record after the value in de-DE', async () =>
   await expect.element(page.getByText('€')).toHaveAttribute('data-slot', 'number-input-suffix')
   await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":1200}')
 })
+
+test('money in EUR with the suffix "/ Monat" shows one suffix marker "€ / Monat" in de-DE', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: 49 }}>
+      <FieldInput
+        field={numberField({
+          role: 'input',
+          variant: 'input',
+          format: 'currency',
+          currency: 'EUR',
+          suffix: '/ Monat',
+        })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await expect
+    .element(page.getByText('€ / Monat', { exact: true }))
+    .toHaveAttribute('data-slot', 'number-input-suffix')
+  await expect.element(page.getByRole('textbox')).toHaveAccessibleDescription('€ / Monat')
+})

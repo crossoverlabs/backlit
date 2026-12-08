@@ -1171,3 +1171,169 @@ test('a bar in the summary role takes the tone of its field on its fill', async 
   expect(fill?.getAttribute('data-slot')).toBe('meter-indicator')
   expect(fill?.getAttribute('data-tone')).toBe('warning')
 })
+
+test('money with the suffix "/ month" in the summary role shows "$49.00 / month"', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <FieldValue
+      field={numberField({
+        role: 'summary',
+        variant: 'plain',
+        format: 'currency',
+        currency: 'USD',
+        suffix: '/ month',
+      })}
+      value={49}
+    />,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByText('$49.00 / month', { exact: true })).toBeVisible()
+})
+
+test('a number with a prefix and a suffix in the detail role shows "approx. 12 sets"', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <FieldValue
+      field={numberField({ role: 'detail', variant: 'plain', prefix: 'approx.', suffix: 'sets' })}
+      value={12}
+    />,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByText('approx. 12 sets', { exact: true })).toBeVisible()
+})
+
+test('a number with no value and a suffix shows "—" alone', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <FieldValue
+      field={numberField({ role: 'summary', variant: 'plain', suffix: 'sets' })}
+      value={null}
+    />,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByText('—', { exact: true })).toBeVisible()
+})
+
+test('the suffix "set" of a record replaces the suffix "sets" of the field', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <FieldValue
+      field={numberField({ role: 'summary', variant: 'plain', suffix: 'sets' })}
+      value={{ value: 1, suffix: 'set' }}
+    />,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByText('1 set', { exact: true })).toBeVisible()
+})
+
+test('an identifier with the prefix "#" shows "#104213" in its chip', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <FieldValue
+      field={numberField({ role: 'detail', variant: 'plain', format: 'identifier', prefix: '#' })}
+      value={104213}
+    />,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByRole('button', { name: '#104213' })).toBeVisible()
+})
+
+test('a compact number with the suffix "views" shows "12.5K views", and "12,480 views" on hover', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <FieldValue
+      field={numberField({ role: 'summary', variant: 'compact', suffix: 'views' })}
+      value={12480}
+    />,
+    { wrapper: Provider }
+  )
+
+  await userEvent.hover(page.getByText('12.5K views', { exact: true }))
+
+  await expect.element(page.getByText('12,480 views', { exact: true })).toBeVisible()
+})
+
+test('a bar in the detail role wraps the count once, and the percentage takes no text', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <FieldValue
+      field={numberField({
+        role: 'detail',
+        variant: 'bar',
+        max: 10000,
+        prefix: 'approx.',
+        suffix: 'sets',
+      })}
+      value={4200}
+    />,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByText('42%', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('approx. 4,200 / 10,000 sets', { exact: true })).toBeVisible()
+})
+
+test('a bar in the summary role wraps the count of its tooltip once', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <FieldValue
+      field={numberField({
+        role: 'summary',
+        variant: 'bar',
+        max: 10000,
+        prefix: 'approx.',
+        suffix: 'sets',
+      })}
+      value={4200}
+    />,
+    { wrapper: Provider }
+  )
+
+  await userEvent.hover(page.getByRole('meter', { name: 'Stock' }))
+
+  await expect.element(page.getByText('42% · approx. 4,200 / 10,000 sets')).toBeVisible()
+})
+
+test('a number with a suffix and the tone of its record draws the suffix in the tone', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <FieldValue
+      field={numberField({ role: 'summary', variant: 'plain', suffix: 'sets' })}
+      value={{ value: 8, tone: 'warning' }}
+    />,
+    { wrapper: Provider }
+  )
+
+  await expect
+    .element(page.getByText('8 sets', { exact: true }))
+    .toHaveAttribute('data-tone', 'warning')
+})
+
+test('a bar with a prefix, a suffix and a tone keeps the tone off its count', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <FieldValue
+      field={numberField({
+        role: 'detail',
+        variant: 'bar',
+        max: 10000,
+        prefix: 'approx.',
+        suffix: 'sets',
+      })}
+      value={{ value: 4200, tone: 'danger' }}
+    />,
+    { wrapper: Provider }
+  )
+
+  await expect
+    .element(page.getByText('approx. 4,200', { exact: true }))
+    .not.toHaveAttribute('data-tone')
+  await expect
+    .element(page.getByText('10,000 sets', { exact: true }))
+    .not.toHaveAttribute('data-tone')
+})

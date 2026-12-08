@@ -43,17 +43,22 @@ const chipClasses =
  * `http` that is not `localhost`, it says "Copy failed" for about 1 second.
  * The caller passes translated `labels`.
  *
+ * `prefix` is free text tight before the value, in the muted colour, such as
+ * the "#" of "#104213". The click puts only `value` on the clipboard.
+ *
  * The click stops at the chip, so a parent element, such as a row that opens
  * the record, does not get it.
  */
 function CopyChip({
   value,
+  prefix,
   labels = DEFAULT_LABELS,
   className,
   onClick,
   ...props
-}: Omit<React.ComponentProps<'button'>, 'children' | 'value' | 'type'> & {
+}: Omit<React.ComponentProps<'button'>, 'children' | 'value' | 'type' | 'prefix'> & {
   value: string
+  prefix?: string | undefined
   labels?: CopyChipLabels | undefined
 }) {
   const [open, setOpen] = useState(false)
@@ -110,6 +115,14 @@ function CopyChip({
           />
         }
       >
+        {prefix !== undefined && prefix !== '' && (
+          <span
+            data-slot="copy-chip-prefix"
+            className={cn('text-muted-foreground', getVariantClasses('cn-copy-chip-prefix', {}))}
+          >
+            {prefix}
+          </span>
+        )}
         {value}
       </TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>

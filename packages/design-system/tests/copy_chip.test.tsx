@@ -27,6 +27,28 @@ test('a click on a copy chip puts its value on the clipboard', async () => {
   await expect.element(page.getByLabelText('Target')).toHaveValue('104213')
 })
 
+test('a copy chip with the prefix "#" shows "#104213"', async () => {
+  await render(<CopyChip value="104213" prefix="#" />)
+
+  await expect.element(page.getByRole('button', { name: '#104213' })).toBeVisible()
+})
+
+test('a click on a copy chip with a prefix puts only its value on the clipboard', async () => {
+  await render(
+    <>
+      <CopyChip value="104213" prefix="#" />
+      <input aria-label="Target" />
+    </>
+  )
+
+  await page.getByRole('button', { name: '#104213' }).click()
+  await expect.element(page.getByText('Copied')).toBeVisible()
+  await userEvent.click(page.getByLabelText('Target'))
+  await userEvent.paste()
+
+  await expect.element(page.getByLabelText('Target')).toHaveValue('104213')
+})
+
 test('a copy chip says "Copy" on hover', async () => {
   await render(<CopyChip value="104213" />)
 

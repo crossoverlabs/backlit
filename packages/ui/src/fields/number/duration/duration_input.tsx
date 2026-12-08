@@ -12,6 +12,7 @@ import { useEffect } from 'react'
 import type { NumberField } from '@usebacklit/protocol'
 
 import { useBacklit } from '../../../context.ts'
+import { Affixes } from '../affixes.ts'
 import { NumberControl } from '../number_control.tsx'
 import { DurationInputUnit } from './duration_input_unit.ts'
 import type { FieldInputProps } from '../../../types.ts'
@@ -22,6 +23,8 @@ import type { FieldInputProps } from '../../../types.ts'
  * shows 90 and "min". The form holds a whole stored unit. `step` is in
  * `inputUnit`, and `min` and `max` are in the stored unit. A unit that a
  * duration does not edit in edits in `minute`, and reports a defect once.
+ * The free text of the field joins the label on its own side: "min per
+ * week".
  */
 export function DurationInput(
   props: FieldInputProps<Extract<NumberField, { role: 'input' }>>
@@ -41,5 +44,12 @@ export function DurationInput(
 
   const unit = fieldUnit ?? DurationInputUnit.fallback(field)
 
-  return <NumberControl {...props} format={{}} scale={unit} {...unit.marker()} />
+  return (
+    <NumberControl
+      {...props}
+      format={{}}
+      scale={unit}
+      {...Affixes.fromField(field).around(unit.marker())}
+    />
+  )
 }

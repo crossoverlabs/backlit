@@ -1,6 +1,7 @@
 import type * as React from 'react'
 
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
+import { joinAffixes } from '../../lib/join_affixes.ts'
 import { TextTone } from '../../lib/text_tone.ts'
 import { cn } from '../../lib/utils.ts'
 
@@ -15,19 +16,27 @@ import { cn } from '../../lib/utils.ts'
  * `neutral` tone draws as normal text, so the number writes no `data-tone`
  * for it.
  *
- * `null` draws "—" in the muted colour, so an empty value reads apart from
- * zero. It has no tone.
+ * `prefix` and `suffix` are free text around the formatted value, joined
+ * with a space in the same colour, the tone too: the suffix "/ month" draws
+ * "$49.00 / month".
+ *
+ * `null` draws "—" alone in the muted colour, with no prefix and no suffix,
+ * so an empty value reads apart from zero. It has no tone.
  */
 function NumberValue({
   value,
   format,
   tone,
+  prefix,
+  suffix,
   className,
   ...props
-}: Omit<React.ComponentProps<'span'>, 'children'> & {
+}: Omit<React.ComponentProps<'span'>, 'children' | 'prefix'> & {
   value: number | null
   format?: Intl.NumberFormatOptions | undefined
   tone?: string | undefined
+  prefix?: string | undefined
+  suffix?: string | undefined
 }) {
   const empty = value === null
   const textTone = empty ? undefined : new TextTone(tone)
@@ -48,7 +57,9 @@ function NumberValue({
       )}
       {...props}
     >
-      {empty ? '—' : new Intl.NumberFormat(undefined, format).format(value)}
+      {empty
+        ? '—'
+        : joinAffixes(new Intl.NumberFormat(undefined, format).format(value), prefix, suffix)}
     </span>
   )
 }

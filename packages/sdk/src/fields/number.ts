@@ -203,7 +203,8 @@ export class NumberFieldBuilder<
    */
   [NODE_FOR](options: FieldNodeOptions): NumberField {
     const fieldOptions = this.#options
-    const { label, description, format, decimals, step, allowOutOfRange, tone } = fieldOptions
+    const { label, description, format, decimals, step, allowOutOfRange, tone, prefix, suffix } =
+      fieldOptions
     const roleAndVariant = this.resolveRoleAndVariant('number', this.#name, options, fieldOptions)
     const variant = roleAndVariant.variant
     const isPercent = format === 'percent'
@@ -232,6 +233,8 @@ export class NumberFieldBuilder<
       ...(step !== undefined && { step }),
       ...(allowOutOfRange !== undefined && { allowOutOfRange }),
       ...(tone !== undefined && this.#acceptsTone(roleAndVariant.role) && { tone }),
+      ...(prefix !== undefined && { prefix }),
+      ...(suffix !== undefined && { suffix }),
       ...this.#formatNodeOptions(),
       ...roleAndVariant,
     } as NumberField

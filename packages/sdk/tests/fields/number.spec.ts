@@ -166,6 +166,22 @@ test.group('Field | number | node', () => {
     })
   })
 
+  test('carry the prefix and the suffix on the node in the {role} role')
+    .with(['summary', 'detail', 'input'] as const)
+    .run(({ assert }, role) => {
+      const node = fields
+        .number('price', {
+          format: 'currency',
+          currency: 'USD',
+          prefix: 'approx.',
+          suffix: '/ month',
+        })
+        [NODE_FOR]({ role })
+
+      assert.equal(node.prefix, 'approx.')
+      assert.equal(node.suffix, '/ month')
+    })
+
   test('keep the format when configure gives other options', ({ assert }) => {
     const node = fields
       .number('seats', { format: 'integer' })
@@ -351,6 +367,19 @@ test.group('Field | number | configure callbacks', () => {
         decimals: 3,
         max: 100,
       })
+    })
+
+  test('send the suffix of the record with the value in the {role} role')
+    .with(['summary', 'detail', 'input'] as const)
+    .run(({ assert }, role) => {
+      const field = fields
+        .number('reps', { suffix: 'sets' })
+        .configure((row: { reps: number }) => ({ suffix: row.reps === 1 ? 'set' : 'sets' }))
+      const node = field[NODE_FOR]({ role })
+      const { report } = collectDefects()
+
+      assert.equal(node.suffix, 'sets')
+      assert.deepEqual(field[VALUE_FOR]({ reps: 1 }, node, report), { value: 1, suffix: 'set' })
     })
 
   test('keep the plain number when a callback returns no option', ({ assert }) => {

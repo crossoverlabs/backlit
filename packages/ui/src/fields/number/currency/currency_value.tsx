@@ -30,7 +30,13 @@ export function CurrencyValue({
   field,
   value,
   text: Text,
-}: FieldValueProps<NumberField> & { text: NumberText }): React.ReactNode {
+  prefix,
+  suffix,
+}: FieldValueProps<NumberField> & {
+  text: NumberText
+  prefix?: string | undefined
+  suffix?: string | undefined
+}): React.ReactNode {
   const { onDefect } = useBacklit()
   const currency = Currency.fromField(field)
   const amount = typeof value === 'number' ? value : null
@@ -59,6 +65,8 @@ export function CurrencyValue({
         ...new FractionDigits(field.decimals).toFormat(),
       }}
       tone={field.tone}
+      prefix={prefix}
+      suffix={suffix}
     />
   )
 }

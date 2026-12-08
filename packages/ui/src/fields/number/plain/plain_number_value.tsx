@@ -19,12 +19,20 @@ export function PlainNumberValue({
   field,
   value,
   text: Text,
-}: FieldValueProps<NumberField> & { text: NumberText }): React.ReactNode {
+  prefix,
+  suffix,
+}: FieldValueProps<NumberField> & {
+  text: NumberText
+  prefix?: string | undefined
+  suffix?: string | undefined
+}): React.ReactNode {
   return (
     <Text
       value={typeof value === 'number' ? value : null}
       format={new FractionDigits(field.decimals).toFormat()}
       tone={field.tone}
+      prefix={prefix}
+      suffix={suffix}
     />
   )
 }
