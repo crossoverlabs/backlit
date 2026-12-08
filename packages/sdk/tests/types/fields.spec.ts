@@ -27,6 +27,8 @@ import {
   type BooleanFieldOptions,
   type GetFieldRoleOptionsFor,
   type GetNumberOptionsFor,
+  type NumberBarMax,
+  type NumberVariantOptions,
   type NumberFieldBuilder,
   type NumberFieldFormat,
   type NumberFieldOptions,
@@ -509,6 +511,81 @@ test.group('Types | fields | number', () => {
     fields.number('stock', { detailVariant: 'compact' })
     // @ts-expect-error 'textarea' is not an Input role variant of a number field
     fields.number('stock', { inputVariant: 'textarea' })
+  })
+
+  test('accept bar with max in each role', () => {
+    fields.number('sent', { summaryVariant: 'bar', max: 500 })
+    fields.number('sent', { detailVariant: 'bar', max: 500 })
+    fields.number('raised', {
+      format: 'currency',
+      currency: 'USD',
+      summaryVariant: 'bar',
+      max: 1e4,
+    })
+    fields.number('seats', { format: 'integer', detailVariant: 'bar', max: 50 })
+    fields.number('weight', { format: 'unit', unit: 'kilogram', summaryVariant: 'bar', max: 20 })
+    fields.number('storage', {
+      format: 'fileSize',
+      binary: true,
+      inputUnit: 'gigabyte',
+      summaryVariant: 'bar',
+      detailVariant: 'bar',
+      max: 5e9,
+    })
+    fields.number('callLength', {
+      format: 'duration',
+      storedUnit: 'millisecond',
+      inputUnit: 'hour',
+      summaryVariant: 'bar',
+      max: 3_600_000,
+    })
+    fields.number('sent', { summaryVariant: 'plain', detailVariant: 'bar', max: 500 })
+  })
+
+  test('require max when a variant is bar', ({ expectTypeOf }) => {
+    expectTypeOf<NumberBarMax<undefined, 'bar'>>().toEqualTypeOf<{ max: number }>()
+    expectTypeOf<NumberBarMax<'currency', 'plain' | 'bar'>>().toEqualTypeOf<{ max: number }>()
+    expectTypeOf<NumberBarMax<'duration', 'bar'>>().toEqualTypeOf<{ max: number }>()
+    expectTypeOf<NumberBarMax<undefined, 'plain'>>().toEqualTypeOf<unknown>()
+    expectTypeOf<NumberBarMax<undefined, never>>().toEqualTypeOf<unknown>()
+  })
+
+  test('refuse bar with no max', () => {
+    // @ts-expect-error a bar shows the value against max
+    fields.number('sent', { summaryVariant: 'bar' })
+    // @ts-expect-error a bar shows the value against max
+    fields.number('sent', { detailVariant: 'bar' })
+    // @ts-expect-error a bar shows the value against max
+    fields.number('raised', { format: 'currency', currency: 'USD', summaryVariant: 'bar' })
+    // @ts-expect-error a bar shows the value against max
+    fields.number('storage', { format: 'fileSize', binary: true, detailVariant: 'bar' })
+    // @ts-expect-error a bar shows the value against max
+    fields.number('callLength', { format: 'duration', summaryVariant: 'bar' })
+    // @ts-expect-error a bar shows the value against max
+    fields.number('sent', { summaryVariant: 'plain', detailVariant: 'bar' })
+    // @ts-expect-error a bar shows the value against max
+    fields.number('sent', { max: 500 }).configure({ summaryVariant: 'bar' })
+  })
+
+  test('accept a percentage in bar with no max', ({ expectTypeOf }) => {
+    expectTypeOf<NumberBarMax<'percent', 'bar'>>().toEqualTypeOf<unknown>()
+
+    fields.number('done', { format: 'percent', summaryVariant: 'bar' })
+    fields.number('done', { format: 'percent', detailVariant: 'bar' })
+  })
+
+  test('refuse bar with the identifier format', ({ expectTypeOf }) => {
+    expectTypeOf<NumberVariantOptions<'identifier'>>().toEqualTypeOf<{
+      summaryVariant?: 'plain' | 'compact'
+      detailVariant?: 'plain'
+      inputVariant?: 'input' | 'slider'
+    }>()
+
+    fields.number('orderId', { format: 'identifier', summaryVariant: 'compact' })
+    // @ts-expect-error an identifier has no total to show a bar against
+    fields.number('orderId', { format: 'identifier', summaryVariant: 'bar', max: 500 })
+    // @ts-expect-error an identifier has no total to show a bar against
+    fields.number('orderId', { format: 'identifier', detailVariant: 'bar', max: 500 })
   })
 
   test('refuse an option of another kind', () => {

@@ -28,10 +28,19 @@ export interface BooleanPrintVariants {
 
 export type BooleanPrintVariant = BooleanPrintVariants[keyof BooleanPrintVariants]
 
+/** The Print role variants of a number. */
+export interface NumberPrintVariants {
+  plain: 'plain'
+  bar: 'bar'
+}
+
+export type NumberPrintVariant = NumberPrintVariants[keyof NumberPrintVariants]
+
 /** The kinds that the print role supports. A text field prints with no variant. */
 export interface PrintRoleVariants {
   boolean: BooleanPrintVariant
   text: never
+  number: NumberPrintVariant
 }
 
 declare module '@usebacklit/protocol' {

@@ -262,8 +262,53 @@ export type GetNumberOptionsFor<Format extends NumberFieldFormat> =
   Format extends keyof NumberFormatOptions ? NumberFormatOptions[Format] : NumberOptions
 
 /**
+ * The variant option of each role of a number field with the format
+ * `Format`, such as `summaryVariant`, `detailVariant` and the option of each
+ * role that an app adds. An `identifier` has no total to show a bar against,
+ * so it refuses `bar` in each role. Each other format accepts each variant.
+ *
+ * @example
+ * ```ts
+ * const orderId: NumberVariantOptions<'identifier'> = { summaryVariant: 'plain' }
+ * const sent: NumberVariantOptions<undefined> = { summaryVariant: 'bar' }
+ * ```
+ */
+export type NumberVariantOptions<Format extends NumberFieldFormat> = Format extends 'identifier'
+  ? {
+      [Option in keyof GetFieldRoleOptionsFor<'number'>]?: Exclude<
+        GetFieldRoleOptionsFor<'number'>[Option],
+        'bar' | undefined
+      >
+    }
+  : GetFieldRoleOptionsFor<'number'>
+
+/**
+ * Requires `max` when `Variant` has `bar`, because a bar shows the value
+ * against `max`. A percentage is already a share, so with `percent` the bar
+ * uses a `max` of 1 when the field sets none, and `max` stays optional.
+ * `Variant` is the union of the variants that the options of a number field
+ * give, in each role, or `never` when they give none.
+ *
+ * @example
+ * ```ts
+ * type Sent = NumberBarMax<undefined, 'plain' | 'bar'>
+ * // { max: number }
+ * type Done = NumberBarMax<'percent', 'bar'>
+ * // unknown
+ * type Plain = NumberBarMax<undefined, 'plain'>
+ * // unknown
+ * ```
+ */
+export type NumberBarMax<
+  Format extends NumberFieldFormat,
+  Variant extends string,
+> = 'bar' extends Variant ? (Format extends 'percent' ? unknown : { max: number }) : unknown
+
+/**
  * The configuration accepted by a number field. It has one member for each
  * format, and the member of a format has only the options of that format.
+ * `fields.number` and `configure` also require `max` with `bar`, as
+ * `NumberBarMax` gives.
  *
  * @example
  * ```ts
@@ -277,10 +322,10 @@ export type GetNumberOptionsFor<Format extends NumberFieldFormat> =
 export type NumberFieldOptions<Format extends NumberFieldFormat = NumberFieldFormat> =
   Format extends unknown
     ? Prettify<
-        Partial<Pick<FieldBase, 'label' | 'description'>> &
-          GetFieldRoleOptionsFor<'number'> & {
-            format?: Format
-          } & GetNumberOptionsFor<Format>
+        Partial<Pick<FieldBase, 'label' | 'description'>> & {
+          format?: Format
+        } & GetNumberOptionsFor<Format> &
+          NumberVariantOptions<Format>
       >
     : never
 

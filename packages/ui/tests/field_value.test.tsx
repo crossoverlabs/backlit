@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import type { BooleanField, Field, NumberUnit } from '@usebacklit/protocol'
 
@@ -666,6 +666,174 @@ test('a file size takes binary from its record', async () => {
   )
 
   await expect.element(page.getByTestId('cell')).toHaveTextContent('2.34 MB')
+})
+
+test('a bar in the summary role draws only a meter, and its tooltip gives the percentage and the count', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <FieldValue
+      field={numberField({
+        role: 'summary',
+        variant: 'bar',
+        format: 'currency',
+        currency: 'USD',
+        max: 10000,
+      })}
+      value={4200}
+    />,
+    { wrapper: Provider }
+  )
+
+  const meter = page.getByRole('meter', { name: 'Stock' })
+  await expect.element(meter).toHaveAttribute('aria-valuetext', '42%')
+  await expect.element(page.getByText('42%', { exact: true })).not.toBeInTheDocument()
+
+  await userEvent.hover(meter)
+
+  await expect.element(page.getByText('42% · $4,200.00 / $10,000.00')).toBeVisible()
+})
+
+test('a bar in the detail role shows the percentage, and the count in the muted colour', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <FieldValue
+      field={numberField({
+        role: 'detail',
+        variant: 'bar',
+        format: 'currency',
+        currency: 'USD',
+        max: 10000,
+      })}
+      value={4200}
+    />,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByRole('meter', { name: 'Stock' })).toBeVisible()
+  await expect.element(page.getByText('42%', { exact: true })).toBeVisible()
+  await expect
+    .element(page.getByText('$4,200.00 / $10,000.00'))
+    .toHaveStyle({ color: 'rgb(97, 97, 97)' })
+})
+
+test('a bar above its max fills the meter, and the text gives the real numbers', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <FieldValue
+      field={numberField({ role: 'detail', variant: 'bar', max: 12480 })}
+      value={13100}
+    />,
+    { wrapper: Provider }
+  )
+
+  await expect
+    .element(page.getByRole('meter', { name: 'Stock' }))
+    .toHaveAttribute('aria-valuetext', '100%')
+  await expect.element(page.getByText('105%', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('13,100 / 12,480')).toBeVisible()
+})
+
+test('a bar with a negative value leaves the meter empty, and the text gives the real numbers', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <FieldValue field={numberField({ role: 'detail', variant: 'bar', max: 10000 })} value={-500} />,
+    { wrapper: Provider }
+  )
+
+  await expect
+    .element(page.getByRole('meter', { name: 'Stock' }))
+    .toHaveAttribute('aria-valuetext', '0%')
+  await expect.element(page.getByText('-5%', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('-500 / 10,000')).toBeVisible()
+})
+
+test('a bar with a max of 0 leaves the meter empty, and the text shows only the count', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <FieldValue field={numberField({ role: 'detail', variant: 'bar', max: 0 })} value={4200} />,
+    { wrapper: Provider }
+  )
+
+  await expect
+    .element(page.getByRole('meter', { name: 'Stock' }))
+    .toHaveAttribute('aria-valuetext', '0%')
+  await expect.element(page.getByText('4,200 / 0', { exact: true })).toBeVisible()
+  await expect.element(page.getByText(/%/)).not.toBeInTheDocument()
+})
+
+test('a bar keeps the percentage whole, and decimals changes only the count', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <FieldValue
+      field={numberField({ role: 'detail', variant: 'bar', max: 3, decimals: 2 })}
+      value={1}
+    />,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByText('33%', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('1.00 / 3.00')).toBeVisible()
+})
+
+test.each(['summary', 'detail'] as const)(
+  'a percentage in a bar in the %s role shows the percentage alone',
+  async (role) => {
+    const { Provider } = providerWith()
+    await render(
+      <FieldValue
+        field={numberField({ role, variant: 'bar', format: 'percent', max: 1 })}
+        value={0.42}
+      />,
+      { wrapper: Provider }
+    )
+
+    await userEvent.hover(page.getByRole('meter', { name: 'Stock' }))
+
+    await expect.element(page.getByText('42%', { exact: true })).toBeVisible()
+    await expect.element(page.getByText('/')).not.toBeInTheDocument()
+  }
+)
+
+test('a bar takes the max of its record over the max of the field', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <FieldValue
+      field={numberField({ role: 'detail', variant: 'bar', max: 1000 })}
+      value={{ value: 42, max: 100 }}
+    />,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByText('42%', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('42 / 100')).toBeVisible()
+})
+
+test('a bar of a file size gives its count in the file size format', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <FieldValue
+      field={numberField({ role: 'detail', variant: 'bar', format: 'fileSize', max: 5000000 })}
+      value={2340000}
+    />,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByRole('meter', { name: 'Stock' })).toBeVisible()
+  await expect.element(page.getByText('47%', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('2.34 MB / 5 MB')).toBeVisible()
+})
+
+test('a bar with no value shows a dash and no meter', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <span data-testid="value">
+      <FieldValue field={numberField({ role: 'summary', variant: 'bar', max: 10 })} value={null} />
+    </span>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByTestId('value')).toHaveTextContent('—')
+  await expect.element(page.getByRole('meter')).not.toBeInTheDocument()
 })
 
 test.each([
