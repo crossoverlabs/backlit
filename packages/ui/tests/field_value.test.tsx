@@ -667,3 +667,100 @@ test('a file size takes binary from its record', async () => {
 
   await expect.element(page.getByTestId('cell')).toHaveTextContent('2.34 MB')
 })
+
+test.each([
+  { role: 'summary', value: 187_450, text: '2d 4h 4m 10s' },
+  { role: 'detail', value: 187_450, text: '2d 4h 4m 10s' },
+  { role: 'summary', value: 0, text: '0s' },
+  { role: 'summary', value: 93_600, text: '1d 2h' },
+  { role: 'detail', value: 10.5, text: '11s' },
+  { role: 'summary', value: -5400, text: '-1h 30m' },
+] as const)(
+  'a duration in the $role role shows $value as "$text"',
+  async ({ role, value, text }) => {
+    const { Provider } = providerWith()
+    await render(
+      <span data-testid="cell">
+        <FieldValue
+          field={numberField({ role, variant: 'plain', format: 'duration' })}
+          value={value}
+        />
+      </span>,
+      { wrapper: Provider }
+    )
+
+    await expect.element(page.getByTestId('cell').getByText(text, { exact: true })).toBeVisible()
+  }
+)
+
+test.each([
+  { value: 1500, text: '1s 500ms' },
+  { value: 1500.4, text: '1s 500ms' },
+  { value: 187_450_000, text: '2d 4h 4m 10s' },
+  { value: 0, text: '0s' },
+])('a duration with storedUnit millisecond shows $value as "$text"', async ({ value, text }) => {
+  const { Provider } = providerWith()
+  await render(
+    <span data-testid="cell">
+      <FieldValue
+        field={numberField({
+          role: 'summary',
+          variant: 'plain',
+          format: 'duration',
+          storedUnit: 'millisecond',
+        })}
+        value={value}
+      />
+    </span>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByTestId('cell').getByText(text, { exact: true })).toBeVisible()
+})
+
+test('a duration in seconds shows no milliseconds', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <span data-testid="cell">
+      <FieldValue
+        field={numberField({ role: 'summary', variant: 'plain', format: 'duration' })}
+        value={1.4}
+      />
+    </span>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByTestId('cell').getByText('1s', { exact: true })).toBeVisible()
+})
+
+test('a duration takes storedUnit from its record', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <span data-testid="cell">
+      <FieldValue
+        field={numberField({ role: 'detail', variant: 'plain', format: 'duration' })}
+        value={{ value: 1500, storedUnit: 'millisecond' }}
+      />
+    </span>,
+    { wrapper: Provider }
+  )
+
+  await expect
+    .element(page.getByTestId('cell').getByText('1s 500ms', { exact: true }))
+    .toBeVisible()
+})
+
+test('a duration with no value shows a dash', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <span data-testid="cell">
+      <FieldValue
+        field={numberField({ role: 'summary', variant: 'plain', format: 'duration' })}
+        value={null}
+      />
+    </span>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByTestId('cell').getByText('—', { exact: true })).toBeVisible()
+})

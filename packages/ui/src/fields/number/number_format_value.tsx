@@ -11,6 +11,7 @@ import type React from 'react'
 import type { NumberField } from '@usebacklit/protocol'
 
 import { CurrencyValue } from './currency/currency_value.tsx'
+import { DurationValue } from './duration/duration_value.tsx'
 import { FileSizeValue } from './file_size/file_size_value.tsx'
 import { IdentifierValue } from './identifier/identifier_value.tsx'
 import { IntegerValue } from './integer/integer_value.tsx'
@@ -38,6 +39,8 @@ export function NumberFormatValue({ field, value }: FieldValueProps<NumberField>
       return <UnitValue field={field} value={value} />
     case 'fileSize':
       return <FileSizeValue field={field} value={value} />
+    case 'duration':
+      return <DurationValue field={field} value={value} />
     default:
       return <PlainNumberValue field={field} value={value} />
   }

@@ -9,6 +9,7 @@
 
 import type {
   NumberCurrencyOptions,
+  NumberDurationOptions,
   NumberField,
   NumberFileSizeOptions,
   NumberSimpleUnit,
@@ -98,8 +99,9 @@ const SIMPLE_UNITS: ReadonlySet<string> = new Set<NumberSimpleUnit>([
  * `Format` is the format of the field, or `undefined` for a plain number. The
  * options and the `configure` callbacks accept only the options of that
  * format, such as no `decimals` with `integer`, `currency` only with
- * `currency`, `unit` only with `unit`, and `binary` and `inputUnit` only with
- * `fileSize`.
+ * `currency`, `unit` only with `unit`, `binary` only with `fileSize`, and
+ * `storedUnit` only with `duration`. `inputUnit` takes the units of
+ * `fileSize` or of `duration`.
  */
 export class NumberFieldBuilder<
   Name extends string = string,
@@ -236,7 +238,11 @@ export class NumberFieldBuilder<
    * Gives the options of the format of the field that go on the node. A
    * format with no options of its own gives none.
    */
-  #formatNodeOptions(): NumberCurrencyOptions | NumberUnitOptions | NumberFileSizeOptions {
+  #formatNodeOptions():
+    | NumberCurrencyOptions
+    | NumberUnitOptions
+    | NumberFileSizeOptions
+    | NumberDurationOptions {
     const fieldOptions = this.#options
 
     switch (fieldOptions.format) {
@@ -246,6 +252,8 @@ export class NumberFieldBuilder<
         return this.#unitNodeOptions(fieldOptions)
       case 'fileSize':
         return this.#fileSizeNodeOptions(fieldOptions)
+      case 'duration':
+        return this.#durationNodeOptions(fieldOptions)
       default:
         return {}
     }
@@ -276,6 +284,16 @@ export class NumberFieldBuilder<
 
     return {
       ...(binary !== undefined && { binary }),
+      ...(inputUnit !== undefined && { inputUnit }),
+    }
+  }
+
+  /** Gives the `storedUnit` and the `inputUnit` that the field sets, for the node. */
+  #durationNodeOptions(fieldOptions: NumberFieldOptions<'duration'>): NumberDurationOptions {
+    const { storedUnit, inputUnit } = fieldOptions
+
+    return {
+      ...(storedUnit !== undefined && { storedUnit }),
       ...(inputUnit !== undefined && { inputUnit }),
     }
   }

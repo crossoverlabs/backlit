@@ -273,17 +273,27 @@ test.group('Types | fields | number', () => {
     expectTypeOf(fields.number('n', { format: 'fileSize' })).toEqualTypeOf<
       NumberFieldBuilder<'n', unknown, 'fileSize'>
     >()
+    expectTypeOf(fields.number('n', { format: 'duration' })).toEqualTypeOf<
+      NumberFieldBuilder<'n', unknown, 'duration'>
+    >()
   })
 
   test('give the formats of a number field', ({ expectTypeOf }) => {
     expectTypeOf<NumberFieldFormat>().toEqualTypeOf<
-      'integer' | 'identifier' | 'percent' | 'currency' | 'unit' | 'fileSize' | undefined
+      | 'integer'
+      | 'identifier'
+      | 'percent'
+      | 'currency'
+      | 'unit'
+      | 'fileSize'
+      | 'duration'
+      | undefined
     >()
   })
 
   test('refuse a format that is not registered', () => {
-    // @ts-expect-error 'duration' is not a format of a number yet
-    fields.number('timeSpent', { format: 'duration' })
+    // @ts-expect-error 'distance' is not a format of a number
+    fields.number('route', { format: 'distance' })
   })
 
   test('accept each option of a plain number', ({ expectTypeOf }) => {
@@ -422,19 +432,68 @@ test.group('Types | fields | number', () => {
     fields.number('size', { format: 'fileSize', inputUnit: 'byte' })
     // @ts-expect-error a file size edits in kilobyte, megabyte, gigabyte or terabyte
     fields.number('size', { format: 'fileSize', inputUnit: 'MB' })
+    // @ts-expect-error a file size edits in kilobyte, megabyte, gigabyte or terabyte
+    fields.number('size', { format: 'fileSize', inputUnit: 'hour' })
   })
 
   test('refuse binary and inputUnit with another format', () => {
     // @ts-expect-error binary applies only to the fileSize format
     fields.number('size', { binary: true })
-    // @ts-expect-error inputUnit applies only to the fileSize format
+    // @ts-expect-error inputUnit applies only to the fileSize and duration formats
     fields.number('size', { inputUnit: 'megabyte' })
     // @ts-expect-error binary applies only to the fileSize format
     fields.number('size', { format: 'integer', binary: true, max: 2 })
-    // @ts-expect-error inputUnit applies only to the fileSize format
+    // @ts-expect-error inputUnit applies only to the fileSize and duration formats
     fields.number('size', { format: 'currency', currency: 'USD', inputUnit: 'megabyte' })
     // @ts-expect-error binary applies only to the fileSize format
     fields.number('size', { format: 'percent', binary: true })
+  })
+
+  test('add storedUnit and inputUnit to the duration format, and leave decimals out', ({
+    expectTypeOf,
+  }) => {
+    expectTypeOf<GetNumberOptionsFor<'duration'>>().toEqualTypeOf<{
+      min?: number
+      max?: number
+      step?: number
+      allowOutOfRange?: boolean
+      decimals?: never
+      storedUnit?: 'second' | 'millisecond'
+      inputUnit?: 'second' | 'minute' | 'hour' | 'day'
+    }>()
+
+    fields.number('callLength', {
+      format: 'duration',
+      storedUnit: 'millisecond',
+      inputUnit: 'hour',
+      min: 0,
+      max: 86_400_000,
+      step: 0.5,
+    })
+    // @ts-expect-error a duration rounds to a whole unit, so it has no fraction digits
+    fields.number('callLength', { format: 'duration', decimals: 2 })
+  })
+
+  test('refuse a unit that a duration does not take', () => {
+    // @ts-expect-error a duration edits in second, minute, hour or day
+    fields.number('callLength', { format: 'duration', inputUnit: 'megabyte' })
+    // @ts-expect-error a duration edits in second, minute, hour or day
+    fields.number('callLength', { format: 'duration', inputUnit: 'millisecond' })
+    // @ts-expect-error a duration is stored in second or millisecond
+    fields.number('callLength', { format: 'duration', storedUnit: 'minute' })
+  })
+
+  test('refuse storedUnit and inputUnit with another format', () => {
+    // @ts-expect-error storedUnit applies only to the duration format
+    fields.number('callLength', { storedUnit: 'second' })
+    // @ts-expect-error inputUnit applies only to the fileSize and duration formats
+    fields.number('callLength', { inputUnit: 'minute' })
+    // @ts-expect-error storedUnit applies only to the duration format
+    fields.number('callLength', { format: 'integer', storedUnit: 'millisecond', max: 2 })
+    // @ts-expect-error inputUnit applies only to the fileSize and duration formats
+    fields.number('callLength', { format: 'currency', currency: 'USD', inputUnit: 'hour' })
+    // @ts-expect-error storedUnit applies only to the duration format
+    fields.number('callLength', { format: 'percent', storedUnit: 'second' })
   })
 
   test('give one member of the options for each format', ({ expectTypeOf }) => {

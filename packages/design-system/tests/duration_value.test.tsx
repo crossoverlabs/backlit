@@ -1,0 +1,39 @@
+import { expect, test } from 'vitest'
+import { page } from 'vitest/browser'
+import { render } from 'vitest-browser-react'
+import { DurationValue } from '../src/main.ts'
+
+test('a duration value gives a theme its slot and its class', async () => {
+  await render(<DurationValue value={{ minutes: 5 }} data-testid="value" />)
+  const value = page.getByTestId('value')
+
+  await expect.element(value).toHaveAttribute('data-slot', 'duration-value')
+  await expect.element(value).toHaveClass('cn-duration-value')
+  await expect.element(value).toHaveClass('cn-duration-value-state-filled')
+})
+
+test.each([
+  { value: { hours: 1, minutes: 30 }, format: undefined, text: '1 hr, 30 min' },
+  {
+    value: { days: 2, hours: 4, minutes: 4, seconds: 10 },
+    format: { style: 'narrow' as const },
+    text: '2d 4h 4m 10s',
+  },
+  {
+    value: { hours: 0, minutes: 0, seconds: 0 },
+    format: { style: 'narrow' as const, secondsDisplay: 'always' as const },
+    text: '0s',
+  },
+])('a duration value draws $value as "$text"', async ({ value, format, text }) => {
+  await render(<DurationValue value={value} format={format} data-testid="value" />)
+
+  await expect.element(page.getByTestId('value')).toHaveTextContent(text)
+})
+
+test('a duration value draws a dash for null', async () => {
+  await render(<DurationValue value={null} data-testid="value" />)
+  const value = page.getByTestId('value')
+
+  await expect.element(value).toHaveTextContent('—')
+  await expect.element(value).toHaveClass('cn-duration-value-state-empty')
+})
