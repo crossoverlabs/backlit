@@ -75,11 +75,6 @@ export class BooleanFieldBuilder<Name extends string = string, Row = unknown>
    */
   [VALUE_FOR](row: Row, node: BooleanField, report: ReportDefect): unknown {
     const record = row as Record<string, unknown>
-
-    if (!Object.hasOwn(record, this.#name)) {
-      return report('the field is missing from the record')
-    }
-
     return remappers.remapField(node, record, record[this.#name], report)
   }
 }

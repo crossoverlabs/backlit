@@ -151,12 +151,22 @@ test.group('Field | boolean | value', () => {
     assert.deepEqual(reasons, ['expected a boolean, got "yes"', 'expected a boolean, got 2'])
   })
 
-  test('report a field missing from the record', ({ assert }) => {
+  test('report a missing key as a defect in the {role} role')
+    .with(['summary', 'detail'] as const)
+    .run(({ assert }, role) => {
+      const field = fields.boolean('isPaid')
+      const { report, reasons } = collectDefects()
+
+      assert.isUndefined(field[VALUE_FOR]({}, field[NODE_FOR]({ role }), report))
+      assert.deepEqual(reasons, ['the field is missing from the record'])
+    })
+
+  test('normalize a missing key to null in the input role', ({ assert }) => {
     const field = fields.boolean('isPaid')
     const { report, reasons } = collectDefects()
 
-    assert.isUndefined(field[VALUE_FOR]({}, field[NODE_FOR]({ role: 'summary' }), report))
-    assert.deepEqual(reasons, ['the field is missing from the record'])
+    assert.isNull(field[VALUE_FOR]({}, field[NODE_FOR]({ role: 'input' }), report))
+    assert.deepEqual(reasons, [])
   })
 })
 
