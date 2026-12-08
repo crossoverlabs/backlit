@@ -90,6 +90,7 @@ test.group('Types | configure | number', () => {
       | NumberFieldRecordOptions<'identifier'>
       | NumberFieldRecordOptions<'percent'>
       | NumberFieldRecordOptions<'currency'>
+      | NumberFieldRecordOptions<'fileSize'>
     >()
     expectTypeOf<NumberFieldRecordOptions<undefined>>().toEqualTypeOf<{
       decimals?: number | undefined
@@ -113,6 +114,15 @@ test.group('Types | configure | number', () => {
       allowOutOfRange?: boolean | undefined
       currency?: string | undefined
       minorUnits?: boolean | undefined
+    }>()
+    expectTypeOf<NumberFieldRecordOptions<'fileSize'>>().toEqualTypeOf<{
+      decimals?: number | undefined
+      min?: number | undefined
+      max?: number | undefined
+      step?: number | undefined
+      allowOutOfRange?: boolean | undefined
+      binary?: boolean | undefined
+      inputUnit?: 'kilobyte' | 'megabyte' | 'gigabyte' | 'terabyte' | undefined
     }>()
     expectTypeOf<NumberFieldConfigureCallback<{ stock: number }, 'percent'>>().toEqualTypeOf<
       (row: { stock: number }) => NumberFieldRecordOptions<'percent'>
@@ -155,6 +165,28 @@ test.group('Types | configure | number', () => {
     fields
       .number('price', { format: 'currency' })
       .configure((row: { currency: string }) => ({ currency: row.currency, minorUnits: true }))
+  })
+
+  test('accept binary and inputUnit from a callback with the fileSize format', () => {
+    fields
+      .number('size', { format: 'fileSize' })
+      .configure((row: { binary: boolean }) => ({ binary: row.binary, inputUnit: 'gigabyte' }))
+  })
+
+  test('refuse binary and inputUnit in the options with another format', () => {
+    // @ts-expect-error binary applies only to the fileSize format
+    fields.number('size').configure({ binary: true })
+    // @ts-expect-error inputUnit applies only to the fileSize format
+    fields.number('size', { format: 'percent' }).configure({ inputUnit: 'megabyte' })
+  })
+
+  test('refuse binary and inputUnit from a callback with another format', () => {
+    // @ts-expect-error binary applies only to the fileSize format
+    fields.number('size').configure(() => ({ binary: true }))
+    // @ts-expect-error inputUnit applies only to the fileSize format
+    fields.number('size').configure(() => ({ inputUnit: 'megabyte' }))
+    // @ts-expect-error binary applies only to the fileSize format
+    fields.number('size', { format: 'currency' }).configure(() => ({ binary: true, max: 3 }))
   })
 
   test('refuse decimals from a callback with the integer format', () => {
@@ -209,6 +241,8 @@ test.group('Types | configure | number', () => {
       allowOutOfRange?: boolean
       currency?: string
       minorUnits?: boolean
+      binary?: boolean
+      inputUnit?: 'kilobyte' | 'megabyte' | 'gigabyte' | 'terabyte'
     }>()
 
     const money: NumberRecordValue = { value: 1200, currency: 'USD' }

@@ -6,6 +6,9 @@ import { configDefaults, defineConfig } from 'vitest/config'
 /** The tests of a person in Germany, such as `field_input.de_de.test.tsx`. */
 const germanTests = ['tests/**/*.de_de.test.tsx']
 
+/** The tests of a person who reads French, such as `field_value.fr.test.tsx`. */
+const frenchTests = ['tests/**/*.fr.test.tsx']
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   optimizeDeps: {
@@ -19,13 +22,22 @@ export default defineConfig({
       headless: true,
       provider: playwright(),
       instances: [
-        { browser: 'chromium', exclude: [...configDefaults.exclude, ...germanTests] },
+        {
+          browser: 'chromium',
+          exclude: [...configDefaults.exclude, ...germanTests, ...frenchTests],
+        },
         // `Intl` reads the locale of the browser once, so a test cannot change it.
         {
           browser: 'chromium',
           name: 'chromium-de-DE',
           include: germanTests,
           provider: playwright({ contextOptions: { locale: 'de-DE' } }),
+        },
+        {
+          browser: 'chromium',
+          name: 'chromium-fr',
+          include: frenchTests,
+          provider: playwright({ contextOptions: { locale: 'fr' } }),
         },
       ],
     },

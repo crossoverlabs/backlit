@@ -64,6 +64,13 @@ export interface NumberFormats {
    * as cents.
    */
   currency: 'currency'
+  /**
+   * A size in bytes, such as the size of an uploaded file. It shows in the
+   * largest unit that keeps the number at 1 or more, by 1000: 2,450,000
+   * shows as "2.45 MB". With `binary`, it divides by 1024. The input edits in
+   * `inputUnit`, and `step` is in `inputUnit`. `min` and `max` are bytes.
+   */
+  fileSize: 'fileSize'
 }
 
 export type NumberFormat = NumberFormats[keyof NumberFormats]
@@ -107,13 +114,34 @@ export type NumberCurrencyOptions = {
   minorUnits?: boolean
 }
 
+/** The unit that the input of a file size edits in. */
+export type NumberFileSizeInputUnit = 'kilobyte' | 'megabyte' | 'gigabyte' | 'terabyte'
+
+/**
+ * The options of a number with the format `fileSize`. Each one is set on the
+ * field, or for one record.
+ */
+export type NumberFileSizeOptions = {
+  /**
+   * Divides by 1024 in place of 1000: 2,450,000 bytes shows as "2.34 MB".
+   * The labels of the units do not change.
+   */
+  binary?: boolean
+  /**
+   * The unit that the input edits in. The default is `megabyte`: 25 typed in
+   * the input is 25,000,000 bytes, or 26,214,400 bytes with `binary`.
+   */
+  inputUnit?: NumberFileSizeInputUnit
+}
+
 /**
  * The value of a number field when a `configure` callback gives options for
  * one record. With no options for the record, the value is a plain number.
  */
 export type NumberRecordValue = Prettify<
   NumberOptions &
-    NumberCurrencyOptions & {
+    NumberCurrencyOptions &
+    NumberFileSizeOptions & {
       value: number
     }
 >
@@ -126,5 +154,6 @@ export type NumberField = Prettify<
     format?: NumberFormat
   } & NumberOptions &
     NumberCurrencyOptions &
+    NumberFileSizeOptions &
     GetFieldRoleAndVariantFor<'number'>
 >

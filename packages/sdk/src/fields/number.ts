@@ -38,8 +38,8 @@ const CURRENCY_CODE = /^[A-Za-z]{3}$/
  *
  * `Format` is the format of the field, or `undefined` for a plain number. The
  * options and the `configure` callbacks accept only the options of that
- * format, such as no `decimals` with `integer`, and `currency` only with
- * `currency`.
+ * format, such as no `decimals` with `integer`, `currency` only with
+ * `currency`, and `binary` and `inputUnit` only with `fileSize`.
  */
 export class NumberFieldBuilder<
   Name extends string = string,
@@ -145,6 +145,10 @@ export class NumberFieldBuilder<
         fieldOptions.currency !== undefined && { currency: fieldOptions.currency }),
       ...('minorUnits' in fieldOptions &&
         fieldOptions.minorUnits !== undefined && { minorUnits: fieldOptions.minorUnits }),
+      ...('binary' in fieldOptions &&
+        fieldOptions.binary !== undefined && { binary: fieldOptions.binary }),
+      ...('inputUnit' in fieldOptions &&
+        fieldOptions.inputUnit !== undefined && { inputUnit: fieldOptions.inputUnit }),
       ...this.resolveRoleAndVariant('number', this.#name, options, fieldOptions),
     } as NumberField
   }
