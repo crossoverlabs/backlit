@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { NumberField } from '@usebacklit/protocol'
+import type { NumberField, NumberSimpleUnit } from '@usebacklit/protocol'
 
 import { FieldBuilder } from './field_builder.ts'
 import { remappers } from '../field_remappers/main.ts'
@@ -31,6 +31,59 @@ import type {
 const CURRENCY_CODE = /^[A-Za-z]{3}$/
 
 /**
+ * The 45 units of `Intl.NumberFormat`, as ECMA-402 fixes them. `protocol`
+ * holds no values, so the check of a unit at run time reads this list.
+ * `Intl.NumberFormat` throws a `RangeError` for another name.
+ */
+const SIMPLE_UNITS: ReadonlySet<string> = new Set<NumberSimpleUnit>([
+  'acre',
+  'bit',
+  'byte',
+  'celsius',
+  'centimeter',
+  'day',
+  'degree',
+  'fahrenheit',
+  'fluid-ounce',
+  'foot',
+  'gallon',
+  'gigabit',
+  'gigabyte',
+  'gram',
+  'hectare',
+  'hour',
+  'inch',
+  'kilobit',
+  'kilobyte',
+  'kilogram',
+  'kilometer',
+  'liter',
+  'megabit',
+  'megabyte',
+  'meter',
+  'microsecond',
+  'mile',
+  'mile-scandinavian',
+  'milliliter',
+  'millimeter',
+  'millisecond',
+  'minute',
+  'month',
+  'nanosecond',
+  'ounce',
+  'percent',
+  'petabyte',
+  'pound',
+  'second',
+  'stone',
+  'terabit',
+  'terabyte',
+  'week',
+  'yard',
+  'year',
+])
+
+/**
  * Builds a number field, such as the stock of a product or a score. An option
  * set on the field goes on the node. An option that a `configure` callback
  * sets for one record goes with the value of that record, as
@@ -38,8 +91,8 @@ const CURRENCY_CODE = /^[A-Za-z]{3}$/
  *
  * `Format` is the format of the field, or `undefined` for a plain number. The
  * options and the `configure` callbacks accept only the options of that
- * format, such as no `decimals` with `integer`, and `currency` only with
- * `currency`.
+ * format, such as no `decimals` with `integer`, `currency` only with
+ * `currency`, and `unit` only with `unit`.
  */
 export class NumberFieldBuilder<
   Name extends string = string,
@@ -145,6 +198,7 @@ export class NumberFieldBuilder<
         fieldOptions.currency !== undefined && { currency: fieldOptions.currency }),
       ...('minorUnits' in fieldOptions &&
         fieldOptions.minorUnits !== undefined && { minorUnits: fieldOptions.minorUnits }),
+      ...('unit' in fieldOptions && fieldOptions.unit !== undefined && { unit: fieldOptions.unit }),
       ...this.resolveRoleAndVariant('number', this.#name, options, fieldOptions),
     } as NumberField
   }
@@ -158,6 +212,10 @@ export class NumberFieldBuilder<
    * Money needs a currency of three letters, from the record or from the
    * field. With no currency, or with a code of another form, the value is
    * `null`, and a defect is reported.
+   *
+   * A measurement needs a unit of `Intl.NumberFormat`, or two of them joined
+   * with `-per-`, from the record or from the field. With no unit, or with
+   * another name, the value is `null`, and a defect is reported.
    */
   [VALUE_FOR](row: Row, node: NumberField, report: ReportDefect): unknown {
     const record = row as Record<string, unknown>
@@ -182,10 +240,35 @@ export class NumberFieldBuilder<
       }
     }
 
+    if (node.format === 'unit') {
+      const unit = ('unit' in recordOptions ? recordOptions.unit : undefined) ?? node.unit
+      if (unit === undefined) {
+        report('a measurement has no unit')
+        return null
+      }
+      if (!this.#isUnit(unit)) {
+        report(`expected a unit of Intl.NumberFormat, got ${JSON.stringify(unit)}`)
+        return null
+      }
+    }
+
     if (Object.keys(recordOptions).length > 0) {
       return { value: remapped, ...recordOptions }
     }
 
     return remapped
+  }
+
+  /**
+   * Tells if a name is a unit of `Intl.NumberFormat`: one of the 45 units, or
+   * two of them joined with `-per-`, such as `kilometer-per-hour`.
+   */
+  #isUnit(name: unknown): boolean {
+    if (typeof name !== 'string') {
+      return false
+    }
+
+    const parts = name.split('-per-')
+    return parts.length <= 2 && parts.every((part) => SIMPLE_UNITS.has(part))
   }
 }

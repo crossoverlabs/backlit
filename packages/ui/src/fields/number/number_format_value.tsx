@@ -15,6 +15,7 @@ import { IdentifierValue } from './identifier/identifier_value.tsx'
 import { IntegerValue } from './integer/integer_value.tsx'
 import { PercentValue } from './percent/percent_value.tsx'
 import { PlainNumberValue } from './plain/plain_number_value.tsx'
+import { UnitValue } from './unit/unit_value.tsx'
 import type { FieldValueProps } from '../../types.ts'
 
 /**
@@ -32,6 +33,8 @@ export function NumberFormatValue({ field, value }: FieldValueProps<NumberField>
       return <PercentValue field={field} value={value} />
     case 'currency':
       return <CurrencyValue field={field} value={value} />
+    case 'unit':
+      return <UnitValue field={field} value={value} />
     default:
       return <PlainNumberValue field={field} value={value} />
   }
