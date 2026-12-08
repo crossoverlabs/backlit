@@ -261,11 +261,14 @@ test.group('Types | fields | number', () => {
     expectTypeOf(fields.number('n', { format: 'currency' })).toEqualTypeOf<
       NumberFieldBuilder<'n', unknown, 'currency'>
     >()
+    expectTypeOf(fields.number('n', { format: 'duration' })).toEqualTypeOf<
+      NumberFieldBuilder<'n', unknown, 'duration'>
+    >()
   })
 
   test('give the formats of a number field', ({ expectTypeOf }) => {
     expectTypeOf<NumberFieldFormat>().toEqualTypeOf<
-      'integer' | 'identifier' | 'percent' | 'currency' | undefined
+      'integer' | 'identifier' | 'percent' | 'currency' | 'duration' | undefined
     >()
   })
 
@@ -347,6 +350,53 @@ test.group('Types | fields | number', () => {
     fields.number('price', { format: 'percent', minorUnits: true })
     // @ts-expect-error currency applies only to the currency format
     fields.number('price', { format: 'identifier', currency: 'USD' })
+  })
+
+  test('add storedUnit and inputUnit to the duration format, and leave decimals out', ({
+    expectTypeOf,
+  }) => {
+    expectTypeOf<GetNumberOptionsFor<'duration'>>().toEqualTypeOf<{
+      min?: number
+      max?: number
+      step?: number
+      allowOutOfRange?: boolean
+      decimals?: never
+      storedUnit?: 'second' | 'millisecond'
+      inputUnit?: 'second' | 'minute' | 'hour' | 'day'
+    }>()
+
+    fields.number('callLength', {
+      format: 'duration',
+      storedUnit: 'millisecond',
+      inputUnit: 'hour',
+      min: 0,
+      max: 86_400_000,
+      step: 0.5,
+    })
+    // @ts-expect-error a duration rounds to a whole unit, so it has no fraction digits
+    fields.number('callLength', { format: 'duration', decimals: 2 })
+  })
+
+  test('refuse a unit that a duration does not take', () => {
+    // @ts-expect-error a duration edits in second, minute, hour or day
+    fields.number('callLength', { format: 'duration', inputUnit: 'megabyte' })
+    // @ts-expect-error a duration edits in second, minute, hour or day
+    fields.number('callLength', { format: 'duration', inputUnit: 'millisecond' })
+    // @ts-expect-error a duration is stored in second or millisecond
+    fields.number('callLength', { format: 'duration', storedUnit: 'minute' })
+  })
+
+  test('refuse storedUnit and inputUnit with another format', () => {
+    // @ts-expect-error storedUnit applies only to the duration format
+    fields.number('callLength', { storedUnit: 'second' })
+    // @ts-expect-error inputUnit applies only to the duration format
+    fields.number('callLength', { inputUnit: 'minute' })
+    // @ts-expect-error storedUnit applies only to the duration format
+    fields.number('callLength', { format: 'integer', storedUnit: 'millisecond', max: 2 })
+    // @ts-expect-error inputUnit applies only to the duration format
+    fields.number('callLength', { format: 'currency', currency: 'USD', inputUnit: 'hour' })
+    // @ts-expect-error storedUnit applies only to the duration format
+    fields.number('callLength', { format: 'percent', storedUnit: 'second' })
   })
 
   test('give one member of the options for each format', ({ expectTypeOf }) => {

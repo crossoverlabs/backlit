@@ -104,6 +104,28 @@ test.group('Field | number | node', () => {
     })
   })
 
+  test('carry the duration format and its options on the node', ({ assert }) => {
+    const node = fields
+      .number('callLength', {
+        label: 'Call length',
+        format: 'duration',
+        storedUnit: 'millisecond',
+        inputUnit: 'hour',
+      })
+      [NODE_FOR]({ role: 'input' })
+
+    assert.deepEqual(node, {
+      kind: 'number',
+      name: 'callLength',
+      label: 'Call length',
+      format: 'duration',
+      storedUnit: 'millisecond',
+      inputUnit: 'hour',
+      role: 'input',
+      variant: 'input',
+    })
+  })
+
   test('keep the format when configure gives other options', ({ assert }) => {
     const node = fields
       .number('seats', { format: 'integer' })
@@ -435,6 +457,28 @@ test.group('Field | number | currency', () => {
 
     assert.strictEqual(field[VALUE_FOR]({ price: 120050 }, node, report), 120050)
   })
+})
+
+test.group('Field | number | duration', () => {
+  test('send the options of the record with the value in the {role} role')
+    .with(['summary', 'detail', 'input'] as const)
+    .run(({ assert }, role) => {
+      const field = fields
+        .number('callLength', { format: 'duration' })
+        .configure((row: { callLength: number; isPrecise: boolean }) => ({
+          storedUnit: row.isPrecise ? 'millisecond' : 'second',
+          inputUnit: 'second',
+        }))
+      const node = field[NODE_FOR]({ role })
+      const { report, reasons } = collectDefects()
+
+      assert.deepEqual(field[VALUE_FOR]({ callLength: 1500, isPrecise: true }, node, report), {
+        value: 1500,
+        storedUnit: 'millisecond',
+        inputUnit: 'second',
+      })
+      assert.deepEqual(reasons, [])
+    })
 })
 
 test.group('Field | number | clone', () => {

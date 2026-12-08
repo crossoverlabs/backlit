@@ -64,6 +64,14 @@ export interface NumberFormats {
    * as cents.
    */
   currency: 'currency'
+  /**
+   * A length of time, such as the length of a call. The value is in seconds,
+   * or in milliseconds with `storedUnit: 'millisecond'`. It shows each unit
+   * that is not zero: 187,450 seconds shows as "2d 4h 4m 10s". The input
+   * edits in `inputUnit`, and `step` is in `inputUnit`. `min` and `max` are
+   * in the stored unit.
+   */
+  duration: 'duration'
 }
 
 export type NumberFormat = NumberFormats[keyof NumberFormats]
@@ -107,13 +115,37 @@ export type NumberCurrencyOptions = {
   minorUnits?: boolean
 }
 
+/** The unit that the value of a duration is in. */
+export type NumberDurationStoredUnit = 'second' | 'millisecond'
+
+/** The unit that the input of a duration edits in. */
+export type NumberDurationInputUnit = 'second' | 'minute' | 'hour' | 'day'
+
+/**
+ * The options of a number with the format `duration`. Each one is set on the
+ * field, or for one record.
+ */
+export type NumberDurationOptions = {
+  /**
+   * The unit of the value. The default is `second`. With `millisecond`, the
+   * value shows its milliseconds too: 1,500 shows as "1s 500ms".
+   */
+  storedUnit?: NumberDurationStoredUnit
+  /**
+   * The unit that the input edits in. The default is `minute`: 90 typed in
+   * the input is 5,400 seconds, or 5,400,000 milliseconds.
+   */
+  inputUnit?: NumberDurationInputUnit
+}
+
 /**
  * The value of a number field when a `configure` callback gives options for
  * one record. With no options for the record, the value is a plain number.
  */
 export type NumberRecordValue = Prettify<
   NumberOptions &
-    NumberCurrencyOptions & {
+    NumberCurrencyOptions &
+    NumberDurationOptions & {
       value: number
     }
 >
@@ -126,5 +158,6 @@ export type NumberField = Prettify<
     format?: NumberFormat
   } & NumberOptions &
     NumberCurrencyOptions &
+    NumberDurationOptions &
     GetFieldRoleAndVariantFor<'number'>
 >

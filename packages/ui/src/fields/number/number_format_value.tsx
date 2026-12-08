@@ -11,6 +11,7 @@ import type React from 'react'
 import type { NumberField } from '@usebacklit/protocol'
 
 import { CurrencyValue } from './currency/currency_value.tsx'
+import { DurationValue } from './duration/duration_value.tsx'
 import { IdentifierValue } from './identifier/identifier_value.tsx'
 import { IntegerValue } from './integer/integer_value.tsx'
 import { PercentValue } from './percent/percent_value.tsx'
@@ -32,6 +33,8 @@ export function NumberFormatValue({ field, value }: FieldValueProps<NumberField>
       return <PercentValue field={field} value={value} />
     case 'currency':
       return <CurrencyValue field={field} value={value} />
+    case 'duration':
+      return <DurationValue field={field} value={value} />
     default:
       return <PlainNumberValue field={field} value={value} />
   }

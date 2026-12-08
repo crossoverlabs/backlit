@@ -90,6 +90,7 @@ test.group('Types | configure | number', () => {
       | NumberFieldRecordOptions<'identifier'>
       | NumberFieldRecordOptions<'percent'>
       | NumberFieldRecordOptions<'currency'>
+      | NumberFieldRecordOptions<'duration'>
     >()
     expectTypeOf<NumberFieldRecordOptions<undefined>>().toEqualTypeOf<{
       decimals?: number | undefined
@@ -113,6 +114,15 @@ test.group('Types | configure | number', () => {
       allowOutOfRange?: boolean | undefined
       currency?: string | undefined
       minorUnits?: boolean | undefined
+    }>()
+    expectTypeOf<NumberFieldRecordOptions<'duration'>>().toEqualTypeOf<{
+      decimals?: undefined
+      min?: number | undefined
+      max?: number | undefined
+      step?: number | undefined
+      allowOutOfRange?: boolean | undefined
+      storedUnit?: 'second' | 'millisecond' | undefined
+      inputUnit?: 'second' | 'minute' | 'hour' | 'day' | undefined
     }>()
     expectTypeOf<NumberFieldConfigureCallback<{ stock: number }, 'percent'>>().toEqualTypeOf<
       (row: { stock: number }) => NumberFieldRecordOptions<'percent'>
@@ -155,6 +165,39 @@ test.group('Types | configure | number', () => {
     fields
       .number('price', { format: 'currency' })
       .configure((row: { currency: string }) => ({ currency: row.currency, minorUnits: true }))
+  })
+
+  test('accept storedUnit and inputUnit from a callback with the duration format', () => {
+    fields
+      .number('callLength', { format: 'duration' })
+      .configure((row: { isPrecise: boolean }) => ({
+        storedUnit: row.isPrecise ? 'millisecond' : 'second',
+        inputUnit: 'hour',
+      }))
+  })
+
+  test('refuse decimals and other units from a callback with the duration format', () => {
+    // @ts-expect-error a duration rounds to a whole unit, so it has no fraction digits
+    fields.number('callLength', { format: 'duration' }).configure(() => ({ decimals: 2 }))
+    // @ts-expect-error a duration edits in second, minute, hour or day
+    fields.number('callLength', { format: 'duration' }).configure(() => ({ inputUnit: 'week' }))
+  })
+
+  test('refuse storedUnit and inputUnit in the options with another format', () => {
+    // @ts-expect-error storedUnit applies only to the duration format
+    fields.number('callLength').configure({ storedUnit: 'millisecond' })
+    // @ts-expect-error inputUnit applies only to the duration format
+    fields.number('callLength', { format: 'percent' }).configure({ inputUnit: 'hour' })
+  })
+
+  test('refuse storedUnit and inputUnit from a callback with another format', () => {
+    // @ts-expect-error storedUnit applies only to the duration format
+    fields.number('callLength').configure(() => ({ storedUnit: 'second' }))
+    // @ts-expect-error inputUnit applies only to the duration format
+    fields.number('callLength').configure(() => ({ inputUnit: 'minute' }))
+    const money = fields.number('callLength', { format: 'currency' })
+    // @ts-expect-error storedUnit applies only to the duration format
+    money.configure(() => ({ storedUnit: 'second', max: 3 }))
   })
 
   test('refuse decimals from a callback with the integer format', () => {
@@ -209,6 +252,8 @@ test.group('Types | configure | number', () => {
       allowOutOfRange?: boolean
       currency?: string
       minorUnits?: boolean
+      storedUnit?: 'second' | 'millisecond'
+      inputUnit?: 'second' | 'minute' | 'hour' | 'day'
     }>()
 
     const money: NumberRecordValue = { value: 1200, currency: 'USD' }
