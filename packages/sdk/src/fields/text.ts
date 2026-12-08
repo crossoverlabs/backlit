@@ -51,9 +51,15 @@ export class TextFieldBuilder<Name extends string = string, Row = unknown>
     return this.#name
   }
 
-  /** Returns a configured copy with a per-record callback appended, leaving this field unchanged. */
-  configure<NextRow = Row>(
-    callback: TextFieldConfigureCallback<NextRow>
+  /**
+   * Returns a configured copy with a per-record callback appended, leaving
+   * this field unchanged. The callback returns only the options of
+   * `TextFieldRecordOptions`: each other key is `never`.
+   */
+  configure<NextRow = Row, Options extends TextFieldRecordOptions = TextFieldRecordOptions>(
+    callback: (row: NextRow) => Options & {
+      [Key in keyof Options]: Key extends keyof TextFieldRecordOptions ? Options[Key] : never
+    }
   ): TextFieldBuilder<Name, Row & NextRow>
   /** Returns a configured copy with updated options, leaving this field unchanged. */
   configure<R = Row>(options: TextFieldOptions): TextFieldBuilder<Name, R>

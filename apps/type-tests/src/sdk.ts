@@ -110,13 +110,6 @@ remappers.registerRemappers('input', {
 })
 
 remappers.registerRole('print', {
-  boolean: {
-    remap: (value, field, record, parent, report) =>
-      builtinRemappers.summary.boolean.remap(value, field, record, parent, report),
-    defaultVariant: 'yes_no',
-  },
-  text: {
-    remap: (value, field, record, parent, report) =>
-      builtinRemappers.summary.text.remap(value, field, record, parent, report),
-  },
+  boolean: { remap: builtinRemappers.summary.boolean.remap, defaultVariant: 'yes_no' },
+  text: { remap: builtinRemappers.summary.text.remap },
 })

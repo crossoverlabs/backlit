@@ -27,16 +27,23 @@ export class FieldRemappers {
 
   /**
    * Registers a complete role map. Calling it again for the same role replaces
-   * the complete map.
+   * the complete map. Only `role` gives the role, so a built-in remapper of
+   * another role can be reused in the map.
    */
-  registerRole<Role extends FieldRole>(role: Role, remappers: FieldRemapperMap<Role>): void {
+  registerRole<Role extends FieldRole>(
+    role: Role,
+    remappers: FieldRemapperMap<NoInfer<Role>>
+  ): void {
     this.#roleRemappers.set(role, remappers)
   }
 
-  /** Adds or replaces selected remappers on an existing role. */
+  /**
+   * Adds or replaces selected remappers on an existing role. Only `role` gives
+   * the role, so a built-in remapper of another role can be reused in the map.
+   */
   registerRemappers<Role extends FieldRole>(
     role: Role,
-    remappers: Partial<FieldRemapperMap<Role>>
+    remappers: Partial<FieldRemapperMap<NoInfer<Role>>>
   ): void {
     const registered = this.#roleRemappers.get(role)
 
