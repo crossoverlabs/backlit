@@ -1,0 +1,7 @@
+{
+  "extends": "@usebacklit/tsconfig/client",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true
+  },
+  "include": ["src", "tests"]
+}

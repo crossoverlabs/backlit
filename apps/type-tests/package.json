@@ -1,0 +1,28 @@
+{
+  "name": "@usebacklit/type-tests",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@usebacklit/design-system": "workspace:*",
+    "@usebacklit/protocol": "workspace:*",
+    "@usebacklit/sdk": "workspace:*",
+    "@usebacklit/ui": "workspace:*",
+    "@usebacklit/ui-core": "workspace:*",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@usebacklit/tsconfig": "workspace:*",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

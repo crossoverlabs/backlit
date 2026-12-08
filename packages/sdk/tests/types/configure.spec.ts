@@ -1,0 +1,223 @@
+/*
+ * @usebacklit/sdk
+ *
+ * (c) Backlit
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+import { test } from '@japa/runner'
+import type { NumberRecordValue, TextToneValue, Tone } from '@usebacklit/protocol'
+
+import {
+  fields,
+  type NumberFieldBuilder,
+  type NumberFieldConfigureCallback,
+  type NumberFieldRecordOptions,
+  type TextFieldBuilder,
+  type TextFieldConfigureCallback,
+  type TextFieldRecordOptions,
+} from '../../src/main.ts'
+
+test.group('Types | configure | text', () => {
+  test('give a tone for each record', ({ expectTypeOf }) => {
+    expectTypeOf<TextFieldRecordOptions>().toEqualTypeOf<{ tone?: Tone | undefined }>()
+    expectTypeOf<TextFieldConfigureCallback<{ status: string }>>().toEqualTypeOf<
+      (row: { status: string }) => TextFieldRecordOptions
+    >()
+  })
+
+  test('take the row of the callback as the row of the field', ({ expectTypeOf }) => {
+    type Order = { status: string }
+    const field = fields
+      .text('status', { summaryVariant: 'badge' })
+      .configure((row: Order) => ({ tone: row.status === 'paid' ? 'success' : 'neutral' }))
+
+    expectTypeOf(field).toEqualTypeOf<TextFieldBuilder<'status', Order>>()
+  })
+
+  test('join the rows of two callbacks', ({ expectTypeOf }) => {
+    type Order = { status: string }
+    type Payment = { refunded: boolean }
+    const field = fields
+      .text('status')
+      .configure((row: Order) => ({ tone: row.status === 'paid' ? 'success' : undefined }))
+      .configure((row: Payment) => ({ tone: row.refunded ? 'warning' : undefined }))
+
+    expectTypeOf(field).toEqualTypeOf<TextFieldBuilder<'status', Order & Payment>>()
+  })
+
+  test('keep the row of the callbacks when configure gives options', ({ expectTypeOf }) => {
+    type Order = { status: string }
+    const field = fields
+      .text('status')
+      .configure((row: Order) => ({ tone: row.status === 'paid' ? 'success' : undefined }))
+      .configure({ summaryVariant: 'badge' })
+
+    expectTypeOf(field).toEqualTypeOf<TextFieldBuilder<'status', Order>>()
+  })
+
+  test('refuse a tone that is not registered from a callback', () => {
+    // @ts-expect-error 'brand' is not a tone until an app merges it into Tones
+    fields.text('status').configure(() => ({ tone: 'brand' }))
+  })
+
+  test('refuse an option that a text field does not have from a callback', () => {
+    // @ts-expect-error a text field has no option color
+    fields.text('status').configure(() => ({ color: 'red' }))
+    // @ts-expect-error a text field has no option color
+    fields.text('status').configure(() => ({ tone: 'success', color: 'red' }))
+  })
+
+  test('send the value of a record with a tone as { value, tone }', ({ expectTypeOf }) => {
+    expectTypeOf<TextToneValue>().toEqualTypeOf<{ value: string; tone: Tone }>()
+
+    // @ts-expect-error the value of a text field is a string
+    const notString: TextToneValue = { value: 3, tone: 'success' }
+    // @ts-expect-error the value travels with the tone that the callback gives
+    const noTone: TextToneValue = { value: 'Paid' }
+    void notString
+    void noTone
+  })
+})
+
+test.group('Types | configure | number', () => {
+  test('give the options of the format for each record', ({ expectTypeOf }) => {
+    expectTypeOf<NumberFieldRecordOptions>().toEqualTypeOf<
+      | NumberFieldRecordOptions<undefined>
+      | NumberFieldRecordOptions<'integer'>
+      | NumberFieldRecordOptions<'identifier'>
+      | NumberFieldRecordOptions<'percent'>
+      | NumberFieldRecordOptions<'currency'>
+    >()
+    expectTypeOf<NumberFieldRecordOptions<undefined>>().toEqualTypeOf<{
+      decimals?: number | undefined
+      min?: number | undefined
+      max?: number | undefined
+      step?: number | undefined
+      allowOutOfRange?: boolean | undefined
+    }>()
+    expectTypeOf<NumberFieldRecordOptions<'integer'>>().toEqualTypeOf<{
+      decimals?: undefined
+      min?: number | undefined
+      max?: number | undefined
+      step?: number | undefined
+      allowOutOfRange?: boolean | undefined
+    }>()
+    expectTypeOf<NumberFieldRecordOptions<'currency'>>().toEqualTypeOf<{
+      decimals?: number | undefined
+      min?: number | undefined
+      max?: number | undefined
+      step?: number | undefined
+      allowOutOfRange?: boolean | undefined
+      currency?: string | undefined
+      minorUnits?: boolean | undefined
+    }>()
+    expectTypeOf<NumberFieldConfigureCallback<{ stock: number }, 'percent'>>().toEqualTypeOf<
+      (row: { stock: number }) => NumberFieldRecordOptions<'percent'>
+    >()
+  })
+
+  test('take the row of the callback as the row of the field', ({ expectTypeOf }) => {
+    type Product = { stock: number }
+    const field = fields
+      .number('stock')
+      .configure((row: Product) => ({ max: row.stock > 10 ? 100 : 10 }))
+
+    expectTypeOf(field).toEqualTypeOf<NumberFieldBuilder<'stock', Product>>()
+  })
+
+  test('join the rows of two callbacks, and keep the format', ({ expectTypeOf }) => {
+    type Product = { currency: string }
+    type Store = { cents: boolean }
+    const field = fields
+      .number('price', { format: 'currency' })
+      .configure((row: Product) => ({ currency: row.currency }))
+      .configure((row: Store) => ({ minorUnits: row.cents }))
+
+    expectTypeOf(field).toEqualTypeOf<NumberFieldBuilder<'price', Product & Store, 'currency'>>()
+  })
+
+  test('keep the format when configure gives options with no format', ({ expectTypeOf }) => {
+    const field = fields.number('seats', { format: 'integer' }).configure({ max: 50 })
+
+    expectTypeOf(field).toEqualTypeOf<NumberFieldBuilder<'seats', unknown, 'integer'>>()
+  })
+
+  test('change the format when configure gives a new format', ({ expectTypeOf }) => {
+    const field = fields.number('price').configure({ format: 'currency', currency: 'EUR' })
+
+    expectTypeOf(field).toEqualTypeOf<NumberFieldBuilder<'price', unknown, 'currency'>>()
+  })
+
+  test('accept currency and minorUnits from a callback with the currency format', () => {
+    fields
+      .number('price', { format: 'currency' })
+      .configure((row: { currency: string }) => ({ currency: row.currency, minorUnits: true }))
+  })
+
+  test('refuse decimals from a callback with the integer format', () => {
+    fields.number('seats', { format: 'integer' }).configure(() => ({ max: 50 }))
+    // @ts-expect-error a whole number has no fraction digits
+    fields.number('seats', { format: 'integer' }).configure(() => ({ decimals: 2, max: 50 }))
+    fields
+      .number('seats')
+      .configure({ format: 'integer' })
+      // @ts-expect-error a whole number has no fraction digits
+      .configure(() => ({ decimals: 2 }))
+  })
+
+  test('refuse decimals in the options with the integer format', () => {
+    // @ts-expect-error a whole number has no fraction digits
+    fields.number('seats', { format: 'integer' }).configure({ decimals: 2 })
+  })
+
+  test('refuse currency and minorUnits in the options with another format', () => {
+    // @ts-expect-error currency applies only to the currency format
+    fields.number('price').configure({ currency: 'USD' })
+    // @ts-expect-error minorUnits applies only to the currency format
+    fields.number('price', { format: 'percent' }).configure({ minorUnits: true })
+  })
+
+  test('refuse currency and minorUnits from a callback with another format', () => {
+    // @ts-expect-error currency applies only to the currency format
+    fields.number('price').configure(() => ({ currency: 'USD' }))
+    // @ts-expect-error minorUnits applies only to the currency format
+    fields.number('price').configure(() => ({ minorUnits: true }))
+    // @ts-expect-error currency applies only to the currency format
+    fields.number('price').configure(() => ({ currency: 'USD', max: 3 }))
+    // @ts-expect-error minorUnits applies only to the currency format
+    fields.number('price', { format: 'percent' }).configure(() => ({ minorUnits: true, max: 1 }))
+  })
+
+  test('refuse format from a callback', () => {
+    fields.number('price').configure(() => ({ decimals: 2 }))
+    // @ts-expect-error format is set only on the field
+    fields.number('price').configure(() => ({ format: 'percent' }))
+    // @ts-expect-error format is set only on the field
+    fields.number('price').configure(() => ({ format: 'percent', max: 3 }))
+  })
+
+  test('send the value of a record with options as { value, ...options }', ({ expectTypeOf }) => {
+    expectTypeOf<NumberRecordValue>().toEqualTypeOf<{
+      value: number
+      decimals?: number
+      min?: number
+      max?: number
+      step?: number
+      allowOutOfRange?: boolean
+      currency?: string
+      minorUnits?: boolean
+    }>()
+
+    const money: NumberRecordValue = { value: 1200, currency: 'USD' }
+    // @ts-expect-error the value of a number field is a number
+    const notNumber: NumberRecordValue = { value: '1200', currency: 'USD' }
+    // @ts-expect-error the options travel with the value of the record
+    const noValue: NumberRecordValue = { currency: 'USD' }
+    void money
+    void notNumber
+    void noValue
+  })
+})

@@ -72,9 +72,20 @@ export class NumberFieldBuilder<
     return this.#name
   }
 
-  /** Returns a configured copy with a per-record callback appended, leaving this field unchanged. */
-  configure<NextRow = Row>(
-    callback: NumberFieldConfigureCallback<NextRow, Format>
+  /**
+   * Returns a configured copy with a per-record callback appended, leaving
+   * this field unchanged. The callback returns only the record options of the
+   * format: each other key is `never`.
+   */
+  configure<
+    NextRow = Row,
+    Options extends NumberFieldRecordOptions<Format> = NumberFieldRecordOptions<Format>,
+  >(
+    callback: (row: NextRow) => Options & {
+      [Key in keyof Options]: Key extends keyof NumberFieldRecordOptions<Format>
+        ? Options[Key]
+        : never
+    }
   ): NumberFieldBuilder<Name, Row & NextRow, Format>
   /**
    * Returns a configured copy with updated options, leaving this field

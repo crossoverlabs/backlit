@@ -1,0 +1,84 @@
+import type React from 'react'
+import { expectTypeOf, test } from 'vitest'
+import type { BooleanField, TextField } from '@usebacklit/protocol'
+import {
+  BacklitProvider,
+  builtinComponents,
+  FieldInput,
+  FieldValue,
+  type ComponentRegistry,
+  type FieldInputProps,
+  type FieldValueProps,
+} from '@usebacklit/ui'
+
+import { components } from '../src/components.tsx'
+import type { RatingField } from '../src/protocol.ts'
+
+test('adds a key for the merged kind and for the merged role', () => {
+  expectTypeOf<NonNullable<ComponentRegistry['ratingSummary']>>().toEqualTypeOf<
+    React.ComponentType<FieldValueProps<Extract<RatingField, { role: 'summary' }>>>
+  >()
+  expectTypeOf<NonNullable<ComponentRegistry['ratingInput']>>().toEqualTypeOf<
+    React.ComponentType<FieldInputProps<Extract<RatingField, { role: 'input' }>>>
+  >()
+  expectTypeOf<NonNullable<ComponentRegistry['booleanPrint']>>().toEqualTypeOf<
+    React.ComponentType<FieldValueProps<Extract<BooleanField, { role: 'print' }>>>
+  >()
+  expectTypeOf<NonNullable<ComponentRegistry['textPrint']>>().toEqualTypeOf<
+    React.ComponentType<FieldValueProps<Extract<TextField, { role: 'print' }>>>
+  >()
+})
+
+test('gives the components of the app to the provider', () => {
+  const element = <BacklitProvider components={components}>{null}</BacklitProvider>
+
+  expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
+})
+
+test('hands the built-in variants to the built-in component from a component of the merged variant', () => {
+  expectTypeOf(builtinComponents.booleanSummary)
+    .parameter(0)
+    .toEqualTypeOf<FieldValueProps<Extract<BooleanField, { role: 'summary' }>>>()
+  expectTypeOf<
+    FieldValueProps<Extract<BooleanField, { role: 'summary' }>>['field']['variant']
+  >().toEqualTypeOf<'check' | 'badge' | 'dot'>()
+})
+
+test('refuses a component of the merged kind under the key of another role', () => {
+  function RatingInput(_props: FieldInputProps<Extract<RatingField, { role: 'input' }>>) {
+    return null
+  }
+
+  const registry: ComponentRegistry = {
+    // @ts-expect-error an input component edits a value, and a summary component shows it
+    ratingSummary: RatingInput,
+  }
+  expectTypeOf(registry).toEqualTypeOf<ComponentRegistry>()
+})
+
+test('renders a node of the merged kind and of the merged role', () => {
+  const summary = {} as Extract<RatingField, { role: 'summary' }>
+  const input = {} as Extract<RatingField, { role: 'input' }>
+  const printed = {} as Extract<BooleanField, { role: 'print' }>
+
+  expectTypeOf(<FieldValue field={summary} value={4} />).toEqualTypeOf<React.JSX.Element>()
+  expectTypeOf(<FieldValue field={printed} value />).toEqualTypeOf<React.JSX.Element>()
+  expectTypeOf(<FieldInput field={input} name="rating" />).toEqualTypeOf<React.JSX.Element>()
+  // @ts-expect-error a node in the input role edits a value, so FieldInput renders it
+  expectTypeOf(<FieldValue field={input} value={4} />).toEqualTypeOf<React.JSX.Element>()
+  // @ts-expect-error a node in the print role shows a value, so FieldValue renders it
+  expectTypeOf(<FieldInput field={printed} name="isPaid" />).toEqualTypeOf<React.JSX.Element>()
+})
+
+test('carries the merged tone on a text node', () => {
+  const node: Extract<TextField, { role: 'summary' }> = {
+    kind: 'text',
+    name: 'plan',
+    label: 'Plan',
+    role: 'summary',
+    variant: 'badge',
+    tone: 'brand',
+  }
+
+  expectTypeOf(<FieldValue field={node} value="Pro" />).toEqualTypeOf<React.JSX.Element>()
+})

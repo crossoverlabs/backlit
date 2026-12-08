@@ -8,7 +8,6 @@
  */
 
 import { test } from '@japa/runner'
-import type { BooleanField } from '@usebacklit/protocol'
 
 import { collectDefects } from '../helpers/defects.ts'
 import {
@@ -18,8 +17,6 @@ import {
   remappers,
   NODE_FOR,
   VALUE_FOR,
-  BooleanFieldBuilder,
-  type FieldBuilderContract,
 } from '../../src/main.ts'
 
 test.group('Field | boolean | node', () => {
@@ -167,37 +164,6 @@ test.group('Field | boolean | value', () => {
 
     assert.isNull(field[VALUE_FOR]({}, field[NODE_FOR]({ role: 'input' }), report))
     assert.deepEqual(reasons, [])
-  })
-})
-
-test.group('Field | boolean | types', () => {
-  test('preserve the field name as a literal', ({ expectTypeOf }) => {
-    expectTypeOf(fields.boolean('active')).toEqualTypeOf<BooleanFieldBuilder<'active'>>()
-  })
-
-  test('emit a node assignable to the protocol type', ({ expectTypeOf }) => {
-    expectTypeOf(fields.boolean('active')[NODE_FOR]({ role: 'summary' })).toExtend<BooleanField>()
-  })
-
-  test('accept the rows of the field in VALUE_FOR, and refuse other rows', () => {
-    type Order = { isPaid: boolean }
-    const field: FieldBuilderContract<'isPaid', unknown, Order> = new BooleanFieldBuilder<
-      'isPaid',
-      Order
-    >('isPaid')
-    const node = field[NODE_FOR]({ role: 'summary' })
-    const { report } = collectDefects()
-
-    field[VALUE_FOR]({ isPaid: true }, node, report)
-    // @ts-expect-error a customer is not the row of this field
-    field[VALUE_FOR]({ name: 'Ada' }, node, report)
-  })
-
-  test('reject a variant outside the allowed union', () => {
-    // @ts-expect-error 'bogus' is not a Summary role variant of a boolean
-    fields.boolean('active', { summaryVariant: 'bogus' })
-    // @ts-expect-error 'badge' is not an Input role variant of a boolean
-    fields.boolean('active', { inputVariant: 'badge' })
   })
 })
 
