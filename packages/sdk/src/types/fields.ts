@@ -16,8 +16,10 @@ import type {
   GetFieldRolesForKind,
   GetFieldVariantsFor,
   NumberCurrencyOptions,
+  NumberDetailVariant,
   NumberFormat,
   NumberOptions,
+  NumberSummaryVariant,
   Tone,
 } from '@usebacklit/protocol'
 
@@ -252,8 +254,56 @@ export type GetNumberOptionsFor<Format extends NumberFieldFormat> =
   Format extends keyof NumberFormatOptions ? NumberFormatOptions[Format] : NumberOptions
 
 /**
+ * The Summary role variant and the Detail role variant of a number field with
+ * the format `Format`. An `identifier` has no total to show a bar against, so
+ * it refuses `bar`. Each other format accepts each variant.
+ *
+ * @example
+ * ```ts
+ * const orderId: NumberVariantOptions<'identifier'> = { summaryVariant: 'plain' }
+ * const sent: NumberVariantOptions<undefined> = { summaryVariant: 'bar' }
+ * ```
+ */
+export type NumberVariantOptions<Format extends NumberFieldFormat> = Format extends 'identifier'
+  ? {
+      summaryVariant?: Exclude<NumberSummaryVariant, 'bar'>
+      detailVariant?: Exclude<NumberDetailVariant, 'bar'>
+    }
+  : {
+      summaryVariant?: NumberSummaryVariant
+      detailVariant?: NumberDetailVariant
+    }
+
+/**
+ * Requires `max` when `Summary` or `Detail` is `bar`, because a bar shows the
+ * value against `max`. A percentage is already a share, so with `percent` the
+ * bar uses a `max` of 1 when the field sets none, and `max` stays optional.
+ * `Summary` and `Detail` are the variants that the options of a number field
+ * give, or `undefined` when they give none.
+ *
+ * @example
+ * ```ts
+ * type Sent = NumberBarMax<undefined, 'bar', undefined>
+ * // { max: number }
+ * type Done = NumberBarMax<'percent', 'bar', undefined>
+ * // unknown
+ * ```
+ */
+export type NumberBarMax<
+  Format extends NumberFieldFormat,
+  Summary extends NumberSummaryVariant | undefined,
+  Detail extends NumberDetailVariant | undefined,
+> = 'bar' extends Summary | Detail
+  ? Format extends 'percent'
+    ? unknown
+    : { max: number }
+  : unknown
+
+/**
  * The configuration accepted by a number field. It has one member for each
  * format, and the member of a format has only the options of that format.
+ * `fields.number` and `configure` also require `max` with `bar`, as
+ * `NumberBarMax` gives.
  *
  * @example
  * ```ts
@@ -265,9 +315,10 @@ export type NumberFieldOptions<Format extends NumberFieldFormat = NumberFieldFor
   Format extends unknown
     ? Prettify<
         Partial<Pick<FieldBase, 'label' | 'description'>> &
-          GetFieldRoleOptionsFor<'number'> & {
+          Omit<GetFieldRoleOptionsFor<'number'>, 'summaryVariant' | 'detailVariant'> & {
             format?: Format
-          } & GetNumberOptionsFor<Format>
+          } & GetNumberOptionsFor<Format> &
+          NumberVariantOptions<Format>
       >
     : never
 

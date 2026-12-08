@@ -10,7 +10,7 @@
 import { test } from '@japa/runner'
 
 import { collectDefects } from '../helpers/defects.ts'
-import { fields, NODE_FOR, VALUE_FOR } from '../../src/main.ts'
+import { E_MISSING_BAR_MAX, fields, NODE_FOR, VALUE_FOR } from '../../src/main.ts'
 
 test.group('Field | number | node', () => {
   test('produce a node with each option of the field', ({ assert }) => {
@@ -461,5 +461,72 @@ test.group('Field | number | clone', () => {
     assert.equal(copyNode.decimals, 3)
     assert.strictEqual(source[VALUE_FOR]({ price: 4 }, sourceNode, report), 4)
     assert.deepEqual(copy[VALUE_FOR]({ price: 4 }, copyNode, report), { value: 4, max: 9 })
+  })
+})
+
+test.group('Field | number | bar', () => {
+  test('give a percentage in the bar variant a max of 1 in the {role} role')
+    .with(['summary', 'detail'] as const)
+    .run(({ assert }, role) => {
+      const node = fields
+        .number('done', { format: 'percent', summaryVariant: 'bar', detailVariant: 'bar' })
+        [NODE_FOR]({ role })
+
+      assert.deepEqual(node, {
+        kind: 'number',
+        name: 'done',
+        label: '',
+        format: 'percent',
+        max: 1,
+        role,
+        variant: 'bar',
+      })
+    })
+
+  test('keep the max of a percentage in the bar variant', ({ assert }) => {
+    const node = fields
+      .number('done', { format: 'percent', summaryVariant: 'bar', max: 0.5 })
+      [NODE_FOR]({ role: 'summary' })
+
+    assert.equal(node.max, 0.5)
+  })
+
+  test('give no max to a percentage in another variant', ({ assert }) => {
+    const node = fields
+      .number('done', { format: 'percent', summaryVariant: 'bar' })
+      [NODE_FOR]({ role: 'detail' })
+
+    assert.notProperty(node, 'max')
+  })
+
+  test('throw E_MISSING_BAR_MAX when the field and the record give no max', ({ assert }) => {
+    // @ts-expect-error a bar needs max, and a developer who skips the types gets the error
+    const field = fields.number('sent', { summaryVariant: 'bar' })
+    const node = field[NODE_FOR]({ role: 'summary' })
+    const { report } = collectDefects()
+
+    assert.throws(() => field[VALUE_FOR]({ sent: 42 }, node, report), E_MISSING_BAR_MAX)
+  })
+
+  test('send the max of the record when only a configure callback gives max', ({ assert }) => {
+    const field = fields
+      // @ts-expect-error a bar needs max on the field, and this field gives it for each record
+      .number('sent', { detailVariant: 'bar' })
+      .configure((row: { sent: number; recipients: number }) => ({ max: row.recipients }))
+    const node = field[NODE_FOR]({ role: 'detail' })
+    const { report } = collectDefects()
+
+    assert.deepEqual(field[VALUE_FOR]({ sent: 42, recipients: 100 }, node, report), {
+      value: 42,
+      max: 100,
+    })
+  })
+
+  test('send a plain number when the field gives max', ({ assert }) => {
+    const field = fields.number('sent', { summaryVariant: 'bar', max: 100 })
+    const node = field[NODE_FOR]({ role: 'summary' })
+    const { report } = collectDefects()
+
+    assert.strictEqual(field[VALUE_FOR]({ sent: 42 }, node, report), 42)
   })
 })

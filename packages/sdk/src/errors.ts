@@ -27,3 +27,17 @@ export const E_UNKNOWN_FIELD_REMAPPER_ROLE = createError<[role: string]>(
     'remappers.registerRole().',
   'E_UNKNOWN_FIELD_REMAPPER_ROLE'
 )
+
+/**
+ * Thrown when a block gets the value of a record for a number field in the
+ * `bar` variant, and neither the field nor the `configure` callbacks of the
+ * record give `max`. A bar shows the value against `max`, so it has nothing to
+ * show without one. The type of `fields.number` asks for `max` with `bar`, so
+ * this is a mistake of the developer, not bad data. Args fill the message: the
+ * field name.
+ */
+export const E_MISSING_BAR_MAX = createError<[name: string]>(
+  'The number field "%s" shows a bar, but it has no max. Set max on the field, or return it ' +
+    'from a configure callback.',
+  'E_MISSING_BAR_MAX'
+)

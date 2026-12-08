@@ -7,9 +7,10 @@
  * file that was distributed with this source code.
  */
 
-import type { NumberField } from '@usebacklit/protocol'
+import type { NumberDetailVariant, NumberField, NumberSummaryVariant } from '@usebacklit/protocol'
 
 import { FieldBuilder } from './field_builder.ts'
+import { E_MISSING_BAR_MAX } from '../errors.ts'
 import { remappers } from '../field_remappers/main.ts'
 import { RecordOptions } from '../record_options/record_options.ts'
 import { FIELD_NAME, NODE_FOR, VALUE_FOR } from '../symbols.ts'
@@ -17,6 +18,7 @@ import type { FIELD_ROW, FIELD_VALUE } from '../symbols.ts'
 import type {
   FieldBuilderContract,
   FieldNodeOptions,
+  NumberBarMax,
   NumberFieldConfigureCallback,
   NumberFieldFormat,
   NumberFieldOptions,
@@ -90,10 +92,21 @@ export class NumberFieldBuilder<
   /**
    * Returns a configured copy with updated options, leaving this field
    * unchanged. The options keep the format of the field unless they give a
-   * new `format`.
+   * new `format`. `bar` in the summary role or the detail role requires
+   * `max`, except with `percent`.
    */
-  configure<R = Row, NextFormat extends NumberFieldFormat = Format>(
-    options: { format?: NextFormat } & NumberFieldOptions<NoInfer<NextFormat>>
+  configure<
+    R = Row,
+    NextFormat extends NumberFieldFormat = Format,
+    Summary extends NumberSummaryVariant | undefined = undefined,
+    Detail extends NumberDetailVariant | undefined = undefined,
+  >(
+    options: {
+      format?: NextFormat
+      summaryVariant?: Summary
+      detailVariant?: Detail
+    } & NumberFieldOptions<NoInfer<NextFormat>> &
+      NumberBarMax<NoInfer<NextFormat>, NoInfer<Summary>, NoInfer<Detail>>
   ): NumberFieldBuilder<Name, R, NextFormat>
   configure<NextRow = Row>(
     optionsOrCallback: NumberFieldOptions | NumberFieldConfigureCallback<NextRow>
@@ -128,7 +141,17 @@ export class NumberFieldBuilder<
    */
   [NODE_FOR](options: FieldNodeOptions): NumberField {
     const fieldOptions = this.#options
-    const { label, description, format, decimals, min, max, step, allowOutOfRange } = fieldOptions
+    const { label, description, format, decimals, min, step, allowOutOfRange } = fieldOptions
+    const roleAndVariant = this.resolveRoleAndVariant('number', this.#name, options, fieldOptions)
+
+    /*
+     * A percentage is already a share of 1, so a bar of a percentage fills
+     * against 1 when the field sets no `max`.
+     */
+    const max =
+      fieldOptions.max === undefined && format === 'percent' && roleAndVariant.variant === 'bar'
+        ? 1
+        : fieldOptions.max
 
     return {
       kind: 'number',
@@ -145,7 +168,7 @@ export class NumberFieldBuilder<
         fieldOptions.currency !== undefined && { currency: fieldOptions.currency }),
       ...('minorUnits' in fieldOptions &&
         fieldOptions.minorUnits !== undefined && { minorUnits: fieldOptions.minorUnits }),
-      ...this.resolveRoleAndVariant('number', this.#name, options, fieldOptions),
+      ...roleAndVariant,
     } as NumberField
   }
 
@@ -158,12 +181,24 @@ export class NumberFieldBuilder<
    * Money needs a currency of three letters, from the record or from the
    * field. With no currency, or with a code of another form, the value is
    * `null`, and a defect is reported.
+   *
+   * A bar needs `max`, from the field or from the record. It throws
+   * `E_MISSING_BAR_MAX` when neither gives one.
    */
   [VALUE_FOR](row: Row, node: NumberField, report: ReportDefect): unknown {
     const record = row as Record<string, unknown>
-    const remapped = remappers.remapField(node, record, record[this.#name], report)
-
     const recordOptions = this.#recordOptions.forRow(row)
+
+    if (
+      'variant' in node &&
+      node.variant === 'bar' &&
+      node.max === undefined &&
+      recordOptions.max === undefined
+    ) {
+      throw new E_MISSING_BAR_MAX([this.#name])
+    }
+
+    const remapped = remappers.remapField(node, record, record[this.#name], report)
 
     if (typeof remapped !== 'number') {
       return remapped
