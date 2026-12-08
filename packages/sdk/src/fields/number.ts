@@ -7,7 +7,12 @@
  * file that was distributed with this source code.
  */
 
-import type { NumberField, NumberSimpleUnit } from '@usebacklit/protocol'
+import type {
+  NumberCurrencyOptions,
+  NumberField,
+  NumberSimpleUnit,
+  NumberUnitOptions,
+} from '@usebacklit/protocol'
 
 import { FieldBuilder } from './field_builder.ts'
 import { remappers } from '../field_remappers/main.ts'
@@ -177,7 +182,8 @@ export class NumberFieldBuilder<
 
   /**
    * Builds the node in the role that the block asks for, or in its fallback
-   * role. The node carries each option that the field sets.
+   * role. The node carries each option that the field sets. The method of the
+   * format of the field gives the options of that format.
    */
   [NODE_FOR](options: FieldNodeOptions): NumberField {
     const fieldOptions = this.#options
@@ -194,28 +200,15 @@ export class NumberFieldBuilder<
       ...(max !== undefined && { max }),
       ...(step !== undefined && { step }),
       ...(allowOutOfRange !== undefined && { allowOutOfRange }),
-      ...('currency' in fieldOptions &&
-        fieldOptions.currency !== undefined && { currency: fieldOptions.currency }),
-      ...('minorUnits' in fieldOptions &&
-        fieldOptions.minorUnits !== undefined && { minorUnits: fieldOptions.minorUnits }),
-      ...('unit' in fieldOptions && fieldOptions.unit !== undefined && { unit: fieldOptions.unit }),
+      ...this.#formatNodeOptions(),
       ...this.resolveRoleAndVariant('number', this.#name, options, fieldOptions),
     } as NumberField
   }
 
   /**
    * Builds the value for one record: the raw value normalized through the
-   * remapper registry for the role of the node. A number is wrapped as
-   * `{ value, ...options }` when the `configure` callbacks return an option
-   * for the record, in each role.
-   *
-   * Money needs a currency of three letters, from the record or from the
-   * field. With no currency, or with a code of another form, the value is
-   * `null`, and a defect is reported.
-   *
-   * A measurement needs a unit of `Intl.NumberFormat`, or two of them joined
-   * with `-per-`, from the record or from the field. With no unit, or with
-   * another name, the value is `null`, and a defect is reported.
+   * remapper registry for the role of the node. The method of the format of
+   * the node checks the options of that format and builds the value.
    */
   [VALUE_FOR](row: Row, node: NumberField, report: ReportDefect): unknown {
     const record = row as Record<string, unknown>
@@ -227,36 +220,114 @@ export class NumberFieldBuilder<
       return remapped
     }
 
-    if (node.format === 'currency') {
-      const currency =
-        ('currency' in recordOptions ? recordOptions.currency : undefined) ?? node.currency
-      if (currency === undefined) {
-        report('money has no currency')
-        return null
-      }
-      if (typeof currency !== 'string' || !CURRENCY_CODE.test(currency)) {
-        report(`expected a currency code of three letters, got ${JSON.stringify(currency)}`)
-        return null
-      }
+    switch (node.format) {
+      case 'currency':
+        return this.#currencyValue(remapped, recordOptions, node, report)
+      case 'unit':
+        return this.#unitValue(remapped, recordOptions, node, report)
+      default:
+        return this.#numberValue(remapped, recordOptions)
     }
+  }
 
-    if (node.format === 'unit') {
-      const unit = ('unit' in recordOptions ? recordOptions.unit : undefined) ?? node.unit
-      if (unit === undefined) {
-        report('a measurement has no unit')
-        return null
-      }
-      if (!this.#isUnit(unit)) {
-        report(`expected a unit of Intl.NumberFormat, got ${JSON.stringify(unit)}`)
-        return null
-      }
+  /**
+   * Gives the options of the format of the field that go on the node. A
+   * format with no options of its own gives none.
+   */
+  #formatNodeOptions(): NumberCurrencyOptions | NumberUnitOptions {
+    const fieldOptions = this.#options
+
+    switch (fieldOptions.format) {
+      case 'currency':
+        return this.#currencyNodeOptions(fieldOptions)
+      case 'unit':
+        return this.#unitNodeOptions(fieldOptions)
+      default:
+        return {}
     }
+  }
 
+  /** Gives the currency and `minorUnits` that the field sets, for the node. */
+  #currencyNodeOptions(fieldOptions: NumberFieldOptions<'currency'>): NumberCurrencyOptions {
+    const { currency, minorUnits } = fieldOptions
+
+    return {
+      ...(currency !== undefined && { currency }),
+      ...(minorUnits !== undefined && { minorUnits }),
+    }
+  }
+
+  /** Gives the unit that the field sets, for the node. */
+  #unitNodeOptions(fieldOptions: NumberFieldOptions<'unit'>): NumberUnitOptions {
+    const { unit } = fieldOptions
+
+    return {
+      ...(unit !== undefined && { unit }),
+    }
+  }
+
+  /**
+   * Builds the value of a number: the number, or `{ value, ...options }` when
+   * the `configure` callbacks return an option for the record, in each role.
+   */
+  #numberValue(value: number, recordOptions: Partial<NumberFieldRecordOptions>): unknown {
     if (Object.keys(recordOptions).length > 0) {
-      return { value: remapped, ...recordOptions }
+      return { value, ...recordOptions }
     }
 
-    return remapped
+    return value
+  }
+
+  /**
+   * Builds the value of money. Money needs a currency of three letters, from
+   * the record or from the field. With no currency, or with a code of another
+   * form, the value is `null`, and a defect is reported.
+   */
+  #currencyValue(
+    value: number,
+    recordOptions: Partial<NumberFieldRecordOptions>,
+    node: NumberField,
+    report: ReportDefect
+  ): unknown {
+    const currency =
+      ('currency' in recordOptions ? recordOptions.currency : undefined) ?? node.currency
+
+    if (currency === undefined) {
+      report('money has no currency')
+      return null
+    }
+    if (typeof currency !== 'string' || !CURRENCY_CODE.test(currency)) {
+      report(`expected a currency code of three letters, got ${JSON.stringify(currency)}`)
+      return null
+    }
+
+    return this.#numberValue(value, recordOptions)
+  }
+
+  /**
+   * Builds the value of a measurement. A measurement needs a unit of
+   * `Intl.NumberFormat`, or two of them joined with `-per-`, from the record
+   * or from the field. With no unit, or with another name, the value is
+   * `null`, and a defect is reported.
+   */
+  #unitValue(
+    value: number,
+    recordOptions: Partial<NumberFieldRecordOptions>,
+    node: NumberField,
+    report: ReportDefect
+  ): unknown {
+    const unit = ('unit' in recordOptions ? recordOptions.unit : undefined) ?? node.unit
+
+    if (unit === undefined) {
+      report('a measurement has no unit')
+      return null
+    }
+    if (!this.#isUnit(unit)) {
+      report(`expected a unit of Intl.NumberFormat, got ${JSON.stringify(unit)}`)
+      return null
+    }
+
+    return this.#numberValue(value, recordOptions)
   }
 
   /**
