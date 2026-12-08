@@ -20,11 +20,26 @@ import type { FieldValueProps } from '../../../types.ts'
  * narrow style of `Intl.DurationFormat`: 187,450 shows as "2d 4h 4m 10s",
  * and 0 as "0s".
  */
-export function DurationValue({ field, value }: FieldValueProps<NumberField>): React.ReactNode {
+export function DurationValue({
+  field,
+  value,
+  prefix,
+  suffix,
+}: FieldValueProps<NumberField> & {
+  prefix?: string | undefined
+  suffix?: string | undefined
+}): React.ReactNode {
   if (typeof value !== 'number') {
     return <DurationText value={null} />
   }
 
   const duration = new Duration(value, field)
-  return <DurationText value={duration.toParts()} format={duration.toFormat()} />
+  return (
+    <DurationText
+      value={duration.toParts()}
+      format={duration.toFormat()}
+      prefix={prefix}
+      suffix={suffix}
+    />
+  )
 }

@@ -432,6 +432,8 @@ test.group('Types | fields | number', () => {
       max?: number
       step?: number
       allowOutOfRange?: boolean
+      prefix?: string
+      suffix?: string
     }>()
 
     fields.number('stock', {
@@ -455,6 +457,8 @@ test.group('Types | fields | number', () => {
       max?: number
       step?: number
       allowOutOfRange?: boolean
+      prefix?: string
+      suffix?: string
       decimals?: never
     }>()
 
@@ -480,6 +484,8 @@ test.group('Types | fields | number', () => {
       max?: number
       step?: number
       allowOutOfRange?: boolean
+      prefix?: string
+      suffix?: string
       currency?: string
       minorUnits?: boolean
     }>()
@@ -500,6 +506,20 @@ test.group('Types | fields | number', () => {
     fields.number('price', { format: 'identifier', currency: 'USD' })
   })
 
+  test('accept prefix and suffix on the field with each format', () => {
+    fields.number('reps', { suffix: 'sets' })
+    fields.number('price', {
+      format: 'currency',
+      currency: 'USD',
+      prefix: 'approx.',
+      suffix: '/ month',
+    })
+    fields.number('orderId', { format: 'identifier', prefix: '#' })
+    fields.number('callLength', { format: 'duration', suffix: 'per week' })
+    // @ts-expect-error a prefix is text
+    fields.number('reps', { prefix: 3 })
+  })
+
   test('add unit to the unit format', ({ expectTypeOf }) => {
     expectTypeOf<GetNumberOptionsFor<'unit'>>().toEqualTypeOf<{
       decimals?: number
@@ -507,6 +527,8 @@ test.group('Types | fields | number', () => {
       max?: number
       step?: number
       allowOutOfRange?: boolean
+      prefix?: string
+      suffix?: string
       unit?: NumberUnit
     }>()
 
@@ -549,6 +571,8 @@ test.group('Types | fields | number', () => {
       max?: number
       step?: number
       allowOutOfRange?: boolean
+      prefix?: string
+      suffix?: string
       binary?: boolean
       inputUnit?: 'kilobyte' | 'megabyte' | 'gigabyte' | 'terabyte'
     }>()
@@ -586,6 +610,8 @@ test.group('Types | fields | number', () => {
       max?: number
       step?: number
       allowOutOfRange?: boolean
+      prefix?: string
+      suffix?: string
       decimals?: never
       storedUnit?: 'second' | 'millisecond'
       inputUnit?: 'second' | 'minute' | 'hour' | 'day'

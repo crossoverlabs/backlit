@@ -31,3 +31,29 @@ test('a number value draws a dash for null', async () => {
   await expect.element(value).toHaveTextContent('—')
   await expect.element(value).toHaveClass('cn-number-value-state-empty')
 })
+
+test('a number value with the suffix "sets" draws 12 as "12 sets"', async () => {
+  await render(<NumberValue value={12} suffix="sets" data-testid="value" />)
+
+  await expect.element(page.getByText('12 sets', { exact: true })).toBeVisible()
+})
+
+test('a number value joins a prefix and a suffix to the formatted value with a space', async () => {
+  await render(
+    <NumberValue
+      value={-89.99}
+      format={{ style: 'currency', currency: 'USD' }}
+      prefix="approx."
+      suffix="/ month"
+      data-testid="value"
+    />
+  )
+
+  await expect.element(page.getByText('approx. -$89.99 / month', { exact: true })).toBeVisible()
+})
+
+test('a number value draws a dash alone for null, with no prefix and no suffix', async () => {
+  await render(<NumberValue value={null} prefix="approx." suffix="sets" data-testid="value" />)
+
+  await expect.element(page.getByText('—', { exact: true })).toBeVisible()
+})

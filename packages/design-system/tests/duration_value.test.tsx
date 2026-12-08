@@ -37,3 +37,23 @@ test('a duration value draws a dash for null', async () => {
   await expect.element(value).toHaveTextContent('—')
   await expect.element(value).toHaveClass('cn-duration-value-state-empty')
 })
+
+test('a duration value joins a prefix and a suffix to the formatted duration with a space', async () => {
+  await render(
+    <DurationValue
+      value={{ hours: 1, minutes: 30 }}
+      format={{ style: 'narrow' }}
+      prefix="about"
+      suffix="per week"
+      data-testid="value"
+    />
+  )
+
+  await expect.element(page.getByText('about 1h 30m per week', { exact: true })).toBeVisible()
+})
+
+test('a duration value draws a dash alone for null, with no prefix and no suffix', async () => {
+  await render(<DurationValue value={null} prefix="about" suffix="per week" data-testid="value" />)
+
+  await expect.element(page.getByText('—', { exact: true })).toBeVisible()
+})

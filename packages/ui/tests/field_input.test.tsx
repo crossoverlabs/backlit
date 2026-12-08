@@ -386,6 +386,122 @@ test('money shows the symbol of its currency before the value in en-US', async (
   await expect.element(page.getByText('$')).toHaveAttribute('data-slot', 'number-input-prefix')
 })
 
+test('money with the suffix "/ month" shows the markers "$" and "/ month"', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: null }}>
+      <FieldInput
+        field={numberField({
+          role: 'input',
+          variant: 'input',
+          format: 'currency',
+          currency: 'USD',
+          suffix: '/ month',
+        })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByText('$')).toHaveAttribute('data-slot', 'number-input-prefix')
+  await expect
+    .element(page.getByText('/ month'))
+    .toHaveAttribute('data-slot', 'number-input-suffix')
+  await expect.element(page.getByRole('textbox')).toHaveAccessibleDescription('$ / month')
+})
+
+test('money with the suffix "/ month" puts only the typed amount in the form', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: null }}>
+      <FieldInput
+        field={numberField({
+          role: 'input',
+          variant: 'input',
+          format: 'currency',
+          currency: 'USD',
+          suffix: '/ month',
+        })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await userEvent.type(page.getByRole('textbox'), '49')
+
+  await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":49}')
+})
+
+test('money with the prefix "approx." shows "approx. $" before the value', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: 49 }}>
+      <FieldInput
+        field={numberField({
+          role: 'input',
+          variant: 'input',
+          format: 'currency',
+          currency: 'USD',
+          prefix: 'approx.',
+        })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await expect
+    .element(page.getByText('approx. $', { exact: true }))
+    .toHaveAttribute('data-slot', 'number-input-prefix')
+})
+
+test.each([
+  { format: undefined, suffix: 'sets', marker: 'sets' },
+  { format: 'percent', suffix: 'of budget', marker: '% of budget' },
+  { format: 'duration', suffix: 'per week', marker: 'min per week' },
+] as const)(
+  'a number with the format $format and the suffix "$suffix" shows the marker "$marker"',
+  async ({ format, suffix, marker }) => {
+    const { Provider } = providerWith()
+    await render(
+      <TestForm values={{ stock: null }}>
+        <FieldInput
+          field={numberField({
+            role: 'input',
+            variant: 'input',
+            suffix,
+            ...(format !== undefined && { format }),
+          })}
+          name="stock"
+        />
+      </TestForm>,
+      { wrapper: Provider }
+    )
+
+    await expect
+      .element(page.getByText(marker, { exact: true }))
+      .toHaveAttribute('data-slot', 'number-input-suffix')
+  }
+)
+
+test('an identifier with the prefix "#" shows a fixed "#" before the value', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: 104213 }}>
+      <FieldInput
+        field={numberField({ role: 'input', variant: 'input', format: 'identifier', prefix: '#' })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByText('#')).toHaveAttribute('data-slot', 'number-input-prefix')
+  await expect.element(page.getByRole('textbox')).toHaveValue('104213')
+})
+
 test('money rounds a typed amount to the fraction digits of its currency', async () => {
   const { Provider } = providerWith()
   await render(

@@ -12,6 +12,7 @@ import { useEffect } from 'react'
 import type { NumberField } from '@usebacklit/protocol'
 
 import { useBacklit } from '../../../context.ts'
+import { Affixes } from '../affixes.ts'
 import { FractionDigits } from '../fraction_digits.ts'
 import { NumberControl } from '../number_control.tsx'
 import { FileSizeInputUnit } from './file_size_input_unit.ts'
@@ -22,7 +23,8 @@ import type { FieldInputProps } from '../../../types.ts'
  * label of the unit as a fixed marker: the form holds 25000000, and the
  * input shows 25 and "MB". `step` is in `inputUnit`, and `min` and `max`
  * are bytes. A unit that a file size does not edit in edits in `megabyte`,
- * and reports a defect once.
+ * and reports a defect once. The free text of the field joins the label on
+ * its own side.
  */
 export function FileSizeInput(
   props: FieldInputProps<Extract<NumberField, { role: 'input' }>>
@@ -47,7 +49,7 @@ export function FileSizeInput(
       {...props}
       format={new FractionDigits(field.decimals).toFormat() ?? {}}
       scale={unit}
-      {...unit.marker()}
+      {...Affixes.fromField(field).around(unit.marker())}
     />
   )
 }

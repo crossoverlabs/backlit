@@ -108,6 +108,20 @@ export type NumberOptions = {
   step?: number
   /** Keeps a typed value outside `min` and `max` as it is typed. */
   allowOutOfRange?: boolean
+  /**
+   * Free text before the number, in the language of the person, such as
+   * "approx.". It shows with a space before the formatted value: "approx.
+   * $49.00". A number with no value shows "—" alone. The input shows it as a
+   * fixed marker, and the value does not hold it.
+   */
+  prefix?: string
+  /**
+   * Free text after the number, in the language of the person, such as
+   * "/ month" or "sets". It shows with a space after the formatted value:
+   * "$49.00 / month". A number with no value shows "—" alone. The input shows
+   * it as a fixed marker, and the value does not hold it.
+   */
+  suffix?: string
 }
 
 /**

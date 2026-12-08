@@ -27,7 +27,13 @@ export function UnitValue({
   field,
   value,
   text: Text,
-}: FieldValueProps<NumberField> & { text: NumberText }): React.ReactNode {
+  prefix,
+  suffix,
+}: FieldValueProps<NumberField> & {
+  text: NumberText
+  prefix?: string | undefined
+  suffix?: string | undefined
+}): React.ReactNode {
   const { onDefect } = useBacklit()
   const unit = MeasurementUnit.fromField(field)
   const amount = typeof value === 'number' ? value : null
@@ -49,6 +55,8 @@ export function UnitValue({
     <Text
       value={amount}
       format={{ ...unit.toFormat(), ...new FractionDigits(field.decimals).toFormat() }}
+      prefix={prefix}
+      suffix={suffix}
     />
   )
 }

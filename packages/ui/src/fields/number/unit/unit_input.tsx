@@ -12,6 +12,7 @@ import { useEffect } from 'react'
 import type { NumberField } from '@usebacklit/protocol'
 
 import { useBacklit } from '../../../context.ts'
+import { Affixes } from '../affixes.ts'
 import { FractionDigits } from '../fraction_digits.ts'
 import { NumberControl } from '../number_control.tsx'
 import { PlainNumberInput } from '../plain/plain_number_input.tsx'
@@ -25,7 +26,8 @@ import type { FieldInputProps } from '../../../types.ts'
  * en-US, and "km" before the value and "/saa" after it for
  * `kilometer-per-hour` in Swahili. The form holds the number. A measurement
  * with no unit of `Intl.NumberFormat` edits as a plain number, and reports a
- * defect once.
+ * defect once. The free text of the field joins the label on its own side:
+ * "kg / day".
  */
 export function UnitInput(
   props: FieldInputProps<Extract<NumberField, { role: 'input' }>>
@@ -52,7 +54,7 @@ export function UnitInput(
       {...props}
       format={new FractionDigits(field.decimals).toFormat() ?? {}}
       scale={new SameUnitScale()}
-      {...unit.marker()}
+      {...Affixes.fromField(field).around(unit.marker())}
     />
   )
 }

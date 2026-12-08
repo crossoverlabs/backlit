@@ -30,8 +30,24 @@ export function NumberSummary({
     case 'bar':
       return <NumberBarSummary field={field} value={value} />
     case 'compact':
-      return <NumberFormatValue field={field} value={value} text={CompactNumberValue} />
+      return (
+        <NumberFormatValue
+          field={field}
+          value={value}
+          text={CompactNumberValue}
+          prefix={field.prefix}
+          suffix={field.suffix}
+        />
+      )
     default:
-      return <NumberFormatValue field={field} value={value} text={NumberValue} />
+      return (
+        <NumberFormatValue
+          field={field}
+          value={value}
+          text={NumberValue}
+          prefix={field.prefix}
+          suffix={field.suffix}
+        />
+      )
   }
 }

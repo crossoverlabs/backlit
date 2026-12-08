@@ -1,6 +1,7 @@
 import type * as React from 'react'
 
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
+import { joinAffixes } from '../../lib/join_affixes.ts'
 import { cn } from '../../lib/utils.ts'
 import { NumberValue } from './number_value.tsx'
 import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip.tsx'
@@ -33,16 +34,25 @@ const triggerClasses =
  *
  * The locale decides what shortens. When `Intl.NumberFormat` does not shorten
  * the value, such as $12.50, or 12,480 in `de-DE`, it draws the full value as
- * `NumberValue` does, with no tooltip. `null` draws "—" in the muted colour.
+ * `NumberValue` does, with no tooltip. `null` draws "—" alone in the muted
+ * colour.
+ *
+ * `prefix` and `suffix` are free text around the value, joined with a space,
+ * in the short form and in the full value of the tooltip: "12.5K views", and
+ * "12,480 views" on hover.
  */
 function CompactNumberValue({
   value,
   format,
+  prefix,
+  suffix,
   className,
   ...props
-}: Omit<React.ComponentProps<'span'>, 'children'> & {
+}: Omit<React.ComponentProps<'span'>, 'children' | 'prefix'> & {
   value: number | null
   format?: Intl.NumberFormatOptions | undefined
+  prefix?: string | undefined
+  suffix?: string | undefined
 }) {
   const parts =
     value === null
@@ -55,6 +65,8 @@ function CompactNumberValue({
         data-slot="number-value"
         value={value}
         format={format}
+        prefix={prefix}
+        suffix={suffix}
         className={className}
         {...props}
       />
@@ -77,10 +89,10 @@ function CompactNumberValue({
           />
         }
       >
-        {parts.map((part) => part.value).join('')}
+        {joinAffixes(parts.map((part) => part.value).join(''), prefix, suffix)}
       </TooltipTrigger>
       <TooltipContent className="tabular-nums">
-        {new Intl.NumberFormat(undefined, format).format(value)}
+        {joinAffixes(new Intl.NumberFormat(undefined, format).format(value), prefix, suffix)}
       </TooltipContent>
     </Tooltip>
   )

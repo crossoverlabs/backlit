@@ -86,3 +86,31 @@ test('a compact number gives a theme its slot and its class', async () => {
   await expect.element(value).toHaveAttribute('data-slot', 'compact-number-value')
   await expect.element(value).toHaveClass('cn-compact-number-value')
 })
+
+test('a compact number with the suffix "views" shows "12.5K views"', async () => {
+  await render(<CompactNumberValue value={12480} suffix="views" data-testid="value" />)
+
+  await expect.element(page.getByText('12.5K views', { exact: true })).toBeVisible()
+})
+
+test('a compact number with the suffix "views" shows "12,480 views" in its tooltip', async () => {
+  await render(<CompactNumberValue value={12480} suffix="views" />)
+
+  await userEvent.hover(page.getByText('12.5K views'))
+
+  await expect.element(page.getByText('12,480 views', { exact: true })).toBeVisible()
+})
+
+test('a compact number draws a dash alone for null, with no prefix and no suffix', async () => {
+  await render(
+    <CompactNumberValue value={null} prefix="approx." suffix="views" data-testid="value" />
+  )
+
+  await expect.element(page.getByText('—', { exact: true })).toBeVisible()
+})
+
+test('a compact number that Intl does not shorten joins its suffix to the full value', async () => {
+  await render(<CompactNumberValue value={12} suffix="views" data-testid="value" />)
+
+  await expect.element(page.getByText('12 views', { exact: true })).toBeVisible()
+})

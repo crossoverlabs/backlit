@@ -19,11 +19,21 @@ import type { FieldValueProps } from '../../../types.ts'
  * or more, with 3 significant digits: 2,450,000 shows as "2.45 MB", and
  * 2.34 MB with `binary`.
  */
-export function FileSizeValue({ field, value }: FieldValueProps<NumberField>): React.ReactNode {
+export function FileSizeValue({
+  field,
+  value,
+  prefix,
+  suffix,
+}: FieldValueProps<NumberField> & {
+  prefix?: string | undefined
+  suffix?: string | undefined
+}): React.ReactNode {
   if (typeof value !== 'number') {
     return <NumberValue value={null} />
   }
 
   const size = new FileSize(value, field)
-  return <NumberValue value={size.toShown()} format={size.toFormat()} />
+  return (
+    <NumberValue value={size.toShown()} format={size.toFormat()} prefix={prefix} suffix={suffix} />
+  )
 }

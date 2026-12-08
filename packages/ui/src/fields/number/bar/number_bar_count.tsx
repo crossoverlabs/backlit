@@ -15,7 +15,9 @@ import { NumberFormatValue } from '../number_format_value.tsx'
 
 /**
  * The count of a bar: the value and `max` in the format of the field, joined
- * by " / ", such as "$4,200.00 / $10,000.00".
+ * by " / ", such as "$4,200.00 / $10,000.00". The free text wraps the count
+ * once: the prefix goes before the value, and the suffix after `max`, such as
+ * "approx. 4,200 / 12,480 sets".
  */
 export function NumberBarCount({
   field,
@@ -26,8 +28,8 @@ export function NumberBarCount({
 }): React.ReactNode {
   return (
     <>
-      <NumberFormatValue field={field} value={value} text={NumberValue} /> /{' '}
-      <NumberFormatValue field={field} value={field.max} text={NumberValue} />
+      <NumberFormatValue field={field} value={value} text={NumberValue} prefix={field.prefix} /> /{' '}
+      <NumberFormatValue field={field} value={field.max} text={NumberValue} suffix={field.suffix} />
     </>
   )
 }

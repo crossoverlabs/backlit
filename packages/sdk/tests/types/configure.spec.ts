@@ -28,6 +28,18 @@ test.group('Types | configure | text', () => {
     >()
   })
 
+  test('accept prefix and suffix in configure', ({ expectTypeOf }) => {
+    type Product = { reps: number }
+    const field = fields
+      .number('reps', { suffix: 'sets' })
+      .configure({ prefix: 'approx.' })
+      .configure((row: Product) => ({ suffix: row.reps === 1 ? 'set' : 'sets' }))
+
+    expectTypeOf(field).toEqualTypeOf<NumberFieldBuilder<'reps', Product>>()
+    // @ts-expect-error a suffix is text
+    fields.number('reps').configure(() => ({ suffix: 1 }))
+  })
+
   test('take the row of the callback as the row of the field', ({ expectTypeOf }) => {
     type Order = { status: string }
     const field = fields
@@ -100,6 +112,8 @@ test.group('Types | configure | number', () => {
       max?: number | undefined
       step?: number | undefined
       allowOutOfRange?: boolean | undefined
+      prefix?: string | undefined
+      suffix?: string | undefined
     }>()
     expectTypeOf<NumberFieldRecordOptions<'integer'>>().toEqualTypeOf<{
       decimals?: undefined
@@ -107,6 +121,8 @@ test.group('Types | configure | number', () => {
       max?: number | undefined
       step?: number | undefined
       allowOutOfRange?: boolean | undefined
+      prefix?: string | undefined
+      suffix?: string | undefined
     }>()
     expectTypeOf<NumberFieldRecordOptions<'currency'>>().toEqualTypeOf<{
       decimals?: number | undefined
@@ -114,6 +130,8 @@ test.group('Types | configure | number', () => {
       max?: number | undefined
       step?: number | undefined
       allowOutOfRange?: boolean | undefined
+      prefix?: string | undefined
+      suffix?: string | undefined
       currency?: string | undefined
       minorUnits?: boolean | undefined
     }>()
@@ -123,6 +141,8 @@ test.group('Types | configure | number', () => {
       max?: number | undefined
       step?: number | undefined
       allowOutOfRange?: boolean | undefined
+      prefix?: string | undefined
+      suffix?: string | undefined
       binary?: boolean | undefined
       inputUnit?: 'kilobyte' | 'megabyte' | 'gigabyte' | 'terabyte' | undefined
     }>()
@@ -132,6 +152,8 @@ test.group('Types | configure | number', () => {
       max?: number | undefined
       step?: number | undefined
       allowOutOfRange?: boolean | undefined
+      prefix?: string | undefined
+      suffix?: string | undefined
       storedUnit?: 'second' | 'millisecond' | undefined
       inputUnit?: 'second' | 'minute' | 'hour' | 'day' | undefined
     }>()
@@ -185,6 +207,8 @@ test.group('Types | configure | number', () => {
       max?: number | undefined
       step?: number | undefined
       allowOutOfRange?: boolean | undefined
+      prefix?: string | undefined
+      suffix?: string | undefined
       unit?: NumberUnit | undefined
     }>()
 
@@ -316,6 +340,8 @@ test.group('Types | configure | number', () => {
       max?: number
       step?: number
       allowOutOfRange?: boolean
+      prefix?: string
+      suffix?: string
       currency?: string
       minorUnits?: boolean
       unit?: NumberUnit

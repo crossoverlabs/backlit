@@ -21,7 +21,8 @@ import type { NumberScale } from '../number_scale.ts'
  * that unit too. The scale converts the value.
  *
  * The value row shows the value in the form in the format of the field, as
- * the detail role shows it: "15%", "$2,000.00". With no value, the row is
+ * the detail role shows it, with the free text of the field: "15%",
+ * "$2,000.00 / month". With no value, the row is
  * empty, the thumb sits at `min`, and the form keeps `null` until the person
  * moves the thumb. A value outside `min` and `max` stays in the form until
  * the person moves the thumb.
@@ -59,7 +60,13 @@ export function RangedNumberSlider({
             step={field.step}
             valueText={
               value === null ? undefined : (
-                <NumberFormatValue field={field} value={value} text={NumberValue} />
+                <NumberFormatValue
+                  field={field}
+                  value={value}
+                  text={NumberValue}
+                  prefix={field.prefix}
+                  suffix={field.suffix}
+                />
               )
             }
             onBlur={state.onBlur}

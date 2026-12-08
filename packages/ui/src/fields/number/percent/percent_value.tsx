@@ -22,13 +22,21 @@ export function PercentValue({
   field,
   value,
   text: Text,
-}: FieldValueProps<NumberField> & { text: NumberText }): React.ReactNode {
+  prefix,
+  suffix,
+}: FieldValueProps<NumberField> & {
+  text: NumberText
+  prefix?: string | undefined
+  suffix?: string | undefined
+}): React.ReactNode {
   const digits = new FractionDigits(field.decimals).toFormat() ?? { maximumFractionDigits: 1 }
 
   return (
     <Text
       value={typeof value === 'number' ? value : null}
       format={{ style: 'percent', ...digits }}
+      prefix={prefix}
+      suffix={suffix}
     />
   )
 }

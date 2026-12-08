@@ -15,11 +15,20 @@ import type { NumberText } from '../number_text.ts'
 export function IntegerValue({
   value,
   text: Text,
+  prefix,
+  suffix,
 }: {
   value: unknown
   text: NumberText
+  prefix?: string | undefined
+  suffix?: string | undefined
 }): React.ReactNode {
   return (
-    <Text value={typeof value === 'number' ? value : null} format={{ maximumFractionDigits: 0 }} />
+    <Text
+      value={typeof value === 'number' ? value : null}
+      format={{ maximumFractionDigits: 0 }}
+      prefix={prefix}
+      suffix={suffix}
+    />
   )
 }

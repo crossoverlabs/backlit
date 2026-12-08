@@ -12,6 +12,7 @@ import { useEffect } from 'react'
 import type { NumberField } from '@usebacklit/protocol'
 
 import { useBacklit } from '../../../context.ts'
+import { Affixes } from '../affixes.ts'
 import { NumberControl } from '../number_control.tsx'
 import { PlainNumberInput } from '../plain/plain_number_input.tsx'
 import { SameUnitScale } from '../same_unit_scale.ts'
@@ -25,6 +26,8 @@ import type { FieldInputProps } from '../../../types.ts'
  * digits of the currency: a typed 1.234 USD gives 1.23. With `minorUnits`,
  * the form holds a whole number of the smallest unit. Money with no currency
  * code of three letters edits as a plain number, and reports a defect once.
+ * The free text of the field joins the symbol on its own side: "approx. $",
+ * and "€ / Monat" in de-DE.
  */
 export function CurrencyInput(
   props: FieldInputProps<Extract<NumberField, { role: 'input' }>>
@@ -54,7 +57,7 @@ export function CurrencyInput(
       {...props}
       format={{ minimumFractionDigits: digits, maximumFractionDigits: digits }}
       scale={scale}
-      {...currency.marker()}
+      {...Affixes.fromField(field).around(currency.marker())}
     />
   )
 }

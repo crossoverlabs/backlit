@@ -27,28 +27,41 @@ import type { FieldValueProps } from '../../types.ts'
  * number. `text` draws the formatted number, such as `CompactNumberValue` for
  * the short form. An identifier, a file size and a duration have no short
  * form, so they ignore `text`.
+ *
+ * `prefix` and `suffix` are the free text around the value. The caller
+ * chooses them: a value gives `field.prefix` and `field.suffix`, and the
+ * count of a bar gives the prefix to the value and the suffix to `max`. An
+ * identifier takes only the prefix, inside its chip.
  */
 export function NumberFormatValue({
   field,
   value,
   text,
-}: FieldValueProps<NumberField> & { text: NumberText }): React.ReactNode {
+  prefix,
+  suffix,
+}: FieldValueProps<NumberField> & {
+  text: NumberText
+  prefix?: string | undefined
+  suffix?: string | undefined
+}): React.ReactNode {
+  const affixes = { prefix, suffix }
+
   switch (field.format) {
     case 'integer':
-      return <IntegerValue value={value} text={text} />
+      return <IntegerValue value={value} text={text} {...affixes} />
     case 'identifier':
-      return <IdentifierValue value={value} />
+      return <IdentifierValue value={value} prefix={prefix} />
     case 'percent':
-      return <PercentValue field={field} value={value} text={text} />
+      return <PercentValue field={field} value={value} text={text} {...affixes} />
     case 'currency':
-      return <CurrencyValue field={field} value={value} text={text} />
+      return <CurrencyValue field={field} value={value} text={text} {...affixes} />
     case 'unit':
-      return <UnitValue field={field} value={value} text={text} />
+      return <UnitValue field={field} value={value} text={text} {...affixes} />
     case 'fileSize':
-      return <FileSizeValue field={field} value={value} />
+      return <FileSizeValue field={field} value={value} {...affixes} />
     case 'duration':
-      return <DurationValue field={field} value={value} />
+      return <DurationValue field={field} value={value} {...affixes} />
     default:
-      return <PlainNumberValue field={field} value={value} text={text} />
+      return <PlainNumberValue field={field} value={value} text={text} {...affixes} />
   }
 }
