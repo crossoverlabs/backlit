@@ -17,7 +17,7 @@ import type {
 } from '@usebacklit/protocol'
 
 import { FieldBuilder } from './field_builder.ts'
-import { E_MISSING_BAR_MAX } from '../errors.ts'
+import { E_MISSING_BAR_MAX, E_MISSING_SLIDER_RANGE } from '../errors.ts'
 import { remappers } from '../field_remappers/main.ts'
 import { RecordOptions } from '../record_options/record_options.ts'
 import { FIELD_NAME, NODE_FOR, VALUE_FOR } from '../symbols.ts'
@@ -31,6 +31,7 @@ import type {
   NumberFieldFormat,
   NumberFieldOptions,
   NumberFieldRecordOptions,
+  NumberSliderRange,
   ReportDefect,
 } from '../types/main.ts'
 
@@ -155,15 +156,16 @@ export class NumberFieldBuilder<
   /**
    * Returns a configured copy with updated options, leaving this field
    * unchanged. The options keep the format of the field unless they give a
-   * new `format`. `bar` in any role requires `max`, except with `percent`.
-   * `Variant` is the union of the variants that the options give, in each
+   * new `format`. `bar` in any role requires `max`, and `slider` requires
+   * `min` and `max`, except with `percent`. `Variant` is the union of the variants that the options give, in each
    * role of the number kind, the roles that an app adds too.
    */
   configure<R = Row, NextFormat extends NumberFieldFormat = Format, Variant extends string = never>(
     options: { format?: NextFormat } & {
       [Option in keyof GetFieldRoleOptionsFor<'number'>]?: Variant
     } & NumberFieldOptions<NoInfer<NextFormat>> &
-      NumberBarMax<NoInfer<NextFormat>, NoInfer<Variant>>
+      NumberBarMax<NoInfer<NextFormat>, NoInfer<Variant>> &
+      NumberSliderRange<NoInfer<NextFormat>, NoInfer<Variant>>
   ): NumberFieldBuilder<Name, R, NextFormat>
   configure<NextRow = Row>(
     optionsOrCallback: NumberFieldOptions | NumberFieldConfigureCallback<NextRow>
@@ -199,15 +201,20 @@ export class NumberFieldBuilder<
    */
   [NODE_FOR](options: FieldNodeOptions): NumberField {
     const fieldOptions = this.#options
-    const { label, description, format, decimals, min, step, allowOutOfRange } = fieldOptions
+    const { label, description, format, decimals, step, allowOutOfRange } = fieldOptions
     const roleAndVariant = this.resolveRoleAndVariant('number', this.#name, options, fieldOptions)
+    const variant = roleAndVariant.variant
+    const isPercent = format === 'percent'
 
     /*
-     * A percentage is already a share of 1, so a bar of a percentage fills
-     * against 1 when the field sets no `max`.
+     * A percentage is already a share of 1. A bar of a percentage fills
+     * against 1, and a slider of a percentage picks between 0 and 1, when the
+     * field sets no `max` or no `min`.
      */
+    const min =
+      fieldOptions.min === undefined && isPercent && variant === 'slider' ? 0 : fieldOptions.min
     const max =
-      fieldOptions.max === undefined && format === 'percent' && roleAndVariant.variant === 'bar'
+      fieldOptions.max === undefined && isPercent && (variant === 'bar' || variant === 'slider')
         ? 1
         : fieldOptions.max
 
@@ -233,7 +240,9 @@ export class NumberFieldBuilder<
    * the node checks the options of that format and builds the value.
    *
    * A bar needs `max`, from the field or from the record. It throws
-   * `E_MISSING_BAR_MAX` when neither gives one.
+   * `E_MISSING_BAR_MAX` when neither gives one. A slider needs `min` and
+   * `max`, each from the field or from the record. It throws
+   * `E_MISSING_SLIDER_RANGE` when one of them is missing.
    */
   [VALUE_FOR](row: Row, node: NumberField, report: ReportDefect): unknown {
     const record = row as Record<string, unknown>
@@ -246,6 +255,15 @@ export class NumberFieldBuilder<
       recordOptions.max === undefined
     ) {
       throw new E_MISSING_BAR_MAX([this.#name])
+    }
+
+    if (
+      'variant' in node &&
+      node.variant === 'slider' &&
+      ((node.min === undefined && recordOptions.min === undefined) ||
+        (node.max === undefined && recordOptions.max === undefined))
+    ) {
+      throw new E_MISSING_SLIDER_RANGE([this.#name])
     }
 
     const remapped = remappers.remapField(node, record, record[this.#name], report)

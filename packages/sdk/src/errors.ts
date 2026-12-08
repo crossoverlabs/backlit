@@ -41,3 +41,17 @@ export const E_MISSING_BAR_MAX = createError<[name: string]>(
     'from a configure callback.',
   'E_MISSING_BAR_MAX'
 )
+
+/**
+ * Thrown when a block gets the value of a record for a number field in the
+ * `slider` variant, and neither the field nor the `configure` callbacks of
+ * the record give `min`, or neither gives `max`. A slider picks a number
+ * between its two ends, so it cannot draw a track without both. The type of
+ * `fields.number` asks for `min` and `max` with `slider`, so this is a mistake
+ * of the developer, not bad data. Args fill the message: the field name.
+ */
+export const E_MISSING_SLIDER_RANGE = createError<[name: string]>(
+  'The number field "%s" shows a slider, but it has no min or no max. Set min and max on the ' +
+    'field, or return them from a configure callback.',
+  'E_MISSING_SLIDER_RANGE'
+)

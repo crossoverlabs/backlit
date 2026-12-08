@@ -160,7 +160,7 @@ test('refuses bar in the merged role with the identifier format', () => {
   expectTypeOf<NumberVariantOptions<'identifier'>>().toEqualTypeOf<{
     summaryVariant?: 'plain' | 'compact'
     detailVariant?: 'plain'
-    inputVariant?: 'input' | 'slider'
+    inputVariant?: 'input'
     printVariant?: 'plain'
   }>()
 

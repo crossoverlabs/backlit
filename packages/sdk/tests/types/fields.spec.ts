@@ -28,6 +28,7 @@ import {
   type GetFieldRoleOptionsFor,
   type GetNumberOptionsFor,
   type NumberBarMax,
+  type NumberSliderRange,
   type NumberVariantOptions,
   type NumberFieldBuilder,
   type NumberFieldFormat,
@@ -111,6 +112,69 @@ test.group('Types | fields | boolean', () => {
     fields.boolean('active', { detailVariant: 'toggle' })
     // @ts-expect-error 'badge' is not an Input role variant of a boolean
     fields.boolean('active', { inputVariant: 'badge' })
+  })
+
+  test('accept slider with min and max', () => {
+    fields.number('hours', { inputVariant: 'slider', min: 0, max: 40 })
+    fields.number('seats', { format: 'integer', inputVariant: 'slider', min: 1, max: 50 })
+    fields.number('budget', {
+      format: 'currency',
+      currency: 'USD',
+      inputVariant: 'slider',
+      min: 0,
+      max: 5000,
+    })
+    fields.number('weight', {
+      format: 'unit',
+      unit: 'kilogram',
+      inputVariant: 'slider',
+      min: 0,
+      max: 20,
+    })
+    fields.number('quota', { format: 'fileSize', inputVariant: 'slider', min: 0, max: 5e9 })
+    fields.number('callLength', { format: 'duration', inputVariant: 'slider', min: 0, max: 3600 })
+    fields.number('hours', { max: 40 }).configure({ inputVariant: 'slider', min: 0, max: 40 })
+  })
+
+  test('require min and max when a variant is slider', ({ expectTypeOf }) => {
+    expectTypeOf<NumberSliderRange<undefined, 'slider'>>().toEqualTypeOf<{
+      min: number
+      max: number
+    }>()
+    expectTypeOf<NumberSliderRange<'currency', 'plain' | 'slider'>>().toEqualTypeOf<{
+      min: number
+      max: number
+    }>()
+    expectTypeOf<NumberSliderRange<undefined, 'input'>>().toEqualTypeOf<unknown>()
+    expectTypeOf<NumberSliderRange<undefined, never>>().toEqualTypeOf<unknown>()
+  })
+
+  test('refuse slider with no min or no max', () => {
+    // @ts-expect-error a slider picks a number between min and max
+    fields.number('hours', { inputVariant: 'slider' })
+    // @ts-expect-error a slider picks a number between min and max
+    fields.number('hours', { inputVariant: 'slider', min: 0 })
+    // @ts-expect-error a slider picks a number between min and max
+    fields.number('hours', { inputVariant: 'slider', max: 40 })
+    // @ts-expect-error a slider picks a number between min and max
+    fields.number('budget', { format: 'currency', currency: 'USD', inputVariant: 'slider', max: 9 })
+    // @ts-expect-error a slider picks a number between min and max
+    fields.number('callLength', { format: 'duration', inputVariant: 'slider', min: 0 })
+    // @ts-expect-error a slider picks a number between min and max
+    fields.number('hours', { max: 40 }).configure({ inputVariant: 'slider' })
+  })
+
+  test('accept a percentage in slider with no min and no max', ({ expectTypeOf }) => {
+    expectTypeOf<NumberSliderRange<'percent', 'slider'>>().toEqualTypeOf<unknown>()
+
+    fields.number('discount', { format: 'percent', inputVariant: 'slider' })
+    fields.number('discount', { format: 'percent' }).configure({ inputVariant: 'slider' })
+  })
+
+  test('refuse slider with the identifier format', () => {
+    fields.number('orderId', { format: 'identifier', inputVariant: 'input' })
+    // @ts-expect-error an identifier has no range to pick from
+    fields.number('orderId', { format: 'identifier', inputVariant: 'slider', min: 0, max: 9 })
   })
 
   test('refuse an option of another kind', () => {
@@ -215,6 +279,69 @@ test.group('Types | fields | text', () => {
   test('refuse a tone that is not registered', () => {
     // @ts-expect-error 'brand' is not a tone until an app merges it into Tones
     fields.text('status', { tone: 'brand' })
+  })
+
+  test('accept slider with min and max', () => {
+    fields.number('hours', { inputVariant: 'slider', min: 0, max: 40 })
+    fields.number('seats', { format: 'integer', inputVariant: 'slider', min: 1, max: 50 })
+    fields.number('budget', {
+      format: 'currency',
+      currency: 'USD',
+      inputVariant: 'slider',
+      min: 0,
+      max: 5000,
+    })
+    fields.number('weight', {
+      format: 'unit',
+      unit: 'kilogram',
+      inputVariant: 'slider',
+      min: 0,
+      max: 20,
+    })
+    fields.number('quota', { format: 'fileSize', inputVariant: 'slider', min: 0, max: 5e9 })
+    fields.number('callLength', { format: 'duration', inputVariant: 'slider', min: 0, max: 3600 })
+    fields.number('hours', { max: 40 }).configure({ inputVariant: 'slider', min: 0, max: 40 })
+  })
+
+  test('require min and max when a variant is slider', ({ expectTypeOf }) => {
+    expectTypeOf<NumberSliderRange<undefined, 'slider'>>().toEqualTypeOf<{
+      min: number
+      max: number
+    }>()
+    expectTypeOf<NumberSliderRange<'currency', 'plain' | 'slider'>>().toEqualTypeOf<{
+      min: number
+      max: number
+    }>()
+    expectTypeOf<NumberSliderRange<undefined, 'input'>>().toEqualTypeOf<unknown>()
+    expectTypeOf<NumberSliderRange<undefined, never>>().toEqualTypeOf<unknown>()
+  })
+
+  test('refuse slider with no min or no max', () => {
+    // @ts-expect-error a slider picks a number between min and max
+    fields.number('hours', { inputVariant: 'slider' })
+    // @ts-expect-error a slider picks a number between min and max
+    fields.number('hours', { inputVariant: 'slider', min: 0 })
+    // @ts-expect-error a slider picks a number between min and max
+    fields.number('hours', { inputVariant: 'slider', max: 40 })
+    // @ts-expect-error a slider picks a number between min and max
+    fields.number('budget', { format: 'currency', currency: 'USD', inputVariant: 'slider', max: 9 })
+    // @ts-expect-error a slider picks a number between min and max
+    fields.number('callLength', { format: 'duration', inputVariant: 'slider', min: 0 })
+    // @ts-expect-error a slider picks a number between min and max
+    fields.number('hours', { max: 40 }).configure({ inputVariant: 'slider' })
+  })
+
+  test('accept a percentage in slider with no min and no max', ({ expectTypeOf }) => {
+    expectTypeOf<NumberSliderRange<'percent', 'slider'>>().toEqualTypeOf<unknown>()
+
+    fields.number('discount', { format: 'percent', inputVariant: 'slider' })
+    fields.number('discount', { format: 'percent' }).configure({ inputVariant: 'slider' })
+  })
+
+  test('refuse slider with the identifier format', () => {
+    fields.number('orderId', { format: 'identifier', inputVariant: 'input' })
+    // @ts-expect-error an identifier has no range to pick from
+    fields.number('orderId', { format: 'identifier', inputVariant: 'slider', min: 0, max: 9 })
   })
 
   test('refuse an option of another kind', () => {
@@ -578,7 +705,7 @@ test.group('Types | fields | number', () => {
     expectTypeOf<NumberVariantOptions<'identifier'>>().toEqualTypeOf<{
       summaryVariant?: 'plain' | 'compact'
       detailVariant?: 'plain'
-      inputVariant?: 'input' | 'slider'
+      inputVariant?: 'input'
     }>()
 
     fields.number('orderId', { format: 'identifier', summaryVariant: 'compact' })
@@ -586,6 +713,69 @@ test.group('Types | fields | number', () => {
     fields.number('orderId', { format: 'identifier', summaryVariant: 'bar', max: 500 })
     // @ts-expect-error an identifier has no total to show a bar against
     fields.number('orderId', { format: 'identifier', detailVariant: 'bar', max: 500 })
+  })
+
+  test('accept slider with min and max', () => {
+    fields.number('hours', { inputVariant: 'slider', min: 0, max: 40 })
+    fields.number('seats', { format: 'integer', inputVariant: 'slider', min: 1, max: 50 })
+    fields.number('budget', {
+      format: 'currency',
+      currency: 'USD',
+      inputVariant: 'slider',
+      min: 0,
+      max: 5000,
+    })
+    fields.number('weight', {
+      format: 'unit',
+      unit: 'kilogram',
+      inputVariant: 'slider',
+      min: 0,
+      max: 20,
+    })
+    fields.number('quota', { format: 'fileSize', inputVariant: 'slider', min: 0, max: 5e9 })
+    fields.number('callLength', { format: 'duration', inputVariant: 'slider', min: 0, max: 3600 })
+    fields.number('hours', { max: 40 }).configure({ inputVariant: 'slider', min: 0, max: 40 })
+  })
+
+  test('require min and max when a variant is slider', ({ expectTypeOf }) => {
+    expectTypeOf<NumberSliderRange<undefined, 'slider'>>().toEqualTypeOf<{
+      min: number
+      max: number
+    }>()
+    expectTypeOf<NumberSliderRange<'currency', 'plain' | 'slider'>>().toEqualTypeOf<{
+      min: number
+      max: number
+    }>()
+    expectTypeOf<NumberSliderRange<undefined, 'input'>>().toEqualTypeOf<unknown>()
+    expectTypeOf<NumberSliderRange<undefined, never>>().toEqualTypeOf<unknown>()
+  })
+
+  test('refuse slider with no min or no max', () => {
+    // @ts-expect-error a slider picks a number between min and max
+    fields.number('hours', { inputVariant: 'slider' })
+    // @ts-expect-error a slider picks a number between min and max
+    fields.number('hours', { inputVariant: 'slider', min: 0 })
+    // @ts-expect-error a slider picks a number between min and max
+    fields.number('hours', { inputVariant: 'slider', max: 40 })
+    // @ts-expect-error a slider picks a number between min and max
+    fields.number('budget', { format: 'currency', currency: 'USD', inputVariant: 'slider', max: 9 })
+    // @ts-expect-error a slider picks a number between min and max
+    fields.number('callLength', { format: 'duration', inputVariant: 'slider', min: 0 })
+    // @ts-expect-error a slider picks a number between min and max
+    fields.number('hours', { max: 40 }).configure({ inputVariant: 'slider' })
+  })
+
+  test('accept a percentage in slider with no min and no max', ({ expectTypeOf }) => {
+    expectTypeOf<NumberSliderRange<'percent', 'slider'>>().toEqualTypeOf<unknown>()
+
+    fields.number('discount', { format: 'percent', inputVariant: 'slider' })
+    fields.number('discount', { format: 'percent' }).configure({ inputVariant: 'slider' })
+  })
+
+  test('refuse slider with the identifier format', () => {
+    fields.number('orderId', { format: 'identifier', inputVariant: 'input' })
+    // @ts-expect-error an identifier has no range to pick from
+    fields.number('orderId', { format: 'identifier', inputVariant: 'slider', min: 0, max: 9 })
   })
 
   test('refuse an option of another kind', () => {
