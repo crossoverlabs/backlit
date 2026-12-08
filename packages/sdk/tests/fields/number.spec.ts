@@ -8,6 +8,7 @@
  */
 
 import { test } from '@japa/runner'
+import type { NumberUnit } from '@usebacklit/protocol'
 
 import { collectDefects } from '../helpers/defects.ts'
 import { fields, NODE_FOR, VALUE_FOR } from '../../src/main.ts'
@@ -100,6 +101,22 @@ test.group('Field | number | node', () => {
       currency: 'USD',
       minorUnits: true,
       role: 'summary',
+      variant: 'plain',
+    })
+  })
+
+  test('carry the unit format and its unit on the node', ({ assert }) => {
+    const node = fields
+      .number('weight', { label: 'Weight', format: 'unit', unit: 'kilogram' })
+      [NODE_FOR]({ role: 'detail' })
+
+    assert.deepEqual(node, {
+      kind: 'number',
+      name: 'weight',
+      label: 'Weight',
+      format: 'unit',
+      unit: 'kilogram',
+      role: 'detail',
       variant: 'plain',
     })
   })
@@ -451,6 +468,101 @@ test.group('Field | number | currency', () => {
     const { report } = collectDefects()
 
     assert.strictEqual(field[VALUE_FOR]({ price: 120050 }, node, report), 120050)
+  })
+})
+
+test.group('Field | number | unit', () => {
+  test('send a plain number when the unit is on the field', ({ assert }) => {
+    const field = fields.number('weight', { format: 'unit', unit: 'kilogram' })
+    const node = field[NODE_FOR]({ role: 'summary' })
+    const { report, reasons } = collectDefects()
+
+    assert.strictEqual(field[VALUE_FOR]({ weight: 2.4 }, node, report), 2.4)
+    assert.deepEqual(reasons, [])
+  })
+
+  test('send the unit of the record with the value in the {role} role')
+    .with(['summary', 'detail', 'input'] as const)
+    .run(({ assert }, role) => {
+      const field = fields
+        .number('speed', { format: 'unit' })
+        .configure((row: { speed: number; metric: boolean }) => ({
+          unit: row.metric ? 'kilometer-per-hour' : 'mile-per-hour',
+        }))
+      const node = field[NODE_FOR]({ role })
+      const { report, reasons } = collectDefects()
+
+      assert.deepEqual(field[VALUE_FOR]({ speed: 88, metric: true }, node, report), {
+        value: 88,
+        unit: 'kilometer-per-hour',
+      })
+      assert.deepEqual(reasons, [])
+    })
+
+  test('prefer the unit of the record over the unit of the field', ({ assert }) => {
+    const field = fields
+      .number('weight', { format: 'unit', unit: 'kilogram' })
+      .configure(() => ({ unit: 'pound' as const }))
+    const node = field[NODE_FOR]({ role: 'summary' })
+    const { report } = collectDefects()
+
+    assert.deepEqual(field[VALUE_FOR]({ weight: 5 }, node, report), { value: 5, unit: 'pound' })
+  })
+
+  test('pass the unit {unit}')
+    .with([
+      { unit: 'kilometer-per-hour' },
+      { unit: 'fluid-ounce-per-gallon' },
+      { unit: 'mile-scandinavian' },
+      { unit: 'percent' },
+    ] as const)
+    .run(({ assert }, { unit }) => {
+      const field = fields.number('measure', { format: 'unit', unit })
+      const node = field[NODE_FOR]({ role: 'summary' })
+      const { report, reasons } = collectDefects()
+
+      assert.strictEqual(field[VALUE_FOR]({ measure: 88 }, node, report), 88)
+      assert.deepEqual(reasons, [])
+    })
+
+  test('send null and report a defect for the unit {unit}')
+    .with([
+      { unit: 'kgs' },
+      { unit: 'kilometer-per-hour-per-second' },
+      { unit: 'per-hour' },
+      { unit: 'kilometer-per-' },
+      { unit: '' },
+    ])
+    .run(({ assert }, { unit }) => {
+      // An app in JavaScript, or a value cast in TypeScript, can give any name.
+      const field = fields.number('measure', { format: 'unit', unit: unit as NumberUnit })
+      const node = field[NODE_FOR]({ role: 'summary' })
+      const { report, reasons } = collectDefects()
+
+      assert.isNull(field[VALUE_FOR]({ measure: 2.4 }, node, report))
+      assert.deepEqual(reasons, [
+        `expected a unit of Intl.NumberFormat, got ${JSON.stringify(unit)}`,
+      ])
+    })
+
+  test('send null and report a defect for a measurement with no unit in the {role} role')
+    .with(['summary', 'detail', 'input'] as const)
+    .run(({ assert }, role) => {
+      const field = fields.number('weight', { format: 'unit' })
+      const node = field[NODE_FOR]({ role })
+      const { report, reasons } = collectDefects()
+
+      assert.isNull(field[VALUE_FOR]({ weight: 2.4 }, node, report))
+      assert.deepEqual(reasons, ['a measurement has no unit'])
+    })
+
+  test('send null with no defect when a measurement with no unit has no value', ({ assert }) => {
+    const field = fields.number('weight', { format: 'unit' })
+    const node = field[NODE_FOR]({ role: 'input' })
+    const { report, reasons } = collectDefects()
+
+    assert.isNull(field[VALUE_FOR]({}, node, report))
+    assert.deepEqual(reasons, [])
   })
 })
 

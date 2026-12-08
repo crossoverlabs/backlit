@@ -5,6 +5,7 @@ import type {
   NumberFileSizeOptions,
   NumberFormat,
   NumberOptions,
+  NumberUnitOptions,
   Tone,
 } from '@usebacklit/protocol'
 import type { Defect } from '@usebacklit/ui-core'
@@ -30,6 +31,7 @@ export function numberField<const RoleAndVariant extends GetFieldRoleAndVariantF
   roleAndVariant: RoleAndVariant &
     NumberOptions &
     NumberCurrencyOptions &
+    NumberUnitOptions &
     NumberFileSizeOptions & { format?: NumberFormat }
 ) {
   return { kind: 'number' as const, name: 'stock', label: 'Stock', ...roleAndVariant }
