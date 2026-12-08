@@ -12,6 +12,7 @@ import type { NumberField } from '@usebacklit/protocol'
 
 import { CurrencyInput } from './currency/currency_input.tsx'
 import { DurationInput } from './duration/duration_input.tsx'
+import { FileSizeInput } from './file_size/file_size_input.tsx'
 import { IdentifierInput } from './identifier/identifier_input.tsx'
 import { IntegerInput } from './integer/integer_input.tsx'
 import { PercentInput } from './percent/percent_input.tsx'
@@ -36,6 +37,8 @@ export function NumberInput(
       return <PercentInput {...props} />
     case 'currency':
       return <CurrencyInput {...props} />
+    case 'fileSize':
+      return <FileSizeInput {...props} />
     case 'duration':
       return <DurationInput {...props} />
     default:

@@ -90,6 +90,7 @@ test.group('Types | configure | number', () => {
       | NumberFieldRecordOptions<'identifier'>
       | NumberFieldRecordOptions<'percent'>
       | NumberFieldRecordOptions<'currency'>
+      | NumberFieldRecordOptions<'fileSize'>
       | NumberFieldRecordOptions<'duration'>
     >()
     expectTypeOf<NumberFieldRecordOptions<undefined>>().toEqualTypeOf<{
@@ -114,6 +115,15 @@ test.group('Types | configure | number', () => {
       allowOutOfRange?: boolean | undefined
       currency?: string | undefined
       minorUnits?: boolean | undefined
+    }>()
+    expectTypeOf<NumberFieldRecordOptions<'fileSize'>>().toEqualTypeOf<{
+      decimals?: number | undefined
+      min?: number | undefined
+      max?: number | undefined
+      step?: number | undefined
+      allowOutOfRange?: boolean | undefined
+      binary?: boolean | undefined
+      inputUnit?: 'kilobyte' | 'megabyte' | 'gigabyte' | 'terabyte' | undefined
     }>()
     expectTypeOf<NumberFieldRecordOptions<'duration'>>().toEqualTypeOf<{
       decimals?: undefined
@@ -167,6 +177,28 @@ test.group('Types | configure | number', () => {
       .configure((row: { currency: string }) => ({ currency: row.currency, minorUnits: true }))
   })
 
+  test('accept binary and inputUnit from a callback with the fileSize format', () => {
+    fields
+      .number('size', { format: 'fileSize' })
+      .configure((row: { binary: boolean }) => ({ binary: row.binary, inputUnit: 'gigabyte' }))
+  })
+
+  test('refuse binary and inputUnit in the options with another format', () => {
+    // @ts-expect-error binary applies only to the fileSize format
+    fields.number('size').configure({ binary: true })
+    // @ts-expect-error inputUnit applies only to the fileSize and duration formats
+    fields.number('size', { format: 'percent' }).configure({ inputUnit: 'megabyte' })
+  })
+
+  test('refuse binary and inputUnit from a callback with another format', () => {
+    // @ts-expect-error binary applies only to the fileSize format
+    fields.number('size').configure(() => ({ binary: true }))
+    // @ts-expect-error inputUnit applies only to the fileSize and duration formats
+    fields.number('size').configure(() => ({ inputUnit: 'megabyte' }))
+    // @ts-expect-error binary applies only to the fileSize format
+    fields.number('size', { format: 'currency' }).configure(() => ({ binary: true, max: 3 }))
+  })
+
   test('accept storedUnit and inputUnit from a callback with the duration format', () => {
     fields
       .number('callLength', { format: 'duration' })
@@ -181,19 +213,21 @@ test.group('Types | configure | number', () => {
     fields.number('callLength', { format: 'duration' }).configure(() => ({ decimals: 2 }))
     // @ts-expect-error a duration edits in second, minute, hour or day
     fields.number('callLength', { format: 'duration' }).configure(() => ({ inputUnit: 'week' }))
+    // @ts-expect-error a duration edits in second, minute, hour or day
+    fields.number('callLength', { format: 'duration' }).configure(() => ({ inputUnit: 'megabyte' }))
   })
 
   test('refuse storedUnit and inputUnit in the options with another format', () => {
     // @ts-expect-error storedUnit applies only to the duration format
     fields.number('callLength').configure({ storedUnit: 'millisecond' })
-    // @ts-expect-error inputUnit applies only to the duration format
+    // @ts-expect-error inputUnit applies only to the fileSize and duration formats
     fields.number('callLength', { format: 'percent' }).configure({ inputUnit: 'hour' })
   })
 
   test('refuse storedUnit and inputUnit from a callback with another format', () => {
     // @ts-expect-error storedUnit applies only to the duration format
     fields.number('callLength').configure(() => ({ storedUnit: 'second' }))
-    // @ts-expect-error inputUnit applies only to the duration format
+    // @ts-expect-error inputUnit applies only to the fileSize and duration formats
     fields.number('callLength').configure(() => ({ inputUnit: 'minute' }))
     const money = fields.number('callLength', { format: 'currency' })
     // @ts-expect-error storedUnit applies only to the duration format
@@ -252,8 +286,17 @@ test.group('Types | configure | number', () => {
       allowOutOfRange?: boolean
       currency?: string
       minorUnits?: boolean
+      binary?: boolean
       storedUnit?: 'second' | 'millisecond'
-      inputUnit?: 'second' | 'minute' | 'hour' | 'day'
+      inputUnit?:
+        | 'kilobyte'
+        | 'megabyte'
+        | 'gigabyte'
+        | 'terabyte'
+        | 'second'
+        | 'minute'
+        | 'hour'
+        | 'day'
     }>()
 
     const money: NumberRecordValue = { value: 1200, currency: 'USD' }

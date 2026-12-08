@@ -65,6 +65,13 @@ export interface NumberFormats {
    */
   currency: 'currency'
   /**
+   * A size in bytes, such as the size of an uploaded file. It shows in the
+   * largest unit that keeps the number at 1 or more, by 1000: 2,450,000
+   * shows as "2.45 MB". With `binary`, it divides by 1024. The input edits in
+   * `inputUnit`, and `step` is in `inputUnit`. `min` and `max` are bytes.
+   */
+  fileSize: 'fileSize'
+  /**
    * A length of time, such as the length of a call. The value is in seconds,
    * or in milliseconds with `storedUnit: 'millisecond'`. It shows each unit
    * that is not zero: 187,450 seconds shows as "2d 4h 4m 10s". The input
@@ -115,6 +122,26 @@ export type NumberCurrencyOptions = {
   minorUnits?: boolean
 }
 
+/** The unit that the input of a file size edits in. */
+export type NumberFileSizeInputUnit = 'kilobyte' | 'megabyte' | 'gigabyte' | 'terabyte'
+
+/**
+ * The options of a number with the format `fileSize`. Each one is set on the
+ * field, or for one record.
+ */
+export type NumberFileSizeOptions = {
+  /**
+   * Divides by 1024 in place of 1000: 2,450,000 bytes shows as "2.34 MB".
+   * The labels of the units do not change.
+   */
+  binary?: boolean
+  /**
+   * The unit that the input edits in. The default is `megabyte`: 25 typed in
+   * the input is 25,000,000 bytes, or 26,214,400 bytes with `binary`.
+   */
+  inputUnit?: NumberFileSizeInputUnit
+}
+
 /** The unit that the value of a duration is in. */
 export type NumberDurationStoredUnit = 'second' | 'millisecond'
 
@@ -139,13 +166,28 @@ export type NumberDurationOptions = {
 }
 
 /**
+ * The options of the formats `fileSize` and `duration`, joined. Both formats
+ * have `inputUnit`, so it takes the units of each format. An intersection of
+ * the two option types makes `inputUnit` `never`.
+ */
+type NumberUnitOptions = Omit<NumberFileSizeOptions, 'inputUnit'> &
+  Omit<NumberDurationOptions, 'inputUnit'> & {
+    /**
+     * The unit that the input edits in. The units of `fileSize` are
+     * `NumberFileSizeInputUnit`, and the units of `duration` are
+     * `NumberDurationInputUnit`.
+     */
+    inputUnit?: NumberFileSizeInputUnit | NumberDurationInputUnit
+  }
+
+/**
  * The value of a number field when a `configure` callback gives options for
  * one record. With no options for the record, the value is a plain number.
  */
 export type NumberRecordValue = Prettify<
   NumberOptions &
     NumberCurrencyOptions &
-    NumberDurationOptions & {
+    NumberUnitOptions & {
       value: number
     }
 >
@@ -158,6 +200,6 @@ export type NumberField = Prettify<
     format?: NumberFormat
   } & NumberOptions &
     NumberCurrencyOptions &
-    NumberDurationOptions &
+    NumberUnitOptions &
     GetFieldRoleAndVariantFor<'number'>
 >
