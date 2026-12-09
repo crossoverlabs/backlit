@@ -10,7 +10,15 @@
 import { test } from '@japa/runner'
 import type { BacklitResponse } from '@usebacklit/protocol'
 
-import { error, makeContext, readAll, refresh, streamOf, success } from './helpers/calls.ts'
+import {
+  error,
+  makeContext,
+  readAll,
+  refresh,
+  streamOf,
+  success,
+  toServerError,
+} from './helpers/calls.ts'
 import { FakeResolver } from './helpers/resolver.ts'
 import { App, isStream, MiddlewareRunner, type Middleware } from '../src/main.ts'
 
@@ -26,7 +34,7 @@ test.group('MiddlewareRunner', () => {
       return next()
     }
 
-    await new MiddlewareRunner([first, second]).run(makeContext(), async () => {
+    await new MiddlewareRunner([first, second], toServerError).run(makeContext(), async () => {
       steps.push('last')
       return success()
     })
@@ -35,7 +43,9 @@ test.group('MiddlewareRunner', () => {
   })
 
   test('give the result of the last step when the list is empty', async ({ assert }) => {
-    const result = await new MiddlewareRunner([]).run(makeContext(), async () => refresh())
+    const result = await new MiddlewareRunner([], toServerError).run(makeContext(), async () =>
+      refresh()
+    )
 
     assert.deepEqual(result, refresh())
   })
@@ -54,7 +64,7 @@ test.group('MiddlewareRunner', () => {
     }
     const ctx = makeContext()
 
-    const result = await new MiddlewareRunner([auth]).run(ctx, () =>
+    const result = await new MiddlewareRunner([auth], toServerError).run(ctx, () =>
       app.renderView(ctx, { resource: 'invoices', view: 'index' })
     )
 
@@ -65,10 +75,13 @@ test.group('MiddlewareRunner', () => {
     let lastRan = false
     const guard: Middleware = async () => error(403, 'Forbidden')
 
-    const result = await new MiddlewareRunner([guard]).run(makeContext(), async () => {
-      lastRan = true
-      return success()
-    })
+    const result = await new MiddlewareRunner([guard], toServerError).run(
+      makeContext(),
+      async () => {
+        lastRan = true
+        return success()
+      }
+    )
 
     assert.deepEqual(result, error(403, 'Forbidden'))
     assert.isFalse(lastRan)
@@ -90,8 +103,9 @@ test.group('MiddlewareRunner', () => {
       return result
     }
 
-    const result = await new MiddlewareRunner([guestsToLogin]).run(makeContext(), async () =>
-      error(401, 'Sign in to see this view')
+    const result = await new MiddlewareRunner([guestsToLogin], toServerError).run(
+      makeContext(),
+      async () => error(401, 'Sign in to see this view')
     )
 
     assert.deepEqual(result, {
@@ -117,8 +131,9 @@ test.group('MiddlewareRunner', () => {
       })()
     }
 
-    const result = await new MiddlewareRunner([countResponses]).run(makeContext(), async () =>
-      streamOf(success(), refresh())
+    const result = await new MiddlewareRunner([countResponses], toServerError).run(
+      makeContext(),
+      async () => streamOf(success(), refresh())
     )
 
     assert.isTrue(isStream(result))
@@ -137,13 +152,88 @@ test.group('MiddlewareRunner', () => {
       return result
     }
 
-    const result = await new MiddlewareRunner([twice]).run(makeContext(), async () => {
-      lastRuns++
-      return success()
-    })
+    const result = await new MiddlewareRunner([twice], toServerError).run(
+      makeContext(),
+      async () => {
+        lastRuns++
+        return success()
+      }
+    )
 
     assert.deepEqual(result, success())
     assert.isUndefined(secondResult)
     assert.equal(lastRuns, 1)
+  })
+
+  test('give the result of the error handler to the middleware before a middleware that throws', async ({
+    assert,
+  }) => {
+    let received: unknown = 'not called'
+    const reader: Middleware = async (_ctx, next) => {
+      received = await next()
+      return success()
+    }
+    const failing: Middleware = async () => {
+      throw new Error('Database down')
+    }
+
+    const result = await new MiddlewareRunner([reader, failing], toServerError).run(
+      makeContext(),
+      async () => refresh()
+    )
+
+    assert.deepEqual(received, error(500, 'Server error'))
+    assert.deepEqual(result, success())
+  })
+
+  test('give the result of the error handler to the last middleware when the last step throws', async ({
+    assert,
+  }) => {
+    let received: unknown = 'not called'
+    const reader: Middleware = async (_ctx, next) => {
+      received = await next()
+      return success()
+    }
+
+    const result = await new MiddlewareRunner([reader], toServerError).run(
+      makeContext(),
+      async () => {
+        throw new Error('Database down')
+      }
+    )
+
+    assert.deepEqual(received, error(500, 'Server error'))
+    assert.deepEqual(result, success())
+  })
+
+  test('give the result of the error handler when the first middleware throws', async ({
+    assert,
+  }) => {
+    const failing: Middleware = async () => {
+      throw new Error('Database down')
+    }
+
+    const result = await new MiddlewareRunner([failing], toServerError).run(
+      makeContext(),
+      async () => success()
+    )
+
+    assert.deepEqual(result, error(500, 'Server error'))
+  })
+
+  test('give the error and the context to the error handler', async ({ assert }) => {
+    const failure = new Error('Database down')
+    const ctx = makeContext()
+    let received: { error: unknown; ctx: unknown } | undefined
+
+    await new MiddlewareRunner([], async (handlerError, handlerCtx) => {
+      received = { error: handlerError, ctx: handlerCtx }
+      return error(500, 'Server error')
+    }).run(ctx, async () => {
+      throw failure
+    })
+
+    assert.strictEqual(received?.error, failure)
+    assert.strictEqual(received?.ctx, ctx)
   })
 })

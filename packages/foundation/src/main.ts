@@ -8,7 +8,7 @@
  */
 
 export * from './app.ts'
+export * from './context.ts'
 export * from './is_stream.ts'
 export * from './middleware_runner.ts'
-export type * from './context.ts'
 export type * from './types.ts'

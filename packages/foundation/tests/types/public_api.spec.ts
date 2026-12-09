@@ -10,13 +10,15 @@
 import { test } from '@japa/runner'
 import type { BacklitResponse } from '@usebacklit/protocol'
 
+import { makeContext, toServerError } from '../helpers/calls.ts'
 import { FakeResolver } from '../helpers/resolver.ts'
 import {
   App,
+  Context,
   isStream,
   MiddlewareRunner,
   type CallResult,
-  type Context,
+  type ErrorHandler,
   type Handler,
   type HttpData,
   type Middleware,
@@ -39,6 +41,36 @@ test.group('Types | context', () => {
     expectTypeOf<Context>().toHaveProperty('user').toEqualTypeOf<User | undefined>()
   })
 
+  test('make the context with the address, the protocol and the transports', ({ expectTypeOf }) => {
+    expectTypeOf<ConstructorParameters<typeof Context>>().toEqualTypeOf<
+      [
+        {
+          protocol: Protocol
+          kind: 'view' | 'action'
+          resource: string
+          name: string
+          isPublic: boolean
+          http?: HttpData
+          stdio?: StdioData
+          user?: User
+        },
+      ]
+    >()
+    expectTypeOf(
+      new Context({
+        protocol: 'backlit',
+        kind: 'view',
+        resource: 'invoices',
+        name: 'index',
+        isPublic: true,
+      })
+    ).toEqualTypeOf<Context>()
+  })
+
+  test('take the values that an app merges into Context', ({ expectTypeOf }) => {
+    expectTypeOf<Context>().toHaveProperty('tenant').toEqualTypeOf<string | undefined>()
+  })
+
   test('take the fields that an app merges into User', ({ expectTypeOf }) => {
     expectTypeOf<User>().toEqualTypeOf<{ id: number }>()
   })
@@ -55,9 +87,25 @@ test.group('Types | middleware', () => {
     expectTypeOf<Middleware>().toEqualTypeOf<(ctx: Context, next: NextFn) => Promise<CallResult>>()
   })
 
+  test('take the error and the context in the error handler, and give a call result', ({
+    expectTypeOf,
+  }) => {
+    expectTypeOf<ErrorHandler>().toEqualTypeOf<
+      (error: unknown, ctx: Context) => Promise<CallResult>
+    >()
+    expectTypeOf<ConstructorParameters<typeof MiddlewareRunner>>().toEqualTypeOf<
+      [Middleware[], ErrorHandler]
+    >()
+  })
+
   test('refuse a middleware that returns something other than a call result', () => {
     // @ts-expect-error -- a middleware gives a Backlit response or a stream of them
-    new MiddlewareRunner([async () => 'done'])
+    new MiddlewareRunner([async () => 'done'], toServerError)
+  })
+
+  test('refuse a runner with no error handler', () => {
+    // @ts-expect-error -- the integration gives the error handler
+    new MiddlewareRunner([])
   })
 
   test('give a call result from the runner', ({ expectTypeOf }) => {
@@ -103,8 +151,7 @@ test.group('Types | App', () => {
 
   test('refuse an action with no input', () => {
     const app = new App(new FakeResolver())
-    const ctx = {} as Context
     // @ts-expect-error -- `invokeAction` takes the input as its third argument
-    void app.invokeAction(ctx, { resource: 'invoices', action: 'delete' })
+    void app.invokeAction(makeContext(), { resource: 'invoices', action: 'delete' })
   })
 })

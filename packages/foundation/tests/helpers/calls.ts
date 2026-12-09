@@ -15,7 +15,7 @@ import type {
 } from '@usebacklit/protocol'
 
 import packageJson from '../../package.json' with { type: 'json' }
-import { isStream, type CallResult, type Context } from '../../src/main.ts'
+import { Context, isStream, type CallResult, type ErrorHandler } from '../../src/main.ts'
 
 /**
  * The release version of the packages, which each Backlit response carries.
@@ -26,16 +26,24 @@ export const VERSION = packageJson.version
  * The context of a call over the Backlit protocol, with no user and no
  * transport. A test gives the values that it needs.
  */
-export function makeContext(values: Partial<Context> = {}): Context {
-  return {
+export function makeContext(
+  values: Partial<ConstructorParameters<typeof Context>[0]> = {}
+): Context {
+  return new Context({
     protocol: 'backlit',
     kind: 'view',
     resource: 'invoices',
     name: 'index',
     isPublic: false,
     ...values,
-  }
+  })
 }
+
+/**
+ * An error handler that turns each error into an `error` response with
+ * status `500`, as the HTTP integration does.
+ */
+export const toServerError: ErrorHandler = async () => error(500, 'Server error')
 
 /** A `success` response with status `200`. */
 export function success(): SuccessResponse {

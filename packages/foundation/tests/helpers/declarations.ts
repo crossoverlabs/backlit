@@ -8,12 +8,16 @@
  */
 
 /**
- * The tests add to `User` and `Protocols` as an app and an integration do, by
- * declaration merging.
+ * The tests add to `User`, `Context` and `Protocols` as an app and an
+ * integration do, by declaration merging.
  */
 declare module '../../src/main.ts' {
   interface User {
     id: number
+  }
+
+  interface Context {
+    tenant?: string
   }
 
   interface Protocols {
