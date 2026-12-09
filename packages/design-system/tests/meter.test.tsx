@@ -3,6 +3,7 @@ import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 
 import { Meter, MeterText } from '../src/main.ts'
+import { firstChildOf } from './helpers/elements.ts'
 
 test('a meter has the meter role and gives its value as aria-valuenow', async () => {
   await render(<Meter aria-label="Raised" value={4200} max={10000} />)
@@ -38,9 +39,9 @@ test('a meter with a tone writes the tone on its fill', async () => {
 
   const meter = page.getByRole('meter', { name: 'Quota' })
   await expect.element(meter).not.toHaveAttribute('data-tone')
-  const fill = meter.element().firstElementChild?.firstElementChild
-  expect(fill?.getAttribute('data-slot')).toBe('meter-indicator')
-  expect(fill?.getAttribute('data-tone')).toBe('danger')
+  const fill = firstChildOf(firstChildOf(meter.element()))
+  await expect.element(fill).toHaveAttribute('data-slot', 'meter-indicator')
+  await expect.element(fill).toHaveAttribute('data-tone', 'danger')
 })
 
 test('a meter with no tone writes no tone on its fill', async () => {
@@ -48,9 +49,9 @@ test('a meter with no tone writes no tone on its fill', async () => {
 
   const meter = page.getByRole('meter', { name: 'Quota' })
   await expect.element(meter).toBeVisible()
-  const fill = meter.element().firstElementChild?.firstElementChild
-  expect(fill?.getAttribute('data-slot')).toBe('meter-indicator')
-  expect(fill?.hasAttribute('data-tone')).toBe(false)
+  const fill = firstChildOf(firstChildOf(meter.element()))
+  await expect.element(fill).toHaveAttribute('data-slot', 'meter-indicator')
+  await expect.element(fill).not.toHaveAttribute('data-tone')
 })
 
 test('meter text shows the percentage, then the count in the muted colour', async () => {

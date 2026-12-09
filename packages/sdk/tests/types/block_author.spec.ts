@@ -19,6 +19,7 @@ import {
   fields,
   FieldBuilder,
   FIELD_NAME,
+  FIELD_ROW,
   NODE_FOR,
   VALUE_FOR,
   type FieldBuilderContract,
@@ -116,6 +117,31 @@ test.group('Types | block author | fields of a block', () => {
     const field = fields.number('plan').configure((row: Customer) => ({ max: row.plan }))
 
     expectTypeOf(field).not.toExtend<FieldBuilderContract<string, unknown, Order>>()
+  })
+
+  test('carry the row type of the configure callback in FIELD_ROW', ({ expectTypeOf }) => {
+    type Order = { status: string }
+    const field = fields
+      .text('status')
+      .configure((row: Order) => ({ tone: row.status === 'paid' ? 'success' : undefined }))
+
+    expectTypeOf(field[FIELD_ROW]).toEqualTypeOf<((row: Order) => void) | undefined>()
+  })
+
+  test('carry an unknown row in FIELD_ROW when no callback names the row', ({ expectTypeOf }) => {
+    expectTypeOf(fields.boolean('isPaid')[FIELD_ROW]).toEqualTypeOf<
+      ((row: unknown) => void) | undefined
+    >()
+  })
+
+  test('refuse to read FIELD_ROW as the row of other records', () => {
+    type Order = { status: string }
+    type Customer = { plan: number }
+    const field = fields.number('plan').configure((row: Customer) => ({ max: row.plan }))
+
+    // @ts-expect-error the field reads customers, so it cannot read an order
+    const readOrder: ((row: Order) => void) | undefined = field[FIELD_ROW]
+    void readOrder
   })
 
   test('carry the value of the kind', ({ expectTypeOf }) => {

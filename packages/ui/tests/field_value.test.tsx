@@ -9,6 +9,7 @@ import {
   FieldValue,
   type FieldValueProps,
 } from '../src/main.ts'
+import { firstChildOf } from './helpers/elements.ts'
 import { booleanField, numberField, providerWith, textField } from './helpers/fields.tsx'
 import type {} from './helpers/icon_variant.ts'
 import type {} from './helpers/print_role.ts'
@@ -169,7 +170,7 @@ test('a plain text field in detail keeps line breaks', async () => {
 
   const element = page.getByText(multiline)
   await expect.element(element).toHaveStyle({ whiteSpace: 'pre-line' })
-  expect(element.element().textContent).toBe(multiline)
+  await expect.element(element).toHaveTextContent(multiline, { normalizeWhitespace: false })
 })
 
 test('a text badge takes the tone of the value over the tone of the node', async () => {
@@ -214,9 +215,10 @@ test('a text indicator takes the tone of the value over the tone of the node', a
     { wrapper: Provider }
   )
 
+  // No locator reaches the root of the indicator, the parent of its text.
   const root = page.getByText('Failed').element().parentElement
-  expect(root?.getAttribute('data-slot')).toBe('indicator')
-  expect(root?.getAttribute('data-tone')).toBe('danger')
+  await expect.element(root).toHaveAttribute('data-slot', 'indicator')
+  await expect.element(root).toHaveAttribute('data-tone', 'danger')
 })
 
 test('a text indicator falls back to the tone of the node, and draws neutral with no tone', async () => {
@@ -232,10 +234,11 @@ test('a text indicator falls back to the tone of the node, and draws neutral wit
     { wrapper: Provider }
   )
 
+  // No locator reaches the root of the indicator, the parent of its text.
   const pendingRoot = page.getByText('Pending').element().parentElement
   const queuedRoot = page.getByText('Queued').element().parentElement
-  expect(pendingRoot?.getAttribute('data-tone')).toBe('warning')
-  expect(queuedRoot?.getAttribute('data-tone')).toBe('neutral')
+  await expect.element(pendingRoot).toHaveAttribute('data-tone', 'warning')
+  await expect.element(queuedRoot).toHaveAttribute('data-tone', 'neutral')
 })
 
 test('a text field with no value shows nothing', async () => {
@@ -255,44 +258,37 @@ test.each([
   { role: 'summary', value: 0, text: '0' },
 ] as const)('a number in the $role role shows $value as "$text"', async ({ role, value, text }) => {
   const { Provider } = providerWith()
-  await render(
-    <span data-testid="cell">
-      <FieldValue field={numberField({ role, variant: 'plain' })} value={value} />
-    </span>,
-    { wrapper: Provider }
-  )
+  await render(<FieldValue field={numberField({ role, variant: 'plain' })} value={value} />, {
+    wrapper: Provider,
+  })
 
-  await expect.element(page.getByTestId('cell')).toHaveTextContent(text)
+  await expect.element(page.getByText(text, { exact: true })).toBeVisible()
 })
 
 test('a number with decimals on the field fixes its fraction digits', async () => {
   const { Provider } = providerWith()
   await render(
-    <span data-testid="cell">
-      <FieldValue
-        field={numberField({ role: 'summary', variant: 'plain', decimals: 2 })}
-        value={3}
-      />
-    </span>,
+    <FieldValue
+      field={numberField({ role: 'summary', variant: 'plain', decimals: 2 })}
+      value={3}
+    />,
     { wrapper: Provider }
   )
 
-  await expect.element(page.getByTestId('cell')).toHaveTextContent('3.00')
+  await expect.element(page.getByText('3.00', { exact: true })).toBeVisible()
 })
 
 test('a number takes the decimals of its record over the decimals of the field', async () => {
   const { Provider } = providerWith()
   await render(
-    <span data-testid="cell">
-      <FieldValue
-        field={numberField({ role: 'detail', variant: 'plain', decimals: 0 })}
-        value={{ value: 1.5, decimals: 2 }}
-      />
-    </span>,
+    <FieldValue
+      field={numberField({ role: 'detail', variant: 'plain', decimals: 0 })}
+      value={{ value: 1.5, decimals: 2 }}
+    />,
     { wrapper: Provider }
   )
 
-  await expect.element(page.getByTestId('cell')).toHaveTextContent('1.50')
+  await expect.element(page.getByText('1.50', { exact: true })).toBeVisible()
 })
 
 test.each(['summary', 'detail'] as const)(
@@ -300,29 +296,22 @@ test.each(['summary', 'detail'] as const)(
   async (role) => {
     const { Provider } = providerWith()
     await render(
-      <span data-testid="cell">
-        <FieldValue
-          field={numberField({ role, variant: 'plain', format: 'integer' })}
-          value={3.7}
-        />
-      </span>,
+      <FieldValue field={numberField({ role, variant: 'plain', format: 'integer' })} value={3.7} />,
       { wrapper: Provider }
     )
 
-    await expect.element(page.getByTestId('cell')).toHaveTextContent('4')
+    await expect.element(page.getByText('4', { exact: true })).toBeVisible()
   }
 )
 
 test('a number with no value shows a dash', async () => {
   const { Provider } = providerWith()
   await render(
-    <span data-testid="cell">
-      <FieldValue field={numberField({ role: 'summary', variant: 'plain' })} value={null} />
-    </span>,
+    <FieldValue field={numberField({ role: 'summary', variant: 'plain' })} value={null} />,
     { wrapper: Provider }
   )
 
-  await expect.element(page.getByTestId('cell')).toHaveTextContent('—')
+  await expect.element(page.getByText('—', { exact: true })).toBeVisible()
 })
 
 test.each(['summary', 'detail'] as const)(
@@ -344,16 +333,14 @@ test.each(['summary', 'detail'] as const)(
 test('an identifier with no value shows a dash', async () => {
   const { Provider } = providerWith()
   await render(
-    <span data-testid="cell">
-      <FieldValue
-        field={numberField({ role: 'summary', variant: 'plain', format: 'identifier' })}
-        value={null}
-      />
-    </span>,
+    <FieldValue
+      field={numberField({ role: 'summary', variant: 'plain', format: 'identifier' })}
+      value={null}
+    />,
     { wrapper: Provider }
   )
 
-  await expect.element(page.getByTestId('cell')).toHaveTextContent('—')
+  await expect.element(page.getByText('—', { exact: true })).toBeVisible()
   await expect.element(page.getByRole('button')).not.toBeInTheDocument()
 })
 
@@ -368,79 +355,71 @@ test.each([
   async ({ role, value, currency, text }) => {
     const { Provider } = providerWith()
     await render(
-      <span data-testid="cell">
-        <FieldValue
-          field={numberField({ role, variant: 'plain', format: 'currency', currency })}
-          value={value}
-        />
-      </span>,
+      <FieldValue
+        field={numberField({ role, variant: 'plain', format: 'currency', currency })}
+        value={value}
+      />,
       { wrapper: Provider }
     )
 
-    await expect.element(page.getByTestId('cell')).toHaveTextContent(text)
+    await expect.element(page.getByText(text, { exact: true })).toBeVisible()
   }
 )
 
 test('money with minorUnits shows 120050 USD as "$1,200.50"', async () => {
   const { Provider } = providerWith()
   await render(
-    <span data-testid="cell">
-      <FieldValue
-        field={numberField({
-          role: 'summary',
-          variant: 'plain',
-          format: 'currency',
-          currency: 'USD',
-          minorUnits: true,
-        })}
-        value={120050}
-      />
-    </span>,
+    <FieldValue
+      field={numberField({
+        role: 'summary',
+        variant: 'plain',
+        format: 'currency',
+        currency: 'USD',
+        minorUnits: true,
+      })}
+      value={120050}
+    />,
     { wrapper: Provider }
   )
 
-  await expect.element(page.getByTestId('cell')).toHaveTextContent('$1,200.50')
+  await expect.element(page.getByText('$1,200.50', { exact: true })).toBeVisible()
 })
 
 test('money takes the currency of its record over the currency of the field', async () => {
   const { Provider } = providerWith()
   await render(
-    <span data-testid="cell">
-      <FieldValue
-        field={numberField({
-          role: 'detail',
-          variant: 'plain',
-          format: 'currency',
-          currency: 'USD',
-        })}
-        value={{ value: 940, currency: 'EUR' }}
-      />
-    </span>,
+    <FieldValue
+      field={numberField({
+        role: 'detail',
+        variant: 'plain',
+        format: 'currency',
+        currency: 'USD',
+      })}
+      value={{ value: 940, currency: 'EUR' }}
+    />,
     { wrapper: Provider }
   )
 
-  await expect.element(page.getByTestId('cell')).toHaveTextContent('€940.00')
+  await expect.element(page.getByText('€940.00', { exact: true })).toBeVisible()
 })
 
 test('money with decimals fixes its fraction digits', async () => {
   const { Provider } = providerWith()
   await render(
-    <span data-testid="cell">
-      <FieldValue
-        field={numberField({
-          role: 'summary',
-          variant: 'plain',
-          format: 'currency',
-          currency: 'USD',
-          decimals: 0,
-        })}
-        value={1200.4}
-      />
-    </span>,
+    <FieldValue
+      field={numberField({
+        role: 'summary',
+        variant: 'plain',
+        format: 'currency',
+        currency: 'USD',
+        decimals: 0,
+      })}
+      value={1200.4}
+    />,
     { wrapper: Provider }
   )
 
-  await expect.element(page.getByTestId('cell')).toHaveTextContent('$1,200')
+  await expect.element(page.getByText('$1,200', { exact: true })).toBeVisible()
 })
 
 test.each([{ currency: undefined }, { currency: 'US' }])(
@@ -448,21 +427,19 @@ test.each([{ currency: undefined }, { currency: 'US' }])(
   async ({ currency }) => {
     const { Provider, defects } = providerWith()
     await render(
-      <span data-testid="cell">
-        <FieldValue
-          field={numberField({
-            role: 'summary',
-            variant: 'plain',
-            format: 'currency',
-            ...(currency !== undefined && { currency }),
-          })}
-          value={1200}
-        />
-      </span>,
+      <FieldValue
+        field={numberField({
+          role: 'summary',
+          variant: 'plain',
+          format: 'currency',
+          ...(currency !== undefined && { currency }),
+        })}
+        value={1200}
+      />,
       { wrapper: Provider }
     )
 
-    await expect.element(page.getByTestId('cell')).toHaveTextContent('—')
+    await expect.element(page.getByText('—', { exact: true })).toBeVisible()
     expect(defects).toContainEqual({
       message: 'money in field "stock" has no currency code of three letters; showing "—".',
     })
@@ -479,21 +456,19 @@ test.each([
   async ({ role, decimals, value, text }) => {
     const { Provider } = providerWith()
     await render(
-      <span data-testid="cell">
-        <FieldValue
-          field={numberField({
-            role,
-            variant: 'plain',
-            format: 'percent',
-            ...(decimals !== undefined && { decimals }),
-          })}
-          value={value}
-        />
-      </span>,
+      <FieldValue
+        field={numberField({
+          role,
+          variant: 'plain',
+          format: 'percent',
+          ...(decimals !== undefined && { decimals }),
+        })}
+        value={value}
+      />,
       { wrapper: Provider }
     )
 
-    await expect.element(page.getByTestId('cell')).toHaveTextContent(text)
+    await expect.element(page.getByText(text, { exact: true })).toBeVisible()
   }
 )
 
@@ -507,53 +482,47 @@ test.each([
   async ({ role, value, unit, text }) => {
     const { Provider } = providerWith()
     await render(
-      <span data-testid="cell">
-        <FieldValue
-          field={numberField({ role, variant: 'plain', format: 'unit', unit })}
-          value={value}
-        />
-      </span>,
+      <FieldValue
+        field={numberField({ role, variant: 'plain', format: 'unit', unit })}
+        value={value}
+      />,
       { wrapper: Provider }
     )
 
-    await expect.element(page.getByTestId('cell')).toHaveTextContent(text)
+    await expect.element(page.getByText(text, { exact: true })).toBeVisible()
   }
 )
 
 test('a measurement takes the unit of its record over the unit of the field', async () => {
   const { Provider } = providerWith()
   await render(
-    <span data-testid="cell">
-      <FieldValue
-        field={numberField({ role: 'summary', variant: 'plain', format: 'unit', unit: 'kilogram' })}
-        value={{ value: 5, unit: 'pound' }}
-      />
-    </span>,
+    <FieldValue
+      field={numberField({ role: 'summary', variant: 'plain', format: 'unit', unit: 'kilogram' })}
+      value={{ value: 5, unit: 'pound' }}
+    />,
     { wrapper: Provider }
   )
 
-  await expect.element(page.getByTestId('cell')).toHaveTextContent('5 lb')
+  await expect.element(page.getByText('5 lb', { exact: true })).toBeVisible()
 })
 
 test('a measurement with decimals fixes its fraction digits', async () => {
   const { Provider } = providerWith()
   await render(
-    <span data-testid="cell">
-      <FieldValue
-        field={numberField({
-          role: 'detail',
-          variant: 'plain',
-          format: 'unit',
-          unit: 'kilogram',
-          decimals: 2,
-        })}
-        value={2.4}
-      />
-    </span>,
+    <FieldValue
+      field={numberField({
+        role: 'detail',
+        variant: 'plain',
+        format: 'unit',
+        unit: 'kilogram',
+        decimals: 2,
+      })}
+      value={2.4}
+    />,
     { wrapper: Provider }
   )
 
-  await expect.element(page.getByTestId('cell')).toHaveTextContent('2.40 kg')
+  await expect.element(page.getByText('2.40 kg', { exact: true })).toBeVisible()
 })
 
 test.each([{ unit: undefined }, { unit: 'kgs' }])(
@@ -561,22 +530,20 @@ test.each([{ unit: undefined }, { unit: 'kgs' }])(
   async ({ unit }) => {
     const { Provider, defects } = providerWith()
     await render(
-      <span data-testid="cell">
-        <FieldValue
-          field={numberField({
-            role: 'summary',
-            variant: 'plain',
-            format: 'unit',
-            // A node from another server can give any name.
-            ...(unit !== undefined && { unit: unit as NumberUnit }),
-          })}
-          value={2.4}
-        />
-      </span>,
+      <FieldValue
+        field={numberField({
+          role: 'summary',
+          variant: 'plain',
+          format: 'unit',
+          // A node from another server can give any name.
+          ...(unit !== undefined && { unit: unit as NumberUnit }),
+        })}
+        value={2.4}
+      />,
       { wrapper: Provider }
     )
 
-    await expect.element(page.getByTestId('cell')).toHaveTextContent('—')
+    await expect.element(page.getByText('—', { exact: true })).toBeVisible()
     expect(defects).toContainEqual({
       message: 'a measurement in field "stock" has no unit of Intl.NumberFormat; showing "—".',
     })
@@ -595,16 +562,14 @@ test.each([
   async ({ role, value, text }) => {
     const { Provider } = providerWith()
     await render(
-      <span data-testid="cell">
-        <FieldValue
-          field={numberField({ role, variant: 'plain', format: 'fileSize' })}
-          value={value}
-        />
-      </span>,
+      <FieldValue
+        field={numberField({ role, variant: 'plain', format: 'fileSize' })}
+        value={value}
+      />,
       { wrapper: Provider }
     )
 
-    await expect.element(page.getByTestId('cell')).toHaveTextContent(text)
+    await expect.element(page.getByText(text, { exact: true })).toBeVisible()
   }
 )
 
@@ -617,21 +582,19 @@ test.each([
   async ({ decimals, value, text }) => {
     const { Provider } = providerWith()
     await render(
-      <span data-testid="cell">
-        <FieldValue
-          field={numberField({
-            role: 'summary',
-            variant: 'plain',
-            format: 'fileSize',
-            ...(decimals !== undefined && { decimals }),
-          })}
-          value={value}
-        />
-      </span>,
+      <FieldValue
+        field={numberField({
+          role: 'summary',
+          variant: 'plain',
+          format: 'fileSize',
+          ...(decimals !== undefined && { decimals }),
+        })}
+        value={value}
+      />,
       { wrapper: Provider }
     )
 
-    await expect.element(page.getByTestId('cell')).toHaveTextContent(text)
+    await expect.element(page.getByText(text, { exact: true })).toBeVisible()
   }
 )
 
@@ -641,31 +604,27 @@ test.each([
 ])('a binary file size shows $value as "$text"', async ({ value, text }) => {
   const { Provider } = providerWith()
   await render(
-    <span data-testid="cell">
-      <FieldValue
-        field={numberField({ role: 'summary', variant: 'plain', format: 'fileSize', binary: true })}
-        value={value}
-      />
-    </span>,
+    <FieldValue
+      field={numberField({ role: 'summary', variant: 'plain', format: 'fileSize', binary: true })}
+      value={value}
+    />,
     { wrapper: Provider }
   )
 
-  await expect.element(page.getByTestId('cell')).toHaveTextContent(text)
+  await expect.element(page.getByText(text, { exact: true })).toBeVisible()
 })
 
 test('a file size takes binary from its record', async () => {
   const { Provider } = providerWith()
   await render(
-    <span data-testid="cell">
-      <FieldValue
-        field={numberField({ role: 'summary', variant: 'plain', format: 'fileSize' })}
-        value={{ value: 2450000, binary: true }}
-      />
-    </span>,
+    <FieldValue
+      field={numberField({ role: 'summary', variant: 'plain', format: 'fileSize' })}
+      value={{ value: 2450000, binary: true }}
+    />,
     { wrapper: Provider }
   )
 
-  await expect.element(page.getByTestId('cell')).toHaveTextContent('2.34 MB')
+  await expect.element(page.getByText('2.34 MB', { exact: true })).toBeVisible()
 })
 
 test('a bar in the summary role draws only a meter, and its tooltip gives the percentage and the count', async () => {
@@ -826,13 +785,11 @@ test('a bar of a file size gives its count in the file size format', async () =>
 test('a bar with no value shows a dash and no meter', async () => {
   const { Provider } = providerWith()
   await render(
-    <span data-testid="value">
-      <FieldValue field={numberField({ role: 'summary', variant: 'bar', max: 10 })} value={null} />
-    </span>,
+    <FieldValue field={numberField({ role: 'summary', variant: 'bar', max: 10 })} value={null} />,
     { wrapper: Provider }
   )
 
-  await expect.element(page.getByTestId('value')).toHaveTextContent('—')
+  await expect.element(page.getByText('—', { exact: true })).toBeVisible()
   await expect.element(page.getByRole('meter')).not.toBeInTheDocument()
 })
 
@@ -848,16 +805,14 @@ test.each([
   async ({ role, value, text }) => {
     const { Provider } = providerWith()
     await render(
-      <span data-testid="cell">
-        <FieldValue
-          field={numberField({ role, variant: 'plain', format: 'duration' })}
-          value={value}
-        />
-      </span>,
+      <FieldValue
+        field={numberField({ role, variant: 'plain', format: 'duration' })}
+        value={value}
+      />,
       { wrapper: Provider }
     )
 
-    await expect.element(page.getByTestId('cell').getByText(text, { exact: true })).toBeVisible()
+    await expect.element(page.getByText(text, { exact: true })).toBeVisible()
   }
 )
 
@@ -869,68 +824,58 @@ test.each([
 ])('a duration with storedUnit millisecond shows $value as "$text"', async ({ value, text }) => {
   const { Provider } = providerWith()
   await render(
-    <span data-testid="cell">
-      <FieldValue
-        field={numberField({
-          role: 'summary',
-          variant: 'plain',
-          format: 'duration',
-          storedUnit: 'millisecond',
-        })}
-        value={value}
-      />
-    </span>,
+    <FieldValue
+      field={numberField({
+        role: 'summary',
+        variant: 'plain',
+        format: 'duration',
+        storedUnit: 'millisecond',
+      })}
+      value={value}
+    />,
     { wrapper: Provider }
   )
 
-  await expect.element(page.getByTestId('cell').getByText(text, { exact: true })).toBeVisible()
+  await expect.element(page.getByText(text, { exact: true })).toBeVisible()
 })
 
 test('a duration in seconds shows no milliseconds', async () => {
   const { Provider } = providerWith()
   await render(
-    <span data-testid="cell">
-      <FieldValue
-        field={numberField({ role: 'summary', variant: 'plain', format: 'duration' })}
-        value={1.4}
-      />
-    </span>,
+    <FieldValue
+      field={numberField({ role: 'summary', variant: 'plain', format: 'duration' })}
+      value={1.4}
+    />,
     { wrapper: Provider }
   )
 
-  await expect.element(page.getByTestId('cell').getByText('1s', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('1s', { exact: true })).toBeVisible()
 })
 
 test('a duration takes storedUnit from its record', async () => {
   const { Provider } = providerWith()
   await render(
-    <span data-testid="cell">
-      <FieldValue
-        field={numberField({ role: 'detail', variant: 'plain', format: 'duration' })}
-        value={{ value: 1500, storedUnit: 'millisecond' }}
-      />
-    </span>,
+    <FieldValue
+      field={numberField({ role: 'detail', variant: 'plain', format: 'duration' })}
+      value={{ value: 1500, storedUnit: 'millisecond' }}
+    />,
     { wrapper: Provider }
   )
 
-  await expect
-    .element(page.getByTestId('cell').getByText('1s 500ms', { exact: true }))
-    .toBeVisible()
+  await expect.element(page.getByText('1s 500ms', { exact: true })).toBeVisible()
 })
 
 test('a duration with no value shows a dash', async () => {
   const { Provider } = providerWith()
   await render(
-    <span data-testid="cell">
-      <FieldValue
-        field={numberField({ role: 'summary', variant: 'plain', format: 'duration' })}
-        value={null}
-      />
-    </span>,
+    <FieldValue
+      field={numberField({ role: 'summary', variant: 'plain', format: 'duration' })}
+      value={null}
+    />,
     { wrapper: Provider }
   )
 
-  await expect.element(page.getByTestId('cell').getByText('—', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('—', { exact: true })).toBeVisible()
 })
 
 test.each([
@@ -943,21 +888,19 @@ test.each([
   async ({ value, format, currency, text }) => {
     const { Provider } = providerWith()
     await render(
-      <span data-testid="cell">
-        <FieldValue
-          field={numberField({
-            role: 'summary',
-            variant: 'compact',
-            ...(format !== undefined && { format }),
-            ...(currency !== undefined && { currency }),
-          })}
-          value={value}
-        />
-      </span>,
+      <FieldValue
+        field={numberField({
+          role: 'summary',
+          variant: 'compact',
+          ...(format !== undefined && { format }),
+          ...(currency !== undefined && { currency }),
+        })}
+        value={value}
+      />,
       { wrapper: Provider }
     )
 
-    await expect.element(page.getByTestId('cell')).toHaveTextContent(text)
+    await expect.element(page.getByText(text, { exact: true })).toBeVisible()
   }
 )
 
@@ -990,21 +933,19 @@ test.each([
 test('a compact number in the summary role shows $12.50 in full', async () => {
   const { Provider } = providerWith()
   await render(
-    <span data-testid="cell">
-      <FieldValue
-        field={numberField({
-          role: 'summary',
-          variant: 'compact',
-          format: 'currency',
-          currency: 'USD',
-        })}
-        value={12.5}
-      />
-    </span>,
+    <FieldValue
+      field={numberField({
+        role: 'summary',
+        variant: 'compact',
+        format: 'currency',
+        currency: 'USD',
+      })}
+      value={12.5}
+    />,
     { wrapper: Provider }
   )
 
-  await expect.element(page.getByTestId('cell')).toHaveTextContent('$12.50')
+  await expect.element(page.getByText('$12.50', { exact: true })).toBeVisible()
 })
 
 test('a compact number with decimals applies them only to the full value', async () => {
@@ -1031,29 +972,25 @@ test.each([
   async ({ format, value, text }) => {
     const { Provider } = providerWith()
     await render(
-      <span data-testid="cell">
-        <FieldValue
-          field={numberField({ role: 'summary', variant: 'compact', format })}
-          value={value}
-        />
-      </span>,
+      <FieldValue
+        field={numberField({ role: 'summary', variant: 'compact', format })}
+        value={value}
+      />,
       { wrapper: Provider }
     )
 
-    await expect.element(page.getByTestId('cell')).toHaveTextContent(text)
+    await expect.element(page.getByText(text, { exact: true })).toBeVisible()
   }
 )
 
 test('a number in the detail role shows 1248930 in full', async () => {
   const { Provider } = providerWith()
   await render(
-    <span data-testid="cell">
-      <FieldValue field={numberField({ role: 'detail', variant: 'plain' })} value={1248930} />
-    </span>,
+    <FieldValue field={numberField({ role: 'detail', variant: 'plain' })} value={1248930} />,
     { wrapper: Provider }
   )
 
-  await expect.element(page.getByTestId('cell')).toHaveTextContent('1,248,930')
+  await expect.element(page.getByText('1,248,930', { exact: true })).toBeVisible()
 })
 
 test('a number in the summary role shows the warning tone of its record', async () => {
@@ -1147,9 +1084,9 @@ test('a bar in the detail role takes the tone on its fill, and its text keeps it
 
   const meter = page.getByRole('meter', { name: 'Stock' })
   await expect.element(meter).toBeVisible()
-  const fill = meter.element().firstElementChild?.firstElementChild
-  expect(fill?.getAttribute('data-slot')).toBe('meter-indicator')
-  expect(fill?.getAttribute('data-tone')).toBe('danger')
+  const fill = firstChildOf(firstChildOf(meter.element()))
+  await expect.element(fill).toHaveAttribute('data-slot', 'meter-indicator')
+  await expect.element(fill).toHaveAttribute('data-tone', 'danger')
   await expect.element(page.getByText('95%', { exact: true })).not.toHaveAttribute('data-tone')
   await expect.element(page.getByText('95', { exact: true })).not.toHaveAttribute('data-tone')
   await expect.element(page.getByText('100', { exact: true })).not.toHaveAttribute('data-tone')
@@ -1167,9 +1104,9 @@ test('a bar in the summary role takes the tone of its field on its fill', async 
 
   const meter = page.getByRole('meter', { name: 'Stock' })
   await expect.element(meter).toBeVisible()
-  const fill = meter.element().firstElementChild?.firstElementChild
-  expect(fill?.getAttribute('data-slot')).toBe('meter-indicator')
-  expect(fill?.getAttribute('data-tone')).toBe('warning')
+  const fill = firstChildOf(firstChildOf(meter.element()))
+  await expect.element(fill).toHaveAttribute('data-slot', 'meter-indicator')
+  await expect.element(fill).toHaveAttribute('data-tone', 'warning')
 })
 
 test('money with the suffix "/ month" in the summary role shows "$49.00 / month"', async () => {

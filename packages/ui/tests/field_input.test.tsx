@@ -82,15 +82,15 @@ test('a kind with no input component shows the value as text and reports a defec
     role: 'input',
   } as unknown as Extract<Field, { role: 'input' }>
   await render(
-    <span data-testid="cell">
-      <TestForm values={{ score: 3 }}>
+    <TestForm values={{ score: 3 }}>
+      <span>
         <FieldInput field={field} name="score" />
-      </TestForm>
-    </span>,
+      </span>
+    </TestForm>,
     { wrapper: Provider }
   )
 
-  await expect.element(page.getByTestId('cell')).toHaveTextContent('3{"score":3}')
+  await expect.element(page.getByText('3', { exact: true })).toBeVisible()
   expect(defects).toEqual([
     { message: 'no input component for field kind "rating"; showing the value as plain text.' },
   ])
