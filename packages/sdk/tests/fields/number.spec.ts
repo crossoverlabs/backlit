@@ -115,6 +115,70 @@ test.group('Field | number | node', () => {
     assert.equal(node.max, 50)
   })
 
+  test('keep only the label and the description when configure gives a new format', ({
+    assert,
+  }) => {
+    const node = fields
+      .number('size', {
+        label: 'Size',
+        description: 'The size of the upload',
+        format: 'duration',
+        inputUnit: 'hour',
+        summaryVariant: 'bar',
+        max: 10,
+      })
+      .configure({ format: 'fileSize' })
+      [NODE_FOR]({ role: 'summary' })
+
+    assert.deepEqual(node, {
+      kind: 'number',
+      name: 'size',
+      label: 'Size',
+      description: 'The size of the upload',
+      format: 'fileSize',
+      role: 'summary',
+      variant: 'plain',
+    })
+  })
+
+  test('drop the options of the old format when configure gives a plain number', ({ assert }) => {
+    const node = fields
+      .number('callLength', {
+        label: 'Call length',
+        format: 'duration',
+        inputUnit: 'hour',
+        summaryVariant: 'bar',
+        max: 10,
+      })
+      .configure({ format: undefined })
+      [NODE_FOR]({ role: 'summary' })
+
+    assert.deepEqual(node, {
+      kind: 'number',
+      name: 'callLength',
+      label: 'Call length',
+      role: 'summary',
+      variant: 'plain',
+    })
+  })
+
+  test('put the options of configure over the label when it gives a new format', ({ assert }) => {
+    const node = fields
+      .number('size', { label: 'Call length', format: 'duration', inputUnit: 'hour' })
+      .configure({ format: 'fileSize', label: 'Size', inputUnit: 'gigabyte' })
+      [NODE_FOR]({ role: 'input' })
+
+    assert.deepEqual(node, {
+      kind: 'number',
+      name: 'size',
+      label: 'Size',
+      format: 'fileSize',
+      inputUnit: 'gigabyte',
+      role: 'input',
+      variant: 'input',
+    })
+  })
+
   test('use the default variant {variant} of the {role} role')
     .with([
       { role: 'summary', variant: 'plain' },
