@@ -1,12 +1,12 @@
 ---
 title: Tones
-description: How Backlit gives colour meaning to badges and indicators with built-in tones, per-record tones, and custom tones.
+description: How Backlit gives colour meaning to badges, indicators, numbers, and progress bars with built-in tones, per-record tones, and custom tones.
 ---
 
 This guide covers tones in Backlit. You will learn how to:
 
 - Use the five built-in tones
-- Set a fixed tone on a field
+- Set a fixed tone on a text or number field
 - Choose a tone for each record with `configure`
 - Add your own tone with module augmentation and CSS
 - Rely on the `neutral` fallback when a tone is missing or has no CSS rule
@@ -15,7 +15,11 @@ This guide covers tones in Backlit. You will learn how to:
 
 A **tone** names the meaning of a colour, such as `success` or `danger`, instead of naming a raw colour value like `#10b981`. On the server, the SDK sends only the tone name in the protocol JSON. On the client, the UI writes that name to a `data-tone` attribute, and the active theme supplies the colours through CSS variables. Because the server never hard-codes visual colours, switching themes or dark mode updates every toned element automatically.
 
-The UI applies tones to the `badge` and `indicator` Summary role variants and Detail role variants of a [Text field](/fields/text), and to the `badge` Summary role variant and Detail role variant of a [Boolean field](/fields/boolean) (`success` for `"Yes"` and `neutral` for `"No"`).
+The UI applies tones across three field kinds:
+
+- **[Text field](/fields/text):** the `badge` and `indicator` Summary role variants and Detail role variants.
+- **[Number field](/fields/number):** every Summary role variant and Detail role variant across every format except `identifier`. In `plain` and `compact`, the tone colours the number text (and its prefix or suffix); in `bar`, the tone colours only the bar's fill while keeping the percentage and count neutral.
+- **[Boolean field](/fields/boolean):** the `badge` Summary role variant and Detail role variant (`success` for `"Yes"` and `neutral` for `"No"`).
 
 ## The five built-in tones
 
@@ -31,7 +35,12 @@ Backlit ships with five built-in tones in `@usebacklit/protocol`:
 
 ## Setting a fixed tone
 
-When every record for a field shares the same tone, pass the `tone` option when you declare the field. The SDK puts that `tone` on the field node whenever the selected variant draws colour, such as the `badge` or `indicator` Summary role variants and Detail role variants of a text field. When the same field renders with a variant that does not draw colour, such as `plain` or an Input role variant, the SDK leaves `tone` off the node so you can reuse one field declaration across tables, show pages, and forms.
+When every record for a field shares the same tone, pass the `tone` option when you declare the field. The SDK puts that `tone` on the field node whenever the selected role and variant draw colour:
+
+- For a text field, the `badge` and `indicator` Summary role variants and Detail role variants carry `tone`.
+- For a number field, every Summary role variant and Detail role variant carries `tone` (except `format: 'identifier'`, where TypeScript rejects `tone`).
+
+When the same field renders in a role or variant that does not draw colour (such as `plain` on a text field, or any `input` role), the SDK leaves `tone` off the node so you can reuse one field declaration across tables, show pages, and forms.
 
 In the following example, you declare a `plan` text field with the `badge` Summary role variant and a fixed `info` tone.
 
@@ -46,13 +55,13 @@ In the following example, you declare a `plan` text field with the `badge` Summa
 
 ## Setting a tone for each record
 
-When the tone depends on the data of each record, call the `configure` method on the text field builder with a callback. The SDK runs your callback on the server for each record. When the normalized value is a string, the selected variant draws colour (`badge` or `indicator`), and your callback returns a `tone`, the SDK wraps that record's protocol value as `{ value, tone }`. When the normalized value is `null`, the SDK leaves it as `null` without wrapping it.
+When the tone depends on the data of each record, call the `configure` method on a text or number field builder with a callback. The SDK runs your callback on the server for each record. When the normalized value is present (not `null`), the selected role and variant draw colour, and your callback returns a `tone`, the SDK wraps that record's protocol value as `{ value, tone }` (alongside any other per-record options). When the normalized value is `null`, the SDK leaves it as `null` without wrapping it.
 
-If a field has both a fixed `tone` option and a `configure` callback, the tone returned for the record takes precedence over the fixed tone on the node. If you chain more than one `configure` callback on the same text field builder, the SDK runs them in order and the tone returned by a later callback wins. When the selected variant does not draw colour, such as `plain` or an Input role variant, the SDK still runs your callbacks for each record and leaves the tone out so the protocol value stays a plain string.
+If a field has both a fixed `tone` option and a `configure` callback, the tone returned for the record takes precedence over the fixed tone on the node. If you chain more than one `configure` callback on the same field builder, the SDK runs them in order and the tone returned by a later callback wins. When the selected role or variant does not draw colour (such as `plain` on a text field, or the `input` role), the SDK still runs your callbacks for each record and strips `tone` from the output.
 
-In the UI, `FieldValue` merges per-record options onto `field` before rendering components, so custom text components read `field.tone` directly without unwrapping `{ value, tone }`.
+In the UI, `FieldValue` merges per-record options onto `field` before rendering components, so custom field components read `field.tone` directly without unwrapping `{ value, tone }`.
 
-In the following example, your `configure` callback inspects each record's `status` and returns `success` for active records and `warning` for all other records.
+In the following examples, your `configure` callbacks compute a tone per record for a text status indicator and for a low-stock integer count.
 
 <FieldVariation
   case="fields/text_tone_configure"
@@ -60,17 +69,27 @@ In the following example, your `configure` callback inspects each record's `stat
   variant="indicator"
   record={{ status: 'Active' }}
 >
-  Use `configure` when each record's tone depends on its data, such as highlighting active statuses
-  differently from suspended ones.
+  Use `configure` on a text field when each record's tone depends on its data, such as highlighting
+  active statuses differently from suspended ones.
+</FieldVariation>
+
+<FieldVariation
+  case="fields/number_tone_configure"
+  role="summary"
+  variant="plain"
+  isDefault
+  record={{ stock: 4 }}
+>
+  Use `configure` on a number field to highlight thresholds such as low stock or overdue balances.
 </FieldVariation>
 
 ## Adding a custom tone
 
 The built-in tones live in the open `Tones` interface in `@usebacklit/protocol`. You add a custom tone in two steps: declare its name for TypeScript, and define its colours in CSS.
 
-First, merge your tone name into the `Tones` interface with `declare module '@usebacklit/protocol'`. Once declared, TypeScript accepts your tone name in the `tone` option and in `configure` callbacks, while still rejecting undeclared names.
+First, merge your tone name into the `Tones` interface with `declare module '@usebacklit/protocol'`. Once declared, TypeScript accepts your tone name in the `tone` option and in `configure` callbacks across both text and number fields, while still rejecting undeclared names.
 
-In the following example, your declaration adds the `brand` tone so TypeScript accepts `tone: 'brand'` on `fields.text`:
+In the following example, your declaration adds the `brand` tone so TypeScript accepts `tone: 'brand'`:
 
 ```ts title="src/types/backlit.ts"
 declare module '@usebacklit/protocol' {
@@ -82,7 +101,7 @@ declare module '@usebacklit/protocol' {
 export {}
 ```
 
-Next, add a `[data-tone='<name>']` CSS rule to your stylesheet that sets two CSS variables: `--tone` for fills and indicator dots, and `--tone-foreground` for text drawn on a tinted fill such as a badge. Add a matching `.dark [data-tone='<name>']` rule if you want a lighter text shade in dark mode.
+Next, add a `[data-tone='<name>']` CSS rule to your stylesheet that sets two CSS variables: `--tone` for fills (such as progress bars, badge tints, and indicator dots), and `--tone-foreground` for toned text (such as badge labels and toned numbers). Add a matching `.dark [data-tone='<name>']` rule if you want a lighter text shade in dark mode.
 
 In the following example, your stylesheet defines the light-mode and dark-mode colours for the `brand` tone:
 
@@ -99,11 +118,15 @@ In the following example, your stylesheet defines the light-mode and dark-mode c
 
 ## The `neutral` fallback
 
-The UI always has a safe colour to draw. When neither the record value nor the field node provides a tone, the UI sets `data-tone="neutral"`.
+The UI always has a safe colour to draw:
 
-The SDK does not reject tone names at runtime because the set of tones is open to custom additions. If the server sends a tone name that has no matching `[data-tone='<name>']` rule in your CSS, the default stylesheet's zero-specificity `:where([data-tone])` rule applies the `neutral` variables automatically. As a result, a missing stylesheet rule degrades cleanly to `neutral` instead of leaving invisible text or an uncoloured indicator.
+- On badges and indicators, when neither the record value nor the field node provides a tone, the UI sets `data-tone="neutral"`.
+- On numeric text (`plain` and `compact`), both `tone: 'neutral'` and an omitted tone omit `data-tone` so normal numbers stay in the standard text colour rather than the muted colour (which indicates an empty `"—"` value). On a `bar`, an omitted tone draws the default fill, while `tone: 'neutral'` draws the fill with `data-tone="neutral"`.
+
+The SDK does not reject tone names at runtime because the set of tones is open to custom additions. If the server sends a tone name that has no matching `[data-tone='<name>']` rule in your CSS, the default stylesheet's zero-specificity `:where([data-tone])` rule applies the `neutral` variables automatically. As a result, a missing stylesheet rule degrades cleanly to `neutral` instead of leaving invisible text or an uncoloured fill.
 
 ## Next steps
 
 - See badges and indicators in action on the [Text field](/fields/text) page.
+- See toned numbers and progress bars on the [Number field](/fields/number#choosing-a-tone) page.
 - Learn how to customize Backlit's theme tokens in [Installation](/installation#changing-the-styles).

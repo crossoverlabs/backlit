@@ -1,28 +1,38 @@
 ---
 title: Number field
-description: A field whose value is a number, including plain numbers, whole counts, identifiers, percentages, and currency amounts.
+description: A field whose value is a number, supporting plain numbers, integers, identifiers, percentages, currencies, units, file sizes, durations, progress bars, compact notation, sliders, tones, and affixes.
 ---
 
 This guide covers the number field. You will learn how to:
 
-- Define a number field and choose its Summary role variant, Detail role variant, and Input role variant
-- Format numbers as whole counts (`integer`), copyable IDs (`identifier`), percentages (`percent`), and money (`currency`)
-- Store and edit currency amounts in minor units such as cents
-- Fix fraction digits with `decimals` and limit input values with `min`, `max`, `step`, and `allowOutOfRange`
-- Configure options per record with `configure`
+- Define a number field and choose its Summary role variants, Detail role variants, and Input role variants
+- Format numbers as whole counts (`integer`), copyable IDs (`identifier`), percentages (`percent`), money (`currency`), measurements (`unit`), file sizes (`fileSize`), and lengths of time (`duration`)
+- Display progress against a maximum with the `bar` Summary role variant and Detail role variant
+- Shorten large numbers in lists with the `compact` Summary role variant
+- Pick bounded values by dragging with the `slider` Input role variant
+- Apply semantic colour with `tone` and add free text with `prefix` and `suffix`
+- Fix fraction digits with `decimals`, limit input values with `min`, `max`, `step`, and `allowOutOfRange`, and configure options per record with `configure`
 - See which stored values the built-in number remapper normalizes and rejects
 
 ## Overview
 
-A number field represents a numeric value, such as a product's stock, a seat count, an order number, a discount rate, or a price. You declare the field once on the server. By default, the UI displays the value as locale-formatted text in tables and on a record's show page, and renders an editable number input in forms.
+A number field represents a numeric value, such as a product's stock, an order number, a discount rate, a price, a shipping weight, a file size, or a call duration. You declare the field once on the server. By default, the UI displays the value as locale-formatted text in tables and on a record's show page, and renders an editable number input in forms.
 
-When a number has a specific meaning, such as a percentage or an amount of money, set the `format` option on the field. The format shapes how the UI displays the value, how the input edits and scales it, and which options TypeScript accepts on the field and in `configure` callbacks.
+When a number has a specific meaning, set the `format` option on the field. The format controls how the UI displays the value, how the input edits and scales it, which variants are allowed, and which options TypeScript accepts on the field and in `configure` callbacks.
 
 ## Defining a number field
 
 You define a number field by calling `fields.number` with the field name and an optional options object. The name is the key the SDK reads from each record.
 
-You choose the presentation for each role with the `summaryVariant`, `detailVariant`, and `inputVariant` options. When you omit an option, the SDK uses that role's default variant: `plain` for the `summary` and `detail` roles, and `input` for the `input` role. See [Fields](/explanations/fields) to learn how blocks pick roles.
+You choose the presentation for each role with the `summaryVariant`, `detailVariant`, and `inputVariant` options:
+
+| Role      | Variants                  | Default |
+| --------- | ------------------------- | ------- |
+| `summary` | `plain`, `bar`, `compact` | `plain` |
+| `detail`  | `plain`, `bar`            | `plain` |
+| `input`   | `input`, `slider`         | `input` |
+
+When you omit an option, the SDK uses that role's default variant. See [Fields](/explanations/fields) to learn how blocks pick roles.
 
 In the `summary` and `detail` roles, the UI formats the `plain` Summary role variant and Detail role variant using `Intl.NumberFormat` in the browser's locale. Without `decimals`, the UI displays up to 3 fraction digits and omits trailing zeros, and negative numbers keep the locale's minus sign. When a record's value is `null`, the UI renders `"—"` so an empty value reads differently from `0`.
 
@@ -37,7 +47,7 @@ In the following examples, the UI renders a plain number field in the `summary`,
   isDefault
   record={{ stock: 1240.5 }}
 >
-  Use it for a general count, quantity, or measurement in a list, such as product stock.
+  Use it for a general count or quantity in a list, such as product stock.
 </FieldVariation>
 
 <FieldVariation
@@ -47,8 +57,8 @@ In the following examples, the UI renders a plain number field in the `summary`,
   isDefault
   record={{ stock: -12 }}
 >
-  Use it for a general count, quantity, or measurement on a record's show page, including negative
-  balances or adjustments.
+  Use it for a general count or quantity on a record's show page, including negative balances or
+  adjustments.
 </FieldVariation>
 
 <FieldVariation
@@ -63,17 +73,20 @@ In the following examples, the UI renders a plain number field in the `summary`,
 
 ## Formats
 
-When you omit the `format` option, the SDK and UI treat the value as a plain decimal number. Pass `format` when your number represents a whole count, a record identifier, a percentage, or an amount of money:
+When you omit the `format` option, the SDK and UI treat the value as a plain decimal number. Pass `format` when your number represents a specific kind of numeric value:
 
-| Format       | Use for                                  | Stored protocol value                  |
-| ------------ | ---------------------------------------- | -------------------------------------- |
-| None         | General quantities, scores, or weights   | Plain number (for example, `1240.5`)   |
-| `integer`    | Whole counts without fractions           | Whole number (for example, `12`)       |
-| `identifier` | Numeric IDs that users copy              | Whole number (for example, `104213`)   |
-| `percent`    | Shares of a whole, such as discounts     | Ratio (for example, `0.42` for `42%`)  |
-| `currency`   | Amounts of money in an ISO 4217 currency | Major units, or minor units if enabled |
+| Format       | Use for                                   | Stored protocol value                  |
+| ------------ | ----------------------------------------- | -------------------------------------- |
+| None         | General quantities or scores              | Plain number (for example, `1240.5`)   |
+| `integer`    | Whole counts without fractions            | Whole number (for example, `12`)       |
+| `identifier` | Numeric IDs that users copy               | Whole number (for example, `104213`)   |
+| `percent`    | Shares of a whole, such as discounts      | Ratio (for example, `0.42` for `42%`)  |
+| `currency`   | Amounts of money in an ISO 4217 currency  | Major units, or minor units if enabled |
+| `unit`       | Measurements with an `Intl` unit          | Plain number in the declared unit      |
+| `fileSize`   | File or storage sizes                     | Whole bytes                            |
+| `duration`   | Lengths of time, such as calls or latency | Seconds, or milliseconds if configured |
 
-You can only set `format` on the field declaration itself, not inside a per-record `configure` callback. A field's format determines how the column, the input, and the remaining options behave, so every record in that field shares the same format.
+You can only set `format` on the field declaration itself, not inside a per-record `configure` callback. A field's format determines how the column, the input, the allowed variants, and the remaining options behave, so every record in that field shares the same format.
 
 ### Whole numbers (`integer`)
 
@@ -83,9 +96,9 @@ In the `summary` and `detail` roles, the UI renders no fraction digits. If a rec
 
 In the `input` role, the UI refuses the browser locale's decimal separator key (`.` in `en-US`, `,` in `de-DE`), rounds any pasted fractional number to the nearest whole number (pasting `3.7` writes `4` into the form state), and steps by `1` by default.
 
-TypeScript rejects the `decimals` option whenever `format: 'integer'` is set, both in `fields.number` and in `configure` callbacks.
+TypeScript rejects the `decimals` option whenever `format: 'integer'` is set, both on `fields.number` and in `configure` callbacks.
 
-In the following examples, the `seats` field uses `format: 'integer'` in the `summary` and `input` roles.
+In the following examples, `seats` uses `format: 'integer'` in the `summary` and `input` roles.
 
 <FieldVariation
   case="fields/number_integer"
@@ -116,7 +129,9 @@ In the `summary` and `detail` roles, the UI renders the raw digits without thous
 
 In the `input` role, the UI hides the step buttons, disables arrow-key stepping (because stepping from `104213` to `104214` refers to a different record), omits thousands separators, and refuses the decimal separator key.
 
-In the following examples, the `orderNumber` field uses `format: 'identifier'` in the `summary` and `input` roles.
+Because an identifier names a record rather than measuring a quantity, TypeScript rejects the `bar` Summary role variant and Detail role variant, the `compact` Summary role variant, the `slider` Input role variant, and the `tone` option whenever `format: 'identifier'` is set.
+
+In the following examples, `orderNumber` uses `format: 'identifier'` in the `summary` and `input` roles.
 
 <FieldVariation
   case="fields/number_identifier"
@@ -157,12 +172,12 @@ Set `format: 'percent'` when the number represents a share of a whole, such as a
 
 In the `summary` and `detail` roles, the UI formats the ratio using `Intl.NumberFormat` with `style: 'percent'`. Without `decimals`, the UI shows at most 1 fraction digit (`0.0342` displays as `3.4%`, and `0.42` displays as `42%`). Pass `decimals` to fix the exact number of fraction digits (`0.04` with `decimals: 2` displays as `4.00%`).
 
-In the `input` role, the user edits in **percent units** with a fixed `%` suffix outside the editable text, while the UI converts the typed percentage back to a **ratio** in the form state. When the user types `42`, the form holds `0.42`. Scaling by `100` in JavaScript can introduce floating-point noise (such as `0.29 * 100 === 28.999999999999996`), so the UI trims both directions to 15 significant digits (`0.29` displays as `29`, and typing `14.3` stores `0.143`). Without `decimals`, the UI preserves every typed digit (`14.35` stores `0.1435`). With `decimals`, the UI rounds the displayed percentage to `decimals` digits and the stored ratio to `decimals + 2` digits.
+In the `input` role, the user edits in **percent units** with a fixed `%` marker outside the editable text, while the UI converts the typed percentage back to a **ratio** in the form state. When the user types `42`, the form holds `0.42`. Scaling by `100` in JavaScript can introduce floating-point noise (such as `0.29 * 100 === 28.999999999999996`), so the UI trims both directions to 15 significant digits (`0.29` displays as `29`, and typing `14.3` stores `0.143`). Without `decimals`, the UI preserves every typed digit (`14.35` stores `0.1435`). With `decimals`, the UI rounds the displayed percentage to `decimals` digits and the stored ratio to `decimals + 2` digits.
 
-Because stored values are ratios while users type percent units, input limits and step sizes use different units:
+Because stored values are ratios while users edit in percent units, input limits and step sizes use different units:
 
 - `min` and `max` are **ratios**, matching the stored value. Set `max: 1` for `100%` and `min: 0` for `0%`.
-- `step` is in **percent units**, matching what the user types. The default step of `1` adds `1%`, and `step: 5` adds `5%`.
+- `step` is in **percent units**, matching what the user edits. The default step of `1` adds `1%`, and `step: 5` adds `5%`.
 
 In the following examples, `discount` and `taxRate` use `format: 'percent'` across default formatting, fixed decimals, and bounded input.
 
@@ -231,7 +246,7 @@ In the following examples, `price` uses a fixed `USD` currency in the `summary` 
 
 When each record can have its own currency, such as multi-currency invoices or orders, omit `currency` on `fields.number` and return it from a `configure` callback. The SDK sends `{ value, currency }` in every role, including `input`, so both the display and the form input show that record's currency symbol.
 
-In the following examples, `configure` reads `row.currency` for each order in both the `summary` and `input` roles.
+In the following examples, your `configure` callback reads `row.currency` for each order in both the `summary` and `input` roles.
 
 <FieldVariation
   case="fields/number_currency_configure"
@@ -262,7 +277,7 @@ When `minorUnits: true` is set, the UI scales values by `10` to the power of the
 Just like percentages, limits and step sizes follow the stored and edited units respectively:
 
 - `min` and `max` are in **stored minor units** (for example, `max: 100000` for `$1,000.00`).
-- `step` is in the **major units the user types** (the default step of `1` adds `$1.00`, and `step: 0.5` adds `$0.50`).
+- `step` is in the **major units the user edits** (the default step of `1` adds `$1.00`, and `step: 0.5` adds `$0.50`).
 
 In the following examples, `price` stores USD cents with `minorUnits: true` in the `summary` and `input` roles.
 
@@ -306,11 +321,354 @@ const records = rows.map((row) => ({
 
 :::
 
+### Measurements with a unit (`unit`)
+
+Set `format: 'unit'` for a physical or technical measurement such as a weight, speed, distance, or temperature, and provide a unit name in the `unit` option. TypeScript accepts `unit` only when `format: 'unit'` is set, both on `fields.number` and in `configure` callbacks.
+
+The `unit` option takes the `NumberUnit` type from `@usebacklit/protocol`: any of the 45 ECMA-402 units supported by `Intl.NumberFormat` (such as `'kilogram'`, `'meter'`, `'millisecond'`, or `'celsius'`), or any two of them joined with `'-per-'` (such as `'kilometer-per-hour'` or `'mile-per-hour'`). TypeScript rejects any other string (such as `'kgs'`).
+
+In the `summary` and `detail` roles, the UI formats the number using `Intl.NumberFormat` with `style: 'unit'` and `unitDisplay: 'short'` (`2.4` in `kilogram` displays as `2.4 kg`, and `88` in `kilometer-per-hour` displays as `88 km/h`). Pass `decimals` to fix the exact number of fraction digits (`2.40 kg`).
+
+In the `input` role, the UI displays the unit's short label as a fixed marker placed on whichever side the browser's locale puts it (`kg` after the input in `en-US`, and in locales that split compound units around the number such as Swahili for `kilometer-per-hour`, `km` before the input and `/saa` after it). The form state holds the plain number.
+
+At runtime, if a numeric record value has no unit on the field or from `configure`, or receives an invalid unit name (for example, from untyped JavaScript or a `string`-typed variable), the SDK reports a defect and sends `null`, so the UI renders `"—"`. When the record's value is `null`, the SDK reports no unit defect so new forms can start empty.
+
+In the following examples, `weight` uses a fixed `kilogram` unit in the `summary` and `input` roles, while `speed` chooses a compound unit per record with `configure`.
+
+<FieldVariation
+  case="fields/number_unit"
+  role="summary"
+  variant="plain"
+  isDefault
+  record={{ weight: 2.4 }}
+>
+  Use a fixed `unit` when every record measures the same unit, such as package weights in kilograms.
+</FieldVariation>
+
+<FieldVariation
+  case="fields/number_unit"
+  role="input"
+  variant="input"
+  isDefault
+  record={{ weight: 2.4 }}
+>
+  Use it in a form so the localized unit marker stays fixed outside the editable number.
+</FieldVariation>
+
+<FieldVariation
+  case="fields/number_unit_configure"
+  role="summary"
+  variant="plain"
+  isDefault
+  record={{ speed: 88, isMetric: true }}
+>
+  Use `configure` when records in the same field use different units, such as metric and imperial
+  measurements.
+</FieldVariation>
+
+### File sizes (`fileSize`)
+
+Set `format: 'fileSize'` when your database stores a size in **bytes**, such as an uploaded file size or a storage quota. TypeScript accepts `binary` and `inputUnit` only when `format: 'fileSize'` is set, both on `fields.number` and in `configure` callbacks.
+
+In the `summary` and `detail` roles, the UI divides the byte count by `1000` (or by `1024` when `binary: true`) and picks the largest unit from `byte` to `petabyte` that keeps the value at `1` or greater. By default, the UI formats the scaled number with `maximumSignificantDigits: 3` and the browser locale's short unit label from `Intl.NumberFormat` (`2,450,000` displays as `2.45 MB`, `318,000` as `318 kB` in `en` or `318 ko` in `fr`, `512` as `512 byte`, and `0` as `0 byte`). When rounding pushes the scaled number to `1000`, the UI steps up to the next unit so `999,999` bytes displays as `1 MB` rather than `1,000 kB`. Pass `decimals` if you want a fixed count of fraction digits instead of 3 significant digits.
+
+Setting `binary: true` changes the divisor from `1000` to `1024` while keeping the localized `Intl.NumberFormat` unit labels (`2,450,000` bytes displays as `2.34 MB`, not `2.34 MiB`).
+
+In the `input` role, the user edits in a single unit chosen by `inputUnit`: `'kilobyte'`, `'megabyte'` (the default), `'gigabyte'`, or `'terabyte'`. The UI displays that unit's short label as a fixed marker, scales the stored bytes to `inputUnit` for editing, and writes whole bytes back into the form state (typing `25` in a `megabyte` input stores `25000000`, or `26214400` with `binary: true`).
+
+Limits and step sizes follow the stored and edited units respectively:
+
+- `min` and `max` are in **bytes** (for example, `max: 5000000` for `5 MB`).
+- `step` is in **`inputUnit`** (the default step of `1` adds `1 MB`, and `step: 5` adds `5 MB`).
+
+In the following examples, `size` uses decimal file sizes with the default `megabyte` input unit, and `quota` uses `binary: true` with `inputUnit: 'gigabyte'`.
+
+<FieldVariation
+  case="fields/number_file_size"
+  role="summary"
+  variant="plain"
+  isDefault
+  record={{ size: 2450000 }}
+>
+  Use `format: 'fileSize'` when your column stores bytes and users expect readable units such as kB,
+  MB, or GB.
+</FieldVariation>
+
+<FieldVariation
+  case="fields/number_file_size"
+  role="input"
+  variant="input"
+  isDefault
+  record={{ size: 25000000 }}
+>
+  Use it in a form so users edit in megabytes while your server stores and receives whole bytes.
+</FieldVariation>
+
+<FieldVariation
+  case="fields/number_file_size_binary"
+  role="summary"
+  variant="plain"
+  isDefault
+  record={{ quota: 2450000 }}
+>
+  Use `binary: true` when your storage system counts units in powers of 1024.
+</FieldVariation>
+
+<FieldVariation
+  case="fields/number_file_size_binary"
+  role="input"
+  variant="input"
+  isDefault
+  record={{ quota: 1610612736 }}
+>
+  Use `inputUnit` when the editable range fits better in kilobytes, gigabytes, or terabytes than in
+  megabytes.
+</FieldVariation>
+
+### Durations (`duration`)
+
+Set `format: 'duration'` when your database stores a length of time as a number of **seconds** (the default) or **milliseconds** (`storedUnit: 'millisecond'`). TypeScript accepts `storedUnit` and duration `inputUnit` values only when `format: 'duration'` is set, both on `fields.number` and in `configure` callbacks. TypeScript rejects `decimals` with `format: 'duration'` because the UI always rounds durations to whole stored units.
+
+In the `summary` and `detail` roles, the UI rounds the value to a whole stored unit, splits it into days, hours, minutes, and seconds (plus milliseconds when `storedUnit: 'millisecond'`), and formats every non-zero unit with `Intl.DurationFormat` in its narrow style (`187,450` seconds displays as `2d 4h 4m 10s`, `93,600` as `1d 2h` without a trailing `0s`, `-5,400` as `-1h 30m`, and `1,500` milliseconds as `1s 500ms`). A total of `0` displays as `0s`.
+
+In the `input` role, the user edits in a single unit chosen by `inputUnit`: `'second'`, `'minute'` (the default), `'hour'`, or `'day'` (`'millisecond'` is not an input unit). The UI displays the short label of that unit from `Intl.NumberFormat` (`sec`, `min`, `hr`, or `day`) as a fixed marker and writes a whole stored unit back into the form state (typing `90` in a `minute` input stores `5400` seconds, or `5400000` with `storedUnit: 'millisecond'`).
+
+Limits and step sizes follow the stored and edited units respectively:
+
+- `min` and `max` are in the **stored unit** (for example, `max: 3600000` milliseconds for `60 min`).
+- `step` is in **`inputUnit`** (the default step of `1` adds `1 min`, and `step: 5` adds `5 min`).
+
+In the following examples, `callLength` stores seconds and edits in minutes, while `latency` stores milliseconds and edits in seconds.
+
+<FieldVariation
+  case="fields/number_duration"
+  role="summary"
+  variant="plain"
+  isDefault
+  record={{ callLength: 187450 }}
+>
+  Use `format: 'duration'` when your column stores seconds and you want a readable breakdown across
+  days, hours, minutes, and seconds.
+</FieldVariation>
+
+<FieldVariation
+  case="fields/number_duration"
+  role="input"
+  variant="input"
+  isDefault
+  record={{ callLength: 5400 }}
+>
+  Use it in a form so users type a single unit such as minutes while your server receives seconds.
+</FieldVariation>
+
+<FieldVariation
+  case="fields/number_duration_milliseconds"
+  role="summary"
+  variant="plain"
+  isDefault
+  record={{ latency: 1500 }}
+>
+  Use `storedUnit: 'millisecond'` when your column measures sub-second timings such as API response
+  times.
+</FieldVariation>
+
+<FieldVariation
+  case="fields/number_duration_milliseconds"
+  role="input"
+  variant="input"
+  isDefault
+  record={{ latency: 1500 }}
+>
+  Pair `storedUnit: 'millisecond'` with `inputUnit: 'second'` when users edit millisecond timings in
+  seconds.
+</FieldVariation>
+
+## Showing a number as a bar
+
+Use the `bar` Summary role variant or Detail role variant when a number represents progress toward a maximum, such as funds raised against a goal, emails sent out of recipients, or storage used against a quota.
+
+The UI calculates the fill as `value / max` starting from `0` and clamps the visual fill between `0` and `1` (`min` does not affect the bar). The percentage is always a whole number (`decimals` formats the count only, not the percentage), and the count formats both `value` and `max` using the field's format joined by `/`:
+
+- **In the `summary` role:** the UI renders only the bar to keep list rows compact. Hovering over the bar or focusing it with the keyboard opens a tooltip showing `<percentage> · <count>` (for example, `42% · $4,200.00 / $10,000.00`).
+- **In the `detail` role:** the UI renders the bar alongside the percentage and the formatted count.
+- **Overruns and negatives:** a value above `max` fills the bar to 100% while the text shows the real numbers (`105%`), and a negative value leaves the bar empty while the text shows the real numbers (`-5%`).
+- **Zero or negative `max`:** a `max` of `0` or less leaves the bar empty and displays only the count, with no percentage.
+- **Empty values:** when the value is `null`, the UI renders `"—"` instead of an empty bar.
+
+Every format supports `bar` except `identifier`. TypeScript rejects `bar` with `format: 'identifier'` in every role, including custom roles.
+
+Because a bar needs a total to measure against, TypeScript requires `max` whenever you select `bar` in any role, except when `format: 'percent'` is set. If `max` varies from one record to the next, pass a fallback `max` on `fields.number` and override it for each record in a `configure` callback. At runtime, the SDK throws `E_MISSING_BAR_MAX` if neither the field nor the record provides `max`. See [Data inconsistencies](/explanations/inconsistencies#e_missing_bar_max).
+
+With `format: 'percent'`, the value is already a share of a whole. When you omit `max`, the SDK automatically sets `max: 1` on the field node, and the UI displays the percentage alone without a `/` count.
+
+In the following examples, `raised` displays USD currency progress in both the `summary` and `detail` roles, and `completion` displays a percentage bar without specifying `max`.
+
+<FieldVariation case="fields/number_bar" role="summary" variant="bar" record={{ raised: 4200 }}>
+  Use the `bar` Summary role variant in a table when users scan progress at a glance and hover or
+  focus for exact figures.
+</FieldVariation>
+
+<FieldVariation case="fields/number_bar" role="detail" variant="bar" record={{ raised: 4200 }}>
+  Use the `bar` Detail role variant on a record's show page to show the bar, percentage, and exact
+  formatted count side by side.
+</FieldVariation>
+
+<FieldVariation
+  case="fields/number_bar_percent"
+  role="detail"
+  variant="bar"
+  record={{ completion: 0.42 }}
+>
+  Use `bar` with `format: 'percent'` when your value is already a ratio and you want the percentage
+  alone with a default `max` of `1`.
+</FieldVariation>
+
+## Shortening large numbers with `compact`
+
+Use the `compact` Summary role variant when a list column holds large numbers, such as page views or total revenue, and space is tight. `compact` is available only in the `summary` role; a record's show page (`detail` role) always displays the full value.
+
+The UI formats the short value using `Intl.NumberFormat` with `notation: 'compact'` and at most 1 fraction digit (`12,480` displays as `12.5K`, `1,248,930` as `1.2M`, `$12,480.00` as `$12.5K`, and a ratio of `1234.5` in `percent` as `123.5K%`). Hovering over the short value or focusing it with the keyboard opens a tooltip showing the full formatted value. Any `decimals` setting applies only to the full value in the tooltip, not to the shortened text.
+
+`Intl.NumberFormat` decides when a number shortens based on the browser's locale. When `Intl.NumberFormat` does not shorten a value (for example, `$12.50` in `en-US`, or `12,480` in `de-DE`, which formats as `12.480`), the UI renders the full value as `plain` does, with no tooltip.
+
+`compact` works with plain numbers, `integer`, `percent`, `currency`, and `unit`. TypeScript rejects `summaryVariant: 'compact'` for `identifier` (shortening an ID loses the record's identity), `fileSize`, and `duration` (which already choose their own units). If protocol JSON arrives with `compact` on one of those three formats, the UI renders the full value.
+
+In the following example, `revenue` shortens `$12,480.00` to `$12.5K` in the `summary` role and reveals the full amount in its tooltip.
+
+<FieldVariation
+  case="fields/number_compact"
+  role="summary"
+  variant="compact"
+  record={{ revenue: 12480 }}
+>
+  Use the `compact` Summary role variant in tables with large quantities or revenue figures where
+  exact digits belong in a tooltip.
+</FieldVariation>
+
+## Picking a number with a slider
+
+Use the `slider` Input role variant when the user chooses a value inside a known range by dragging a thumb or pressing the arrow keys, such as weekly hours, a discount percentage, or a budget cap.
+
+The UI renders the current value formatted according to the field's format (including any `prefix` or `suffix`) above the track, and steps the value by `step` in the format's input unit when the user presses the arrow keys. The slider component does not render the field's label; the form block renders the label around the control.
+
+Every format supports `slider` except `identifier`. TypeScript requires `min` and `max` whenever `inputVariant: 'slider'` is set, except when `format: 'percent'` is set. With `format: 'percent'`, the SDK automatically supplies `min: 0` when `min` is omitted and `max: 1` when `max` is omitted. As with `bar`, if `min` or `max` varies per record via `configure`, pass fallback bounds on `fields.number` so TypeScript accepts the declaration. At runtime, the SDK throws `E_MISSING_SLIDER_RANGE` if neither the field nor the record supplies both `min` and `max`. See [Data inconsistencies](/explanations/inconsistencies#e_missing_slider_range).
+
+The UI preserves untouched values safely when rendering a slider:
+
+- **Empty value (`null`):** the value row stays empty, the thumb rests at `min`, and the form state keeps `null` until the user drags the thumb or moves it with an arrow key. Saving an untouched form will not overwrite `null` with `min`.
+- **Stored value outside `min` and `max`:** for example, `45` when `max` is `40`. The thumb rests at the nearer end of the track, the value row shows `45`, and the form state keeps `45` until the user moves the thumb.
+
+In the following examples, `hours` uses explicit `min`, `max`, and `step` bounds, while `discount` relies on the default `0` to `1` range for percentages.
+
+<FieldVariation case="fields/number_slider" role="input" variant="slider" record={{ hours: 25 }}>
+  Use the `slider` Input role variant when users adjust a bounded quantity visually in fixed steps.
+</FieldVariation>
+
+<FieldVariation
+  case="fields/number_slider_percent"
+  role="input"
+  variant="slider"
+  record={{ discount: 0.15 }}
+>
+  Use `slider` with `format: 'percent'` to pick a percentage between `0%` and `100%` without
+  repeating `min` and `max`.
+</FieldVariation>
+
+## Choosing a tone
+
+You can give a number semantic colour by passing a fixed `tone` option to `fields.number`, or by returning `tone` per record from a `configure` callback. Tones apply to every Summary role variant and Detail role variant:
+
+- In `plain` and `compact`, the UI colours the number text (for `compact`, only the shortened text receives the tone, while the tooltip keeps standard styling).
+- In `bar`, the UI colours only the bar's fill; the percentage and formatted count keep their default colours.
+- With `tone: 'neutral'`, numeric text renders in the standard text colour rather than the muted colour (which indicates an empty `"—"` value). Empty values (`"—"`) never receive a tone.
+
+In the `input` role, the SDK omits `tone` from the field node and strips `tone` from per-record options so you can reuse the same field declaration across tables, show pages, and forms. TypeScript rejects `tone` whenever `format: 'identifier'` is set, both on `fields.number` and in `configure` callbacks. See [Tones](/explanations/tones) to learn about the five built-in tones and adding custom tones.
+
+In the following examples, `stock` highlights low inventory with `warning`, and `storageUsed` colours the progress bar fill based on quota usage.
+
+<FieldVariation
+  case="fields/number_tone_configure"
+  role="summary"
+  variant="plain"
+  isDefault
+  record={{ stock: 4 }}
+>
+  Use `tone` on a number field to call attention to thresholds such as low stock or overdue
+  balances.
+</FieldVariation>
+
+<FieldVariation
+  case="fields/number_bar_tone"
+  role="detail"
+  variant="bar"
+  record={{ storageUsed: 4300000000 }}
+>
+  Use `tone` with `bar` to signal healthy or critical usage on the fill while keeping the numbers
+  neutral and readable.
+</FieldVariation>
+
+## Adding a prefix or suffix
+
+Pass `prefix` or `suffix` on `fields.number` (or return them per record from `configure`) to place free text around a number in your users' language, such as `"approx."`, `"/ month"`, or singular and plural nouns like `"set"` and `"sets"`.
+
+How the UI places `prefix` and `suffix` adapts to each role and variant:
+
+- **In `summary` and `detail` (`plain`):** the UI joins `prefix` before and `suffix` after the formatted value with a space, inheriting the value's tone. Empty strings are ignored, and `null` displays `"—"` alone with no prefix or suffix.
+- **In `input` (`input`):** the UI renders `prefix` and `suffix` as fixed markers outside the editable text, joining them with a space alongside any format marker on the same side (for example, `approx. $` before the input or `€ / Monat` after it in `de-DE`). The markers remain visible when the input is empty, and the form state holds only the number.
+- **On `identifier`:** in the `summary` and `detail` roles, the UI places `prefix` tight against the digits with no space inside the copy chip (for example, `#104213`), while clicking the chip copies only the raw digits (`104213`). In those roles, the UI ignores `suffix` on an identifier; in the `input` role, the UI displays any `prefix` or `suffix` marker.
+- **On `compact`:** `prefix` and `suffix` wrap both the short text (`12.5K views`) and the full value in the tooltip (`12,480 views`).
+- **On `bar`:** `prefix` and `suffix` wrap the count once (`prefix` before the value and `suffix` after `max`, such as `42% approx. 4,200 / 10,000 sets`), and never wrap the percentage.
+- **On `slider`:** the formatted value displayed above the track includes `prefix` and `suffix`.
+
+In the following examples, you add a recurring billing suffix to `price` across `summary` and `input`, prepend `#` to `orderNumber` inside an identifier copy chip, and choose singular or plural text per record on `sets` with `configure`.
+
+<FieldVariation
+  case="fields/number_affix_currency"
+  role="summary"
+  variant="plain"
+  isDefault
+  record={{ price: 49 }}
+>
+  Use `suffix` (or `prefix`) to add context such as a billing period around a formatted amount.
+</FieldVariation>
+
+<FieldVariation
+  case="fields/number_affix_currency"
+  role="input"
+  variant="input"
+  isDefault
+  record={{ price: 49 }}
+>
+  Use `prefix` and `suffix` in forms so context text stays fixed outside the editable number and out
+  of the submitted value.
+</FieldVariation>
+
+<FieldVariation
+  case="fields/number_affix_identifier"
+  role="summary"
+  variant="plain"
+  isDefault
+  record={{ orderNumber: 104213 }}
+>
+  Use `prefix` on an `identifier` field to display a symbol like `#` while still copying only the
+  raw digits.
+</FieldVariation>
+
+<FieldVariation
+  case="fields/number_affix_configure"
+  role="summary"
+  variant="plain"
+  isDefault
+  record={{ sets: 1 }}
+>
+  Use `configure` when a prefix or suffix changes per record, such as singular and plural labels.
+</FieldVariation>
+
 ## Fixing the fraction digits
 
-Pass `decimals` to fix the exact number of fraction digits on a plain number, percentage, or currency field. The UI always displays that many digits, padding with zeros when needed: with `decimals: 2`, `1.5` displays as `1.50` and `3` displays as `3.00`.
+Pass `decimals` to fix the exact number of fraction digits on a plain number, `percent`, `currency`, `unit`, or `fileSize` field. The UI always displays that many digits, padding with zeros when needed: with `decimals: 2`, `1.5` displays as `1.50` and `3` displays as `3.00`.
 
-In the `input` role, the UI also rounds the number the user types to `decimals` fraction digits. With `decimals: 2`, typing `1.234` writes `1.23` into the form state. Without `decimals`, a plain number input keeps every digit the user types. (`integer` fields reject `decimals` at the type level, and `identifier` fields ignore it.)
+In the `input` role, the UI also rounds the number the user types to `decimals` fraction digits. With `decimals: 2`, typing `1.234` writes `1.23` into the form state. Without `decimals`, a plain number input keeps every digit the user types. TypeScript rejects `decimals` for `integer` and `duration` fields, and the UI ignores `decimals` when `format: 'identifier'` is set.
 
 In the following examples, `weight` fixes 2 fraction digits in both the `summary` and `input` roles.
 
@@ -321,8 +679,7 @@ In the following examples, `weight` fixes 2 fraction digits in both the `summary
   isDefault
   record={{ weight: 3 }}
 >
-  Use `decimals` when every value in a column should line up to the same precision, such as weights
-  or measurements.
+  Use `decimals` when every value in a column should line up to the same precision.
 </FieldVariation>
 
 <FieldVariation
@@ -339,6 +696,8 @@ In the following examples, `weight` fixes 2 fraction digits in both the `summary
 ## Limiting the input
 
 The `min` and `max` options set the lowest and highest values of the input, and `step` sets the amount that the step buttons and arrow keys add or subtract. Without `step`, the default step is `1` even when `decimals` is set. The step buttons and arrow keys always stop at `min` and `max`.
+
+For formats whose stored and edited units differ (`percent`, `currency` with `minorUnits: true`, `fileSize`, and `duration`), `min` and `max` always use the **stored unit**, while `step` always uses the **edited unit**.
 
 By default, when the user types a number outside `min` or `max`, the UI clamps it to the nearest limit. For example, with `max: 50`, typing `80` writes `50` into the form state.
 
@@ -376,9 +735,14 @@ In the following example, `hours` allows typed overtime values above `40` while 
 
 ## Configuring options per record
 
-When an option depends on each record's data, call `configure` on the number field builder with a callback `(row) => ({ ... })`. The SDK runs your callback on the server for each record. Your callback can return any option supported by the field's format (`decimals`, `min`, `max`, `step`, `allowOutOfRange`, and `currency` or `minorUnits` when `format: 'currency'`). TypeScript prevents the callback from returning `format` or options disallowed by that format (such as `decimals` on an `integer` field).
+When an option depends on each record's data, call `configure` on the number field builder with a callback `(row) => ({ ... })`. The SDK runs your callback on the server for each record. Your callback can return any option supported by the field's format:
 
-An option passed to `fields.number` travels on the field node, and each record's value stays a plain number. When a `configure` callback returns one or more options for a numeric value, the SDK wraps that record's protocol value as `{ value, ...options }` in every role, including `input`. Record options override the field's static options, and chained `configure` callbacks run in order so later callbacks win. When the normalized value is `null`, the SDK leaves it as `null` without wrapping it.
+- Common options: `decimals`, `min`, `max`, `step`, `allowOutOfRange`, `tone`, `prefix`, and `suffix`
+- Format-specific options: `currency` and `minorUnits` for `currency`; `unit` for `unit`; `binary` and `inputUnit` for `fileSize`; and `storedUnit` and `inputUnit` for `duration`
+
+TypeScript prevents the callback from returning `format` or any option disallowed by that format (such as `decimals` on `integer` or `duration`, or `tone` on `identifier`).
+
+An option passed to `fields.number` travels on the field node, and each record's value stays a plain number. When a `configure` callback returns one or more options for a numeric value, the SDK wraps that record's protocol value as `{ value, ...options }` in every role, including `input` (while omitting `tone` in the `input` role). Record options override the field's static options, and chained `configure` callbacks run in order so later callbacks win. When the normalized value is `null`, the SDK leaves it as `null` without wrapping it.
 
 In the UI, `FieldValue` automatically merges per-record options onto `field` before rendering value components, so both built-in and custom value components read every option from `field` and receive the plain number in `value`. For forms, call `resolveField(node, value)` from `@usebacklit/ui-core` before rendering `FieldInput` so the form state holds only the plain number while `FieldInput` receives the record's resolved options.
 
@@ -391,8 +755,8 @@ In the following example, your `configure` callback returns `decimals: 3` for hi
   isDefault
   record={{ weight: 2.5, isPrecise: true }}
 >
-  Use `configure` when an option such as `decimals`, `max`, or `currency` varies from one record to
-  the next.
+  Use `configure` when an option such as `decimals`, `max`, `currency`, `unit`, `tone`, or `suffix`
+  varies from one record to the next.
 </FieldVariation>
 
 ## Values that Backlit normalizes
@@ -413,9 +777,9 @@ For strings, the built-in number remapper trims surrounding whitespace before pa
 
 Strings with a decimal fraction (such as `"1.50"`) are not digit-only strings and normalize to their numeric value (`1.5`).
 
-When a stored value is not in the table above (such as an object, a boolean, an empty string `""`, `NaN`, `Infinity`, or a `bigint` outside the safe integer range), the remapper reports a defect and the SDK omits the value from the protocol JSON. When a record is missing the field's key altogether, the `summary` and `detail` remappers report a defect and omit the value, whereas the `input` remapper normalizes the missing key to `null` with no defect so a new form can render an empty input.
+When a stored value is not in the table above (such as an object, a boolean, an empty string `""`, `NaN`, `Infinity`, or a `bigint` outside the safe integer range), the remapper reports a defect and the SDK omits the value from the protocol JSON. When a record is missing the field's key altogether, the `summary` and `detail` remappers report a defect and omit the value, whereas the `input` remapper normalizes the missing key to `null` with no defect so a new form can render an empty control.
 
-When the protocol value is `null` (or omitted after a defect), the `summary` and `detail` components display `"—"` across all formats, and the `input` component renders an empty input.
+When the protocol value is `null` (or omitted after a defect), the `summary` and `detail` components display `"—"` across all formats and variants (including `bar` and `compact`, with no tone, prefix, or suffix). In the `input` role, `input` renders an empty box, and `slider` renders an empty value row with the thumb at `min` while keeping `null` in the form state.
 
 In the following example, a record with `stock: null` displays `"—"` instead of `0`.
 
@@ -431,6 +795,7 @@ In the following example, a record with `stock: null` displays `"—"` instead o
 
 ## Next steps
 
+- Learn about built-in, per-record, and custom tones in [Tones](/explanations/tones).
 - Customize how stored values are normalized across your app in [Normalizing values](/explanations/values).
-- Learn how Backlit reports missing keys, invalid currency codes, and unrepresentable digit strings in [Data inconsistencies](/explanations/inconsistencies).
+- Learn how Backlit reports missing keys, invalid currency or unit names, and missing `bar` or `slider` bounds in [Data inconsistencies](/explanations/inconsistencies).
 - Understand how blocks pick roles and variants in [Fields](/explanations/fields).
