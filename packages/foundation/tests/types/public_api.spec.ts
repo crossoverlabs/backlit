@@ -12,12 +12,26 @@ import type { BacklitResponse } from '@usebacklit/protocol'
 
 import { makeContext, toServerError } from '../helpers/calls.ts'
 import { FakeResolver } from '../helpers/resolver.ts'
-import { App, Context, isStream, MiddlewareRunner } from '../../src/main.ts'
+import {
+  App,
+  Context,
+  type CookieJar,
+  type HttpData,
+  HttpKernel,
+  isStream,
+  MiddlewareRunner,
+} from '../../src/main.ts'
 import type {
+  BodyparserAdapter,
   CallResult,
+  CookieOptions,
+  CookiesAdapter,
+  DeleteCookieOptions,
   ErrorHandler,
   Handler,
-  HttpData,
+  HttpAddress,
+  HttpKernelOptions,
+  HttpReply,
   Middleware,
   NextFn,
   Protocol,
@@ -150,5 +164,120 @@ test.group('Types | App', () => {
     const app = new App(new FakeResolver())
     // @ts-expect-error -- `invokeAction` takes the input as its third argument
     void app.invokeAction(makeContext(), { resource: 'invoices', action: 'delete' })
+  })
+})
+
+test.group('Types | ctx.http', () => {
+  test('give the eight members of ctx.http', ({ expectTypeOf }) => {
+    expectTypeOf<HttpData['method']>().toEqualTypeOf<string>()
+    expectTypeOf<HttpData['url']>().toEqualTypeOf<URL>()
+    expectTypeOf<HttpData['headers']>().toEqualTypeOf<Headers>()
+    expectTypeOf<HttpData['ip']>().toEqualTypeOf<string | undefined>()
+    expectTypeOf<HttpData['cookies']>().toEqualTypeOf<CookieJar>()
+    expectTypeOf<HttpData['json']>().toEqualTypeOf<() => Promise<unknown>>()
+    expectTypeOf<HttpData['formdata']>().toEqualTypeOf<() => Promise<FormData>>()
+    expectTypeOf<HttpData['raw']>().toEqualTypeOf<unknown>()
+  })
+
+  test('make ctx.http from the request and the two adapters', ({ expectTypeOf }) => {
+    expectTypeOf<ConstructorParameters<typeof HttpData>>().toEqualTypeOf<
+      [
+        {
+          method: string
+          url: URL
+          headers: Headers
+          ip: string | undefined
+          cookies: CookiesAdapter
+          bodyparser: BodyparserAdapter
+          raw: unknown
+        },
+      ]
+    >()
+  })
+
+  test('give get, set and delete on the cookie jar', ({ expectTypeOf }) => {
+    expectTypeOf<CookieJar['get']>().toEqualTypeOf<(name: string) => string | undefined>()
+    expectTypeOf<CookieJar['set']>().toEqualTypeOf<
+      (name: string, value: string, options?: CookieOptions) => void
+    >()
+    expectTypeOf<CookieJar['delete']>().toEqualTypeOf<
+      (name: string, options?: DeleteCookieOptions) => void
+    >()
+  })
+
+  test('take the seven cookie options, each optional', ({ expectTypeOf }) => {
+    expectTypeOf<CookieOptions>().toEqualTypeOf<{
+      maxAge?: number
+      expires?: Date
+      path?: string
+      domain?: string
+      secure?: boolean
+      httpOnly?: boolean
+      sameSite?: 'strict' | 'lax' | 'none'
+    }>()
+    expectTypeOf<DeleteCookieOptions>().toEqualTypeOf<{ path?: string; domain?: string }>()
+  })
+
+  test('refuse a cookie option that is not one of the seven', () => {
+    // @ts-expect-error -- `set` takes only the seven options
+    const unknownOption: CookieOptions = { priority: 'high' }
+    // @ts-expect-error -- `sameSite` is `strict`, `lax` or `none`
+    const unknownSameSite: CookieOptions = { sameSite: 'always' }
+    void unknownOption
+    void unknownSameSite
+  })
+
+  test('give the functions of the two adapters', ({ expectTypeOf }) => {
+    expectTypeOf<CookiesAdapter>().toEqualTypeOf<{
+      get(name: string): string | undefined
+      set(name: string, value: string, options: CookieOptions): void
+      delete(name: string, options: DeleteCookieOptions): void
+    }>()
+    expectTypeOf<BodyparserAdapter>().toEqualTypeOf<{
+      json(): Promise<unknown>
+      formdata(): Promise<FormData>
+    }>()
+  })
+})
+
+test.group('Types | HttpKernel', () => {
+  test('make the kernel with the app, the middleware and onError', ({ expectTypeOf }) => {
+    expectTypeOf<ConstructorParameters<typeof HttpKernel>>().toEqualTypeOf<
+      [App, HttpKernelOptions]
+    >()
+    expectTypeOf<HttpKernelOptions>().toEqualTypeOf<{
+      middleware?: Middleware[]
+      onError: (error: unknown, ctx: Context) => void | Promise<void>
+    }>()
+  })
+
+  test('refuse a kernel with no onError', () => {
+    // @ts-expect-error -- the adapter gives `onError`
+    new HttpKernel(new App(new FakeResolver()), { middleware: [] })
+  })
+
+  test('take ctx.http and the address, and give the reply', ({ expectTypeOf }) => {
+    expectTypeOf<HttpAddress>().toEqualTypeOf<{
+      kind: 'view' | 'action'
+      resource: string
+      name: string
+    }>()
+    expectTypeOf<HttpKernel['handle']>().toEqualTypeOf<
+      (http: HttpData, address: HttpAddress) => Promise<HttpReply>
+    >()
+  })
+
+  test('give a string body with the Backlit media type, and SSE events with the stream type', ({
+    expectTypeOf,
+  }) => {
+    const reply = {} as HttpReply
+    if (reply.contentType === 'text/event-stream') {
+      expectTypeOf(reply.status).toEqualTypeOf<200>()
+      expectTypeOf(reply.body).toEqualTypeOf<AsyncIterable<string>>()
+    } else {
+      expectTypeOf(reply.contentType).toEqualTypeOf<'application/vnd.backlit+json'>()
+      expectTypeOf(reply.status).toEqualTypeOf<number>()
+      expectTypeOf(reply.body).toEqualTypeOf<string>()
+    }
   })
 })

@@ -12,6 +12,12 @@ import type { BacklitResponse, ViewTargetAddress } from '@usebacklit/protocol'
 import type { Context } from './context.ts'
 
 /**
+ * `ctx.http` is the class `HttpData`. The subpath `./types` gives its type
+ * too, so that the context and the adapters name it from one place.
+ */
+export type { HttpData } from './http/http_data.ts'
+
+/**
  * The person who makes the call. An app adds its fields by merging them into
  * this interface:
  *
@@ -27,10 +33,83 @@ import type { Context } from './context.ts'
 export interface User {}
 
 /**
- * The data of a call that came over HTTP. The HTTP code of `foundation` gives
- * its members.
+ * The options of `ctx.http.cookies.set`. Each one is optional. Backlit passes
+ * only the options that the author gives, and the framework adds its own
+ * defaults, signing and encryption.
  */
-export interface HttpData {}
+export type CookieOptions = {
+  /** The life of the cookie, in seconds. */
+  maxAge?: number
+  /** The date when the cookie expires. */
+  expires?: Date
+  path?: string
+  domain?: string
+  secure?: boolean
+  httpOnly?: boolean
+  sameSite?: 'strict' | 'lax' | 'none'
+}
+
+/**
+ * The options of `ctx.http.cookies.delete`. A browser removes a cookie only
+ * when its `path` and its `domain` match the ones that set it.
+ */
+export type DeleteCookieOptions = {
+  path?: string
+  domain?: string
+}
+
+/**
+ * The functions with which an adapter reads and writes the cookies of its
+ * framework. The framework signs and encrypts the values.
+ */
+export type CookiesAdapter = {
+  get(name: string): string | undefined
+  set(name: string, value: string, options: CookieOptions): void
+  delete(name: string, options: DeleteCookieOptions): void
+}
+
+/**
+ * The functions with which an adapter reads the body of its framework, as the
+ * framework parsed it. As the Fetch API does, `json` rejects with a
+ * `SyntaxError` when the body is not valid JSON, and `formdata` rejects with a
+ * `TypeError` when the body is not valid form data.
+ */
+export type BodyparserAdapter = {
+  json(): Promise<unknown>
+  formdata(): Promise<FormData>
+}
+
+/**
+ * The address of an HTTP call, as the route of the adapter gives it.
+ */
+export type HttpAddress = {
+  kind: 'view' | 'action'
+  resource: string
+  name: string
+}
+
+/**
+ * Gets each error that the HTTP kernel turns into an `error` response with
+ * status `500`, and the context of the call.
+ */
+export type HttpErrorReporter = (error: unknown, ctx: Context) => void | Promise<void>
+
+/**
+ * The options of `HttpKernel`. The kernel runs the middleware in the order of
+ * the list.
+ */
+export type HttpKernelOptions = {
+  middleware?: Middleware[]
+  onError: HttpErrorReporter
+}
+
+/**
+ * What the adapter writes for an HTTP call. One response is a JSON string. A
+ * stream is one SSE event for each Backlit response.
+ */
+export type HttpReply =
+  | { status: number; contentType: 'application/vnd.backlit+json'; body: string }
+  | { status: 200; contentType: 'text/event-stream'; body: AsyncIterable<string> }
 
 /**
  * The data of a call that came over stdio. Its members are not settled yet.
