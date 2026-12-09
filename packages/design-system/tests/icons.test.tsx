@@ -14,9 +14,11 @@ test('Icon draws the default icon of a name', async () => {
 
 test('Icon draws nothing for a name with no icon', async () => {
   await render(
-    <span data-testid="host">
-      <Icon name="unknown" />
-    </span>
+    <IconsProvider icons={{}}>
+      <span data-testid="host">
+        <Icon name="check" />
+      </span>
+    </IconsProvider>
   )
   await expect.element(page.getByTestId('host')).toBeEmptyDOMElement()
 })

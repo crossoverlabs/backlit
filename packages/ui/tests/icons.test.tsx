@@ -3,6 +3,7 @@ import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 
 import { FieldValue, Icon } from '../src/main.ts'
+import './helpers/app_icons.ts'
 import { booleanField, providerWith } from './helpers/fields.tsx'
 
 test('an app replaces an icon through the provider', async () => {

@@ -2,7 +2,13 @@
   "extends": "@usebacklit/tsconfig/client",
   "compilerOptions": {
     "types": ["vite/client"],
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    // The tests merge into `@usebacklit/ui` as an app does. The package
+    // cannot resolve its own name before its build, so the name points at
+    // its source.
+    "paths": {
+      "@usebacklit/ui": ["./src/main.ts"]
+    }
   },
   "include": ["src", "tests", "vitest.config.ts"]
 }

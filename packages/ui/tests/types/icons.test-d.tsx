@@ -5,9 +5,12 @@ import {
   createIcon,
   Icon,
   type IconComponent,
+  type IconName,
+  type IconNames,
   type IconProps,
   type IconRegistry,
 } from '../../src/main.ts'
+import '../helpers/app_icons.ts'
 
 test('gives an icon the props that Backlit passes', () => {
   expectTypeOf<IconProps>().toEqualTypeOf<{
@@ -17,7 +20,39 @@ test('gives an icon the props that Backlit passes', () => {
     'data-slot'?: string | undefined
   }>()
   expectTypeOf<IconComponent>().toEqualTypeOf<React.ComponentType<IconProps>>()
-  expectTypeOf<IconRegistry>().toEqualTypeOf<Record<string, IconComponent>>()
+  expectTypeOf<IconRegistry>().toEqualTypeOf<{ [Name in IconName]?: IconComponent }>()
+})
+
+test('names each built-in icon and each icon that the app adds', () => {
+  expectTypeOf<IconNames>().toEqualTypeOf<{
+    'check': 'check'
+    'chevron-up': 'chevron-up'
+    'chevron-down': 'chevron-down'
+    'logo': 'logo'
+    'close': 'close'
+  }>()
+  expectTypeOf<IconName>().toEqualTypeOf<keyof IconNames>()
+})
+
+test('accepts a built-in name and a name that the app adds in the icons', () => {
+  function LogoIcon(props: IconProps) {
+    return <svg {...props} />
+  }
+
+  const icons: IconRegistry = { check: LogoIcon, logo: LogoIcon }
+  expectTypeOf(icons).toEqualTypeOf<IconRegistry>()
+})
+
+test('refuses a name with a typo in the icons', () => {
+  function CheckIcon(props: IconProps) {
+    return <svg {...props} />
+  }
+
+  const icons: IconRegistry = {
+    // @ts-expect-error IconNames declares no icon named "chek"
+    chek: CheckIcon,
+  }
+  expectTypeOf(icons).toEqualTypeOf<IconRegistry>()
 })
 
 test('accepts an icon that the app writes with IconProps', () => {
@@ -60,10 +95,21 @@ test('refuses a value that is not a Hugeicons icon', () => {
 })
 
 test('draws an icon by its name, with the props of an icon', () => {
-  expectTypeOf<React.ComponentProps<typeof Icon>>().toEqualTypeOf<IconProps & { name: string }>()
+  expectTypeOf<React.ComponentProps<typeof Icon>>().toEqualTypeOf<IconProps & { name: IconName }>()
   expectTypeOf(Icon).returns.toEqualTypeOf<React.ReactElement | null>()
+})
 
-  const element = <Icon name="logo" className="size-4" aria-hidden />
+test('draws a built-in icon and an icon that the app adds by name', () => {
+  const builtin = <Icon name="check" className="size-4" aria-hidden />
+  expectTypeOf(builtin).toEqualTypeOf<React.JSX.Element>()
+
+  const added = <Icon name="logo" className="size-4" aria-hidden />
+  expectTypeOf(added).toEqualTypeOf<React.JSX.Element>()
+})
+
+test('refuses a name with a typo in Icon', () => {
+  // @ts-expect-error IconNames declares no icon named "chek"
+  const element = <Icon name="chek" />
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
