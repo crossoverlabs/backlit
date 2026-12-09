@@ -56,8 +56,8 @@ export class HttpData {
    * form gives the same value.
    */
   #body:
-    | { form: 'JSON'; value: Promise<unknown> }
-    | { form: 'form data'; value: Promise<FormData> }
+    | { form: 'json'; value: Promise<unknown> }
+    | { form: 'formdata'; value: Promise<FormData> }
     | undefined
 
   constructor(values: {
@@ -85,9 +85,9 @@ export class HttpData {
    */
   async json(): Promise<unknown> {
     if (this.#body === undefined) {
-      this.#body = { form: 'JSON', value: this.#bodyparser.json() }
+      this.#body = { form: 'json', value: this.#bodyparser.json() }
     }
-    if (this.#body.form !== 'JSON') {
+    if (this.#body.form !== 'json') {
       throw new E_BODY_ALREADY_READ([this.#body.form])
     }
     return this.#body.value
@@ -100,9 +100,9 @@ export class HttpData {
    */
   async formdata(): Promise<FormData> {
     if (this.#body === undefined) {
-      this.#body = { form: 'form data', value: this.#bodyparser.formdata() }
+      this.#body = { form: 'formdata', value: this.#bodyparser.formdata() }
     }
-    if (this.#body.form !== 'form data') {
+    if (this.#body.form !== 'formdata') {
       throw new E_BODY_ALREADY_READ([this.#body.form])
     }
     return this.#body.value

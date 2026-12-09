@@ -67,7 +67,11 @@ test.group('HttpData | body', () => {
 
     await http.json()
 
-    await assert.rejects(() => http.formdata(), E_BODY_ALREADY_READ)
+    await assert.rejects(
+      () => http.formdata(),
+      E_BODY_ALREADY_READ,
+      'The body of the request was already read as json. Read it with the same method again.'
+    )
   })
 
   test('throw E_BODY_ALREADY_READ when json is called after formdata', async ({ assert }) => {
@@ -78,7 +82,11 @@ test.group('HttpData | body', () => {
 
     await http.formdata()
 
-    await assert.rejects(() => http.json(), E_BODY_ALREADY_READ)
+    await assert.rejects(
+      () => http.json(),
+      E_BODY_ALREADY_READ,
+      'The body of the request was already read as formdata. Read it with the same method again.'
+    )
   })
 })
 
