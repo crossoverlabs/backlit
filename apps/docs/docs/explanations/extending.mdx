@@ -6,10 +6,11 @@ description: Replace a component or an icon, add a variant, add a field kind or 
 This guide covers how to extend the fields of Backlit. You will learn how to:
 
 - Replace the component that renders a field kind in a role
-- Replace or add an icon
+- Replace or add an interface icon
 - Add a variant to a field kind
 - Add your own field kind
 - Add your own role
+- Add a custom number format
 
 ## Overview
 
@@ -54,26 +55,81 @@ In the following example, your `booleanDetail` component renders `isPaid` as `"Y
   other roles.
 </FieldVariation>
 
-## Replacing an icon
+## Replacing and adding interface icons
 
-The built-in components render their icons by name: `check` (for boolean check marks and checkboxes), `chevron-up`, and `chevron-down` (for number input step buttons). Each name describes what the icon is for rather than how it looks, so you can swap icons without changing the components that use them.
+An **interface icon** is an icon that a component renders by name, such as `check` (for boolean check marks and checkboxes) or `chevron-up` and `chevron-down` (for number input step buttons). Each name describes what the icon is for rather than how it looks, so you can swap icons without changing the components that use them.
 
-To replace an icon, pass `BacklitProvider` an `icons` object keyed by icon name. The icons you pass are layered over the default icons, so the UI keeps the default icon for each name you leave out. To switch to a different icon set, pass an icon for every name. Declare `icons` outside your component so every render of `App` passes the same object reference to `BacklitProvider`.
+`@usebacklit/ui` exports the open `IconNames` interface, which lists the built-in icon names, along with the `IconName` union type derived from its keys. Both `IconRegistry` (the `icons` prop on `BacklitProvider`) and the `name` prop on the `Icon` component accept only declared `IconName` values, so TypeScript rejects typos (such as `chek`) and undeclared names at compile time.
+
+To replace one or more built-in icons, pass `BacklitProvider` an `icons` object keyed by icon name. The icons you pass are layered over the default icons, so the UI keeps the default icon for each name you leave out. To switch to a different icon set, pass an icon for every name. Declare `icons` outside your component so every render of `App` passes the same object reference to `BacklitProvider`.
 
 `createIcon` turns an icon from [Hugeicons](https://hugeicons.com) (the default icon set) into an `IconComponent`. An icon from another set works too, as long as it is a React component accepting `IconProps` (`className`, `style`, `aria-hidden`, and `data-slot`).
 
 In the following example, a check mark inside a circle replaces the `check` icon across every component that renders `check`, including boolean check marks and checkboxes:
 
 ```tsx title="src/app.tsx"
-import { BacklitProvider, createIcon } from '@usebacklit/ui'
+import { BacklitProvider, createIcon, type IconRegistry } from '@usebacklit/ui'
 import { CheckmarkCircle02Icon } from '@hugeicons/core-free-icons'
 
-const icons = {
+const icons: IconRegistry = {
   check: createIcon(CheckmarkCircle02Icon), // [!code highlight]
 }
 
 export function App({ children }: { children: React.ReactNode }) {
   return <BacklitProvider icons={icons}>{children}</BacklitProvider>
+}
+```
+
+### Adding a custom interface icon
+
+To register an interface icon of your own and draw it inside your app's components, follow three steps:
+
+1. Merge the new name into `IconNames` through `declare module '@usebacklit/ui'`. Once declared, `IconName`, `IconRegistry`, and `Icon` all accept that name.
+2. Provide the icon component under that name in `BacklitProvider`'s `icons` prop.
+3. Draw the icon anywhere inside `BacklitProvider` with `<Icon name="..." />` imported from `@usebacklit/ui`. `Icon` reads the component from `BacklitProvider`'s registry (layered over the default icons), passes through `IconProps` such as `className` and `aria-hidden`, and renders nothing if a declared name has no component registered.
+
+In the following example, you declare a `logo` interface icon on `IconNames`, register a custom SVG component for it on `BacklitProvider`, and draw it with `Icon` in a brand header:
+
+```ts title="src/types/backlit.ts"
+declare module '@usebacklit/ui' {
+  interface IconNames {
+    logo: 'logo' // [!code highlight]
+  }
+}
+
+export {}
+```
+
+```tsx title="src/app.tsx"
+import type React from 'react'
+import { BacklitProvider, type IconProps, type IconRegistry } from '@usebacklit/ui'
+
+function LogoIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 16 16" {...props}>
+      <circle cx="8" cy="8" r="6" fill="currentColor" />
+    </svg>
+  )
+}
+
+const icons: IconRegistry = {
+  logo: LogoIcon, // [!code highlight]
+}
+
+export function App({ children }: { children: React.ReactNode }) {
+  return <BacklitProvider icons={icons}>{children}</BacklitProvider>
+}
+```
+
+```tsx title="src/components/brand.tsx"
+import { Icon } from '@usebacklit/ui'
+
+export function Brand() {
+  return (
+    <span>
+      <Icon name="logo" className="size-4" aria-hidden /> Acme {/* [!code highlight] */}
+    </span>
+  )
 }
 ```
 
@@ -198,7 +254,7 @@ If a field kind is omitted from a role's variant map, that kind does not support
 
 ## Why variants are declared as interfaces
 
-Backlit declares the variants for each kind and role as an interface, such as `BooleanSummaryVariants`, rather than a union type like `'check' | 'badge'`. A union type is closed, so no one can add a member to it after it is declared. An interface stays open, allowing any package to add a variant through module augmentation. Backlit uses the same open-interface pattern for `Tones`, `TextFormats`, and `NumberFormats`. When you add your own roles and field kinds, follow the same pattern and export each interface so other packages can extend your variants too.
+Backlit declares the variants for each kind and role as an interface, such as `BooleanSummaryVariants`, rather than a union type like `'check' | 'badge'`. A union type is closed, so no one can add a member to it after it is declared. An interface stays open, allowing any package to add a variant through module augmentation. Backlit uses the same open-interface pattern for `Tones`, `NumberFormats`, and `IconNames` (exported from `@usebacklit/ui`). When you add your own roles and field kinds, follow the same pattern and export each interface so other packages can extend your variants too.
 
 In the following example, `@usebacklit/protocol` declares `BooleanSummaryVariants` as an open interface and derives `BooleanSummaryVariant` from its values:
 
@@ -211,18 +267,34 @@ export interface BooleanSummaryVariants {
 export type BooleanSummaryVariant = BooleanSummaryVariants[keyof BooleanSummaryVariants]
 ```
 
-For number formats, `NumberFormats` in `@usebacklit/protocol` maps each format name directly to its options type (`NumberPlainOptions`, `NumberIntegerOptions`, `NumberIdentifierOptions`, `NumberPercentOptions`, `NumberCurrencyOptions`, `NumberUnitOptions`, `NumberFileSizeOptions`, and `NumberDurationOptions`). Merging a new format into `NumberFormats` adds that format to `fields.number`, `NumberField`, and `NumberRecordValue` with only the options you declare, leaving out unsupported plain-number options with `Omit`.
+### Adding a custom number format
 
-In the following example, your declaration adds a whole-number `rank` format that omits `decimals`:
+For number formats, `NumberFormats` in `@usebacklit/protocol` maps each format name directly to its options type (`NumberPlainOptions`, `NumberIntegerOptions`, `NumberIdentifierOptions`, `NumberPercentOptions`, `NumberCurrencyOptions`, `NumberUnitOptions`, `NumberFileSizeOptions`, and `NumberDurationOptions`). Merging a new format into `NumberFormats` adds that format to `fields.number`, `NumberField`, and `NumberRecordValue`. You can leave out unsupported plain-number options with `Omit` and add format-specific options of your own. TypeScript then rejects omitted options on your format, rejects your custom options on other formats, and narrows `NumberField` when you check `field.format` in a custom UI component.
+
+Because the SDK does not know the option schema of a custom number format at runtime, it forwards every option passed to `fields.number` onto the emitted field node without filtering (including your custom options, variant options such as `summaryVariant`, and `tone` even in the `input` role), while placing `label` and `description` on the node as usual. Built-in formats continue to emit only their own supported options and omit `tone` in the `input` role. Per-record `configure` callbacks also accept your custom format's options and attach them to each record's value.
+
+In the following example, you declare a whole-number `rank` format that omits `decimals` and adds an `ordinal` option, then declare a `rank` field on the server whose emitted node carries `format: 'rank'` and `ordinal: true`:
 
 ```ts title="src/types/backlit.ts"
 import type { NumberPlainOptions } from '@usebacklit/protocol'
 
 declare module '@usebacklit/protocol' {
   interface NumberFormats {
-    rank: Omit<NumberPlainOptions, 'decimals'> // [!code highlight]
+    rank: Omit<NumberPlainOptions, 'decimals'> & { ordinal?: boolean } // [!code highlight]
   }
 }
+
+export {}
+```
+
+```ts title="src/resources/leaderboard.ts"
+import { fields } from '@usebacklit/sdk'
+
+export const rank = fields.number('rank', {
+  label: 'Rank',
+  format: 'rank', // [!code highlight]
+  ordinal: true, // [!code highlight]
+})
 ```
 
 ## Next steps
