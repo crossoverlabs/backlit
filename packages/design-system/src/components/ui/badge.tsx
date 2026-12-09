@@ -32,7 +32,7 @@ function Badge({
   render,
   ...props
 }: useRender.ComponentProps<'span'> & {
-  tone?: string
+  tone?: string | undefined
 }) {
   const variantClasses = getVariantClasses('cn-badge', {})
 

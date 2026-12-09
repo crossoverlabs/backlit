@@ -19,7 +19,7 @@ function Indicator({
   children,
   ...props
 }: React.ComponentProps<'span'> & {
-  tone?: string
+  tone?: string | undefined
 }) {
   const variantClasses = getVariantClasses('cn-indicator', {})
   const dotVariantClasses = getVariantClasses('cn-indicator-dot', {})
