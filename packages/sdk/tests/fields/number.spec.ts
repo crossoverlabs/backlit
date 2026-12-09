@@ -11,6 +11,7 @@ import { test } from '@japa/runner'
 import type { NumberUnit } from '@usebacklit/protocol'
 
 import { collectDefects } from '../helpers/defects.ts'
+import type {} from '../helpers/rank_format.ts'
 import {
   E_MISSING_BAR_MAX,
   E_MISSING_SLIDER_RANGE,
@@ -128,6 +129,64 @@ test.group('Field | number | node', () => {
         label: '',
         role,
         variant,
+      })
+    })
+
+  test('send each option of a format that an app adds on the node in the {role} role')
+    .with([
+      { role: 'summary', variant: 'plain' },
+      { role: 'detail', variant: 'plain' },
+      { role: 'input', variant: 'input' },
+    ] as const)
+    .run(({ assert }, { role, variant }) => {
+      const node = fields
+        .number('rank', { label: 'Rank', format: 'rank', ordinal: true, max: 10 })
+        [NODE_FOR]({ role })
+
+      assert.deepEqual(node, {
+        kind: 'number',
+        name: 'rank',
+        label: 'Rank',
+        format: 'rank',
+        ordinal: true,
+        max: 10,
+        role,
+        variant,
+      })
+    })
+
+  test('send the variant options of a format that an app adds on the node', ({ assert }) => {
+    const node = fields
+      .number('rank', { format: 'rank', summaryVariant: 'compact', detailVariant: 'plain' })
+      [NODE_FOR]({ role: 'summary' })
+
+    assert.deepEqual(node, {
+      kind: 'number',
+      name: 'rank',
+      label: '',
+      format: 'rank',
+      summaryVariant: 'compact',
+      detailVariant: 'plain',
+      role: 'summary',
+      variant: 'compact',
+    })
+  })
+
+  test('send only the options of a plain number for the {format} format')
+    .with(['integer', 'identifier', 'percent'] as const)
+    .run(({ assert }, format) => {
+      const node = fields
+        .number('n', { label: 'N', format, min: 0, detailVariant: 'plain' })
+        [NODE_FOR]({ role: 'summary' })
+
+      assert.deepEqual(node, {
+        kind: 'number',
+        name: 'n',
+        label: 'N',
+        format,
+        min: 0,
+        role: 'summary',
+        variant: 'plain',
       })
     })
 })

@@ -19,6 +19,7 @@ import {
   type TextFieldConfigureCallback,
   type TextFieldRecordOptions,
 } from '../../src/main.ts'
+import type {} from '../helpers/rank_format.ts'
 
 test.group('Types | configure | text', () => {
   test('give a tone for each record', ({ expectTypeOf }) => {
@@ -105,6 +106,7 @@ test.group('Types | configure | number', () => {
       | NumberFieldRecordOptions<'unit'>
       | NumberFieldRecordOptions<'fileSize'>
       | NumberFieldRecordOptions<'duration'>
+      | NumberFieldRecordOptions<'rank'>
     >()
     expectTypeOf<NumberFieldRecordOptions<undefined>>().toEqualTypeOf<{
       decimals?: number | undefined
@@ -386,6 +388,7 @@ test.group('Types | configure | number', () => {
       | NumberRecordValue<'unit'>
       | NumberRecordValue<'fileSize'>
       | NumberRecordValue<'duration'>
+      | NumberRecordValue<'rank'>
     >()
 
     const money: NumberRecordValue<'currency'> = { value: 1200, currency: 'USD' }

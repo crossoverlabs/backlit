@@ -194,8 +194,9 @@ export class NumberFieldBuilder<
 
   /**
    * Builds the node in the role that the block asks for, or in its fallback
-   * role. The node carries the format and each option that the field sets,
-   * except `tone` in the input role.
+   * role. The node carries the format and each option that the field sets.
+   * A built-in format leaves out `tone` in the input role. A format that an
+   * app adds sends each option, also its variant options.
    */
   [NODE_FOR](options: FieldNodeOptions): NumberField {
     const { label, description } = this.#options
@@ -274,7 +275,9 @@ export class NumberFieldBuilder<
 
   /**
    * Gives the format of the field and the options of that format that go on
-   * the node. A format that an app adds gives the options of a plain number.
+   * the node. The SDK does not know the options of a format that an app
+   * adds, so such a format gives each option of the field, with no filter.
+   * `NODE_FOR` writes the label and the description.
    */
   #formatAndOptions(role: FieldRole, variant: string | undefined): NumberFormatAndOptions {
     const fieldOptions = this.#options
@@ -283,6 +286,10 @@ export class NumberFieldBuilder<
     switch (fieldOptions.format) {
       case undefined:
         return plain
+      case 'integer':
+      case 'identifier':
+      case 'percent':
+        return { format: fieldOptions.format, ...plain }
       case 'currency': {
         const { currency, minorUnits } = fieldOptions
         return {
@@ -318,8 +325,10 @@ export class NumberFieldBuilder<
           ...(inputUnit !== undefined && { inputUnit }),
         }
       }
-      default:
-        return { format: fieldOptions.format, ...plain }
+      default: {
+        const { label: _label, description: _description, ...options } = fieldOptions
+        return options
+      }
     }
   }
 

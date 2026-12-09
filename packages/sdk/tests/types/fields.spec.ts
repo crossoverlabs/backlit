@@ -39,6 +39,7 @@ import {
   type TextFieldBuilder,
   type TextFieldOptions,
 } from '../../src/main.ts'
+import type {} from '../helpers/rank_format.ts'
 
 test.group('Types | fields', () => {
   test('give the factory of the built-in kinds as fields', ({ expectTypeOf }) => {
@@ -308,6 +309,7 @@ test.group('Types | fields | number', () => {
       | 'unit'
       | 'fileSize'
       | 'duration'
+      | 'rank'
       | undefined
     >()
   })
