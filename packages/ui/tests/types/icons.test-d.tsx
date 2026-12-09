@@ -3,6 +3,7 @@ import { expectTypeOf, test } from 'vitest'
 
 import {
   createIcon,
+  Icon,
   type IconComponent,
   type IconProps,
   type IconRegistry,
@@ -56,4 +57,32 @@ test('refuses a value that is not a Hugeicons icon', () => {
   expectTypeOf(createIcon).toBeCallableWith(CloseIcon)
   // @ts-expect-error createIcon takes the data of a Hugeicons icon, not the name of an icon
   expectTypeOf(createIcon).toBeCallableWith('close')
+})
+
+test('draws an icon by its name, with the props of an icon', () => {
+  expectTypeOf<React.ComponentProps<typeof Icon>>().toEqualTypeOf<IconProps & { name: string }>()
+  expectTypeOf(Icon).returns.toEqualTypeOf<React.ReactElement | null>()
+
+  const element = <Icon name="logo" className="size-4" aria-hidden />
+  expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
+})
+
+test('refuses an icon with no name', () => {
+  // @ts-expect-error Icon looks up the icon by its name in the registry
+  const element = <Icon className="size-4" />
+  expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
+})
+
+test('refuses an icon component in place of its name', () => {
+  function LogoIcon(props: IconProps) {
+    return <svg {...props} />
+  }
+
+  const element = (
+    <Icon
+      // @ts-expect-error Icon takes the name of an icon, not the icon component
+      name={LogoIcon}
+    />
+  )
+  expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })

@@ -4,9 +4,19 @@ export { FieldValue } from './fields/field_value.tsx'
 export { FieldInput } from './fields/field_input.tsx'
 export { builtinComponents } from './fields/registry.ts'
 export { E_MISSING_BACKLIT_PROVIDER } from './errors.ts'
-export type { Defect, DefectReporter } from '@usebacklit/ui-core'
+export {
+  createDefectReporter,
+  DefectsProvider,
+  E_MISSING_DEFECTS_PROVIDER,
+  resolveField,
+  useDefect,
+  type Defect,
+  type DefectReporter,
+  type ResolvedField,
+} from '@usebacklit/ui-core'
 export {
   createIcon,
+  Icon,
   type IconComponent,
   type IconProps,
   type IconRegistry,
