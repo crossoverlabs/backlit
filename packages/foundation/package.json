@@ -39,6 +39,7 @@
   },
   "dependencies": {
     "@usebacklit/protocol": "workspace:*",
+    "@poppinss/exception": "catalog:",
     "@poppinss/middleware": "catalog:"
   },
   "devDependencies": {
