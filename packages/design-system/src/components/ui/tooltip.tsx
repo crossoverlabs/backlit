@@ -8,9 +8,15 @@ import { cn } from '../../lib/utils.ts'
  * popup trims its text box to the cap height and the baseline, so the 5px
  * above the letters and the 5px below them look equal. A browser without
  * `text-box` draws the normal line box. The popup has no arrow.
+ *
+ * The popup fades and scales in from 0.95 with a CSS transition, from the
+ * side of the trigger, and back out in the same way. Base UI writes
+ * `data-starting-style` before the open and `data-ending-style` during the
+ * close. A transition, unlike keyframes, reverses from where it is when the
+ * tooltip closes before it is fully open.
  */
 const contentClasses =
-  'z-50 w-fit max-w-xs origin-(--transform-origin) rounded-md bg-foreground px-2 py-1.25 text-xs text-background [text-box:trim-both_cap_alphabetic] data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95'
+  'z-50 w-fit max-w-xs origin-(--transform-origin) rounded-md bg-foreground px-2 py-1.25 text-xs text-background [text-box:trim-both_cap_alphabetic] transition-[opacity,scale] duration-150 ease-[ease-out] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0'
 
 /**
  * Gives the tooltips below it one delay before they open. The default is no
