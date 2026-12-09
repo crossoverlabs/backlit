@@ -15,12 +15,9 @@ import type {
   GetFieldKindsForRole,
   GetFieldRolesForKind,
   GetFieldVariantsFor,
-  NumberCurrencyOptions,
-  NumberDurationOptions,
-  NumberFileSizeOptions,
   NumberFormat,
-  NumberOptions,
-  NumberUnitOptions,
+  NumberFormats,
+  NumberPlainOptions,
   Tone,
 } from '@usebacklit/protocol'
 
@@ -237,32 +234,21 @@ export type TextFieldConfigureCallback<Row = unknown> = (row: Row) => TextFieldR
 export type NumberFieldFormat = NumberFormat | undefined
 
 /**
- * The options of a number value for each format. A format that this
- * interface does not name takes each option of `NumberOptions`. A format adds
- * itself here by declaration merging to change the options that apply to it.
+ * The options of a number with the format `Format`, as `NumberFormats` of
+ * `protocol` maps them, or the options of a plain number when `Format` is
+ * `undefined`.
  *
- * `identifier` leaves out `tone`, because a code that names a record has no
- * good or bad meaning. `integer` leaves out `decimals`, because a whole
- * number has no fraction digits. `currency` adds `currency` and
- * `minorUnits`, which apply only to money. `unit` adds `unit`, which applies
- * only to a measurement. `fileSize`
- * adds `binary` and `inputUnit`, which apply only to a file size. `duration`
- * leaves out `decimals`, because the value rounds to a whole unit, and adds
- * `storedUnit` and `inputUnit`, which apply only to a duration. Nothing
- * checks it at run time.
+ * @example
+ * ```ts
+ * type Money = NumberOptionsFor<'currency'>
+ * // NumberCurrencyOptions
+ * type Plain = NumberOptionsFor<undefined>
+ * // NumberPlainOptions
+ * ```
  */
-export interface NumberFormatOptions {
-  identifier: Prettify<Omit<NumberOptions, 'tone'> & { tone?: never }>
-  integer: Prettify<Omit<NumberOptions, 'decimals'> & { decimals?: never }>
-  currency: Prettify<NumberOptions & NumberCurrencyOptions>
-  unit: Prettify<NumberOptions & NumberUnitOptions>
-  fileSize: Prettify<NumberOptions & NumberFileSizeOptions>
-  duration: Prettify<Omit<NumberOptions, 'decimals'> & { decimals?: never } & NumberDurationOptions>
-}
-
-/** The options of a number value with the format `Format`. */
-export type GetNumberOptionsFor<Format extends NumberFieldFormat> =
-  Format extends keyof NumberFormatOptions ? NumberFormatOptions[Format] : NumberOptions
+export type NumberOptionsFor<Format extends NumberFieldFormat> = Format extends NumberFormat
+  ? NumberFormats[Format]
+  : NumberPlainOptions
 
 /**
  * The formats with no short form. An identifier names a record, and its short
@@ -310,61 +296,10 @@ export type NumberVariantOptions<Format extends NumberFieldFormat> = Format exte
   : never
 
 /**
- * Requires `max` when `Variant` has `bar`, because a bar shows the value
- * against `max`. A percentage is already a share, so with `percent` the bar
- * uses a `max` of 1 when the field sets none, and `max` stays optional.
- * `Variant` is the union of the variants that the options of a number field
- * give, in each role, or `never` when they give none.
- *
- * @example
- * ```ts
- * type Sent = NumberBarMax<undefined, 'plain' | 'bar'>
- * // { max: number }
- * type Done = NumberBarMax<'percent', 'bar'>
- * // unknown
- * type Plain = NumberBarMax<undefined, 'plain'>
- * // unknown
- * ```
- */
-export type NumberBarMax<
-  Format extends NumberFieldFormat,
-  Variant extends string,
-> = 'bar' extends Variant ? (Format extends 'percent' ? unknown : { max: number }) : unknown
-
-/**
- * Requires `min` and `max` when `Variant` has `slider`, because a slider
- * picks a number between its two ends. A percentage is already a share, so
- * with `percent` the slider uses a `min` of 0 and a `max` of 1 when the field
- * sets none, and both stay optional. `Variant` is the union of the variants
- * that the options of a number field give, in each role, or `never` when they
- * give none.
- *
- * @example
- * ```ts
- * type Discount = NumberSliderRange<undefined, 'slider'>
- * // { min: number; max: number }
- * type Share = NumberSliderRange<'percent', 'slider'>
- * // unknown
- * type Typed = NumberSliderRange<undefined, 'input'>
- * // unknown
- * ```
- */
-export type NumberSliderRange<
-  Format extends NumberFieldFormat,
-  Variant extends string,
-> = 'slider' extends Variant
-  ? Format extends 'percent'
-    ? unknown
-    : { min: number; max: number }
-  : unknown
-
-/**
- * The configuration accepted by a number field. It has one member for each
- * format, and the member of a format has only the options of that format.
- * `identifier`, `fileSize` and `duration` refuse `summaryVariant: 'compact'`.
- * `fields.number` and `configure` also require `max` with `bar`, as
- * `NumberBarMax` gives, and `min` and `max` with `slider`, as
- * `NumberSliderRange` gives.
+ * The configuration accepted by a number field: the label options, `format`,
+ * the options of the format, and the variant options of the format. It has
+ * one member for each format, and the member of a format has only the
+ * options of that format. A variant does not change the options.
  *
  * @example
  * ```ts
@@ -380,22 +315,21 @@ export type NumberFieldOptions<Format extends NumberFieldFormat = NumberFieldFor
     ? Prettify<
         Partial<Pick<FieldBase, 'label' | 'description'>> & {
           format?: Format
-        } & GetNumberOptionsFor<Format> &
+        } & NumberOptionsFor<Format> &
           NumberVariantOptions<Format>
       >
     : never
 
 /**
  * The per-record options returned by a `configure` callback on a number
- * field with the format `Format`: each option of its value. `format` says
- * what the value is, so it is set only on the field.
+ * field with the format `Format`: the options of the format. `format` says
+ * what the value is, so it is set only on the field. A callback can return
+ * an option as `undefined` to leave it out for the record.
  */
 export type NumberFieldRecordOptions<Format extends NumberFieldFormat = NumberFieldFormat> =
   Format extends unknown
     ? {
-        [Option in Exclude<keyof GetNumberOptionsFor<Format>, 'format'>]?:
-          | GetNumberOptionsFor<Format>[Option]
-          | undefined
+        [Option in keyof NumberOptionsFor<Format>]?: NumberOptionsFor<Format>[Option] | undefined
       }
     : never
 

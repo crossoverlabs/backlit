@@ -8,7 +8,7 @@
  */
 
 import type React from 'react'
-import type { NumberField } from '@usebacklit/protocol'
+import type { NumberField, NumberPlainOptions } from '@usebacklit/protocol'
 import { NumberValue } from '@usebacklit/design-system'
 
 import { NumberFormatValue } from '../number_format_value.tsx'
@@ -27,23 +27,16 @@ export function NumberBarCount({
   field: NumberField
   value: number
 }): React.ReactNode {
-  const { tone: _tone, ...countField } = field
+  const { prefix, suffix }: NumberPlainOptions = field
+  const countField = { ...field }
+  if ('tone' in countField) {
+    delete countField.tone
+  }
 
   return (
     <>
-      <NumberFormatValue
-        field={countField}
-        value={value}
-        text={NumberValue}
-        prefix={field.prefix}
-      />{' '}
-      /{' '}
-      <NumberFormatValue
-        field={countField}
-        value={field.max}
-        text={NumberValue}
-        suffix={field.suffix}
-      />
+      <NumberFormatValue field={countField} value={value} text={NumberValue} prefix={prefix} /> /{' '}
+      <NumberFormatValue field={countField} value={field.max} text={NumberValue} suffix={suffix} />
     </>
   )
 }

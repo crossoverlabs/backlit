@@ -23,7 +23,7 @@ import type { FieldInputProps } from '../../../types.ts'
  * field follows the "%": "% of budget".
  */
 export function PercentInput(
-  props: FieldInputProps<Extract<NumberField, { role: 'input' }>>
+  props: FieldInputProps<Extract<NumberField, { role: 'input'; format: 'percent' }>>
 ): React.ReactElement {
   return (
     <NumberControl

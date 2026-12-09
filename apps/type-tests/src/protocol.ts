@@ -3,7 +3,7 @@
  * role, a variant and a tone.
  */
 
-import type { FieldBase, GetFieldRoleAndVariantFor } from '@usebacklit/protocol'
+import type { FieldBase, GetFieldRoleAndVariantFor, NumberPlainOptions } from '@usebacklit/protocol'
 
 /** The Summary role variants and the Detail role variants of a rating. */
 export interface RatingVariants {
@@ -36,6 +36,15 @@ export interface NumberPrintVariants {
 
 export type NumberPrintVariant = NumberPrintVariants[keyof NumberPrintVariants]
 
+/**
+ * The options of a number with the format `rank`, a position in a list. A
+ * position is a whole number, so it leaves out `decimals`. `ordinal` shows
+ * it as "1st".
+ */
+export type NumberRankOptions = Omit<NumberPlainOptions, 'decimals'> & {
+  ordinal?: boolean
+}
+
 /** The kinds that the print role supports. A text field prints with no variant. */
 export interface PrintRoleVariants {
   boolean: BooleanPrintVariant
@@ -62,6 +71,10 @@ declare module '@usebacklit/protocol' {
 
   interface FieldRoleRegistry {
     print: PrintRoleVariants
+  }
+
+  interface NumberFormats {
+    rank: NumberRankOptions
   }
 
   interface BooleanSummaryVariants {

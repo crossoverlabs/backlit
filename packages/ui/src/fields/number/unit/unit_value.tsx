@@ -29,7 +29,7 @@ export function UnitValue({
   text: Text,
   prefix,
   suffix,
-}: FieldValueProps<NumberField> & {
+}: FieldValueProps<Extract<NumberField, { format: 'unit' }>> & {
   text: NumberText
   prefix?: string | undefined
   suffix?: string | undefined

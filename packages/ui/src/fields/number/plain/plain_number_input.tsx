@@ -8,7 +8,7 @@
  */
 
 import type React from 'react'
-import type { NumberField } from '@usebacklit/protocol'
+import type { NumberField, NumberPlainOptions } from '@usebacklit/protocol'
 
 import { Affixes } from '../affixes.ts'
 import { FractionDigits } from '../fraction_digits.ts'
@@ -23,10 +23,12 @@ import type { FieldInputProps } from '../../../types.ts'
 export function PlainNumberInput(
   props: FieldInputProps<Extract<NumberField, { role: 'input' }>>
 ): React.ReactElement {
+  const { decimals }: NumberPlainOptions = props.field
+
   return (
     <NumberControl
       {...props}
-      format={new FractionDigits(props.field.decimals).toFormat() ?? {}}
+      format={new FractionDigits(decimals).toFormat() ?? {}}
       scale={new SameUnitScale()}
       {...Affixes.fromField(props.field).around({})}
     />

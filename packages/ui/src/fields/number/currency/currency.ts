@@ -24,7 +24,7 @@ export class Currency {
   }
 
   /** The currency of a field, or `undefined` when the field has no code of three letters. */
-  static fromField(field: NumberField): Currency | undefined {
+  static fromField(field: Extract<NumberField, { format: 'currency' }>): Currency | undefined {
     if (field.currency === undefined || !CURRENCY_CODE.test(field.currency)) {
       return undefined
     }

@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { NumberField, NumberFileSizeInputUnit } from '@usebacklit/protocol'
+import type { NumberFileSizeInputUnit, NumberFileSizeOptions } from '@usebacklit/protocol'
 
 import type { NumberScale } from '../number_scale.ts'
 
@@ -37,18 +37,21 @@ export class FileSizeInputUnit implements NumberScale {
   /**
    * The input unit of a field, `megabyte` when the field has none, or
    * `undefined` when the field names a unit that a file size does not edit
-   * in, such as `byte`.
+   * in, such as `byte`. The type of the field allows only the units of a
+   * file size, and the check guards the data that the server sends.
    */
-  static fromField(field: NumberField): FileSizeInputUnit | undefined {
-    const name: string = field.inputUnit ?? 'megabyte'
+  static fromField(
+    field: Pick<NumberFileSizeOptions, 'inputUnit' | 'binary'>
+  ): FileSizeInputUnit | undefined {
+    const name = field.inputUnit ?? 'megabyte'
     if (!Object.hasOwn(POWERS, name)) {
       return undefined
     }
-    return new FileSizeInputUnit(name as NumberFileSizeInputUnit, field.binary)
+    return new FileSizeInputUnit(name, field.binary)
   }
 
   /** The default input unit, `megabyte`, with the base of the field. */
-  static fallback(field: NumberField): FileSizeInputUnit {
+  static fallback(field: Pick<NumberFileSizeOptions, 'binary'>): FileSizeInputUnit {
     return new FileSizeInputUnit('megabyte', field.binary)
   }
 

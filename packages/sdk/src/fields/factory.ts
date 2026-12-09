@@ -14,12 +14,9 @@ import { TextFieldBuilder } from './text.ts'
 import { NumberFieldBuilder } from './number.ts'
 import type {
   BooleanFieldOptions,
-  NumberBarMax,
   NumberFieldFormat,
-  NumberSliderRange,
   NumberFieldOptions,
   TextFieldOptions,
-  GetFieldRoleOptionsFor,
 } from '../types/main.ts'
 
 /**
@@ -49,22 +46,13 @@ export class FieldsFactory extends Macroable {
   /**
    * Defines a number field. `format` says what the number is, such as
    * `integer`, `percent` or `currency`. The other options are the options of
-   * that format. `bar` in any role requires `max`, and `slider` requires
-   * `min` and `max`, except with `percent`. `Variant` is the union of the
-   * variants that the options give, in each role of the number kind, the
-   * roles that an app adds too.
+   * that format, and the variants that the format accepts. TypeScript does
+   * not infer `Format` through `NumberFieldOptions`, a conditional type, so
+   * `format` is also the place where it infers `Format`.
    */
-  number<
-    Name extends string,
-    Format extends NumberFieldFormat = undefined,
-    Variant extends string = never,
-  >(
+  number<Name extends string, Format extends NumberFieldFormat = undefined>(
     name: Name,
-    options?: { format?: Format } & {
-      [Option in keyof GetFieldRoleOptionsFor<'number'>]?: Variant
-    } & NumberFieldOptions<NoInfer<Format>> &
-      NumberBarMax<NoInfer<Format>, NoInfer<Variant>> &
-      NumberSliderRange<NoInfer<Format>, NoInfer<Variant>>
+    options?: { format?: Format } & NumberFieldOptions<NoInfer<Format>>
   ) {
     return new NumberFieldBuilder<Name, unknown, Format>(name, options)
   }

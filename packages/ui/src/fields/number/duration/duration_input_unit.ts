@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { NumberDurationInputUnit, NumberField } from '@usebacklit/protocol'
+import type { NumberDurationInputUnit, NumberDurationOptions } from '@usebacklit/protocol'
 
 import type { NumberScale } from '../number_scale.ts'
 
@@ -30,7 +30,10 @@ export class DurationInputUnit implements NumberScale {
   #name: NumberDurationInputUnit
   #stored: number
 
-  private constructor(name: NumberDurationInputUnit, field: NumberField) {
+  private constructor(
+    name: NumberDurationInputUnit,
+    field: Pick<NumberDurationOptions, 'storedUnit'>
+  ) {
     this.#name = name
     this.#stored = SECONDS[name] * (field.storedUnit === 'millisecond' ? 1000 : 1)
   }
@@ -38,18 +41,21 @@ export class DurationInputUnit implements NumberScale {
   /**
    * The input unit of a field, `minute` when the field has none, or
    * `undefined` when the field names a unit that a duration does not edit
-   * in, such as `millisecond`.
+   * in, such as `millisecond`. The type of the field allows only the units
+   * of a duration, and the check guards the data that the server sends.
    */
-  static fromField(field: NumberField): DurationInputUnit | undefined {
-    const name: string = field.inputUnit ?? 'minute'
+  static fromField(
+    field: Pick<NumberDurationOptions, 'inputUnit' | 'storedUnit'>
+  ): DurationInputUnit | undefined {
+    const name = field.inputUnit ?? 'minute'
     if (!Object.hasOwn(SECONDS, name)) {
       return undefined
     }
-    return new DurationInputUnit(name as NumberDurationInputUnit, field)
+    return new DurationInputUnit(name, field)
   }
 
   /** The default input unit, `minute`, with the stored unit of the field. */
-  static fallback(field: NumberField): DurationInputUnit {
+  static fallback(field: Pick<NumberDurationOptions, 'storedUnit'>): DurationInputUnit {
     return new DurationInputUnit('minute', field)
   }
 

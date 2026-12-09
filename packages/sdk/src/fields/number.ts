@@ -9,12 +9,11 @@
 
 import type {
   FieldRole,
-  NumberCurrencyOptions,
-  NumberDurationOptions,
+  GetFieldRoleAndVariantFor,
   NumberField,
-  NumberFileSizeOptions,
+  NumberFormatAndOptions,
+  NumberPlainOptions,
   NumberSimpleUnit,
-  NumberUnitOptions,
 } from '@usebacklit/protocol'
 
 import { FieldBuilder } from './field_builder.ts'
@@ -26,13 +25,10 @@ import type { FIELD_ROW, FIELD_VALUE } from '../symbols.ts'
 import type {
   FieldBuilderContract,
   FieldNodeOptions,
-  GetFieldRoleOptionsFor,
-  NumberBarMax,
   NumberFieldConfigureCallback,
   NumberFieldFormat,
   NumberFieldOptions,
   NumberFieldRecordOptions,
-  NumberSliderRange,
   ReportDefect,
 } from '../types/main.ts'
 
@@ -105,8 +101,8 @@ const SIMPLE_UNITS: ReadonlySet<string> = new Set<NumberSimpleUnit>([
  * options and the `configure` callbacks accept only the options of that
  * format, such as no `decimals` with `integer`, `currency` only with
  * `currency`, `unit` only with `unit`, `binary` only with `fileSize`, and
- * `storedUnit` only with `duration`. `inputUnit` takes the units of
- * `fileSize` or of `duration`.
+ * `storedUnit` only with `duration`. `inputUnit` takes the units of its
+ * format: `fileSize` or `duration`.
  */
 export class NumberFieldBuilder<
   Name extends string = string,
@@ -157,16 +153,12 @@ export class NumberFieldBuilder<
   /**
    * Returns a configured copy with updated options, leaving this field
    * unchanged. The options keep the format of the field unless they give a
-   * new `format`. `bar` in any role requires `max`, and `slider` requires
-   * `min` and `max`, except with `percent`. `Variant` is the union of the variants that the options give, in each
-   * role of the number kind, the roles that an app adds too.
+   * new `format`, and they take only the options of that format. `format` is
+   * also the place where TypeScript infers `NextFormat`, because it does not
+   * infer it through `NumberFieldOptions`, a conditional type.
    */
-  configure<R = Row, NextFormat extends NumberFieldFormat = Format, Variant extends string = never>(
-    options: { format?: NextFormat } & {
-      [Option in keyof GetFieldRoleOptionsFor<'number'>]?: Variant
-    } & NumberFieldOptions<NoInfer<NextFormat>> &
-      NumberBarMax<NoInfer<NextFormat>, NoInfer<Variant>> &
-      NumberSliderRange<NoInfer<NextFormat>, NoInfer<Variant>>
+  configure<R = Row, NextFormat extends NumberFieldFormat = Format>(
+    options: { format?: NextFormat } & NumberFieldOptions<NoInfer<NextFormat>>
   ): NumberFieldBuilder<Name, R, NextFormat>
   configure<NextRow = Row>(
     optionsOrCallback: NumberFieldOptions | NumberFieldConfigureCallback<NextRow>
@@ -179,6 +171,12 @@ export class NumberFieldBuilder<
       )
     }
 
+    /*
+     * The options of the new format go over the options of the field. A new
+     * `format` keeps the options of the old format, such as the `inputUnit`
+     * of a duration under the format `fileSize`, so the type cannot prove
+     * that the merged options belong to one format.
+     */
     return new NumberFieldBuilder<Name, Row & NextRow, NumberFieldFormat>(
       this.#name,
       { ...this.#options, ...optionsOrCallback } as NumberFieldOptions,
@@ -197,47 +195,32 @@ export class NumberFieldBuilder<
 
   /**
    * Builds the node in the role that the block asks for, or in its fallback
-   * role. The node carries each option that the field sets, except `tone`
-   * in the input role. The method of the format of the field gives the
-   * options of that format.
+   * role. The node carries the format and each option that the field sets,
+   * except `tone` in the input role.
    */
   [NODE_FOR](options: FieldNodeOptions): NumberField {
-    const fieldOptions = this.#options
-    const { label, description, format, decimals, step, allowOutOfRange, tone, prefix, suffix } =
-      fieldOptions
-    const roleAndVariant = this.resolveRoleAndVariant('number', this.#name, options, fieldOptions)
-    const variant = roleAndVariant.variant
-    const isPercent = format === 'percent'
-
+    const { label, description } = this.#options
     /*
-     * A percentage is already a share of 1. A bar of a percentage fills
-     * against 1, and a slider of a percentage picks between 0 and 1, when the
-     * field sets no `max` or no `min`.
+     * `resolveRoleAndVariant` gives the role and the variant as strings. The
+     * remapper registry picked the role, and the field options or the
+     * registration of the kind typed the variant, so they are a role and a
+     * variant of the number kind.
      */
-    const min =
-      fieldOptions.min === undefined && isPercent && variant === 'slider' ? 0 : fieldOptions.min
-    const max =
-      fieldOptions.max === undefined && isPercent && (variant === 'bar' || variant === 'slider')
-        ? 1
-        : fieldOptions.max
+    const roleAndVariant = this.resolveRoleAndVariant(
+      'number',
+      this.#name,
+      options,
+      this.#options
+    ) as GetFieldRoleAndVariantFor<'number'>
 
     return {
       kind: 'number',
       name: this.#name,
       label: label ?? '',
       ...(description !== undefined && { description }),
-      ...(format !== undefined && { format }),
-      ...(decimals !== undefined && { decimals }),
-      ...(min !== undefined && { min }),
-      ...(max !== undefined && { max }),
-      ...(step !== undefined && { step }),
-      ...(allowOutOfRange !== undefined && { allowOutOfRange }),
-      ...(tone !== undefined && this.#acceptsTone(roleAndVariant.role) && { tone }),
-      ...(prefix !== undefined && { prefix }),
-      ...(suffix !== undefined && { suffix }),
-      ...this.#formatNodeOptions(),
+      ...this.#formatAndOptions(roleAndVariant.role, roleAndVariant.variant),
       ...roleAndVariant,
-    } as NumberField
+    }
   }
 
   /**
@@ -254,7 +237,7 @@ export class NumberFieldBuilder<
   [VALUE_FOR](row: Row, node: NumberField, report: ReportDefect): unknown {
     const record = row as Record<string, unknown>
     const recordOptions = this.#recordOptions.forRow(row)
-    if (!this.#acceptsTone(node.role)) {
+    if (!this.#acceptsTone(node.role) && 'tone' in recordOptions) {
       delete recordOptions.tone
     }
 
@@ -302,66 +285,82 @@ export class NumberFieldBuilder<
   }
 
   /**
-   * Gives the options of the format of the field that go on the node. A
-   * format with no options of its own gives none.
+   * Gives the format of the field and the options of that format that go on
+   * the node. A format that an app adds gives the options of a plain number.
    */
-  #formatNodeOptions():
-    | NumberCurrencyOptions
-    | NumberUnitOptions
-    | NumberFileSizeOptions
-    | NumberDurationOptions {
+  #formatAndOptions(role: FieldRole, variant: string | undefined): NumberFormatAndOptions {
     const fieldOptions = this.#options
+    const plain = this.#plainNodeOptions(role, variant)
 
     switch (fieldOptions.format) {
-      case 'currency':
-        return this.#currencyNodeOptions(fieldOptions)
-      case 'unit':
-        return this.#unitNodeOptions(fieldOptions)
-      case 'fileSize':
-        return this.#fileSizeNodeOptions(fieldOptions)
-      case 'duration':
-        return this.#durationNodeOptions(fieldOptions)
+      case undefined:
+        return plain
+      case 'currency': {
+        const { currency, minorUnits } = fieldOptions
+        return {
+          format: fieldOptions.format,
+          ...plain,
+          ...(currency !== undefined && { currency }),
+          ...(minorUnits !== undefined && { minorUnits }),
+        }
+      }
+      case 'unit': {
+        const { unit } = fieldOptions
+        return {
+          format: fieldOptions.format,
+          ...plain,
+          ...(unit !== undefined && { unit }),
+        }
+      }
+      case 'fileSize': {
+        const { binary, inputUnit } = fieldOptions
+        return {
+          format: fieldOptions.format,
+          ...plain,
+          ...(binary !== undefined && { binary }),
+          ...(inputUnit !== undefined && { inputUnit }),
+        }
+      }
+      case 'duration': {
+        const { storedUnit, inputUnit } = fieldOptions
+        return {
+          format: fieldOptions.format,
+          ...plain,
+          ...(storedUnit !== undefined && { storedUnit }),
+          ...(inputUnit !== undefined && { inputUnit }),
+        }
+      }
       default:
-        return {}
+        return { format: fieldOptions.format, ...plain }
     }
   }
 
-  /** Gives the currency and `minorUnits` that the field sets, for the node. */
-  #currencyNodeOptions(fieldOptions: NumberFieldOptions<'currency'>): NumberCurrencyOptions {
-    const { currency, minorUnits } = fieldOptions
+  /**
+   * Gives the options of a plain number that the field sets, for the node.
+   * The input role has no tone. A percentage is already a share of 1: a bar
+   * of a percentage fills against 1, and a slider of a percentage picks
+   * between 0 and 1, when the field sets no `max` or no `min`.
+   */
+  #plainNodeOptions(role: FieldRole, variant: string | undefined): NumberPlainOptions {
+    const fieldOptions: NumberPlainOptions & { format?: NumberFieldFormat } = this.#options
+    const { decimals, step, allowOutOfRange, tone, prefix, suffix } = fieldOptions
+    const isPercent = fieldOptions.format === 'percent'
+    const min =
+      fieldOptions.min === undefined && isPercent && variant === 'slider' ? 0 : fieldOptions.min
+    const max =
+      fieldOptions.max === undefined && isPercent && (variant === 'bar' || variant === 'slider')
+        ? 1
+        : fieldOptions.max
 
     return {
-      ...(currency !== undefined && { currency }),
-      ...(minorUnits !== undefined && { minorUnits }),
-    }
-  }
-
-  /** Gives the unit that the field sets, for the node. */
-  #unitNodeOptions(fieldOptions: NumberFieldOptions<'unit'>): NumberUnitOptions {
-    const { unit } = fieldOptions
-
-    return {
-      ...(unit !== undefined && { unit }),
-    }
-  }
-
-  /** Gives `binary` and the `inputUnit` that the field sets, for the node. */
-  #fileSizeNodeOptions(fieldOptions: NumberFieldOptions<'fileSize'>): NumberFileSizeOptions {
-    const { binary, inputUnit } = fieldOptions
-
-    return {
-      ...(binary !== undefined && { binary }),
-      ...(inputUnit !== undefined && { inputUnit }),
-    }
-  }
-
-  /** Gives the `storedUnit` and the `inputUnit` that the field sets, for the node. */
-  #durationNodeOptions(fieldOptions: NumberFieldOptions<'duration'>): NumberDurationOptions {
-    const { storedUnit, inputUnit } = fieldOptions
-
-    return {
-      ...(storedUnit !== undefined && { storedUnit }),
-      ...(inputUnit !== undefined && { inputUnit }),
+      ...(decimals !== undefined && { decimals }),
+      ...(min !== undefined && { min }),
+      ...(max !== undefined && { max }),
+      ...(step !== undefined && { step }),
+      ...(allowOutOfRange !== undefined && { allowOutOfRange }),
+      ...(tone !== undefined && this.#acceptsTone(role) && { tone }),
+      ...(prefix !== undefined && { prefix }),
+      ...(suffix !== undefined && { suffix }),
     }
   }
 
@@ -385,7 +384,7 @@ export class NumberFieldBuilder<
   #currencyValue(
     value: number,
     recordOptions: Partial<NumberFieldRecordOptions>,
-    node: NumberField,
+    node: Extract<NumberField, { format: 'currency' }>,
     report: ReportDefect
   ): unknown {
     const currency =
@@ -412,7 +411,7 @@ export class NumberFieldBuilder<
   #unitValue(
     value: number,
     recordOptions: Partial<NumberFieldRecordOptions>,
-    node: NumberField,
+    node: Extract<NumberField, { format: 'unit' }>,
     report: ReportDefect
   ): unknown {
     const unit = ('unit' in recordOptions ? recordOptions.unit : undefined) ?? node.unit

@@ -8,7 +8,7 @@
  */
 
 import type React from 'react'
-import type { NumberField } from '@usebacklit/protocol'
+import type { NumberField, NumberPlainOptions } from '@usebacklit/protocol'
 import { NumberValue } from '@usebacklit/design-system'
 
 import { NumberBarDetail } from './bar/number_bar_detail.tsx'
@@ -25,6 +25,8 @@ export function NumberDetail({
   field,
   value,
 }: FieldValueProps<Extract<NumberField, { role: 'detail' }>>): React.ReactNode {
+  const { prefix, suffix }: NumberPlainOptions = field
+
   switch (field.variant) {
     case 'bar':
       return <NumberBarDetail field={field} value={value} />
@@ -34,8 +36,8 @@ export function NumberDetail({
           field={field}
           value={value}
           text={NumberValue}
-          prefix={field.prefix}
-          suffix={field.suffix}
+          prefix={prefix}
+          suffix={suffix}
         />
       )
   }

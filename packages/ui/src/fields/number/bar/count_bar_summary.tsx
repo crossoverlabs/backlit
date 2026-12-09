@@ -8,7 +8,7 @@
  */
 
 import type React from 'react'
-import type { NumberField } from '@usebacklit/protocol'
+import type { NumberField, NumberPlainOptions } from '@usebacklit/protocol'
 
 import { BarTooltip } from './bar_tooltip.tsx'
 import { NumberBarCount } from './number_bar_count.tsx'
@@ -26,11 +26,12 @@ export function CountBarSummary({
   field: NumberField
   value: number
 }): React.ReactNode {
+  const { tone }: NumberPlainOptions = field
   const share = new Share(value, field.max)
   const percentage = share.percentage()
 
   return (
-    <BarTooltip share={share} label={field.label} tone={field.tone}>
+    <BarTooltip share={share} label={field.label} tone={tone}>
       {percentage !== undefined && `${percentage} · `}
       <NumberBarCount field={field} value={value} />
     </BarTooltip>

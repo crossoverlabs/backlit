@@ -20,7 +20,7 @@ export function IntegerValue({
   text: Text,
   prefix,
   suffix,
-}: FieldValueProps<NumberField> & {
+}: FieldValueProps<Extract<NumberField, { format: 'integer' }>> & {
   text: NumberText
   prefix?: string | undefined
   suffix?: string | undefined

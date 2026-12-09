@@ -27,7 +27,7 @@ import type { FieldInputProps } from '../../../types.ts'
  * week".
  */
 export function DurationInput(
-  props: FieldInputProps<Extract<NumberField, { role: 'input' }>>
+  props: FieldInputProps<Extract<NumberField, { role: 'input'; format: 'duration' }>>
 ): React.ReactElement {
   const { onDefect } = useBacklit()
   const { field } = props
