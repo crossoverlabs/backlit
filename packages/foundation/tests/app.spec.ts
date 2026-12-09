@@ -10,8 +10,21 @@
 import { test } from '@japa/runner'
 
 import { error, makeContext, readAll, refresh, streamOf, success } from './helpers/calls.ts'
+import { FakeAdapter } from './helpers/adapter.ts'
 import { FakeResolver } from './helpers/resolver.ts'
 import { App, isStream, type Context } from '../src/main.ts'
+
+test.group('App | mount', () => {
+  test('give the App to the adapter', ({ assert }) => {
+    const app = new App(new FakeResolver())
+    const adapter = new FakeAdapter()
+
+    app.mount(adapter)
+
+    assert.lengthOf(adapter.apps, 1)
+    assert.strictEqual(adapter.apps[0], app)
+  })
+})
 
 test.group('App | resolve', () => {
   test('give an unknown address as missing and not public', async ({ assert }) => {

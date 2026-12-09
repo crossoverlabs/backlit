@@ -22,6 +22,7 @@ import {
   MiddlewareRunner,
 } from '../../src/main.ts'
 import type {
+  Adapter,
   BodyparserAdapter,
   CallResult,
   CookieOptions,
@@ -150,6 +151,20 @@ test.group('Types | App', () => {
     >()
     expectTypeOf(app.renderView).returns.toEqualTypeOf<Promise<CallResult>>()
     expectTypeOf(app.invokeAction).returns.toEqualTypeOf<Promise<CallResult>>()
+  })
+
+  test('give the App to an adapter with mount', ({ expectTypeOf }) => {
+    expectTypeOf<Adapter>().toEqualTypeOf<{ attach(app: App): void }>()
+    expectTypeOf<App['mount']>().toEqualTypeOf<(adapter: Adapter) => void>()
+  })
+
+  test('refuse an adapter with no attach', () => {
+    const app = new App(new FakeResolver())
+    // The call only proves the type, so the test does not run it.
+    void (() => {
+      // @ts-expect-error -- an adapter gives `attach(app)`
+      app.mount({})
+    })
   })
 
   test('refuse an address that does not match its kind', () => {

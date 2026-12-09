@@ -59,15 +59,26 @@ export class WorkerdSuite {
    */
   #outDir: string
 
-  constructor(folder: string) {
+  /**
+   * The globs of the test files that do not run inside `workerd`, relative to
+   * the package folder, such as the tests of a framework that does not run
+   * there.
+   */
+  #exclude: string[]
+
+  constructor(folder: string, options: { exclude?: string[] } = {}) {
     this.#folder = folder
     this.#outDir = join(folder, 'node_modules', '.cache', 'test-workerd')
+    this.#exclude = options.exclude ?? []
   }
 
-  /** The test files of the package, relative to the package folder, in a stable order. */
+  /**
+   * The test files of the package, relative to the package folder, in a
+   * stable order. It leaves out each file that an `exclude` glob matches.
+   */
   async testFiles() {
     const files: string[] = []
-    for await (const file of glob(TEST_FILES, { cwd: this.#folder })) {
+    for await (const file of glob(TEST_FILES, { cwd: this.#folder, exclude: this.#exclude })) {
       files.push(file)
     }
     return files.sort()
