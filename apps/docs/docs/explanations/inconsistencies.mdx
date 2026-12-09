@@ -144,7 +144,7 @@ With the default console reporter, the warning looks like this:
 
 ### UI defects
 
-`BacklitProvider` passes its defect reporter to `DefectsProvider` from `@usebacklit/ui-core`, and every UI component that detects a defect reports it through the `useDefect` hook. When you omit `onDefect` on `BacklitProvider`, the default reporter (`createDefectReporter()`) logs each unique message once per provider to `console.warn` with the prefix `[backlit] `.
+`BacklitProvider` renders a `DefectsProvider` for your component tree, and every UI component that detects a defect reports it through the `useDefect` hook. When you omit `onDefect` on `BacklitProvider`, the default reporter (`createDefectReporter()`) logs each unique message once per provider to `console.warn` with the prefix `[backlit] `.
 
 In production, pass an `onDefect` callback to `BacklitProvider` to forward UI defects (such as missing components, invalid currencies or units, or condition mismatches) to your error tracker. `useDefect` tracks the last message each mounted component reported, so re-rendering a component with the same defect does not report it again, even if you pass a new `onDefect` callback on each render. If the defect message changes, `useDefect` reports the new message.
 
@@ -163,13 +163,13 @@ export function App({ children }: { children: React.ReactNode }) {
 }
 ```
 
-When you write a custom field component inside `BacklitProvider` or build a custom frontend on `@usebacklit/ui-core`, report defects with `useDefect(message)` from `@usebacklit/ui-core`. Pass `undefined` when there is no defect so the hook stays unconditional while reporting nothing. If you are building a custom frontend without `BacklitProvider`, wrap your component tree in `DefectsProvider` and supply your `reporter` callback.
+When you write a custom field component inside `BacklitProvider`, import `useDefect` from `@usebacklit/ui` and call `useDefect(message)` to report defects to `BacklitProvider`'s `onDefect` callback. Pass `undefined` when there is no defect so the hook stays unconditional while reporting nothing. If you are building a custom frontend without `BacklitProvider`, import `createDefectReporter` and `DefectsProvider` from `@usebacklit/ui`, wrap your component tree in `DefectsProvider`, and pass your `reporter` callback.
 
 In the following example, a custom frontend wraps its tree in `DefectsProvider`, and a custom component reports a negative rating with `useDefect`:
 
 ```tsx title="src/app.tsx"
 import type React from 'react'
-import { createDefectReporter, DefectsProvider } from '@usebacklit/ui-core'
+import { createDefectReporter, DefectsProvider } from '@usebacklit/ui'
 
 const reporter = createDefectReporter()
 
@@ -179,8 +179,7 @@ export function App({ children }: { children: React.ReactNode }) {
 ```
 
 ```tsx title="src/components/rating_summary.tsx"
-import { useDefect } from '@usebacklit/ui-core'
-import type { FieldValueProps } from '@usebacklit/ui'
+import { useDefect, type FieldValueProps } from '@usebacklit/ui'
 import type { RatingField } from '../types/rating.ts'
 
 export function RatingSummary({ field, value }: FieldValueProps<RatingField>) {
@@ -271,7 +270,7 @@ fields.number('hours', {
 
 ### `E_MISSING_BACKLIT_PROVIDER`
 
-The UI throws this error when a Backlit component renders outside `BacklitProvider`. Each component reads the component registry from `BacklitProvider` (which also wraps your tree in `DefectsProvider` from `@usebacklit/ui-core`):
+The UI throws this error when a Backlit component renders outside `BacklitProvider`. Each component reads the component registry from `BacklitProvider` (which also wraps your tree in `DefectsProvider`):
 
 ```txt
 No Backlit context. Wrap the tree in <BacklitProvider>.
@@ -289,16 +288,16 @@ export function App({ children }: { children: React.ReactNode }) {
 
 ### `E_MISSING_DEFECTS_PROVIDER`
 
-`@usebacklit/ui-core` throws this error when a component calls `useDefect` outside `DefectsProvider`. If you use `@usebacklit/ui`, `BacklitProvider` renders `DefectsProvider` for you; if you build a custom frontend on `@usebacklit/ui-core`, you must render `DefectsProvider` yourself:
+Backlit throws this error (exported as `E_MISSING_DEFECTS_PROVIDER` from `@usebacklit/ui`) when a component calls `useDefect` outside `DefectsProvider`. `BacklitProvider` renders `DefectsProvider` for you automatically; if you build a custom frontend without `BacklitProvider`, you must render `DefectsProvider` yourself:
 
 ```txt
 No defects reporter. Wrap the tree in <DefectsProvider>.
 ```
 
-To fix this error, wrap your component tree in `DefectsProvider` (or `BacklitProvider` when using `@usebacklit/ui`). In the following example, `App` wraps its children in `DefectsProvider`:
+To fix this error, wrap your component tree in `DefectsProvider` (or `BacklitProvider`). In the following example, `App` wraps its children in `DefectsProvider`:
 
 ```tsx title="src/app.tsx"
-import { createDefectReporter, DefectsProvider } from '@usebacklit/ui-core'
+import { createDefectReporter, DefectsProvider } from '@usebacklit/ui'
 
 const reporter = createDefectReporter()
 

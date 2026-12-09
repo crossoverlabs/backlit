@@ -11,7 +11,7 @@ This guide covers the number field. You will learn how to:
 - Shorten large numbers in lists with the `compact` Summary role variant
 - Pick bounded values by dragging with the `slider` Input role variant
 - Apply semantic colour with `tone` and add free text with `prefix` and `suffix`
-- Fix fraction digits with `decimals`, limit input values with `min`, `max`, `step`, and `allowOutOfRange`, and configure options per record with `configure`
+- Fix fraction digits with `decimals`, limit input values with `min`, `max`, `step`, and `allowOutOfRange`, and override options on a field or per record with `configure`
 - See which stored values the built-in number remapper normalizes and rejects
 
 ## Overview
@@ -86,7 +86,7 @@ When you omit the `format` option, the SDK and UI treat the value as a plain dec
 | `fileSize`   | File or storage sizes                     | Whole bytes                            |
 | `duration`   | Lengths of time, such as calls or latency | Seconds, or milliseconds if configured |
 
-You can only set `format` on the field declaration itself, not inside a per-record `configure` callback. A field's format determines how the column, the input, the allowed variants, and the remaining options behave, so every record in that field shares the same format.
+You can set `format` on `fields.number` or switch it statically with `configure({ format })`, but you cannot return `format` from a per-record `configure` callback. A field's format determines how the column, the input, the allowed variants, and the remaining options behave, so every record in that field shares the same format.
 
 ### Whole numbers (`integer`)
 
@@ -733,7 +733,57 @@ In the following example, `hours` allows typed overtime values above `40` while 
   typing limits.
 </FieldVariation>
 
-## Configuring options per record
+## Configuring options
+
+You can call `configure` on a number field builder in two ways: pass an options object to derive a new field with updated static options, or pass a callback to compute options for each record on the server. Both forms return a new configured copy and leave the original field builder unchanged.
+
+### Overriding options on a field
+
+When you call `configure` with an options object and omit `format` (or pass the same `format`), `configure` merges your new options over the existing field options. TypeScript checks that every option you pass belongs to the field's format.
+
+In the following example, you reuse a shared `price` field and change its Summary role variant to `compact` without mutating the original field:
+
+```ts title="src/resources/products.ts"
+const price = fields.number('price', {
+  label: 'Price',
+  format: 'currency',
+  currency: 'USD',
+})
+
+const compactPrice = price.configure({
+  summaryVariant: 'compact', // [!code highlight]
+})
+```
+
+:::warning
+Calling `configure` with a new `format` (including `format: undefined` to switch back to a plain number) keeps only `label` and `description` of the field, and drops every other option, including format-specific options (such as `inputUnit` or `currency`), every variant option (`summaryVariant`, `detailVariant`, and `inputVariant`), bounds (`min`, `max`, and `step`), `decimals`, `tone`, `prefix`, and `suffix`. Any options passed in that `configure` call apply on top of the kept `label` and `description` (and override `label` or `description` if you pass them).
+
+Dropping previous options prevents format-specific options or disallowed variants (such as `inputUnit: 'hour'` from a `duration` field, or `summaryVariant: 'bar'` on an `identifier` field) from leaking onto a format that does not support them.
+
+Pass every option and variant you want on the new format in the same `configure` call (or chain another `configure` call after it). In the following example, switching `size` from `duration` to `fileSize` keeps `label` and `description`, drops `inputUnit: 'hour'`, `summaryVariant: 'bar'`, and `max: 10`, and sets the `fileSize` options explicitly:
+
+```ts title="src/resources/uploads.ts"
+const baseField = fields.number('size', {
+  label: 'Upload size',
+  description: 'Total size of the uploaded archive',
+  format: 'duration',
+  inputUnit: 'hour',
+  summaryVariant: 'bar',
+  max: 10,
+})
+
+// Keeps label and description; drops inputUnit, summaryVariant, and max
+const uploadSize = baseField.configure({
+  format: 'fileSize', // [!code highlight]
+  inputUnit: 'gigabyte', // [!code highlight]
+  summaryVariant: 'bar', // [!code highlight]
+  max: 5_000_000_000, // [!code highlight]
+})
+```
+
+:::
+
+### Overriding options per record
 
 When an option depends on each record's data, call `configure` on the number field builder with a callback `(row) => ({ ... })`. The SDK runs your callback on the server for each record. Your callback can return any option supported by the field's format:
 
@@ -744,7 +794,25 @@ TypeScript prevents the callback from returning `format` or any option disallowe
 
 An option passed to `fields.number` travels on the field node, and each record's value stays a plain number. When a `configure` callback returns one or more options for a numeric value, the SDK wraps that record's protocol value as `{ value, ...options }` (typed as `NumberRecordValue<Format>` in `@usebacklit/protocol`) in every role, including `input` (while omitting `tone` in the `input` role). Record options override the field's static options, and chained `configure` callbacks run in order so later callbacks win. When the normalized value is `null`, the SDK leaves it as `null` without wrapping it.
 
-In the UI, `FieldValue` automatically merges per-record options onto `field` before rendering value components, so both built-in and custom value components read every option from `field` and receive the plain number in `value`. For forms, call `resolveField(node, value)` from `@usebacklit/ui-core` before rendering `FieldInput` so the form state holds only the plain number while `FieldInput` receives the record's resolved options.
+In the UI, `FieldValue` automatically merges per-record options onto `field` before rendering value components, so both built-in and custom value components read every option from `field` and receive the plain number in `value`. In a form, call `resolveField(node, value)` from `@usebacklit/ui` before rendering `FieldInput` so your form state holds only the plain number while `FieldInput` receives the record's resolved options. The returned `{ field, value }` object is typed as `ResolvedField` (also exported from `@usebacklit/ui`).
+
+In the following example, `prepareInputField` calls `resolveField` to separate the plain `value` for form state from the resolved `field` passed to `FieldInput`:
+
+```tsx title="src/components/order_field.tsx"
+import type { NumberField } from '@usebacklit/protocol'
+import { FieldInput, resolveField, type ResolvedField } from '@usebacklit/ui'
+
+type InputNumberField = Extract<NumberField, { role: 'input' }>
+
+export function prepareInputField(node: InputNumberField, recordValue: unknown) {
+  const resolved: ResolvedField<InputNumberField> = resolveField(node, recordValue) // [!code highlight]
+
+  return {
+    defaultValue: resolved.value,
+    input: <FieldInput field={resolved.field} name={resolved.field.name} />,
+  }
+}
+```
 
 In the following example, your `configure` callback returns `decimals: 3` for high-precision items and `decimals: 1` for all other items.
 
@@ -796,6 +864,7 @@ In the following example, a record with `stock: null` displays `"—"` instead o
 ## Next steps
 
 - Learn about built-in, per-record, and custom tones in [Tones](/explanations/tones).
+- Add a custom number format through `NumberFormats` in [Extending Backlit](/explanations/extending#adding-a-custom-number-format).
 - Customize how stored values are normalized across your app in [Normalizing values](/explanations/values).
 - Learn how Backlit reports missing keys, invalid currency or unit names, and missing `bar` or `slider` bounds in [Data inconsistencies](/explanations/inconsistencies).
 - Understand how blocks pick roles and variants in [Fields](/explanations/fields).

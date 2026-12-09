@@ -7,7 +7,7 @@ This guide covers how to install Backlit. You will learn how to:
 
 - Install `@usebacklit/sdk` on your server
 - Install `@usebacklit/ui` and its peer dependencies in a Vite and React frontend
-- Load and customize Backlit's styles through your Tailwind CSS setup
+- Load Backlit's styles and customize design tokens or named themes through Tailwind CSS
 
 ## Overview
 
@@ -81,9 +81,9 @@ export default defineConfig({
 
 ### Changing the styles
 
-Place your overrides after `@import '@usebacklit/ui/styles.css'` so they take precedence. You can override Tailwind theme variables inside `@theme` and design system tokens on `:root` (or `.dark` for dark mode).
+Place your overrides after `@import '@usebacklit/ui/styles.css'` so they take precedence over the default theme. You can override Tailwind theme variables inside `@theme` and override the default theme's design tokens on `:root` for light mode and `.dark` for dark mode.
 
-In the following example, your stylesheet switches the UI font to Georgia and changes the primary colour to red:
+In the following example, your stylesheet switches the UI font to Georgia and changes the primary colour for both light and dark modes:
 
 ```css title="src/app.css"
 @import 'tailwindcss';
@@ -94,8 +94,49 @@ In the following example, your stylesheet switches the UI font to Georgia and ch
 }
 
 :root {
-  --primary: red; /* [!code highlight] */
+  --primary: #b91c1c; /* [!code highlight] */
 }
+
+.dark {
+  --primary: #f87171; /* [!code highlight] */
+}
+```
+
+When your app needs a named theme (or lets users switch themes at runtime without changing components), scope your token overrides to a `[data-theme='<name>']` selector and put its dark-mode overrides under `.dark[data-theme='<name>']`. To override a tone colour for that theme, target `[data-theme='<name>'] [data-tone='<tone>']` (and `.dark[data-theme='<name>'] [data-tone='<tone>']` in dark mode). Activate the theme by setting `data-theme` on the `<html>` element alongside the `dark` class when dark mode is active.
+
+In the following example, your stylesheet defines a `brand` theme with light-mode tokens, a custom `success` tone, and dark-mode overrides, and your document activates it on `<html>`:
+
+```css title="src/app.css"
+@import 'tailwindcss';
+@import '@usebacklit/ui/styles.css';
+
+[data-theme='brand'] {
+  --primary: #4f46e5; /* [!code highlight] */
+  --radius: 0.125rem;
+}
+
+[data-theme='brand'] [data-tone='success'] {
+  --tone: #0d9488;
+  --tone-foreground: #0f766e;
+}
+
+.dark[data-theme='brand'] {
+  --primary: #818cf8; /* [!code highlight] */
+}
+
+.dark[data-theme='brand'] [data-tone='success'] {
+  --tone-foreground: #2dd4bf;
+}
+```
+
+```html title="index.html"
+<!doctype html>
+<!-- Add class="dark" on <html> to activate .dark[data-theme='brand'] -->
+<html lang="en" data-theme="brand">
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
 ```
 
 ## Next steps

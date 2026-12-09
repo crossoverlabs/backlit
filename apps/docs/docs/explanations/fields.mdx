@@ -120,7 +120,7 @@ fields.boolean('isPaid', {
 
 Static options passed to a field builder (such as `tone` on a text or number field, or `currency`, `unit`, `decimals`, and `suffix` on a number field) travel on the field node and apply to every record. When an option varies from one record to the next, such as a status tone, a multi-currency invoice's currency, or a record-specific progress `max`, call `configure` on the field builder with a callback `(row) => ({ ... })`.
 
-The SDK runs your callback on the server for each record. When the callback returns options for a non-null value, the SDK wraps that record's protocol value as `{ value, ...options }`, and those per-record options take precedence over the field's static options. Structural options like `format` on a number field stay fixed on the field declaration and cannot be returned from `configure`.
+The SDK runs your callback on the server for each record. When the callback returns options for a non-null value, the SDK wraps that record's protocol value as `{ value, ...options }`, and those per-record options take precedence over the field's static options. Structural options like `format` on a number field stay fixed on the field declaration and cannot be returned from a `configure` callback.
 
 In the following example, `total` reads each invoice's currency from the record with `configure`:
 
