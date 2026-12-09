@@ -29,6 +29,7 @@ import {
   type FIELD_VALUE,
   type FieldsFactory,
   type BooleanFieldOptions,
+  type FieldLabelOptions,
   type GetFieldRoleOptionsFor,
   type NumberOptionsFor,
   type NumberVariantOptions,
@@ -64,6 +65,22 @@ test.group('Types | fields', () => {
 
   test('make no variant options for a kind that no role supports', ({ expectTypeOf }) => {
     expectTypeOf<GetFieldRoleOptionsFor<'rating'>>().toEqualTypeOf<{}>()
+  })
+
+  test('accept the label and the description as options', ({ expectTypeOf }) => {
+    expectTypeOf<FieldLabelOptions>().toEqualTypeOf<{
+      label?: string
+      description?: string
+    }>()
+
+    const options: FieldLabelOptions = { label: 'Paid', description: 'The invoice is paid' }
+    expectTypeOf(options).toEqualTypeOf<FieldLabelOptions>()
+  })
+
+  test('refuse a key other than the label and the description', () => {
+    // @ts-expect-error name is not an option of the label
+    const options: FieldLabelOptions = { name: 'isPaid' }
+    void options
   })
 })
 

@@ -9,7 +9,6 @@
 
 import type {
   FieldRole,
-  GetFieldRoleAndVariantFor,
   NumberField,
   NumberFormatAndOptions,
   NumberPlainOptions,
@@ -200,18 +199,7 @@ export class NumberFieldBuilder<
    */
   [NODE_FOR](options: FieldNodeOptions): NumberField {
     const { label, description } = this.#options
-    /*
-     * `resolveRoleAndVariant` gives the role and the variant as strings. The
-     * remapper registry picked the role, and the field options or the
-     * registration of the kind typed the variant, so they are a role and a
-     * variant of the number kind.
-     */
-    const roleAndVariant = this.resolveRoleAndVariant(
-      'number',
-      this.#name,
-      options,
-      this.#options
-    ) as GetFieldRoleAndVariantFor<'number'>
+    const roleAndVariant = this.resolveRoleAndVariant('number', this.#name, options, this.#options)
 
     return {
       kind: 'number',
