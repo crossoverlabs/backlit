@@ -129,7 +129,7 @@ In the `summary` and `detail` roles, the UI renders the raw digits without thous
 
 In the `input` role, the UI hides the step buttons, disables arrow-key stepping (because stepping from `104213` to `104214` refers to a different record), omits thousands separators, and refuses the decimal separator key.
 
-Because an identifier names a record rather than measuring a quantity, TypeScript rejects the `bar` Summary role variant and Detail role variant, the `compact` Summary role variant, the `slider` Input role variant, and the `tone` option whenever `format: 'identifier'` is set.
+Because an identifier names a record rather than measuring a quantity, TypeScript rejects the `bar` Summary role variant and Detail role variant, the `compact` Summary role variant, the `slider` Input role variant, and the `tone` and `suffix` options whenever `format: 'identifier'` is set, both on `fields.number` and in `configure` callbacks.
 
 In the following examples, `orderNumber` uses `format: 'identifier'` in the `summary` and `input` roles.
 
@@ -497,7 +497,7 @@ The UI calculates the fill as `value / max` starting from `0` and clamps the vis
 
 Every format supports `bar` except `identifier`. TypeScript rejects `bar` with `format: 'identifier'` in every role, including custom roles.
 
-Because a bar needs a total to measure against, TypeScript requires `max` whenever you select `bar` in any role, except when `format: 'percent'` is set. If `max` varies from one record to the next, pass a fallback `max` on `fields.number` and override it for each record in a `configure` callback. At runtime, the SDK throws `E_MISSING_BAR_MAX` if neither the field nor the record provides `max`. See [Data inconsistencies](/explanations/inconsistencies#e_missing_bar_max).
+Because a bar needs a total to measure against, provide `max` either on `fields.number` or for each record from a `configure` callback, except when `format: 'percent'` is set. Choosing a variant never changes the options TypeScript accepts on a field, so you can omit `max` on `fields.number` when your `configure` callback supplies it per record. When the value is built for a record, `fields.number` throws `E_MISSING_BAR_MAX` if neither the field nor the record's `configure` callbacks provide `max`. See [Data inconsistencies](/explanations/inconsistencies#e_missing_bar_max).
 
 With `format: 'percent'`, the value is already a share of a whole. When you omit `max`, the SDK automatically sets `max: 1` on the field node, and the UI displays the percentage alone without a `/` count.
 
@@ -551,7 +551,7 @@ Use the `slider` Input role variant when the user chooses a value inside a known
 
 The UI renders the current value formatted according to the field's format (including any `prefix` or `suffix`) above the track, and steps the value by `step` in the format's input unit when the user presses the arrow keys. The slider component does not render the field's label; the form block renders the label around the control.
 
-Every format supports `slider` except `identifier`. TypeScript requires `min` and `max` whenever `inputVariant: 'slider'` is set, except when `format: 'percent'` is set. With `format: 'percent'`, the SDK automatically supplies `min: 0` when `min` is omitted and `max: 1` when `max` is omitted. As with `bar`, if `min` or `max` varies per record via `configure`, pass fallback bounds on `fields.number` so TypeScript accepts the declaration. At runtime, the SDK throws `E_MISSING_SLIDER_RANGE` if neither the field nor the record supplies both `min` and `max`. See [Data inconsistencies](/explanations/inconsistencies#e_missing_slider_range).
+Every format supports `slider` except `identifier`. Provide both `min` and `max` either on `fields.number` or for each record from a `configure` callback, except when `format: 'percent'` is set, where the SDK automatically supplies `min: 0` when `min` is omitted and `max: 1` when `max` is omitted. Because choosing a variant never changes the options TypeScript accepts on a field, you can omit `min` or `max` on `fields.number` when your `configure` callback supplies them per record. When the value is built for a record, `fields.number` throws `E_MISSING_SLIDER_RANGE` if neither the field nor the record's `configure` callbacks provide both `min` and `max`. See [Data inconsistencies](/explanations/inconsistencies#e_missing_slider_range).
 
 The UI preserves untouched values safely when rendering a slider:
 
@@ -615,7 +615,7 @@ How the UI places `prefix` and `suffix` adapts to each role and variant:
 
 - **In `summary` and `detail` (`plain`):** the UI joins `prefix` before and `suffix` after the formatted value with a space, inheriting the value's tone. Empty strings are ignored, and `null` displays `"—"` alone with no prefix or suffix.
 - **In `input` (`input`):** the UI renders `prefix` and `suffix` as fixed markers outside the editable text, joining them with a space alongside any format marker on the same side (for example, `approx. $` before the input or `€ / Monat` after it in `de-DE`). The markers remain visible when the input is empty, and the form state holds only the number.
-- **On `identifier`:** in the `summary` and `detail` roles, the UI places `prefix` tight against the digits with no space inside the copy chip (for example, `#104213`), while clicking the chip copies only the raw digits (`104213`). In those roles, the UI ignores `suffix` on an identifier; in the `input` role, the UI displays any `prefix` or `suffix` marker.
+- **On `identifier`:** in the `summary` and `detail` roles, the UI places `prefix` tight against the digits with no space inside the copy chip (for example, `#104213`), while clicking the chip copies only the raw digits (`104213`). In the `input` role, the UI renders `prefix` as a fixed marker before the digits. TypeScript rejects `suffix` on `format: 'identifier'` (both on `fields.number` and in `configure` callbacks), and the UI ignores `suffix` in every role if protocol JSON from another server includes it.
 - **On `compact`:** `prefix` and `suffix` wrap both the short text (`12.5K views`) and the full value in the tooltip (`12,480 views`).
 - **On `bar`:** `prefix` and `suffix` wrap the count once (`prefix` before the value and `suffix` after `max`, such as `42% approx. 4,200 / 10,000 sets`), and never wrap the percentage.
 - **On `slider`:** the formatted value displayed above the track includes `prefix` and `suffix`.
@@ -740,9 +740,9 @@ When an option depends on each record's data, call `configure` on the number fie
 - Common options: `decimals`, `min`, `max`, `step`, `allowOutOfRange`, `tone`, `prefix`, and `suffix`
 - Format-specific options: `currency` and `minorUnits` for `currency`; `unit` for `unit`; `binary` and `inputUnit` for `fileSize`; and `storedUnit` and `inputUnit` for `duration`
 
-TypeScript prevents the callback from returning `format` or any option disallowed by that format (such as `decimals` on `integer` or `duration`, or `tone` on `identifier`).
+TypeScript prevents the callback from returning `format` or any option disallowed by that format (such as `decimals` on `integer` or `duration`, or `tone` and `suffix` on `identifier`).
 
-An option passed to `fields.number` travels on the field node, and each record's value stays a plain number. When a `configure` callback returns one or more options for a numeric value, the SDK wraps that record's protocol value as `{ value, ...options }` in every role, including `input` (while omitting `tone` in the `input` role). Record options override the field's static options, and chained `configure` callbacks run in order so later callbacks win. When the normalized value is `null`, the SDK leaves it as `null` without wrapping it.
+An option passed to `fields.number` travels on the field node, and each record's value stays a plain number. When a `configure` callback returns one or more options for a numeric value, the SDK wraps that record's protocol value as `{ value, ...options }` (typed as `NumberRecordValue<Format>` in `@usebacklit/protocol`) in every role, including `input` (while omitting `tone` in the `input` role). Record options override the field's static options, and chained `configure` callbacks run in order so later callbacks win. When the normalized value is `null`, the SDK leaves it as `null` without wrapping it.
 
 In the UI, `FieldValue` automatically merges per-record options onto `field` before rendering value components, so both built-in and custom value components read every option from `field` and receive the plain number in `value`. For forms, call `resolveField(node, value)` from `@usebacklit/ui-core` before rendering `FieldInput` so the form state holds only the plain number while `FieldInput` receives the record's resolved options.
 

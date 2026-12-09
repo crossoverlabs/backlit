@@ -144,9 +144,11 @@ With the default console reporter, the warning looks like this:
 
 ### UI defects
 
-The UI passes each defect it finds to the `onDefect` callback on `BacklitProvider`. When you omit `onDefect`, the default reporter logs each unique message once to `console.warn` with the prefix `[backlit] `. Deduplication prevents a component from flooding the console across re-renders.
+`BacklitProvider` passes its defect reporter to `DefectsProvider` from `@usebacklit/ui-core`, and every UI component that detects a defect reports it through the `useDefect` hook. When you omit `onDefect` on `BacklitProvider`, the default reporter (`createDefectReporter()`) logs each unique message once per provider to `console.warn` with the prefix `[backlit] `.
 
-In production, pass an `onDefect` callback to forward UI defects (such as missing components, invalid currencies or units, or condition mismatches) to your error tracker. A custom `onDefect` callback receives every report without deduplication, including repeated reports on re-renders. Declare the callback outside your component so `BacklitProvider` receives the same function reference on every render. In the following example, your `onDefect` callback forwards each defect to Sentry:
+In production, pass an `onDefect` callback to `BacklitProvider` to forward UI defects (such as missing components, invalid currencies or units, or condition mismatches) to your error tracker. `useDefect` tracks the last message each mounted component reported, so re-rendering a component with the same defect does not report it again, even if you pass a new `onDefect` callback on each render. If the defect message changes, `useDefect` reports the new message.
+
+In the following example, your `onDefect` callback forwards each defect to Sentry:
 
 ```tsx title="src/app.tsx"
 import * as Sentry from '@sentry/react'
@@ -158,6 +160,34 @@ const reportDefect: DefectReporter = (defect) => {
 
 export function App({ children }: { children: React.ReactNode }) {
   return <BacklitProvider onDefect={reportDefect}>{children}</BacklitProvider>
+}
+```
+
+When you write a custom field component inside `BacklitProvider` or build a custom frontend on `@usebacklit/ui-core`, report defects with `useDefect(message)` from `@usebacklit/ui-core`. Pass `undefined` when there is no defect so the hook stays unconditional while reporting nothing. If you are building a custom frontend without `BacklitProvider`, wrap your component tree in `DefectsProvider` and supply your `reporter` callback.
+
+In the following example, a custom frontend wraps its tree in `DefectsProvider`, and a custom component reports a negative rating with `useDefect`:
+
+```tsx title="src/app.tsx"
+import type React from 'react'
+import { createDefectReporter, DefectsProvider } from '@usebacklit/ui-core'
+
+const reporter = createDefectReporter()
+
+export function App({ children }: { children: React.ReactNode }) {
+  return <DefectsProvider reporter={reporter}>{children}</DefectsProvider> // [!code highlight]
+}
+```
+
+```tsx title="src/components/rating_summary.tsx"
+import { useDefect } from '@usebacklit/ui-core'
+import type { FieldValueProps } from '@usebacklit/ui'
+import type { RatingField } from '../types/rating.ts'
+
+export function RatingSummary({ field, value }: FieldValueProps<RatingField>) {
+  const isInvalid = typeof value === 'number' && value < 0
+  useDefect(isInvalid ? `rating in field "${field.name}" is negative` : undefined) // [!code highlight]
+
+  return isInvalid ? <span>—</span> : <span>{String(value ?? '')}</span>
 }
 ```
 
@@ -210,7 +240,7 @@ The SDK throws this error when a block evaluates a record for a number field wit
 The number field "sent" shows a bar, but it has no max. Set max on the field, or return it from a configure callback.
 ```
 
-To fix this error, set `max` on `fields.number` (or return `max` for every record from `configure`, alongside a fallback `max` on `fields.number` in TypeScript). In the following example, `sent` declares `max` on the field:
+To fix this error, set `max` on `fields.number` or return `max` for every record from a `configure` callback. In the following example, `sent` declares `max` on the field:
 
 ```ts title="src/resources/campaigns.ts"
 fields.number('sent', {
@@ -228,7 +258,7 @@ The SDK throws this error when a block evaluates a record for a number field usi
 The number field "hours" shows a slider, but it has no min or no max. Set min and max on the field, or return them from a configure callback.
 ```
 
-To fix this error, set both `min` and `max` on `fields.number` (unless `format: 'percent'` is set, which defaults `min` to `0` and `max` to `1`). In the following example, `hours` declares both bounds:
+To fix this error, set both `min` and `max` on `fields.number` or return them for every record from a `configure` callback (unless `format: 'percent'` is set, which defaults `min` to `0` and `max` to `1`). In the following example, `hours` declares both bounds:
 
 ```ts title="src/resources/timesheets.ts"
 fields.number('hours', {
@@ -241,7 +271,7 @@ fields.number('hours', {
 
 ### `E_MISSING_BACKLIT_PROVIDER`
 
-The UI throws this error when a Backlit component renders outside `BacklitProvider`. Each component reads its registry of components and its `onDefect` function from the provider:
+The UI throws this error when a Backlit component renders outside `BacklitProvider`. Each component reads the component registry from `BacklitProvider` (which also wraps your tree in `DefectsProvider` from `@usebacklit/ui-core`):
 
 ```txt
 No Backlit context. Wrap the tree in <BacklitProvider>.
@@ -250,8 +280,30 @@ No Backlit context. Wrap the tree in <BacklitProvider>.
 To fix this error, wrap your component tree in `BacklitProvider`. In the following example, `App` wraps its children in `BacklitProvider`:
 
 ```tsx title="src/app.tsx"
+import { BacklitProvider } from '@usebacklit/ui'
+
 export function App({ children }: { children: React.ReactNode }) {
   return <BacklitProvider>{children}</BacklitProvider>
+}
+```
+
+### `E_MISSING_DEFECTS_PROVIDER`
+
+`@usebacklit/ui-core` throws this error when a component calls `useDefect` outside `DefectsProvider`. If you use `@usebacklit/ui`, `BacklitProvider` renders `DefectsProvider` for you; if you build a custom frontend on `@usebacklit/ui-core`, you must render `DefectsProvider` yourself:
+
+```txt
+No defects reporter. Wrap the tree in <DefectsProvider>.
+```
+
+To fix this error, wrap your component tree in `DefectsProvider` (or `BacklitProvider` when using `@usebacklit/ui`). In the following example, `App` wraps its children in `DefectsProvider`:
+
+```tsx title="src/app.tsx"
+import { createDefectReporter, DefectsProvider } from '@usebacklit/ui-core'
+
+const reporter = createDefectReporter()
+
+export function App({ children }: { children: React.ReactNode }) {
+  return <DefectsProvider reporter={reporter}>{children}</DefectsProvider>
 }
 ```
 

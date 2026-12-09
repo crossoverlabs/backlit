@@ -55,7 +55,7 @@ In the following example, you declare a `plan` text field with the `badge` Summa
 
 ## Setting a tone for each record
 
-When the tone depends on the data of each record, call the `configure` method on a text or number field builder with a callback. The SDK runs your callback on the server for each record. When the normalized value is present (not `null`), the selected role and variant draw colour, and your callback returns a `tone`, the SDK wraps that record's protocol value as `{ value, tone }` (alongside any other per-record options). When the normalized value is `null`, the SDK leaves it as `null` without wrapping it.
+When the tone depends on the data of each record, call the `configure` method on a text or number field builder with a callback. The SDK runs your callback on the server for each record. When the normalized value is present (not `null`), the selected role and variant draw colour, and your callback returns a `tone`, the SDK wraps that record's protocol value as `{ value, tone }` (typed as `TextRecordValue` in `@usebacklit/protocol` for text fields, or `NumberRecordValue` for number fields alongside any other per-record options). When the normalized value is `null`, the SDK leaves it as `null` without wrapping it.
 
 If a field has both a fixed `tone` option and a `configure` callback, the tone returned for the record takes precedence over the fixed tone on the node. If you chain more than one `configure` callback on the same field builder, the SDK runs them in order and the tone returned by a later callback wins. When the selected role or variant does not draw colour (such as `plain` on a text field, or the `input` role), the SDK still runs your callbacks for each record and strips `tone` from the output.
 
