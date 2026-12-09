@@ -36,6 +36,9 @@ catalogs:
     '@poppinss/macroable':
       specifier: 1.1.2
       version: 1.1.2
+    '@poppinss/middleware':
+      specifier: 3.2.7
+      version: 3.2.7
     '@poppinss/types':
       specifier: 1.2.1
       version: 1.2.1
@@ -340,10 +343,32 @@ importers:
         version: 2.3.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2)
 
   packages/foundation:
+    dependencies:
+      '@poppinss/middleware':
+        specifier: 'catalog:'
+        version: 3.2.7
+      '@usebacklit/protocol':
+        specifier: workspace:*
+        version: link:../protocol
     devDependencies:
+      '@japa/assert':
+        specifier: 'catalog:'
+        version: 4.2.0(@japa/runner@5.4.0)
+      '@japa/expect-type':
+        specifier: 'catalog:'
+        version: 2.0.4(@japa/runner@5.4.0)
+      '@japa/runner':
+        specifier: 'catalog:'
+        version: 5.4.0
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
       '@usebacklit/oxlint-config':
         specifier: workspace:*
         version: link:../oxlint-config
+      '@usebacklit/test-workerd':
+        specifier: workspace:*
+        version: link:../test-workerd
       '@usebacklit/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
@@ -353,6 +378,9 @@ importers:
       oxlint-tsgolint:
         specifier: 'catalog:'
         version: 7.0.2009
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.22.7(@volar/typescript@2.4.31(typescript@6.0.3))(typescript@6.0.3)
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -2862,6 +2890,9 @@ packages:
 
   '@poppinss/macroable@1.1.2':
     resolution: {integrity: sha512-FAVBRzzWhYP5mA3lCwLH1A0fKBqq5anyjGet90Z81aRK5c/+LTGUE1zJhZrErjaenBSOOI9BVUs3WVmotneFQA==}
+
+  '@poppinss/middleware@3.2.7':
+    resolution: {integrity: sha512-MZC0Z97ozSz+PpfyxUPUy/ImuthpqvBbY7qku7f4Q2maHz+2uXfchfO8OggXLS6zEJ078l+jpAHZ2rDIRdjeVg==}
 
   '@poppinss/object-builder@1.1.0':
     resolution: {integrity: sha512-FOrOq52l7u8goR5yncX14+k+Ewi5djnrt1JwXeS/FvnwAPOiveFhiczCDuvXdssAwamtrV2hp5Rw9v+n2T7hQg==}
@@ -9941,6 +9972,8 @@ snapshots:
   '@poppinss/hooks@7.3.1': {}
 
   '@poppinss/macroable@1.1.2': {}
+
+  '@poppinss/middleware@3.2.7': {}
 
   '@poppinss/object-builder@1.1.0': {}
 

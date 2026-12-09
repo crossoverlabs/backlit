@@ -1,0 +1,37 @@
+/*
+ * @usebacklit/foundation
+ *
+ * (c) Backlit
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+import type { ActionAddress, Handler, Resolver, ViewAddress } from '../../src/main.ts'
+
+/**
+ * A resolver that keeps its views and actions in memory. A test adds the
+ * handlers that it needs.
+ */
+export class FakeResolver implements Resolver {
+  #views = new Map<string, Handler>()
+  #actions = new Map<string, Handler>()
+
+  addView(address: ViewAddress, handler: Handler) {
+    this.#views.set(`${address.resource}.${address.view}`, handler)
+    return this
+  }
+
+  addAction(address: ActionAddress, handler: Handler) {
+    this.#actions.set(`${address.resource}.${address.action}`, handler)
+    return this
+  }
+
+  async view(address: ViewAddress) {
+    return this.#views.get(`${address.resource}.${address.view}`)
+  }
+
+  async action(address: ActionAddress) {
+    return this.#actions.get(`${address.resource}.${address.action}`)
+  }
+}

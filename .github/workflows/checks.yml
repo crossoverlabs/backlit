@@ -17,7 +17,7 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build --filter='!./packages/foundation'
+      - run: pnpm build
 
   typecheck:
     runs-on: ubuntu-latest
@@ -29,7 +29,7 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck --filter='!./packages/foundation'
+      - run: pnpm typecheck
 
   lint:
     runs-on: ubuntu-latest
@@ -41,7 +41,7 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm lint --filter='!./packages/foundation'
+      - run: pnpm lint
 
   test:
     runs-on: ubuntu-latest
@@ -55,7 +55,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # The root has no `playwright` binary. `ui`, `ui-core` and `design-system` use the same version from the catalog.
       - run: pnpm --filter @usebacklit/ui exec playwright install --with-deps chromium
-      - run: pnpm test --filter='!./packages/foundation'
+      - run: pnpm test
 
   # The tests of the server packages on Bun. The latest Bun, so that a new release that breaks
   # the packages fails this check.

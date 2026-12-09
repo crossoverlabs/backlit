@@ -1,4 +1,8 @@
 {
   "extends": "@usebacklit/tsconfig/server",
+  "compilerOptions": {
+    "types": ["node"],
+    "resolveJsonModule": true
+  },
   "include": ["src", "tests", "bin"]
 }
