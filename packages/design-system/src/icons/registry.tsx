@@ -32,10 +32,10 @@ export type IconRegistry = Record<string, IconComponent>
 
 /**
  * The width of the line of an icon, on the 24 unit grid of Hugeicons. At the
- * usual 16px size the line is about 1.3px, a little heavier than the default
- * of the family, so an icon holds its weight next to the text.
+ * usual 16px size the line is 1px. This is the weight of the regular text
+ * next to the icon.
  */
-const ICON_STROKE_WIDTH = 2
+const ICON_STROKE_WIDTH = 1.5
 
 /**
  * Makes an icon component from a Hugeicons icon, with the stroke width of the

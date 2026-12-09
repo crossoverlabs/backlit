@@ -28,10 +28,11 @@ const STATUS_DURATION = 1000
  * that shows on hover makes the chip wider. On hover, the fill mixes in 10%
  * of the text colour. The chip trims its text box to the cap height and the
  * baseline, so the 5px above the digits and the 5px below them look equal.
- * A browser without `text-box` draws the normal line box.
+ * A browser without `text-box` draws the normal line box. While it is
+ * pressed, the chip scales to 0.96.
  */
 const chipClasses =
-  'inline-block rounded-md bg-secondary px-1.5 py-1.25 font-mono text-[0.8125rem] whitespace-nowrap text-secondary-foreground [text-box:trim-both_cap_alphabetic] transition-[background-color,box-shadow] outline-none hover:bg-[color-mix(in_oklab,var(--secondary),var(--secondary-foreground)_10%)] focus-visible:ring-2 focus-visible:ring-ring/50'
+  'inline-block rounded-md bg-secondary px-1.5 py-1.25 font-mono text-[0.8125rem] whitespace-nowrap text-secondary-foreground [text-box:trim-both_cap_alphabetic] transition-[background-color,box-shadow,scale] outline-none hover:bg-[color-mix(in_oklab,var(--secondary),var(--secondary-foreground)_10%)] focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-96'
 
 /**
  * A value that a person copies with one click, such as an order number. The
