@@ -12,22 +12,19 @@ import type { BacklitResponse } from '@usebacklit/protocol'
 
 import { makeContext, toServerError } from '../helpers/calls.ts'
 import { FakeResolver } from '../helpers/resolver.ts'
-import {
-  App,
-  Context,
-  isStream,
-  MiddlewareRunner,
-  type CallResult,
-  type ErrorHandler,
-  type Handler,
-  type HttpData,
-  type Middleware,
-  type NextFn,
-  type Protocol,
-  type Resolution,
-  type StdioData,
-  type User,
-} from '../../src/main.ts'
+import { App, Context, isStream, MiddlewareRunner } from '../../src/main.ts'
+import type {
+  CallResult,
+  ErrorHandler,
+  Handler,
+  HttpData,
+  Middleware,
+  NextFn,
+  Protocol,
+  Resolution,
+  StdioData,
+  User,
+} from '../../src/types.ts'
 
 test.group('Types | context', () => {
   test('give the address, the protocol and the transports', ({ expectTypeOf }) => {

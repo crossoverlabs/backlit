@@ -15,7 +15,8 @@ import type {
 } from '@usebacklit/protocol'
 
 import packageJson from '../../package.json' with { type: 'json' }
-import { Context, isStream, type CallResult, type ErrorHandler } from '../../src/main.ts'
+import { Context, isStream } from '../../src/main.ts'
+import type { CallResult, ErrorHandler } from '../../src/types.ts'
 
 /**
  * The release version of the packages, which each Backlit response carries.

@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { ActionAddress, Handler, Resolver, ViewAddress } from '../../src/main.ts'
+import type { ActionAddress, Handler, Resolver, ViewAddress } from '../../src/types.ts'
 
 /**
  * A resolver that keeps its views and actions in memory. A test adds the

@@ -20,7 +20,8 @@ import {
   toServerError,
 } from './helpers/calls.ts'
 import { FakeResolver } from './helpers/resolver.ts'
-import { App, isStream, MiddlewareRunner, type Middleware } from '../src/main.ts'
+import { App, isStream, MiddlewareRunner } from '../src/main.ts'
+import type { Middleware } from '../src/types.ts'
 
 test.group('MiddlewareRunner', () => {
   test('run the list in its order, then the last step', async ({ assert }) => {

@@ -46,7 +46,7 @@ export interface StdioData {}
  * interface:
  *
  * ```ts
- * declare module '@usebacklit/foundation' {
+ * declare module '@usebacklit/foundation/types' {
  *   interface Protocols {
  *     mcp: 'mcp'
  *   }

@@ -17,11 +17,13 @@ import { defineConfig } from 'tsdown'
  * The protocol is external. Bundled, its declarations are copied into this
  * package's own, and a copy cannot be merged into.
  *
+ * The types have their own entry, `src/types.ts`, for the subpath `./types`.
+ *
  * `src/app.ts` imports the version from `package.json`, and the build puts it
  * into the output.
  */
 export default defineConfig({
-  entry: ['src/main.ts'],
+  entry: ['src/main.ts', 'src/types.ts'],
   format: 'esm',
   platform: 'neutral',
   dts: true,
