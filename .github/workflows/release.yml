@@ -45,7 +45,7 @@ jobs:
       - name: Verify build output
         run: |
           pnpm build --filter='./packages/*'
-          for name in protocol sdk design-system ui-core ui; do
+          for name in protocol foundation sdk design-system ui-core ui; do
             test -f "packages/$name/dist/main.js"
             test -f "packages/$name/dist/main.d.ts"
           done

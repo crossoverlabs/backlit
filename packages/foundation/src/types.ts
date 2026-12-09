@@ -1,0 +1,136 @@
+/*
+ * @usebacklit/foundation
+ *
+ * (c) Backlit
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+import type { BacklitResponse, ViewTargetAddress } from '@usebacklit/protocol'
+
+import type { Context } from './context.ts'
+
+/**
+ * The person who makes the call. An app adds its fields by merging them into
+ * this interface:
+ *
+ * ```ts
+ * declare module '@usebacklit/sdk' {
+ *   interface User {
+ *     id: number
+ *     email: string
+ *   }
+ * }
+ * ```
+ */
+export interface User {}
+
+/**
+ * The data of a call that came over HTTP. The HTTP code of `foundation` gives
+ * its members.
+ */
+export interface HttpData {}
+
+/**
+ * The data of a call that came over stdio. Its members are not settled yet.
+ */
+export interface StdioData {}
+
+/**
+ * The open registry of the protocols of a call. The transport and the
+ * protocol are separate facts: MCP can come over HTTP or stdio, and HTTP can
+ * carry the Backlit protocol or MCP.
+ *
+ * An integration adds the name of its protocol by merging it into this
+ * interface:
+ *
+ * ```ts
+ * declare module '@usebacklit/foundation/types' {
+ *   interface Protocols {
+ *     mcp: 'mcp'
+ *   }
+ * }
+ * ```
+ */
+export interface Protocols {
+  backlit: 'backlit'
+}
+
+/** The name of one protocol of the `Protocols` registry. */
+export type Protocol = keyof Protocols
+
+/**
+ * What a call gives: one Backlit response, or a stream of whole Backlit
+ * responses. The author of the view or the action decides which.
+ */
+export type CallResult = BacklitResponse | AsyncIterable<BacklitResponse>
+
+/**
+ * The address of a view: `{ resource, view }`. A `redirect` response gives
+ * the same shape.
+ */
+export type ViewAddress = Pick<ViewTargetAddress, 'resource' | 'view'>
+
+/** The address of an action: `{ resource, action }`. */
+export type ActionAddress = {
+  resource: string
+  action: string
+}
+
+/**
+ * Runs the rest of the chain, and gives its result. A second call does
+ * nothing and returns `undefined`.
+ */
+export type NextFn = () => Promise<CallResult>
+
+/**
+ * A middleware wraps a call. It can add to the context and call `next()`. It
+ * can return a Backlit response and not call `next()`, and then the view or
+ * the action does not run. It can read or replace the result after `next()`.
+ *
+ * When the call streams, `next()` returns the iterable before a response is
+ * sent. A middleware that needs the end of the stream wraps the iterable
+ * itself.
+ */
+export type Middleware = (ctx: Context, next: NextFn) => Promise<CallResult>
+
+/**
+ * Turns an error that the middleware chain throws into a result. The
+ * integration gives it to `MiddlewareRunner`, and chooses the response for
+ * an error. The middleware before the failed step gets this result from
+ * `next()`.
+ */
+export type ErrorHandler = (error: unknown, ctx: Context) => Promise<CallResult>
+
+/**
+ * One view or one action, as the core runs it.
+ */
+export interface Handler {
+  /** Whether the view or the action runs with no user. */
+  public: boolean
+
+  /**
+   * Runs the view or the action. A view gets `undefined` as its input.
+   */
+  call(ctx: Context, input: unknown): Promise<BacklitResponse> | AsyncIterable<BacklitResponse>
+}
+
+/**
+ * Finds the handler of an address. Each method gives `undefined` for an
+ * address that it does not know. Each method is async, so that a resource can
+ * load lazily.
+ */
+export interface Resolver {
+  view(address: ViewAddress): Promise<Handler | undefined>
+  action(address: ActionAddress): Promise<Handler | undefined>
+}
+
+/**
+ * What `App.resolve` gives for an address. `isPublic` is `false` when the
+ * address does not exist.
+ */
+export type Resolution = {
+  exists: boolean
+  isPublic: boolean
+}

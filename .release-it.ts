@@ -6,7 +6,7 @@ import createAngularPreset from 'conventional-changelog-angular'
  * The packages that a release publishes, each one after the packages that it
  * depends on. They share one version.
  */
-const PUBLISHED_PACKAGES = ['protocol', 'design-system', 'ui-core', 'sdk', 'ui']
+const PUBLISHED_PACKAGES = ['protocol', 'foundation', 'design-system', 'ui-core', 'sdk', 'ui']
 
 /**
  * The latest release tag on the branch, such as `v0.1.0`. It is an empty

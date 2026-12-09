@@ -1,0 +1,246 @@
+/*
+ * @usebacklit/foundation
+ *
+ * (c) Backlit
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+import { test } from '@japa/runner'
+
+import { error, makeContext, readAll, refresh, streamOf, success } from './helpers/calls.ts'
+import { FakeResolver } from './helpers/resolver.ts'
+import { App, isStream, type Context } from '../src/main.ts'
+
+test.group('App | resolve', () => {
+  test('give an unknown address as missing and not public', async ({ assert }) => {
+    const app = new App(new FakeResolver())
+
+    assert.deepEqual(await app.resolve('view', { resource: 'invoices', view: 'index' }), {
+      exists: false,
+      isPublic: false,
+    })
+    assert.deepEqual(await app.resolve('action', { resource: 'invoices', action: 'delete' }), {
+      exists: false,
+      isPublic: false,
+    })
+  })
+
+  test('give a public view as existing and public, and not run it', async ({ assert }) => {
+    let ran = false
+    const resolver = new FakeResolver().addView(
+      { resource: 'invoices', view: 'index' },
+      {
+        public: true,
+        call: async () => {
+          ran = true
+          return success()
+        },
+      }
+    )
+
+    const resolution = await new App(resolver).resolve('view', {
+      resource: 'invoices',
+      view: 'index',
+    })
+
+    assert.deepEqual(resolution, { exists: true, isPublic: true })
+    assert.isFalse(ran)
+  })
+
+  test('give a private action as existing and not public, and not run it', async ({ assert }) => {
+    let ran = false
+    const resolver = new FakeResolver().addAction(
+      { resource: 'invoices', action: 'delete' },
+      {
+        public: false,
+        call: async () => {
+          ran = true
+          return refresh()
+        },
+      }
+    )
+
+    const resolution = await new App(resolver).resolve('action', {
+      resource: 'invoices',
+      action: 'delete',
+    })
+
+    assert.deepEqual(resolution, { exists: true, isPublic: false })
+    assert.isFalse(ran)
+  })
+})
+
+test.group('App | renderView', () => {
+  test('give an error 404 with a message for an unknown view', async ({ assert }) => {
+    const app = new App(new FakeResolver())
+
+    const result = await app.renderView(makeContext(), { resource: 'invoices', view: 'index' })
+
+    assert.deepEqual(result, error(404, 'Unknown view "invoices.index"'))
+  })
+
+  test('give an error 401 with a message for a private view with no user', async ({ assert }) => {
+    let ran = false
+    const resolver = new FakeResolver().addView(
+      { resource: 'invoices', view: 'index' },
+      {
+        public: false,
+        call: async () => {
+          ran = true
+          return success()
+        },
+      }
+    )
+
+    const result = await new App(resolver).renderView(makeContext(), {
+      resource: 'invoices',
+      view: 'index',
+    })
+
+    assert.deepEqual(result, error(401, 'Sign in to see this view'))
+    assert.isFalse(ran)
+  })
+
+  test('give the response of a private view when the context has a user', async ({ assert }) => {
+    let received: Context | undefined
+    const resolver = new FakeResolver().addView(
+      { resource: 'invoices', view: 'index' },
+      {
+        public: false,
+        call: async (ctx) => {
+          received = ctx
+          return success()
+        },
+      }
+    )
+    const ctx = makeContext({ user: { id: 1 } })
+
+    const result = await new App(resolver).renderView(ctx, {
+      resource: 'invoices',
+      view: 'index',
+    })
+
+    assert.deepEqual(result, success())
+    assert.strictEqual(received, ctx)
+  })
+
+  test('give the response of a public view with no user', async ({ assert }) => {
+    const resolver = new FakeResolver().addView(
+      { resource: 'invoices', view: 'index' },
+      { public: true, call: async () => success() }
+    )
+
+    const result = await new App(resolver).renderView(makeContext(), {
+      resource: 'invoices',
+      view: 'index',
+    })
+
+    assert.deepEqual(result, success())
+  })
+
+  test('give the stream of a view that streams', async ({ assert }) => {
+    const resolver = new FakeResolver().addView(
+      { resource: 'invoices', view: 'index' },
+      { public: true, call: () => streamOf(success(), success()) }
+    )
+
+    const result = await new App(resolver).renderView(makeContext(), {
+      resource: 'invoices',
+      view: 'index',
+    })
+
+    assert.isTrue(isStream(result))
+    assert.deepEqual(await readAll(result), [success(), success()])
+  })
+})
+
+test.group('App | invokeAction', () => {
+  test('give an error 404 with a message for an unknown action', async ({ assert }) => {
+    const app = new App(new FakeResolver())
+
+    const result = await app.invokeAction(
+      makeContext({ kind: 'action', name: 'delete' }),
+      { resource: 'invoices', action: 'delete' },
+      { id: 7 }
+    )
+
+    assert.deepEqual(result, error(404, 'Unknown action "invoices.delete"'))
+  })
+
+  test('give an error 401 with a message for a private action with no user', async ({ assert }) => {
+    let ran = false
+    const resolver = new FakeResolver().addAction(
+      { resource: 'invoices', action: 'delete' },
+      {
+        public: false,
+        call: async () => {
+          ran = true
+          return refresh()
+        },
+      }
+    )
+
+    const result = await new App(resolver).invokeAction(
+      makeContext({ kind: 'action', name: 'delete' }),
+      { resource: 'invoices', action: 'delete' },
+      { id: 7 }
+    )
+
+    assert.deepEqual(result, error(401, 'Sign in to run this action'))
+    assert.isFalse(ran)
+  })
+
+  test('give the input and the context to the action, and give its response', async ({
+    assert,
+  }) => {
+    let received: { ctx: Context; input: unknown } | undefined
+    const resolver = new FakeResolver().addAction(
+      { resource: 'invoices', action: 'delete' },
+      {
+        public: false,
+        call: async (ctx, input) => {
+          received = { ctx, input }
+          return refresh()
+        },
+      }
+    )
+    const ctx = makeContext({ kind: 'action', name: 'delete', user: { id: 1 } })
+
+    const result = await new App(resolver).invokeAction(
+      ctx,
+      { resource: 'invoices', action: 'delete' },
+      { id: 7 }
+    )
+
+    assert.deepEqual(result, refresh())
+    assert.deepEqual(received, { ctx, input: { id: 7 } })
+  })
+
+  test('give the stream of an action that streams', async ({ assert }) => {
+    const resolver = new FakeResolver().addAction(
+      { resource: 'invoices', action: 'import' },
+      { public: true, call: () => streamOf(success(), refresh()) }
+    )
+
+    const result = await new App(resolver).invokeAction(
+      makeContext({ kind: 'action', name: 'import' }),
+      { resource: 'invoices', action: 'import' },
+      undefined
+    )
+
+    assert.isTrue(isStream(result))
+    assert.deepEqual(await readAll(result), [success(), refresh()])
+  })
+})
+
+test.group('isStream', () => {
+  test('give true for a stream of responses', ({ assert }) => {
+    assert.isTrue(isStream(streamOf(success())))
+  })
+
+  test('give false for one response', ({ assert }) => {
+    assert.isFalse(isStream(success()))
+  })
+})
