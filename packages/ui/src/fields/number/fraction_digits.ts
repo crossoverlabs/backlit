@@ -15,10 +15,14 @@ export class FractionDigits {
     this.#count = count
   }
 
-  /** The options of `Intl.NumberFormat` that fix the count, or `undefined` with no count. */
-  toFormat(): Intl.NumberFormatOptions | undefined {
+  /**
+   * The options of `Intl.NumberFormat` that fix the count. With no count, it
+   * returns `otherwise`: the default of the format, such as
+   * `{ maximumFractionDigits: 1 }` for a percentage, or no options.
+   */
+  toFormat(otherwise: Intl.NumberFormatOptions = {}): Intl.NumberFormatOptions {
     if (this.#count === undefined) {
-      return undefined
+      return otherwise
     }
 
     return { minimumFractionDigits: this.#count, maximumFractionDigits: this.#count }

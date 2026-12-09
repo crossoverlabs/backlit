@@ -8,8 +8,9 @@
  */
 
 import type React from 'react'
+import { TextValue } from '@usebacklit/design-system'
 
 /** A text on one line with an ellipsis. The full text stays in the DOM. */
 export function TextLine({ text }: { text: string }): React.ReactElement {
-  return <span className="block truncate">{text}</span>
+  return <TextValue lines="line">{text}</TextValue>
 }

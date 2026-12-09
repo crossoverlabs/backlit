@@ -8,8 +8,9 @@
  */
 
 import type React from 'react'
+import { TextValue } from '@usebacklit/design-system'
 
 /** A text in full, which wraps and keeps its line breaks. */
 export function TextParagraph({ text }: { text: string }): React.ReactElement {
-  return <span className="whitespace-pre-line">{text}</span>
+  return <TextValue lines="full">{text}</TextValue>
 }

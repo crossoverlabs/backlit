@@ -35,7 +35,7 @@ export function NumberInput(
     case 'integer':
       return <IntegerInput {...props} />
     case 'identifier':
-      return <IdentifierInput {...props} />
+      return <IdentifierInput {...props} field={field} />
     case 'percent':
       return <PercentInput {...props} field={field} />
     case 'currency':

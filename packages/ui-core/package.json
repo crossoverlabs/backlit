@@ -35,17 +35,24 @@
   "dependencies": {
     "@usebacklit/protocol": "workspace:*"
   },
+  "peerDependencies": {
+    "react": "catalog:peers"
+  },
   "devDependencies": {
+    "@types/react": "catalog:",
     "@usebacklit/oxlint-config": "workspace:*",
     "@usebacklit/tsconfig": "workspace:*",
+    "@vitejs/plugin-react": "catalog:",
     "@vitest/browser-playwright": "catalog:",
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",
     "playwright": "catalog:",
     "react": "catalog:",
+    "react-dom": "catalog:",
     "react-hook-form": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "vitest-browser-react": "catalog:"
   }
 }

@@ -8,9 +8,8 @@
  */
 
 import type React from 'react'
-import { useEffect } from 'react'
+import { useDefect } from '@usebacklit/ui-core'
 
-import { useBacklit } from '../../../context.ts'
 import { NumberInputControl, type NumberControlProps } from '../number_input_control.tsx'
 
 /**
@@ -20,14 +19,9 @@ import { NumberInputControl, type NumberControlProps } from '../number_input_con
  * reaches it.
  */
 export function RangelessNumberSlider(props: NumberControlProps): React.ReactElement {
-  const { onDefect } = useBacklit()
-  const fieldName = props.field.name
-
-  useEffect(() => {
-    onDefect({
-      message: `the slider of field "${fieldName}" has no min or no max; editing it with a number input.`,
-    })
-  }, [fieldName, onDefect])
+  useDefect(
+    `the slider of field "${props.field.name}" has no min or no max; editing it with a number input.`
+  )
 
   return <NumberInputControl {...props} />
 }

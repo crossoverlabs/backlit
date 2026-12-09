@@ -10,7 +10,6 @@
 import type React from 'react'
 import type { Prettify } from '@poppinss/types'
 import type { Field, FieldRole, GetFieldKindsForRole } from '@usebacklit/protocol'
-import type { DefectReporter } from '@usebacklit/ui-core'
 
 /**
  * The props of a field value: a component that shows one value of a field in
@@ -124,6 +123,4 @@ export type ComponentRegistry = Partial<
 export type BacklitContextValue = {
   /** The field components, the built-in ones with the app's layered over them. */
   components: ComponentRegistry
-  /** Receives each defect that a component finds while it renders. */
-  onDefect: DefectReporter
 }

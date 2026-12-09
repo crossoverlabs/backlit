@@ -28,7 +28,7 @@ export function PercentInput(
   return (
     <NumberControl
       {...props}
-      format={new FractionDigits(props.field.decimals).toFormat() ?? {}}
+      format={new FractionDigits(props.field.decimals).toFormat()}
       scale={new PercentScale(props.field.decimals)}
       {...Affixes.fromField(props.field).around({ suffix: '%' })}
     />

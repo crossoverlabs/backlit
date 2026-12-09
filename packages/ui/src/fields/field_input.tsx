@@ -8,8 +8,8 @@
  */
 
 import type React from 'react'
-import { useEffect } from 'react'
 import type { Field } from '@usebacklit/protocol'
+import { useDefect } from '@usebacklit/ui-core'
 
 import { useBacklit } from '../context.ts'
 import { FallbackInput } from './fallback/fallback_input.tsx'
@@ -25,18 +25,15 @@ export function FieldInput({
   name,
   disabled = false,
 }: FieldInputProps<Extract<Field, { role: 'input' }>>): React.ReactNode {
-  const { components, onDefect } = useBacklit()
+  const { components } = useBacklit()
   const registry = components as Record<string, React.ComponentType<FieldInputProps> | undefined>
   const Component = registry[`${field.kind}Input`]
-  const isMissing = Component === undefined
 
-  useEffect(() => {
-    if (isMissing) {
-      onDefect({
-        message: `no input component for field kind "${field.kind}"; showing the value as plain text.`,
-      })
-    }
-  }, [isMissing, field.kind, onDefect])
+  useDefect(
+    Component === undefined
+      ? `no input component for field kind "${field.kind}"; showing the value as plain text.`
+      : undefined
+  )
 
   const Shown = Component ?? registry.fallbackInput ?? FallbackInput
   return <Shown field={field} name={name} disabled={disabled} />

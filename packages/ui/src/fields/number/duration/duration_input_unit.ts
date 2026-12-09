@@ -9,6 +9,8 @@
 
 import type { NumberDurationInputUnit, NumberDurationOptions } from '@usebacklit/protocol'
 
+import type { NumberMarkers } from '../affixes.ts'
+import { FormatMarker } from '../format_marker.ts'
 import type { NumberScale } from '../number_scale.ts'
 
 /** The seconds in each unit that a duration edits in. */
@@ -78,16 +80,10 @@ export class DurationInputUnit implements NumberScale {
    * The short label of the unit, on the side where the locale puts it:
    * `{ suffix: 'min' }` for `minute` in en.
    */
-  marker(): { prefix: string } | { suffix: string } {
-    const parts = new Intl.NumberFormat(undefined, {
-      style: 'unit',
-      unit: this.#name,
-      unitDisplay: 'short',
-    }).formatToParts(1)
-    const label = parts.find((part) => part.type === 'unit')?.value ?? this.#name
-    const labelIndex = parts.findIndex((part) => part.type === 'unit')
-    const numberIndex = parts.findIndex((part) => part.type === 'integer')
-
-    return labelIndex < numberIndex ? { prefix: label } : { suffix: label }
+  marker(): NumberMarkers {
+    return new FormatMarker(
+      { style: 'unit', unit: this.#name, unitDisplay: 'short' },
+      'unit'
+    ).toMarkers()
   }
 }
