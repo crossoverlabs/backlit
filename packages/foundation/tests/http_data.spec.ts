@@ -10,7 +10,7 @@
 import { test } from '@japa/runner'
 
 import { makeHttpRequest } from './helpers/http.ts'
-import { E_BODY_ALREADY_READ, E_HEADERS_SENT } from '../src/main.ts'
+import { E_BODY_ALREADY_READ } from '../src/main.ts'
 
 test.group('HttpData | request', () => {
   test('give the method, the URL, the headers, the IP and the raw object of the adapter', ({
@@ -135,23 +135,5 @@ test.group('HttpData | cookies', () => {
 
     assert.isUndefined(http.cookies.get('session'))
     assert.deepEqual(cookies.deleted.get('session'), { path: '/admin', domain: 'example.com' })
-  })
-
-  test('throw E_HEADERS_SENT when a cookie is set after the lock', ({ assert }) => {
-    const { http, cookies } = makeHttpRequest()
-
-    http.cookies.lock()
-
-    assert.throws(() => http.cookies.set('theme', 'dark'), E_HEADERS_SENT)
-    assert.isFalse(cookies.cookies.has('theme'))
-  })
-
-  test('throw E_HEADERS_SENT when a cookie is deleted after the lock', ({ assert }) => {
-    const { http } = makeHttpRequest({ cookies: { session: 'abc' } })
-
-    http.cookies.lock()
-
-    assert.throws(() => http.cookies.delete('session'), E_HEADERS_SENT)
-    assert.equal(http.cookies.get('session'), 'abc')
   })
 })

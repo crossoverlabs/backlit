@@ -18,14 +18,3 @@ export const E_BODY_ALREADY_READ = createError<[form: string]>(
   'The body of the request was already read as %s. Read it with the same method again.',
   'E_BODY_ALREADY_READ'
 )
-
-/**
- * Thrown when code sets or deletes a cookie after the HTTP kernel gave the
- * reply to the adapter, for example from inside a stream. The headers of the
- * response go before the first event of a stream, so a cookie cannot change
- * after it. Args fill the message: the name of the cookie.
- */
-export const E_HEADERS_SENT = createError<[name: string]>(
-  'Cannot change the cookie "%s" after the headers are sent. Set it before the stream starts.',
-  'E_HEADERS_SENT'
-)

@@ -12,7 +12,7 @@ import { test } from '@japa/runner'
 import { error, refresh, streamOf, success } from './helpers/calls.ts'
 import { FakeCookiesAdapter, makeHttpRequest, readEvents, sseEvent } from './helpers/http.ts'
 import { FakeResolver } from './helpers/resolver.ts'
-import { App, Context, E_HEADERS_SENT, HttpData, HttpKernel } from '../src/main.ts'
+import { App, Context, HttpData, HttpKernel } from '../src/main.ts'
 import type { Middleware } from '../src/types.ts'
 
 test.group('HttpKernel | entry points', () => {
@@ -476,56 +476,5 @@ test.group('HttpKernel | cookies', () => {
     )
 
     assert.equal(cookies.get('theme'), 'dark')
-  })
-
-  test('lock the cookies after handle gives {title}')
-    .with([
-      { title: 'one response', name: 'index' },
-      { title: 'a 404', name: 'missing' },
-    ])
-    .run(async ({ assert }, { name }) => {
-      const resolver = new FakeResolver().addView(
-        { resource: 'invoices', view: 'index' },
-        { public: true, call: async () => success() }
-      )
-      const { http } = makeHttpRequest()
-
-      await new HttpKernel(new App(resolver), { onError: () => {} }).handle(http, {
-        kind: 'view',
-        resource: 'invoices',
-        name,
-      })
-
-      assert.throws(() => http.cookies.set('theme', 'dark'), E_HEADERS_SENT)
-    })
-
-  test('end a stream that sets a cookie with an error event', async ({ assert }) => {
-    const reported: unknown[] = []
-    const resolver = new FakeResolver().addAction(
-      { resource: 'invoices', action: 'import' },
-      {
-        public: true,
-        call: async function* (ctx) {
-          yield success()
-          ctx.http?.cookies.set('theme', 'dark')
-          yield refresh()
-        },
-      }
-    )
-    const { http, cookies } = makeHttpRequest({ method: 'POST' })
-
-    const reply = await new HttpKernel(new App(resolver), {
-      onError: (failed) => {
-        reported.push(failed)
-      },
-    }).handle(http, { kind: 'action', resource: 'invoices', name: 'import' })
-
-    assert.deepEqual(await readEvents(reply.body), [
-      sseEvent(success()),
-      sseEvent(error(500, 'Server error')),
-    ])
-    assert.lengthOf(reported, 1)
-    assert.instanceOf(reported[0], E_HEADERS_SENT)
-    assert.isFalse(cookies.cookies.has('theme'))
   })
 })

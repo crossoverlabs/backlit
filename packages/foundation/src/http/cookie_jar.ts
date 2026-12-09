@@ -7,7 +7,6 @@
  * file that was distributed with this source code.
  */
 
-import { E_HEADERS_SENT } from '../errors.ts'
 import type { CookieOptions, CookiesAdapter, DeleteCookieOptions } from '../types.ts'
 
 /**
@@ -15,8 +14,8 @@ import type { CookieOptions, CookiesAdapter, DeleteCookieOptions } from '../type
  * cookies. The jar passes the options of the author to the adapter of the
  * framework, and adds no defaults of its own.
  *
- * `set` and `delete` work until the HTTP kernel locks the jar, before the
- * adapter sends the headers. After that, they throw `E_HEADERS_SENT`.
+ * The adapter decides what `set` and `delete` do after its framework sent the
+ * headers.
  *
  * ```ts
  * ctx.http.cookies.set('theme', 'dark', { maxAge: 3600 })
@@ -26,7 +25,6 @@ import type { CookieOptions, CookiesAdapter, DeleteCookieOptions } from '../type
  */
 export class CookieJar {
   #adapter: CookiesAdapter
-  #locked = false
 
   constructor(adapter: CookiesAdapter) {
     this.#adapter = adapter
@@ -40,32 +38,17 @@ export class CookieJar {
   }
 
   /**
-   * Sets a cookie with the options of the author. It throws `E_HEADERS_SENT`
-   * after the headers are sent.
+   * Sets a cookie with the options of the author.
    */
   set(name: string, value: string, options: CookieOptions = {}): void {
-    if (this.#locked) {
-      throw new E_HEADERS_SENT([name])
-    }
     this.#adapter.set(name, value, options)
   }
 
   /**
    * Deletes a cookie. The `path` and the `domain` must match the ones that
-   * set it. It throws `E_HEADERS_SENT` after the headers are sent.
+   * set it.
    */
   delete(name: string, options: DeleteCookieOptions = {}): void {
-    if (this.#locked) {
-      throw new E_HEADERS_SENT([name])
-    }
     this.#adapter.delete(name, options)
-  }
-
-  /**
-   * Stops each later change to the cookies. The HTTP kernel calls it before
-   * it gives the reply to the adapter.
-   */
-  lock(): void {
-    this.#locked = true
   }
 }

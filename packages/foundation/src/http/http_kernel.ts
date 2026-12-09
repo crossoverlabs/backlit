@@ -95,73 +95,68 @@ export class HttpKernel {
   }
 
   /**
-   * Runs one HTTP call, and gives what the adapter writes. It locks the
-   * cookies before it returns.
+   * Runs one HTTP call, and gives what the adapter writes.
    */
   async handle(http: HttpData, address: HttpAddress): Promise<HttpReply> {
-    try {
-      const resolution =
-        address.kind === 'view'
-          ? await this.#app.resolve('view', { resource: address.resource, view: address.name })
-          : await this.#app.resolve('action', { resource: address.resource, action: address.name })
-      if (!resolution.exists) {
-        const response = this.#error(
-          404,
-          `Unknown ${address.kind} "${address.resource}.${address.name}"`
-        )
-        return {
-          status: 404,
-          contentType: 'application/vnd.backlit+json',
-          body: JSON.stringify(response),
-        }
-      }
-
-      const ctx = new Context({
-        protocol: 'backlit',
-        kind: address.kind,
-        resource: address.resource,
-        name: address.name,
-        isPublic: resolution.isPublic,
-        http,
-      })
-
-      let input: unknown
-      if (address.kind === 'action') {
-        try {
-          input = await this.#readInput(http)
-        } catch (error) {
-          /**
-           * The bodyparser adapter rejects as the Fetch API does: with a
-           * `SyntaxError` for JSON that is not valid, and with a `TypeError`
-           * for form data that is not valid.
-           */
-          if (error instanceof SyntaxError || error instanceof TypeError) {
-            const response = this.#error(400, 'Bad request')
-            return {
-              status: 400,
-              contentType: 'application/vnd.backlit+json',
-              body: JSON.stringify(response),
-            }
-          }
-          throw error
-        }
-      }
-
-      const result = await this.#runner.run(ctx, () =>
-        address.kind === 'view'
-          ? this.#app.renderView(ctx, { resource: address.resource, view: address.name })
-          : this.#app.invokeAction(ctx, { resource: address.resource, action: address.name }, input)
+    const resolution =
+      address.kind === 'view'
+        ? await this.#app.resolve('view', { resource: address.resource, view: address.name })
+        : await this.#app.resolve('action', { resource: address.resource, action: address.name })
+    if (!resolution.exists) {
+      const response = this.#error(
+        404,
+        `Unknown ${address.kind} "${address.resource}.${address.name}"`
       )
-      if (isStream(result)) {
-        return { status: 200, contentType: 'text/event-stream', body: this.#events(result, ctx) }
-      }
       return {
-        status: result.status,
+        status: 404,
         contentType: 'application/vnd.backlit+json',
-        body: JSON.stringify(result),
+        body: JSON.stringify(response),
       }
-    } finally {
-      http.cookies.lock()
+    }
+
+    const ctx = new Context({
+      protocol: 'backlit',
+      kind: address.kind,
+      resource: address.resource,
+      name: address.name,
+      isPublic: resolution.isPublic,
+      http,
+    })
+
+    let input: unknown
+    if (address.kind === 'action') {
+      try {
+        input = await this.#readInput(http)
+      } catch (error) {
+        /**
+         * The bodyparser adapter rejects as the Fetch API does: with a
+         * `SyntaxError` for JSON that is not valid, and with a `TypeError`
+         * for form data that is not valid.
+         */
+        if (error instanceof SyntaxError || error instanceof TypeError) {
+          const response = this.#error(400, 'Bad request')
+          return {
+            status: 400,
+            contentType: 'application/vnd.backlit+json',
+            body: JSON.stringify(response),
+          }
+        }
+        throw error
+      }
+    }
+
+    const result = await this.#runner.run(ctx, () =>
+      address.kind === 'view'
+        ? this.#app.renderView(ctx, { resource: address.resource, view: address.name })
+        : this.#app.invokeAction(ctx, { resource: address.resource, action: address.name }, input)
+    )
+    if (isStream(result)) {
+      return { status: 200, contentType: 'text/event-stream', body: this.#events(result, ctx) }
+    }
+    return {
+      status: result.status,
+      contentType: 'application/vnd.backlit+json',
+      body: JSON.stringify(result),
     }
   }
 }
