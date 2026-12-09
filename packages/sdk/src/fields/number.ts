@@ -23,6 +23,7 @@ import { FIELD_NAME, NODE_FOR, VALUE_FOR } from '../symbols.ts'
 import type { FIELD_ROW, FIELD_VALUE } from '../symbols.ts'
 import type {
   FieldBuilderContract,
+  FieldLabelOptions,
   FieldNodeOptions,
   NumberFieldConfigureCallback,
   NumberFieldFormat,
@@ -170,17 +171,36 @@ export class NumberFieldBuilder<
       )
     }
 
-    /*
-     * The options of the new format go over the options of the field. A new
-     * `format` keeps the options of the old format, such as the `inputUnit`
-     * of a duration under the format `fileSize`, so the type cannot prove
-     * that the merged options belong to one format.
-     */
     return new NumberFieldBuilder<Name, Row & NextRow, NumberFieldFormat>(
       this.#name,
-      { ...this.#options, ...optionsOrCallback } as NumberFieldOptions,
+      this.#keepsFormat(optionsOrCallback)
+        ? { ...this.#options, ...optionsOrCallback }
+        : { ...this.#baseOptions(), ...optionsOrCallback },
       this.#recordOptions.clone()
     )
+  }
+
+  /**
+   * Tells if the options of a `configure` call keep the format of the field:
+   * they give no `format`, or they give the same one. The overloads of
+   * `configure` type the options for the format that they give, so options
+   * that keep the format take only the options of `Format`.
+   */
+  #keepsFormat(options: NumberFieldOptions): options is NumberFieldOptions<Format> {
+    return !('format' in options) || options.format === this.#options.format
+  }
+
+  /**
+   * Gives `label` and `description` of the field, when it sets them. A new
+   * format keeps only these options, because each other option, also each
+   * variant option, can belong only to the old format.
+   */
+  #baseOptions(): FieldLabelOptions {
+    const { label, description } = this.#options
+    return {
+      ...(label !== undefined && { label }),
+      ...(description !== undefined && { description }),
+    }
   }
 
   /** Returns an independent copy with the same configuration and callbacks. */
