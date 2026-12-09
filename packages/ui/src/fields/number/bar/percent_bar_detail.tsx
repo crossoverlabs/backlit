@@ -8,7 +8,7 @@
  */
 
 import type React from 'react'
-import type { NumberField } from '@usebacklit/protocol'
+import type { NumberField, NumberPlainOptions } from '@usebacklit/protocol'
 import { Meter, MeterText } from '@usebacklit/design-system'
 
 import { Share } from './share.ts'
@@ -24,16 +24,12 @@ export function PercentBarDetail({
   field: NumberField
   value: number
 }): React.ReactNode {
+  const { tone }: NumberPlainOptions = field
   const share = new Share(value, field.max)
 
   return (
     <span className="inline-flex items-center gap-3">
-      <Meter
-        {...share.toMeter()}
-        aria-label={field.label}
-        tone={field.tone}
-        className="w-40 shrink-0"
-      />
+      <Meter {...share.toMeter()} aria-label={field.label} tone={tone} className="w-40 shrink-0" />
       <MeterText percentage={share.percentage()} />
     </span>
   )

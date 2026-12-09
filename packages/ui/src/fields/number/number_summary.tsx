@@ -8,7 +8,7 @@
  */
 
 import type React from 'react'
-import type { NumberField } from '@usebacklit/protocol'
+import type { NumberField, NumberPlainOptions } from '@usebacklit/protocol'
 import { CompactNumberValue, NumberValue } from '@usebacklit/design-system'
 
 import { NumberBarSummary } from './bar/number_bar_summary.tsx'
@@ -26,6 +26,8 @@ export function NumberSummary({
   field,
   value,
 }: FieldValueProps<Extract<NumberField, { role: 'summary' }>>): React.ReactNode {
+  const { prefix, suffix }: NumberPlainOptions = field
+
   switch (field.variant) {
     case 'bar':
       return <NumberBarSummary field={field} value={value} />
@@ -35,8 +37,8 @@ export function NumberSummary({
           field={field}
           value={value}
           text={CompactNumberValue}
-          prefix={field.prefix}
-          suffix={field.suffix}
+          prefix={prefix}
+          suffix={suffix}
         />
       )
     default:
@@ -45,8 +47,8 @@ export function NumberSummary({
           field={field}
           value={value}
           text={NumberValue}
-          prefix={field.prefix}
-          suffix={field.suffix}
+          prefix={prefix}
+          suffix={suffix}
         />
       )
   }

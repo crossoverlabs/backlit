@@ -4,6 +4,9 @@ import type {
   FieldRole,
   GetFieldRoleAndVariantFor,
   GetFieldVariantsFor,
+  NumberField,
+  NumberFormat,
+  NumberRecordValue,
   TextField,
   Tone,
 } from '@usebacklit/protocol'
@@ -142,18 +145,56 @@ test('refuses a default variant of another role when it reuses a built-in remapp
   })
 })
 
-test('requires max with bar in the merged role, except with percent', () => {
+test('accepts bar in the merged role with or with no max, as a variant does not change the options', () => {
   fields.number('pages', { printVariant: 'bar', max: 300 })
   fields.number('pages', { summaryVariant: 'plain', printVariant: 'bar', max: 300 })
   fields.number('done', { format: 'percent', printVariant: 'bar' })
   fields.number('pages', { max: 300 }).configure({ printVariant: 'bar', max: 300 })
-
-  // @ts-expect-error a bar shows the value against max, in each role
   fields.number('pages', { printVariant: 'bar' })
-  // @ts-expect-error a bar shows the value against max, in each role
   fields.number('pages', { summaryVariant: 'plain', printVariant: 'bar' })
-  // @ts-expect-error a bar shows the value against max, in each role
   fields.number('pages', { max: 300 }).configure({ printVariant: 'bar' })
+})
+
+test('adds the merged number format with its options', () => {
+  expectTypeOf<NumberFormat>().toEqualTypeOf<
+    'integer' | 'identifier' | 'percent' | 'currency' | 'unit' | 'fileSize' | 'duration' | 'rank'
+  >()
+
+  fields.number('position', { format: 'rank', ordinal: true, max: 100 })
+  fields.number('position', { format: 'rank' }).configure(() => ({ ordinal: false }))
+  // @ts-expect-error a position is a whole number, so it has no fraction digits
+  fields.number('position', { format: 'rank', decimals: 2 })
+  // @ts-expect-error ordinal applies only to the rank format
+  fields.number('position', { ordinal: true })
+})
+
+test('gives the node and the record value of the merged format only its options', () => {
+  const position: NumberField = {
+    kind: 'number',
+    name: 'position',
+    label: 'Position',
+    role: 'summary',
+    variant: 'plain',
+    format: 'rank',
+    ordinal: true,
+  }
+  const share: NumberField = {
+    kind: 'number',
+    name: 'position',
+    label: 'Position',
+    role: 'summary',
+    variant: 'plain',
+    format: 'percent',
+    // @ts-expect-error ordinal applies only to the rank format
+    ordinal: true,
+  }
+  const value: NumberRecordValue<'rank'> = { value: 3, ordinal: true }
+  // @ts-expect-error a position is a whole number, so it has no fraction digits
+  const withDecimals: NumberRecordValue<'rank'> = { value: 3, decimals: 2 }
+  void position
+  void share
+  void value
+  void withDecimals
 })
 
 test('refuses bar in the merged role with the identifier format', () => {

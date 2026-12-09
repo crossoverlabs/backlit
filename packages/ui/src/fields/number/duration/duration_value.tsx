@@ -25,7 +25,7 @@ export function DurationValue({
   value,
   prefix,
   suffix,
-}: FieldValueProps<NumberField> & {
+}: FieldValueProps<Extract<NumberField, { format: 'duration' }>> & {
   prefix?: string | undefined
   suffix?: string | undefined
 }): React.ReactNode {

@@ -30,7 +30,7 @@ import type { FieldInputProps } from '../../../types.ts'
  * and "€ / Monat" in de-DE.
  */
 export function CurrencyInput(
-  props: FieldInputProps<Extract<NumberField, { role: 'input' }>>
+  props: FieldInputProps<Extract<NumberField, { role: 'input'; format: 'currency' }>>
 ): React.ReactElement {
   const { onDefect } = useBacklit()
   const { field } = props

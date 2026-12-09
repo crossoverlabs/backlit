@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { NumberField } from '@usebacklit/protocol'
+import type { NumberFileSizeOptions } from '@usebacklit/protocol'
 
 import { FractionDigits } from '../fraction_digits.ts'
 
@@ -26,7 +26,7 @@ export class FileSize {
   #digits: Intl.NumberFormatOptions
   #decimals: number | undefined
 
-  constructor(bytes: number, field: Pick<NumberField, 'binary' | 'decimals'>) {
+  constructor(bytes: number, field: Pick<NumberFileSizeOptions, 'binary' | 'decimals'>) {
     this.#bytes = bytes
     this.#base = field.binary === true ? 1024 : 1000
     this.#decimals = field.decimals

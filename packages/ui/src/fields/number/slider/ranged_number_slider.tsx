@@ -8,7 +8,7 @@
  */
 
 import type React from 'react'
-import type { NumberField } from '@usebacklit/protocol'
+import type { NumberField, NumberPlainOptions } from '@usebacklit/protocol'
 import { NumberSlider, NumberValue } from '@usebacklit/design-system'
 
 import { FormControl } from '../../form_control.tsx'
@@ -42,6 +42,8 @@ export function RangedNumberSlider({
   min: number
   max: number
 }): React.ReactElement {
+  const { prefix, suffix }: NumberPlainOptions = field
+
   return (
     <FormControl
       name={name}
@@ -64,8 +66,8 @@ export function RangedNumberSlider({
                   field={field}
                   value={value}
                   text={NumberValue}
-                  prefix={field.prefix}
-                  suffix={field.suffix}
+                  prefix={prefix}
+                  suffix={suffix}
                 />
               )
             }

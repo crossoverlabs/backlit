@@ -8,7 +8,7 @@
  */
 
 import type React from 'react'
-import type { NumberField } from '@usebacklit/protocol'
+import type { NumberField, NumberPlainOptions } from '@usebacklit/protocol'
 
 import { FractionDigits } from '../fraction_digits.ts'
 import type { NumberText } from '../number_text.ts'
@@ -26,11 +26,13 @@ export function PlainNumberValue({
   prefix?: string | undefined
   suffix?: string | undefined
 }): React.ReactNode {
+  const { decimals, tone }: NumberPlainOptions = field
+
   return (
     <Text
       value={typeof value === 'number' ? value : null}
-      format={new FractionDigits(field.decimals).toFormat()}
-      tone={field.tone}
+      format={new FractionDigits(decimals).toFormat()}
+      tone={tone}
       prefix={prefix}
       suffix={suffix}
     />

@@ -117,7 +117,6 @@ test.group('Types | configure | number', () => {
       suffix?: string | undefined
     }>()
     expectTypeOf<NumberFieldRecordOptions<'integer'>>().toEqualTypeOf<{
-      decimals?: undefined
       min?: number | undefined
       max?: number | undefined
       step?: number | undefined
@@ -151,7 +150,6 @@ test.group('Types | configure | number', () => {
       inputUnit?: 'kilobyte' | 'megabyte' | 'gigabyte' | 'terabyte' | undefined
     }>()
     expectTypeOf<NumberFieldRecordOptions<'duration'>>().toEqualTypeOf<{
-      decimals?: undefined
       min?: number | undefined
       max?: number | undefined
       step?: number | undefined
@@ -355,7 +353,18 @@ test.group('Types | configure | number', () => {
   })
 
   test('send the value of a record with options as { value, ...options }', ({ expectTypeOf }) => {
-    expectTypeOf<NumberRecordValue>().toEqualTypeOf<{
+    expectTypeOf<NumberRecordValue<undefined>>().toEqualTypeOf<{
+      value: number
+      decimals?: number
+      min?: number
+      max?: number
+      step?: number
+      allowOutOfRange?: boolean
+      tone?: Tone
+      prefix?: string
+      suffix?: string
+    }>()
+    expectTypeOf<NumberRecordValue<'currency'>>().toEqualTypeOf<{
       value: number
       decimals?: number
       min?: number
@@ -367,27 +376,37 @@ test.group('Types | configure | number', () => {
       suffix?: string
       currency?: string
       minorUnits?: boolean
-      unit?: NumberUnit
-      binary?: boolean
-      storedUnit?: 'second' | 'millisecond'
-      inputUnit?:
-        | 'kilobyte'
-        | 'megabyte'
-        | 'gigabyte'
-        | 'terabyte'
-        | 'second'
-        | 'minute'
-        | 'hour'
-        | 'day'
     }>()
+    expectTypeOf<NumberRecordValue>().toEqualTypeOf<
+      | NumberRecordValue<undefined>
+      | NumberRecordValue<'integer'>
+      | NumberRecordValue<'identifier'>
+      | NumberRecordValue<'percent'>
+      | NumberRecordValue<'currency'>
+      | NumberRecordValue<'unit'>
+      | NumberRecordValue<'fileSize'>
+      | NumberRecordValue<'duration'>
+    >()
 
-    const money: NumberRecordValue = { value: 1200, currency: 'USD' }
+    const money: NumberRecordValue<'currency'> = { value: 1200, currency: 'USD' }
     // @ts-expect-error the value of a number field is a number
-    const notNumber: NumberRecordValue = { value: '1200', currency: 'USD' }
+    const notNumber: NumberRecordValue<'currency'> = { value: '1200', currency: 'USD' }
     // @ts-expect-error the options travel with the value of the record
-    const noValue: NumberRecordValue = { currency: 'USD' }
+    const noValue: NumberRecordValue<'currency'> = { currency: 'USD' }
     void money
     void notNumber
     void noValue
+  })
+
+  test('give the value of a record only the options of its format', () => {
+    // @ts-expect-error currency applies only to the currency format
+    const share: NumberRecordValue<'percent'> = { value: 0.4, currency: 'USD' }
+    // @ts-expect-error a duration rounds to a whole unit, so it has no fraction digits
+    const call: NumberRecordValue<'duration'> = { value: 90, decimals: 2 }
+    // @ts-expect-error a file size edits in kilobyte, megabyte, gigabyte or terabyte
+    const upload: NumberRecordValue<'fileSize'> = { value: 5e6, inputUnit: 'hour' }
+    void share
+    void call
+    void upload
   })
 })

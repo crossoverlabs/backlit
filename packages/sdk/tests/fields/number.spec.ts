@@ -179,7 +179,7 @@ test.group('Field | number | node', () => {
         [NODE_FOR]({ role })
 
       assert.equal(node.prefix, 'approx.')
-      assert.equal(node.suffix, '/ month')
+      assert.propertyVal(node, 'suffix', '/ month')
     })
 
   test('keep the format when configure gives other options', ({ assert }) => {
@@ -378,7 +378,7 @@ test.group('Field | number | configure callbacks', () => {
       const node = field[NODE_FOR]({ role })
       const { report } = collectDefects()
 
-      assert.equal(node.suffix, 'sets')
+      assert.propertyVal(node, 'suffix', 'sets')
       assert.deepEqual(field[VALUE_FOR]({ reps: 1 }, node, report), { value: 1, suffix: 'set' })
     })
 
@@ -418,7 +418,7 @@ test.group('Field | number | configure callbacks', () => {
     const node = field[NODE_FOR]({ role: 'summary' })
     const { report } = collectDefects()
 
-    assert.equal(node.decimals, 2)
+    assert.propertyVal(node, 'decimals', 2)
     assert.strictEqual(field[VALUE_FOR]({ price: 4 }, node, report), 4)
   })
 })
@@ -673,7 +673,7 @@ test.group('Field | number | tone', () => {
     .run(({ assert }, role) => {
       const node = fields.number('stock', { tone: 'warning' })[NODE_FOR]({ role })
 
-      assert.equal(node.tone, 'warning')
+      assert.propertyVal(node, 'tone', 'warning')
     })
 
   test('keep a fixed tone on the node in the {variant} variant')
@@ -683,7 +683,7 @@ test.group('Field | number | tone', () => {
         .number('stock', { tone: 'warning', max: 500, summaryVariant: variant })
         [NODE_FOR]({ role: 'summary' })
 
-      assert.equal(node.tone, 'warning')
+      assert.propertyVal(node, 'tone', 'warning')
     })
 
   test('omit a fixed tone on the node in the input role', ({ assert }) => {
@@ -764,8 +764,8 @@ test.group('Field | number | clone', () => {
     const copyNode = copy[NODE_FOR]({ role: 'summary' })
     const { report } = collectDefects()
 
-    assert.equal(sourceNode.decimals, 1)
-    assert.equal(copyNode.decimals, 3)
+    assert.propertyVal(sourceNode, 'decimals', 1)
+    assert.propertyVal(copyNode, 'decimals', 3)
     assert.strictEqual(source[VALUE_FOR]({ price: 4 }, sourceNode, report), 4)
     assert.deepEqual(copy[VALUE_FOR]({ price: 4 }, copyNode, report), { value: 4, max: 9 })
   })
@@ -807,7 +807,6 @@ test.group('Field | number | bar', () => {
   })
 
   test('throw E_MISSING_BAR_MAX when the field and the record give no max', ({ assert }) => {
-    // @ts-expect-error a bar needs max, and a developer who skips the types gets the error
     const field = fields.number('sent', { summaryVariant: 'bar' })
     const node = field[NODE_FOR]({ role: 'summary' })
     const { report } = collectDefects()
@@ -817,7 +816,6 @@ test.group('Field | number | bar', () => {
 
   test('send the max of the record when only a configure callback gives max', ({ assert }) => {
     const field = fields
-      // @ts-expect-error a bar needs max on the field, and this field gives it for each record
       .number('sent', { detailVariant: 'bar' })
       .configure((row: { sent: number; recipients: number }) => ({ max: row.recipients }))
     const node = field[NODE_FOR]({ role: 'detail' })
@@ -873,7 +871,6 @@ test.group('Field | number | slider', () => {
   })
 
   test('throw E_MISSING_SLIDER_RANGE when the field and the record give no max', ({ assert }) => {
-    // @ts-expect-error a slider needs max, and a developer who skips the types gets the error
     const field = fields.number('hours', { inputVariant: 'slider', min: 0 })
     const node = field[NODE_FOR]({ role: 'input' })
     const { report } = collectDefects()
@@ -882,7 +879,6 @@ test.group('Field | number | slider', () => {
   })
 
   test('throw E_MISSING_SLIDER_RANGE when the field and the record give no min', ({ assert }) => {
-    // @ts-expect-error a slider needs min, and a developer who skips the types gets the error
     const field = fields.number('hours', { inputVariant: 'slider', max: 40 })
     const node = field[NODE_FOR]({ role: 'input' })
     const { report } = collectDefects()
@@ -892,7 +888,6 @@ test.group('Field | number | slider', () => {
 
   test('send the range of the record when a configure callback gives min and max', ({ assert }) => {
     const field = fields
-      // @ts-expect-error a slider needs min and max on the field, and this field gives them for each record
       .number('hours', { inputVariant: 'slider' })
       .configure((row: { hours: number; budget: number }) => ({ min: 0, max: row.budget }))
     const node = field[NODE_FOR]({ role: 'input' })

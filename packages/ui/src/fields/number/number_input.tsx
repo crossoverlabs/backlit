@@ -29,21 +29,23 @@ import type { FieldInputProps } from '../../types.ts'
 export function NumberInput(
   props: FieldInputProps<Extract<NumberField, { role: 'input' }>>
 ): React.ReactElement {
-  switch (props.field.format) {
+  const { field } = props
+
+  switch (field.format) {
     case 'integer':
       return <IntegerInput {...props} />
     case 'identifier':
       return <IdentifierInput {...props} />
     case 'percent':
-      return <PercentInput {...props} />
+      return <PercentInput {...props} field={field} />
     case 'currency':
-      return <CurrencyInput {...props} />
+      return <CurrencyInput {...props} field={field} />
     case 'unit':
-      return <UnitInput {...props} />
+      return <UnitInput {...props} field={field} />
     case 'fileSize':
-      return <FileSizeInput {...props} />
+      return <FileSizeInput {...props} field={field} />
     case 'duration':
-      return <DurationInput {...props} />
+      return <DurationInput {...props} field={field} />
     default:
       return <PlainNumberInput {...props} />
   }

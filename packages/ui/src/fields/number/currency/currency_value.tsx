@@ -32,7 +32,7 @@ export function CurrencyValue({
   text: Text,
   prefix,
   suffix,
-}: FieldValueProps<NumberField> & {
+}: FieldValueProps<Extract<NumberField, { format: 'currency' }>> & {
   text: NumberText
   prefix?: string | undefined
   suffix?: string | undefined

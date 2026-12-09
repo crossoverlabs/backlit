@@ -25,7 +25,7 @@ export class MeasurementUnit {
    * The unit of a field, or `undefined` when the field has no unit, or a name
    * that `Intl.NumberFormat` does not know, such as `kgs`.
    */
-  static fromField(field: NumberField): MeasurementUnit | undefined {
+  static fromField(field: Extract<NumberField, { format: 'unit' }>): MeasurementUnit | undefined {
     if (field.unit === undefined) {
       return undefined
     }

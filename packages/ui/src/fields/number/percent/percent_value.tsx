@@ -24,7 +24,7 @@ export function PercentValue({
   text: Text,
   prefix,
   suffix,
-}: FieldValueProps<NumberField> & {
+}: FieldValueProps<Extract<NumberField, { format: 'percent' }>> & {
   text: NumberText
   prefix?: string | undefined
   suffix?: string | undefined

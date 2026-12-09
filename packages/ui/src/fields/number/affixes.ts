@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { NumberField } from '@usebacklit/protocol'
+import type { NumberPlainOptions } from '@usebacklit/protocol'
 
 /** The fixed text that an input shows before and after the value. */
 export type NumberMarkers = { prefix?: string; suffix?: string }
@@ -26,8 +26,12 @@ export class Affixes {
     this.#suffix = suffix
   }
 
-  /** The free text of a field. A field with no text gives no text. */
-  static fromField(field: NumberField): Affixes {
+  /**
+   * The free text of a field. A field with no text gives no text. A field of
+   * each format has the options of a plain number, or a part of them, so it
+   * reads them as `NumberPlainOptions`.
+   */
+  static fromField(field: NumberPlainOptions): Affixes {
     return new Affixes(field.prefix, field.suffix)
   }
 

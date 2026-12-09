@@ -24,7 +24,7 @@ export function FileSizeValue({
   value,
   prefix,
   suffix,
-}: FieldValueProps<NumberField> & {
+}: FieldValueProps<Extract<NumberField, { format: 'fileSize' }>> & {
   prefix?: string | undefined
   suffix?: string | undefined
 }): React.ReactNode {

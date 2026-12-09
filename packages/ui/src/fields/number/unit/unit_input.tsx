@@ -30,7 +30,7 @@ import type { FieldInputProps } from '../../../types.ts'
  * "kg / day".
  */
 export function UnitInput(
-  props: FieldInputProps<Extract<NumberField, { role: 'input' }>>
+  props: FieldInputProps<Extract<NumberField, { role: 'input'; format: 'unit' }>>
 ): React.ReactElement {
   const { onDefect } = useBacklit()
   const { field } = props

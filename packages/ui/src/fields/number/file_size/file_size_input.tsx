@@ -27,7 +27,7 @@ import type { FieldInputProps } from '../../../types.ts'
  * its own side.
  */
 export function FileSizeInput(
-  props: FieldInputProps<Extract<NumberField, { role: 'input' }>>
+  props: FieldInputProps<Extract<NumberField, { role: 'input'; format: 'fileSize' }>>
 ): React.ReactElement {
   const { onDefect } = useBacklit()
   const { field } = props

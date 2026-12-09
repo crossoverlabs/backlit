@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { NumberField } from '@usebacklit/protocol'
+import type { NumberDurationOptions } from '@usebacklit/protocol'
 
 /**
  * A length of time in seconds, or in milliseconds with
@@ -20,7 +20,7 @@ export class Duration {
   #total: number
   #isMilliseconds: boolean
 
-  constructor(value: number, field: Pick<NumberField, 'storedUnit'>) {
+  constructor(value: number, field: Pick<NumberDurationOptions, 'storedUnit'>) {
     this.#total = Math.round(value)
     this.#isMilliseconds = field.storedUnit === 'millisecond'
   }
