@@ -18,6 +18,8 @@ export {
   createIcon,
   Icon,
   type IconComponent,
+  type IconName,
+  type IconNames,
   type IconProps,
   type IconRegistry,
 } from '@usebacklit/design-system'

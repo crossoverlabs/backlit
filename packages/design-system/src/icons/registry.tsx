@@ -21,14 +21,39 @@ export type IconProps = {
 export type IconComponent = React.ComponentType<IconProps>
 
 /**
- * Every icon a component can ask for, keyed by the name it asks with.
+ * The names of the interface icons: the icons that a component draws by its
+ * name. Each key is a name, and its value is the same name.
  *
  * A name says what the icon is for and not what it looks like: `close`, not
  * `x`, and `sort-ascending`, not `arrow-up`. A name that says the job can be
  * answered by any icon family, which is what lets an application replace the
  * whole set with another one.
+ *
+ * The interface is open. An application adds a name by module augmentation of
+ * the package that it imports the interface from:
+ *
+ * ```ts
+ * declare module '@usebacklit/design-system' {
+ *   interface IconNames {
+ *     logo: 'logo'
+ *   }
+ * }
+ * ```
  */
-export type IconRegistry = Record<string, IconComponent>
+export interface IconNames {
+  'check': 'check'
+  'chevron-up': 'chevron-up'
+  'chevron-down': 'chevron-down'
+}
+
+/** The name of an interface icon. A name that `IconNames` does not declare is refused. */
+export type IconName = keyof IconNames
+
+/**
+ * The icons a component can ask for, keyed by the name it asks with. A
+ * registry gives an icon for some of the names, or for each of them.
+ */
+export type IconRegistry = { [Name in IconName]?: IconComponent }
 
 /**
  * The width of the line of an icon, on the 24 unit grid of Hugeicons. At the
@@ -56,13 +81,14 @@ function createIcon(icon: IconSvgElement): IconComponent {
  * It holds the icons these two packages need and nothing else. An icon an
  * application draws — one for each entry of its navigation — is added by the
  * application, which keeps every icon out of the bundle except the ones that
- * are used.
+ * are used. It gives an icon for each name that this package declares in
+ * `IconNames`.
  */
-export const defaultIcons: IconRegistry = {
+export const defaultIcons = {
   'check': createIcon(Tick02Icon),
   'chevron-up': createIcon(ArrowUp01Icon),
   'chevron-down': createIcon(ArrowDown01Icon),
-}
+} satisfies { [Name in IconName]: IconComponent }
 
 const IconRegistryContext = React.createContext<IconRegistry>(defaultIcons)
 
@@ -89,7 +115,7 @@ function useIcons(): IconRegistry {
 }
 
 /** The component that draws one name, or nothing when no icon answers to it. */
-function useIcon(name: string): IconComponent | undefined {
+function useIcon(name: IconName): IconComponent | undefined {
   return useIcons()[name]
 }
 
@@ -100,7 +126,7 @@ function useIcon(name: string): IconComponent | undefined {
  * part: an application that answers the names it cares about loses the rest
  * rather than breaking.
  */
-function Icon({ name, ...props }: IconProps & { name: string }): React.ReactElement | null {
+function Icon({ name, ...props }: IconProps & { name: IconName }): React.ReactElement | null {
   const drawn = useIcon(name)
 
   /*
