@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { FieldRole } from '@usebacklit/protocol'
+import type { Field, GetFieldRoleAndVariantFor } from '@usebacklit/protocol'
 
 import { E_MISSING_FIELD_REMAPPER } from '../errors.ts'
 import { remappers } from '../field_remappers/main.ts'
@@ -29,12 +29,12 @@ export abstract class FieldBuilder {
    * It throws when the kind has a remapper in neither role, because the block
    * cannot emit the field.
    */
-  protected resolveRoleAndVariant(
-    kind: string,
+  protected resolveRoleAndVariant<Kind extends Field['kind']>(
+    kind: Kind,
     name: string,
     options: FieldNodeOptions,
     variantOptions: Record<string, unknown>
-  ): { role: FieldRole; variant?: string } {
+  ): GetFieldRoleAndVariantFor<Kind> {
     const roles =
       options.fallbackRole === undefined ? [options.role] : [options.role, options.fallbackRole]
 
@@ -46,7 +46,16 @@ export abstract class FieldBuilder {
 
       const chosen = variantOptions[`${role}Variant`]
       const variant = typeof chosen === 'string' ? chosen : entry.defaultVariant
-      return variant === undefined ? { role } : { role, variant }
+      const roleAndVariant = variant === undefined ? { role } : { role, variant }
+
+      /*
+       * The registry gives the default variant as a string at run time, and
+       * the options of the declaration give the chosen variant as a string.
+       * The registration of the kind in the role typed the default variant,
+       * and the options type of the builder typed the chosen one, so the pair
+       * is a role and a variant of `Kind`.
+       */
+      return roleAndVariant as GetFieldRoleAndVariantFor<Kind>
     }
 
     throw new E_MISSING_FIELD_REMAPPER([options.role, kind, name])

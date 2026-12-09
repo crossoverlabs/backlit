@@ -9,7 +9,7 @@
 
 import { test } from '@japa/runner'
 import type { Exception } from '@poppinss/exception'
-import type { Field, FieldRole } from '@usebacklit/protocol'
+import type { Field, FieldRole, GetFieldRoleAndVariantFor } from '@usebacklit/protocol'
 
 import {
   E_MISSING_BAR_MAX,
@@ -128,16 +128,26 @@ test.group('Types | block author | FieldBuilder', () => {
   test('give a field builder of an app the role and the variant of its node', ({
     expectTypeOf,
   }) => {
+    class PaidFieldBuilder extends FieldBuilder {
+      roleAndVariant(options: FieldNodeOptions) {
+        return this.resolveRoleAndVariant('boolean', 'isPaid', options, {})
+      }
+    }
+
+    expectTypeOf(new PaidFieldBuilder().roleAndVariant).returns.toEqualTypeOf<
+      GetFieldRoleAndVariantFor<'boolean'>
+    >()
+  })
+
+  test('refuse a kind that is not in the registry of fields', () => {
     class RatingFieldBuilder extends FieldBuilder {
       roleAndVariant(options: FieldNodeOptions) {
+        // @ts-expect-error rating is not merged into Fields in this program
         return this.resolveRoleAndVariant('rating', 'stars', options, {})
       }
     }
 
-    expectTypeOf(new RatingFieldBuilder().roleAndVariant).returns.toEqualTypeOf<{
-      role: FieldRole
-      variant?: string
-    }>()
+    void RatingFieldBuilder
   })
 
   test('hide the role and the variant from a caller of the builder', ({ expectTypeOf }) => {

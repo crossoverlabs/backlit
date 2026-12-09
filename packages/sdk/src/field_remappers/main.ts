@@ -11,12 +11,12 @@ import type { Field, FieldRole } from '@usebacklit/protocol'
 
 import { builtinRemappers } from './builtin.ts'
 import { E_MISSING_FIELD_REMAPPER, E_UNKNOWN_FIELD_REMAPPER_ROLE } from '../errors.ts'
-import type { FieldRemapperMap, RegisteredFieldRemapper, ReportDefect } from '../types/main.ts'
+import type { FieldRemapperMap, RegisteredFieldRemapperEntry, ReportDefect } from '../types/main.ts'
 
 /** Owns the registered field remappers and runs them for SDK data. */
 export class FieldRemappers {
   /** The complete remapper map registered for each field role. */
-  #roleRemappers = new Map<FieldRole, Partial<Record<string, RegisteredFieldRemapper>>>()
+  #roleRemappers = new Map<FieldRole, Partial<Record<string, RegisteredFieldRemapperEntry>>>()
 
   /** Registers the complete built-in role maps. */
   constructor() {
@@ -59,7 +59,7 @@ export class FieldRemappers {
    * default variant. Returns `undefined` when the kind has no remapper in the
    * role.
    */
-  get(role: FieldRole, kind: string): RegisteredFieldRemapper | undefined {
+  get(role: FieldRole, kind: string): RegisteredFieldRemapperEntry | undefined {
     return this.#roleRemappers.get(role)?.[kind]
   }
 

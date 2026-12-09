@@ -8,7 +8,7 @@
  */
 
 import { test } from '@japa/runner'
-import type { NumberRecordValue, NumberUnit, TextToneValue, Tone } from '@usebacklit/protocol'
+import type { NumberRecordValue, NumberUnit, TextRecordValue, Tone } from '@usebacklit/protocol'
 
 import {
   fields,
@@ -83,12 +83,12 @@ test.group('Types | configure | text', () => {
   })
 
   test('send the value of a record with a tone as { value, tone }', ({ expectTypeOf }) => {
-    expectTypeOf<TextToneValue>().toEqualTypeOf<{ value: string; tone: Tone }>()
+    expectTypeOf<TextRecordValue>().toEqualTypeOf<{ value: string; tone: Tone }>()
 
     // @ts-expect-error the value of a text field is a string
-    const notString: TextToneValue = { value: 3, tone: 'success' }
+    const notString: TextRecordValue = { value: 3, tone: 'success' }
     // @ts-expect-error the value travels with the tone that the callback gives
-    const noTone: TextToneValue = { value: 'Paid' }
+    const noTone: TextRecordValue = { value: 'Paid' }
     void notString
     void noTone
   })

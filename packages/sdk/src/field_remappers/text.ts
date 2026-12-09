@@ -22,7 +22,7 @@ export class TextRemapper {
     field: Field,
     record: Record<string, unknown>,
     report: ReportDefect
-  ): unknown {
+  ): string | null | undefined {
     if (!Object.hasOwn(record, field.name)) {
       return report('the field is missing from the record')
     }
@@ -35,7 +35,7 @@ export class TextRemapper {
    * value is a defect. The `input` role uses it alone, because a new form has
    * no record.
    */
-  read(value: unknown, report: ReportDefect): unknown {
+  read(value: unknown, report: ReportDefect): string | null | undefined {
     if (value === null || value === undefined) {
       return null
     }

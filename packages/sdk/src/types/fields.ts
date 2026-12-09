@@ -10,7 +10,6 @@
 import type { Prettify } from '@poppinss/types'
 import type {
   Field,
-  FieldBase,
   FieldRole,
   GetFieldKindsForRole,
   GetFieldRolesForKind,
@@ -21,7 +20,7 @@ import type {
   Tone,
 } from '@usebacklit/protocol'
 
-import type { ReportDefect } from './common.ts'
+import type { FieldLabelOptions, ReportDefect } from './common.ts'
 import type { FieldRemappers } from '../field_remappers/main.ts'
 import type { FIELD_NAME, FIELD_ROW, FIELD_VALUE, NODE_FOR, VALUE_FOR } from '../symbols.ts'
 
@@ -46,11 +45,11 @@ export type FieldNodeOptions = {
  * record with `VALUE_FOR`. It carries its own name at the type level. The name
  * is on a symbol so it cannot clash with anything on the field node.
  *
- * `Value` is the value the field puts on the wire once the remapper has run —
- * declared by each kind where the kind is written, never assigned, and read by
- * everything downstream: a lookup's pick claims it, a form's binding checks it,
- * a renderer's component types against it. A kind that leaves it off says
- * `unknown`, which claims nothing and is checked nowhere.
+ * `Value` is the value the field puts on the wire once the remapper has run.
+ * Each kind declares it where the kind is written, and never assigns it.
+ * Nothing reads it yet. It is for the server code that reads the value of a
+ * field by its type, such as a lookup or the binding of a form. A kind that
+ * leaves it off says `unknown`, which claims nothing.
  *
  * `FieldBuilderContract<string>` is any field builder, whatever it is called.
  */
@@ -154,9 +153,14 @@ export type FieldRemapperEntry<Role extends FieldRole, Kind extends GetFieldKind
 /**
  * What one field kind registered in one role, as `remappers.get` returns it
  * for any role and kind: the remapper, and the default variant when the kind
- * has variants in the role.
+ * has variants in the role. It is a registry entry with its role and its kind
+ * erased.
+ *
+ * `remap` is a method, not a property. TypeScript checks the parameters of a
+ * method bivariantly, so a typed `FieldRemapperEntry`, whose `remap` takes the
+ * field of one kind, can be stored as this erased entry.
  */
-export type RegisteredFieldRemapper = {
+export type RegisteredFieldRemapperEntry = {
   remap(
     value: unknown,
     field: Field,
@@ -207,13 +211,11 @@ export type GetFieldRoleOptionsFor<Kind extends PropertyKey> = Prettify<{
 }>
 
 /** The configuration accepted by a boolean field. */
-export type BooleanFieldOptions = Prettify<
-  Partial<Pick<FieldBase, 'label' | 'description'>> & GetFieldRoleOptionsFor<'boolean'>
->
+export type BooleanFieldOptions = Prettify<FieldLabelOptions & GetFieldRoleOptionsFor<'boolean'>>
 
 /** The configuration accepted by a text field. */
 export type TextFieldOptions = Prettify<
-  Partial<Pick<FieldBase, 'label' | 'description'>> &
+  FieldLabelOptions &
     GetFieldRoleOptionsFor<'text'> & {
       tone?: Tone
     }
@@ -313,7 +315,7 @@ export type NumberVariantOptions<Format extends NumberFieldFormat> = Format exte
 export type NumberFieldOptions<Format extends NumberFieldFormat = NumberFieldFormat> =
   Format extends unknown
     ? Prettify<
-        Partial<Pick<FieldBase, 'label' | 'description'>> & {
+        FieldLabelOptions & {
           format?: Format
         } & NumberOptionsFor<Format> &
           NumberVariantOptions<Format>

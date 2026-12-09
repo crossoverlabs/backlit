@@ -66,7 +66,7 @@ export class BooleanFieldBuilder<Name extends string = string, Row = unknown>
       label: label ?? '',
       ...(description !== undefined && { description }),
       ...this.resolveRoleAndVariant('boolean', this.#name, options, this.#options),
-    } as BooleanField
+    }
   }
 
   /**

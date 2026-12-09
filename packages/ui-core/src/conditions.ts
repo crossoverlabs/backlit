@@ -77,21 +77,33 @@ function compareOrdered(
   left: unknown,
   right: unknown
 ): boolean | undefined {
-  const bothNumbers = typeof left === 'number' && typeof right === 'number'
-  const bothStrings = typeof left === 'string' && typeof right === 'string'
-  if (!bothNumbers && !bothStrings) {
-    return undefined
+  if (typeof left === 'number' && typeof right === 'number') {
+    return compare(op, left, right)
   }
+  if (typeof left === 'string' && typeof right === 'string') {
+    return compare(op, left, right)
+  }
+  return undefined
+}
 
+/**
+ * Applies an ordered operator to two values of one ordered type: two numbers,
+ * or two strings.
+ */
+function compare<Value extends number | string>(
+  op: 'gt' | 'gte' | 'lt' | 'lte',
+  left: Value,
+  right: Value
+): boolean {
   switch (op) {
     case 'gt':
-      return (left as number) > (right as number)
+      return left > right
     case 'gte':
-      return (left as number) >= (right as number)
+      return left >= right
     case 'lt':
-      return (left as number) < (right as number)
+      return left < right
     case 'lte':
-      return (left as number) <= (right as number)
+      return left <= right
   }
 }
 

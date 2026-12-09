@@ -17,7 +17,7 @@ import {
   type FieldRemapper,
   type FieldRemapperEntry,
   type FieldRemapperMap,
-  type RegisteredFieldRemapper,
+  type RegisteredFieldRemapperEntry,
   type ReportDefect,
 } from '../../src/main.ts'
 
@@ -123,10 +123,12 @@ test.group('Types | remappers | registry', () => {
 
   test('return what the kind registered in the role, for any role and kind', ({ expectTypeOf }) => {
     expectTypeOf(remappers.get('summary', 'rating')).toEqualTypeOf<
-      RegisteredFieldRemapper | undefined
+      RegisteredFieldRemapperEntry | undefined
     >()
-    expectTypeOf<RegisteredFieldRemapper['defaultVariant']>().toEqualTypeOf<string | undefined>()
-    expectTypeOf<RegisteredFieldRemapper['remap']>().toEqualTypeOf<
+    expectTypeOf<RegisteredFieldRemapperEntry['defaultVariant']>().toEqualTypeOf<
+      string | undefined
+    >()
+    expectTypeOf<RegisteredFieldRemapperEntry['remap']>().toEqualTypeOf<
       (
         value: unknown,
         field: Field,

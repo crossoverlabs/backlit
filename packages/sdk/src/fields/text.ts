@@ -103,7 +103,7 @@ export class TextFieldBuilder<Name extends string = string, Row = unknown>
       ...(description !== undefined && { description }),
       ...(acceptsTone && tone !== undefined && { tone }),
       ...roleAndVariant,
-    } as TextField
+    }
   }
 
   /**
