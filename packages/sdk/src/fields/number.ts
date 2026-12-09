@@ -175,7 +175,7 @@ export class NumberFieldBuilder<
       this.#name,
       this.#keepsFormat(optionsOrCallback)
         ? { ...this.#options, ...optionsOrCallback }
-        : { ...this.#labelOptions(), ...optionsOrCallback },
+        : { ...this.#baseOptions(), ...optionsOrCallback },
       this.#recordOptions.clone()
     )
   }
@@ -195,7 +195,7 @@ export class NumberFieldBuilder<
    * format keeps only these options, because each other option, also each
    * variant option, can belong only to the old format.
    */
-  #labelOptions(): FieldLabelOptions {
+  #baseOptions(): FieldLabelOptions {
     const { label, description } = this.#options
     return {
       ...(label !== undefined && { label }),
