@@ -8,10 +8,9 @@
  */
 
 import type React from 'react'
-import { useEffect } from 'react'
 import type { NumberField } from '@usebacklit/protocol'
+import { useDefect } from '@usebacklit/ui-core'
 
-import { useBacklit } from '../../../context.ts'
 import { Affixes } from '../affixes.ts'
 import { NumberControl } from '../number_control.tsx'
 import { DurationInputUnit } from './duration_input_unit.ts'
@@ -29,18 +28,14 @@ import type { FieldInputProps } from '../../../types.ts'
 export function DurationInput(
   props: FieldInputProps<Extract<NumberField, { role: 'input'; format: 'duration' }>>
 ): React.ReactElement {
-  const { onDefect } = useBacklit()
   const { field } = props
   const fieldUnit = DurationInputUnit.fromField(field)
-  const isUnknownUnit = fieldUnit === undefined
 
-  useEffect(() => {
-    if (isUnknownUnit) {
-      onDefect({
-        message: `a duration in field "${field.name}" has the input unit ${JSON.stringify(field.inputUnit)}; editing it in minute.`,
-      })
-    }
-  }, [isUnknownUnit, field.name, field.inputUnit, onDefect])
+  useDefect(
+    fieldUnit === undefined
+      ? `a duration in field "${field.name}" has the input unit ${JSON.stringify(field.inputUnit)}; editing it in minute.`
+      : undefined
+  )
 
   const unit = fieldUnit ?? DurationInputUnit.fallback(field)
 

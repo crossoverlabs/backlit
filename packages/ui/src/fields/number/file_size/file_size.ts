@@ -30,9 +30,7 @@ export class FileSize {
     this.#bytes = bytes
     this.#base = field.binary === true ? 1024 : 1000
     this.#decimals = field.decimals
-    this.#digits = new FractionDigits(field.decimals).toFormat() ?? {
-      maximumSignificantDigits: 3,
-    }
+    this.#digits = new FractionDigits(field.decimals).toFormat({ maximumSignificantDigits: 3 })
   }
 
   /** The number in the unit that shows: 2,450,000 bytes is 2.45 megabytes. */

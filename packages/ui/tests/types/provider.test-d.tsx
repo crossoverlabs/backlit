@@ -116,11 +116,10 @@ test('refuses a reporter that takes a string', () => {
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('gives the components and the reporter through useBacklit', () => {
+test('gives the components through useBacklit', () => {
   expectTypeOf(useBacklit).returns.toEqualTypeOf<BacklitContextValue>()
   expectTypeOf<BacklitContextValue>().toEqualTypeOf<{
     components: ComponentRegistry
-    onDefect: DefectReporter
   }>()
 })
 

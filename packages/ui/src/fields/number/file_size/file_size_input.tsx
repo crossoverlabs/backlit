@@ -8,10 +8,9 @@
  */
 
 import type React from 'react'
-import { useEffect } from 'react'
 import type { NumberField } from '@usebacklit/protocol'
+import { useDefect } from '@usebacklit/ui-core'
 
-import { useBacklit } from '../../../context.ts'
 import { Affixes } from '../affixes.ts'
 import { FractionDigits } from '../fraction_digits.ts'
 import { NumberControl } from '../number_control.tsx'
@@ -29,25 +28,21 @@ import type { FieldInputProps } from '../../../types.ts'
 export function FileSizeInput(
   props: FieldInputProps<Extract<NumberField, { role: 'input'; format: 'fileSize' }>>
 ): React.ReactElement {
-  const { onDefect } = useBacklit()
   const { field } = props
   const fieldUnit = FileSizeInputUnit.fromField(field)
-  const isUnknownUnit = fieldUnit === undefined
 
-  useEffect(() => {
-    if (isUnknownUnit) {
-      onDefect({
-        message: `a file size in field "${field.name}" has the input unit ${JSON.stringify(field.inputUnit)}; editing it in megabyte.`,
-      })
-    }
-  }, [isUnknownUnit, field.name, field.inputUnit, onDefect])
+  useDefect(
+    fieldUnit === undefined
+      ? `a file size in field "${field.name}" has the input unit ${JSON.stringify(field.inputUnit)}; editing it in megabyte.`
+      : undefined
+  )
 
   const unit = fieldUnit ?? FileSizeInputUnit.fallback(field)
 
   return (
     <NumberControl
       {...props}
-      format={new FractionDigits(field.decimals).toFormat() ?? {}}
+      format={new FractionDigits(field.decimals).toFormat()}
       scale={unit}
       {...Affixes.fromField(field).around(unit.marker())}
     />

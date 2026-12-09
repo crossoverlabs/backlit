@@ -28,7 +28,7 @@ export function PlainNumberInput(
   return (
     <NumberControl
       {...props}
-      format={new FractionDigits(decimals).toFormat() ?? {}}
+      format={new FractionDigits(decimals).toFormat()}
       scale={new SameUnitScale()}
       {...Affixes.fromField(props.field).around({})}
     />

@@ -11,10 +11,13 @@ import type React from 'react'
 import type { Tone } from '@usebacklit/protocol'
 import { Badge } from '@usebacklit/design-system'
 
-/** A text in a badge of its tone. A badge never wraps. With no tone, it draws as `neutral`. */
+/**
+ * A text in a badge of its tone. A badge never wraps. With no tone, the badge
+ * draws as `neutral`.
+ */
 export function TextBadge({
   text,
-  tone = 'neutral',
+  tone,
 }: {
   text: string
   tone?: Tone | undefined

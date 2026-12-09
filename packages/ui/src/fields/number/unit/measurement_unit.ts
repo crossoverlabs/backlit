@@ -9,6 +9,9 @@
 
 import type { NumberField } from '@usebacklit/protocol'
 
+import type { NumberMarkers } from '../affixes.ts'
+import { FormatMarker } from '../format_marker.ts'
+
 /**
  * The unit of a measurement, as `Intl.NumberFormat` names it, such as
  * `kilogram` or `kilometer-per-hour`. `Intl` gives its short label in the
@@ -56,23 +59,7 @@ export class MeasurementUnit {
    * around the number: `kilometer-per-hour` in Swahili gives
    * `{ prefix: 'km', suffix: '/saa' }`, for "km 88/saa".
    */
-  marker(): { prefix?: string; suffix?: string } {
-    const parts = new Intl.NumberFormat(undefined, this.toFormat()).formatToParts(1)
-    const numberIndex = parts.findIndex((part) => part.type === 'integer')
-    const prefix = parts
-      .slice(0, numberIndex)
-      .filter((part) => part.type === 'unit')
-      .map((part) => part.value)
-      .join('')
-    const suffix = parts
-      .slice(numberIndex + 1)
-      .filter((part) => part.type === 'unit')
-      .map((part) => part.value)
-      .join('')
-
-    return {
-      ...(prefix !== '' && { prefix }),
-      ...(suffix !== '' && { suffix }),
-    }
+  marker(): NumberMarkers {
+    return new FormatMarker(this.toFormat(), 'unit').toMarkers()
   }
 }

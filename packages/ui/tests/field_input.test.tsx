@@ -502,6 +502,28 @@ test('an identifier with the prefix "#" shows a fixed "#" before the value', asy
   await expect.element(page.getByRole('textbox')).toHaveValue('104213')
 })
 
+test('an identifier with a suffix shows no suffix in the input, as its chip does', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: 104213 }}>
+      <FieldInput
+        field={numberField({
+          role: 'input',
+          variant: 'input',
+          format: 'identifier',
+          prefix: '#',
+          suffix: 'units',
+        })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByText('#')).toHaveAttribute('data-slot', 'number-input-prefix')
+  await expect.element(page.getByText('units')).not.toBeInTheDocument()
+})
+
 test('money rounds a typed amount to the fraction digits of its currency', async () => {
   const { Provider } = providerWith()
   await render(

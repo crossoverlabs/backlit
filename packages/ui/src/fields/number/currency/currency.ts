@@ -9,6 +9,12 @@
 
 import type { NumberField } from '@usebacklit/protocol'
 
+import type { NumberMarkers } from '../affixes.ts'
+import { FormatMarker } from '../format_marker.ts'
+import type { NumberScale } from '../number_scale.ts'
+import { SameUnitScale } from '../same_unit_scale.ts'
+import { MinorUnitScale } from './minor_unit_scale.ts'
+
 /** A currency code: three letters. */
 const CURRENCY_CODE = /^[A-Za-z]{3}$/
 
@@ -51,16 +57,17 @@ export class Currency {
    * puts it: `{ prefix: '$' }` for USD in en-US, and `{ suffix: '€' }` for EUR
    * in de-DE. A code that `Intl` does not know gives the code, such as "USX".
    */
-  marker(): { prefix: string } | { suffix: string } {
-    const parts = new Intl.NumberFormat(undefined, {
-      style: 'currency',
-      currency: this.#code,
-    }).formatToParts(1)
-    const symbol = parts.find((part) => part.type === 'currency')?.value ?? this.#code
-    const symbolIndex = parts.findIndex((part) => part.type === 'currency')
-    const numberIndex = parts.findIndex((part) => part.type === 'integer')
+  marker(): NumberMarkers {
+    return new FormatMarker({ style: 'currency', currency: this.#code }, 'currency').toMarkers()
+  }
 
-    return symbolIndex < numberIndex ? { prefix: symbol } : { suffix: symbol }
+  /**
+   * The scale between the stored value and the amount. With `minorUnits`,
+   * the value is a whole number of the smallest unit, and the amount is
+   * 120050 USD cents as 1200.5. Without it, the value is the amount.
+   */
+  scale(minorUnits: boolean | undefined): NumberScale {
+    return minorUnits === true ? new MinorUnitScale(this) : new SameUnitScale()
   }
 
   /** A whole number of the smallest unit as an amount: 120050 USD cents is 1200.5. */

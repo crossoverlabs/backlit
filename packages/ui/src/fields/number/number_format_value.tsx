@@ -8,7 +8,6 @@
  */
 
 import type React from 'react'
-import type { NumberField } from '@usebacklit/protocol'
 
 import { CurrencyValue } from './currency/currency_value.tsx'
 import { DurationValue } from './duration/duration_value.tsx'
@@ -18,8 +17,7 @@ import { IntegerValue } from './integer/integer_value.tsx'
 import { PercentValue } from './percent/percent_value.tsx'
 import { PlainNumberValue } from './plain/plain_number_value.tsx'
 import { UnitValue } from './unit/unit_value.tsx'
-import type { NumberText } from './number_text.ts'
-import type { FieldValueProps } from '../../types.ts'
+import type { NumberFormatValueProps } from './number_text.ts'
 
 /**
  * Shows a number with the component of the format of the field. A number
@@ -39,11 +37,7 @@ export function NumberFormatValue({
   text,
   prefix,
   suffix,
-}: FieldValueProps<NumberField> & {
-  text: NumberText
-  prefix?: string | undefined
-  suffix?: string | undefined
-}): React.ReactNode {
+}: NumberFormatValueProps): React.ReactNode {
   const affixes = { prefix, suffix }
 
   switch (field.format) {

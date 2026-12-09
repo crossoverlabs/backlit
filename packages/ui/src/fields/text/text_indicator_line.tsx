@@ -9,19 +9,22 @@
 
 import type React from 'react'
 import type { Tone } from '@usebacklit/protocol'
-import { Indicator } from '@usebacklit/design-system'
+import { Indicator, TextValue } from '@usebacklit/design-system'
 
-/** A text after a dot of its tone, on one line with an ellipsis. With no tone, it draws as `neutral`. */
+/**
+ * A text after a dot of its tone, on one line with an ellipsis. With no tone,
+ * the indicator draws as `neutral`.
+ */
 export function TextIndicatorLine({
   text,
-  tone = 'neutral',
+  tone,
 }: {
   text: string
   tone?: Tone | undefined
 }): React.ReactElement {
   return (
     <Indicator tone={tone}>
-      <span className="min-w-0 truncate">{text}</span>
+      <TextValue lines="line">{text}</TextValue>
     </Indicator>
   )
 }
