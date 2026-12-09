@@ -28,7 +28,7 @@ See [Fields](/explanations/fields) to learn what roles and variants are.
 
 The UI keeps its components in a registry. The key of each component joins the field kind and the role, such as `booleanSummary`, `booleanDetail`, and `booleanInput`. You can replace any of them and keep the others.
 
-To replace a display component, write a React component that accepts `FieldValueProps` for that field kind, and pass it to `BacklitProvider` under the key you want to replace. `FieldValue` automatically merges any per-record options onto `field` before rendering your component, so your component reads options from `field` and receives the plain value in `value`. For the `input` role, write a component that accepts `FieldInputProps` instead, because it renders an editable control inside a form. The components you pass are layered over the built-in components.
+To replace a display component, write a React component that accepts `FieldValueProps` for that field kind, and pass it to `BacklitProvider` under the key you want to replace. `FieldValue` automatically merges any per-record options onto `field` before rendering your component, so your component reads options from `field` and receives the plain value in `value`. For number fields, `NumberField` is a discriminated union on `format`, so narrowing on `field.format` (for example, `field.format === 'currency'`) exposes only the options of that format. For the `input` role, write a component that accepts `FieldInputProps` instead, because it renders an editable control inside a form. The components you pass are layered over the built-in components.
 
 In the following example, `App` passes custom components to `BacklitProvider`:
 
@@ -102,7 +102,7 @@ In the following example, your `BooleanSummary` component renders a green dot fo
 You add a field kind for a value that no built-in kind describes, such as a rating from 0 to 5 stars. A field kind changes each step of the path:
 
 1. **Protocol types:** declare the field type, and the variants of each role that the kind supports. Merge the field into `Fields`, under the same key as its `kind`. Merge the kind into the registry of each role that it supports, such as `SummaryRoleVariants`.
-2. **SDK:** write a builder that extends `FieldBuilder` and implements `FieldBuilderContract`. Its `[NODE_FOR]` method returns the field's protocol JSON in the role that the block asks for, and spreads `resolveRoleAndVariant` to add the role and the variant. Its `[VALUE_FOR]` method reads the key from the record and normalizes it through `remappers.remapField`. Attach the builder to `fields` with `FieldsFactory.macro` and declare the method type on `FieldsFactory`.
+2. **SDK:** write a builder that extends `FieldBuilder` and implements `FieldBuilderContract`. Type the field's standard `label` and `description` options with `FieldLabelOptions` from `@usebacklit/sdk`, combined with `GetFieldRoleOptionsFor<'rating'>` and any options of your own. In `[NODE_FOR]`, spread `resolveRoleAndVariant` to add the role and the variant; because `resolveRoleAndVariant` returns `GetFieldRoleAndVariantFor<Kind>`, your `[NODE_FOR]` method returns the typed field node with no cast (and TypeScript rejects any kind that has not been merged into `Fields`). In `[VALUE_FOR]`, read the key from the record and normalize it through `remappers.remapField`. Attach the builder to `fields` with `FieldsFactory.macro` and declare the method type on `FieldsFactory`.
 3. **Remappers:** register a remapper and a default variant for each role the kind supports with `remappers.registerRemappers`.
 4. **UI:** write a component for each role the kind supports and register them under their kind-and-role keys, such as `ratingSummary` and `ratingDetail`.
 
@@ -198,7 +198,7 @@ If a field kind is omitted from a role's variant map, that kind does not support
 
 ## Why variants are declared as interfaces
 
-Backlit declares the variants for each kind and role as an interface, such as `BooleanSummaryVariants`, rather than a union type like `'check' | 'badge'`. A union type is closed, so no one can add a member to it after it is declared. An interface stays open, allowing any package to add a variant through module augmentation. Backlit uses the same open-interface pattern for `Tones`, `NumberFormats`, `TextFormats`, and `NumberFormatOptions`. When you add your own roles and field kinds, follow the same pattern and export each interface so other packages can extend your variants too.
+Backlit declares the variants for each kind and role as an interface, such as `BooleanSummaryVariants`, rather than a union type like `'check' | 'badge'`. A union type is closed, so no one can add a member to it after it is declared. An interface stays open, allowing any package to add a variant through module augmentation. Backlit uses the same open-interface pattern for `Tones`, `TextFormats`, and `NumberFormats`. When you add your own roles and field kinds, follow the same pattern and export each interface so other packages can extend your variants too.
 
 In the following example, `@usebacklit/protocol` declares `BooleanSummaryVariants` as an open interface and derives `BooleanSummaryVariant` from its values:
 
@@ -209,6 +209,20 @@ export interface BooleanSummaryVariants {
 }
 
 export type BooleanSummaryVariant = BooleanSummaryVariants[keyof BooleanSummaryVariants]
+```
+
+For number formats, `NumberFormats` in `@usebacklit/protocol` maps each format name directly to its options type (`NumberPlainOptions`, `NumberIntegerOptions`, `NumberIdentifierOptions`, `NumberPercentOptions`, `NumberCurrencyOptions`, `NumberUnitOptions`, `NumberFileSizeOptions`, and `NumberDurationOptions`). Merging a new format into `NumberFormats` adds that format to `fields.number`, `NumberField`, and `NumberRecordValue` with only the options you declare, leaving out unsupported plain-number options with `Omit`.
+
+In the following example, your declaration adds a whole-number `rank` format that omits `decimals`:
+
+```ts title="src/types/backlit.ts"
+import type { NumberPlainOptions } from '@usebacklit/protocol'
+
+declare module '@usebacklit/protocol' {
+  interface NumberFormats {
+    rank: Omit<NumberPlainOptions, 'decimals'> // [!code highlight]
+  }
+}
 ```
 
 ## Next steps

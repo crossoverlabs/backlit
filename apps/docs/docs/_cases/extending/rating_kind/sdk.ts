@@ -1,4 +1,3 @@
-import type { FieldBase } from '@usebacklit/protocol'
 import {
   FIELD_NAME,
   FieldBuilder,
@@ -7,6 +6,7 @@ import {
   remappers,
   VALUE_FOR,
   type FieldBuilderContract,
+  type FieldLabelOptions,
   type FieldNodeOptions,
   type GetFieldRoleOptionsFor,
   type ReportDefect,
@@ -14,7 +14,7 @@ import {
 
 import type { RatingField } from './protocol.ts'
 
-export type RatingFieldOptions = Partial<Pick<FieldBase, 'label' | 'description'>> & {
+export type RatingFieldOptions = FieldLabelOptions & {
   max?: number
 } & GetFieldRoleOptionsFor<'rating'>
 
@@ -45,7 +45,7 @@ export class RatingFieldBuilder<Name extends string>
       ...(description !== undefined && { description }),
       ...(max !== undefined && { max }),
       ...this.resolveRoleAndVariant('rating', this.#name, options, this.#options),
-    } as RatingField
+    }
   }
 
   [VALUE_FOR](record: Record<string, unknown>, node: RatingField, report: ReportDefect): unknown {
@@ -64,7 +64,11 @@ FieldsFactory.macro('rating', function (name, options) {
 })
 
 /** Normalizes a whole number from 0 to the highest rating, and reports any other value as a defect. */
-function normalizeRating(value: unknown, field: RatingField, report: ReportDefect): unknown {
+function normalizeRating(
+  value: unknown,
+  field: RatingField,
+  report: ReportDefect
+): number | null | undefined {
   if (value === null || value === undefined) {
     return null
   }
