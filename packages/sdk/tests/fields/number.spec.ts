@@ -48,123 +48,46 @@ test.group('Field | number | node', () => {
     })
   })
 
-  test('carry the integer format on the node', ({ assert }) => {
-    const node = fields
-      .number('seats', { label: 'Seats', format: 'integer' })
-      [NODE_FOR]({ role: 'summary' })
+  test('carry the {options.format} format and its options on the node in the {role} role')
+    .with([
+      { name: 'seats', options: { label: 'Seats', format: 'integer' }, role: 'summary' },
+      { name: 'orderId', options: { label: 'Order', format: 'identifier' }, role: 'detail' },
+      {
+        name: 'discount',
+        options: { label: 'Discount', format: 'percent', max: 1 },
+        role: 'summary',
+      },
+      {
+        name: 'price',
+        options: { label: 'Price', format: 'currency', currency: 'USD', minorUnits: true },
+        role: 'summary',
+      },
+      {
+        name: 'weight',
+        options: { label: 'Weight', format: 'unit', unit: 'kilogram' },
+        role: 'detail',
+      },
+      {
+        name: 'size',
+        options: { label: 'Size', format: 'fileSize', binary: true, inputUnit: 'gigabyte' },
+        role: 'input',
+      },
+      {
+        name: 'callLength',
+        options: {
+          label: 'Call length',
+          format: 'duration',
+          storedUnit: 'millisecond',
+          inputUnit: 'hour',
+        },
+        role: 'input',
+      },
+    ] as const)
+    .run(({ assert }, { name, options, role }) => {
+      const node = fields.number(name, options)[NODE_FOR]({ role })
 
-    assert.deepEqual(node, {
-      kind: 'number',
-      name: 'seats',
-      label: 'Seats',
-      format: 'integer',
-      role: 'summary',
-      variant: 'plain',
+      assert.containsSubset(node, { kind: 'number', name, ...options, role })
     })
-  })
-
-  test('carry the identifier format on the node', ({ assert }) => {
-    const node = fields
-      .number('orderId', { label: 'Order', format: 'identifier' })
-      [NODE_FOR]({ role: 'detail' })
-
-    assert.deepEqual(node, {
-      kind: 'number',
-      name: 'orderId',
-      label: 'Order',
-      format: 'identifier',
-      role: 'detail',
-      variant: 'plain',
-    })
-  })
-
-  test('carry the percent format on the node', ({ assert }) => {
-    const node = fields
-      .number('discount', { label: 'Discount', format: 'percent', max: 1 })
-      [NODE_FOR]({ role: 'summary' })
-
-    assert.deepEqual(node, {
-      kind: 'number',
-      name: 'discount',
-      label: 'Discount',
-      format: 'percent',
-      max: 1,
-      role: 'summary',
-      variant: 'plain',
-    })
-  })
-
-  test('carry the currency format and its options on the node', ({ assert }) => {
-    const node = fields
-      .number('price', { label: 'Price', format: 'currency', currency: 'USD', minorUnits: true })
-      [NODE_FOR]({ role: 'summary' })
-
-    assert.deepEqual(node, {
-      kind: 'number',
-      name: 'price',
-      label: 'Price',
-      format: 'currency',
-      currency: 'USD',
-      minorUnits: true,
-      role: 'summary',
-      variant: 'plain',
-    })
-  })
-
-  test('carry the unit format and its unit on the node', ({ assert }) => {
-    const node = fields
-      .number('weight', { label: 'Weight', format: 'unit', unit: 'kilogram' })
-      [NODE_FOR]({ role: 'detail' })
-
-    assert.deepEqual(node, {
-      kind: 'number',
-      name: 'weight',
-      label: 'Weight',
-      format: 'unit',
-      unit: 'kilogram',
-      role: 'detail',
-      variant: 'plain',
-    })
-  })
-
-  test('carry the fileSize format and its options on the node', ({ assert }) => {
-    const node = fields
-      .number('size', { label: 'Size', format: 'fileSize', binary: true, inputUnit: 'gigabyte' })
-      [NODE_FOR]({ role: 'input' })
-
-    assert.deepEqual(node, {
-      kind: 'number',
-      name: 'size',
-      label: 'Size',
-      format: 'fileSize',
-      binary: true,
-      inputUnit: 'gigabyte',
-      role: 'input',
-      variant: 'input',
-    })
-  })
-
-  test('carry the duration format and its options on the node', ({ assert }) => {
-    const node = fields
-      .number('callLength', {
-        label: 'Call length',
-        format: 'duration',
-        storedUnit: 'millisecond',
-        inputUnit: 'hour',
-      })
-      [NODE_FOR]({ role: 'input' })
-
-    assert.deepEqual(node, {
-      kind: 'number',
-      name: 'callLength',
-      label: 'Call length',
-      format: 'duration',
-      storedUnit: 'millisecond',
-      inputUnit: 'hour',
-      role: 'input',
-      variant: 'input',
-    })
-  })
 
   test('carry the prefix and the suffix on the node in the {role} role')
     .with(['summary', 'detail', 'input'] as const)

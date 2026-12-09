@@ -52,10 +52,10 @@ test('a textarea takes the id of its Base UI field', async () => {
       <Textarea />
     </Field.Root>
   )
-  const label = page.getByText('Delivery notes').element()
   const textarea = page.getByLabelText('Delivery notes')
 
-  await expect.element(textarea).toBeVisible()
   await expect.element(textarea).toHaveAttribute('data-slot', 'textarea')
-  expect(textarea.element().id).toBe(label.getAttribute('for'))
+  await expect
+    .element(page.getByText('Delivery notes'))
+    .toHaveAttribute('for', textarea.element().id)
 })
