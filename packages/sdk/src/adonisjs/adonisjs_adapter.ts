@@ -71,7 +71,9 @@ export class AdonisJsAdapter implements Adapter {
 
   /**
    * Maps the request of AdonisJS to `ctx.http`, runs the call, and writes the
-   * reply to the response of AdonisJS. A stream goes out as SSE events.
+   * reply to the response of AdonisJS. A stream goes out as SSE events in a
+   * web `Response`: `response.send` copies its status and its headers, and
+   * streams its body.
    */
   async #handle(kernel: HttpKernel, ctx: HttpContext, address: HttpAddress): Promise<void> {
     const { request, response } = ctx
@@ -100,13 +102,17 @@ export class AdonisJsAdapter implements Adapter {
     })
 
     const reply = await kernel.handle(http, address)
-    response.status(reply.status)
-    response.header('content-type', reply.contentType)
     if (reply.contentType === 'text/event-stream') {
-      response.header('cache-control', 'no-cache')
-      response.stream(this.#stream(reply.body))
+      response.send(
+        new Response(this.#stream(reply.body), {
+          status: reply.status,
+          headers: { 'content-type': reply.contentType, 'cache-control': 'no-cache' },
+        })
+      )
       return
     }
+    response.status(reply.status)
+    response.header('content-type', reply.contentType)
     response.send(reply.body)
   }
 
