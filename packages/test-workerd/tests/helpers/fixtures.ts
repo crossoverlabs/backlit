@@ -10,14 +10,19 @@ const BIN = fileURLToPath(new URL('../../bin/test_workerd.ts', import.meta.url))
 export const FIXTURES = fileURLToPath(new URL('../../fixtures/', import.meta.url))
 
 /**
- * Runs `test-workerd` in a fixture package, as a package script does. Returns
- * its exit code, its output, and the `workerd` config that it ran.
+ * Runs `test-workerd` in a fixture package with the arguments that the test
+ * gives, as a package script does. Returns its exit code, its output, and the
+ * `workerd` config that it ran.
  */
-export async function runInFixture(name: string) {
+export async function runInFixture(name: string, args: string[] = []) {
   const cwd = `${FIXTURES}${name}`
   // `workerd` prints each debug log of Japa, so the output is larger than the default buffer.
   const options = { cwd, maxBuffer: 64 * 1024 * 1024 }
-  const { code, stdout, stderr } = await promisify(execFile)(process.execPath, [BIN], options).then(
+  const { code, stdout, stderr } = await promisify(execFile)(
+    process.execPath,
+    [BIN, ...args],
+    options
+  ).then(
     (result) => ({ code: 0, ...result }),
     (error: { code?: unknown; stdout?: string; stderr?: string }) => {
       if (typeof error.code !== 'number') {

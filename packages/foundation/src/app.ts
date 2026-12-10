@@ -11,7 +11,14 @@ import type { ErrorResponse } from '@usebacklit/protocol'
 
 import packageJson from '../package.json' with { type: 'json' }
 import type { Context } from './context.ts'
-import type { ActionAddress, CallResult, Resolution, Resolver, ViewAddress } from './types.ts'
+import type {
+  ActionAddress,
+  Adapter,
+  CallResult,
+  Resolution,
+  Resolver,
+  ViewAddress,
+} from './types.ts'
 
 /**
  * The core of Backlit. An adapter, an MCP server or an AI tool runs a view or
@@ -24,6 +31,8 @@ import type { ActionAddress, CallResult, Resolution, Resolver, ViewAddress } fro
  *
  * ```ts
  * const app = new App(resolver)
+ * app.mount(adonisjs(router, { middleware }))
+ *
  * const result = await app.renderView(ctx, { resource: 'invoices', view: 'index' })
  * ```
  */
@@ -39,6 +48,14 @@ export class App {
    */
   #error(status: number, message: string): ErrorResponse {
     return { backlit: packageJson.version, type: 'error', status, message }
+  }
+
+  /**
+   * Gives this `App` to an adapter. The adapter adds its routes, or starts to
+   * listen, and runs the calls that it gets through this `App`.
+   */
+  mount(adapter: Adapter): void {
+    adapter.attach(this)
   }
 
   /**

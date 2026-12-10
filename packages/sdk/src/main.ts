@@ -7,6 +7,17 @@
  * file that was distributed with this source code.
  */
 
+export { App, isStream } from '@usebacklit/foundation'
+export type { Context, HttpData } from '@usebacklit/foundation'
+export type {
+  Handler,
+  Middleware,
+  NextFn as Next,
+  Resolver,
+  User,
+} from '@usebacklit/foundation/types'
+export type { BacklitResponse } from '@usebacklit/protocol'
+
 export * from './errors.ts'
 export * from './symbols.ts'
 export * from './fields/main.ts'

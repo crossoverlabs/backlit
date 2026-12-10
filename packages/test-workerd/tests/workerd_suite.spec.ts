@@ -45,6 +45,27 @@ test('caps the compatibility date of workerd at the current date', ({ assert }) 
   assert.equal(WorkerdSuite.compatibilityDate(new Date('2999-01-01T00:00:00Z')), compatibilityDate)
 })
 
+test('leaves out the test files that an exclude glob matches', async ({ assert }) => {
+  const folder = `${FIXTURES}node_only`
+
+  assert.deepEqual(await new WorkerdSuite(folder).testFiles(), [
+    'tests/math.spec.ts',
+    'tests/node/process.spec.ts',
+  ])
+  assert.deepEqual(await new WorkerdSuite(folder, { exclude: ['tests/node/**'] }).testFiles(), [
+    'tests/math.spec.ts',
+  ])
+})
+
+test('runs the suite with no file that --exclude matches', async ({ assert }) => {
+  const { code, output } = await runInFixture('node_only', ['--exclude', 'tests/node/**'])
+
+  assert.equal(code, 0)
+  assert.include(output, 'adds two numbers')
+  assert.notInclude(output, 'starts a child process')
+  assert.include(output, '[ PASS ] main')
+}).timeout(RUN_TIMEOUT)
+
 test('fails when the package has no test files', async ({ assert }) => {
   await assert.rejects(() => new WorkerdSuite(FIXTURES).run(), E_NO_TEST_FILES)
 })

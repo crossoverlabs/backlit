@@ -19,6 +19,18 @@
     ".": {
       "types": "./dist/main.d.ts",
       "default": "./dist/main.js"
+    },
+    "./types": {
+      "types": "./dist/types/main.d.ts",
+      "default": "./dist/types/main.js"
+    },
+    "./symbols": {
+      "types": "./dist/symbols.d.ts",
+      "default": "./dist/symbols.js"
+    },
+    "./adonisjs": {
+      "types": "./dist/adonisjs/main.d.ts",
+      "default": "./dist/adonisjs/main.js"
     }
   },
   "files": [
@@ -31,15 +43,25 @@
     "typecheck": "tsc --noEmit",
     "test": "node bin/test.ts",
     "test:bun": "bun bin/test.ts",
-    "test:workerd": "test-workerd"
+    "test:workerd": "test-workerd --exclude 'tests/adonisjs/**'"
   },
   "dependencies": {
+    "@usebacklit/foundation": "workspace:*",
     "@usebacklit/protocol": "workspace:*",
     "@poppinss/exception": "catalog:",
     "@poppinss/macroable": "catalog:",
     "@poppinss/types": "catalog:"
   },
+  "peerDependencies": {
+    "@adonisjs/core": "catalog:peers"
+  },
+  "peerDependenciesMeta": {
+    "@adonisjs/core": {
+      "optional": true
+    }
+  },
   "devDependencies": {
+    "@adonisjs/core": "catalog:",
     "@usebacklit/oxlint-config": "workspace:*",
     "@usebacklit/test-workerd": "workspace:*",
     "@usebacklit/tsconfig": "workspace:*",

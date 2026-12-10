@@ -9,6 +9,7 @@
 
 import type { BacklitResponse, ViewTargetAddress } from '@usebacklit/protocol'
 
+import type { App } from './app.ts'
 import type { Context } from './context.ts'
 
 /**
@@ -212,4 +213,17 @@ export interface Resolver {
 export type Resolution = {
   exists: boolean
   isPublic: boolean
+}
+
+/**
+ * An integration that runs an `App`, such as the HTTP adapter of a framework.
+ * `App.mount` gives the `App` to `attach`, and the adapter then adds its
+ * routes or starts to listen.
+ *
+ * ```ts
+ * app.mount(adonisjs(router, { middleware }))
+ * ```
+ */
+export interface Adapter {
+  attach(app: App): void
 }

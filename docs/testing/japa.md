@@ -25,6 +25,7 @@ Read when authoring or editing tests for a Backlit server package.
 - Tests must be order-independent and restore any mutated state before exit. Anything a test changes, the test must clean up.
 - Run tests with `node bin/test.ts` from the package folder.
 - Run the same tests on Bun with `pnpm test:bun`, and inside `workerd`, the runtime of Cloudflare Workers, with `pnpm test:workerd`. CI runs each one. A server package with tests has the scripts `"test:bun": "bun bin/test.ts"` and `"test:workerd": "test-workerd"`, and `@usebacklit/test-workerd` as a dev dependency.
+- The tests of a framework adapter run only on the runtimes that its framework supports. They live in `tests/<framework>/`. `bin/test.ts` leaves them out on Bun with the Japa option `exclude`, and the script `test:workerd` leaves them out of `workerd` with `test-workerd --exclude 'tests/<framework>/**'`. For example, the AdonisJS tests of `sdk` run only on Node.js.
 - In `workerd`, a test has no file system and no child process. `test-workerd` registers only `assert()` and `expectTypeOf()`, and ignores `bin/test.ts`. A new plugin in `bin/test.ts` needs the same change in `packages/test-workerd`.
 - Filter by file or folder with `--files="builders/table"` — matches by suffix, so a folder name narrows scope without a glob.
 - Filter by title with `--tests="<exact title>"` or by group with `--groups="<exact title>"`. Both require an exact match.

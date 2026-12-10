@@ -1,0 +1,85 @@
+import { expectTypeOf, test } from 'vitest'
+import {
+  App,
+  isStream,
+  NODE_FOR,
+  type NumberFieldOptions,
+  type BacklitResponse,
+  type Context,
+  type Handler,
+  type Middleware,
+  type Next,
+  type Resolver,
+  type User,
+} from '@usebacklit/sdk'
+import { NODE_FOR as SUBPATH_NODE_FOR } from '@usebacklit/sdk/symbols'
+import type { NumberFieldOptions as SubpathNumberFieldOptions } from '@usebacklit/sdk/types'
+
+import '../src/context.ts'
+
+test('adds the merged fields to User', () => {
+  expectTypeOf<User>().toEqualTypeOf<{ id: number; email: string }>()
+})
+
+test('gives ctx.user in a middleware the type of the app', () => {
+  const auth: Middleware = async (ctx, next) => {
+    expectTypeOf(ctx.user).toEqualTypeOf<{ id: number; email: string } | undefined>()
+    expectTypeOf(ctx.user?.email).toEqualTypeOf<string | undefined>()
+    expectTypeOf(next).toEqualTypeOf<Next>()
+    return next()
+  }
+  void auth
+})
+
+test('adds the merged value to Context', () => {
+  expectTypeOf<Context['tenant']>().toEqualTypeOf<string | undefined>()
+  const tenant: Middleware = async (ctx, next) => {
+    ctx.tenant = ctx.http?.headers.get('x-tenant') ?? 'none'
+    return next()
+  }
+  void tenant
+})
+
+test('refuses a user that does not have the merged fields', () => {
+  const login: Middleware = async (ctx, next) => {
+    // @ts-expect-error -- the app merged `email` into `User`, so a user needs it
+    ctx.user = { id: 1 }
+    return next()
+  }
+  void login
+})
+
+test('makes the App of the app with a resolver', () => {
+  const resolver: Resolver = {
+    view: async () => undefined,
+    action: async () => {
+      const handler: Handler = {
+        public: false,
+        call: async (ctx) => {
+          expectTypeOf(ctx).toEqualTypeOf<Context>()
+          return { backlit: '0.3.0', type: 'success', status: 200 }
+        },
+      }
+      return handler
+    },
+  }
+  expectTypeOf(new App(resolver)).toEqualTypeOf<App>()
+})
+
+test('narrows the result of next with isStream', () => {
+  const counter: Middleware = async (_ctx, next) => {
+    const result = await next()
+    if (isStream(result)) {
+      expectTypeOf(result).toEqualTypeOf<AsyncIterable<BacklitResponse>>()
+    } else {
+      expectTypeOf(result).toEqualTypeOf<BacklitResponse>()
+    }
+    return result
+  }
+  void counter
+})
+
+test('gives the types and the symbols of sdk from their subpaths', () => {
+  expectTypeOf<SubpathNumberFieldOptions>().toEqualTypeOf<NumberFieldOptions>()
+  expectTypeOf(SUBPATH_NODE_FOR).toEqualTypeOf(NODE_FOR)
+})

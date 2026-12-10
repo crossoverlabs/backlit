@@ -1,0 +1,424 @@
+/*
+ * @usebacklit/sdk
+ *
+ * (c) Backlit
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+import { HttpContext } from '@adonisjs/core/http'
+import { test } from '@japa/runner'
+import { Context as CallContext, HttpData } from '@usebacklit/foundation'
+
+import {
+  error,
+  redirect,
+  setCookie,
+  startAdonisJsApp,
+  streamOf,
+  success,
+} from '../helpers/adonisjs.ts'
+import { FakeResolver } from '../helpers/resolver.ts'
+import { isStream, type Context, type Middleware } from '../../src/main.ts'
+import { adonisContext } from '../../src/adonisjs/main.ts'
+
+test.group('AdonisJS adapter | routes', () => {
+  test('render a view at GET /backlit/views/:resource/:view', async ({ assert }) => {
+    const resolver = new FakeResolver().addView(
+      { resource: 'invoices', view: 'index' },
+      { public: true, call: async () => success() }
+    )
+    const { url } = await startAdonisJsApp({ resolver })
+
+    const response = await fetch(`${url}/backlit/views/invoices/index`)
+
+    assert.equal(response.status, 200)
+    assert.equal(response.headers.get('content-type'), 'application/vnd.backlit+json')
+    assert.deepEqual(await response.json(), success())
+  })
+
+  test('invoke an action at POST /backlit/actions/:resource/:action', async ({ assert }) => {
+    const inputs: unknown[] = []
+    const resolver = new FakeResolver().addAction(
+      { resource: 'invoices', action: 'archive' },
+      {
+        public: true,
+        call: async (_ctx, input) => {
+          inputs.push(input)
+          return success()
+        },
+      }
+    )
+    const { url } = await startAdonisJsApp({ resolver })
+
+    const response = await fetch(`${url}/backlit/actions/invoices/archive`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ids: [1, 2] }),
+    })
+
+    assert.equal(response.status, 200)
+    assert.deepEqual(await response.json(), success())
+    assert.deepEqual(inputs, [{ ids: [1, 2] }])
+  })
+
+  test('add the routes under the prefix that the options give', async ({ assert }) => {
+    const resolver = new FakeResolver().addView(
+      { resource: 'invoices', view: 'index' },
+      { public: true, call: async () => success() }
+    )
+    const { url } = await startAdonisJsApp({ resolver, adapter: { prefix: '/admin' } })
+
+    const prefixed = await fetch(`${url}/admin/views/invoices/index`)
+    const unprefixed = await fetch(`${url}/backlit/views/invoices/index`)
+
+    assert.equal(prefixed.status, 200)
+    assert.deepEqual(await prefixed.json(), success())
+    assert.equal(unprefixed.status, 404)
+    assert.notEqual(unprefixed.headers.get('content-type'), 'application/vnd.backlit+json')
+  })
+})
+
+test.group('AdonisJS adapter | responses', () => {
+  test('write a stream as one SSE event for each response', async ({ assert }) => {
+    const resolver = new FakeResolver().addAction(
+      { resource: 'orders', action: 'import' },
+      { public: true, call: () => streamOf(success(), success(), redirect('orders', 'index')) }
+    )
+    const { url } = await startAdonisJsApp({ resolver })
+
+    const response = await fetch(`${url}/backlit/actions/orders/import`, { method: 'POST' })
+
+    assert.equal(response.status, 200)
+    assert.equal(response.headers.get('content-type'), 'text/event-stream')
+    assert.equal(response.headers.get('cache-control'), 'no-cache')
+    assert.equal(
+      await response.text(),
+      [success(), success(), redirect('orders', 'index')]
+        .map((item) => `data: ${JSON.stringify(item)}\n\n`)
+        .join('')
+    )
+  })
+
+  test('give a guest the redirect of a middleware', async ({ assert }) => {
+    const guestsToLogin: Middleware = async (ctx, next) => {
+      const result = await next()
+      if (!isStream(result) && result.type === 'error' && result.status === 401) {
+        return ctx.protocol === 'backlit' ? redirect('auth', 'login') : result
+      }
+      return result
+    }
+    const resolver = new FakeResolver().addView(
+      { resource: 'invoices', view: 'index' },
+      { public: false, call: async () => success() }
+    )
+    const { url } = await startAdonisJsApp({ resolver, adapter: { middleware: [guestsToLogin] } })
+
+    const response = await fetch(`${url}/backlit/views/invoices/index`)
+
+    assert.equal(response.status, 200)
+    assert.deepEqual(await response.json(), redirect('auth', 'login'))
+  })
+})
+
+test.group('AdonisJS adapter | ctx.http', () => {
+  test('give the method, the URL, the headers and the IP address of AdonisJS', async ({
+    assert,
+  }) => {
+    const seen: Context[] = []
+    const resolver = new FakeResolver().addView(
+      { resource: 'invoices', view: 'index' },
+      {
+        public: true,
+        call: async (ctx) => {
+          seen.push(ctx)
+          return success()
+        },
+      }
+    )
+    const { url } = await startAdonisJsApp({ resolver })
+
+    await fetch(`${url}/backlit/views/invoices/index?page=2`, { headers: { 'X-Request-Id': 'r1' } })
+
+    const http = seen[0]?.http
+    assert.equal(http?.method, 'GET')
+    assert.equal(http?.url.href, `${url}/backlit/views/invoices/index?page=2`)
+    assert.equal(http?.headers.get('x-request-id'), 'r1')
+    assert.equal(http?.ip, '127.0.0.1')
+  })
+
+  test('set a cookie from an action with the signing and the defaults of AdonisJS', async ({
+    assert,
+  }) => {
+    const resolver = new FakeResolver().addAction(
+      { resource: 'auth', action: 'login' },
+      {
+        public: true,
+        call: async (ctx) => {
+          ctx.http?.cookies.set('session', 'user-1', { path: '/' })
+          return success()
+        },
+      }
+    )
+    const { url } = await startAdonisJsApp({ resolver })
+
+    const response = await fetch(`${url}/backlit/actions/auth/login`, { method: 'POST' })
+
+    const cookie = setCookie(response, 'session')
+    assert.isDefined(cookie)
+    assert.notMatch(cookie ?? '', /^session=user-1;/)
+    assert.include(cookie ?? '', 'Max-Age=7200')
+    assert.include(cookie ?? '', 'Path=/')
+    assert.include(cookie ?? '', 'SameSite=Lax')
+  })
+
+  test('read a cookie that AdonisJS signed', async ({ assert }) => {
+    const sessions: (string | undefined)[] = []
+    const resolver = new FakeResolver()
+      .addAction(
+        { resource: 'auth', action: 'login' },
+        {
+          public: true,
+          call: async (ctx) => {
+            ctx.http?.cookies.set('session', 'user-1')
+            return success()
+          },
+        }
+      )
+      .addView(
+        { resource: 'invoices', view: 'index' },
+        {
+          public: true,
+          call: async (ctx) => {
+            sessions.push(ctx.http?.cookies.get('session'))
+            return success()
+          },
+        }
+      )
+    const { url } = await startAdonisJsApp({ resolver })
+
+    const login = await fetch(`${url}/backlit/actions/auth/login`, { method: 'POST' })
+    const signed = setCookie(login, 'session')?.split(';')[0] ?? ''
+    await fetch(`${url}/backlit/views/invoices/index`, { headers: { cookie: signed } })
+    await fetch(`${url}/backlit/views/invoices/index`, { headers: { cookie: 'session=user-1' } })
+
+    assert.deepEqual(sessions, ['user-1', undefined])
+  })
+
+  test('delete a cookie through AdonisJS', async ({ assert }) => {
+    const resolver = new FakeResolver().addAction(
+      { resource: 'auth', action: 'logout' },
+      {
+        public: true,
+        call: async (ctx) => {
+          ctx.http?.cookies.delete('session', { path: '/' })
+          return success()
+        },
+      }
+    )
+    const { url } = await startAdonisJsApp({ resolver })
+
+    const response = await fetch(`${url}/backlit/actions/auth/logout`, { method: 'POST' })
+
+    const cookie = setCookie(response, 'session')
+    assert.match(cookie ?? '', /^session=;/)
+    assert.include(cookie ?? '', 'Expires=Thu, 01 Jan 1970')
+  })
+
+  test('give the fields that the body parser of AdonisJS read as form data', async ({ assert }) => {
+    const forms: FormData[] = []
+    const resolver = new FakeResolver().addAction(
+      { resource: 'orders', action: 'create' },
+      {
+        public: true,
+        call: async (ctx) => {
+          const form = await ctx.http?.formdata()
+          if (form !== undefined) {
+            forms.push(form)
+          }
+          return success()
+        },
+      }
+    )
+    const { url } = await startAdonisJsApp({ resolver })
+
+    await fetch(`${url}/backlit/actions/orders/create`, {
+      method: 'POST',
+      body: new URLSearchParams([
+        ['email', 'a@example.com'],
+        ['note', ''],
+        ['tags', 'new'],
+        ['tags', 'paid'],
+        ['customer[name]', 'Ada'],
+        ['lines[0][sku]', 'A1'],
+        ['lines[1][sku]', 'B2'],
+      ]),
+    })
+
+    assert.deepEqual(
+      [...(forms[0]?.entries() ?? [])],
+      [
+        ['email', 'a@example.com'],
+        ['note', ''],
+        ['tags', 'new'],
+        ['tags', 'paid'],
+        ['customer[name]', 'Ada'],
+        ['lines[0][sku]', 'A1'],
+        ['lines[1][sku]', 'B2'],
+      ]
+    )
+  })
+
+  test('give the fields of a multipart body as form data', async ({ assert }) => {
+    const forms: FormData[] = []
+    const resolver = new FakeResolver().addAction(
+      { resource: 'orders', action: 'create' },
+      {
+        public: true,
+        call: async (ctx) => {
+          const form = await ctx.http?.formdata()
+          if (form !== undefined) {
+            forms.push(form)
+          }
+          return success()
+        },
+      }
+    )
+    const { url } = await startAdonisJsApp({ resolver })
+    const body = new FormData()
+    body.append('email', 'a@example.com')
+
+    await fetch(`${url}/backlit/actions/orders/create`, { method: 'POST', body })
+
+    assert.deepEqual([...(forms[0]?.entries() ?? [])], [['email', 'a@example.com']])
+  })
+})
+
+test.group('AdonisJS adapter | errors', () => {
+  test('give an error response 500 and the error to onError', async ({ assert }) => {
+    const reported: { error: unknown; ctx: Context }[] = []
+    const failure = new Error('The database went away')
+    const resolver = new FakeResolver().addAction(
+      { resource: 'invoices', action: 'archive' },
+      {
+        public: true,
+        call: async () => {
+          throw failure
+        },
+      }
+    )
+    const { url } = await startAdonisJsApp({
+      resolver,
+      adapter: {
+        onError: (reportedError, ctx) => void reported.push({ error: reportedError, ctx }),
+      },
+    })
+
+    const response = await fetch(`${url}/backlit/actions/invoices/archive`, { method: 'POST' })
+
+    assert.equal(response.status, 500)
+    assert.equal(response.headers.get('content-type'), 'application/vnd.backlit+json')
+    assert.deepEqual(await response.json(), error(500, 'Server error'))
+    assert.lengthOf(reported, 1)
+    assert.strictEqual(reported[0]?.error, failure)
+    assert.equal(reported[0]?.ctx.name, 'archive')
+  })
+
+  test('write the error with the logger of the request when there is no onError', async ({
+    assert,
+  }) => {
+    const resolver = new FakeResolver().addAction(
+      { resource: 'invoices', action: 'archive' },
+      {
+        public: true,
+        call: async () => {
+          throw new Error('The database went away')
+        },
+      }
+    )
+    const { url, logs } = await startAdonisJsApp({ resolver })
+
+    const response = await fetch(`${url}/backlit/actions/invoices/archive`, { method: 'POST' })
+
+    assert.equal(response.status, 500)
+    const line = logs
+      .map((log) => JSON.parse(log) as Record<string, unknown>)
+      .find((log) => log.msg === 'Backlit call failed')
+    assert.containSubset(line, { level: 50, err: { message: 'The database went away' } })
+    assert.isString(line?.request_id)
+  })
+
+  test('give the 400 of the AdonisJS body parser for a bad JSON body', async ({ assert }) => {
+    const reported: unknown[] = []
+    let ran = false
+    const resolver = new FakeResolver().addAction(
+      { resource: 'invoices', action: 'archive' },
+      {
+        public: true,
+        call: async () => {
+          ran = true
+          return success()
+        },
+      }
+    )
+    const { url } = await startAdonisJsApp({
+      resolver,
+      adapter: { onError: (reportedError) => void reported.push(reportedError) },
+    })
+
+    const response = await fetch(`${url}/backlit/actions/invoices/archive`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{"ids": [1,',
+    })
+
+    assert.equal(response.status, 400)
+    assert.notEqual(response.headers.get('content-type'), 'application/vnd.backlit+json')
+    assert.isFalse(ran)
+    assert.lengthOf(reported, 0)
+  })
+})
+
+test.group('AdonisJS adapter | adonisContext', () => {
+  test('give the HttpContext of a call that came through the adapter', async ({ assert }) => {
+    const contexts: (HttpContext | undefined)[] = []
+    const resolver = new FakeResolver().addView(
+      { resource: 'invoices', view: 'index' },
+      {
+        public: true,
+        call: async (ctx) => {
+          contexts.push(adonisContext(ctx))
+          return success()
+        },
+      }
+    )
+    const { url } = await startAdonisJsApp({ resolver })
+
+    await fetch(`${url}/backlit/views/invoices/index`)
+
+    assert.instanceOf(contexts[0], HttpContext)
+    assert.equal(contexts[0]?.request.url(), '/backlit/views/invoices/index')
+  })
+
+  test('give undefined for a call that did not come through the adapter', ({ assert }) => {
+    const address = { kind: 'view', resource: 'invoices', name: 'index', isPublic: true } as const
+    const noTransport = new CallContext({ protocol: 'backlit', ...address })
+    const otherFramework = new CallContext({
+      protocol: 'backlit',
+      ...address,
+      http: new HttpData({
+        method: 'GET',
+        url: new URL('https://example.com/backlit/views/invoices/index'),
+        headers: new Headers(),
+        ip: undefined,
+        cookies: { get: () => undefined, set: () => undefined, delete: () => undefined },
+        bodyparser: { json: async () => undefined, formdata: async () => new FormData() },
+        raw: { framework: 'other' },
+      }),
+    })
+
+    assert.isUndefined(adonisContext(noTransport))
+    assert.isUndefined(adonisContext(otherFramework))
+  })
+})
