@@ -35,3 +35,23 @@ export class FakeResolver implements Resolver {
     return this.#actions.get(`${address.resource}.${address.action}`)
   }
 }
+
+/**
+ * A resolver whose store fails, such as a resource that fails to load. Each
+ * lookup rejects with the error that the test gives.
+ */
+export class FailingResolver implements Resolver {
+  #failure: unknown
+
+  constructor(failure: unknown) {
+    this.#failure = failure
+  }
+
+  async view(_address: ViewAddress): Promise<Handler | undefined> {
+    throw this.#failure
+  }
+
+  async action(_address: ActionAddress): Promise<Handler | undefined> {
+    throw this.#failure
+  }
+}

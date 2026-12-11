@@ -15,7 +15,13 @@ import { Context } from '../context.ts'
 import type { HttpData } from './http_data.ts'
 import { isStream } from '../is_stream.ts'
 import { MiddlewareRunner } from '../middleware_runner.ts'
-import type { HttpAddress, HttpErrorReporter, HttpKernelOptions, HttpReply } from '../types.ts'
+import type {
+  HttpAddress,
+  HttpErrorReporter,
+  HttpKernelOptions,
+  HttpReply,
+  Resolution,
+} from '../types.ts'
 
 /**
  * The code that each HTTP adapter shares. An adapter maps its framework to
@@ -28,9 +34,14 @@ import type { HttpAddress, HttpErrorReporter, HttpKernelOptions, HttpReply } fro
  * response with status `400`. Then it runs the middleware chain, which ends
  * in `renderView` or in `invokeAction`.
  *
- * An error from the chain, a view or an action gives an `error` response with
- * status `500`, and goes to `onError` with the context. In a stream, the
- * `error` response is the last event.
+ * `handle` never rejects, so an adapter writes a reply for each call. An error
+ * from the resolver, the body, the chain, a view or an action gives an
+ * `error` response with status `500`, and goes to `onError` with the context.
+ * A body that is not valid JSON or form data gives the `400`, and does not go
+ * to `onError`. For an error of the resolver, the kernel makes the context
+ * from the route, with `isPublic: false`. In a stream, the `error` response is
+ * the last event. `onError` must not throw: the kernel does not catch an error
+ * of `onError`.
  *
  * ```ts
  * const kernel = new HttpKernel(app, { middleware: [auth], onError: report })
@@ -56,6 +67,33 @@ export class HttpKernel {
    */
   #error(status: number, message: string): ErrorResponse {
     return { backlit: packageJson.version, type: 'error', status, message }
+  }
+
+  /**
+   * The context of one HTTP call, from the route of the adapter.
+   */
+  #context(http: HttpData, address: HttpAddress, isPublic: boolean): Context {
+    return new Context({
+      protocol: 'backlit',
+      kind: address.kind,
+      resource: address.resource,
+      name: address.name,
+      isPublic,
+      http,
+    })
+  }
+
+  /**
+   * Gives the error to `onError`, and gives the `error` response with status
+   * `500`.
+   */
+  async #serverError(error: unknown, ctx: Context): Promise<HttpReply> {
+    await this.#onError(error, ctx)
+    return {
+      status: 500,
+      contentType: 'application/vnd.backlit+json',
+      body: JSON.stringify(this.#error(500, 'Server error')),
+    }
   }
 
   /**
@@ -98,10 +136,20 @@ export class HttpKernel {
    * Runs one HTTP call, and gives what the adapter writes.
    */
   async handle(http: HttpData, address: HttpAddress): Promise<HttpReply> {
-    const resolution =
-      address.kind === 'view'
-        ? await this.#app.resolve('view', { resource: address.resource, view: address.name })
-        : await this.#app.resolve('action', { resource: address.resource, action: address.name })
+    let resolution: Resolution
+    try {
+      resolution =
+        address.kind === 'view'
+          ? await this.#app.resolve('view', { resource: address.resource, view: address.name })
+          : await this.#app.resolve('action', { resource: address.resource, action: address.name })
+      // oxlint-disable-next-line backlit/catch-rethrows -- decision 0061 turns each error of the resolver into the `error` response with status `500`, so that `handle` never rejects.
+    } catch (error) {
+      /**
+       * The resolver did not say that the address is public, so the context
+       * is private.
+       */
+      return this.#serverError(error, this.#context(http, address, false))
+    }
     if (!resolution.exists) {
       const response = this.#error(
         404,
@@ -114,19 +162,13 @@ export class HttpKernel {
       }
     }
 
-    const ctx = new Context({
-      protocol: 'backlit',
-      kind: address.kind,
-      resource: address.resource,
-      name: address.name,
-      isPublic: resolution.isPublic,
-      http,
-    })
+    const ctx = this.#context(http, address, resolution.isPublic)
 
     let input: unknown
     if (address.kind === 'action') {
       try {
         input = await this.#readInput(http)
+        // oxlint-disable-next-line backlit/catch-rethrows -- decision 0061 turns each other error of the body into the `error` response with status `500`, so that `handle` never rejects.
       } catch (error) {
         /**
          * The bodyparser adapter rejects as the Fetch API does: with a
@@ -141,7 +183,7 @@ export class HttpKernel {
             body: JSON.stringify(response),
           }
         }
-        throw error
+        return this.#serverError(error, ctx)
       }
     }
 

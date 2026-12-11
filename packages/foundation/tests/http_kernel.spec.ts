@@ -10,9 +10,14 @@
 import { test } from '@japa/runner'
 
 import { error, refresh, streamOf, success } from './helpers/calls.ts'
-import { FakeCookiesAdapter, makeHttpRequest, readEvents, sseEvent } from './helpers/http.ts'
-import { FakeResolver } from './helpers/resolver.ts'
-import { App, Context, HttpData, HttpKernel } from '../src/main.ts'
+import {
+  makeHttpRequest,
+  makeHttpRequestWithFailingBody,
+  readEvents,
+  sseEvent,
+} from './helpers/http.ts'
+import { FailingResolver, FakeResolver } from './helpers/resolver.ts'
+import { App, Context, HttpKernel } from '../src/main.ts'
 import type { Middleware } from '../src/types.ts'
 
 test.group('HttpKernel | entry points', () => {
@@ -423,38 +428,97 @@ test.group('HttpKernel | errors', () => {
       assert.isFalse(ran)
       assert.deepEqual(reported, [])
     })
-  test('reject with an error of the bodyparser that is not about the body', async ({ assert }) => {
-    const failure = new RangeError('The body is larger than the limit of the framework')
-    const reported: unknown[] = []
+  test('give an error response with status 500 for an error of the resolver of {target}')
+    .with([
+      { target: 'a view', kind: 'view' as const },
+      { target: 'an action', kind: 'action' as const },
+    ])
+    .run(async ({ assert }, { kind }) => {
+      const resolver = new FailingResolver(new Error('The resource failed to load'))
+
+      const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
+        makeHttpRequest({ method: 'POST' }).http,
+        { kind, resource: 'invoices', name: 'index' }
+      )
+
+      assert.deepEqual(reply, {
+        status: 500,
+        contentType: 'application/vnd.backlit+json',
+        body: JSON.stringify(error(500, 'Server error')),
+      })
+    })
+
+  test('give an error of the resolver of {target} to onError, with a private context of the route')
+    .with([
+      { target: 'a view', kind: 'view' as const },
+      { target: 'an action', kind: 'action' as const },
+    ])
+    .run(async ({ assert }, { kind }) => {
+      const failure = new Error('The resource failed to load')
+      const reported: { error: unknown; ctx: Context }[] = []
+      const { http } = makeHttpRequest({ method: 'POST' })
+
+      await new HttpKernel(new App(new FailingResolver(failure)), {
+        onError: (failed, ctx) => {
+          reported.push({ error: failed, ctx })
+        },
+      }).handle(http, { kind, resource: 'invoices', name: 'index' })
+
+      assert.lengthOf(reported, 1)
+      assert.strictEqual(reported[0]?.error, failure)
+      assert.instanceOf(reported[0]?.ctx, Context)
+      assert.equal(reported[0]?.ctx.protocol, 'backlit')
+      assert.equal(reported[0]?.ctx.kind, kind)
+      assert.equal(reported[0]?.ctx.resource, 'invoices')
+      assert.equal(reported[0]?.ctx.name, 'index')
+      assert.isFalse(reported[0]?.ctx.isPublic)
+      assert.strictEqual(reported[0]?.ctx.http, http)
+    })
+
+  test('give an error response with status 500 for an error of the bodyparser that is not about the body', async ({
+    assert,
+  }) => {
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'update' },
       { public: true, call: async () => refresh() }
     )
-    const http = new HttpData({
-      method: 'POST',
-      url: new URL('https://example.com/backlit/actions/invoices/update'),
-      headers: new Headers({ 'content-type': 'application/json' }),
-      ip: undefined,
-      cookies: new FakeCookiesAdapter(),
-      bodyparser: {
-        json: async () => {
-          throw failure
-        },
-        formdata: async () => new FormData(),
-      },
-      raw: undefined,
+    const { http } = makeHttpRequestWithFailingBody(new Error('socket reset'))
+
+    const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(http, {
+      kind: 'action',
+      resource: 'invoices',
+      name: 'update',
     })
 
-    await assert.rejects(
-      () =>
-        new HttpKernel(new App(resolver), {
-          onError: (failed) => {
-            reported.push(failed)
-          },
-        }).handle(http, { kind: 'action', resource: 'invoices', name: 'update' }),
-      RangeError
+    assert.deepEqual(reply, {
+      status: 500,
+      contentType: 'application/vnd.backlit+json',
+      body: JSON.stringify(error(500, 'Server error')),
+    })
+  })
+
+  test('give an error of the bodyparser that is not about the body to onError, with the context of the call', async ({
+    assert,
+  }) => {
+    const failure = new RangeError('The body is larger than the limit of the framework')
+    const reported: { error: unknown; ctx: Context }[] = []
+    const resolver = new FakeResolver().addAction(
+      { resource: 'invoices', action: 'update' },
+      { public: true, call: async () => refresh() }
     )
-    assert.deepEqual(reported, [])
+    const { http } = makeHttpRequestWithFailingBody(failure)
+
+    await new HttpKernel(new App(resolver), {
+      onError: (failed, ctx) => {
+        reported.push({ error: failed, ctx })
+      },
+    }).handle(http, { kind: 'action', resource: 'invoices', name: 'update' })
+
+    assert.lengthOf(reported, 1)
+    assert.strictEqual(reported[0]?.error, failure)
+    assert.equal(reported[0]?.ctx.name, 'update')
+    assert.isTrue(reported[0]?.ctx.isPublic)
+    assert.strictEqual(reported[0]?.ctx.http, http)
   })
 })
 
