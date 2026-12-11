@@ -12,19 +12,22 @@ import type { BodyparserAdapter, CookiesAdapter } from '../types.ts'
 
 /**
  * The data of a call that came over HTTP: `ctx.http`. Each HTTP adapter maps
- * the request of its framework to it. In the example, `readJsonOrForm` is the
- * code of the adapter that gives the body as its framework parsed it, for
- * JSON and for form data.
+ * the request of its framework to it. In the example, `ctx` is the
+ * `HttpContext` of AdonisJS, and `toHeaders` is the code of the adapter that
+ * copies the headers of AdonisJS to a standard `Headers`. The body parser of
+ * AdonisJS reads the body before the route runs, so `body` gives
+ * `request.body()` as it is.
  *
  * ```ts
+ * const { request } = ctx
  * const http = new HttpData({
- *   method: c.req.method,
- *   url: new URL(c.req.url),
- *   headers: c.req.raw.headers,
- *   ip: getConnInfo(c).remote.address,
+ *   method: request.method(),
+ *   url: new URL(request.completeUrl(true)),
+ *   headers: toHeaders(request.headers()),
+ *   ip: request.ip(),
  *   cookies: { get, set, delete },
- *   bodyparser: { body: () => readJsonOrForm(c) },
- *   raw: c,
+ *   bodyparser: { body: async () => request.body() },
+ *   raw: ctx,
  * })
  * ```
  */

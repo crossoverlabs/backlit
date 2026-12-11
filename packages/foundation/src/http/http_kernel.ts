@@ -28,6 +28,16 @@ import type {
  * `HttpData`, calls `handle` with the address of its route, and writes the
  * reply that `handle` gives.
  *
+ * Each HTTP adapter adds two routes to its framework:
+ *
+ * - `GET <prefix>/views/:resource/:view` renders a view.
+ * - `POST <prefix>/actions/:resource/:action` invokes an action.
+ *
+ * The prefix is `/backlit`. An adapter can let the app change it, as the
+ * AdonisJS adapter does with its `prefix` option. Each route gives `handle` an
+ * `HttpAddress`: `kind` is `view` or `action`, `resource` is `:resource`, and
+ * `name` is `:view` or `:action`.
+ *
  * `handle` runs in this order. `App.resolve` finds the address, and an
  * unknown address gives an `error` response with status `404`. For an
  * action, it reads the body with `ctx.http.body()`, and the body is the input
