@@ -105,6 +105,31 @@ export function makeHttpRequest(
 }
 
 /**
+ * An HTTP request whose body the framework fails to read for a reason that is
+ * not about the body, such as a lost connection. The bodyparser rejects with
+ * the error that the test gives.
+ */
+export function makeHttpRequestWithFailingBody(failure: unknown) {
+  const http = new HttpData({
+    method: 'POST',
+    url: new URL('https://example.com/backlit/actions/invoices/update'),
+    headers: new Headers({ 'content-type': 'application/json' }),
+    ip: undefined,
+    cookies: new FakeCookiesAdapter(),
+    bodyparser: {
+      json: async () => {
+        throw failure
+      },
+      formdata: async () => {
+        throw failure
+      },
+    },
+    raw: undefined,
+  })
+  return { http }
+}
+
+/**
  * Each SSE event of the body of a reply, as the adapter writes it. It reads
  * the stream to its end.
  */
