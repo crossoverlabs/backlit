@@ -107,6 +107,12 @@ export type HttpKernelOptions = {
 /**
  * What the adapter writes for an HTTP call. One response is a JSON string. A
  * stream is one SSE event for each Backlit response.
+ *
+ * The adapter sends a stream with the headers
+ * `content-type: text/event-stream` and `cache-control: no-cache`. It writes
+ * each event when the iterator of `body` gives it. When the client goes away,
+ * the adapter stops the iterator with `return()`, so the view or the action
+ * stops too.
  */
 export type HttpReply =
   | { status: number; contentType: 'application/vnd.backlit+json'; body: string }
