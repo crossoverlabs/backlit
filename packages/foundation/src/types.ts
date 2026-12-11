@@ -70,14 +70,14 @@ export type CookiesAdapter = {
 }
 
 /**
- * The functions with which an adapter reads the body of its framework, as the
- * framework parsed it. As the Fetch API does, `json` rejects with a
- * `SyntaxError` when the body is not valid JSON, and `formdata` rejects with a
- * `TypeError` when the body is not valid form data.
+ * The function with which an adapter reads the body of its framework, as the
+ * framework parsed it. `body` gives the same kind of value for JSON and for
+ * form data, so the caller does not know which one the client sent. As the
+ * Fetch API does, it rejects with a `SyntaxError` when the body is not valid
+ * JSON, and with a `TypeError` when the body is not valid form data.
  */
 export type BodyparserAdapter = {
-  json(): Promise<unknown>
-  formdata(): Promise<FormData>
+  body(): Promise<unknown>
 }
 
 /**

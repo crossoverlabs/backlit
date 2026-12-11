@@ -23,7 +23,9 @@ import type { AdonisJsOptions } from '../types/adonisjs.ts'
  *
  * AdonisJS owns the request. The middleware of the app, such as its body
  * parser, run before a route of Backlit. `ctx.http` reads the cookies, the IP
- * address and the parsed body from AdonisJS.
+ * address and the parsed body from AdonisJS. `ctx.http.body()` gives
+ * `request.body()` as it is: nested fields are objects, a repeated field is a
+ * list, and a file of a multipart body is a `MultipartFile`.
  */
 export class AdonisJsAdapter implements Adapter {
   #router: Router
@@ -95,8 +97,7 @@ export class AdonisJsAdapter implements Adapter {
         },
       },
       bodyparser: {
-        json: async () => request.body(),
-        formdata: async () => this.#formData(request.body()),
+        body: async () => request.body(),
       },
       raw: ctx,
     })
@@ -154,44 +155,5 @@ export class AdonisJsAdapter implements Adapter {
       }
     }
     return headers
-  }
-
-  /**
-   * The fields that the body parser of the app read, as `FormData`. The body
-   * parser turns `user[name]` into an object and a repeated name into a
-   * list, so each nested value goes back to the name that the form sent:
-   * `user[name]` for a key of an object, `lines[0][sku]` for a key of an
-   * object in a list, and the same name again for each other item of a list. The body parser turns an empty field into `null`, and it
-   * goes back to an empty string.
-   *
-   * The files of a multipart body are not fields, and they are not here.
-   */
-  #formData(body: Record<string, unknown>): FormData {
-    const form = new FormData()
-    for (const [name, value] of Object.entries(body)) {
-      this.#appendField(form, name, value)
-    }
-    return form
-  }
-
-  /**
-   * Appends one value of the body under its name, and each nested value under
-   * its nested name.
-   */
-  #appendField(form: FormData, name: string, value: unknown): void {
-    if (value === null || value === undefined) {
-      form.append(name, '')
-    } else if (Array.isArray(value)) {
-      for (const [index, item] of value.entries()) {
-        const itemName = item !== null && typeof item === 'object' ? `${name}[${index}]` : name
-        this.#appendField(form, itemName, item)
-      }
-    } else if (typeof value === 'object') {
-      for (const [key, nested] of Object.entries(value)) {
-        this.#appendField(form, `${name}[${key}]`, nested)
-      }
-    } else {
-      form.append(name, String(value))
-    }
   }
 }

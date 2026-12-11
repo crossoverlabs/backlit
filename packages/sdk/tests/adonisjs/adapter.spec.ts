@@ -7,6 +7,7 @@
  * file that was distributed with this source code.
  */
 
+import { MultipartFile } from '@adonisjs/core/bodyparser'
 import { HttpContext } from '@adonisjs/core/http'
 import { test } from '@japa/runner'
 import { Context as CallContext, HttpData } from '@usebacklit/foundation'
@@ -225,18 +226,42 @@ test.group('AdonisJS adapter | ctx.http', () => {
     assert.match(cookie ?? '', /^session=;/)
     assert.include(cookie ?? '', 'Expires=Thu, 01 Jan 1970')
   })
+})
 
-  test('give the fields that the body parser of AdonisJS read as form data', async ({ assert }) => {
-    const forms: FormData[] = []
+test.group('AdonisJS adapter | body', () => {
+  test('give the action a JSON body as the body parser of AdonisJS read it', async ({ assert }) => {
+    const inputs: unknown[] = []
     const resolver = new FakeResolver().addAction(
       { resource: 'orders', action: 'create' },
       {
         public: true,
-        call: async (ctx) => {
-          const form = await ctx.http?.formdata()
-          if (form !== undefined) {
-            forms.push(form)
-          }
+        call: async (_ctx, input) => {
+          inputs.push(input)
+          return success()
+        },
+      }
+    )
+    const { url } = await startAdonisJsApp({ resolver })
+
+    await fetch(`${url}/backlit/actions/orders/create`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'a@example.com', customer: { name: 'Ada' }, tags: ['new'] }),
+    })
+
+    assert.deepEqual(inputs, [{ email: 'a@example.com', customer: { name: 'Ada' }, tags: ['new'] }])
+  })
+
+  test('give the action a form body with its nested and repeated fields as objects and lists', async ({
+    assert,
+  }) => {
+    const inputs: unknown[] = []
+    const resolver = new FakeResolver().addAction(
+      { resource: 'orders', action: 'create' },
+      {
+        public: true,
+        call: async (_ctx, input) => {
+          inputs.push(input)
           return success()
         },
       }
@@ -247,7 +272,6 @@ test.group('AdonisJS adapter | ctx.http', () => {
       method: 'POST',
       body: new URLSearchParams([
         ['email', 'a@example.com'],
-        ['note', ''],
         ['tags', 'new'],
         ['tags', 'paid'],
         ['customer[name]', 'Ada'],
@@ -256,31 +280,26 @@ test.group('AdonisJS adapter | ctx.http', () => {
       ]),
     })
 
-    assert.deepEqual(
-      [...(forms[0]?.entries() ?? [])],
-      [
-        ['email', 'a@example.com'],
-        ['note', ''],
-        ['tags', 'new'],
-        ['tags', 'paid'],
-        ['customer[name]', 'Ada'],
-        ['lines[0][sku]', 'A1'],
-        ['lines[1][sku]', 'B2'],
-      ]
-    )
+    assert.deepEqual(inputs, [
+      {
+        email: 'a@example.com',
+        tags: ['new', 'paid'],
+        customer: { name: 'Ada' },
+        lines: [{ sku: 'A1' }, { sku: 'B2' }],
+      },
+    ])
   })
 
-  test('give the fields of a multipart body as form data', async ({ assert }) => {
-    const forms: FormData[] = []
+  test('give the action a multipart body with its field, and its file as a MultipartFile', async ({
+    assert,
+  }) => {
+    const inputs: unknown[] = []
     const resolver = new FakeResolver().addAction(
       { resource: 'orders', action: 'create' },
       {
         public: true,
-        call: async (ctx) => {
-          const form = await ctx.http?.formdata()
-          if (form !== undefined) {
-            forms.push(form)
-          }
+        call: async (_ctx, input) => {
+          inputs.push(input)
           return success()
         },
       }
@@ -288,10 +307,40 @@ test.group('AdonisJS adapter | ctx.http', () => {
     const { url } = await startAdonisJsApp({ resolver })
     const body = new FormData()
     body.append('email', 'a@example.com')
+    body.append('receipt', new File(['paid'], 'receipt.txt', { type: 'text/plain' }))
 
     await fetch(`${url}/backlit/actions/orders/create`, { method: 'POST', body })
 
-    assert.deepEqual([...(forms[0]?.entries() ?? [])], [['email', 'a@example.com']])
+    assert.lengthOf(inputs, 1)
+    const input = inputs[0] as { email: unknown; receipt: unknown }
+    assert.equal(input.email, 'a@example.com')
+    assert.instanceOf(input.receipt, MultipartFile)
+    assert.equal((input.receipt as MultipartFile).clientName, 'receipt.txt')
+    assert.equal((input.receipt as MultipartFile).size, 4)
+  })
+
+  test('give the same body from ctx.http.body() as the input of the action', async ({ assert }) => {
+    const reads: { input: unknown; body: unknown }[] = []
+    const resolver = new FakeResolver().addAction(
+      { resource: 'orders', action: 'create' },
+      {
+        public: true,
+        call: async (ctx, input) => {
+          reads.push({ input, body: await ctx.http?.body() })
+          return success()
+        },
+      }
+    )
+    const { url } = await startAdonisJsApp({ resolver })
+
+    await fetch(`${url}/backlit/actions/orders/create`, {
+      method: 'POST',
+      body: new URLSearchParams([['email', 'a@example.com']]),
+    })
+
+    assert.lengthOf(reads, 1)
+    assert.deepEqual(reads[0]?.body, { email: 'a@example.com' })
+    assert.strictEqual(reads[0]?.body, reads[0]?.input)
   })
 })
 
@@ -413,7 +462,7 @@ test.group('AdonisJS adapter | adonisContext', () => {
         headers: new Headers(),
         ip: undefined,
         cookies: { get: () => undefined, set: () => undefined, delete: () => undefined },
-        bodyparser: { json: async () => undefined, formdata: async () => new FormData() },
+        bodyparser: { body: async () => undefined },
         raw: { framework: 'other' },
       }),
     })

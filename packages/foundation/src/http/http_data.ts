@@ -8,12 +8,13 @@
  */
 
 import { CookieJar } from './cookie_jar.ts'
-import { E_BODY_ALREADY_READ } from '../errors.ts'
 import type { BodyparserAdapter, CookiesAdapter } from '../types.ts'
 
 /**
  * The data of a call that came over HTTP: `ctx.http`. Each HTTP adapter maps
- * the request of its framework to it.
+ * the request of its framework to it. In the example, `readJsonOrForm` is the
+ * code of the adapter that gives the body as its framework parsed it, for
+ * JSON and for form data.
  *
  * ```ts
  * const http = new HttpData({
@@ -22,7 +23,7 @@ import type { BodyparserAdapter, CookiesAdapter } from '../types.ts'
  *   headers: c.req.raw.headers,
  *   ip: getConnInfo(c).remote.address,
  *   cookies: { get, set, delete },
- *   bodyparser: { json: () => c.req.json(), formdata: () => c.req.formData() },
+ *   bodyparser: { body: () => readJsonOrForm(c) },
  *   raw: c,
  * })
  * ```
@@ -52,13 +53,10 @@ export class HttpData {
   #bodyparser: BodyparserAdapter
 
   /**
-   * The first read of the body, and its form. Each later read in the same
-   * form gives the same value.
+   * The first read of the body. Each later call of `body()` gives the same
+   * promise.
    */
-  #body:
-    | { form: 'json'; value: Promise<unknown> }
-    | { form: 'formdata'; value: Promise<FormData> }
-    | undefined
+  #body: Promise<unknown> | undefined
 
   constructor(values: {
     method: string
@@ -79,32 +77,16 @@ export class HttpData {
   }
 
   /**
-   * Reads the body as JSON, as the framework parsed it. It reads the body
-   * only when called, and once. It throws `E_BODY_ALREADY_READ` after
-   * `formdata()`.
+   * Reads the body as the framework parsed it, for JSON and for form data. It
+   * reads the body only when called, and gives the same promise on each call.
+   * Its type is `unknown`: Backlit does not check the shape of the body.
+   *
+   * As the Fetch API does, it rejects with a `SyntaxError` when the body is
+   * not valid JSON, and with a `TypeError` when the body is not valid form
+   * data.
    */
-  async json(): Promise<unknown> {
-    if (this.#body === undefined) {
-      this.#body = { form: 'json', value: this.#bodyparser.json() }
-    }
-    if (this.#body.form !== 'json') {
-      throw new E_BODY_ALREADY_READ([this.#body.form])
-    }
-    return this.#body.value
-  }
-
-  /**
-   * Reads the body as form data, as the framework parsed it. It reads the
-   * body only when called, and once. It throws `E_BODY_ALREADY_READ` after
-   * `json()`.
-   */
-  async formdata(): Promise<FormData> {
-    if (this.#body === undefined) {
-      this.#body = { form: 'formdata', value: this.#bodyparser.formdata() }
-    }
-    if (this.#body.form !== 'formdata') {
-      throw new E_BODY_ALREADY_READ([this.#body.form])
-    }
-    return this.#body.value
+  body(): Promise<unknown> {
+    this.#body ??= this.#bodyparser.body()
+    return this.#body
   }
 }

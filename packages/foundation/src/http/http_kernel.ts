@@ -30,9 +30,10 @@ import type {
  *
  * `handle` runs in this order. `App.resolve` finds the address, and an
  * unknown address gives an `error` response with status `404`. For an
- * action, it reads the body, and a body that is not valid gives an `error`
- * response with status `400`. Then it runs the middleware chain, which ends
- * in `renderView` or in `invokeAction`.
+ * action, it reads the body with `ctx.http.body()`, and the body is the input
+ * of the action. A body that is not valid gives an `error` response with
+ * status `400`. Then it runs the middleware chain, which ends in `renderView`
+ * or in `invokeAction`.
  *
  * `handle` never rejects, so an adapter writes a reply for each call. An error
  * from the resolver, the body, the chain, a view or an action gives an
@@ -97,25 +98,6 @@ export class HttpKernel {
   }
 
   /**
-   * Reads the input of an action by the content type of the request. JSON
-   * gives the parsed value. Form data gives the `FormData`. Any other content
-   * type, or no body, gives `undefined`.
-   */
-  async #readInput(http: HttpData): Promise<unknown> {
-    const contentType = http.headers.get('content-type')?.toLowerCase() ?? ''
-    if (contentType.includes('json')) {
-      return http.json()
-    }
-    if (
-      contentType.includes('multipart/form-data') ||
-      contentType.includes('application/x-www-form-urlencoded')
-    ) {
-      return http.formdata()
-    }
-    return undefined
-  }
-
-  /**
    * One SSE event for each Backlit response of a stream. When the stream
    * throws, the error goes to `onError`, and the last event is an `error`
    * response with status `500`.
@@ -167,7 +149,7 @@ export class HttpKernel {
     let input: unknown
     if (address.kind === 'action') {
       try {
-        input = await this.#readInput(http)
+        input = await http.body()
         // oxlint-disable-next-line backlit/catch-rethrows -- decision 0061 turns each other error of the body into the `error` response with status `500`, so that `handle` never rejects.
       } catch (error) {
         /**
