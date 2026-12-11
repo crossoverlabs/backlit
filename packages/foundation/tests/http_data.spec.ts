@@ -10,8 +10,6 @@
 import { test } from '@japa/runner'
 
 import { makeHttpRequest } from './helpers/http.ts'
-import { E_BODY_ALREADY_READ } from '../src/main.ts'
-
 test.group('HttpData | request', () => {
   test('give the method, the URL, the headers, the IP and the raw object of the adapter', ({
     assert,
@@ -29,64 +27,24 @@ test.group('HttpData | request', () => {
 })
 
 test.group('HttpData | body', () => {
-  test('read nothing until json or formdata is called', ({ assert }) => {
+  test('read nothing until body is called', ({ assert }) => {
     const { bodyparser } = makeHttpRequest({ body: '{"id":1}', contentType: 'application/json' })
 
     assert.equal(bodyparser.reads, 0)
   })
 
-  test('read the body as JSON once, and give the same value on each call', async ({ assert }) => {
+  test('read the body once, and give the same promise on each call', async ({ assert }) => {
     const { http, bodyparser } = makeHttpRequest({
       body: '{"id":1}',
       contentType: 'application/json',
     })
 
-    assert.deepEqual(await http.json(), { id: 1 })
-    assert.deepEqual(await http.json(), { id: 1 })
-    assert.equal(bodyparser.reads, 1)
-  })
+    const first = http.body()
+    const second = http.body()
 
-  test('read the body as form data once, and give the same value on each call', async ({
-    assert,
-  }) => {
-    const { http, bodyparser } = makeHttpRequest({
-      body: 'id=1',
-      contentType: 'application/x-www-form-urlencoded',
-    })
-
-    const first = await http.formdata()
-    const second = await http.formdata()
-
-    assert.equal(first.get('id'), '1')
     assert.strictEqual(second, first)
+    assert.deepEqual(await first, { id: 1 })
     assert.equal(bodyparser.reads, 1)
-  })
-
-  test('throw E_BODY_ALREADY_READ when formdata is called after json', async ({ assert }) => {
-    const { http } = makeHttpRequest({ body: '{"id":1}', contentType: 'application/json' })
-
-    await http.json()
-
-    await assert.rejects(
-      () => http.formdata(),
-      E_BODY_ALREADY_READ,
-      'The body of the request was already read as json. Read it with the same method again.'
-    )
-  })
-
-  test('throw E_BODY_ALREADY_READ when json is called after formdata', async ({ assert }) => {
-    const { http } = makeHttpRequest({
-      body: 'id=1',
-      contentType: 'application/x-www-form-urlencoded',
-    })
-
-    await http.formdata()
-
-    await assert.rejects(
-      () => http.json(),
-      E_BODY_ALREADY_READ,
-      'The body of the request was already read as formdata. Read it with the same method again.'
-    )
   })
 })
 

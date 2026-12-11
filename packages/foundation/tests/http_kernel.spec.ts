@@ -82,7 +82,7 @@ test.group('HttpKernel | entry points', () => {
     assert.deepEqual(calls[0]?.input, { amount: 10 })
   })
 
-  test('give the action the FormData of a {contentType} body')
+  test('give the action the object of a {contentType} body, as the framework parsed it')
     .with([
       { contentType: 'application/x-www-form-urlencoded', body: 'amount=10' },
       {
@@ -110,39 +110,69 @@ test.group('HttpKernel | entry points', () => {
         name: 'update',
       })
 
-      assert.lengthOf(inputs, 1)
-      assert.instanceOf(inputs[0], FormData)
-      assert.equal((inputs[0] as FormData).get('amount'), '10')
+      assert.deepEqual(inputs, [{ amount: '10' }])
     })
 
-  test('give the action the input undefined for {title}')
-    .with([
-      { title: 'a body of another content type', contentType: 'text/plain', body: 'amount' },
-      { title: 'no body' },
-    ])
-    .run(async ({ assert }, row) => {
-      const inputs: unknown[] = []
-      const resolver = new FakeResolver().addAction(
-        { resource: 'invoices', action: 'update' },
-        {
-          public: true,
-          call: async (_ctx, input) => {
-            inputs.push(input)
-            return refresh()
-          },
-        }
-      )
-      const { http, bodyparser } = makeHttpRequest({ method: 'POST', ...row })
-
-      await new HttpKernel(new App(resolver), { onError: () => {} }).handle(http, {
-        kind: 'action',
-        resource: 'invoices',
-        name: 'update',
-      })
-
-      assert.deepEqual(inputs, [undefined])
-      assert.equal(bodyparser.reads, 0)
+  test('give the action what the body method gives for a body of another content type', async ({
+    assert,
+  }) => {
+    const inputs: unknown[] = []
+    const resolver = new FakeResolver().addAction(
+      { resource: 'invoices', action: 'update' },
+      {
+        public: true,
+        call: async (_ctx, input) => {
+          inputs.push(input)
+          return refresh()
+        },
+      }
+    )
+    const { http, bodyparser } = makeHttpRequest({
+      method: 'POST',
+      body: 'amount',
+      contentType: 'text/plain',
     })
+
+    await new HttpKernel(new App(resolver), { onError: () => {} }).handle(http, {
+      kind: 'action',
+      resource: 'invoices',
+      name: 'update',
+    })
+
+    assert.deepEqual(inputs, ['amount'])
+    assert.equal(bodyparser.reads, 1)
+  })
+
+  test('give the action the same body from ctx.http.body() as its input, with one read', async ({
+    assert,
+  }) => {
+    const reads: { input: unknown; body: unknown }[] = []
+    const resolver = new FakeResolver().addAction(
+      { resource: 'invoices', action: 'update' },
+      {
+        public: true,
+        call: async (ctx, input) => {
+          reads.push({ input, body: await ctx.http?.body() })
+          return refresh()
+        },
+      }
+    )
+    const { http, bodyparser } = makeHttpRequest({
+      method: 'POST',
+      body: '{"amount":10}',
+      contentType: 'application/json',
+    })
+
+    await new HttpKernel(new App(resolver), { onError: () => {} }).handle(http, {
+      kind: 'action',
+      resource: 'invoices',
+      name: 'update',
+    })
+
+    assert.lengthOf(reads, 1)
+    assert.strictEqual(reads[0]?.body, reads[0]?.input)
+    assert.equal(bodyparser.reads, 1)
+  })
 
   test('read no body for a view', async ({ assert }) => {
     const resolver = new FakeResolver().addView(

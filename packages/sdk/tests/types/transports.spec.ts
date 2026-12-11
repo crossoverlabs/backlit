@@ -28,6 +28,7 @@ test.group('Types | the server API of the transports', () => {
     expectTypeOf<Context['user']>().toEqualTypeOf<User | undefined>()
     expectTypeOf<Context['http']>().toEqualTypeOf<HttpData | undefined>()
     expectTypeOf<HttpData['cookies']['get']>().toEqualTypeOf<(name: string) => string | undefined>()
+    expectTypeOf<HttpData['body']>().toEqualTypeOf<() => Promise<unknown>>()
   })
 
   test('give a middleware the context and next, and take a call result', ({ expectTypeOf }) => {

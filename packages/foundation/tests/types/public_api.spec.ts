@@ -183,15 +183,27 @@ test.group('Types | App', () => {
 })
 
 test.group('Types | ctx.http', () => {
-  test('give the eight members of ctx.http', ({ expectTypeOf }) => {
+  test('give the seven members of ctx.http', ({ expectTypeOf }) => {
     expectTypeOf<HttpData['method']>().toEqualTypeOf<string>()
     expectTypeOf<HttpData['url']>().toEqualTypeOf<URL>()
     expectTypeOf<HttpData['headers']>().toEqualTypeOf<Headers>()
     expectTypeOf<HttpData['ip']>().toEqualTypeOf<string | undefined>()
     expectTypeOf<HttpData['cookies']>().toEqualTypeOf<CookieJar>()
-    expectTypeOf<HttpData['json']>().toEqualTypeOf<() => Promise<unknown>>()
-    expectTypeOf<HttpData['formdata']>().toEqualTypeOf<() => Promise<FormData>>()
+    expectTypeOf<HttpData['body']>().toEqualTypeOf<() => Promise<unknown>>()
     expectTypeOf<HttpData['raw']>().toEqualTypeOf<unknown>()
+  })
+
+  test('refuse json and formdata on ctx.http and on the bodyparser adapter', () => {
+    const readBody = (http: HttpData) => {
+      // @ts-expect-error -- `ctx.http` reads the body only with `body()`
+      void http.json
+      // @ts-expect-error -- `ctx.http` reads the body only with `body()`
+      void http.formdata
+    }
+    // @ts-expect-error -- the bodyparser adapter has only `body`
+    const bodyparser: BodyparserAdapter = { json: async () => undefined }
+    void readBody
+    void bodyparser
   })
 
   test('make ctx.http from the request and the two adapters', ({ expectTypeOf }) => {
@@ -249,8 +261,7 @@ test.group('Types | ctx.http', () => {
       delete(name: string, options: DeleteCookieOptions): void
     }>()
     expectTypeOf<BodyparserAdapter>().toEqualTypeOf<{
-      json(): Promise<unknown>
-      formdata(): Promise<FormData>
+      body(): Promise<unknown>
     }>()
   })
 })

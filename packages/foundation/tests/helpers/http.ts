@@ -47,9 +47,11 @@ export class FakeCookiesAdapter implements CookiesAdapter {
 
 /**
  * The bodyparser of a framework, over a raw body in memory. It parses the
- * body as the Fetch API does: JSON that is not valid rejects with a
- * `SyntaxError`, and form data that is not valid rejects with a `TypeError`.
- * `reads` counts each parse of the body.
+ * body by its content type, as a framework does, and with the errors of the
+ * Fetch API: JSON that is not valid rejects with a `SyntaxError`, and form
+ * data that is not valid rejects with a `TypeError`. Form data gives an
+ * object with the value of each field. A body of another content type gives
+ * its text. `reads` counts each parse of the body.
  */
 export class FakeBodyparserAdapter implements BodyparserAdapter {
   reads = 0
@@ -61,14 +63,19 @@ export class FakeBodyparserAdapter implements BodyparserAdapter {
     this.#contentType = contentType
   }
 
-  async json() {
+  async body() {
     this.reads++
-    return new Response(this.#body).json()
-  }
-
-  async formdata() {
-    this.reads++
-    return new Response(this.#body, { headers: { 'content-type': this.#contentType } }).formData()
+    const request = new Response(this.#body, { headers: { 'content-type': this.#contentType } })
+    if (this.#contentType.includes('json')) {
+      return request.json()
+    }
+    if (
+      this.#contentType.includes('multipart/form-data') ||
+      this.#contentType.includes('application/x-www-form-urlencoded')
+    ) {
+      return Object.fromEntries(await request.formData())
+    }
+    return request.text()
   }
 }
 
@@ -117,10 +124,7 @@ export function makeHttpRequestWithFailingBody(failure: unknown) {
     ip: undefined,
     cookies: new FakeCookiesAdapter(),
     bodyparser: {
-      json: async () => {
-        throw failure
-      },
-      formdata: async () => {
+      body: async () => {
         throw failure
       },
     },
