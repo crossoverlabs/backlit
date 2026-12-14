@@ -9,7 +9,13 @@
 
 import type React from 'react'
 import type { Prettify } from '@poppinss/types'
-import type { Field, FieldRole, GetFieldKindsForRole } from '@usebacklit/protocol'
+import type {
+  Blocks,
+  BlockShape,
+  Field,
+  FieldRole,
+  GetFieldKindsForRole,
+} from '@usebacklit/protocol'
 
 /**
  * The props of a field value: a component that shows one value of a field in
@@ -119,8 +125,46 @@ export type ComponentRegistry = Partial<
   >
 >
 
+/**
+ * The props of a block: a component that renders one node of a block kind.
+ * It is written for a specific kind (`BlockProps<Blocks['note']>`),
+ * registered under that kind, and picked at render time by looking at
+ * `node.kind`. A block that holds other blocks renders each of its `slots`
+ * with `Slot`.
+ */
+export type BlockProps<Node extends BlockShape = BlockShape> = {
+  /** The node of the block, as the server sends it. */
+  node: Node
+}
+
+/**
+ * The component of each block kind, keyed by its kind. The kinds are the keys
+ * of `Blocks` of `protocol`, and the component of a kind gets the node type of
+ * that kind.
+ *
+ * Every key is optional. A block of a kind with no component renders
+ * `fallbackBlock` with the node as a `BlockShape`, or nothing when the app
+ * gives none. In both cases, `Slot` reports a defect that names the kind.
+ *
+ * @example
+ * ```tsx
+ * const blocks = {
+ *   note: ({ node }) => <p>{node.title}</p>,
+ * } satisfies BlockRegistry
+ * ```
+ */
+export type BlockRegistry = Prettify<
+  {
+    [Kind in keyof Blocks]?: React.ComponentType<BlockProps<Blocks[Kind]>>
+  } & {
+    fallbackBlock?: React.ComponentType<BlockProps>
+  }
+>
+
 /** What `BacklitProvider` gives every component below it. */
 export type BacklitContextValue = {
   /** The field components, the built-in ones with the app's layered over them. */
   components: ComponentRegistry
+  /** The block components of the app. `ui` has no built-in block. */
+  blocks: BlockRegistry
 }
