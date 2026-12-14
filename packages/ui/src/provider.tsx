@@ -19,12 +19,14 @@ import type { BacklitContextValue, ComponentRegistry } from './types.ts'
 /**
  * Gives the components below it the Backlit context.
  *
- * `components` is the app's field components. They are layered over the
- * built-in ones, so the app replaces only the entries it gives. `icons` is
- * layered over the default icons in the same way, so the app adds or replaces
- * only the icons it gives. `onDefect` receives each defect that a component
- * finds, through the `DefectsProvider` of `ui-core`. Without it, each defect
- * is written once to the console.
+ * `components` is the app's field and block components. They are layered
+ * over the built-in ones, so the app replaces only the entries it gives.
+ * `Slot` renders each block through the component of its kind in
+ * `components`. `icons` is layered over the default icons in the same way as
+ * `components`, so the app adds or replaces only the icons it gives.
+ * `onDefect` receives each defect that a component finds, through the
+ * `DefectsProvider` of `ui-core`. Without it, each defect is written once to
+ * the console.
  */
 export function BacklitProvider({
   components,

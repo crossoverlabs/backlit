@@ -9,7 +9,13 @@
 
 import type React from 'react'
 import type { Prettify } from '@poppinss/types'
-import type { Field, FieldRole, GetFieldKindsForRole } from '@usebacklit/protocol'
+import type {
+  Blocks,
+  BlockShape,
+  Field,
+  FieldRole,
+  GetFieldKindsForRole,
+} from '@usebacklit/protocol'
 
 /**
  * The props of a field value: a component that shows one value of a field in
@@ -91,10 +97,24 @@ type MergeFieldRoleComponentMaps<Maps> = (
   : never
 
 /**
- * Every field component the app can use, keyed by field kind and role —
- * `booleanSummary`, `booleanDetail`, `booleanInput` and so on. Each entry
- * is typed for the kind and role its key names. The `input` role receives a
- * form path. Each other role receives a remapped value.
+ * The props of a block: a component that renders one node of a block kind.
+ * It is written for a specific kind (`BlockProps<Blocks['note']>`),
+ * registered under that kind, and picked at render time by looking at
+ * `node.kind`. A block that holds other blocks renders each of its `slots`
+ * with `Slot`.
+ */
+export type BlockProps<Node extends BlockShape = BlockShape> = {
+  /** The node of the block, as the server sends it. */
+  node: Node
+}
+
+/**
+ * Every component the app can use. A field component is keyed by its field
+ * kind and role — `booleanSummary`, `booleanDetail`, `booleanInput` and so
+ * on. Each entry is typed for the kind and role its key names. The `input`
+ * role receives a form path. Each other role receives a remapped value. A
+ * block component is keyed by its block kind, a key of `Blocks` of
+ * `protocol`, and receives the node type of that kind.
  *
  * Every key is optional so an application can supply only the ones it wants to
  * change; the built-in components fill in the rest.
@@ -103,8 +123,18 @@ type MergeFieldRoleComponentMaps<Maps> = (
  * as plain text, so an unrecognised kind still shows something instead of
  * breaking the page. `fallbackInput` is its input-role twin: it shows the
  * current value of the form as plain text. The two cannot be one component
- * because their props differ. Both sit in the map like the others,
- * so they can be replaced the same way.
+ * because their props differ. `fallbackBlock` renders a block of a kind with
+ * no component, with the node as a `BlockShape`. With no `fallbackBlock`, the
+ * block renders nothing. In both cases, `Slot` reports a defect that names
+ * the kind. The fallbacks sit in the map like the others, so they can be
+ * replaced the same way.
+ *
+ * @example
+ * ```tsx
+ * const components = {
+ *   note: ({ node }) => <p>{node.title}</p>,
+ * } satisfies ComponentRegistry
+ * ```
  */
 export type ComponentRegistry = Partial<
   Prettify<
@@ -113,14 +143,17 @@ export type ComponentRegistry = Partial<
         [Role in FieldRole]: FieldRoleComponentMap<Role>
       }[FieldRole]
     > & {
+      [Kind in keyof Blocks]: React.ComponentType<BlockProps<Blocks[Kind]>>
+    } & {
       fallbackValue: React.ComponentType<FieldValueProps>
       fallbackInput: React.ComponentType<FieldInputProps>
+      fallbackBlock: React.ComponentType<BlockProps>
     }
   >
 >
 
 /** What `BacklitProvider` gives every component below it. */
 export type BacklitContextValue = {
-  /** The field components, the built-in ones with the app's layered over them. */
+  /** The field and block components, the built-in ones with the app's layered over them. */
   components: ComponentRegistry
 }
