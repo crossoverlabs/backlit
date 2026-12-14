@@ -7,6 +7,8 @@
  * file that was distributed with this source code.
  */
 
+import type { ViewEntryAddress } from './targets.ts'
+
 /**
  * The startup data that the client gets one time, before its first render.
  * It tells the client how to build its shell. The server builds it with no
@@ -27,7 +29,7 @@ export type Manifest = {
   /** The title of the app. */
   title: string
   /** The view that the client renders at its root. */
-  home: { resource: string; view: string }
+  home: ViewEntryAddress
   /** The entries of the navigation, in their order. Each entry points to a view. */
-  navigation: { label: string; to: { resource: string; view: string } }[]
+  navigation: { label: string; to: ViewEntryAddress }[]
 }

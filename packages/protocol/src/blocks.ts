@@ -7,6 +7,8 @@
  * file that was distributed with this source code.
  */
 
+import type { ZoneTargetAddress } from './targets.ts'
+
 /**
  * The node type of each block, keyed by its kind. It is empty: each block
  * adds its node type by declaration merging, and `protocol` names no block.
@@ -63,12 +65,7 @@ export type ZoneNode = {
   /** Finds the zone on the page, for a refresh. */
   id: string
   /** The address that the client calls to render the zone again. */
-  address: {
-    resource: string
-    zone: string
-    /** The values of the params of the zone, in their order. */
-    args: string[]
-  }
+  address: ZoneTargetAddress
   slots: { content: Slot }
 }
 

@@ -27,3 +27,30 @@ export type ViewTargetAddress = {
 export type LinkTargetAddress = ViewTargetAddress & {
   kind: 'link'
 }
+
+/**
+ * The address of a view with no args. The manifest points to a view with it.
+ *
+ * ```json
+ * { "resource": "invoices", "view": "index" }
+ * ```
+ */
+export type ViewEntryAddress = {
+  resource: string
+  view: string
+}
+
+/**
+ * The address that the client calls to render a zone. A zone with no params
+ * has no `args`.
+ *
+ * ```json
+ * { "resource": "invoices", "zone": "totals", "args": ["42"] }
+ * ```
+ */
+export type ZoneTargetAddress = {
+  resource: string
+  zone: string
+  /** The values of the params of the zone, in their order. */
+  args?: string[]
+}

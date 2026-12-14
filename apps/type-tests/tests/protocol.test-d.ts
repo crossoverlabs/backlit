@@ -7,8 +7,10 @@ import type {
   RefreshResponse,
   Slot,
   SuccessResponse,
+  ViewEntryAddress,
   ViewTargetAddress,
   ZoneNode,
+  ZoneTargetAddress,
 } from '@usebacklit/protocol'
 
 import type { NoteBlock } from '../src/protocol.ts'
@@ -58,9 +60,33 @@ test('gives the type of ZoneNode', () => {
   expectTypeOf<ZoneNode>().toEqualTypeOf<{
     kind: 'zone'
     id: string
-    address: { resource: string; zone: string; args: string[] }
+    address: ZoneTargetAddress
     slots: { content: Slot }
   }>()
+})
+
+test('gives the type of a zone address', () => {
+  expectTypeOf<ZoneTargetAddress>().toEqualTypeOf<{
+    resource: string
+    zone: string
+    args?: string[]
+  }>()
+})
+
+test('takes a zone node with no args', () => {
+  const zone: ZoneNode = {
+    kind: 'zone',
+    id: 'invoices.summary',
+    address: { resource: 'invoices', zone: 'summary' },
+    slots: { content: [] },
+  }
+  void zone
+})
+
+test('refuses zone args that are not strings', () => {
+  // @ts-expect-error -- each arg is a string
+  const address: ZoneTargetAddress = { resource: 'invoices', zone: 'totals', args: [42] }
+  void address
 })
 
 test('takes any block and a zone node as a BlockShape', () => {
@@ -80,9 +106,23 @@ test('gives the type of Manifest', () => {
   expectTypeOf<Manifest>().toEqualTypeOf<{
     backlit: string
     title: string
-    home: { resource: string; view: string }
-    navigation: { label: string; to: { resource: string; view: string } }[]
+    home: ViewEntryAddress
+    navigation: { label: string; to: ViewEntryAddress }[]
   }>()
+})
+
+test('gives the type of a view entry address', () => {
+  expectTypeOf<ViewEntryAddress>().toEqualTypeOf<{ resource: string; view: string }>()
+})
+
+test('refuses args in a view entry address', () => {
+  const entry: ViewEntryAddress = {
+    resource: 'invoices',
+    view: 'index',
+    // @ts-expect-error -- the manifest points to a view with no args
+    args: ['42'],
+  }
+  void entry
 })
 
 test('gives the args of a view address', () => {
