@@ -69,33 +69,38 @@ test('refuses a key that is not a field component', () => {
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('refuses a component of another kind or role', () => {
+test('refuses a component of another kind', () => {
   function TextBadge(_props: FieldValueProps<Extract<TextField, { role: 'summary' }>>) {
     return null
   }
+
+  const element = (
+    <BacklitProvider
+      components={{
+        // @ts-expect-error a text component cannot draw a boolean
+        booleanSummary: TextBadge,
+      }}
+    >
+      {null}
+    </BacklitProvider>
+  )
+  expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
+})
+
+test('refuses a component of another role', () => {
   function PaidToggle(_props: FieldInputProps<Extract<BooleanField, { role: 'input' }>>) {
     return null
   }
 
   const element = (
-    <>
-      <BacklitProvider
-        components={{
-          // @ts-expect-error a text component cannot draw a boolean
-          booleanSummary: TextBadge,
-        }}
-      >
-        {null}
-      </BacklitProvider>
-      <BacklitProvider
-        components={{
-          // @ts-expect-error an input component edits a value, and a summary component shows it
-          booleanSummary: PaidToggle,
-        }}
-      >
-        {null}
-      </BacklitProvider>
-    </>
+    <BacklitProvider
+      components={{
+        // @ts-expect-error an input component edits a value, and a summary component shows it
+        booleanSummary: PaidToggle,
+      }}
+    >
+      {null}
+    </BacklitProvider>
   )
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })

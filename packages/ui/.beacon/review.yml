@@ -8,3 +8,13 @@ lenses:
     severity: nit
   - ref: .beacon/lenses/ui/review-tests.md
     globs: ['src/**', 'tests/**']
+accepted:
+  - lens: ui/review-code-placement
+    finding: FractionDigits in src/fields/number/fraction_digits.ts
+    reason: The person keeps it as a class, and expects it to grow.
+  - lens: ui/review-code-placement
+    finding: FormatMarker in src/fields/number/format_marker.ts
+    reason: The person keeps it as a class, and expects it to grow.
+  - lens: ui/review-tests
+    finding: No axe-core test
+    reason: axe runs on the Storybook of `ui` (T-060), not in the tests of a package.
