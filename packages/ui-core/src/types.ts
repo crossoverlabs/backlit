@@ -9,7 +9,7 @@
 
 import type { ConditionOperand, ConditionPredicate } from '@usebacklit/protocol'
 
-import type { DefectReporter } from './defect_reporters.ts'
+import type { DefectReporter } from './defects/defect_reporters.ts'
 
 /** What `ConditionCheck.evaluate` needs from its caller. */
 export type ConditionCheckOptions = {
