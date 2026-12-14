@@ -43,6 +43,27 @@ test.group('MiddlewareRunner', () => {
     assert.deepEqual(steps, ['first', 'second', 'last'])
   })
 
+  test('run a middleware that is in the list twice once, at its first place', async ({
+    assert,
+  }) => {
+    const stack: string[] = []
+    const a: Middleware = async (_ctx, next) => {
+      stack.push('a')
+      return next()
+    }
+    const b: Middleware = async (_ctx, next) => {
+      stack.push('b')
+      return next()
+    }
+
+    await new MiddlewareRunner([a, b, a], toServerError).run(makeContext(), async () => {
+      stack.push('last')
+      return success()
+    })
+
+    assert.deepEqual(stack, ['a', 'b', 'last'])
+  })
+
   test('give the result of the last step when the list is empty', async ({ assert }) => {
     const result = await new MiddlewareRunner([], toServerError).run(makeContext(), async () =>
       refresh()

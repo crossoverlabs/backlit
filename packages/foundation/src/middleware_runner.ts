@@ -27,6 +27,7 @@ import type { CallResult, ErrorHandler, Middleware } from './types.ts'
  * throws while it is read comes after the chain, and the integration handles
  * it.
  *
+ * @example
  * ```ts
  * const runner = new MiddlewareRunner([auth, guestsToLogin], async (error, ctx) => {
  *   report(error, ctx)
@@ -36,9 +37,26 @@ import type { CallResult, ErrorHandler, Middleware } from './types.ts'
  * ```
  */
 export class MiddlewareRunner {
+  /**
+   * The middleware list, frozen after the constructor adds each item
+   */
   #stack = new MiddlewareStack<Middleware>()
+
+  /**
+   * Turns an error of the chain into a result
+   */
   #errorHandler: ErrorHandler
 
+  /**
+   * @param middleware - The middleware list, in the order that it runs
+   * @param errorHandler - Turns an error of a middleware or of the last step
+   *   into a result
+   *
+   * @example
+   * ```ts
+   * const runner = new MiddlewareRunner([auth], async () => serverError)
+   * ```
+   */
   constructor(middleware: Middleware[], errorHandler: ErrorHandler) {
     for (const handler of middleware) {
       this.#stack.add(handler)
@@ -54,6 +72,10 @@ export class MiddlewareRunner {
    */
   async #handleError(error: unknown, ctx: Context): Promise<CallResult> {
     const result = await this.#errorHandler(error, ctx)
+
+    /**
+     * With the debug log off, the method skips the work of the line
+     */
     if (!debug.enabled) {
       return result
     }
@@ -96,6 +118,15 @@ export class MiddlewareRunner {
   /**
    * Runs the chain for one call, and gives the result that the first
    * middleware returns. With no middleware, it gives the result of `last`.
+   *
+   * @param ctx - The context of the call, which each middleware gets
+   * @param last - The step after the last middleware, such as an entry point
+   *   of `App`
+   *
+   * @example
+   * ```ts
+   * const result = await runner.run(ctx, () => app.renderView(ctx, address))
+   * ```
    */
   async run(ctx: Context, last: () => Promise<CallResult>): Promise<CallResult> {
     /**

@@ -18,6 +18,7 @@ import type { HttpData, Protocol, StdioData, User } from './types.ts'
  * chain, and makes the context with `kind`, `resource`, `name` and
  * `isPublic`, so that a middleware knows the address.
  *
+ * @example
  * ```ts
  * const ctx = new Context({
  *   protocol: 'backlit',
@@ -69,30 +70,103 @@ import type { HttpData, Protocol, StdioData, User } from './types.ts'
  * ```
  */
 export class Context extends Macroable {
-  /** The protocol of the call, such as `'backlit'`. The integration sets it. */
+  /**
+   * The protocol of the call, such as `'backlit'`. The integration sets it.
+   *
+   * @example
+   * ```ts
+   * const isBacklitCall = ctx.protocol === 'backlit'
+   * ```
+   */
   protocol: Protocol
 
-  /** Whether the call renders a view or invokes an action. */
+  /**
+   * Whether the call renders a view or invokes an action.
+   *
+   * @example
+   * ```ts
+   * const isAction = ctx.kind === 'action'
+   * ```
+   */
   kind: 'view' | 'action'
 
-  /** The resource of the address. */
+  /**
+   * The resource of the address.
+   *
+   * @example
+   * ```ts
+   * const isInvoices = ctx.resource === 'invoices'
+   * ```
+   */
   resource: string
 
-  /** The name of the view or the action in the resource. */
+  /**
+   * The name of the view or the action in the resource.
+   *
+   * @example
+   * ```ts
+   * const address = `${ctx.resource}.${ctx.name}`
+   * ```
+   */
   name: string
 
-  /** Whether the view or the action runs with no user. */
+  /**
+   * Whether the view or the action runs with no user.
+   *
+   * @example
+   * ```ts
+   * const needsUser = !ctx.isPublic
+   * ```
+   */
   isPublic: boolean
 
-  /** Present when the call came over HTTP. A call never has both `http` and `stdio`. */
+  /**
+   * Present when the call came over HTTP. A call never has both `http` and
+   * `stdio`.
+   *
+   * @example
+   * ```ts
+   * const session = ctx.http?.cookies.get('session')
+   * ```
+   */
   http?: HttpData
 
-  /** Present when the call came over stdio. A call never has both `http` and `stdio`. */
+  /**
+   * Present when the call came over stdio. A call never has both `http` and
+   * `stdio`.
+   *
+   * @example
+   * ```ts
+   * const isStdioCall = ctx.stdio !== undefined
+   * ```
+   */
   stdio?: StdioData
 
-  /** The person who makes the call. A middleware sets it. */
+  /**
+   * The person who makes the call. A middleware sets it.
+   *
+   * @example
+   * ```ts
+   * ctx.user = await findUser(ctx.http?.cookies.get('session'))
+   * ```
+   */
   user?: User
 
+  /**
+   * @param values - The protocol, the address and the transport data of the
+   *   call, and the user when the integration knows it
+   *
+   * @example
+   * ```ts
+   * const ctx = new Context({
+   *   protocol: 'backlit',
+   *   kind: 'view',
+   *   resource: 'invoices',
+   *   name: 'index',
+   *   isPublic: false,
+   * })
+   * ```
+   */
   constructor(values: {
     protocol: Protocol
     kind: 'view' | 'action'
@@ -109,6 +183,10 @@ export class Context extends Macroable {
     this.resource = values.resource
     this.name = values.name
     this.isPublic = values.isPublic
+
+    /**
+     * An optional value stays unset when the integration does not give it
+     */
     if (values.http !== undefined) {
       this.http = values.http
     }

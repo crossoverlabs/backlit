@@ -384,7 +384,31 @@ test.group('HttpKernel | errors', () => {
       assert.equal(reported[0]?.ctx.resource, 'invoices')
     })
 
-  test('end a stream that throws with an error event, and give the error to onError', async ({
+  test('end a stream that throws with an error event', async ({ assert }) => {
+    const resolver = new FakeResolver().addAction(
+      { resource: 'invoices', action: 'import' },
+      {
+        isPublic: true,
+        call: async function* () {
+          yield success()
+          throw new TypeError('Lost the connection to the database')
+        },
+      }
+    )
+
+    const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
+      makeHttpRequest({ method: 'POST' }).http,
+      { kind: 'action', resource: 'invoices', name: 'import' }
+    )
+
+    assert.equal(reply.status, 200)
+    assert.deepEqual(await readEvents(reply.body), [
+      sseEvent(success()),
+      sseEvent(error(500, 'Server error')),
+    ])
+  })
+
+  test('give the error of a stream to onError, with the context of the call', async ({
     assert,
   }) => {
     const failure = new TypeError('Lost the connection to the database')
@@ -409,12 +433,8 @@ test.group('HttpKernel | errors', () => {
       resource: 'invoices',
       name: 'import',
     })
+    await readEvents(reply.body)
 
-    assert.equal(reply.status, 200)
-    assert.deepEqual(await readEvents(reply.body), [
-      sseEvent(success()),
-      sseEvent(error(500, 'Server error')),
-    ])
     assert.lengthOf(reported, 1)
     assert.strictEqual(reported[0]?.error, failure)
     assert.equal(reported[0]?.ctx.name, 'import')

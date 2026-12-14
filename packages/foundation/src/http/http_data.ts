@@ -20,6 +20,7 @@ import type { BodyparserContract, CookiesContract } from '../types.ts'
  * AdonisJS reads the body before the route runs, so `body` gives
  * `request.body()` as it is.
  *
+ * @example
  * ```ts
  * const { request } = ctx
  * const http = new HttpData({
@@ -61,27 +62,71 @@ import type { BodyparserContract, CookiesContract } from '../types.ts'
  * ```
  */
 export class HttpData extends Macroable {
-  /** The method of the request, such as `GET` or `POST`. */
+  /**
+   * The method of the request, such as `GET` or `POST`.
+   *
+   * @example
+   * ```ts
+   * const isPost = ctx.http.method === 'POST'
+   * ```
+   */
   method: string
 
-  /** The URL of the request. */
+  /**
+   * The URL of the request.
+   *
+   * @example
+   * ```ts
+   * const page = ctx.http.url.searchParams.get('page')
+   * ```
+   */
   url: URL
 
-  /** The headers of the request. A name of a header ignores case. */
+  /**
+   * The headers of the request. A name of a header ignores case.
+   *
+   * @example
+   * ```ts
+   * const language = ctx.http.headers.get('accept-language')
+   * ```
+   */
   headers: Headers
 
-  /** The IP address of the client. The framework gives it, because it knows the trusted proxies. */
+  /**
+   * The IP address of the client. The framework gives it, because it knows
+   * the trusted proxies.
+   *
+   * @example
+   * ```ts
+   * const ip = ctx.http.ip ?? 'unknown'
+   * ```
+   */
   ip: string | undefined
 
-  /** The cookies of the request. The framework signs them. */
+  /**
+   * The cookies of the request. The framework signs them.
+   *
+   * @example
+   * ```ts
+   * const theme = ctx.http.cookies.get('theme')
+   * ```
+   */
   cookies: CookieJar
 
   /**
    * The request object of the framework, as an escape hatch for advanced use.
    * Each adapter gives a function that types it as its own object.
+   *
+   * @example
+   * ```ts
+   * const honoCtx = honoContext(ctx)
+   * ```
    */
   raw: unknown
 
+  /**
+   * Reads the body of the framework
+   */
   #bodyparser: BodyparserContract
 
   /**
@@ -90,6 +135,22 @@ export class HttpData extends Macroable {
    */
   #body: Promise<unknown> | undefined
 
+  /**
+   * @param values - The request of the framework, as the adapter maps it
+   *
+   * @example
+   * ```ts
+   * const http = new HttpData({
+   *   method: 'GET',
+   *   url: new URL('https://example.com/backlit/views/invoices/index'),
+   *   headers: new Headers(),
+   *   ip: '203.0.113.7',
+   *   cookies: { get, set, delete: remove },
+   *   bodyparser: { body: async () => ({}) },
+   *   raw: request,
+   * })
+   * ```
+   */
   constructor(values: {
     method: string
     url: URL
@@ -117,6 +178,11 @@ export class HttpData extends Macroable {
    * As the Fetch API does, it rejects with a `SyntaxError` when the body is
    * not valid JSON, and with a `TypeError` when the body is not valid form
    * data.
+   *
+   * @example
+   * ```ts
+   * const input = await ctx.http.body()
+   * ```
    */
   body(): Promise<unknown> {
     this.#body ??= this.#bodyparser.body()

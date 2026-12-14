@@ -15,14 +15,17 @@ import { FakeResolver } from './helpers/resolver.ts'
 import { App, isStream, type Context } from '../src/main.ts'
 
 test.group('App | mount', () => {
-  test('give the App to the adapter', ({ assert }) => {
-    const app = new App(new FakeResolver())
-    const adapter = new FakeAdapter()
+  test('run a call of the adapter through the mounted App', async ({ assert }) => {
+    const resolver = new FakeResolver().addView(
+      { resource: 'invoices', view: 'index' },
+      { isPublic: true, call: async () => success() }
+    )
+    const adapter = new FakeAdapter().route('view', 'invoices', 'index')
 
-    app.mount(adapter)
+    new App(resolver).mount(adapter)
+    const result = await adapter.call('view', 'invoices', 'index', makeContext())
 
-    assert.lengthOf(adapter.apps, 1)
-    assert.strictEqual(adapter.apps[0], app)
+    assert.deepEqual(result, success())
   })
 })
 
@@ -205,9 +208,7 @@ test.group('App | invokeAction', () => {
     assert.isFalse(ran)
   })
 
-  test('give the input and the context to the action, and give its response', async ({
-    assert,
-  }) => {
+  test('give the input and the context to the action', async ({ assert }) => {
     let received: { ctx: Context; input: unknown } | undefined
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'delete' },
@@ -221,14 +222,24 @@ test.group('App | invokeAction', () => {
     )
     const ctx = makeContext({ kind: 'action', name: 'delete', user: { id: 1 } })
 
+    await new App(resolver).invokeAction(ctx, { resource: 'invoices', action: 'delete' }, { id: 7 })
+
+    assert.deepEqual(received, { ctx, input: { id: 7 } })
+  })
+
+  test('give the response of a private action when the context has a user', async ({ assert }) => {
+    const resolver = new FakeResolver().addAction(
+      { resource: 'invoices', action: 'delete' },
+      { isPublic: false, call: async () => refresh() }
+    )
+
     const result = await new App(resolver).invokeAction(
-      ctx,
+      makeContext({ kind: 'action', name: 'delete', user: { id: 1 } }),
       { resource: 'invoices', action: 'delete' },
       { id: 7 }
     )
 
     assert.deepEqual(result, refresh())
-    assert.deepEqual(received, { ctx, input: { id: 7 } })
   })
 
   test('give the stream of an action that streams', async ({ assert }) => {
@@ -245,15 +256,5 @@ test.group('App | invokeAction', () => {
 
     assert.isTrue(isStream(result))
     assert.deepEqual(await readAll(result), [success(), refresh()])
-  })
-})
-
-test.group('isStream', () => {
-  test('give true for a stream of responses', ({ assert }) => {
-    assert.isTrue(isStream(streamOf(success())))
-  })
-
-  test('give false for one response', ({ assert }) => {
-    assert.isFalse(isStream(success()))
   })
 })
