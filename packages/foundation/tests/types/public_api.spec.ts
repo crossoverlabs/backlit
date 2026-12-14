@@ -16,7 +16,7 @@ import {
   App,
   Context,
   type CookieJar,
-  type HttpData,
+  HttpData,
   HttpKernel,
   isStream,
   MiddlewareRunner,
@@ -84,6 +84,39 @@ test.group('Types | context', () => {
 
   test('take the values that an app merges into Context', ({ expectTypeOf }) => {
     expectTypeOf<Context>().toHaveProperty('tenant').toEqualTypeOf<string | undefined>()
+  })
+
+  test('give the methods and the getters that a package adds and declares', ({ expectTypeOf }) => {
+    expectTypeOf<Context['can']>().toEqualTypeOf<(ability: string) => boolean>()
+    expectTypeOf<Context['locale']>().toEqualTypeOf<string>()
+    expectTypeOf(Context.macro<typeof Context, 'can'>)
+      .parameter(1)
+      .toEqualTypeOf<(ability: string) => boolean>()
+    expectTypeOf(Context.getter<typeof Context, 'locale'>)
+      .parameter(1)
+      .toEqualTypeOf<() => string>()
+  })
+
+  test('refuse a method or a getter with no declaration', () => {
+    const ctx = makeContext()
+    /** The calls only prove the types, so the test does not run them. */
+    void (() => {
+      // @ts-expect-error -- a package declares each method in `interface Context`
+      Context.macro('impersonate', () => true)
+      // @ts-expect-error -- a package declares each getter in `interface Context`
+      Context.getter('tenantName', () => 'acme')
+      // @ts-expect-error -- the context has no method with no declaration
+      ctx.impersonate()
+    })
+  })
+
+  test('refuse a macro that does not match its declaration', () => {
+    void (() => {
+      // @ts-expect-error -- `can` gives a boolean
+      Context.macro('can', (ability: string) => ability)
+      // @ts-expect-error -- `locale` is a string
+      Context.getter('locale', () => 1)
+    })
   })
 
   test('take the fields that an app merges into User', ({ expectTypeOf }) => {
@@ -228,6 +261,32 @@ test.group('Types | ctx.http', () => {
     expectTypeOf<HttpData['cookies']>().toEqualTypeOf<CookieJar>()
     expectTypeOf<HttpData['body']>().toEqualTypeOf<() => Promise<unknown>>()
     expectTypeOf<HttpData['raw']>().toEqualTypeOf<unknown>()
+  })
+
+  test('give the methods and the getters that a package adds and declares on ctx.http', ({
+    expectTypeOf,
+  }) => {
+    expectTypeOf<HttpData['accepts']>().toEqualTypeOf<(type: string) => boolean>()
+    expectTypeOf<HttpData['requestId']>().toEqualTypeOf<string>()
+    expectTypeOf<NonNullable<Context['http']>['accepts']>().toEqualTypeOf<
+      (type: string) => boolean
+    >()
+    expectTypeOf<NonNullable<Context['http']>['requestId']>().toEqualTypeOf<string>()
+  })
+
+  test('refuse a method or a getter on ctx.http with no declaration', () => {
+    const readHttp = (http: HttpData) => {
+      // @ts-expect-error -- ctx.http has no method with no declaration
+      http.negotiate()
+    }
+    void readHttp
+    /** The calls only prove the types, so the test does not run them. */
+    void (() => {
+      // @ts-expect-error -- a package declares each method in `interface HttpData`
+      HttpData.macro('negotiate', () => 'json')
+      // @ts-expect-error -- a package declares each getter in `interface HttpData`
+      HttpData.getter('traceId', () => 'trace-1')
+    })
   })
 
   test('refuse json and formdata on ctx.http and on the bodyparser adapter', () => {
