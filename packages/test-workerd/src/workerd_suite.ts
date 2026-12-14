@@ -28,7 +28,7 @@ const WORKERD = (createRequire(import.meta.url)('workerd') as typeof import('wor
 /** The errors module, which the test entry imports to fail the run inside `workerd`. */
 const ERRORS = fileURLToPath(new URL('./errors.ts', import.meta.url))
 
-/** The test files of a package, as `docs/testing/japa.md` gives them. */
+/** The test files of a package, as its `bin/test.ts` gives them. */
 const TEST_FILES = 'tests/**/*.spec.ts'
 
 /**
@@ -89,7 +89,7 @@ export class WorkerdSuite {
    * each file, and `importer` loads the module of a URL, which Wrangler
    * bundles. The URL of a file is its path in the package, such as
    * `file:///tests/main.spec.ts`, so the report gives short names. The plugins
-   * are the plugins that `docs/testing/japa.md` gives.
+   * are the plugins of `bin/test.ts` in `foundation` and `sdk`.
    */
   entrySource(files: string[]) {
     const specs = files

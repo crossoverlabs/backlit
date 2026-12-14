@@ -1,0 +1,10 @@
+maxFindings: 10
+maxParallel: 4
+lenses:
+  - ref: .beacon/lenses/ui/review-component-design.md
+    globs: ['src/**']
+  - ref: .beacon/lenses/ui/review-code-placement.md
+    globs: ['src/**']
+    severity: nit
+  - ref: .beacon/lenses/ui/review-tests.md
+    globs: ['src/**', 'tests/**']

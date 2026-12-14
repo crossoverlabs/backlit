@@ -1,0 +1,23 @@
+maxFindings: 10
+maxParallel: 4
+lenses:
+  - ref: .beacon/lenses/server/review-security.md
+    globs: ['src/**', 'commands/**', 'providers/**', 'configure.ts']
+  - ref: .beacon/lenses/server/review-errors.md
+    globs: ['src/**', 'commands/**', 'providers/**']
+  - ref: .beacon/lenses/server/review-api-design.md
+    globs: ['src/**', 'index.ts', 'package.json']
+  - ref: .beacon/lenses/server/review-package-design.md
+    globs: ['src/**']
+  - ref: .beacon/lenses/server/review-driver-design.md
+    globs: ['src/**']
+  - ref: .beacon/lenses/server/review-package-layout.md
+    globs: ['src/**', 'index.ts', 'package.json']
+  - ref: .beacon/lenses/server/review-code-placement.md
+    globs: ['src/**']
+    severity: nit
+  - ref: .beacon/lenses/server/review-code-style.md
+    globs: ['src/**', 'index.ts', 'commands/**', 'providers/**', 'configure.ts', 'tests/**']
+    severity: nit
+  - ref: .beacon/lenses/server/review-tests.md
+    globs: ['src/**', 'tests/**']

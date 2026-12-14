@@ -16,7 +16,7 @@ const TEST_BANNED_PATHS = [
   '@testing-library/user-event',
 ].map((name) => ({
   name,
-  message: 'Use the tools that `docs/testing/japa.md` or `docs/testing/vitest.md` names.',
+  message: 'Use the tools that the `testing.md` of the package names, in `.beacon/docs/`.',
 }))
 
 /** The router libraries that `ui-core` gets through a provider. */
