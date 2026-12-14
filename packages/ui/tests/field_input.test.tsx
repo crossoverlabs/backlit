@@ -315,6 +315,62 @@ test('a number field with decimals rounds the typed number to them', async () =>
   await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":1.23}')
 })
 
+test.each([
+  {
+    format: 'money',
+    options: { format: 'currency', currency: 'USD', decimals: 0 },
+    // With no fraction digits, the input refuses the "." key, so the person pastes the fraction.
+    entry: 'pasted',
+    text: '12.6',
+    value: 13,
+  },
+  {
+    format: 'a file size',
+    options: { format: 'fileSize', decimals: 1 },
+    entry: 'typed',
+    text: '2.26',
+    // 2.3 in the default input unit, megabyte, is 2.3 × 1000² bytes.
+    value: 2300000,
+  },
+  {
+    format: 'a measurement',
+    options: { format: 'unit', unit: 'kilogram', decimals: 2 },
+    entry: 'typed',
+    text: '1.234',
+    value: 1.23,
+  },
+] as const)(
+  '$format with decimals $options.decimals puts $value in the form when $text is $entry',
+  async ({ options, entry, text, value }) => {
+    const { Provider } = providerWith()
+    await render(
+      <>
+        <p>{text}</p>
+        <TestForm values={{ stock: null }}>
+          <FieldInput
+            field={numberField({ role: 'input', variant: 'input', ...options })}
+            name="stock"
+          />
+        </TestForm>
+      </>,
+      { wrapper: Provider }
+    )
+
+    if (entry === 'pasted') {
+      await userEvent.tripleClick(page.getByText(text, { exact: true }))
+      await userEvent.copy()
+      await userEvent.click(page.getByRole('textbox'))
+      await userEvent.paste()
+    } else {
+      await userEvent.type(page.getByRole('textbox'), text)
+    }
+    await userEvent.tab()
+    await expect
+      .element(page.getByTestId('values'))
+      .toHaveTextContent(JSON.stringify({ stock: value }))
+  }
+)
+
 test('a number field steps by 1 with no step', async () => {
   const { Provider } = providerWith()
   await render(
@@ -673,6 +729,50 @@ test('money with minorUnits puts the typed amount in the form in cents', async (
   await userEvent.tab()
   await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":120050}')
 })
+
+test.each([
+  // JPY has no fraction digits, so its input refuses the "." key, and the person pastes a fraction.
+  { currency: 'JPY', minorUnits: false, entry: 'pasted', text: '1580.6', value: 1581 },
+  { currency: 'KWD', minorUnits: false, entry: 'typed', text: '3.5556', value: 3.556 },
+  { currency: 'JPY', minorUnits: true, entry: 'typed', text: '1580', value: 1580 },
+  { currency: 'KWD', minorUnits: true, entry: 'typed', text: '3.5', value: 3500 },
+] as const)(
+  'money in $currency with minorUnits $minorUnits puts $value in the form when $text is $entry',
+  async ({ currency, minorUnits, entry, text, value }) => {
+    const { Provider } = providerWith()
+    await render(
+      <>
+        <p>{text}</p>
+        <TestForm values={{ stock: null }}>
+          <FieldInput
+            field={numberField({
+              role: 'input',
+              variant: 'input',
+              format: 'currency',
+              currency,
+              minorUnits,
+            })}
+            name="stock"
+          />
+        </TestForm>
+      </>,
+      { wrapper: Provider }
+    )
+
+    if (entry === 'pasted') {
+      await userEvent.tripleClick(page.getByText(text, { exact: true }))
+      await userEvent.copy()
+      await userEvent.click(page.getByRole('textbox'))
+      await userEvent.paste()
+    } else {
+      await userEvent.type(page.getByRole('textbox'), text)
+    }
+    await userEvent.tab()
+    await expect
+      .element(page.getByTestId('values'))
+      .toHaveTextContent(JSON.stringify({ stock: value }))
+  }
+)
 
 test('money with minorUnits shows the cents in the form as the amount', async () => {
   const { Provider } = providerWith()
@@ -1377,3 +1477,48 @@ test('a slider with no max edits with a number input and reports a defect', asyn
     },
   ])
 })
+
+test.each([
+  {
+    control: 'a toggle',
+    role: 'switch',
+    field: booleanField({ role: 'input', variant: 'toggle' }),
+    values: { isPaid: false },
+    // The click alone turns an enabled switch on. Space after it would turn it off again.
+    keys: undefined,
+  },
+  {
+    control: 'a textarea',
+    role: 'textbox',
+    field: textField({ role: 'input', variant: 'textarea' }),
+    values: { status: 'Locked' },
+    keys: ' more',
+  },
+  {
+    control: 'a ranged slider',
+    role: 'slider',
+    field: numberField({ role: 'input', variant: 'slider', min: 0, max: 40 }),
+    values: { stock: 20 },
+    keys: '{ArrowRight}',
+  },
+] as const)(
+  '$control that is disabled keeps the form value when the person clicks it and presses keys',
+  async ({ role, field, values, keys }) => {
+    const { Provider } = providerWith()
+    await render(
+      <TestForm values={values}>
+        <FieldInput field={field} name={field.name} disabled />
+      </TestForm>,
+      { wrapper: Provider }
+    )
+
+    const control = page.getByRole(role)
+    await expect.element(control).toBeDisabled()
+    await userEvent.click(control, { force: true })
+    if (keys !== undefined) {
+      await userEvent.keyboard(keys)
+    }
+
+    await expect.element(page.getByTestId('values')).toHaveTextContent(JSON.stringify(values))
+  }
+)
