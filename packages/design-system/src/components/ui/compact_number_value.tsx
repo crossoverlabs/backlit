@@ -2,22 +2,11 @@ import type * as React from 'react'
 
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { joinAffixes } from '../../lib/join_affixes.ts'
-import { TextTone } from '../../lib/text_tone.ts'
 import { cn } from '../../lib/utils.ts'
+import { FormattedNumber } from '../../number/formatted_number.ts'
+import { TextTone } from '../../tone/text_tone.ts'
 import { NumberValue } from './number_value.tsx'
 import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip.tsx'
-
-/**
- * The options of `Intl.NumberFormat` for the short form of a number: the
- * options of `format`, with `notation: 'compact'` and at most 1 fraction
- * digit. The fraction digits of `format`, such as a fixed count, apply only
- * to the full value.
- */
-function toCompactFormat(format: Intl.NumberFormatOptions | undefined): Intl.NumberFormatOptions {
-  const compact: Intl.NumberFormatOptions = { ...format }
-  delete compact.minimumFractionDigits
-  return { ...compact, notation: 'compact', maximumFractionDigits: 1 }
-}
 
 /*
  * The short text is the trigger of the tooltip. It gets the keyboard focus,
@@ -61,12 +50,9 @@ function CompactNumberValue({
   prefix?: string | undefined
   suffix?: string | undefined
 }) {
-  const parts =
-    value === null
-      ? []
-      : new Intl.NumberFormat(undefined, toCompactFormat(format)).formatToParts(value)
+  const number = value === null ? null : new FormattedNumber(value, format)
 
-  if (value === null || !parts.some((part) => part.type === 'compact')) {
+  if (number === null || !number.hasCompactForm()) {
     return (
       <NumberValue
         data-slot="number-value"
@@ -101,10 +87,10 @@ function CompactNumberValue({
           />
         }
       >
-        {joinAffixes(parts.map((part) => part.value).join(''), prefix, suffix)}
+        {joinAffixes(number.toCompactText(), prefix, suffix)}
       </TooltipTrigger>
       <TooltipContent className="tabular-nums">
-        {joinAffixes(new Intl.NumberFormat(undefined, format).format(value), prefix, suffix)}
+        {joinAffixes(number.toText(), prefix, suffix)}
       </TooltipContent>
     </Tooltip>
   )

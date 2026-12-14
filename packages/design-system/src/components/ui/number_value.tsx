@@ -1,9 +1,7 @@
 import type * as React from 'react'
 
-import { getVariantClasses } from '../../lib/get_variant_classes.ts'
-import { joinAffixes } from '../../lib/join_affixes.ts'
-import { TextTone } from '../../lib/text_tone.ts'
-import { cn } from '../../lib/utils.ts'
+import { EmptyNumberValue } from './empty_number_value.tsx'
+import { FilledNumberValue } from './filled_number_value.tsx'
 
 /**
  * A number, in the sans font with tabular figures, so the figures of a
@@ -29,7 +27,6 @@ function NumberValue({
   tone,
   prefix,
   suffix,
-  className,
   ...props
 }: Omit<React.ComponentProps<'span'>, 'children' | 'prefix'> & {
   value: number | null
@@ -38,29 +35,20 @@ function NumberValue({
   prefix?: string | undefined
   suffix?: string | undefined
 }) {
-  const empty = value === null
-  const textTone = empty ? undefined : new TextTone(tone)
-  const variantClasses = getVariantClasses('cn-number-value', {
-    state: empty ? 'empty' : 'filled',
-  })
+  if (value === null) {
+    return <EmptyNumberValue data-slot="number-value" {...props} />
+  }
 
   return (
-    <span
+    <FilledNumberValue
       data-slot="number-value"
-      data-tone={textTone?.toAttribute()}
-      className={cn(
-        'tabular-nums',
-        empty && 'text-muted-foreground',
-        textTone?.toClassName(),
-        className,
-        variantClasses
-      )}
+      value={value}
+      format={format}
+      tone={tone}
+      prefix={prefix}
+      suffix={suffix}
       {...props}
-    >
-      {empty
-        ? '—'
-        : joinAffixes(new Intl.NumberFormat(undefined, format).format(value), prefix, suffix)}
-    </span>
+    />
   )
 }
 
