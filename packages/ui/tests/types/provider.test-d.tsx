@@ -7,7 +7,6 @@ import {
   E_MISSING_BACKLIT_PROVIDER,
   useBacklit,
   type BacklitContextValue,
-  type BlockRegistry,
   type ComponentRegistry,
   type Defect,
   type DefectReporter,
@@ -16,10 +15,9 @@ import {
   type IconRegistry,
 } from '../../src/main.ts'
 
-test('takes the components, the blocks, the icons and the reporter of the app, and its children', () => {
+test('takes the components, the icons and the reporter of the app, and its children', () => {
   expectTypeOf<React.ComponentProps<typeof BacklitProvider>>().toEqualTypeOf<{
     components?: ComponentRegistry
-    blocks?: BlockRegistry
     icons?: IconRegistry
     onDefect?: DefectReporter
     children: React.ReactNode
@@ -123,11 +121,10 @@ test('refuses a reporter that takes a string', () => {
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('gives the components and the blocks through useBacklit', () => {
+test('gives the components through useBacklit', () => {
   expectTypeOf(useBacklit).returns.toEqualTypeOf<BacklitContextValue>()
   expectTypeOf<BacklitContextValue>().toEqualTypeOf<{
     components: ComponentRegistry
-    blocks: BlockRegistry
   }>()
 })
 

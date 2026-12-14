@@ -8,22 +8,22 @@ import {
   KindFallback,
   NoteBlock,
   noteBlock,
-  providerWithBlocks,
   RowBlock,
   rowBlock,
   totalsZone,
 } from './helpers/blocks.tsx'
+import { providerWith } from './helpers/fields.tsx'
 import { elementBySlot } from './helpers/slots.ts'
 
 test('a note block renders through the note component of the registry', async () => {
-  const { Provider } = providerWithBlocks({ note: NoteBlock })
+  const { Provider } = providerWith({ note: NoteBlock })
   await render(<Slot nodes={[noteBlock('Totals')]} />, { wrapper: Provider })
 
   await expect.element(page.getByRole('heading', { name: 'Totals' })).toBeVisible()
 })
 
 test('a slot renders "First", "Second" and "Third" in their order', async () => {
-  const { Provider } = providerWithBlocks({ note: NoteBlock })
+  const { Provider } = providerWith({ note: NoteBlock })
   await render(<Slot nodes={[noteBlock('First'), noteBlock('Second'), noteBlock('Third')]} />, {
     wrapper: Provider,
   })
@@ -35,7 +35,7 @@ test('a slot renders "First", "Second" and "Third" in their order', async () => 
 })
 
 test('a zone carries its ID "invoices.totals:42"', async () => {
-  const { Provider } = providerWithBlocks({ note: NoteBlock })
+  const { Provider } = providerWith({ note: NoteBlock })
   await render(<Slot nodes={[totalsZone([noteBlock('Totals')])]} />, { wrapper: Provider })
 
   await expect
@@ -44,7 +44,7 @@ test('a zone carries its ID "invoices.totals:42"', async () => {
 })
 
 test('a zone renders the blocks of its slot inside it', async () => {
-  const { Provider } = providerWithBlocks({ note: NoteBlock })
+  const { Provider } = providerWith({ note: NoteBlock })
   await render(<Slot nodes={[totalsZone([noteBlock('Totals')])]} />, { wrapper: Provider })
 
   await expect
@@ -53,7 +53,7 @@ test('a zone renders the blocks of its slot inside it', async () => {
 })
 
 test('the two notes of a zone in a flex row lay out side by side in the row', async () => {
-  const { Provider } = providerWithBlocks({ note: NoteBlock, row: RowBlock })
+  const { Provider } = providerWith({ note: NoteBlock, row: RowBlock })
   await render(
     <Slot
       nodes={[
@@ -77,7 +77,7 @@ test('the two notes of a zone in a flex row lay out side by side in the row', as
 })
 
 test('a row block renders the note in its content slot', async () => {
-  const { Provider } = providerWithBlocks({ note: NoteBlock, row: RowBlock })
+  const { Provider } = providerWith({ note: NoteBlock, row: RowBlock })
   await render(<Slot nodes={[rowBlock([noteBlock('Totals')])]} />, { wrapper: Provider })
 
   await expect
@@ -86,26 +86,26 @@ test('a row block renders the note in its content slot', async () => {
 })
 
 test('a block of the kind "chart" with no component and no fallback block renders nothing', async () => {
-  const { Provider } = providerWithBlocks({ row: RowBlock })
+  const { Provider } = providerWith({ row: RowBlock })
   await render(<Slot nodes={[rowBlock([chartBlock()])]} />, { wrapper: Provider })
 
   await expect.element(page.getByRole('group', { name: 'Row' })).toBeEmptyDOMElement()
 })
 
 test('a block of the kind "chart" with no component renders the fallback block with its node', async () => {
-  const { Provider } = providerWithBlocks({ fallbackBlock: KindFallback })
+  const { Provider } = providerWith({ fallbackBlock: KindFallback })
   await render(<Slot nodes={[chartBlock()]} />, { wrapper: Provider })
 
   await expect.element(page.getByText('Unknown block: chart', { exact: true })).toBeVisible()
 })
 
 test.each([
-  { fallback: 'no fallback block', blocks: { note: NoteBlock } },
-  { fallback: 'a fallback block', blocks: { note: NoteBlock, fallbackBlock: KindFallback } },
+  { fallback: 'no fallback block', components: { note: NoteBlock } },
+  { fallback: 'a fallback block', components: { note: NoteBlock, fallbackBlock: KindFallback } },
 ])(
   'a block of the kind "chart" with no component and $fallback reports a defect that names "chart"',
-  async ({ blocks }) => {
-    const { Provider, defects } = providerWithBlocks(blocks)
+  async ({ components }) => {
+    const { Provider, defects } = providerWith(components)
     await render(<Slot nodes={[noteBlock('Totals'), chartBlock()]} />, { wrapper: Provider })
     await expect.element(page.getByRole('heading', { name: 'Totals' })).toBeVisible()
 
@@ -114,7 +114,7 @@ test.each([
 )
 
 test('a registered block reports no defect', async () => {
-  const { Provider, defects } = providerWithBlocks({ note: NoteBlock })
+  const { Provider, defects } = providerWith({ note: NoteBlock })
   await render(<Slot nodes={[noteBlock('Totals')]} />, { wrapper: Provider })
   await expect.element(page.getByRole('heading', { name: 'Totals' })).toBeVisible()
 

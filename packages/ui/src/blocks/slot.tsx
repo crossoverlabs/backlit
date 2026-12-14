@@ -15,8 +15,9 @@ import { Zone } from './zone.tsx'
 
 /**
  * Renders the nodes of a slot, in their order: each block through the
- * component of its kind in the `blocks` of `BacklitProvider`, and each zone
- * around its own slot. A block component renders its own `slots` with `Slot`.
+ * component of its kind in the `components` of `BacklitProvider`, and each
+ * zone around its own slot. A block component renders its own `slots` with
+ * `Slot`.
  *
  * @example
  * ```tsx

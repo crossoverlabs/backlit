@@ -1,21 +1,27 @@
 import type React from 'react'
 import { expectTypeOf, test } from 'vitest'
-import type { Blocks, BlockShape, Slot as SlotNodes } from '@usebacklit/protocol'
+import type { BooleanField, Blocks, BlockShape, Slot as SlotNodes } from '@usebacklit/protocol'
 
-import { BacklitProvider, Slot, type BlockProps, type BlockRegistry } from '../../src/main.ts'
+import {
+  BacklitProvider,
+  Slot,
+  type BlockProps,
+  type ComponentRegistry,
+  type FieldValueProps,
+} from '../../src/main.ts'
 import type {} from '../helpers/blocks.tsx'
 
 test('gives the component of a kind the node type of that kind', () => {
-  expectTypeOf<NonNullable<BlockRegistry['note']>>().toEqualTypeOf<
+  expectTypeOf<NonNullable<ComponentRegistry['note']>>().toEqualTypeOf<
     React.ComponentType<BlockProps<Blocks['note']>>
   >()
-  expectTypeOf<NonNullable<BlockRegistry['row']>>().toEqualTypeOf<
+  expectTypeOf<NonNullable<ComponentRegistry['row']>>().toEqualTypeOf<
     React.ComponentType<BlockProps<Blocks['row']>>
   >()
 })
 
 test('gives the fallback block the node as a BlockShape', () => {
-  expectTypeOf<NonNullable<BlockRegistry['fallbackBlock']>>().toEqualTypeOf<
+  expectTypeOf<NonNullable<ComponentRegistry['fallbackBlock']>>().toEqualTypeOf<
     React.ComponentType<BlockProps>
   >()
 })
@@ -26,16 +32,27 @@ test('gives a block component its node in `node`', () => {
 })
 
 test('accepts a component that reads the fields of the node of its kind', () => {
-  const blocks = {
+  const components = {
     note: ({ node }: BlockProps<Blocks['note']>) => node.title,
-  } satisfies BlockRegistry
+  } satisfies ComponentRegistry
 
-  const element = <BacklitProvider blocks={blocks}>{null}</BacklitProvider>
+  const element = <BacklitProvider components={components}>{null}</BacklitProvider>
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('accepts an empty registry', () => {
-  const element = <BacklitProvider blocks={{}}>{null}</BacklitProvider>
+test('accepts a block component and a field component in one registry', () => {
+  function NoteBlock({ node }: BlockProps<Blocks['note']>) {
+    return node.title
+  }
+  function PaidSummary(_props: FieldValueProps<Extract<BooleanField, { role: 'summary' }>>) {
+    return null
+  }
+
+  const element = (
+    <BacklitProvider components={{ note: NoteBlock, booleanSummary: PaidSummary }}>
+      {null}
+    </BacklitProvider>
+  )
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
@@ -46,7 +63,7 @@ test('refuses a component of another kind', () => {
 
   const element = (
     <BacklitProvider
-      blocks={{
+      components={{
         // @ts-expect-error a row component cannot draw a note
         note: RowBlock,
       }}
@@ -64,7 +81,7 @@ test('refuses a kind that no block declares', () => {
 
   const element = (
     <BacklitProvider
-      blocks={{
+      components={{
         // @ts-expect-error 'chart' is not a key of `Blocks`
         chart: ChartBlock,
       }}
@@ -82,7 +99,7 @@ test('refuses a fallback block that reads the fields of one kind', () => {
 
   const element = (
     <BacklitProvider
-      blocks={{
+      components={{
         // @ts-expect-error the fallback block gets a block of any kind
         fallbackBlock: NoteFallback,
       }}

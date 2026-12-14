@@ -97,35 +97,6 @@ type MergeFieldRoleComponentMaps<Maps> = (
   : never
 
 /**
- * Every field component the app can use, keyed by field kind and role —
- * `booleanSummary`, `booleanDetail`, `booleanInput` and so on. Each entry
- * is typed for the kind and role its key names. The `input` role receives a
- * form path. Each other role receives a remapped value.
- *
- * Every key is optional so an application can supply only the ones it wants to
- * change; the built-in components fill in the rest.
- *
- * `fallbackValue` renders any field whose kind has no component for its role,
- * as plain text, so an unrecognised kind still shows something instead of
- * breaking the page. `fallbackInput` is its input-role twin: it shows the
- * current value of the form as plain text. The two cannot be one component
- * because their props differ. Both sit in the map like the others,
- * so they can be replaced the same way.
- */
-export type ComponentRegistry = Partial<
-  Prettify<
-    MergeFieldRoleComponentMaps<
-      {
-        [Role in FieldRole]: FieldRoleComponentMap<Role>
-      }[FieldRole]
-    > & {
-      fallbackValue: React.ComponentType<FieldValueProps>
-      fallbackInput: React.ComponentType<FieldInputProps>
-    }
-  >
->
-
-/**
  * The props of a block: a component that renders one node of a block kind.
  * It is written for a specific kind (`BlockProps<Blocks['note']>`),
  * registered under that kind, and picked at render time by looking at
@@ -138,33 +109,51 @@ export type BlockProps<Node extends BlockShape = BlockShape> = {
 }
 
 /**
- * The component of each block kind, keyed by its kind. The kinds are the keys
- * of `Blocks` of `protocol`, and the component of a kind gets the node type of
- * that kind.
+ * Every component the app can use. A field component is keyed by its field
+ * kind and role — `booleanSummary`, `booleanDetail`, `booleanInput` and so
+ * on. Each entry is typed for the kind and role its key names. The `input`
+ * role receives a form path. Each other role receives a remapped value. A
+ * block component is keyed by its block kind, a key of `Blocks` of
+ * `protocol`, and receives the node type of that kind.
  *
- * Every key is optional. A block of a kind with no component renders
- * `fallbackBlock` with the node as a `BlockShape`, or nothing when the app
- * gives none. In both cases, `Slot` reports a defect that names the kind.
+ * Every key is optional so an application can supply only the ones it wants to
+ * change; the built-in components fill in the rest.
+ *
+ * `fallbackValue` renders any field whose kind has no component for its role,
+ * as plain text, so an unrecognised kind still shows something instead of
+ * breaking the page. `fallbackInput` is its input-role twin: it shows the
+ * current value of the form as plain text. The two cannot be one component
+ * because their props differ. `fallbackBlock` renders a block of a kind with
+ * no component, with the node as a `BlockShape`. With no `fallbackBlock`, the
+ * block renders nothing. In both cases, `Slot` reports a defect that names
+ * the kind. The fallbacks sit in the map like the others, so they can be
+ * replaced the same way.
  *
  * @example
  * ```tsx
- * const blocks = {
+ * const components = {
  *   note: ({ node }) => <p>{node.title}</p>,
- * } satisfies BlockRegistry
+ * } satisfies ComponentRegistry
  * ```
  */
-export type BlockRegistry = Prettify<
-  {
-    [Kind in keyof Blocks]?: React.ComponentType<BlockProps<Blocks[Kind]>>
-  } & {
-    fallbackBlock?: React.ComponentType<BlockProps>
-  }
+export type ComponentRegistry = Partial<
+  Prettify<
+    MergeFieldRoleComponentMaps<
+      {
+        [Role in FieldRole]: FieldRoleComponentMap<Role>
+      }[FieldRole]
+    > & {
+      [Kind in keyof Blocks]: React.ComponentType<BlockProps<Blocks[Kind]>>
+    } & {
+      fallbackValue: React.ComponentType<FieldValueProps>
+      fallbackInput: React.ComponentType<FieldInputProps>
+      fallbackBlock: React.ComponentType<BlockProps>
+    }
+  >
 >
 
 /** What `BacklitProvider` gives every component below it. */
 export type BacklitContextValue = {
-  /** The field components, the built-in ones with the app's layered over them. */
+  /** The field and block components, the built-in ones with the app's layered over them. */
   components: ComponentRegistry
-  /** The block components of the app. `ui` has no built-in block. */
-  blocks: BlockRegistry
 }

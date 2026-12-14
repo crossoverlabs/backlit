@@ -1,8 +1,6 @@
-import type React from 'react'
 import type { Blocks, Slot as SlotNodes, ZoneNode } from '@usebacklit/protocol'
-import type { Defect } from '@usebacklit/ui-core'
 
-import { BacklitProvider, Slot, type BlockProps, type BlockRegistry } from '../../src/main.ts'
+import { Slot, type BlockProps } from '../../src/main.ts'
 
 /**
  * Two block kinds that the tests add, as a block from outside Backlit adds
@@ -61,25 +59,4 @@ export function RowBlock({ node }: BlockProps<Blocks['row']>) {
 /** Shows the kind of a block that no component renders. */
 export function KindFallback({ node }: BlockProps) {
   return <p>Unknown block: {node.kind}</p>
-}
-
-/**
- * A Backlit provider for one test. It renders the blocks of `blocks`, and
- * keeps each defect it receives in `defects`.
- */
-export function providerWithBlocks(blocks: BlockRegistry) {
-  const defects: Defect[] = []
-  function Provider({ children }: { children: React.ReactNode }) {
-    return (
-      <BacklitProvider
-        blocks={blocks}
-        onDefect={(defect) => {
-          defects.push(defect)
-        }}
-      >
-        {children}
-      </BacklitProvider>
-    )
-  }
-  return { Provider, defects }
 }

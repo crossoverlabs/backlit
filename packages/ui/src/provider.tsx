@@ -14,15 +14,15 @@ import { defaultIcons, IconsProvider, type IconRegistry } from '@usebacklit/desi
 
 import { BacklitContext } from './context.ts'
 import { builtinComponents } from './fields/registry.ts'
-import type { BacklitContextValue, BlockRegistry, ComponentRegistry } from './types.ts'
+import type { BacklitContextValue, ComponentRegistry } from './types.ts'
 
 /**
  * Gives the components below it the Backlit context.
  *
- * `components` is the app's field components. They are layered over the
- * built-in ones, so the app replaces only the entries it gives. `blocks` is
- * the app's component for each block kind, and `Slot` renders each block
- * through it. `icons` is layered over the default icons in the same way as
+ * `components` is the app's field and block components. They are layered
+ * over the built-in ones, so the app replaces only the entries it gives.
+ * `Slot` renders each block through the component of its kind in
+ * `components`. `icons` is layered over the default icons in the same way as
  * `components`, so the app adds or replaces only the icons it gives.
  * `onDefect` receives each defect that a component finds, through the
  * `DefectsProvider` of `ui-core`. Without it, each defect is written once to
@@ -30,13 +30,11 @@ import type { BacklitContextValue, BlockRegistry, ComponentRegistry } from './ty
  */
 export function BacklitProvider({
   components,
-  blocks,
   icons,
   onDefect,
   children,
 }: {
   components?: ComponentRegistry
-  blocks?: BlockRegistry
   icons?: IconRegistry
   onDefect?: DefectReporter
   children: React.ReactNode
@@ -45,8 +43,8 @@ export function BacklitProvider({
   const reporter = onDefect ?? defaultReporter
 
   const value = useMemo<BacklitContextValue>(
-    () => ({ components: { ...builtinComponents, ...components }, blocks: blocks ?? {} }),
-    [components, blocks]
+    () => ({ components: { ...builtinComponents, ...components } }),
+    [components]
   )
 
   const iconRegistry = useMemo(() => ({ ...defaultIcons, ...icons }), [icons])
