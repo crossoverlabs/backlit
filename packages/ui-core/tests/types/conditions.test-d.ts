@@ -1,82 +1,99 @@
+import { get } from 'react-hook-form'
 import { expectTypeOf, test } from 'vitest'
 import type { Condition } from '@usebacklit/protocol'
 
 import {
-  collectConditionPaths,
+  ConditionCheck,
   createDefectReporter,
-  evaluateCondition,
+  type ConditionCheckOptions,
   type DefectReporter,
-  type EvaluateConditionOptions,
 } from '../../src/main.ts'
 
-test('gives the readers and the reporter of a condition', () => {
-  expectTypeOf<EvaluateConditionOptions>().toEqualTypeOf<{
-    read: (path: string) => unknown
-    readIn: (member: unknown, path: string) => unknown
+const condition: Condition = {
+  kind: 'condition-predicate',
+  path: 'status',
+  op: 'eq',
+  right: { value: 'paid' },
+}
+
+test('gives the form values, the reader of a path and the reporter of a check', () => {
+  expectTypeOf<ConditionCheckOptions>().toEqualTypeOf<{
+    values: unknown
+    get: (source: unknown, path: string) => unknown
     onDefect: DefectReporter
   }>()
 })
 
-test('refuses options with no reporter', () => {
-  const condition: Condition = { kind: 'condition-predicate', path: 'notes', op: 'filled' }
-  const readers = { read: () => undefined, readIn: () => undefined }
-
-  // @ts-expect-error the caller gives onDefect, so each defect has a place to go
-  expectTypeOf(evaluateCondition).toBeCallableWith(condition, readers)
-})
-
-test('refuses options with no reader', () => {
-  const condition: Condition = { kind: 'condition-predicate', path: 'notes', op: 'filled' }
-  const reporter = { onDefect: createDefectReporter() }
-
-  // @ts-expect-error the caller gives read and readIn
-  expectTypeOf(evaluateCondition).toBeCallableWith(condition, reporter)
-})
-
 test('evaluates a condition with its options, and returns a boolean', () => {
-  expectTypeOf(evaluateCondition).parameters.toEqualTypeOf<
-    [condition: Condition, options: EvaluateConditionOptions]
-  >()
-  expectTypeOf(evaluateCondition).returns.toEqualTypeOf<boolean>()
+  const check = new ConditionCheck(condition)
+
+  expectTypeOf(check.evaluate).parameters.toEqualTypeOf<[options: ConditionCheckOptions]>()
+  expectTypeOf(check.evaluate).returns.toEqualTypeOf<boolean>()
 })
 
-test('accepts the readers of the form data and a reporter of the app', () => {
-  const values: Record<string, unknown> = { status: 'paid' }
-  const condition: Condition = {
-    kind: 'condition-predicate',
-    path: 'status',
-    op: 'eq',
-    right: { value: 'paid' },
-  }
+test('accepts the get of react-hook-form and form values of any shape', () => {
+  const check = new ConditionCheck(condition)
 
-  expectTypeOf(evaluateCondition).toBeCallableWith(condition, {
-    read: (path: string) => values[path],
-    readIn: (member: unknown, path: string): unknown =>
-      typeof member === 'object' && member !== null ? Reflect.get(member, path) : undefined,
+  expectTypeOf(check.evaluate).toBeCallableWith({
+    values: { status: 'paid' },
+    get,
+    onDefect: createDefectReporter(),
+  })
+  expectTypeOf(check.evaluate).toBeCallableWith({
+    values: undefined,
+    get: (source: unknown, path: string): unknown =>
+      typeof source === 'object' && source !== null ? Reflect.get(source, path) : undefined,
     onDefect: () => {},
   })
 })
 
-test('refuses a value that is not a condition', () => {
-  const options: EvaluateConditionOptions = {
-    read: () => undefined,
-    readIn: () => undefined,
-    onDefect: createDefectReporter(),
-  }
+test('refuses options with no reporter', () => {
+  const check = new ConditionCheck(condition)
 
+  // @ts-expect-error the caller gives onDefect, so each defect has a place to go
+  expectTypeOf(check.evaluate).toBeCallableWith({ values: {}, get })
+})
+
+test('refuses options with no reader of a path', () => {
+  const check = new ConditionCheck(condition)
+
+  // @ts-expect-error the caller gives get
+  expectTypeOf(check.evaluate).toBeCallableWith({ values: {}, onDefect: createDefectReporter() })
+})
+
+test('refuses the two readers of the old options', () => {
+  const check = new ConditionCheck(condition)
+
+  expectTypeOf(check.evaluate).toBeCallableWith({
+    // @ts-expect-error the caller gives values and get, not read and readIn
+    read: (path: string) => path,
+    readIn: (item: unknown, path: string) => get(item, path),
+    onDefect: createDefectReporter(),
+  })
+})
+
+test('refuses a reader of a path that does not take the source', () => {
+  const check = new ConditionCheck(condition)
+
+  expectTypeOf(check.evaluate).toBeCallableWith({
+    values: {},
+    // @ts-expect-error get takes the source first, then the path
+    get: (path: number) => path,
+    onDefect: createDefectReporter(),
+  })
+})
+
+test('refuses a value that is not a condition', () => {
   // @ts-expect-error a condition has a kind
-  expectTypeOf(evaluateCondition).toBeCallableWith({ path: 'status', op: 'eq' }, options)
+  expectTypeOf(ConditionCheck).toBeConstructibleWith({ path: 'status', op: 'eq' })
   const between = { kind: 'condition-predicate', path: 'total', op: 'between' } as const
   // @ts-expect-error 'between' is not an operation of a predicate
-  expectTypeOf(evaluateCondition).toBeCallableWith(between, options)
+  expectTypeOf(ConditionCheck).toBeConstructibleWith(between)
 })
 
-test('collects the paths of a condition as strings', () => {
-  expectTypeOf(collectConditionPaths).parameters.toEqualTypeOf<[condition: Condition]>()
-  expectTypeOf(collectConditionPaths).returns.toEqualTypeOf<string[]>()
-})
+test('gives the paths of a condition as strings', () => {
+  const check = new ConditionCheck(condition)
 
-test('refuses a value that is not a condition when it collects the paths', () => {
-  // @ts-expect-error a condition has a kind
-  expectTypeOf(collectConditionPaths).toBeCallableWith({ path: 'status' })
+  expectTypeOf(check.paths).parameters.toEqualTypeOf<[]>()
+  expectTypeOf(check.paths).returns.toEqualTypeOf<string[]>()
 })

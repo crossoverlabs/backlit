@@ -1,22 +1,22 @@
 import { get } from 'react-hook-form'
 import type { Condition, ConditionOperand, ConditionPredicate } from '@usebacklit/protocol'
-import type { Defect, EvaluateConditionOptions } from '../../src/main.ts'
+import type { ConditionCheckOptions, Defect } from '../../src/main.ts'
 
 /**
- * A form holding `data`, as the evaluator sees it. It reads paths with
- * `get` from `react-hook-form`, as the forms runtime does, and keeps each
- * defect it receives in `defects`.
+ * The options of a check for a form that holds `data`. They read each path
+ * with `get` of `react-hook-form`, as the forms runtime does. `defects` keeps
+ * each defect that `onDefect` receives.
  */
 export function formWith(data: Record<string, unknown>) {
   const defects: Defect[] = []
-  const options: EvaluateConditionOptions = {
-    read: (path) => get(data, path),
-    readIn: (member, path) => get(member, path),
-    onDefect: (defect) => {
+  const options = {
+    values: data,
+    get,
+    onDefect: (defect: Defect) => {
       defects.push(defect)
     },
-  }
-  return { options, defects }
+  } satisfies ConditionCheckOptions
+  return { ...options, defects }
 }
 
 /** A form with one value in each value state: text, blank, zero, false, null, a list, and an empty list. */
@@ -47,6 +47,14 @@ export function orderForm() {
     blocked: ['CA'],
     empty: null,
   })
+}
+
+/** One row of a table of predicates: the left path, the operation, the right operand and the result. */
+export type PredicateRow = {
+  path: string
+  op: ConditionPredicate['op']
+  right?: ConditionOperand
+  expected: boolean
 }
 
 /** A predicate with a literal or a path on the right, or none for a value-state operation. */
