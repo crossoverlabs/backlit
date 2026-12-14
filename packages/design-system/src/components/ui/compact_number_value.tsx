@@ -6,7 +6,9 @@ import { cn } from '../../lib/utils.ts'
 import { FormattedNumber } from '../../number/formatted_number.ts'
 import { TextTone } from '../../tone/text_tone.ts'
 import { NumberValue } from './number_value.tsx'
-import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip.tsx'
+import { Tooltip } from './tooltip.tsx'
+import { TooltipContent } from './tooltip_content.tsx'
+import { TooltipTrigger } from './tooltip_trigger.tsx'
 
 /*
  * The short text is the trigger of the tooltip. It gets the keyboard focus,
