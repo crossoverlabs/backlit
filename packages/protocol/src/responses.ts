@@ -7,6 +7,7 @@
  * file that was distributed with this source code.
  */
 
+import type { Slot } from './blocks.ts'
 import type { ViewTargetAddress } from './targets.ts'
 
 /**
@@ -14,6 +15,7 @@ import type { ViewTargetAddress } from './targets.ts'
  *
  * ```json
  * { "backlit": "0.3.0", "type": "success", "status": 200 }
+ * { "backlit": "0.3.0", "type": "success", "status": 200, "content": [{ "kind": "note", "title": "Paid" }] }
  * ```
  */
 export type SuccessResponse = {
@@ -22,13 +24,17 @@ export type SuccessResponse = {
   type: 'success'
   /** The HTTP status of the call. */
   status: number
+  /** The content of a view or a zone. An action gives none. */
+  content?: Slot
 }
 
 /**
- * The action worked. The client reloads the page.
+ * The action worked. The client reloads the page, or only the zones that
+ * `zones` names.
  *
  * ```json
  * { "backlit": "0.3.0", "type": "refresh", "status": 200 }
+ * { "backlit": "0.3.0", "type": "refresh", "status": 200, "zones": ["invoices.totals:42"] }
  * ```
  */
 export type RefreshResponse = {
@@ -37,6 +43,8 @@ export type RefreshResponse = {
   type: 'refresh'
   /** The HTTP status of the call. */
   status: number
+  /** The IDs of the zones to refresh. With none, the client refreshes the view. */
+  zones?: string[]
 }
 
 /**
@@ -62,6 +70,7 @@ export type RedirectResponse = {
  *
  * ```json
  * { "backlit": "0.3.0", "type": "error", "status": 404, "message": "Invoice not found" }
+ * { "backlit": "0.3.0", "type": "error", "status": 422, "fields": { "email": ["The email is not valid"] } }
  * ```
  */
 export type ErrorResponse = {
@@ -75,6 +84,8 @@ export type ErrorResponse = {
    * such as a `502` of a proxy, becomes an `error` with no message.
    */
   message?: string
+  /** With status `422`, the messages of each field of the input. */
+  fields?: Record<string, string[]>
 }
 
 /**
