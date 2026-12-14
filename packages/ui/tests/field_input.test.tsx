@@ -5,7 +5,13 @@ import type { Field } from '@usebacklit/protocol'
 
 import { FieldInput, type FieldInputProps } from '../src/main.ts'
 import { TestForm } from './helpers/form.tsx'
-import { booleanField, numberField, providerWith, textField } from './helpers/fields.tsx'
+import {
+  booleanField,
+  numberField,
+  providerWith,
+  ratingInputField,
+  textField,
+} from './helpers/fields.tsx'
 
 test('a boolean edits its value with a checkbox by default', async () => {
   const { Provider } = providerWith()
@@ -95,6 +101,105 @@ test('a kind with no input component shows the value as text and reports a defec
     { message: 'no input component for field kind "rating"; showing the value as plain text.' },
   ])
 })
+
+test('an app edits a kind that ui does not know with its own fallbackInput', async () => {
+  const { Provider } = providerWith({
+    fallbackInput: ({ name }) => <span>{`app fallback for ${name}`}</span>,
+  })
+  await render(
+    <TestForm values={{ stars: 4 }}>
+      <FieldInput field={ratingInputField()} name="stars" />
+    </TestForm>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByText('app fallback for stars', { exact: true })).toBeVisible()
+})
+
+test.each([
+  { value: null, text: '' },
+  { value: 'hello', text: 'hello' },
+  { value: { a: 1 }, text: '{"a":1}' },
+])(
+  'a kind that ui does not know shows the form value $value as the plain text "$text"',
+  async ({ value, text }) => {
+    const { Provider } = providerWith()
+    await render(
+      <TestForm values={{ stars: value }}>
+        <span data-testid="cell">
+          <FieldInput field={ratingInputField()} name="stars" />
+        </span>
+      </TestForm>,
+      { wrapper: Provider }
+    )
+
+    await expect.element(page.getByTestId('cell')).toHaveTextContent(text)
+  }
+)
+
+test.each([
+  {
+    kind: 'boolean',
+    field: { ...booleanField({ role: 'input', variant: 'checkbox' }), variant: 'stars' },
+    control: 'checkbox',
+    slot: 'checkbox',
+  },
+  {
+    kind: 'text',
+    field: { ...textField({ role: 'input', variant: 'input' }), variant: 'stars' },
+    control: 'textbox',
+    slot: 'input',
+  },
+  {
+    kind: 'number',
+    field: {
+      ...numberField({ role: 'input', variant: 'input', min: 0, max: 10 }),
+      variant: 'stars',
+    },
+    control: 'textbox',
+    slot: 'number-input-input',
+  },
+] as const)(
+  'a $kind with the variant "stars" that ui does not know edits with the $slot of its default variant',
+  async ({ field, control, slot }) => {
+    const { Provider } = providerWith()
+    await render(
+      <TestForm values={{ isPaid: true, status: 'Ada', stock: 4 }}>
+        {/* A server on a newer protocol can send a variant that the type refuses. */}
+        <FieldInput
+          field={field as unknown as Extract<Field, { role: 'input' }>}
+          name={field.name}
+        />
+      </TestForm>,
+      { wrapper: Provider }
+    )
+
+    await expect.element(page.getByRole(control)).toHaveAttribute('data-slot', slot)
+  }
+)
+
+test.each(['input', 'stars'])(
+  'a number with the format "rating" that ui does not know and the variant "%s" edits 1240.5 as a plain number',
+  async (variant) => {
+    const { Provider } = providerWith()
+    // A server on a newer protocol can send a variant or a format that the type refuses.
+    const field = {
+      ...numberField({ role: 'input', variant: 'input' }),
+      variant,
+      format: 'rating',
+    } as unknown as Extract<Field, { role: 'input' }>
+    await render(
+      <TestForm values={{ stock: 1240.5 }}>
+        <FieldInput field={field} name="stock" />
+      </TestForm>,
+      { wrapper: Provider }
+    )
+
+    const input = page.getByRole('textbox')
+    await expect.element(input).toHaveValue('1,240.5')
+    await expect.element(input).not.toHaveAccessibleDescription()
+  }
+)
 
 test('a text field with the input variant edits its value in a one-line input', async () => {
   const { Provider } = providerWith()
