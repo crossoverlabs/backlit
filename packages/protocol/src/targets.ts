@@ -54,3 +54,18 @@ export type ZoneTargetAddress = {
   /** The values of the params of the zone, in their order. */
   args?: string[]
 }
+
+/**
+ * The address that the client calls to invoke an action, such as from a
+ * button or a form of a block. An action with no params has no `args`.
+ *
+ * ```json
+ * { "resource": "invoices", "action": "approve", "args": ["42"] }
+ * ```
+ */
+export type ActionTargetAddress = {
+  resource: string
+  action: string
+  /** The values of the params of the action, in their order. */
+  args?: string[]
+}

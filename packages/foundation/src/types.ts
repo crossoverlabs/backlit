@@ -8,6 +8,7 @@
  */
 
 import type {
+  ActionTargetAddress,
   BacklitResponse,
   Manifest,
   ViewTargetAddress,
@@ -165,21 +166,11 @@ export interface BodyparserContract {
 }
 
 /**
- * The address of an HTTP call, as the route of the adapter gives it.
+ * The address of an HTTP call, as the route of the adapter gives it: `name`
+ * is the `:view`, the `:zone` or the `:action` parameter of the route, and
+ * `args` comes from the rest of the path. It is the `CallAddress` of `App`.
  */
-export type HttpAddress = {
-  /** Whether the route renders a view, renders a zone or invokes an action. */
-  kind: 'view' | 'zone' | 'action'
-
-  /** The `:resource` parameter of the route. */
-  resource: string
-
-  /** The `:view`, the `:zone` or the `:action` parameter of the route. */
-  name: string
-
-  /** The values of the params, in their order, from the rest of the path. */
-  args: string[]
-}
+export type HttpAddress = CallAddress
 
 /**
  * The data of the trace of one HTTP call, on the tracing channel
@@ -287,15 +278,35 @@ export type ViewAddress = Required<Pick<ViewTargetAddress, 'resource' | 'view' |
  */
 export type ZoneAddress = Required<Pick<ZoneTargetAddress, 'resource' | 'zone' | 'args'>>
 
-/** The address of an action: `{ resource, action, args }`. */
-export type ActionAddress = {
-  /** The resource of the action. */
+/**
+ * The address of an action: `{ resource, action, args }`. It takes its fields
+ * from the action target of the protocol. The core needs each arg, so `args`
+ * is required here.
+ */
+export type ActionAddress = Required<Pick<ActionTargetAddress, 'resource' | 'action' | 'args'>>
+
+/**
+ * The address of a call of each kind, with the name of the view, the zone or
+ * the action in `name`. `App` turns the address of each entry point into it,
+ * so that one step finds and runs each kind. An HTTP adapter gives it to
+ * `HttpKernel.handle` as `HttpAddress`.
+ *
+ * @example
+ * ```ts
+ * const address: CallAddress = { kind: 'view', resource: 'invoices', name: 'show', args: ['7'] }
+ * ```
+ */
+export type CallAddress = {
+  /** Whether the call renders a view, renders a zone or invokes an action. */
+  kind: 'view' | 'zone' | 'action'
+
+  /** The resource of the address. */
   resource: string
 
-  /** The name of the action in the resource. */
-  action: string
+  /** The name of the view, the zone or the action in the resource. */
+  name: string
 
-  /** The values of the params of the action, in their order. */
+  /** The values of the params, in their order. */
   args: string[]
 }
 

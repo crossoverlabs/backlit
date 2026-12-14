@@ -28,6 +28,7 @@ import type {
   AdapterContract,
   AppOptions,
   BodyparserContract,
+  CallAddress,
   CallResult,
   CookieOptions,
   CookiesContract,
@@ -607,12 +608,13 @@ test.group('Types | HttpKernel', () => {
   })
 
   test('take ctx.http and the address, and give the reply', ({ expectTypeOf }) => {
-    expectTypeOf<HttpAddress>().toEqualTypeOf<{
+    expectTypeOf<CallAddress>().toEqualTypeOf<{
       kind: 'view' | 'zone' | 'action'
       resource: string
       name: string
       args: string[]
     }>()
+    expectTypeOf<HttpAddress>().toEqualTypeOf<CallAddress>()
     expectTypeOf<HttpKernel['handle']>().toEqualTypeOf<
       (http: HttpData, address: HttpAddress) => Promise<HttpReply>
     >()

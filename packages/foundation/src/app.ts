@@ -17,6 +17,7 @@ import type {
   ActionAddress,
   AdapterContract,
   AppOptions,
+  CallAddress,
   CallResult,
   Handler,
   Resolution,
@@ -24,18 +25,6 @@ import type {
   ViewAddress,
   ZoneAddress,
 } from './types.ts'
-
-/**
- * An address of one of the three kinds, with the name of the view, the zone
- * or the action in `name`. The entry points turn their address into it, so
- * that one step finds and runs each kind.
- */
-type CallTarget = {
-  kind: 'view' | 'zone' | 'action'
-  resource: string
-  name: string
-  args: string[]
-}
 
 /**
  * The message of the `error` response with status `401`, by the kind of the
@@ -216,8 +205,8 @@ export class App {
   async resolve(
     ...call: ['view', ViewAddress] | ['zone', ZoneAddress] | ['action', ActionAddress]
   ): Promise<Resolution> {
-    const target = this.#targetOf(...call)
-    const handler = await this.#find(target)
+    const callAddress = this.#callAddressOf(...call)
+    const handler = await this.#find(callAddress)
 
     /**
      * The resolver does not know the address, or the count of its args
@@ -251,7 +240,7 @@ export class App {
    * ```
    */
   async renderView(ctx: Context, address: ViewAddress): Promise<CallResult> {
-    return this.#call(ctx, this.#targetOf('view', address), undefined)
+    return this.#call(ctx, this.#callAddressOf('view', address), undefined)
   }
 
   /**
@@ -272,7 +261,7 @@ export class App {
    * ```
    */
   async renderZone(ctx: Context, address: ZoneAddress): Promise<CallResult> {
-    return this.#call(ctx, this.#targetOf('zone', address), undefined)
+    return this.#call(ctx, this.#callAddressOf('zone', address), undefined)
   }
 
   /**
@@ -300,17 +289,18 @@ export class App {
    * ```
    */
   async invokeAction(ctx: Context, address: ActionAddress, input: unknown): Promise<CallResult> {
-    return this.#call(ctx, this.#targetOf('action', address), input)
+    return this.#call(ctx, this.#callAddressOf('action', address), input)
   }
 
   /**
-   * Turns the address of one kind into the target that `#find` and `#call`
-   * take. An address with no list in `args`, such as from an integration
-   * that does not use TypeScript, has no args, as `new Context` gives.
+   * Turns the address of one kind into the call address that `#find` and
+   * `#call` take. An address with no list in `args`, such as from an
+   * integration that does not use TypeScript, has no args, as `new Context`
+   * gives.
    */
-  #targetOf(
+  #callAddressOf(
     ...[kind, address]: ['view', ViewAddress] | ['zone', ZoneAddress] | ['action', ActionAddress]
-  ): CallTarget {
+  ): CallAddress {
     const args = Array.isArray(address.args) ? address.args : []
     if (kind === 'view') {
       return { kind, resource: address.resource, name: address.view, args }
@@ -331,18 +321,18 @@ export class App {
   }
 
   /**
-   * Gives the handler of a target, or `null` when the resolver does not know
-   * the address, or when the count of its args differs from the count of the
-   * params of its handler.
+   * Gives the handler of a call address, or `null` when the resolver does
+   * not know the address, or when the count of its args differs from the
+   * count of the params of its handler.
    */
-  async #find(target: CallTarget): Promise<Handler | null> {
-    const handler = await this.#lookup(target)
+  async #find(callAddress: CallAddress): Promise<Handler | null> {
+    const handler = await this.#lookup(callAddress)
 
     /**
      * The resolver does not know the address
      */
     if (handler === null) {
-      debug('%s "%s.%s" is not known', target.kind, target.resource, target.name)
+      debug('%s "%s.%s" is not known', callAddress.kind, callAddress.resource, callAddress.name)
       return null
     }
 
@@ -350,14 +340,14 @@ export class App {
      * Each param is required, so another count of args is another address
      */
     const paramNames = this.#paramNamesOf(handler)
-    if (paramNames.length !== target.args.length) {
+    if (paramNames.length !== callAddress.args.length) {
       debug(
         '%s "%s.%s" takes %d args, and the address gives %d',
-        target.kind,
-        target.resource,
-        target.name,
+        callAddress.kind,
+        callAddress.resource,
+        callAddress.name,
         paramNames.length,
-        target.args.length
+        callAddress.args.length
       )
       return null
     }
@@ -366,43 +356,47 @@ export class App {
   }
 
   /**
-   * Asks the resolver for the handler of a target, by its kind.
+   * Asks the resolver for the handler of a call address, by its kind.
    */
-  async #lookup(target: CallTarget): Promise<Handler | null> {
-    if (target.kind === 'view') {
+  async #lookup(callAddress: CallAddress): Promise<Handler | null> {
+    if (callAddress.kind === 'view') {
       return this.#resolver.view({
-        resource: target.resource,
-        view: target.name,
-        args: target.args,
+        resource: callAddress.resource,
+        view: callAddress.name,
+        args: callAddress.args,
       })
     }
-    if (target.kind === 'zone') {
+    if (callAddress.kind === 'zone') {
       return this.#resolver.zone({
-        resource: target.resource,
-        zone: target.name,
-        args: target.args,
+        resource: callAddress.resource,
+        zone: callAddress.name,
+        args: callAddress.args,
       })
     }
     return this.#resolver.action({
-      resource: target.resource,
-      action: target.name,
-      args: target.args,
+      resource: callAddress.resource,
+      action: callAddress.name,
+      args: callAddress.args,
     })
   }
 
   /**
-   * Runs the handler of a target with its input. It gives the `404` and the
-   * `401` before the handler runs, and fills `ctx.args` and `ctx.params`.
+   * Runs the handler of a call address with its input. It gives the `404`
+   * and the `401` before the handler runs, and fills `ctx.args` and
+   * `ctx.params`.
    */
-  async #call(ctx: Context, target: CallTarget, input: unknown): Promise<CallResult> {
-    const handler = await this.#find(target)
+  async #call(ctx: Context, callAddress: CallAddress, input: unknown): Promise<CallResult> {
+    const handler = await this.#find(callAddress)
 
     /**
      * The address is not known, or the count of its args differs
      */
     if (handler === null) {
-      debug('%s "%s.%s" gives status 404', target.kind, target.resource, target.name)
-      return this.#error(404, `Unknown ${target.kind} "${target.resource}.${target.name}"`)
+      debug('%s "%s.%s" gives status 404', callAddress.kind, callAddress.resource, callAddress.name)
+      return this.#error(
+        404,
+        `Unknown ${callAddress.kind} "${callAddress.resource}.${callAddress.name}"`
+      )
     }
 
     /**
@@ -412,15 +406,15 @@ export class App {
     if (isRefused) {
       debug(
         '%s "%s.%s" is private and the call has no user, status 401',
-        target.kind,
-        target.resource,
-        target.name
+        callAddress.kind,
+        callAddress.resource,
+        callAddress.name
       )
-      return this.#error(401, UNAUTHENTICATED_MESSAGES[target.kind])
+      return this.#error(401, UNAUTHENTICATED_MESSAGES[callAddress.kind])
     }
 
-    ctx.args = target.args
-    ctx.params = this.#paramsOf(handler, target.args)
+    ctx.args = callAddress.args
+    ctx.params = this.#paramsOf(handler, callAddress.args)
     return await handler.call(ctx, input)
   }
 
