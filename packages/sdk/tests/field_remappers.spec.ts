@@ -8,17 +8,12 @@
  */
 
 import { test } from '@japa/runner'
+import { InvalidArgumentsException, RuntimeException } from '@poppinss/exception'
 import type { Field } from '@usebacklit/protocol'
 
 import { collectDefects } from './helpers/defects.ts'
-import {
-  builtinRemappers,
-  fields,
-  FieldRemappers,
-  NODE_FOR,
-  E_MISSING_FIELD_REMAPPER,
-  E_UNKNOWN_FIELD_REMAPPER_ROLE,
-} from '../src/main.ts'
+import { builtinRemappers, fields, FieldRemappers } from '../src/main.ts'
+import { NODE_FOR } from '../src/symbols.ts'
 
 test.group('Field remappers', () => {
   test('replace the complete map of a role', ({ assert }) => {
@@ -94,7 +89,9 @@ test.group('Field remappers', () => {
     assert.throws(
       // @ts-expect-error 'print' is not a field role
       () => registry.registerRemappers('print', {}),
-      E_UNKNOWN_FIELD_REMAPPER_ROLE
+      InvalidArgumentsException,
+      'Cannot register remappers for field role "print". Register the complete role first with ' +
+        'remappers.registerRole().'
     )
   })
 })
@@ -104,7 +101,32 @@ test.group('Field remappers | lookup', () => {
     const registry = new FieldRemappers()
 
     assert.equal(registry.get('input', 'boolean')?.defaultVariant, 'checkbox')
-    assert.isUndefined(registry.get('summary', 'rating'))
+  })
+
+  test('return null when the kind has no remapper in the role', ({ assert }) => {
+    const registry = new FieldRemappers()
+
+    assert.isNull(registry.get('summary', 'rating'))
+  })
+
+  test('return the remapper of a kind in a role from getOrFail', ({ assert }) => {
+    const registry = new FieldRemappers()
+
+    assert.strictEqual(
+      registry.getOrFail('summary', 'boolean', 'isPaid'),
+      registry.get('summary', 'boolean')
+    )
+  })
+
+  test('throw from getOrFail when the kind has no remapper in the role', ({ assert }) => {
+    const registry = new FieldRemappers()
+
+    assert.throws(
+      () => registry.getOrFail('summary', 'rating', 'stars'),
+      RuntimeException,
+      'No remapper for role "summary" and field kind "rating" (field "stars"). Register one ' +
+        'with remappers.registerRole() or remappers.registerRemappers().'
+    )
   })
 
   test('throw when a node has a role with no remapper for its kind', ({ assert }) => {
@@ -119,7 +141,9 @@ test.group('Field remappers | lookup', () => {
 
     assert.throws(
       () => registry.remapField(node, { stars: 4 }, 4, report),
-      E_MISSING_FIELD_REMAPPER
+      RuntimeException,
+      'No remapper for role "summary" and field kind "rating" (field "stars"). Register one ' +
+        'with remappers.registerRole() or remappers.registerRemappers().'
     )
   })
 })

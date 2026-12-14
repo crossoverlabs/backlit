@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-export { App, Context, HttpData, isStream } from '@usebacklit/foundation'
+export { App, Context, errors, HttpData, isStream } from '@usebacklit/foundation'
 export type {
   Handler,
   Middleware,
@@ -17,8 +17,13 @@ export type {
 } from '@usebacklit/foundation/types'
 export type { BacklitResponse } from '@usebacklit/protocol'
 
-export * from './errors.ts'
-export * from './symbols.ts'
-export * from './fields/main.ts'
-export * from './field_remappers/main.ts'
+export {
+  BooleanFieldBuilder,
+  FieldBuilder,
+  fields,
+  FieldsFactory,
+  NumberFieldBuilder,
+  TextFieldBuilder,
+} from './fields/main.ts'
+export { builtinRemappers, FieldRemappers, remappers } from './field_remappers/main.ts'
 export type * from './types/main.ts'

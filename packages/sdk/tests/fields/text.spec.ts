@@ -8,16 +8,11 @@
  */
 
 import { test } from '@japa/runner'
+import { RuntimeException } from '@poppinss/exception'
 
 import { collectDefects } from '../helpers/defects.ts'
-import {
-  builtinRemappers,
-  E_MISSING_FIELD_REMAPPER,
-  fields,
-  remappers,
-  NODE_FOR,
-  VALUE_FOR,
-} from '../../src/main.ts'
+import { builtinRemappers, fields, remappers } from '../../src/main.ts'
+import { NODE_FOR, VALUE_FOR } from '../../src/symbols.ts'
 
 test.group('Field | text | node', () => {
   test('produce a node in the role that the block asks for', ({ assert }) => {
@@ -138,7 +133,12 @@ test.group('Field | text | fallback role', (group) => {
   test('throw when the kind has no remapper in the role and no fallback role is given', ({
     assert,
   }) => {
-    assert.throws(() => fields.text('name')[NODE_FOR]({ role: 'detail' }), E_MISSING_FIELD_REMAPPER)
+    assert.throws(
+      () => fields.text('name')[NODE_FOR]({ role: 'detail' }),
+      RuntimeException,
+      'No remapper for role "detail" and field kind "text" (field "name"). Register one ' +
+        'with remappers.registerRole() or remappers.registerRemappers().'
+    )
   })
 })
 

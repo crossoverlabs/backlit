@@ -8,24 +8,18 @@
  */
 
 import { test } from '@japa/runner'
-import type { Exception } from '@poppinss/exception'
-import type { Field, FieldRole, GetFieldRoleAndVariantFor } from '@usebacklit/protocol'
 
 import {
-  E_MISSING_BAR_MAX,
-  E_MISSING_FIELD_REMAPPER,
-  E_MISSING_SLIDER_RANGE,
-  E_UNKNOWN_FIELD_REMAPPER_ROLE,
   fields,
   FieldBuilder,
-  FIELD_NAME,
-  FIELD_ROW,
-  NODE_FOR,
-  VALUE_FOR,
+  type Field,
   type FieldBuilderContract,
   type FieldNodeOptions,
+  type FieldRole,
+  type GetFieldRoleAndVariantFor,
   type ReportDefect,
 } from '../../src/main.ts'
+import { FIELD_NAME, FIELD_ROW, NODE_FOR, VALUE_FOR } from '../../src/symbols.ts'
 
 test.group('Types | block author | NODE_FOR', () => {
   test('ask for a role, and name a fallback role', ({ expectTypeOf }) => {
@@ -181,35 +175,5 @@ test.group('Types | block author | FieldBuilder', () => {
 
     // @ts-expect-error resolveRoleAndVariant is for the builder itself
     expectTypeOf(new RatingFieldBuilder().resolveRoleAndVariant).toBeFunction()
-  })
-})
-
-test.group('Types | block author | errors', () => {
-  test('throw E_MISSING_FIELD_REMAPPER with the role, the kind and the name', ({
-    expectTypeOf,
-  }) => {
-    expectTypeOf(E_MISSING_FIELD_REMAPPER).toBeConstructibleWith(['print', 'rating', 'stars'])
-    expectTypeOf(new E_MISSING_FIELD_REMAPPER(['print', 'rating', 'stars'])).toExtend<Exception>()
-    // @ts-expect-error the message needs the role, the kind and the name
-    new E_MISSING_FIELD_REMAPPER(['print'])
-  })
-
-  test('throw E_MISSING_BAR_MAX with the name of the field', ({ expectTypeOf }) => {
-    expectTypeOf(E_MISSING_BAR_MAX).toBeConstructibleWith(['sent'])
-    expectTypeOf(new E_MISSING_BAR_MAX(['sent'])).toExtend<Exception>()
-    // @ts-expect-error the message needs the name of the field
-    new E_MISSING_BAR_MAX([])
-  })
-
-  test('throw E_MISSING_SLIDER_RANGE with the name of the field', ({ expectTypeOf }) => {
-    expectTypeOf(E_MISSING_SLIDER_RANGE).toBeConstructibleWith(['hours'])
-    expectTypeOf(new E_MISSING_SLIDER_RANGE(['hours'])).toExtend<Exception>()
-    // @ts-expect-error the message needs the name of the field
-    new E_MISSING_SLIDER_RANGE([])
-  })
-
-  test('throw E_UNKNOWN_FIELD_REMAPPER_ROLE with the role', ({ expectTypeOf }) => {
-    expectTypeOf(E_UNKNOWN_FIELD_REMAPPER_ROLE).toBeConstructibleWith(['print'])
-    expectTypeOf(new E_UNKNOWN_FIELD_REMAPPER_ROLE(['print'])).toExtend<Exception>()
   })
 })

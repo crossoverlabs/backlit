@@ -42,8 +42,8 @@ test.group('Types | adonisjs', () => {
     expectTypeOf(options).toEqualTypeOf<AdonisJsOptions>()
   })
 
-  test('give the HttpContext of AdonisJS or undefined from adonisContext', ({ expectTypeOf }) => {
+  test('give the HttpContext of AdonisJS or null from adonisContext', ({ expectTypeOf }) => {
     expectTypeOf(adonisContext).parameters.toEqualTypeOf<[Context]>()
-    expectTypeOf(adonisContext).returns.toEqualTypeOf<HttpContext | undefined>()
+    expectTypeOf(adonisContext).returns.toEqualTypeOf<HttpContext | null>()
   })
 })
