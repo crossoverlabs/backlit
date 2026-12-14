@@ -18,6 +18,9 @@ import type { Context } from '@usebacklit/foundation'
  * The check uses `instanceof`, so it fails when the app has two copies of
  * `@adonisjs/core`.
  *
+ * @param ctx - The context of a Backlit call
+ *
+ * @example
  * ```ts
  * const request = adonisContext(ctx)?.request
  * ```

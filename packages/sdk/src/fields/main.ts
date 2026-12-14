@@ -8,7 +8,7 @@
  */
 
 export * from './field_builder.ts'
-export * from './factory.ts'
-export * from './boolean.ts'
-export * from './text.ts'
-export * from './number.ts'
+export * from './fields_factory.ts'
+export * from './boolean_field_builder.ts'
+export * from './text_field_builder.ts'
+export * from './number_field_builder.ts'

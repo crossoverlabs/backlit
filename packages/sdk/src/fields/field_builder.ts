@@ -29,6 +29,17 @@ export abstract class FieldBuilder {
    * It throws `RuntimeException` when the kind has a remapper in neither
    * role, because the block cannot emit the field. The message names the role
    * that the block asks for.
+   *
+   * @param kind - The kind of the field
+   * @param name - The name of the field, for the message of the error
+   * @param options - The role that the block asks for, and its fallback role
+   * @param variantOptions - The options of the declaration, which can give a
+   * variant for each role, such as `summaryVariant`
+   *
+   * @example
+   * ```ts
+   * const roleAndVariant = this.resolveRoleAndVariant('rating', this.#name, options, this.#options)
+   * ```
    */
   protected resolveRoleAndVariant<Kind extends Field['kind']>(
     kind: Kind,
@@ -108,6 +119,8 @@ export abstract class FieldBuilder {
    */
   #pickRole(kind: string, options: FieldNodeOptions): FieldRole {
     const { role, fallbackRole } = options
+    const hasFallbackRemapper =
+      fallbackRole !== undefined && remappers.get(fallbackRole, kind) !== null
 
     /**
      * The kind has a remapper in the role that the block asks for
@@ -119,7 +132,7 @@ export abstract class FieldBuilder {
     /**
      * The block names no fallback role, or the kind has no remapper in it
      */
-    if (fallbackRole === undefined || remappers.get(fallbackRole, kind) === null) {
+    if (!hasFallbackRemapper) {
       return role
     }
 

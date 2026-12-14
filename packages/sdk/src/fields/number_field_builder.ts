@@ -112,14 +112,42 @@ export class NumberFieldBuilder<
   extends FieldBuilder
   implements FieldBuilderContract<Name, number, Row>
 {
+  /**
+   * The name of the field, which is the key of its value in a record
+   */
   #name: Name
+
+  /**
+   * The options of the field: its format, the options of the format, its
+   * variants and its tone
+   */
   #options: NumberFieldOptions
+
+  /**
+   * The `configure` callbacks that give options for each record
+   */
   #recordOptions: RecordOptions<Row, NumberFieldRecordOptions>
 
+  /**
+   * The value that the field sends, at the type level only
+   */
   declare readonly [FIELD_VALUE]?: number
 
+  /**
+   * The row that the field reads, at the type level only
+   */
   declare readonly [FIELD_ROW]?: (row: Row) => void
 
+  /**
+   * @param name - The name of the field, which is the key of its value in a record
+   * @param options - The format of the field, and the options of that format
+   * @param recordOptions - The `configure` callbacks that give options for each record
+   *
+   * @example
+   * ```ts
+   * const stock = new NumberFieldBuilder('stock', { format: 'integer' })
+   * ```
+   */
   constructor(
     name: Name,
     options: NumberFieldOptions = {},
@@ -131,6 +159,14 @@ export class NumberFieldBuilder<
     this.#recordOptions = recordOptions
   }
 
+  /**
+   * The name of the field, so a resource can look the field up by it.
+   *
+   * @example
+   * ```ts
+   * const name = stock[FIELD_NAME]
+   * ```
+   */
   get [FIELD_NAME](): Name {
     return this.#name
   }
@@ -139,6 +175,15 @@ export class NumberFieldBuilder<
    * Returns a configured copy with a per-record callback appended, leaving
    * this field unchanged. The callback returns only the record options of the
    * format: each other key is `never`.
+   *
+   * @param callback - Gives the options of one record
+   *
+   * @example
+   * ```ts
+   * const total = fields
+   *   .number('total', { format: 'currency' })
+   *   .configure((order: Order) => ({ currency: order.currency }))
+   * ```
    */
   configure<
     NextRow = Row,
@@ -156,6 +201,14 @@ export class NumberFieldBuilder<
    * new `format`, and they take only the options of that format. `format` is
    * also the place where TypeScript infers `NextFormat`, because it does not
    * infer it through `NumberFieldOptions`, a conditional type.
+   *
+   * @param options - The options to merge over the options of the field, or
+   * the options of a new format
+   *
+   * @example
+   * ```ts
+   * const score = fields.number('score').configure({ format: 'percent', decimals: 1 })
+   * ```
    */
   configure<R = Row, NextFormat extends NumberFieldFormat = Format>(
     options: { format?: NextFormat } & NumberFieldOptions<NoInfer<NextFormat>>
@@ -163,6 +216,9 @@ export class NumberFieldBuilder<
   configure<NextRow = Row>(
     optionsOrCallback: NumberFieldOptions | NumberFieldConfigureCallback<NextRow>
   ): NumberFieldBuilder<Name, Row & NextRow, NumberFieldFormat> {
+    /**
+     * A callback adds the options of each record
+     */
     if (typeof optionsOrCallback === 'function') {
       return new NumberFieldBuilder<Name, Row & NextRow, NumberFieldFormat>(
         this.#name,
@@ -173,7 +229,7 @@ export class NumberFieldBuilder<
 
     return new NumberFieldBuilder<Name, Row & NextRow, NumberFieldFormat>(
       this.#name,
-      this.#keepsFormat(optionsOrCallback)
+      this.#isSameFormat(optionsOrCallback)
         ? { ...this.#options, ...optionsOrCallback }
         : { ...this.#baseOptions(), ...optionsOrCallback },
       this.#recordOptions.clone()
@@ -186,7 +242,7 @@ export class NumberFieldBuilder<
    * `configure` type the options for the format that they give, so options
    * that keep the format take only the options of `Format`.
    */
-  #keepsFormat(options: NumberFieldOptions): options is NumberFieldOptions<Format> {
+  #isSameFormat(options: NumberFieldOptions): options is NumberFieldOptions<Format> {
     return !('format' in options) || options.format === this.#options.format
   }
 
@@ -203,7 +259,14 @@ export class NumberFieldBuilder<
     }
   }
 
-  /** Returns an independent copy with the same configuration and callbacks. */
+  /**
+   * Returns an independent copy with the same configuration and callbacks.
+   *
+   * @example
+   * ```ts
+   * const copy = stock.clone()
+   * ```
+   */
   clone(): NumberFieldBuilder<Name, Row, Format> {
     return new NumberFieldBuilder<Name, Row, Format>(
       this.#name,
@@ -217,6 +280,13 @@ export class NumberFieldBuilder<
    * role. The node carries the format and each option that the field sets.
    * A built-in format leaves out `tone` in the input role. A format that an
    * app adds sends each option, also its variant options.
+   *
+   * @param options - The role that the block asks for, and its fallback role
+   *
+   * @example
+   * ```ts
+   * const node = stock[NODE_FOR]({ role: 'summary' })
+   * ```
    */
   [NODE_FOR](options: FieldNodeOptions): NumberField {
     const { label, description } = this.#options
@@ -242,32 +312,47 @@ export class NumberFieldBuilder<
    * `InvalidArgumentsException` when neither gives one. A slider needs `min`
    * and `max`, each from the field or from the record. It throws
    * `InvalidArgumentsException` when one of them is missing.
+   *
+   * @param row - The record to read the value from
+   * @param node - The node that `NODE_FOR` gave
+   * @param report - Receives the defect when the value cannot be converted
+   *
+   * @example
+   * ```ts
+   * const value = stock[VALUE_FOR](product, node, report)
+   * ```
    */
   [VALUE_FOR](row: Row, node: NumberField, report: ReportDefect): unknown {
     const record = row as Record<string, unknown>
     const recordOptions = this.#recordOptions.forRow(row)
-    if (!this.#acceptsTone(node.role) && 'tone' in recordOptions) {
+    const variant = 'variant' in node ? node.variant : undefined
+    const hasMin = node.min !== undefined || recordOptions.min !== undefined
+    const hasMax = node.max !== undefined || recordOptions.max !== undefined
+    const shouldDropTone = !this.#canHaveTone(node.role) && 'tone' in recordOptions
+    const isBarWithoutMax = variant === 'bar' && !hasMax
+    const isSliderWithoutRange = variant === 'slider' && (!hasMin || !hasMax)
+
+    /**
+     * The input role edits the number, so the tone of the record stays out
+     */
+    if (shouldDropTone) {
       delete recordOptions.tone
     }
 
-    if (
-      'variant' in node &&
-      node.variant === 'bar' &&
-      node.max === undefined &&
-      recordOptions.max === undefined
-    ) {
+    /**
+     * A bar fills against `max`, so it cannot show with no `max`
+     */
+    if (isBarWithoutMax) {
       throw new InvalidArgumentsException(
         `The number field "${this.#name}" shows a bar, but it has no max. Set max on the field, ` +
           'or return it from a configure callback.'
       )
     }
 
-    if (
-      'variant' in node &&
-      node.variant === 'slider' &&
-      ((node.min === undefined && recordOptions.min === undefined) ||
-        (node.max === undefined && recordOptions.max === undefined))
-    ) {
+    /**
+     * A slider picks between `min` and `max`, so it cannot show with no range
+     */
+    if (isSliderWithoutRange) {
       throw new InvalidArgumentsException(
         `The number field "${this.#name}" shows a slider, but it has no min or no max. Set min ` +
           'and max on the field, or return them from a configure callback.'
@@ -276,6 +361,9 @@ export class NumberFieldBuilder<
 
     const remapped = remappers.remapField(node, record, record[this.#name], report)
 
+    /**
+     * A value that is not a number, such as `null`, has no options
+     */
     if (typeof remapped !== 'number') {
       return remapped
     }
@@ -295,7 +383,7 @@ export class NumberFieldBuilder<
    * number, so it has no tone. Each other role shows the number in the colour
    * of its tone.
    */
-  #acceptsTone(role: FieldRole): boolean {
+  #canHaveTone(role: FieldRole): boolean {
     return role !== 'input'
   }
 
@@ -368,12 +456,11 @@ export class NumberFieldBuilder<
     const fieldOptions: NumberPlainOptions & { format?: NumberFieldFormat } = this.#options
     const { decimals, step, allowOutOfRange, tone, prefix, suffix } = fieldOptions
     const isPercent = fieldOptions.format === 'percent'
-    const min =
-      fieldOptions.min === undefined && isPercent && variant === 'slider' ? 0 : fieldOptions.min
-    const max =
+    const shouldDefaultMin = fieldOptions.min === undefined && isPercent && variant === 'slider'
+    const shouldDefaultMax =
       fieldOptions.max === undefined && isPercent && (variant === 'bar' || variant === 'slider')
-        ? 1
-        : fieldOptions.max
+    const min = shouldDefaultMin ? 0 : fieldOptions.min
+    const max = shouldDefaultMax ? 1 : fieldOptions.max
 
     return {
       ...(decimals !== undefined && { decimals }),
@@ -381,7 +468,7 @@ export class NumberFieldBuilder<
       ...(max !== undefined && { max }),
       ...(step !== undefined && { step }),
       ...(allowOutOfRange !== undefined && { allowOutOfRange }),
-      ...(tone !== undefined && this.#acceptsTone(role) && { tone }),
+      ...(tone !== undefined && this.#canHaveTone(role) && { tone }),
       ...(prefix !== undefined && { prefix }),
       ...(suffix !== undefined && { suffix }),
     }
@@ -392,6 +479,9 @@ export class NumberFieldBuilder<
    * the `configure` callbacks return an option for the record, in each role.
    */
   #numberValue(value: number, recordOptions: Partial<NumberFieldRecordOptions>): unknown {
+    /**
+     * An option of the record goes with the value
+     */
     if (Object.keys(recordOptions).length > 0) {
       return { value, ...recordOptions }
     }
@@ -413,11 +503,20 @@ export class NumberFieldBuilder<
     const currency =
       ('currency' in recordOptions ? recordOptions.currency : undefined) ?? node.currency
 
+    const isCurrencyCode = typeof currency === 'string' && CURRENCY_CODE.test(currency)
+
+    /**
+     * Money with no currency
+     */
     if (currency === undefined) {
       report('money has no currency')
       return null
     }
-    if (typeof currency !== 'string' || !CURRENCY_CODE.test(currency)) {
+
+    /**
+     * A currency that is not a code of three letters
+     */
+    if (!isCurrencyCode) {
       report(`expected a currency code of three letters, got ${JSON.stringify(currency)}`)
       return null
     }
@@ -439,10 +538,17 @@ export class NumberFieldBuilder<
   ): unknown {
     const unit = ('unit' in recordOptions ? recordOptions.unit : undefined) ?? node.unit
 
+    /**
+     * A measurement with no unit
+     */
     if (unit === undefined) {
       report('a measurement has no unit')
       return null
     }
+
+    /**
+     * A unit that `Intl.NumberFormat` does not know
+     */
     if (!this.#isUnit(unit)) {
       report(`expected a unit of Intl.NumberFormat, got ${JSON.stringify(unit)}`)
       return null
@@ -456,6 +562,9 @@ export class NumberFieldBuilder<
    * two of them joined with `-per-`, such as `kilometer-per-hour`.
    */
   #isUnit(name: unknown): boolean {
+    /**
+     * Only a string can name a unit
+     */
     if (typeof name !== 'string') {
       return false
     }

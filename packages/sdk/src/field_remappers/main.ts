@@ -14,12 +14,23 @@ import debug from '../debug.ts'
 import { builtinRemappers } from './builtin.ts'
 import type { FieldRemapperMap, RegisteredFieldRemapperEntry, ReportDefect } from '../types/main.ts'
 
-/** Owns the registered field remappers and runs them for SDK data. */
+/**
+ * Owns the registered field remappers and runs them for SDK data.
+ */
 export class FieldRemappers {
-  /** The complete remapper map registered for each field role. */
+  /**
+   * The complete remapper map registered for each field role
+   */
   #roleRemappers = new Map<FieldRole, Partial<Record<string, RegisteredFieldRemapperEntry>>>()
 
-  /** Registers the complete built-in role maps. */
+  /**
+   * Registers the complete built-in role maps.
+   *
+   * @example
+   * ```ts
+   * const registry = new FieldRemappers()
+   * ```
+   */
   constructor() {
     this.registerRole('summary', builtinRemappers.summary)
     this.registerRole('detail', builtinRemappers.detail)
@@ -30,6 +41,14 @@ export class FieldRemappers {
    * Registers a complete role map. Calling it again for the same role replaces
    * the complete map. Only `role` gives the role, so a built-in remapper of
    * another role can be reused in the map.
+   *
+   * @param role - The role that the map converts values for
+   * @param remappers - The remapper and the default variant of each kind in the role
+   *
+   * @example
+   * ```ts
+   * remappers.registerRole('print', { ...builtinRemappers.summary })
+   * ```
    */
   registerRole<Role extends FieldRole>(
     role: Role,
@@ -56,6 +75,16 @@ export class FieldRemappers {
    * the role, so a built-in remapper of another role can be reused in the map.
    *
    * It throws `InvalidArgumentsException` when the role is not registered.
+   *
+   * @param role - The registered role to add the remappers to
+   * @param remappers - The remapper and the default variant of each kind to add or replace
+   *
+   * @example
+   * ```ts
+   * remappers.registerRemappers('summary', {
+   *   boolean: { ...builtinRemappers.summary.boolean, remap: readYesNo },
+   * })
+   * ```
    */
   registerRemappers<Role extends FieldRole>(
     role: Role,
@@ -63,6 +92,9 @@ export class FieldRemappers {
   ): void {
     const registered = this.#roleRemappers.get(role)
 
+    /**
+     * A role must be registered whole before it gets single remappers
+     */
     if (registered === undefined) {
       throw new InvalidArgumentsException(
         `Cannot register remappers for field role "${role}". Register the complete role first ` +
@@ -114,6 +146,10 @@ export class FieldRemappers {
    */
   getOrFail(role: FieldRole, kind: string, name: string): RegisteredFieldRemapperEntry {
     const entry = this.get(role, kind)
+
+    /**
+     * The kind has no remapper in the role
+     */
     if (entry === null) {
       throw new RuntimeException(
         `No remapper for role "${role}" and field kind "${kind}" (field "${name}"). Register ` +
@@ -129,6 +165,16 @@ export class FieldRemappers {
    * remapper of the kind in the role of the field node.
    *
    * It throws `RuntimeException` when the kind has no remapper in the role.
+   *
+   * @param field - The node of the field, which gives its role and its kind
+   * @param record - The whole record
+   * @param value - The raw value of the field in the record
+   * @param report - Receives the defect when the value cannot be converted
+   *
+   * @example
+   * ```ts
+   * const value = remappers.remapField(node, record, record[node.name], report)
+   * ```
    */
   remapField(
     field: Field,

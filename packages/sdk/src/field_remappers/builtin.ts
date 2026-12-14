@@ -7,13 +7,24 @@
  * file that was distributed with this source code.
  */
 
-import { BooleanRemapper } from './boolean.ts'
-import { TextRemapper } from './text.ts'
-import { NumberRemapper } from './number.ts'
+import { BooleanRemapper } from './boolean_remapper.ts'
+import { TextRemapper } from './text_remapper.ts'
+import { NumberRemapper } from './number_remapper.ts'
 import type { FieldRemapperMap } from '../types/main.ts'
 
+/**
+ * Converts the stored values of a boolean field, for each built-in role
+ */
 const boolean = new BooleanRemapper()
+
+/**
+ * Converts the stored values of a text field, for each built-in role
+ */
 const text = new TextRemapper()
+
+/**
+ * Converts the stored values of a number field, for each built-in role
+ */
 const number = new NumberRemapper()
 
 /**

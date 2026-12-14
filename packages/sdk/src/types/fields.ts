@@ -36,7 +36,14 @@ import type { FIELD_NAME, FIELD_ROW, FIELD_VALUE, NODE_FOR, VALUE_FOR } from '..
  * ```
  */
 export type FieldNodeOptions = {
+  /**
+   * The role that the block asks for
+   */
   role: FieldRole
+
+  /**
+   * The role that the block also renders, for a kind with no remapper in `role`
+   */
   fallbackRole?: FieldRole | undefined
 }
 
@@ -56,13 +63,22 @@ export type FieldNodeOptions = {
 export interface FieldBuilderContract<
   Name extends string,
   Value = unknown,
-  // Row is contravariant, so the two ends of it read differently: a
-  // field whose Row is `unknown` reads any row, and a bound whose Row is
-  // `never` accepts any field. Values default to the first; bounds that
-  // must take every field write the second out.
+  /**
+   * Row is contravariant, so the two ends of it read differently: a field
+   * whose Row is `unknown` reads any row, and a bound whose Row is `never`
+   * accepts any field. Values default to the first; bounds that must take
+   * every field write the second out.
+   */
   in Row = unknown,
 > {
+  /**
+   * The name of the field, so a resource can look the field up by it
+   */
   readonly [FIELD_NAME]: Name
+
+  /**
+   * The value that the field sends, at the type level only
+   */
   readonly [FIELD_VALUE]?: Value
 
   /**
@@ -145,6 +161,9 @@ export type FieldRemapper<Role extends FieldRole, Kind extends GetFieldKindsForR
  * ```
  */
 export type FieldRemapperEntry<Role extends FieldRole, Kind extends GetFieldKindsForRole<Role>> = {
+  /**
+   * Converts the raw value of the kind for the role
+   */
   remap: FieldRemapper<Role, Kind>
 } & ([GetFieldVariantsFor<Role, Kind>] extends [never]
   ? { defaultVariant?: never }
@@ -161,6 +180,9 @@ export type FieldRemapperEntry<Role extends FieldRole, Kind extends GetFieldKind
  * field of one kind, can be stored as this erased entry.
  */
 export type RegisteredFieldRemapperEntry = {
+  /**
+   * Converts the raw value of the kind for the role
+   */
   remap(
     value: unknown,
     field: Field,
@@ -168,6 +190,11 @@ export type RegisteredFieldRemapperEntry = {
     parent: FieldRemappers,
     report: ReportDefect
   ): unknown
+
+  /**
+   * The variant of a field of the kind in the role, when the declaration
+   * gives none
+   */
   defaultVariant?: string | undefined
 }
 
@@ -217,12 +244,18 @@ export type BooleanFieldOptions = Prettify<FieldLabelOptions & GetFieldRoleOptio
 export type TextFieldOptions = Prettify<
   FieldLabelOptions &
     GetFieldRoleOptionsFor<'text'> & {
+      /**
+       * The tone of each value, sent only with `badge` and `indicator`
+       */
       tone?: Tone
     }
 >
 
 /** The per-record options returned by a `configure` callback on a text field. */
 export type TextFieldRecordOptions = {
+  /**
+   * The tone of the value of the record
+   */
   tone?: Tone | undefined
 }
 
@@ -316,6 +349,9 @@ export type NumberFieldOptions<Format extends NumberFieldFormat = NumberFieldFor
   Format extends unknown
     ? Prettify<
         FieldLabelOptions & {
+          /**
+           * What the number is, such as `integer`, `percent` or `currency`
+           */
           format?: Format
         } & NumberOptionsFor<Format> &
           NumberVariantOptions<Format>
