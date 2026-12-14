@@ -7,6 +7,7 @@
  * file that was distributed with this source code.
  */
 
+import { setImmediate } from 'node:timers/promises'
 import { MultipartFile } from '@adonisjs/core/bodyparser'
 import { HttpContext } from '@adonisjs/core/http'
 import { test } from '@japa/runner'
@@ -138,6 +139,48 @@ test.group('AdonisJS adapter | responses', () => {
       [success(), success(), redirect('orders', 'index')]
         .map((item) => `data: ${JSON.stringify(item)}\n\n`)
         .join('')
+    )
+  })
+
+  test('stop the stream of an action at its next event when the client disconnects', async ({
+    assert,
+  }) => {
+    const stopped = Promise.withResolvers<void>()
+    async function* progress() {
+      try {
+        while (true) {
+          /**
+           * An action awaits its work between two events. A loop with no
+           * await never gives Node.js a turn to see that the client left.
+           */
+          await setImmediate()
+          yield success()
+        }
+      } finally {
+        stopped.resolve()
+      }
+    }
+    const resolver = new FakeResolver().addAction(
+      { resource: 'orders', action: 'import' },
+      { isPublic: true, call: () => progress() }
+    )
+    const { url } = await startAdonisJsApp({ resolver })
+    const controller = new AbortController()
+
+    const response = await fetch(`${url}/backlit/actions/orders/import`, {
+      method: 'POST',
+      signal: controller.signal,
+    })
+    if (response.body === null) {
+      throw new TypeError('The stream of the action has no body')
+    }
+    const first = await response.body.getReader().read()
+    controller.abort()
+    await stopped.promise
+
+    assert.equal(
+      new TextDecoder().decode(first.value).split('\n\n')[0],
+      `data: ${JSON.stringify(success())}`
     )
   })
 

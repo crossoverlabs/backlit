@@ -20,6 +20,10 @@ export type { AdonisJsOptions } from '../types/adonisjs.ts'
  * The AdonisJS adapter. `app.mount` gives it the `App`, and it adds the routes
  * of Backlit to the router of the AdonisJS app.
  *
+ * @param router - The router of the AdonisJS app
+ * @param options - The options of the adapter, such as its prefix and its middleware
+ *
+ * @example
  * ```ts
  * // start/routes.ts
  * import router from '@adonisjs/core/services/router'
@@ -28,6 +32,7 @@ export type { AdonisJsOptions } from '../types/adonisjs.ts'
  * app.mount(adonisjs(router, { middleware: [auth] }))
  * ```
  */
+// beacon-allow server-code-placement: `app.mount(adonisjs(router))` reads as the name of the framework, and decisions 0066 and 0067 use this form.
 export function adonisjs(router: Router, options: AdonisJsOptions = {}): AdonisJsAdapter {
   return new AdonisJsAdapter(router, options)
 }

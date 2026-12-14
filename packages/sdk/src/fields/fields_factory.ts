@@ -9,9 +9,9 @@
 
 import Macroable from '@poppinss/macroable'
 
-import { BooleanFieldBuilder } from './boolean.ts'
-import { TextFieldBuilder } from './text.ts'
-import { NumberFieldBuilder } from './number.ts'
+import { BooleanFieldBuilder } from './boolean_field_builder.ts'
+import { TextFieldBuilder } from './text_field_builder.ts'
+import { NumberFieldBuilder } from './number_field_builder.ts'
 import type {
   BooleanFieldOptions,
   NumberFieldFormat,
@@ -31,6 +31,14 @@ import type {
 export class FieldsFactory extends Macroable {
   /**
    * Defines a boolean field.
+   *
+   * @param name - The name of the field, which is the key of its value in a record
+   * @param options - The options of the field
+   *
+   * @example
+   * ```ts
+   * const isPaid = fields.boolean('isPaid', { label: 'Paid' })
+   * ```
    */
   boolean<Name extends string>(name: Name, options: BooleanFieldOptions = {}) {
     return new BooleanFieldBuilder(name, options)
@@ -38,6 +46,14 @@ export class FieldsFactory extends Macroable {
 
   /**
    * Defines a text field.
+   *
+   * @param name - The name of the field, which is the key of its value in a record
+   * @param options - The options of the field
+   *
+   * @example
+   * ```ts
+   * const status = fields.text('status', { summaryVariant: 'badge', tone: 'info' })
+   * ```
    */
   text<Name extends string>(name: Name, options: TextFieldOptions = {}) {
     return new TextFieldBuilder(name, options)
@@ -49,6 +65,14 @@ export class FieldsFactory extends Macroable {
    * that format, and the variants that the format accepts. TypeScript does
    * not infer `Format` through `NumberFieldOptions`, a conditional type, so
    * `format` is also the place where it infers `Format`.
+   *
+   * @param name - The name of the field, which is the key of its value in a record
+   * @param options - The format of the field, and the options of that format
+   *
+   * @example
+   * ```ts
+   * const total = fields.number('total', { format: 'currency', currency: 'EUR' })
+   * ```
    */
   number<Name extends string, Format extends NumberFieldFormat = undefined>(
     name: Name,
@@ -58,5 +82,7 @@ export class FieldsFactory extends Macroable {
   }
 }
 
-/** The field builders, and where a host's own fields are added. */
+/**
+ * The field builders, and where a host's own fields are added.
+ */
 export const fields = new FieldsFactory()

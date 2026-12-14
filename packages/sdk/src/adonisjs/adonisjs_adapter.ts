@@ -94,6 +94,13 @@ export class AdonisJsAdapter implements AdapterContract {
   /**
    * Makes the HTTP kernel of the `App`, and adds the routes of Backlit to the
    * router.
+   *
+   * @param app - The Backlit app whose views and actions the routes run
+   *
+   * @example
+   * ```ts
+   * new App(resolver).mount(new AdonisJsAdapter(router))
+   * ```
    */
   attach(app: App): void {
     const kernel = new HttpKernel(app, {

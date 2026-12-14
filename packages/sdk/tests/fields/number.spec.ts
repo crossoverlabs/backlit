@@ -633,7 +633,9 @@ test.group('Field | number | unit', () => {
       { unit: '' },
     ])
     .run(({ assert }, { unit }) => {
-      // An app in JavaScript, or a value cast in TypeScript, can give any name.
+      /**
+       * An app in JavaScript, or a value cast in TypeScript, can give any name.
+       */
       const field = fields.number('measure', { format: 'unit', unit: unit as NumberUnit })
       const node = field[NODE_FOR]({ role: 'summary' })
       const { report, reasons } = collectDefects()
