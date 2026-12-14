@@ -14,5 +14,10 @@ import { createDebug } from 'obug'
  * `DEBUG=backlit:foundation`. A line gives the address and the status of a
  * call, and for an error, its class and its message. A line never gives the
  * body, a cookie value, a header or the user.
+ *
+ * @example
+ * ```ts
+ * debug('view "%s.%s" is not known, status 404', address.resource, address.view)
+ * ```
  */
 export default createDebug('backlit:foundation')

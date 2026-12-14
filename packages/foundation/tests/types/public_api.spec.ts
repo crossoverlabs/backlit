@@ -233,7 +233,9 @@ test.group('Types | App', () => {
 
   test('refuse an adapter with no attach', () => {
     const app = new App(new FakeResolver())
-    // The call only proves the type, so the test does not run it.
+    /**
+     * The call only proves the type, so the test does not run it.
+     */
     void (() => {
       // @ts-expect-error -- an adapter gives `attach(app)`
       app.mount({})
@@ -382,7 +384,9 @@ test.group('Types | HttpKernel', () => {
   })
 
   test('refuse a kernel with no onError', () => {
-    // The constructor throws with no `onError`, so the test does not run it.
+    /**
+     * The constructor throws with no `onError`, so the test does not run it.
+     */
     void (() => {
       // @ts-expect-error -- the adapter gives `onError`
       new HttpKernel(new App(new FakeResolver()), { middleware: [] })

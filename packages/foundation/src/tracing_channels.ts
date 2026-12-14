@@ -18,6 +18,7 @@ import type { HttpHandleTracingData } from './types.ts'
  * its reply. For a stream, it ends when the stream ends, is broken or is
  * cancelled. Each error that goes to `onError` is an `error` event.
  *
+ * @example
  * ```ts
  * import { tracingChannels } from '@usebacklit/foundation'
  *

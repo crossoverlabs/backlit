@@ -41,12 +41,23 @@ export interface User {}
 export type CookieOptions = {
   /** The life of the cookie, in seconds. */
   maxAge?: number
+
   /** The date when the cookie expires. */
   expires?: Date
+
+  /** The path of the URLs that get the cookie. */
   path?: string
+
+  /** The domain of the URLs that get the cookie. */
   domain?: string
+
+  /** Whether the browser sends the cookie only over HTTPS. */
   secure?: boolean
+
+  /** Whether the cookie is hidden from the JavaScript of the page. */
   httpOnly?: boolean
+
+  /** Whether the browser sends the cookie with a request from another site. */
   sameSite?: 'strict' | 'lax' | 'none'
 }
 
@@ -55,7 +66,10 @@ export type CookieOptions = {
  * when its `path` and its `domain` match the ones that set it.
  */
 export type DeleteCookieOptions = {
+  /** The path that set the cookie. */
   path?: string
+
+  /** The domain that set the cookie. */
   domain?: string
 }
 
@@ -67,18 +81,54 @@ export interface CookiesContract {
   /**
    * Gives the value of a cookie, as the framework reads it, or `null` when
    * the cookie is not set.
+   *
+   * @param name - The name of the cookie
+   *
+   * @example
+   * ```ts
+   * const cookies: CookiesContract = {
+   *   get: (name) => request.cookie(name) ?? null,
+   *   set,
+   *   delete: remove,
+   * }
+   * ```
    */
   get(name: string): string | null
 
   /**
    * Sets a cookie with the options of the author. The framework adds its own
    * defaults.
+   *
+   * @param name - The name of the cookie
+   * @param value - The value of the cookie
+   * @param options - The options of the author
+   *
+   * @example
+   * ```ts
+   * const cookies: CookiesContract = {
+   *   get,
+   *   set: (name, value, options) => response.cookie(name, value, options),
+   *   delete: remove,
+   * }
+   * ```
    */
   set(name: string, value: string, options: CookieOptions): void
 
   /**
    * Deletes a cookie. The `path` and the `domain` must match the ones that
    * set it.
+   *
+   * @param name - The name of the cookie
+   * @param options - The `path` and the `domain` that set the cookie
+   *
+   * @example
+   * ```ts
+   * const cookies: CookiesContract = {
+   *   get,
+   *   set,
+   *   delete: (name, options) => response.clearCookie(name, options),
+   * }
+   * ```
    */
   delete(name: string, options: DeleteCookieOptions): void
 }
@@ -94,6 +144,11 @@ export interface BodyparserContract {
    * the client sent. As the Fetch API does, it rejects with a `SyntaxError`
    * when the body is not valid JSON, and with a `TypeError` when the body is
    * not valid form data.
+   *
+   * @example
+   * ```ts
+   * const bodyparser: BodyparserContract = { body: async () => request.body() }
+   * ```
    */
   body(): Promise<unknown>
 }
@@ -102,8 +157,13 @@ export interface BodyparserContract {
  * The address of an HTTP call, as the route of the adapter gives it.
  */
 export type HttpAddress = {
+  /** Whether the route renders a view or invokes an action. */
   kind: 'view' | 'action'
+
+  /** The `:resource` parameter of the route. */
   resource: string
+
+  /** The `:view` or the `:action` parameter of the route. */
   name: string
 }
 
@@ -144,7 +204,10 @@ export type HttpErrorReporter = (error: unknown, ctx: Context) => void | Promise
  * the list.
  */
 export type HttpKernelOptions = {
+  /** The middleware list, in the order that it runs. */
   middleware?: Middleware[]
+
+  /** Gets each error that becomes the `error` response with status `500`. */
   onError: HttpErrorReporter
 }
 
@@ -204,7 +267,10 @@ export type ViewAddress = Pick<ViewTargetAddress, 'resource' | 'view'>
 
 /** The address of an action: `{ resource, action }`. */
 export type ActionAddress = {
+  /** The resource of the action. */
   resource: string
+
+  /** The name of the action in the resource. */
   action: string
 }
 
@@ -242,6 +308,17 @@ export interface Handler {
 
   /**
    * Runs the view or the action. A view gets `undefined` as its input.
+   *
+   * @param ctx - The context of the call
+   * @param input - The input of an action, or `undefined` for a view
+   *
+   * @example
+   * ```ts
+   * const handler: Handler = {
+   *   isPublic: false,
+   *   call: async (ctx, input) => deleteInvoice(ctx, input),
+   * }
+   * ```
    */
   call(ctx: Context, input: unknown): Promise<BacklitResponse> | AsyncIterable<BacklitResponse>
 }
@@ -252,10 +329,29 @@ export interface Handler {
  * lazily.
  */
 export interface Resolver {
-  /** Gives the handler of a view, or `null` for a view that it does not know. */
+  /**
+   * Gives the handler of a view, or `null` for a view that it does not know.
+   *
+   * @param address - The address of the view
+   *
+   * @example
+   * ```ts
+   * const handler = await resolver.view({ resource: 'invoices', view: 'index' })
+   * ```
+   */
   view(address: ViewAddress): Promise<Handler | null>
 
-  /** Gives the handler of an action, or `null` for an action that it does not know. */
+  /**
+   * Gives the handler of an action, or `null` for an action that it does not
+   * know.
+   *
+   * @param address - The address of the action
+   *
+   * @example
+   * ```ts
+   * const handler = await resolver.action({ resource: 'invoices', action: 'delete' })
+   * ```
+   */
   action(address: ActionAddress): Promise<Handler | null>
 }
 
@@ -276,11 +372,23 @@ export type Resolution = {
  * `App.mount` gives the `App` to `attach`, and the adapter then adds its
  * routes or starts to listen.
  *
+ * @example
  * ```ts
  * app.mount(adonisjs(router, { middleware }))
  * ```
  */
 export interface AdapterContract {
-  /** Takes the `App` that runs the calls of the adapter. */
+  /**
+   * Takes the `App` that runs the calls of the adapter.
+   *
+   * @param app - The `App` that runs the calls of the adapter
+   *
+   * @example
+   * ```ts
+   * const adapter: AdapterContract = {
+   *   attach: (app) => router.backlit(app),
+   * }
+   * ```
+   */
   attach(app: App): void
 }
