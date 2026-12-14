@@ -22,11 +22,7 @@ import type {
 
 import {
   fields,
-  NODE_FOR,
-  VALUE_FOR,
-  FIELD_NAME,
   type BooleanFieldBuilder,
-  type FIELD_VALUE,
   type FieldsFactory,
   type BooleanFieldOptions,
   type FieldLabelOptions,
@@ -39,6 +35,7 @@ import {
   type TextFieldBuilder,
   type TextFieldOptions,
 } from '../../src/main.ts'
+import { NODE_FOR, VALUE_FOR, FIELD_NAME, type FIELD_VALUE } from '../../src/symbols.ts'
 import type {} from '../helpers/rank_format.ts'
 
 test.group('Types | fields', () => {

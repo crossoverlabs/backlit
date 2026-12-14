@@ -16,7 +16,10 @@ export type AdonisJsOptions = {
   /**
    * The start of the path of each route. The adapter adds
    * `GET <prefix>/views/:resource/:view` and
-   * `POST <prefix>/actions/:resource/:action`. Defaults to `/backlit`.
+   * `POST <prefix>/actions/:resource/:action`. Defaults to `/backlit`. The
+   * adapter adds a `/` at the start when there is none, and removes each `/`
+   * at the end. An empty prefix, such as `''` or `/`, throws
+   * `InvalidArgumentsException`.
    */
   prefix?: string
 

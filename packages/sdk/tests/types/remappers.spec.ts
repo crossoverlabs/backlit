@@ -8,7 +8,7 @@
  */
 
 import { test } from '@japa/runner'
-import type { BooleanField, Field, NumberField } from '@usebacklit/protocol'
+import type { BooleanField, NumberField } from '@usebacklit/protocol'
 
 import {
   builtinRemappers,
@@ -17,6 +17,8 @@ import {
   type FieldRemapper,
   type FieldRemapperEntry,
   type FieldRemapperMap,
+  type Field,
+  type FieldRole,
   type RegisteredFieldRemapperEntry,
   type ReportDefect,
 } from '../../src/main.ts'
@@ -121,10 +123,12 @@ test.group('Types | remappers | registry', () => {
     registry.registerRole('print', {})
   })
 
-  test('return what the kind registered in the role, for any role and kind', ({ expectTypeOf }) => {
-    expectTypeOf(remappers.get('summary', 'rating')).toEqualTypeOf<
-      RegisteredFieldRemapperEntry | undefined
-    >()
+  test('return what the kind registered in the role, or null, for any role and kind', ({
+    expectTypeOf,
+  }) => {
+    expectTypeOf(
+      remappers.get('summary', 'rating')
+    ).toEqualTypeOf<RegisteredFieldRemapperEntry | null>()
     expectTypeOf<RegisteredFieldRemapperEntry['defaultVariant']>().toEqualTypeOf<
       string | undefined
     >()
@@ -137,6 +141,20 @@ test.group('Types | remappers | registry', () => {
         report: ReportDefect
       ) => unknown
     >()
+  })
+
+  test('return what the kind registered in the role from getOrFail, with no null', ({
+    expectTypeOf,
+  }) => {
+    expectTypeOf(remappers.getOrFail).toEqualTypeOf<
+      (role: FieldRole, kind: string, name: string) => RegisteredFieldRemapperEntry
+    >()
+  })
+
+  test('refuse getOrFail with no name of the field', ({ expectTypeOf }) => {
+    expectTypeOf(remappers.getOrFail).toBeCallableWith('summary', 'rating', 'stars')
+    // @ts-expect-error the message of the error names the field
+    expectTypeOf(remappers.getOrFail).toBeCallableWith('summary', 'rating')
   })
 
   test('remap a field node of any kind', ({ expectTypeOf }) => {

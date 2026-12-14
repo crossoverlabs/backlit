@@ -4,7 +4,8 @@
  * block does the same work when it sends a field with its data.
  */
 import type { Field, FieldRole } from '@usebacklit/protocol'
-import { NODE_FOR, VALUE_FOR, type FieldBuilderContract } from '@usebacklit/sdk'
+import type { FieldBuilderContract } from '@usebacklit/sdk'
+import { NODE_FOR, VALUE_FOR } from '@usebacklit/sdk/symbols'
 
 export type FieldJson = { field: Field; value: unknown }
 

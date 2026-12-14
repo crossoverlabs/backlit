@@ -10,6 +10,7 @@
 import { MultipartFile } from '@adonisjs/core/bodyparser'
 import { HttpContext } from '@adonisjs/core/http'
 import { test } from '@japa/runner'
+import { InvalidArgumentsException } from '@poppinss/exception'
 import { Context as CallContext, HttpData } from '@usebacklit/foundation'
 
 import {
@@ -79,6 +80,44 @@ test.group('AdonisJS adapter | routes', () => {
     assert.equal(unprefixed.status, 404)
     assert.notEqual(unprefixed.headers.get('content-type'), 'application/vnd.backlit+json')
   })
+})
+
+test.group('AdonisJS adapter | prefix', () => {
+  test('add a / at the start of a prefix that has none', async ({ assert }) => {
+    const resolver = new FakeResolver().addView(
+      { resource: 'invoices', view: 'index' },
+      { isPublic: true, call: async () => success() }
+    )
+    const { url } = await startAdonisJsApp({ resolver, adapter: { prefix: 'backlit/' } })
+
+    const response = await fetch(`${url}/backlit/views/invoices/index`)
+
+    assert.equal(response.status, 200)
+    assert.deepEqual(await response.json(), success())
+  })
+
+  test('remove each / at the end of the prefix', async ({ assert }) => {
+    const resolver = new FakeResolver().addView(
+      { resource: 'invoices', view: 'index' },
+      { isPublic: true, call: async () => success() }
+    )
+    const { url } = await startAdonisJsApp({ resolver, adapter: { prefix: '/backlit//' } })
+
+    const response = await fetch(`${url}/backlit/views/invoices/index`)
+
+    assert.equal(response.status, 200)
+    assert.deepEqual(await response.json(), success())
+  })
+
+  test('refuse a prefix that is empty after the normalization')
+    .with(['', '/'])
+    .run(async ({ assert }, prefix) => {
+      await assert.rejects(
+        () => startAdonisJsApp({ resolver: new FakeResolver(), adapter: { prefix } }),
+        InvalidArgumentsException,
+        'Invalid AdonisJS adapter options. "prefix" must not be empty'
+      )
+    })
 })
 
 test.group('AdonisJS adapter | responses', () => {
@@ -431,7 +470,7 @@ test.group('AdonisJS adapter | errors', () => {
 
 test.group('AdonisJS adapter | adonisContext', () => {
   test('give the HttpContext of a call that came through the adapter', async ({ assert }) => {
-    const contexts: (HttpContext | undefined)[] = []
+    const contexts: (HttpContext | null)[] = []
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
       {
@@ -450,7 +489,7 @@ test.group('AdonisJS adapter | adonisContext', () => {
     assert.equal(contexts[0]?.request.url(), '/backlit/views/invoices/index')
   })
 
-  test('give undefined for a call that did not come through the adapter', ({ assert }) => {
+  test('give null for a call that did not come through the adapter', ({ assert }) => {
     const address = { kind: 'view', resource: 'invoices', name: 'index', isPublic: true } as const
     const noTransport = new CallContext({ protocol: 'backlit', ...address })
     const otherFramework = new CallContext({
@@ -467,7 +506,7 @@ test.group('AdonisJS adapter | adonisContext', () => {
       }),
     })
 
-    assert.isUndefined(adonisContext(noTransport))
-    assert.isUndefined(adonisContext(otherFramework))
+    assert.isNull(adonisContext(noTransport))
+    assert.isNull(adonisContext(otherFramework))
   })
 })

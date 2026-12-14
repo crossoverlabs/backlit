@@ -8,17 +8,13 @@
  */
 
 import { test } from '@japa/runner'
+import { InvalidArgumentsException } from '@poppinss/exception'
 import type { NumberUnit } from '@usebacklit/protocol'
 
 import { collectDefects } from '../helpers/defects.ts'
 import type {} from '../helpers/rank_format.ts'
-import {
-  E_MISSING_BAR_MAX,
-  E_MISSING_SLIDER_RANGE,
-  fields,
-  NODE_FOR,
-  VALUE_FOR,
-} from '../../src/main.ts'
+import { fields } from '../../src/main.ts'
+import { NODE_FOR, VALUE_FOR } from '../../src/symbols.ts'
 
 test.group('Field | number | node', () => {
   test('produce a node with each option of the field', ({ assert }) => {
@@ -852,12 +848,17 @@ test.group('Field | number | bar', () => {
     assert.notProperty(node, 'max')
   })
 
-  test('throw E_MISSING_BAR_MAX when the field and the record give no max', ({ assert }) => {
+  test('throw when a bar has no max from the field nor from the record', ({ assert }) => {
     const field = fields.number('sent', { summaryVariant: 'bar' })
     const node = field[NODE_FOR]({ role: 'summary' })
     const { report } = collectDefects()
 
-    assert.throws(() => field[VALUE_FOR]({ sent: 42 }, node, report), E_MISSING_BAR_MAX)
+    assert.throws(
+      () => field[VALUE_FOR]({ sent: 42 }, node, report),
+      InvalidArgumentsException,
+      'The number field "sent" shows a bar, but it has no max. Set max on the field, or return ' +
+        'it from a configure callback.'
+    )
   })
 
   test('send the max of the record when only a configure callback gives max', ({ assert }) => {
@@ -916,20 +917,30 @@ test.group('Field | number | slider', () => {
     assert.notProperty(node, 'max')
   })
 
-  test('throw E_MISSING_SLIDER_RANGE when the field and the record give no max', ({ assert }) => {
+  test('throw when a slider has no max from the field nor from the record', ({ assert }) => {
     const field = fields.number('hours', { inputVariant: 'slider', min: 0 })
     const node = field[NODE_FOR]({ role: 'input' })
     const { report } = collectDefects()
 
-    assert.throws(() => field[VALUE_FOR]({ hours: 12 }, node, report), E_MISSING_SLIDER_RANGE)
+    assert.throws(
+      () => field[VALUE_FOR]({ hours: 12 }, node, report),
+      InvalidArgumentsException,
+      'The number field "hours" shows a slider, but it has no min or no max. Set min and max ' +
+        'on the field, or return them from a configure callback.'
+    )
   })
 
-  test('throw E_MISSING_SLIDER_RANGE when the field and the record give no min', ({ assert }) => {
+  test('throw when a slider has no min from the field nor from the record', ({ assert }) => {
     const field = fields.number('hours', { inputVariant: 'slider', max: 40 })
     const node = field[NODE_FOR]({ role: 'input' })
     const { report } = collectDefects()
 
-    assert.throws(() => field[VALUE_FOR]({ hours: 12 }, node, report), E_MISSING_SLIDER_RANGE)
+    assert.throws(
+      () => field[VALUE_FOR]({ hours: 12 }, node, report),
+      InvalidArgumentsException,
+      'The number field "hours" shows a slider, but it has no min or no max. Set min and max ' +
+        'on the field, or return them from a configure callback.'
+    )
   })
 
   test('send the range of the record when a configure callback gives min and max', ({ assert }) => {
