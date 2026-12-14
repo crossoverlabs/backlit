@@ -7,7 +7,8 @@
  * file that was distributed with this source code.
  */
 
-import type { CookieOptions, CookiesAdapter, DeleteCookieOptions } from '../types.ts'
+import { E_MISSING_COOKIE } from '../errors.ts'
+import type { CookieOptions, CookiesContract, DeleteCookieOptions } from '../types.ts'
 
 /**
  * The cookies of one HTTP call: `ctx.http.cookies`. The framework owns the
@@ -20,21 +21,53 @@ import type { CookieOptions, CookiesAdapter, DeleteCookieOptions } from '../type
  * ```ts
  * ctx.http.cookies.set('theme', 'dark', { maxAge: 3600 })
  * ctx.http.cookies.get('theme')
+ * ctx.http.cookies.getOrFail('session')
  * ctx.http.cookies.delete('theme', { path: '/' })
  * ```
  */
-export class CookieJar {
-  #adapter: CookiesAdapter
+export class CookieJar implements CookiesContract {
+  #adapter: CookiesContract
 
-  constructor(adapter: CookiesAdapter) {
+  constructor(adapter: CookiesContract) {
     this.#adapter = adapter
   }
 
   /**
-   * The value of a cookie, as the framework reads it, or `undefined`.
+   * The value of a cookie, as the framework reads it, or `null` when the
+   * cookie is not set.
+   *
+   * @param name - The name of the cookie
+   *
+   * @example
+   * ```ts
+   * const theme = ctx.http.cookies.get('theme') ?? 'light'
+   * ```
    */
-  get(name: string): string | undefined {
+  get(name: string): string | null {
     return this.#adapter.get(name)
+  }
+
+  /**
+   * The value of a cookie, as the framework reads it. It throws
+   * `E_MISSING_COOKIE` when the cookie is not set.
+   *
+   * @param name - The name of the cookie
+   *
+   * @example
+   * ```ts
+   * const sessionId = ctx.http.cookies.getOrFail('session')
+   * ```
+   */
+  getOrFail(name: string): string {
+    const value = this.#adapter.get(name)
+
+    /**
+     * The request does not have the cookie
+     */
+    if (value === null) {
+      throw new E_MISSING_COOKIE([name])
+    }
+    return value
   }
 
   /**

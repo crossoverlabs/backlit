@@ -56,7 +56,7 @@ test.group('MiddlewareRunner', () => {
   }) => {
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
-      { public: false, call: async () => success() }
+      { isPublic: false, call: async () => success() }
     )
     const app = new App(resolver)
     const auth: Middleware = async (ctx, next) => {

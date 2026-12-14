@@ -8,7 +8,7 @@
  */
 
 import { CookieJar } from './cookie_jar.ts'
-import type { BodyparserAdapter, CookiesAdapter } from '../types.ts'
+import type { BodyparserContract, CookiesContract } from '../types.ts'
 
 /**
  * The data of a call that came over HTTP: `ctx.http`. Each HTTP adapter maps
@@ -53,7 +53,7 @@ export class HttpData {
    */
   raw: unknown
 
-  #bodyparser: BodyparserAdapter
+  #bodyparser: BodyparserContract
 
   /**
    * The first read of the body. Each later call of `body()` gives the same
@@ -66,8 +66,8 @@ export class HttpData {
     url: URL
     headers: Headers
     ip: string | undefined
-    cookies: CookiesAdapter
-    bodyparser: BodyparserAdapter
+    cookies: CookiesContract
+    bodyparser: BodyparserContract
     raw: unknown
   }) {
     this.method = values.method

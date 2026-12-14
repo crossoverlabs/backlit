@@ -22,11 +22,12 @@ import {
   MiddlewareRunner,
 } from '../../src/main.ts'
 import type {
-  Adapter,
-  BodyparserAdapter,
+  ActionAddress,
+  AdapterContract,
+  BodyparserContract,
   CallResult,
   CookieOptions,
-  CookiesAdapter,
+  CookiesContract,
   DeleteCookieOptions,
   ErrorHandler,
   Handler,
@@ -37,8 +38,10 @@ import type {
   NextFn,
   Protocol,
   Resolution,
+  Resolver,
   StdioData,
   User,
+  ViewAddress,
 } from '../../src/types.ts'
 
 test.group('Types | context', () => {
@@ -135,11 +138,45 @@ test.group('Types | middleware', () => {
 })
 
 test.group('Types | App', () => {
-  test('give a handler public and call', ({ expectTypeOf }) => {
-    expectTypeOf<Handler['public']>().toEqualTypeOf<boolean>()
+  test('give a handler isPublic and call', ({ expectTypeOf }) => {
+    expectTypeOf<Handler['isPublic']>().toEqualTypeOf<boolean>()
     expectTypeOf<Handler['call']>().toEqualTypeOf<
       (ctx: Context, input: unknown) => Promise<BacklitResponse> | AsyncIterable<BacklitResponse>
     >()
+  })
+
+  test('refuse a handler with public in place of isPublic', () => {
+    const handler: Handler = {
+      // @ts-expect-error -- a handler gives `isPublic`, not `public`
+      public: true,
+      call: async () => ({ backlit: '0.0.0', type: 'success', status: 200 }),
+    }
+    void handler
+  })
+
+  test('give a handler or null from each method of a resolver', ({ expectTypeOf }) => {
+    expectTypeOf<Resolver['view']>().toEqualTypeOf<
+      (address: ViewAddress) => Promise<Handler | null>
+    >()
+    expectTypeOf<Resolver['action']>().toEqualTypeOf<
+      (address: ActionAddress) => Promise<Handler | null>
+    >()
+    const resolver: Resolver = { view: async () => null, action: async () => null }
+    void resolver
+  })
+
+  test('refuse a resolver that gives undefined for an unknown address', () => {
+    const resolver: Resolver = {
+      // @ts-expect-error -- a resolver gives `null` for an address that it does not know
+      view: async () => undefined,
+      // @ts-expect-error -- a resolver gives `null` for an address that it does not know
+      action: async () => undefined,
+    }
+    void resolver
+  })
+
+  test('give isFound and isPublic in a resolution', ({ expectTypeOf }) => {
+    expectTypeOf<Resolution>().toEqualTypeOf<{ isFound: boolean; isPublic: boolean }>()
   })
 
   test('give a resolution from resolve, and a call result from each entry point', ({
@@ -154,8 +191,8 @@ test.group('Types | App', () => {
   })
 
   test('give the App to an adapter with mount', ({ expectTypeOf }) => {
-    expectTypeOf<Adapter>().toEqualTypeOf<{ attach(app: App): void }>()
-    expectTypeOf<App['mount']>().toEqualTypeOf<(adapter: Adapter) => void>()
+    expectTypeOf<AdapterContract>().toEqualTypeOf<{ attach(app: App): void }>()
+    expectTypeOf<App['mount']>().toEqualTypeOf<(adapter: AdapterContract) => void>()
   })
 
   test('refuse an adapter with no attach', () => {
@@ -201,7 +238,7 @@ test.group('Types | ctx.http', () => {
       void http.formdata
     }
     // @ts-expect-error -- the bodyparser adapter has only `body`
-    const bodyparser: BodyparserAdapter = { json: async () => undefined }
+    const bodyparser: BodyparserContract = { json: async () => undefined }
     void readBody
     void bodyparser
   })
@@ -214,16 +251,17 @@ test.group('Types | ctx.http', () => {
           url: URL
           headers: Headers
           ip: string | undefined
-          cookies: CookiesAdapter
-          bodyparser: BodyparserAdapter
+          cookies: CookiesContract
+          bodyparser: BodyparserContract
           raw: unknown
         },
       ]
     >()
   })
 
-  test('give get, set and delete on the cookie jar', ({ expectTypeOf }) => {
-    expectTypeOf<CookieJar['get']>().toEqualTypeOf<(name: string) => string | undefined>()
+  test('give get, getOrFail, set and delete on the cookie jar', ({ expectTypeOf }) => {
+    expectTypeOf<CookieJar['get']>().toEqualTypeOf<(name: string) => string | null>()
+    expectTypeOf<CookieJar['getOrFail']>().toEqualTypeOf<(name: string) => string>()
     expectTypeOf<CookieJar['set']>().toEqualTypeOf<
       (name: string, value: string, options?: CookieOptions) => void
     >()
@@ -254,13 +292,17 @@ test.group('Types | ctx.http', () => {
     void unknownSameSite
   })
 
-  test('give the functions of the two adapters', ({ expectTypeOf }) => {
-    expectTypeOf<CookiesAdapter>().toEqualTypeOf<{
-      get(name: string): string | undefined
+  test('give the cookie jar as a CookiesContract', ({ expectTypeOf }) => {
+    expectTypeOf<CookieJar>().toMatchTypeOf<CookiesContract>()
+  })
+
+  test('give the functions of the two contracts', ({ expectTypeOf }) => {
+    expectTypeOf<CookiesContract>().toEqualTypeOf<{
+      get(name: string): string | null
       set(name: string, value: string, options: CookieOptions): void
       delete(name: string, options: DeleteCookieOptions): void
     }>()
-    expectTypeOf<BodyparserAdapter>().toEqualTypeOf<{
+    expectTypeOf<BodyparserContract>().toEqualTypeOf<{
       body(): Promise<unknown>
     }>()
   })
@@ -278,8 +320,11 @@ test.group('Types | HttpKernel', () => {
   })
 
   test('refuse a kernel with no onError', () => {
-    // @ts-expect-error -- the adapter gives `onError`
-    new HttpKernel(new App(new FakeResolver()), { middleware: [] })
+    // The constructor throws with no `onError`, so the test does not run it.
+    void (() => {
+      // @ts-expect-error -- the adapter gives `onError`
+      new HttpKernel(new App(new FakeResolver()), { middleware: [] })
+    })
   })
 
   test('take ctx.http and the address, and give the reply', ({ expectTypeOf }) => {

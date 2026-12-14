@@ -10,6 +10,8 @@
 import { test } from '@japa/runner'
 
 import { makeHttpRequest } from './helpers/http.ts'
+import { errors } from '../src/main.ts'
+
 test.group('HttpData | request', () => {
   test('give the method, the URL, the headers, the IP and the raw object of the adapter', ({
     assert,
@@ -53,7 +55,31 @@ test.group('HttpData | cookies', () => {
     const { http } = makeHttpRequest({ cookies: { session: 'abc' } })
 
     assert.equal(http.cookies.get('session'), 'abc')
-    assert.isUndefined(http.cookies.get('theme'))
+  })
+
+  test('give null for a cookie that is not set', ({ assert }) => {
+    const { http } = makeHttpRequest({ cookies: { session: 'abc' } })
+
+    assert.isNull(http.cookies.get('theme'))
+  })
+
+  test('give the value of a cookie from getOrFail', ({ assert }) => {
+    const { http } = makeHttpRequest({ cookies: { session: 'abc' } })
+
+    assert.equal(http.cookies.getOrFail('session'), 'abc')
+  })
+
+  test('throw E_MISSING_COOKIE from getOrFail for a cookie that is not set', ({ assert }) => {
+    assert.plan(3)
+    const { http } = makeHttpRequest({ cookies: { session: 'abc' } })
+
+    try {
+      http.cookies.getOrFail('theme')
+    } catch (error) {
+      assert.instanceOf(error, errors.E_MISSING_COOKIE)
+      assert.equal((error as InstanceType<typeof errors.E_MISSING_COOKIE>).code, 'E_MISSING_COOKIE')
+      assert.equal((error as Error).message, 'Missing cookie "theme"')
+    }
   })
 
   test('pass only the options that the author gives to set', ({ assert }) => {
@@ -91,7 +117,7 @@ test.group('HttpData | cookies', () => {
 
     http.cookies.delete('session', { path: '/admin', domain: 'example.com' })
 
-    assert.isUndefined(http.cookies.get('session'))
+    assert.isNull(http.cookies.get('session'))
     assert.deepEqual(cookies.deleted.get('session'), { path: '/admin', domain: 'example.com' })
   })
 })

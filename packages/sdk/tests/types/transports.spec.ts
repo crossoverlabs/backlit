@@ -27,7 +27,7 @@ test.group('Types | the server API of the transports', () => {
   test('give the types of the context, the user and the HTTP data', ({ expectTypeOf }) => {
     expectTypeOf<Context['user']>().toEqualTypeOf<User | undefined>()
     expectTypeOf<Context['http']>().toEqualTypeOf<HttpData | undefined>()
-    expectTypeOf<HttpData['cookies']['get']>().toEqualTypeOf<(name: string) => string | undefined>()
+    expectTypeOf<HttpData['cookies']['get']>().toEqualTypeOf<(name: string) => string | null>()
     expectTypeOf<HttpData['body']>().toEqualTypeOf<() => Promise<unknown>>()
   })
 
@@ -41,10 +41,10 @@ test.group('Types | the server API of the transports', () => {
   })
 
   test('make an App with a resolver of handlers', ({ expectTypeOf }) => {
-    expectTypeOf<Resolver['view']>().returns.toEqualTypeOf<Promise<Handler | undefined>>()
-    expectTypeOf<Resolver['action']>().returns.toEqualTypeOf<Promise<Handler | undefined>>()
+    expectTypeOf<Resolver['view']>().returns.toEqualTypeOf<Promise<Handler | null>>()
+    expectTypeOf<Resolver['action']>().returns.toEqualTypeOf<Promise<Handler | null>>()
     expectTypeOf<ConstructorParameters<typeof App>>().toEqualTypeOf<[Resolver]>()
-    const resolver: Resolver = { view: async () => undefined, action: async () => undefined }
+    const resolver: Resolver = { view: async () => null, action: async () => null }
     expectTypeOf(new App(resolver)).toEqualTypeOf<App>()
   })
 

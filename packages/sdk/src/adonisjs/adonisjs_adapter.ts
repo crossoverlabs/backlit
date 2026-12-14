@@ -9,7 +9,7 @@
 
 import type { HttpContext, Router } from '@adonisjs/core/http'
 import { type App, HttpData, HttpKernel } from '@usebacklit/foundation'
-import type { Adapter, HttpAddress, HttpErrorReporter } from '@usebacklit/foundation/types'
+import type { AdapterContract, HttpAddress, HttpErrorReporter } from '@usebacklit/foundation/types'
 
 import { adonisContext } from './adonis_context.ts'
 import type { AdonisJsOptions } from '../types/adonisjs.ts'
@@ -27,7 +27,7 @@ import type { AdonisJsOptions } from '../types/adonisjs.ts'
  * `request.body()` as it is: nested fields are objects, a repeated field is a
  * list, and a file of a multipart body is a `MultipartFile`.
  */
-export class AdonisJsAdapter implements Adapter {
+export class AdonisJsAdapter implements AdapterContract {
   #router: Router
   #options: AdonisJsOptions
 
@@ -87,7 +87,7 @@ export class AdonisJsAdapter implements Adapter {
       cookies: {
         get: (name) => {
           const value: unknown = request.cookie(name)
-          return typeof value === 'string' ? value : undefined
+          return typeof value === 'string' ? value : null
         },
         set: (name, value, options) => {
           response.cookie(name, value, options)

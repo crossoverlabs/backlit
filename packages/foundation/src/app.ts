@@ -13,7 +13,7 @@ import packageJson from '../package.json' with { type: 'json' }
 import type { Context } from './context.ts'
 import type {
   ActionAddress,
-  Adapter,
+  AdapterContract,
   CallResult,
   Resolution,
   Resolver,
@@ -54,7 +54,7 @@ export class App {
    * Gives this `App` to an adapter. The adapter adds its routes, or starts to
    * listen, and runs the calls that it gets through this `App`.
    */
-  mount(adapter: Adapter): void {
+  mount(adapter: AdapterContract): void {
     adapter.attach(this)
   }
 
@@ -69,7 +69,7 @@ export class App {
   ): Promise<Resolution> {
     const handler =
       kind === 'view' ? await this.#resolver.view(address) : await this.#resolver.action(address)
-    return { exists: handler !== undefined, isPublic: handler?.public === true }
+    return { isFound: handler !== null, isPublic: handler?.isPublic === true }
   }
 
   /**
@@ -80,10 +80,10 @@ export class App {
    */
   async renderView(ctx: Context, address: ViewAddress): Promise<CallResult> {
     const handler = await this.#resolver.view(address)
-    if (handler === undefined) {
+    if (handler === null) {
       return this.#error(404, `Unknown view "${address.resource}.${address.view}"`)
     }
-    if (!handler.public && ctx.user === undefined) {
+    if (!handler.isPublic && ctx.user === undefined) {
       return this.#error(401, 'Sign in to see this view')
     }
     return await handler.call(ctx, undefined)
@@ -100,10 +100,10 @@ export class App {
    */
   async invokeAction(ctx: Context, address: ActionAddress, input: unknown): Promise<CallResult> {
     const handler = await this.#resolver.action(address)
-    if (handler === undefined) {
+    if (handler === null) {
       return this.#error(404, `Unknown action "${address.resource}.${address.action}"`)
     }
-    if (!handler.public && ctx.user === undefined) {
+    if (!handler.isPublic && ctx.user === undefined) {
       return this.#error(401, 'Sign in to run this action')
     }
     return await handler.call(ctx, input)

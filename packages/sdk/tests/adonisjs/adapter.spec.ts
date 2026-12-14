@@ -28,7 +28,7 @@ test.group('AdonisJS adapter | routes', () => {
   test('render a view at GET /backlit/views/:resource/:view', async ({ assert }) => {
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
-      { public: true, call: async () => success() }
+      { isPublic: true, call: async () => success() }
     )
     const { url } = await startAdonisJsApp({ resolver })
 
@@ -44,7 +44,7 @@ test.group('AdonisJS adapter | routes', () => {
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'archive' },
       {
-        public: true,
+        isPublic: true,
         call: async (_ctx, input) => {
           inputs.push(input)
           return success()
@@ -67,7 +67,7 @@ test.group('AdonisJS adapter | routes', () => {
   test('add the routes under the prefix that the options give', async ({ assert }) => {
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
-      { public: true, call: async () => success() }
+      { isPublic: true, call: async () => success() }
     )
     const { url } = await startAdonisJsApp({ resolver, adapter: { prefix: '/admin' } })
 
@@ -85,7 +85,7 @@ test.group('AdonisJS adapter | responses', () => {
   test('write a stream as one SSE event for each response', async ({ assert }) => {
     const resolver = new FakeResolver().addAction(
       { resource: 'orders', action: 'import' },
-      { public: true, call: () => streamOf(success(), success(), redirect('orders', 'index')) }
+      { isPublic: true, call: () => streamOf(success(), success(), redirect('orders', 'index')) }
     )
     const { url } = await startAdonisJsApp({ resolver })
 
@@ -112,7 +112,7 @@ test.group('AdonisJS adapter | responses', () => {
     }
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
-      { public: false, call: async () => success() }
+      { isPublic: false, call: async () => success() }
     )
     const { url } = await startAdonisJsApp({ resolver, adapter: { middleware: [guestsToLogin] } })
 
@@ -131,7 +131,7 @@ test.group('AdonisJS adapter | ctx.http', () => {
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
       {
-        public: true,
+        isPublic: true,
         call: async (ctx) => {
           seen.push(ctx)
           return success()
@@ -155,7 +155,7 @@ test.group('AdonisJS adapter | ctx.http', () => {
     const resolver = new FakeResolver().addAction(
       { resource: 'auth', action: 'login' },
       {
-        public: true,
+        isPublic: true,
         call: async (ctx) => {
           ctx.http?.cookies.set('session', 'user-1', { path: '/' })
           return success()
@@ -175,12 +175,12 @@ test.group('AdonisJS adapter | ctx.http', () => {
   })
 
   test('read a cookie that AdonisJS signed', async ({ assert }) => {
-    const sessions: (string | undefined)[] = []
+    const sessions: (string | null | undefined)[] = []
     const resolver = new FakeResolver()
       .addAction(
         { resource: 'auth', action: 'login' },
         {
-          public: true,
+          isPublic: true,
           call: async (ctx) => {
             ctx.http?.cookies.set('session', 'user-1')
             return success()
@@ -190,7 +190,7 @@ test.group('AdonisJS adapter | ctx.http', () => {
       .addView(
         { resource: 'invoices', view: 'index' },
         {
-          public: true,
+          isPublic: true,
           call: async (ctx) => {
             sessions.push(ctx.http?.cookies.get('session'))
             return success()
@@ -204,14 +204,14 @@ test.group('AdonisJS adapter | ctx.http', () => {
     await fetch(`${url}/backlit/views/invoices/index`, { headers: { cookie: signed } })
     await fetch(`${url}/backlit/views/invoices/index`, { headers: { cookie: 'session=user-1' } })
 
-    assert.deepEqual(sessions, ['user-1', undefined])
+    assert.deepEqual(sessions, ['user-1', null])
   })
 
   test('delete a cookie through AdonisJS', async ({ assert }) => {
     const resolver = new FakeResolver().addAction(
       { resource: 'auth', action: 'logout' },
       {
-        public: true,
+        isPublic: true,
         call: async (ctx) => {
           ctx.http?.cookies.delete('session', { path: '/' })
           return success()
@@ -234,7 +234,7 @@ test.group('AdonisJS adapter | body', () => {
     const resolver = new FakeResolver().addAction(
       { resource: 'orders', action: 'create' },
       {
-        public: true,
+        isPublic: true,
         call: async (_ctx, input) => {
           inputs.push(input)
           return success()
@@ -259,7 +259,7 @@ test.group('AdonisJS adapter | body', () => {
     const resolver = new FakeResolver().addAction(
       { resource: 'orders', action: 'create' },
       {
-        public: true,
+        isPublic: true,
         call: async (_ctx, input) => {
           inputs.push(input)
           return success()
@@ -297,7 +297,7 @@ test.group('AdonisJS adapter | body', () => {
     const resolver = new FakeResolver().addAction(
       { resource: 'orders', action: 'create' },
       {
-        public: true,
+        isPublic: true,
         call: async (_ctx, input) => {
           inputs.push(input)
           return success()
@@ -324,7 +324,7 @@ test.group('AdonisJS adapter | body', () => {
     const resolver = new FakeResolver().addAction(
       { resource: 'orders', action: 'create' },
       {
-        public: true,
+        isPublic: true,
         call: async (ctx, input) => {
           reads.push({ input, body: await ctx.http?.body() })
           return success()
@@ -351,7 +351,7 @@ test.group('AdonisJS adapter | errors', () => {
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'archive' },
       {
-        public: true,
+        isPublic: true,
         call: async () => {
           throw failure
         },
@@ -380,7 +380,7 @@ test.group('AdonisJS adapter | errors', () => {
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'archive' },
       {
-        public: true,
+        isPublic: true,
         call: async () => {
           throw new Error('The database went away')
         },
@@ -404,7 +404,7 @@ test.group('AdonisJS adapter | errors', () => {
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'archive' },
       {
-        public: true,
+        isPublic: true,
         call: async () => {
           ran = true
           return success()
@@ -435,7 +435,7 @@ test.group('AdonisJS adapter | adonisContext', () => {
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
       {
-        public: true,
+        isPublic: true,
         call: async (ctx) => {
           contexts.push(adonisContext(ctx))
           return success()
@@ -461,7 +461,7 @@ test.group('AdonisJS adapter | adonisContext', () => {
         url: new URL('https://example.com/backlit/views/invoices/index'),
         headers: new Headers(),
         ip: undefined,
-        cookies: { get: () => undefined, set: () => undefined, delete: () => undefined },
+        cookies: { get: () => null, set: () => undefined, delete: () => undefined },
         bodyparser: { body: async () => undefined },
         raw: { framework: 'other' },
       }),
