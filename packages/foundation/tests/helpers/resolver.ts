@@ -11,7 +11,8 @@ import type { ActionAddress, Handler, Resolver, ViewAddress } from '../../src/ty
 
 /**
  * A resolver that keeps its views and actions in memory. A test adds the
- * handlers that it needs.
+ * handlers that it needs. It gives `null` for an address that it does not
+ * know.
  */
 export class FakeResolver implements Resolver {
   #views = new Map<string, Handler>()
@@ -28,11 +29,11 @@ export class FakeResolver implements Resolver {
   }
 
   async view(address: ViewAddress) {
-    return this.#views.get(`${address.resource}.${address.view}`)
+    return this.#views.get(`${address.resource}.${address.view}`) ?? null
   }
 
   async action(address: ActionAddress) {
-    return this.#actions.get(`${address.resource}.${address.action}`)
+    return this.#actions.get(`${address.resource}.${address.action}`) ?? null
   }
 }
 
@@ -47,11 +48,11 @@ export class FailingResolver implements Resolver {
     this.#failure = failure
   }
 
-  async view(_address: ViewAddress): Promise<Handler | undefined> {
+  async view(_address: ViewAddress): Promise<Handler | null> {
     throw this.#failure
   }
 
-  async action(_address: ActionAddress): Promise<Handler | undefined> {
+  async action(_address: ActionAddress): Promise<Handler | null> {
     throw this.#failure
   }
 }

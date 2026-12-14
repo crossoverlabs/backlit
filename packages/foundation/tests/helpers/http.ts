@@ -11,17 +11,18 @@ import type { BacklitResponse } from '@usebacklit/protocol'
 
 import { HttpData } from '../../src/main.ts'
 import type {
-  BodyparserAdapter,
+  BodyparserContract,
   CookieOptions,
-  CookiesAdapter,
+  CookiesContract,
   DeleteCookieOptions,
 } from '../../src/types.ts'
 
 /**
- * The cookies of a framework, in memory. `set` keeps the value and the
- * options as the jar gives them, and `delete` removes the cookie.
+ * The cookies of a framework, in memory. `get` gives `null` for a cookie that
+ * is not set. `set` keeps the value and the options as the jar gives them,
+ * and `delete` removes the cookie.
  */
-export class FakeCookiesAdapter implements CookiesAdapter {
+export class FakeCookiesAdapter implements CookiesContract {
   cookies = new Map<string, { value: string; options: CookieOptions }>()
   deleted = new Map<string, DeleteCookieOptions>()
 
@@ -32,7 +33,7 @@ export class FakeCookiesAdapter implements CookiesAdapter {
   }
 
   get(name: string) {
-    return this.cookies.get(name)?.value
+    return this.cookies.get(name)?.value ?? null
   }
 
   set(name: string, value: string, options: CookieOptions) {
@@ -53,7 +54,7 @@ export class FakeCookiesAdapter implements CookiesAdapter {
  * object with the value of each field. A body of another content type gives
  * its text. `reads` counts each parse of the body.
  */
-export class FakeBodyparserAdapter implements BodyparserAdapter {
+export class FakeBodyparserAdapter implements BodyparserContract {
   reads = 0
   #body: string
   #contentType: string

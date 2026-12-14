@@ -28,10 +28,10 @@ export class FakeResolver implements Resolver {
   }
 
   async view(address: { resource: string; view: string }) {
-    return this.#views.get(`${address.resource}.${address.view}`)
+    return this.#views.get(`${address.resource}.${address.view}`) ?? null
   }
 
   async action(address: { resource: string; action: string }) {
-    return this.#actions.get(`${address.resource}.${address.action}`)
+    return this.#actions.get(`${address.resource}.${address.action}`) ?? null
   }
 }

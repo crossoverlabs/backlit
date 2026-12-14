@@ -8,13 +8,13 @@
  */
 
 import type { App } from '../../src/main.ts'
-import type { Adapter } from '../../src/types.ts'
+import type { AdapterContract } from '../../src/types.ts'
 
 /**
  * An adapter that keeps each `App` that it gets, as a framework adapter keeps
  * the `App` that runs its routes.
  */
-export class FakeAdapter implements Adapter {
+export class FakeAdapter implements AdapterContract {
   apps: App[] = []
 
   attach(app: App) {

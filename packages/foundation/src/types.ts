@@ -60,23 +60,41 @@ export type DeleteCookieOptions = {
 }
 
 /**
- * The functions with which an adapter reads and writes the cookies of its
+ * The contract with which an adapter reads and writes the cookies of its
  * framework. The framework signs and encrypts the values.
  */
-export type CookiesAdapter = {
-  get(name: string): string | undefined
+export interface CookiesContract {
+  /**
+   * Gives the value of a cookie, as the framework reads it, or `null` when
+   * the cookie is not set.
+   */
+  get(name: string): string | null
+
+  /**
+   * Sets a cookie with the options of the author. The framework adds its own
+   * defaults.
+   */
   set(name: string, value: string, options: CookieOptions): void
+
+  /**
+   * Deletes a cookie. The `path` and the `domain` must match the ones that
+   * set it.
+   */
   delete(name: string, options: DeleteCookieOptions): void
 }
 
 /**
- * The function with which an adapter reads the body of its framework, as the
- * framework parsed it. `body` gives the same kind of value for JSON and for
- * form data, so the caller does not know which one the client sent. As the
- * Fetch API does, it rejects with a `SyntaxError` when the body is not valid
- * JSON, and with a `TypeError` when the body is not valid form data.
+ * The contract with which an adapter reads the body of its framework, as the
+ * framework parsed it.
  */
-export type BodyparserAdapter = {
+export interface BodyparserContract {
+  /**
+   * Gives the body, as the framework parsed it. It gives the same kind of
+   * value for JSON and for form data, so the caller does not know which one
+   * the client sent. As the Fetch API does, it rejects with a `SyntaxError`
+   * when the body is not valid JSON, and with a `TypeError` when the body is
+   * not valid form data.
+   */
   body(): Promise<unknown>
 }
 
@@ -194,7 +212,7 @@ export type ErrorHandler = (error: unknown, ctx: Context) => Promise<CallResult>
  */
 export interface Handler {
   /** Whether the view or the action runs with no user. */
-  public: boolean
+  isPublic: boolean
 
   /**
    * Runs the view or the action. A view gets `undefined` as its input.
@@ -203,21 +221,27 @@ export interface Handler {
 }
 
 /**
- * Finds the handler of an address. Each method gives `undefined` for an
- * address that it does not know. Each method is async, so that a resource can
- * load lazily.
+ * Finds the handler of an address. Each method gives `null` for an address
+ * that it does not know. Each method is async, so that a resource can load
+ * lazily.
  */
 export interface Resolver {
-  view(address: ViewAddress): Promise<Handler | undefined>
-  action(address: ActionAddress): Promise<Handler | undefined>
+  /** Gives the handler of a view, or `null` for a view that it does not know. */
+  view(address: ViewAddress): Promise<Handler | null>
+
+  /** Gives the handler of an action, or `null` for an action that it does not know. */
+  action(address: ActionAddress): Promise<Handler | null>
 }
 
 /**
  * What `App.resolve` gives for an address. `isPublic` is `false` when the
- * address does not exist.
+ * address is not found.
  */
 export type Resolution = {
-  exists: boolean
+  /** Whether the resolver knows the address. */
+  isFound: boolean
+
+  /** Whether the view or the action runs with no user. */
   isPublic: boolean
 }
 
@@ -230,6 +254,7 @@ export type Resolution = {
  * app.mount(adonisjs(router, { middleware }))
  * ```
  */
-export interface Adapter {
+export interface AdapterContract {
+  /** Takes the `App` that runs the calls of the adapter. */
   attach(app: App): void
 }

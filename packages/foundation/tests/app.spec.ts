@@ -27,25 +27,25 @@ test.group('App | mount', () => {
 })
 
 test.group('App | resolve', () => {
-  test('give an unknown address as missing and not public', async ({ assert }) => {
+  test('give an unknown address as not found and not public', async ({ assert }) => {
     const app = new App(new FakeResolver())
 
     assert.deepEqual(await app.resolve('view', { resource: 'invoices', view: 'index' }), {
-      exists: false,
+      isFound: false,
       isPublic: false,
     })
     assert.deepEqual(await app.resolve('action', { resource: 'invoices', action: 'delete' }), {
-      exists: false,
+      isFound: false,
       isPublic: false,
     })
   })
 
-  test('give a public view as existing and public, and not run it', async ({ assert }) => {
+  test('give a public view as found and public, and not run it', async ({ assert }) => {
     let ran = false
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
       {
-        public: true,
+        isPublic: true,
         call: async () => {
           ran = true
           return success()
@@ -58,16 +58,16 @@ test.group('App | resolve', () => {
       view: 'index',
     })
 
-    assert.deepEqual(resolution, { exists: true, isPublic: true })
+    assert.deepEqual(resolution, { isFound: true, isPublic: true })
     assert.isFalse(ran)
   })
 
-  test('give a private action as existing and not public, and not run it', async ({ assert }) => {
+  test('give a private action as found and not public, and not run it', async ({ assert }) => {
     let ran = false
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'delete' },
       {
-        public: false,
+        isPublic: false,
         call: async () => {
           ran = true
           return refresh()
@@ -80,7 +80,7 @@ test.group('App | resolve', () => {
       action: 'delete',
     })
 
-    assert.deepEqual(resolution, { exists: true, isPublic: false })
+    assert.deepEqual(resolution, { isFound: true, isPublic: false })
     assert.isFalse(ran)
   })
 })
@@ -99,7 +99,7 @@ test.group('App | renderView', () => {
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
       {
-        public: false,
+        isPublic: false,
         call: async () => {
           ran = true
           return success()
@@ -121,7 +121,7 @@ test.group('App | renderView', () => {
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
       {
-        public: false,
+        isPublic: false,
         call: async (ctx) => {
           received = ctx
           return success()
@@ -142,7 +142,7 @@ test.group('App | renderView', () => {
   test('give the response of a public view with no user', async ({ assert }) => {
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
-      { public: true, call: async () => success() }
+      { isPublic: true, call: async () => success() }
     )
 
     const result = await new App(resolver).renderView(makeContext(), {
@@ -156,7 +156,7 @@ test.group('App | renderView', () => {
   test('give the stream of a view that streams', async ({ assert }) => {
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
-      { public: true, call: () => streamOf(success(), success()) }
+      { isPublic: true, call: () => streamOf(success(), success()) }
     )
 
     const result = await new App(resolver).renderView(makeContext(), {
@@ -187,7 +187,7 @@ test.group('App | invokeAction', () => {
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'delete' },
       {
-        public: false,
+        isPublic: false,
         call: async () => {
           ran = true
           return refresh()
@@ -212,7 +212,7 @@ test.group('App | invokeAction', () => {
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'delete' },
       {
-        public: false,
+        isPublic: false,
         call: async (ctx, input) => {
           received = { ctx, input }
           return refresh()
@@ -234,7 +234,7 @@ test.group('App | invokeAction', () => {
   test('give the stream of an action that streams', async ({ assert }) => {
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'import' },
-      { public: true, call: () => streamOf(success(), refresh()) }
+      { isPublic: true, call: () => streamOf(success(), refresh()) }
     )
 
     const result = await new App(resolver).invokeAction(

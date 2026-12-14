@@ -8,6 +8,7 @@
  */
 
 import { test } from '@japa/runner'
+import { InvalidArgumentsException } from '@poppinss/exception'
 
 import { error, refresh, streamOf, success } from './helpers/calls.ts'
 import {
@@ -18,7 +19,7 @@ import {
 } from './helpers/http.ts'
 import { FailingResolver, FakeResolver } from './helpers/resolver.ts'
 import { App, Context, HttpKernel } from '../src/main.ts'
-import type { Middleware } from '../src/types.ts'
+import type { HttpKernelOptions, Middleware } from '../src/types.ts'
 
 test.group('HttpKernel | entry points', () => {
   test('call the view with the protocol, the address and ctx.http', async ({ assert }) => {
@@ -26,7 +27,7 @@ test.group('HttpKernel | entry points', () => {
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
       {
-        public: true,
+        isPublic: true,
         call: async (ctx) => {
           seen.push(ctx)
           return success()
@@ -56,7 +57,7 @@ test.group('HttpKernel | entry points', () => {
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'update' },
       {
-        public: true,
+        isPublic: true,
         call: async (ctx, input) => {
           calls.push({ ctx, input })
           return refresh()
@@ -95,7 +96,7 @@ test.group('HttpKernel | entry points', () => {
       const resolver = new FakeResolver().addAction(
         { resource: 'invoices', action: 'update' },
         {
-          public: true,
+          isPublic: true,
           call: async (_ctx, input) => {
             inputs.push(input)
             return refresh()
@@ -120,7 +121,7 @@ test.group('HttpKernel | entry points', () => {
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'update' },
       {
-        public: true,
+        isPublic: true,
         call: async (_ctx, input) => {
           inputs.push(input)
           return refresh()
@@ -150,7 +151,7 @@ test.group('HttpKernel | entry points', () => {
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'update' },
       {
-        public: true,
+        isPublic: true,
         call: async (ctx, input) => {
           reads.push({ input, body: await ctx.http?.body() })
           return refresh()
@@ -177,7 +178,7 @@ test.group('HttpKernel | entry points', () => {
   test('read no body for a view', async ({ assert }) => {
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
-      { public: true, call: async () => success() }
+      { isPublic: true, call: async () => success() }
     )
     const { http, bodyparser } = makeHttpRequest({ body: '{', contentType: 'application/json' })
 
@@ -204,7 +205,7 @@ test.group('HttpKernel | entry points', () => {
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
       {
-        public: true,
+        isPublic: true,
         call: async () => {
           steps.push('view')
           return success()
@@ -231,7 +232,7 @@ test.group('HttpKernel | entry points', () => {
     }
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
-      { public: false, call: async () => success() }
+      { isPublic: false, call: async () => success() }
     )
     const kernel = new HttpKernel(new App(resolver), { middleware: [auth], onError: () => {} })
     const address = { kind: 'view', resource: 'invoices', name: 'index' } as const
@@ -298,7 +299,7 @@ test.group('HttpKernel | replies', () => {
     const response = error(422, 'The amount is too high')
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
-      { public: true, call: async () => response }
+      { isPublic: true, call: async () => response }
     )
 
     const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
@@ -318,7 +319,7 @@ test.group('HttpKernel | replies', () => {
   }) => {
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'import' },
-      { public: true, call: () => streamOf(success(), refresh()) }
+      { isPublic: true, call: () => streamOf(success(), refresh()) }
     )
 
     const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
@@ -349,7 +350,7 @@ test.group('HttpKernel | errors', () => {
         return next()
       }
       const handler = {
-        public: true,
+        isPublic: true,
         call: async () => {
           throw failure
         },
@@ -390,7 +391,7 @@ test.group('HttpKernel | errors', () => {
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'import' },
       {
-        public: true,
+        isPublic: true,
         call: async function* () {
           yield success()
           throw failure
@@ -436,7 +437,7 @@ test.group('HttpKernel | errors', () => {
       }
       const resolver = new FakeResolver().addAction(
         { resource: 'invoices', action: 'update' },
-        { public: true, call: async () => refresh() }
+        { isPublic: true, call: async () => refresh() }
       )
 
       const reply = await new HttpKernel(new App(resolver), {
@@ -510,7 +511,7 @@ test.group('HttpKernel | errors', () => {
   }) => {
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'update' },
-      { public: true, call: async () => refresh() }
+      { isPublic: true, call: async () => refresh() }
     )
     const { http } = makeHttpRequestWithFailingBody(new Error('socket reset'))
 
@@ -534,7 +535,7 @@ test.group('HttpKernel | errors', () => {
     const reported: { error: unknown; ctx: Context }[] = []
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'update' },
-      { public: true, call: async () => refresh() }
+      { isPublic: true, call: async () => refresh() }
     )
     const { http } = makeHttpRequestWithFailingBody(failure)
 
@@ -560,7 +561,7 @@ test.group('HttpKernel | cookies', () => {
     }
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
-      { public: true, call: async () => success() }
+      { isPublic: true, call: async () => success() }
     )
     const { http, cookies } = makeHttpRequest()
 
@@ -570,5 +571,53 @@ test.group('HttpKernel | cookies', () => {
     )
 
     assert.equal(cookies.get('theme'), 'dark')
+  })
+})
+
+test.group('HttpKernel | options', () => {
+  /**
+   * An app that does not use TypeScript can pass any value, so each test
+   * casts the options.
+   */
+  const makeKernel = (options: unknown) =>
+    new HttpKernel(new App(new FakeResolver()), options as HttpKernelOptions)
+
+  test('throw when onError is not a function', ({ assert }) => {
+    assert.plan(2)
+    try {
+      makeKernel({ onError: 'log' })
+    } catch (failure) {
+      assert.instanceOf(failure, InvalidArgumentsException)
+      assert.equal(
+        (failure as Error).message,
+        'Invalid HttpKernel options. The "onError" option must be a function'
+      )
+    }
+  })
+
+  test('throw when middleware is not an array', ({ assert }) => {
+    assert.plan(2)
+    try {
+      makeKernel({ onError: () => {}, middleware: async () => success() })
+    } catch (failure) {
+      assert.instanceOf(failure, InvalidArgumentsException)
+      assert.equal(
+        (failure as Error).message,
+        'Invalid HttpKernel options. The "middleware" option must be an array of functions'
+      )
+    }
+  })
+
+  test('throw when an item of middleware is not a function', ({ assert }) => {
+    assert.plan(2)
+    try {
+      makeKernel({ onError: () => {}, middleware: [async () => success(), 'auth'] })
+    } catch (failure) {
+      assert.instanceOf(failure, InvalidArgumentsException)
+      assert.equal(
+        (failure as Error).message,
+        'Invalid HttpKernel options. Each item of the "middleware" option must be a function'
+      )
+    }
   })
 })

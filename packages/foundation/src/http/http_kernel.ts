@@ -7,6 +7,7 @@
  * file that was distributed with this source code.
  */
 
+import { InvalidArgumentsException } from '@poppinss/exception'
 import type { BacklitResponse, ErrorResponse } from '@usebacklit/protocol'
 
 import packageJson from '../../package.json' with { type: 'json' }
@@ -65,12 +66,55 @@ export class HttpKernel {
   #onError: HttpErrorReporter
 
   constructor(app: App, options: HttpKernelOptions) {
+    this.#assertOptions(options)
     this.#app = app
     this.#onError = options.onError
     this.#runner = new MiddlewareRunner(options.middleware ?? [], async (error, ctx) => {
       await this.#onError(error, ctx)
       return this.#error(500, 'Server error')
     })
+  }
+
+  /**
+   * Checks the options at run time, because an adapter can pass the options
+   * of an app that does not use TypeScript. It throws
+   * `InvalidArgumentsException` for a wrong option.
+   */
+  #assertOptions(options: HttpKernelOptions): void {
+    /**
+     * `onError` is required, and the kernel calls it
+     */
+    if (typeof options.onError !== 'function') {
+      throw new InvalidArgumentsException(
+        'Invalid HttpKernel options. The "onError" option must be a function'
+      )
+    }
+
+    /**
+     * With no `middleware`, the kernel runs no middleware
+     */
+    if (options.middleware === undefined) {
+      return
+    }
+
+    /**
+     * The kernel runs the middleware in the order of the list
+     */
+    if (!Array.isArray(options.middleware)) {
+      throw new InvalidArgumentsException(
+        'Invalid HttpKernel options. The "middleware" option must be an array of functions'
+      )
+    }
+
+    /**
+     * The runner calls each item of the list
+     */
+    const hasNonFunction = options.middleware.some((middleware) => typeof middleware !== 'function')
+    if (hasNonFunction) {
+      throw new InvalidArgumentsException(
+        'Invalid HttpKernel options. Each item of the "middleware" option must be a function'
+      )
+    }
   }
 
   /**
@@ -142,7 +186,7 @@ export class HttpKernel {
        */
       return this.#serverError(error, this.#context(http, address, false))
     }
-    if (!resolution.exists) {
+    if (!resolution.isFound) {
       const response = this.#error(
         404,
         `Unknown ${address.kind} "${address.resource}.${address.name}"`
