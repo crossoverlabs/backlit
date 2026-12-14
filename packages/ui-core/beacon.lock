@@ -1,6 +1,7 @@
 {
   "agents": [
-    "claude"
+    "claude",
+    "codex"
   ],
   "docsIndex": "Backlit ui-core docs index",
   "bundles": [

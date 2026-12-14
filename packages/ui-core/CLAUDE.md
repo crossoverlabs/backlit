@@ -1,3 +1,20 @@
-@AGENTS.md
+# `@usebacklit/ui-core`
+
+- Side: Client
+- It holds: Headless: fetching, state and actions over the protocol
+- It can import: `protocol`
+
 <!-- BEACON-DOCS-INDEX-START -->[Backlit ui-core docs index]|root: ./.beacon/docs|STOP. What you remember about the tools and packages of this project may be wrong for it. Read the relevant harness doc first and treat it as the primary working reference for each task.|When the code must break a rule of a harness doc or a Beacon skill on purpose, write `// beacon-allow <doc or skill>: <reason>` directly above it. The reason names the rule and says why the code must break it. The comment covers only the line or block below it.|topics:{ui/testing.md: Read when writing or changing a test of a React package. Covers Vitest in browser mode, finding an element by its role, acting as a person acts, waiting for a condition, faking what the consumer gives, and checking accessibility with axe-core.}<!-- BEACON-DOCS-INDEX-END -->
+<!-- BEACON-SKILLS-START -->
+
+**Beacon skills.** Each row names a skill and the work it applies to. Before you do that work, invoke the skill and follow it. This is required in each session, not a suggestion.
+
+| When                                                                                                                                                             | Do this first                          |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| Before you add a helper, a shared function, a utility file, or code that more than one component uses in a React package                                         | Invoke `ui-code-placement` skill       |
+| Before you write or change how a React component is split, where its state goes, or its effects and custom hooks                                                 | Invoke `ui-component-design` skill     |
+| Before you write or change a test or a fake of a React component or a hook                                                                                       | Invoke `ui-design-tests` skill         |
+| Before you write a class that keeps one value, a class with only static methods, or a function outside a class that reads or changes a value, in a React package | Invoke `ui-domain-object-design` skill |
+
+<!-- BEACON-SKILLS-END -->
 <!-- BEACON-PROJECT-FACTS-START -->[Project Facts]|packageManager: pnpm|node: >=26<!-- BEACON-PROJECT-FACTS-END -->
