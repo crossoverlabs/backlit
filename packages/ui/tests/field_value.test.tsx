@@ -10,6 +10,7 @@ import {
   FieldValue,
   type FieldValueProps,
 } from '../src/main.ts'
+import { fakeClipboard } from './helpers/clipboard.ts'
 import { captureWarnings } from './helpers/console.ts'
 import { firstChildOf } from './helpers/elements.ts'
 import {
@@ -1302,6 +1303,22 @@ test('an identifier with the prefix "#" shows "#104213" in its chip', async () =
   )
 
   await expect.element(page.getByRole('button', { name: '#104213' })).toBeVisible()
+})
+
+test('a click on the chip of an identifier with the prefix "#" copies only "104213"', async () => {
+  const clipboard = fakeClipboard()
+  const { Provider } = providerWith()
+  await render(
+    <FieldValue
+      field={numberField({ role: 'detail', variant: 'plain', format: 'identifier', prefix: '#' })}
+      value={104213}
+    />,
+    { wrapper: Provider }
+  )
+
+  await userEvent.click(page.getByRole('button', { name: '#104213' }))
+
+  await expect.poll(() => clipboard).toEqual(['104213'])
 })
 
 test('a compact number with the suffix "views" shows "12.5K views", and "12,480 views" on hover', async () => {
