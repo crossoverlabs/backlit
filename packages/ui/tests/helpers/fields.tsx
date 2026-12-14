@@ -1,5 +1,10 @@
 import type React from 'react'
-import type { GetFieldRoleAndVariantFor, NumberFormatAndOptions, Tone } from '@usebacklit/protocol'
+import type {
+  Field,
+  GetFieldRoleAndVariantFor,
+  NumberFormatAndOptions,
+  Tone,
+} from '@usebacklit/protocol'
 import type { Defect } from '@usebacklit/ui-core'
 
 import { BacklitProvider, type ComponentRegistry, type IconRegistry } from '../../src/main.ts'
@@ -23,6 +28,32 @@ export function numberField<const RoleAndVariant extends GetFieldRoleAndVariantF
   roleAndVariant: RoleAndVariant & NumberFormatAndOptions
 ) {
   return { kind: 'number' as const, name: 'stock', label: 'Stock', ...roleAndVariant }
+}
+
+/**
+ * A field named `stars` of the kind `rating` in the summary role. `ui` does
+ * not know the kind, as when a server on a newer protocol sends it.
+ */
+export function ratingField() {
+  return {
+    kind: 'rating',
+    name: 'stars',
+    label: 'Stars',
+    role: 'summary',
+  } as unknown as Exclude<Field, { role: 'input' }>
+}
+
+/**
+ * A field named `stars` of the kind `rating` in the input role. `ui` does
+ * not know the kind, as when a server on a newer protocol sends it.
+ */
+export function ratingInputField() {
+  return {
+    kind: 'rating',
+    name: 'stars',
+    label: 'Stars',
+    role: 'input',
+  } as unknown as Extract<Field, { role: 'input' }>
 }
 
 /**

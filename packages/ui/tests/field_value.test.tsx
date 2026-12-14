@@ -4,13 +4,21 @@ import { render } from 'vitest-browser-react'
 import type { BooleanField, Field, NumberUnit } from '@usebacklit/protocol'
 
 import {
+  BacklitProvider,
   builtinComponents,
   E_MISSING_BACKLIT_PROVIDER,
   FieldValue,
   type FieldValueProps,
 } from '../src/main.ts'
+import { captureWarnings } from './helpers/console.ts'
 import { firstChildOf } from './helpers/elements.ts'
-import { booleanField, numberField, providerWith, textField } from './helpers/fields.tsx'
+import {
+  booleanField,
+  numberField,
+  providerWith,
+  ratingField,
+  textField,
+} from './helpers/fields.tsx'
 import type {} from './helpers/icon_variant.ts'
 import type {} from './helpers/print_role.ts'
 
@@ -26,32 +34,38 @@ test.each([
   await expect.element(page.getByRole('img', { name })).toBeVisible()
 })
 
-test('a boolean with the badge variant shows a badge', async () => {
-  const { Provider } = providerWith()
-  await render(
-    <FieldValue field={booleanField({ role: 'summary', variant: 'badge' })} value={true} />,
-    { wrapper: Provider }
-  )
-  await expect.element(page.getByText('Yes')).toHaveAttribute('data-slot', 'badge')
-})
+test.each(['summary', 'detail'] as const)(
+  'a boolean in the %s role with the badge variant shows a badge',
+  async (role) => {
+    const { Provider } = providerWith()
+    await render(<FieldValue field={booleanField({ role, variant: 'badge' })} value={true} />, {
+      wrapper: Provider,
+    })
+    await expect.element(page.getByText('Yes')).toHaveAttribute('data-slot', 'badge')
+  }
+)
 
-test('a true boolean with the badge variant shows a badge in the success tone', async () => {
-  const { Provider } = providerWith()
-  await render(
-    <FieldValue field={booleanField({ role: 'summary', variant: 'badge' })} value={true} />,
-    { wrapper: Provider }
-  )
-  await expect.element(page.getByText('Yes')).toHaveAttribute('data-tone', 'success')
-})
+test.each(['summary', 'detail'] as const)(
+  'a true boolean in the %s role with the badge variant shows a badge in the success tone',
+  async (role) => {
+    const { Provider } = providerWith()
+    await render(<FieldValue field={booleanField({ role, variant: 'badge' })} value={true} />, {
+      wrapper: Provider,
+    })
+    await expect.element(page.getByText('Yes')).toHaveAttribute('data-tone', 'success')
+  }
+)
 
-test('a false boolean with the badge variant shows a badge in the neutral tone', async () => {
-  const { Provider } = providerWith()
-  await render(
-    <FieldValue field={booleanField({ role: 'summary', variant: 'badge' })} value={false} />,
-    { wrapper: Provider }
-  )
-  await expect.element(page.getByText('No')).toHaveAttribute('data-tone', 'neutral')
-})
+test.each(['summary', 'detail'] as const)(
+  'a false boolean in the %s role with the badge variant shows a badge in the neutral tone',
+  async (role) => {
+    const { Provider } = providerWith()
+    await render(<FieldValue field={booleanField({ role, variant: 'badge' })} value={false} />, {
+      wrapper: Provider,
+    })
+    await expect.element(page.getByText('No')).toHaveAttribute('data-tone', 'neutral')
+  }
+)
 
 test('a field in the detail role uses the detail component', async () => {
   const { Provider } = providerWith({ booleanDetail: () => <span>detail component</span> })
@@ -62,16 +76,76 @@ test('a field in the detail role uses the detail component', async () => {
   await expect.element(page.getByText('detail component')).toBeVisible()
 })
 
-test('a boolean with no value shows nothing', async () => {
-  const { Provider } = providerWith()
-  await render(
-    <span data-testid="cell">
-      <FieldValue field={booleanField({ role: 'summary', variant: 'check' })} value={null} />
-    </span>,
-    { wrapper: Provider }
-  )
-  await expect.element(page.getByTestId('cell')).toBeEmptyDOMElement()
-})
+test.each(['summary', 'detail'] as const)(
+  'a boolean in the %s role with no value shows nothing',
+  async (role) => {
+    const { Provider } = providerWith()
+    await render(
+      <span data-testid="cell">
+        <FieldValue field={booleanField({ role, variant: 'check' })} value={null} />
+      </span>,
+      { wrapper: Provider }
+    )
+    await expect.element(page.getByTestId('cell')).toBeEmptyDOMElement()
+  }
+)
+
+test.each(['summary', 'detail'] as const)(
+  'a boolean in the %s role with the variant "stars" that ui does not know shows a check mark',
+  async (role) => {
+    const { Provider } = providerWith()
+    // A server on a newer protocol can send a variant that the type refuses.
+    const field = {
+      ...booleanField({ role, variant: 'check' }),
+      variant: 'stars',
+    } as unknown as Exclude<Field, { role: 'input' }>
+    await render(<FieldValue field={field} value={true} />, { wrapper: Provider })
+
+    await expect.element(page.getByRole('img', { name: 'Yes' })).toBeVisible()
+  }
+)
+
+test.each([
+  { role: 'summary', variant: 'sparkline', format: undefined },
+  { role: 'detail', variant: 'sparkline', format: undefined },
+  { role: 'summary', variant: 'plain', format: 'rating' },
+  { role: 'detail', variant: 'plain', format: 'rating' },
+] as const)(
+  'a number in the $role role with the variant "$variant" and the format $format shows 1240.5 as the plain number "1,240.5"',
+  async ({ role, variant, format }) => {
+    const { Provider } = providerWith()
+    // A server on a newer protocol can send a variant or a format that the type refuses.
+    const field = {
+      ...numberField({ role, variant: 'plain' }),
+      variant,
+      ...(format !== undefined && { format }),
+    } as unknown as Exclude<Field, { role: 'input' }>
+    await render(<FieldValue field={field} value={1240.5} />, { wrapper: Provider })
+
+    await expect.element(page.getByText('1,240.5', { exact: true })).toBeVisible()
+    await expect.element(page.getByRole('meter')).not.toBeInTheDocument()
+  }
+)
+
+test.each([
+  { role: 'summary', whiteSpace: 'nowrap' },
+  { role: 'detail', whiteSpace: 'pre-line' },
+] as const)(
+  'a text in the $role role with the variant "marquee" that ui does not know shows plain text with white-space $whiteSpace',
+  async ({ role, whiteSpace }) => {
+    const { Provider } = providerWith()
+    // A server on a newer protocol can send a variant that the type refuses.
+    const field = {
+      ...textField({ role, variant: 'plain' }),
+      variant: 'marquee',
+    } as unknown as Exclude<Field, { role: 'input' }>
+    await render(<FieldValue field={field} value="Active" />, { wrapper: Provider })
+
+    const text = page.getByText('Active', { exact: true })
+    await expect.element(text).toHaveAttribute('data-slot', 'text-value')
+    await expect.element(text).toHaveStyle({ whiteSpace })
+  }
+)
 
 test('an app replaces one component and keeps the others', async () => {
   const { Provider } = providerWith({ booleanSummary: () => <span>custom summary</span> })
@@ -133,6 +207,56 @@ test('a kind with no component shows the value as text and reports a defect', as
     message:
       'no component for role "summary" and field kind "rating"; showing the value as plain text.',
   })
+})
+
+test('an app draws a kind that ui does not know with its own fallbackValue', async () => {
+  const { Provider } = providerWith({
+    fallbackValue: ({ value }) => <span>{`app fallback for ${String(value)}`}</span>,
+  })
+  await render(<FieldValue field={ratingField()} value={4} />, { wrapper: Provider })
+
+  await expect.element(page.getByText('app fallback for 4', { exact: true })).toBeVisible()
+})
+
+test.each([
+  { value: null, text: '' },
+  { value: 'hello', text: 'hello' },
+  { value: { a: 1 }, text: '{"a":1}' },
+])(
+  'a kind that ui does not know shows the value $value as the plain text "$text"',
+  async ({ value, text }) => {
+    const { Provider } = providerWith()
+    await render(
+      <span data-testid="cell">
+        <FieldValue field={ratingField()} value={value} />
+      </span>,
+      { wrapper: Provider }
+    )
+
+    await expect.element(page.getByTestId('cell')).toHaveTextContent(text)
+  }
+)
+
+test('a provider with no onDefect warns once for a kind that ui does not know, after a rerender', async () => {
+  const warnings = captureWarnings()
+  const { rerender } = await render(
+    <BacklitProvider>
+      <FieldValue key="first" field={ratingField()} value={4} />
+    </BacklitProvider>
+  )
+  await expect.element(page.getByText('4', { exact: true })).toBeVisible()
+
+  // A new key mounts a new field, so only the reporter of the provider can drop the second warning.
+  await rerender(
+    <BacklitProvider>
+      <FieldValue key="second" field={ratingField()} value={5} />
+    </BacklitProvider>
+  )
+  await expect.element(page.getByText('5', { exact: true })).toBeVisible()
+
+  expect(warnings).toEqual([
+    '[backlit] no component for role "summary" and field kind "rating"; showing the value as plain text.',
+  ])
 })
 
 test('a field value outside a provider throws', async () => {
