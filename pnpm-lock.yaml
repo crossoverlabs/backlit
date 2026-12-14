@@ -488,6 +488,9 @@ importers:
       '@usebacklit/protocol':
         specifier: workspace:*
         version: link:../protocol
+      obug:
+        specifier: 'catalog:'
+        version: 3.0.0
     devDependencies:
       '@adonisjs/core':
         specifier: 'catalog:'

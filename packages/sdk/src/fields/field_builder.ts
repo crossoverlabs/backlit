@@ -9,6 +9,7 @@
 
 import type { Field, FieldRole, GetFieldRoleAndVariantFor } from '@usebacklit/protocol'
 
+import debug from '../debug.ts'
 import { remappers } from '../field_remappers/main.ts'
 import type { FieldNodeOptions } from '../types/main.ts'
 
@@ -42,6 +43,17 @@ export abstract class FieldBuilder {
     const roleAndVariant = variant === undefined ? { role } : { role, variant }
 
     /**
+     * It runs for each field of each call, so the lines are written only
+     * when the log is on
+     */
+    if (debug.enabled) {
+      this.#logRoleAndVariant(kind, name, options, role, {
+        name: variant,
+        isChosen: typeof chosen === 'string',
+      })
+    }
+
+    /**
      * The registry gives the default variant as a string at run time, and
      * the options of the declaration give the chosen variant as a string.
      * The registration of the kind in the role typed the default variant,
@@ -49,6 +61,43 @@ export abstract class FieldBuilder {
      * is a role and a variant of `Kind`.
      */
     return roleAndVariant as GetFieldRoleAndVariantFor<Kind>
+  }
+
+  /**
+   * Writes the debug line of the role and the variant of a field node. The
+   * line says when the role is the fallback role of the block, and whether
+   * the variant comes from the declaration or is the default of the kind.
+   */
+  #logRoleAndVariant(
+    kind: string,
+    name: string,
+    options: FieldNodeOptions,
+    role: FieldRole,
+    variant: { name: string | undefined; isChosen: boolean }
+  ): void {
+    const variantText =
+      variant.name === undefined
+        ? 'no variant'
+        : variant.isChosen
+          ? `variant "${variant.name}" from "${role}Variant"`
+          : `the default variant "${variant.name}"`
+
+    /**
+     * The kind has no remapper in the role that the block asks for
+     */
+    if (role !== options.role) {
+      debug(
+        'field "%s" of kind "%s" uses the fallback role "%s" and %s, because the kind has no remapper in role "%s"',
+        name,
+        kind,
+        role,
+        variantText,
+        options.role
+      )
+      return
+    }
+
+    debug('field "%s" of kind "%s" uses role "%s" and %s', name, kind, role, variantText)
   }
 
   /**

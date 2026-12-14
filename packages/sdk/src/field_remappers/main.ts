@@ -10,6 +10,7 @@
 import { InvalidArgumentsException, RuntimeException } from '@poppinss/exception'
 import type { Field, FieldRole } from '@usebacklit/protocol'
 
+import debug from '../debug.ts'
 import { builtinRemappers } from './builtin.ts'
 import type { FieldRemapperMap, RegisteredFieldRemapperEntry, ReportDefect } from '../types/main.ts'
 
@@ -34,6 +35,19 @@ export class FieldRemappers {
     role: Role,
     remappers: FieldRemapperMap<NoInfer<Role>>
   ): void {
+    /**
+     * The list of kinds takes work to build, so it is built only when the
+     * log is on
+     */
+    if (debug.enabled) {
+      debug(
+        '%s role "%s" with the kinds %O',
+        this.#roleRemappers.has(role) ? 'replacing' : 'adding',
+        role,
+        Object.keys(remappers)
+      )
+    }
+
     this.#roleRemappers.set(role, remappers)
   }
 
@@ -54,6 +68,14 @@ export class FieldRemappers {
         `Cannot register remappers for field role "${role}". Register the complete role first ` +
           'with remappers.registerRole().'
       )
+    }
+
+    /**
+     * The list of kinds takes work to build, so it is built only when the
+     * log is on
+     */
+    if (debug.enabled) {
+      debug('adding to role "%s" the kinds %O', role, Object.keys(remappers))
     }
 
     this.#roleRemappers.set(role, { ...registered, ...remappers })
