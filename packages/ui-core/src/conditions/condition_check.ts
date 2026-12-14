@@ -147,9 +147,9 @@ export class ConditionCheck {
 
     switch (predicate.op) {
       case 'eq':
-        return left.value === right.value
+        return left.equals(right)
       case 'neq':
-        return left.value !== right.value
+        return !left.equals(right)
 
       case 'gt':
       case 'gte':
@@ -186,9 +186,9 @@ export class ConditionCheck {
       case 'present':
         return !left.isMissing()
       case 'null':
-        return left.value === null
+        return left.isNull()
       case 'not-null':
-        return left.value !== null
+        return !left.isNull()
       case 'empty':
         return left.isEmpty()
       case 'not-empty':
@@ -210,31 +210,20 @@ export class ConditionCheck {
     right: ConditionValue,
     report: ReportDetail
   ): boolean {
-    if (typeof left.value === 'number' && typeof right.value === 'number') {
-      return this.#compare(op, left.value, right.value)
+    if (!left.isOrderedWith(right)) {
+      report(`compared a ${left.toShape()} with a ${right.toShape()}`)
+      return false
     }
-    if (typeof left.value === 'string' && typeof right.value === 'string') {
-      return this.#compare(op, left.value, right.value)
-    }
-    report(`compared a ${left.toShape()} with a ${right.toShape()}`)
-    return false
-  }
-
-  /** Applies an order operation to two values of one ordered type. */
-  #compare<Value extends number | string>(
-    op: 'gt' | 'gte' | 'lt' | 'lte',
-    left: Value,
-    right: Value
-  ): boolean {
+    const order = left.compareTo(right)
     switch (op) {
       case 'gt':
-        return left > right
+        return order > 0
       case 'gte':
-        return left >= right
+        return order >= 0
       case 'lt':
-        return left < right
+        return order < 0
       case 'lte':
-        return left <= right
+        return order <= 0
     }
   }
 
@@ -245,17 +234,17 @@ export class ConditionCheck {
     right: ConditionValue,
     report: ReportDetail
   ): boolean {
-    if (typeof left.value !== 'string' || typeof right.value !== 'string') {
+    if (!left.isText() || !right.isText()) {
       report(`compared a ${left.toShape()} with a ${right.toShape()}`)
       return false
     }
     switch (op) {
       case 'text-contains':
-        return left.value.includes(right.value)
+        return left.containsText(right)
       case 'text-starts-with':
-        return left.value.startsWith(right.value)
+        return left.startsWithText(right)
       case 'text-ends-with':
-        return left.value.endsWith(right.value)
+        return left.endsWithText(right)
     }
   }
 
@@ -271,37 +260,31 @@ export class ConditionCheck {
     right: ConditionValue,
     report: ReportDetail
   ): boolean {
-    const leftItems = left.value
-    const rightItems = right.value
-
     switch (op) {
       case 'in':
       case 'not-in': {
-        if (!Array.isArray(rightItems)) {
+        if (!right.isList()) {
           report(`expected an array on the right, got a ${right.toShape()}`)
           return false
         }
-        const included = rightItems.includes(leftItems)
-        return op === 'in' ? included : !included
+        return op === 'in' ? left.isIn(right) : !left.isIn(right)
       }
 
       case 'array-contains': {
-        if (!Array.isArray(leftItems)) {
+        if (!left.isList()) {
           report(`expected an array on the left, got a ${left.toShape()}`)
           return false
         }
-        return leftItems.includes(rightItems)
+        return left.includes(right)
       }
 
       case 'array-overlaps':
       case 'array-contains-all': {
-        if (!Array.isArray(leftItems) || !Array.isArray(rightItems)) {
+        if (!left.isList() || !right.isList()) {
           report(`compared a ${left.toShape()} with a ${right.toShape()}`)
           return false
         }
-        return op === 'array-overlaps'
-          ? rightItems.some((item) => leftItems.includes(item))
-          : rightItems.every((item) => leftItems.includes(item))
+        return op === 'array-overlaps' ? left.overlaps(right) : left.includesAll(right)
       }
     }
   }
@@ -316,22 +299,22 @@ export class ConditionCheck {
     right: ConditionValue,
     report: ReportDetail
   ): boolean {
-    if (!left.hasLength() || typeof right.value !== 'number') {
+    if (!left.hasLength() || !right.isNumber()) {
       report(`compared the length of a ${left.toShape()} with a ${right.toShape()}`)
       return false
     }
-    const length = left.value.length
+    const order = left.compareLengthTo(right)
     switch (op) {
       case 'length-eq':
-        return length === right.value
+        return order === 0
       case 'length-gt':
-        return length > right.value
+        return order > 0
       case 'length-gte':
-        return length >= right.value
+        return order >= 0
       case 'length-lt':
-        return length < right.value
+        return order < 0
       case 'length-lte':
-        return length <= right.value
+        return order <= 0
     }
   }
 
@@ -350,11 +333,12 @@ export class ConditionCheck {
   ): boolean {
     const items = new ConditionValue(options.get(source, quantifier.path))
 
-    if (items.isMissing() || items.value === null) {
+    if (items.isMissing() || items.isNull()) {
       return false
     }
 
-    if (!Array.isArray(items.value)) {
+    const list = items.toItems()
+    if (list === undefined) {
       this.#reportDefect(
         options.onDefect,
         quantifier,
@@ -363,12 +347,12 @@ export class ConditionCheck {
       return false
     }
 
-    if (items.isEmpty()) {
+    if (list.length === 0) {
       return false
     }
 
     const test = (item: unknown) => this.#testCondition(quantifier.condition, item, options)
-    return quantifier.op === 'some' ? items.value.some(test) : items.value.every(test)
+    return quantifier.op === 'some' ? list.some(test) : list.every(test)
   }
 
   /** Reports a predicate or a quantifier whose values do not fit its operation. */

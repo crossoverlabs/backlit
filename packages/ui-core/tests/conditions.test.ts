@@ -201,37 +201,45 @@ describe('ConditionCheck | length', () => {
 })
 
 describe('ConditionCheck | no value', () => {
-  test.each([
+  const noValues = [
     { state: 'missing', value: undefined },
     { state: 'null', value: null },
     { state: 'an empty string', value: '' },
     { state: 'an empty array', value: [] },
-  ])('a side that is $state makes each comparison false', ({ value }) => {
-    const form = formWith({ field: value, other: value, filled: 'x' })
-    const comparisons = [
-      predicate('field', 'eq', { value: 'x' }),
-      predicate('field', 'neq', { value: 'x' }),
-      predicate('field', 'in', { value: ['x'] }),
-      predicate('field', 'not-in', { value: ['x'] }),
-      predicate('field', 'gt', { value: 1 }),
-      predicate('field', 'text-contains', { value: 'x' }),
-      predicate('field', 'array-contains', { value: 'x' }),
-      predicate('field', 'length-lt', { value: 5 }),
-      predicate('field', 'eq', { path: 'other' }),
-      predicate('filled', 'neq', { path: 'field' }),
-      predicate('filled', 'neq', { value }),
+  ]
+  const rows = noValues.flatMap(({ state, value }) => {
+    const comparisons: Pick<PredicateRow, 'path' | 'op' | 'right'>[] = [
+      { path: 'field', op: 'eq', right: { value: 'x' } },
+      { path: 'field', op: 'neq', right: { value: 'x' } },
+      { path: 'field', op: 'in', right: { value: ['x'] } },
+      { path: 'field', op: 'not-in', right: { value: ['x'] } },
+      { path: 'field', op: 'gt', right: { value: 1 } },
+      { path: 'field', op: 'text-contains', right: { value: 'x' } },
+      { path: 'field', op: 'array-contains', right: { value: 'x' } },
+      { path: 'field', op: 'length-lt', right: { value: 5 } },
+      { path: 'field', op: 'eq', right: { path: 'other' } },
+      { path: 'filled', op: 'neq', right: { path: 'field' } },
+      { path: 'filled', op: 'neq', right: { value } },
     ]
-    expect(
-      comparisons.filter((comparison) => new ConditionCheck(comparison).evaluate(form))
-    ).toEqual([])
+    return comparisons.map((comparison) => ({ ...comparison, state, value }))
   })
 
-  test('a side with no value reports no defect', () => {
-    const form = formWith({ field: null })
-    new ConditionCheck(predicate('field', 'gt', { value: 'x' })).evaluate(form)
-    new ConditionCheck(predicate('field', 'array-contains', { value: 'x' })).evaluate(form)
-    expect(form.defects).toEqual([])
-  })
+  test.each(rows)(
+    '$op on "$path" with $right is false when the field is $state',
+    ({ path, op, right, value }) => {
+      const form = formWith({ field: value, other: value, filled: 'x' })
+      expect(new ConditionCheck(predicate(path, op, right)).evaluate(form)).toBe(false)
+    }
+  )
+
+  test.each(rows)(
+    '$op on "$path" with $right reports no defect when the field is $state',
+    ({ path, op, right, value }) => {
+      const form = formWith({ field: value, other: value, filled: 'x' })
+      new ConditionCheck(predicate(path, op, right)).evaluate(form)
+      expect(form.defects).toEqual([])
+    }
+  )
 
   test.each<PredicateRow>([
     { path: 'off', op: 'eq', right: { value: false }, expected: true },
@@ -321,6 +329,29 @@ describe('ConditionCheck | quantifiers', () => {
     })
     const aboveMinimum = predicate('quantity', 'gt', { path: 'minimum' })
     expect(new ConditionCheck(quantifier('lines', 'every', aboveMinimum)).evaluate(form)).toBe(true)
+  })
+
+  test('a group inside a quantifier reads each path inside one item', () => {
+    const form = formWith({
+      lines: [
+        { quantity: 2, isGift: false },
+        { quantity: 1, isGift: true },
+      ],
+      quantity: 5,
+      isGift: true,
+    })
+    const bigGift = group('all', predicate('quantity', 'gt', { value: 1 }), isGift)
+    expect(new ConditionCheck(quantifier('lines', 'some', bigGift)).evaluate(form)).toBe(false)
+  })
+
+  test('a quantifier inside a quantifier reads its array inside one item', () => {
+    const form = formWith({
+      orders: [{ lines: [{ isGift: false }] }, { lines: [{ isGift: true }] }],
+      lines: [{ isGift: true }],
+    })
+    const hasGift = quantifier('lines', 'some', isGift)
+    expect(new ConditionCheck(quantifier('orders', 'every', hasGift)).evaluate(form)).toBe(false)
+    expect(new ConditionCheck(quantifier('orders', 'some', hasGift)).evaluate(form)).toBe(true)
   })
 
   test.each([{ lines: [] }, { lines: null }, { lines: undefined }])(
