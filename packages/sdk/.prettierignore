@@ -8,3 +8,11 @@
 .claude/skills/server-domain-object-design/
 .claude/skills/server-driver-design/
 .claude/skills/server-package-design/
+.codex/agents/beacon-*
+.agents/skills/server-api-design/
+.agents/skills/server-code-placement/
+.agents/skills/server-code-review/
+.agents/skills/server-design-tests/
+.agents/skills/server-domain-object-design/
+.agents/skills/server-driver-design/
+.agents/skills/server-package-design/

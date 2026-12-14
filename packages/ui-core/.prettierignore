@@ -6,3 +6,9 @@
 .claude/skills/ui-component-design/
 .claude/skills/ui-design-tests/
 .claude/skills/ui-domain-object-design/
+.codex/agents/beacon-*
+.agents/skills/ui-code-placement/
+.agents/skills/ui-code-review/
+.agents/skills/ui-component-design/
+.agents/skills/ui-design-tests/
+.agents/skills/ui-domain-object-design/
