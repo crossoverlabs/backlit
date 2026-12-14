@@ -8,3 +8,16 @@ lenses:
     severity: nit
   - ref: .beacon/lenses/ui/review-tests.md
     globs: ['src/**', 'tests/**']
+accepted:
+  - lens: ui/review-code-placement
+    finding: getVariantClasses in src/lib/get_variant_classes.ts
+    reason: 'Decision 0005: it writes the `cn-*` classes that each component gives a theme.'
+  - lens: ui/review-code-placement
+    finding: cn in src/lib/utils.ts
+    reason: Part of the public API (decision 0005), and the shadcn convention.
+  - lens: ui/review-code-placement
+    finding: createIcon in src/icons/registry.tsx
+    reason: Part of the public API of the icon registry (decision 0005).
+  - lens: ui/review-code-placement
+    finding: joinAffixes in src/lib/join_affixes.ts
+    reason: The person keeps it. `NumberValue`, `DurationValue` and `CompactNumberValue` share it.

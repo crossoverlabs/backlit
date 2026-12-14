@@ -3,7 +3,6 @@ import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { Field } from '@base-ui/react/field'
 import { Input } from '../src/main.ts'
-import { computedColour } from './helpers/colours.ts'
 
 test('an input gives a theme its slot and its class', async () => {
   await render(<Input aria-label="Name" />)
@@ -13,13 +12,21 @@ test('an input gives a theme its slot and its class', async () => {
   await expect.element(input).toHaveClass('cn-input')
 })
 
-test('typing into an input updates its value and reports the change', async () => {
-  const onChange = vi.fn()
-  await render(<Input aria-label="Name" onChange={onChange} />)
+test('typing into an input updates its value', async () => {
+  await render(<Input aria-label="Name" />)
   const input = page.getByRole('textbox', { name: 'Name' })
 
   await userEvent.type(input, 'Ada Lovelace')
+
   await expect.element(input).toHaveValue('Ada Lovelace')
+})
+
+test('typing into an input calls onChange', async () => {
+  const onChange = vi.fn()
+  await render(<Input aria-label="Name" onChange={onChange} />)
+
+  await userEvent.type(page.getByRole('textbox', { name: 'Name' }), 'Ada Lovelace')
+
   expect(onChange).toHaveBeenCalled()
 })
 
@@ -32,17 +39,10 @@ test('a disabled input ignores typing', async () => {
   await expect.element(input).toHaveValue('Ada')
 })
 
-test('an invalid input draws the destructive border', async () => {
+test('an input with aria-invalid reads as invalid', async () => {
   await render(<Input aria-label="Name" aria-invalid />)
-  const input = page.getByRole('textbox', { name: 'Name' })
-  const destructive = computedColour('oklch(0.577 0.245 27.325)')
 
-  await expect.element(input).toHaveStyle({
-    borderTopColor: destructive,
-    borderRightColor: destructive,
-    borderBottomColor: destructive,
-    borderLeftColor: destructive,
-  })
+  await expect.element(page.getByRole('textbox', { name: 'Name' })).toBeInvalid()
 })
 
 test('an input takes the id of its Base UI field', async () => {

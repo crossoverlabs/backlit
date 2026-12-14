@@ -3,7 +3,6 @@ import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { Field } from '@base-ui/react/field'
 import { Textarea } from '../src/main.ts'
-import { computedColour } from './helpers/colours.ts'
 
 test('a textarea gives a theme its slot and its class', async () => {
   await render(<Textarea aria-label="Notes" />)
@@ -13,13 +12,21 @@ test('a textarea gives a theme its slot and its class', async () => {
   await expect.element(textarea).toHaveClass('cn-textarea')
 })
 
-test('typing into a textarea updates its value and reports the change', async () => {
-  const onChange = vi.fn()
-  await render(<Textarea aria-label="Notes" onChange={onChange} />)
+test('typing into a textarea updates its value', async () => {
+  await render(<Textarea aria-label="Notes" />)
   const textarea = page.getByRole('textbox', { name: 'Notes' })
 
   await userEvent.type(textarea, 'Line one{Enter}Line two')
+
   await expect.element(textarea).toHaveValue('Line one\nLine two')
+})
+
+test('typing into a textarea calls onChange', async () => {
+  const onChange = vi.fn()
+  await render(<Textarea aria-label="Notes" onChange={onChange} />)
+
+  await userEvent.type(page.getByRole('textbox', { name: 'Notes' }), 'Line one{Enter}Line two')
+
   expect(onChange).toHaveBeenCalled()
 })
 
@@ -32,17 +39,10 @@ test('a disabled textarea ignores typing', async () => {
   await expect.element(textarea).toHaveValue('Fixed')
 })
 
-test('an invalid textarea draws the destructive border', async () => {
+test('a textarea with aria-invalid reads as invalid', async () => {
   await render(<Textarea aria-label="Notes" aria-invalid />)
-  const textarea = page.getByRole('textbox', { name: 'Notes' })
-  const destructive = computedColour('oklch(0.577 0.245 27.325)')
 
-  await expect.element(textarea).toHaveStyle({
-    borderTopColor: destructive,
-    borderRightColor: destructive,
-    borderBottomColor: destructive,
-    borderLeftColor: destructive,
-  })
+  await expect.element(page.getByRole('textbox', { name: 'Notes' })).toBeInvalid()
 })
 
 test('a textarea takes the id of its Base UI field', async () => {

@@ -4,18 +4,28 @@ import { render } from 'vitest-browser-react'
 
 import { HoursSlider } from './helpers/number_slider.tsx'
 
-test('a number slider has the slider role, its min and its max', async () => {
+/*
+ * The slider is a native range input. Its `min` and `max` attributes give the
+ * accessible minimum and maximum, so it has no `aria-valuemin` and no
+ * `aria-valuemax`.
+ */
+test.each([
+  { attribute: 'min', value: '0' },
+  { attribute: 'max', value: '40' },
+])('a number slider from 0 to 40 gives $value as its $attribute', async ({ attribute, value }) => {
   await render(<HoursSlider initial={12} min={0} max={40} />)
-  const slider = page.getByRole('slider', { name: 'Hours' })
 
-  /*
-   * The slider is a native range input. Its `min` and `max` attributes give
-   * the accessible minimum and maximum, so it has no `aria-valuemin` and no
-   * `aria-valuemax`.
-   */
-  await expect.element(slider).toHaveAttribute('min', '0')
-  await expect.element(slider).toHaveAttribute('max', '40')
-  await expect.element(slider).toHaveAttribute('aria-valuenow', '12')
+  await expect
+    .element(page.getByRole('slider', { name: 'Hours' }))
+    .toHaveAttribute(attribute, value)
+})
+
+test('a number slider with the value 12 gives 12 as its aria-valuenow', async () => {
+  await render(<HoursSlider initial={12} min={0} max={40} />)
+
+  await expect
+    .element(page.getByRole('slider', { name: 'Hours' }))
+    .toHaveAttribute('aria-valuenow', '12')
 })
 
 test('a number slider shows its value text on the value row', async () => {

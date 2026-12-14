@@ -28,21 +28,37 @@ test('a cleared number input gives null to onValueChange', async () => {
   await expect.element(page.getByTestId('value')).toHaveTextContent('null')
 })
 
-test('the up button stops at max', async () => {
+test('the up button steps 4 to max 5', async () => {
+  await render(<StockInput initial={4} max={5} />)
+
+  await userEvent.click(page.getByRole('button', { name: 'Increase' }))
+
+  await expect.element(page.getByTestId('value')).toHaveTextContent('5')
+})
+
+test('the up button turns off at max', async () => {
   await render(<StockInput initial={4} max={5} />)
   const increase = page.getByRole('button', { name: 'Increase' })
 
-  await increase.click()
-  await expect.element(page.getByTestId('value')).toHaveTextContent('5')
+  await userEvent.click(increase)
+
   await expect.element(increase).toBeDisabled()
 })
 
-test('the down button stops at min', async () => {
+test('the down button steps 1 to min 0', async () => {
+  await render(<StockInput initial={1} min={0} />)
+
+  await userEvent.click(page.getByRole('button', { name: 'Decrease' }))
+
+  await expect.element(page.getByTestId('value')).toHaveTextContent('0')
+})
+
+test('the down button turns off at min', async () => {
   await render(<StockInput initial={1} min={0} />)
   const decrease = page.getByRole('button', { name: 'Decrease' })
 
-  await decrease.click()
-  await expect.element(page.getByTestId('value')).toHaveTextContent('0')
+  await userEvent.click(decrease)
+
   await expect.element(decrease).toBeDisabled()
 })
 
@@ -55,25 +71,41 @@ test('the arrow keys step the value by step', async () => {
   await expect.element(page.getByTestId('value')).toHaveTextContent('15')
 })
 
-test('a typed value outside max goes back inside max', async () => {
+test('a typed value of 250 above max 100 gives 100 to onValueChange', async () => {
+  await render(<StockInput initial={null} max={100} />)
+
+  await userEvent.type(page.getByLabelText('Stock'), '250')
+  await userEvent.tab()
+
+  await expect.element(page.getByTestId('value')).toHaveTextContent('100')
+})
+
+test('a typed value of 250 above max 100 shows 100 in the input', async () => {
   await render(<StockInput initial={null} max={100} />)
   const input = page.getByLabelText('Stock')
 
   await userEvent.type(input, '250')
   await userEvent.tab()
 
-  await expect.element(page.getByTestId('value')).toHaveTextContent('100')
   await expect.element(input).toHaveValue('100')
 })
 
-test('a typed value outside max stays with allowOutOfRange', async () => {
+test('a typed value of 250 above max 100 with allowOutOfRange gives 250 to onValueChange', async () => {
+  await render(<StockInput initial={null} max={100} allowOutOfRange />)
+
+  await userEvent.type(page.getByLabelText('Stock'), '250')
+  await userEvent.tab()
+
+  await expect.element(page.getByTestId('value')).toHaveTextContent('250')
+})
+
+test('a typed value of 250 above max 100 with allowOutOfRange stays in the input', async () => {
   await render(<StockInput initial={null} max={100} allowOutOfRange />)
   const input = page.getByLabelText('Stock')
 
   await userEvent.type(input, '250')
   await userEvent.tab()
 
-  await expect.element(page.getByTestId('value')).toHaveTextContent('250')
   await expect.element(input).toHaveValue('250')
 })
 
@@ -142,14 +174,22 @@ test('a number input shows its suffix outside the text that the person edits', a
   await expect.element(page.getByLabelText('Stock')).toHaveValue('42')
 })
 
-test('a number input with a suffix gives the typed number with no suffix', async () => {
+test('a number input with a suffix gives the typed number to onValueChange', async () => {
+  await render(<StockInput initial={null} suffix="%" />)
+
+  await userEvent.type(page.getByLabelText('Stock'), '15')
+  await userEvent.tab()
+
+  await expect.element(page.getByTestId('value')).toHaveTextContent('15')
+})
+
+test('a number input with a suffix shows the typed number with no suffix in the input', async () => {
   await render(<StockInput initial={null} suffix="%" />)
   const input = page.getByLabelText('Stock')
 
   await userEvent.type(input, '15')
   await userEvent.tab()
 
-  await expect.element(page.getByTestId('value')).toHaveTextContent('15')
   await expect.element(input).toHaveValue('15')
 })
 
@@ -174,14 +214,22 @@ test('a number input shows its prefix outside the text that the person edits', a
   await expect.element(page.getByLabelText('Stock')).toHaveValue('1,200')
 })
 
-test('a number input with a prefix gives the typed number with no prefix', async () => {
+test('a number input with a prefix gives the typed number to onValueChange', async () => {
+  await render(<StockInput initial={null} prefix="$" />)
+
+  await userEvent.type(page.getByLabelText('Stock'), '49')
+  await userEvent.tab()
+
+  await expect.element(page.getByTestId('value')).toHaveTextContent('49')
+})
+
+test('a number input with a prefix shows the typed number with no prefix in the input', async () => {
   await render(<StockInput initial={null} prefix="$" />)
   const input = page.getByLabelText('Stock')
 
   await userEvent.type(input, '49')
   await userEvent.tab()
 
-  await expect.element(page.getByTestId('value')).toHaveTextContent('49')
   await expect.element(input).toHaveValue('49')
 })
 
