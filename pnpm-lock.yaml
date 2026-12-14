@@ -353,6 +353,9 @@ importers:
       '@poppinss/exception':
         specifier: 'catalog:'
         version: 1.2.3
+      '@poppinss/macroable':
+        specifier: 'catalog:'
+        version: 1.1.2
       '@poppinss/middleware':
         specifier: 'catalog:'
         version: 3.2.7
@@ -485,6 +488,9 @@ importers:
       '@usebacklit/protocol':
         specifier: workspace:*
         version: link:../protocol
+      obug:
+        specifier: 'catalog:'
+        version: 3.0.0
     devDependencies:
       '@adonisjs/core':
         specifier: 'catalog:'

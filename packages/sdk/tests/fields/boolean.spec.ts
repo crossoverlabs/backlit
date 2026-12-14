@@ -8,16 +8,11 @@
  */
 
 import { test } from '@japa/runner'
+import { RuntimeException } from '@poppinss/exception'
 
 import { collectDefects } from '../helpers/defects.ts'
-import {
-  builtinRemappers,
-  E_MISSING_FIELD_REMAPPER,
-  fields,
-  remappers,
-  NODE_FOR,
-  VALUE_FOR,
-} from '../../src/main.ts'
+import { builtinRemappers, fields, remappers } from '../../src/main.ts'
+import { NODE_FOR, VALUE_FOR } from '../../src/symbols.ts'
 
 test.group('Field | boolean | node', () => {
   test('produce a node in the role that the block asks for', ({ assert }) => {
@@ -101,14 +96,18 @@ test.group('Field | boolean | fallback role', (group) => {
   }) => {
     assert.throws(
       () => fields.boolean('isPaid')[NODE_FOR]({ role: 'detail' }),
-      E_MISSING_FIELD_REMAPPER
+      RuntimeException,
+      'No remapper for role "detail" and field kind "boolean" (field "isPaid"). Register one ' +
+        'with remappers.registerRole() or remappers.registerRemappers().'
     )
   })
 
   test('throw when the kind has no remapper in the role nor in the fallback role', ({ assert }) => {
     assert.throws(
       () => fields.boolean('isPaid')[NODE_FOR]({ role: 'detail', fallbackRole: 'detail' }),
-      E_MISSING_FIELD_REMAPPER
+      RuntimeException,
+      'No remapper for role "detail" and field kind "boolean" (field "isPaid"). Register one ' +
+        'with remappers.registerRole() or remappers.registerRemappers().'
     )
   })
 })

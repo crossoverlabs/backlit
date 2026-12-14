@@ -50,7 +50,8 @@
     "@usebacklit/protocol": "workspace:*",
     "@poppinss/exception": "catalog:",
     "@poppinss/macroable": "catalog:",
-    "@poppinss/types": "catalog:"
+    "@poppinss/types": "catalog:",
+    "obug": "catalog:"
   },
   "peerDependencies": {
     "@adonisjs/core": "catalog:peers"

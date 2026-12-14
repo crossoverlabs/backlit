@@ -7,9 +7,9 @@
  * file that was distributed with this source code.
  */
 
-import type { Field, GetFieldRoleAndVariantFor } from '@usebacklit/protocol'
+import type { Field, FieldRole, GetFieldRoleAndVariantFor } from '@usebacklit/protocol'
 
-import { E_MISSING_FIELD_REMAPPER } from '../errors.ts'
+import debug from '../debug.ts'
 import { remappers } from '../field_remappers/main.ts'
 import type { FieldNodeOptions } from '../types/main.ts'
 
@@ -26,8 +26,9 @@ export abstract class FieldBuilder {
    * variant is the option of the declaration for that role, such as
    * `summaryVariant`, or else the default variant of the kind in the role.
    *
-   * It throws when the kind has a remapper in neither role, because the block
-   * cannot emit the field.
+   * It throws `RuntimeException` when the kind has a remapper in neither
+   * role, because the block cannot emit the field. The message names the role
+   * that the block asks for.
    */
   protected resolveRoleAndVariant<Kind extends Field['kind']>(
     kind: Kind,
@@ -35,29 +36,93 @@ export abstract class FieldBuilder {
     options: FieldNodeOptions,
     variantOptions: Record<string, unknown>
   ): GetFieldRoleAndVariantFor<Kind> {
-    const roles =
-      options.fallbackRole === undefined ? [options.role] : [options.role, options.fallbackRole]
+    const role = this.#pickRole(kind, options)
+    const entry = remappers.getOrFail(role, kind, name)
+    const chosen = variantOptions[`${role}Variant`]
+    const variant = typeof chosen === 'string' ? chosen : entry.defaultVariant
+    const roleAndVariant = variant === undefined ? { role } : { role, variant }
 
-    for (const role of roles) {
-      const entry = remappers.get(role, kind)
-      if (entry === undefined) {
-        continue
-      }
-
-      const chosen = variantOptions[`${role}Variant`]
-      const variant = typeof chosen === 'string' ? chosen : entry.defaultVariant
-      const roleAndVariant = variant === undefined ? { role } : { role, variant }
-
-      /*
-       * The registry gives the default variant as a string at run time, and
-       * the options of the declaration give the chosen variant as a string.
-       * The registration of the kind in the role typed the default variant,
-       * and the options type of the builder typed the chosen one, so the pair
-       * is a role and a variant of `Kind`.
-       */
-      return roleAndVariant as GetFieldRoleAndVariantFor<Kind>
+    /**
+     * It runs for each field of each call, so the lines are written only
+     * when the log is on
+     */
+    if (debug.enabled) {
+      this.#logRoleAndVariant(kind, name, options, role, {
+        name: variant,
+        isChosen: typeof chosen === 'string',
+      })
     }
 
-    throw new E_MISSING_FIELD_REMAPPER([options.role, kind, name])
+    /**
+     * The registry gives the default variant as a string at run time, and
+     * the options of the declaration give the chosen variant as a string.
+     * The registration of the kind in the role typed the default variant,
+     * and the options type of the builder typed the chosen one, so the pair
+     * is a role and a variant of `Kind`.
+     */
+    return roleAndVariant as GetFieldRoleAndVariantFor<Kind>
+  }
+
+  /**
+   * Writes the debug line of the role and the variant of a field node. The
+   * line says when the role is the fallback role of the block, and whether
+   * the variant comes from the declaration or is the default of the kind.
+   */
+  #logRoleAndVariant(
+    kind: string,
+    name: string,
+    options: FieldNodeOptions,
+    role: FieldRole,
+    variant: { name: string | undefined; isChosen: boolean }
+  ): void {
+    const variantText =
+      variant.name === undefined
+        ? 'no variant'
+        : variant.isChosen
+          ? `variant "${variant.name}" from "${role}Variant"`
+          : `the default variant "${variant.name}"`
+
+    /**
+     * The kind has no remapper in the role that the block asks for
+     */
+    if (role !== options.role) {
+      debug(
+        'field "%s" of kind "%s" uses the fallback role "%s" and %s, because the kind has no remapper in role "%s"',
+        name,
+        kind,
+        role,
+        variantText,
+        options.role
+      )
+      return
+    }
+
+    debug('field "%s" of kind "%s" uses role "%s" and %s', name, kind, role, variantText)
+  }
+
+  /**
+   * Picks the role of the node. It is the fallback role of the block only
+   * when the kind has no remapper in the role that the block asks for, and
+   * has one in the fallback role. In each other case it is the role that the
+   * block asks for.
+   */
+  #pickRole(kind: string, options: FieldNodeOptions): FieldRole {
+    const { role, fallbackRole } = options
+
+    /**
+     * The kind has a remapper in the role that the block asks for
+     */
+    if (remappers.get(role, kind) !== null) {
+      return role
+    }
+
+    /**
+     * The block names no fallback role, or the kind has no remapper in it
+     */
+    if (fallbackRole === undefined || remappers.get(fallbackRole, kind) === null) {
+      return role
+    }
+
+    return fallbackRole
   }
 }

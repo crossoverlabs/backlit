@@ -10,7 +10,7 @@
 import { test } from '@japa/runner'
 
 import { makeHttpRequest } from './helpers/http.ts'
-import { errors } from '../src/main.ts'
+import { errors, HttpData } from '../src/main.ts'
 
 test.group('HttpData | request', () => {
   test('give the method, the URL, the headers, the IP and the raw object of the adapter', ({
@@ -119,5 +119,60 @@ test.group('HttpData | cookies', () => {
 
     assert.isNull(http.cookies.get('session'))
     assert.deepEqual(cookies.deleted.get('session'), { path: '/admin', domain: 'example.com' })
+  })
+})
+
+test.group('HttpData | macros', () => {
+  test('call a method that a package adds with macro, with ctx.http as this', ({
+    assert,
+    cleanup,
+  }) => {
+    HttpData.macro('accepts', function (this: HttpData, type: string) {
+      return this.headers.get('Content-Type') === type
+    })
+    cleanup(() => {
+      Reflect.deleteProperty(HttpData.prototype, 'accepts')
+    })
+
+    const { http } = makeHttpRequest({ contentType: 'application/json' })
+
+    assert.isTrue(http.accepts('application/json'))
+    assert.isFalse(http.accepts('text/html'))
+  })
+
+  test('give the value of a getter that a package adds', ({ assert, cleanup }) => {
+    HttpData.getter('requestId', function (this: HttpData) {
+      return `${this.method} ${this.url.pathname}`
+    })
+    cleanup(() => {
+      Reflect.deleteProperty(HttpData.prototype, 'requestId')
+    })
+
+    const { http } = makeHttpRequest({ method: 'POST' })
+
+    assert.equal(http.requestId, 'POST /backlit/views/invoices/index')
+  })
+
+  test('compute a singleton getter one time for each call', ({ assert, cleanup }) => {
+    const stack: string[] = []
+    HttpData.getter(
+      'requestId',
+      function (this: HttpData) {
+        stack.push(this.method)
+        return 'request-1'
+      },
+      true
+    )
+    cleanup(() => {
+      Reflect.deleteProperty(HttpData.prototype, 'requestId')
+    })
+
+    const { http: post } = makeHttpRequest({ method: 'POST' })
+    const { http: get } = makeHttpRequest({ method: 'GET' })
+    void post.requestId
+    void post.requestId
+    void get.requestId
+
+    assert.deepEqual(stack, ['POST', 'GET'])
   })
 })

@@ -2,7 +2,6 @@ import { expectTypeOf, test } from 'vitest'
 import {
   App,
   isStream,
-  NODE_FOR,
   type NumberFieldOptions,
   type BacklitResponse,
   type Context,
@@ -12,7 +11,8 @@ import {
   type Resolver,
   type User,
 } from '@usebacklit/sdk'
-import { NODE_FOR as SUBPATH_NODE_FOR } from '@usebacklit/sdk/symbols'
+import * as sdk from '@usebacklit/sdk'
+import { NODE_FOR } from '@usebacklit/sdk/symbols'
 import type { NumberFieldOptions as SubpathNumberFieldOptions } from '@usebacklit/sdk/types'
 
 import '../src/context.ts'
@@ -79,7 +79,11 @@ test('narrows the result of next with isStream', () => {
   void counter
 })
 
-test('gives the types and the symbols of sdk from their subpaths', () => {
+test('gives the types of sdk from their subpath', () => {
   expectTypeOf<SubpathNumberFieldOptions>().toEqualTypeOf<NumberFieldOptions>()
-  expectTypeOf(SUBPATH_NODE_FOR).toEqualTypeOf(NODE_FOR)
+})
+
+test('gives the symbols of sdk only from their subpath', () => {
+  expectTypeOf(NODE_FOR).toBeSymbol()
+  expectTypeOf(sdk).not.toHaveProperty('NODE_FOR')
 })

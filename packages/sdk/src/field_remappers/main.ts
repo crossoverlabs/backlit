@@ -7,10 +7,11 @@
  * file that was distributed with this source code.
  */
 
+import { InvalidArgumentsException, RuntimeException } from '@poppinss/exception'
 import type { Field, FieldRole } from '@usebacklit/protocol'
 
+import debug from '../debug.ts'
 import { builtinRemappers } from './builtin.ts'
-import { E_MISSING_FIELD_REMAPPER, E_UNKNOWN_FIELD_REMAPPER_ROLE } from '../errors.ts'
 import type { FieldRemapperMap, RegisteredFieldRemapperEntry, ReportDefect } from '../types/main.ts'
 
 /** Owns the registered field remappers and runs them for SDK data. */
@@ -34,12 +35,27 @@ export class FieldRemappers {
     role: Role,
     remappers: FieldRemapperMap<NoInfer<Role>>
   ): void {
+    /**
+     * The list of kinds takes work to build, so it is built only when the
+     * log is on
+     */
+    if (debug.enabled) {
+      debug(
+        '%s role "%s" with the kinds %O',
+        this.#roleRemappers.has(role) ? 'replacing' : 'adding',
+        role,
+        Object.keys(remappers)
+      )
+    }
+
     this.#roleRemappers.set(role, remappers)
   }
 
   /**
    * Adds or replaces selected remappers on an existing role. Only `role` gives
    * the role, so a built-in remapper of another role can be reused in the map.
+   *
+   * It throws `InvalidArgumentsException` when the role is not registered.
    */
   registerRemappers<Role extends FieldRole>(
     role: Role,
@@ -48,7 +64,18 @@ export class FieldRemappers {
     const registered = this.#roleRemappers.get(role)
 
     if (registered === undefined) {
-      throw new E_UNKNOWN_FIELD_REMAPPER_ROLE([role])
+      throw new InvalidArgumentsException(
+        `Cannot register remappers for field role "${role}". Register the complete role first ` +
+          'with remappers.registerRole().'
+      )
+    }
+
+    /**
+     * The list of kinds takes work to build, so it is built only when the
+     * log is on
+     */
+    if (debug.enabled) {
+      debug('adding to role "%s" the kinds %O', role, Object.keys(remappers))
     }
 
     this.#roleRemappers.set(role, { ...registered, ...remappers })
@@ -56,16 +83,52 @@ export class FieldRemappers {
 
   /**
    * Returns what the kind registered in the role: its remapper and its
-   * default variant. Returns `undefined` when the kind has no remapper in the
+   * default variant. Returns `null` when the kind has no remapper in the
    * role.
+   *
+   * @param role - The role of the field node
+   * @param kind - The kind of the field
+   *
+   * @example
+   * ```ts
+   * const entry = remappers.get('summary', 'boolean')
+   * ```
    */
-  get(role: FieldRole, kind: string): RegisteredFieldRemapperEntry | undefined {
-    return this.#roleRemappers.get(role)?.[kind]
+  get(role: FieldRole, kind: string): RegisteredFieldRemapperEntry | null {
+    return this.#roleRemappers.get(role)?.[kind] ?? null
+  }
+
+  /**
+   * Returns what the kind registered in the role, as `get` does. It throws
+   * `RuntimeException` when the kind has no remapper in the role. The message
+   * names the role, the kind and the field.
+   *
+   * @param role - The role of the field node
+   * @param kind - The kind of the field
+   * @param name - The name of the field, for the message of the error
+   *
+   * @example
+   * ```ts
+   * const entry = remappers.getOrFail('summary', 'boolean', 'isPaid')
+   * ```
+   */
+  getOrFail(role: FieldRole, kind: string, name: string): RegisteredFieldRemapperEntry {
+    const entry = this.get(role, kind)
+    if (entry === null) {
+      throw new RuntimeException(
+        `No remapper for role "${role}" and field kind "${kind}" (field "${name}"). Register ` +
+          'one with remappers.registerRole() or remappers.registerRemappers().'
+      )
+    }
+
+    return entry
   }
 
   /**
    * Remaps a field from its complete record and selected value, with the
    * remapper of the kind in the role of the field node.
+   *
+   * It throws `RuntimeException` when the kind has no remapper in the role.
    */
   remapField(
     field: Field,
@@ -73,11 +136,7 @@ export class FieldRemappers {
     value: unknown,
     report: ReportDefect
   ): unknown {
-    const entry = this.get(field.role, field.kind)
-    if (entry === undefined) {
-      throw new E_MISSING_FIELD_REMAPPER([field.role, field.kind, field.name])
-    }
-
+    const entry = this.getOrFail(field.role, field.kind, field.name)
     return entry.remap(value, field, record, this, report)
   }
 }

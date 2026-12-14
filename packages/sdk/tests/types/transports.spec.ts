@@ -12,16 +12,63 @@ import type { BacklitResponse as ProtocolBacklitResponse } from '@usebacklit/pro
 
 import {
   App,
+  Context,
+  HttpData,
   isStream,
   type BacklitResponse,
-  type Context,
   type Handler,
-  type HttpData,
   type Middleware,
   type Next,
   type Resolver,
   type User,
 } from '../../src/main.ts'
+
+test.group('Types | macros on the context', () => {
+  test('give the methods and the getters that an app adds and declares through sdk', ({
+    expectTypeOf,
+  }) => {
+    expectTypeOf<Context['can']>().toEqualTypeOf<(ability: string) => boolean>()
+    expectTypeOf<Context['locale']>().toEqualTypeOf<string>()
+    expectTypeOf<NonNullable<Context['http']>['accepts']>().toEqualTypeOf<
+      (type: string) => boolean
+    >()
+    expectTypeOf<NonNullable<Context['http']>['requestId']>().toEqualTypeOf<string>()
+  })
+
+  test('give macro and getter on Context and on HttpData from sdk', ({ expectTypeOf }) => {
+    expectTypeOf(Context.macro<typeof Context, 'can'>)
+      .parameter(1)
+      .toEqualTypeOf<(ability: string) => boolean>()
+    expectTypeOf(Context.getter<typeof Context, 'locale'>)
+      .parameter(1)
+      .toEqualTypeOf<() => string>()
+    expectTypeOf(HttpData.macro<typeof HttpData, 'accepts'>)
+      .parameter(1)
+      .toEqualTypeOf<(type: string) => boolean>()
+    expectTypeOf(HttpData.getter<typeof HttpData, 'requestId'>)
+      .parameter(1)
+      .toEqualTypeOf<() => string>()
+  })
+
+  test('refuse a method or a getter with no declaration', () => {
+    const readContext = (ctx: Context) => {
+      // @ts-expect-error -- the context has no method with no declaration
+      ctx.impersonate()
+      // @ts-expect-error -- ctx.http has no method with no declaration
+      ctx.http?.negotiate()
+    }
+    void readContext
+    /** The calls only prove the types, so the test does not run them. */
+    void (() => {
+      // @ts-expect-error -- an app declares each method in `interface Context`
+      Context.macro('impersonate', () => true)
+      // @ts-expect-error -- an app declares each method in `interface HttpData`
+      HttpData.macro('negotiate', () => 'json')
+      // @ts-expect-error -- an app declares each getter in `interface HttpData`
+      HttpData.getter('traceId', () => 'trace-1')
+    })
+  })
+})
 
 test.group('Types | the server API of the transports', () => {
   test('give the types of the context, the user and the HTTP data', ({ expectTypeOf }) => {

@@ -1,16 +1,14 @@
 import {
-  FIELD_NAME,
   FieldBuilder,
   FieldsFactory,
-  NODE_FOR,
   remappers,
-  VALUE_FOR,
   type FieldBuilderContract,
   type FieldLabelOptions,
   type FieldNodeOptions,
   type GetFieldRoleOptionsFor,
   type ReportDefect,
 } from '@usebacklit/sdk'
+import { FIELD_NAME, NODE_FOR, VALUE_FOR } from '@usebacklit/sdk/symbols'
 
 import type { RatingField } from './protocol.ts'
 

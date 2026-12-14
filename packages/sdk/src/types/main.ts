@@ -10,3 +10,22 @@
 export type * from './adonisjs.ts'
 export type * from './common.ts'
 export type * from './fields.ts'
+
+/**
+ * The types of `foundation` and `protocol` that the public API of `sdk` uses,
+ * so that an app imports them from `sdk`.
+ */
+export type { HttpErrorReporter } from '@usebacklit/foundation/types'
+export type {
+  Field,
+  FieldBase,
+  FieldRole,
+  GetFieldKindsForRole,
+  GetFieldRolesForKind,
+  GetFieldRoleAndVariantFor,
+  GetFieldVariantsFor,
+  NumberFormat,
+  NumberFormats,
+  NumberPlainOptions,
+  Tone,
+} from '@usebacklit/protocol'

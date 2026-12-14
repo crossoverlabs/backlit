@@ -1,15 +1,25 @@
+import { Tick02Icon } from '@hugeicons/core-free-icons'
 import { expect, test } from 'vitest'
 import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import { Icon, IconsProvider } from '../src/main.ts'
+import { createIcon, Icon, IconsProvider } from '../src/main.ts'
 
 test('Icon draws the default icon of a name', async () => {
+  const Tick = createIcon(Tick02Icon)
   await render(
-    <span data-testid="host">
-      <Icon name="check" />
-    </span>
+    <>
+      <span data-testid="default">
+        <Icon name="check" />
+      </span>
+      <span data-testid="tick">
+        <Tick />
+      </span>
+    </>
   )
-  await expect.element(page.getByTestId('host')).not.toBeEmptyDOMElement()
+
+  expect(page.getByTestId('default').element().innerHTML).toBe(
+    page.getByTestId('tick').element().innerHTML
+  )
 })
 
 test('Icon draws nothing for a name with no icon', async () => {

@@ -7,6 +7,8 @@
  * file that was distributed with this source code.
  */
 
+import Macroable from '@poppinss/macroable'
+
 import type { HttpData, Protocol, StdioData, User } from './types.ts'
 
 /**
@@ -37,8 +39,36 @@ import type { HttpData, Protocol, StdioData, User } from './types.ts'
  *   }
  * }
  * ```
+ *
+ * A package or an app adds a method with `Context.macro`, and a getter with
+ * `Context.getter`. It types each one in the same `declare module` block. A
+ * singleton getter computes its value one time for each context. In the
+ * example, `policy` is the code of the app that checks an ability:
+ *
+ * ```ts
+ * import { Context } from '@usebacklit/sdk'
+ *
+ * declare module '@usebacklit/sdk' {
+ *   interface Context {
+ *     can(ability: string): boolean
+ *     locale: string
+ *   }
+ * }
+ *
+ * Context.macro('can', function (this: Context, ability: string) {
+ *   return policy.allows(this.user, ability)
+ * })
+ *
+ * Context.getter(
+ *   'locale',
+ *   function (this: Context) {
+ *     return this.http?.headers.get('accept-language') ?? 'en'
+ *   },
+ *   true
+ * )
+ * ```
  */
-export class Context {
+export class Context extends Macroable {
   /** The protocol of the call, such as `'backlit'`. The integration sets it. */
   protocol: Protocol
 
@@ -73,6 +103,7 @@ export class Context {
     stdio?: StdioData
     user?: User
   }) {
+    super()
     this.protocol = values.protocol
     this.kind = values.kind
     this.resource = values.resource

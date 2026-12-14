@@ -77,8 +77,8 @@ export interface FieldBuilderContract<
   /**
    * Builds the node of the field in the role that the block asks for, or in
    * its fallback role. The node carries the role that was used, and its
-   * variant. It throws `E_MISSING_FIELD_REMAPPER` when the kind of the field
-   * has a remapper in neither role.
+   * variant. It throws `RuntimeException` when the kind of the field has a
+   * remapper in neither role.
    */
   [NODE_FOR](options: FieldNodeOptions): Field
 

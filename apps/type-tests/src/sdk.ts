@@ -6,19 +6,21 @@
 import type { FieldBase } from '@usebacklit/protocol'
 import {
   builtinRemappers,
-  FIELD_NAME,
   FieldBuilder,
   FieldsFactory,
-  NODE_FOR,
   remappers,
-  VALUE_FOR,
-  type FIELD_ROW,
-  type FIELD_VALUE,
   type FieldBuilderContract,
   type FieldNodeOptions,
   type GetFieldRoleOptionsFor,
   type ReportDefect,
 } from '@usebacklit/sdk'
+import {
+  FIELD_NAME,
+  NODE_FOR,
+  VALUE_FOR,
+  type FIELD_ROW,
+  type FIELD_VALUE,
+} from '@usebacklit/sdk/symbols'
 
 import type { RatingField } from './protocol.ts'
 

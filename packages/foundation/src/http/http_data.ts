@@ -7,6 +7,8 @@
  * file that was distributed with this source code.
  */
 
+import Macroable from '@poppinss/macroable'
+
 import { CookieJar } from './cookie_jar.ts'
 import type { BodyparserContract, CookiesContract } from '../types.ts'
 
@@ -30,8 +32,35 @@ import type { BodyparserContract, CookiesContract } from '../types.ts'
  *   raw: ctx,
  * })
  * ```
+ *
+ * A package or an app adds a method with `HttpData.macro`, and a getter with
+ * `HttpData.getter`. It types each one with `declare module`. A singleton
+ * getter computes its value one time for each call:
+ *
+ * ```ts
+ * import { HttpData } from '@usebacklit/sdk'
+ *
+ * declare module '@usebacklit/sdk' {
+ *   interface HttpData {
+ *     accepts(type: string): boolean
+ *     requestId: string
+ *   }
+ * }
+ *
+ * HttpData.macro('accepts', function (this: HttpData, type: string) {
+ *   return this.headers.get('accept')?.includes(type) ?? false
+ * })
+ *
+ * HttpData.getter(
+ *   'requestId',
+ *   function (this: HttpData) {
+ *     return this.headers.get('x-request-id') ?? crypto.randomUUID()
+ *   },
+ *   true
+ * )
+ * ```
  */
-export class HttpData {
+export class HttpData extends Macroable {
   /** The method of the request, such as `GET` or `POST`. */
   method: string
 
@@ -70,6 +99,7 @@ export class HttpData {
     bodyparser: BodyparserContract
     raw: unknown
   }) {
+    super()
     this.method = values.method
     this.url = values.url
     this.headers = values.headers

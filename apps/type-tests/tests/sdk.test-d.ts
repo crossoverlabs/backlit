@@ -14,13 +14,13 @@ import {
   builtinRemappers,
   fields,
   FieldRemappers,
-  NODE_FOR,
   type FieldBuilderContract,
   type FieldRemapperEntry,
   type FieldRemapperMap,
   type GetFieldRoleOptionsFor,
   type NumberVariantOptions,
 } from '@usebacklit/sdk'
+import { NODE_FOR } from '@usebacklit/sdk/symbols'
 
 import type { RatingField } from '../src/protocol.ts'
 import type { RatingFieldBuilder } from '../src/sdk.ts'

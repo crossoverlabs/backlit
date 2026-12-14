@@ -8,9 +8,11 @@
  */
 
 import type { HttpContext, Router } from '@adonisjs/core/http'
+import { InvalidArgumentsException } from '@poppinss/exception'
 import { type App, HttpData, HttpKernel } from '@usebacklit/foundation'
 import type { AdapterContract, HttpAddress, HttpErrorReporter } from '@usebacklit/foundation/types'
 
+import debug from '../debug.ts'
 import { adonisContext } from './adonis_context.ts'
 import type { AdonisJsOptions } from '../types/adonisjs.ts'
 
@@ -28,12 +30,57 @@ import type { AdonisJsOptions } from '../types/adonisjs.ts'
  * list, and a file of a multipart body is a `MultipartFile`.
  */
 export class AdonisJsAdapter implements AdapterContract {
+  /**
+   * The router of the AdonisJS app, which gets the routes of Backlit
+   */
   #router: Router
-  #options: AdonisJsOptions
 
+  /**
+   * The full config of the adapter, made from its options in the constructor
+   */
+  #config: Required<AdonisJsOptions>
+
+  /**
+   * Turns the options into one full config. `prefix` defaults to `/backlit`,
+   * `middleware` to no middleware, and `onError` to the logger of the
+   * request. It throws `InvalidArgumentsException` when `prefix` is empty.
+   *
+   * @param router - The router of the AdonisJS app
+   * @param options - The options of the adapter
+   *
+   * @example
+   * ```ts
+   * const adapter = new AdonisJsAdapter(router, { prefix: '/admin', middleware: [auth] })
+   * ```
+   */
   constructor(router: Router, options: AdonisJsOptions = {}) {
     this.#router = router
-    this.#options = options
+    this.#config = {
+      prefix: this.#normalizePrefix(options.prefix ?? '/backlit'),
+      middleware: options.middleware ?? [],
+      onError: options.onError ?? this.#logError,
+    }
+  }
+
+  /**
+   * Gives the prefix one `/` at the start and none at the end, so `backlit/`
+   * gives `/backlit`. It throws `InvalidArgumentsException` when nothing is
+   * left, such as for `''` or `/`.
+   */
+  #normalizePrefix(prefix: string): string {
+    const withLeadingSlash = prefix.startsWith('/') ? prefix : `/${prefix}`
+    const normalized = withLeadingSlash.replace(/\/+$/, '')
+
+    /**
+     * An empty prefix would put the routes of Backlit at the root of the app
+     */
+    if (normalized === '') {
+      throw new InvalidArgumentsException(
+        'Invalid AdonisJS adapter options. "prefix" must not be empty'
+      )
+    }
+
+    return normalized
   }
 
   /**
@@ -50,19 +97,31 @@ export class AdonisJsAdapter implements AdapterContract {
    */
   attach(app: App): void {
     const kernel = new HttpKernel(app, {
-      onError: this.#options.onError ?? this.#logError,
-      ...(this.#options.middleware !== undefined && { middleware: this.#options.middleware }),
+      onError: this.#config.onError,
+      middleware: this.#config.middleware,
     })
-    const prefix = this.#options.prefix ?? '/backlit'
+    const prefix = this.#config.prefix
+    const viewPattern = `${prefix}/views/:resource/:view`
+    const actionPattern = `${prefix}/actions/:resource/:action`
 
-    this.#router.get(`${prefix}/views/:resource/:view`, (ctx) =>
+    debug(
+      'attaching the AdonisJS adapter with prefix "%s", %d middleware and the %s onError',
+      prefix,
+      this.#config.middleware.length,
+      this.#config.onError === this.#logError ? 'default' : 'app'
+    )
+
+    debug('adding route GET %s', viewPattern)
+    this.#router.get(viewPattern, (ctx) =>
       this.#handle(kernel, ctx, {
         kind: 'view',
         resource: String(ctx.params.resource),
         name: String(ctx.params.view),
       })
     )
-    this.#router.post(`${prefix}/actions/:resource/:action`, (ctx) =>
+
+    debug('adding route POST %s', actionPattern)
+    this.#router.post(actionPattern, (ctx) =>
       this.#handle(kernel, ctx, {
         kind: 'action',
         resource: String(ctx.params.resource),
@@ -104,6 +163,13 @@ export class AdonisJsAdapter implements AdapterContract {
 
     const reply = await kernel.handle(http, address)
     if (reply.contentType === 'text/event-stream') {
+      debug(
+        'replying to %s "%s.%s" with a stream, status %d',
+        address.kind,
+        address.resource,
+        address.name,
+        reply.status
+      )
       response.send(
         new Response(this.#stream(reply.body), {
           status: reply.status,

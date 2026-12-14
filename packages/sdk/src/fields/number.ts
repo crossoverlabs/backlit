@@ -7,6 +7,7 @@
  * file that was distributed with this source code.
  */
 
+import { InvalidArgumentsException } from '@poppinss/exception'
 import type {
   FieldRole,
   NumberField,
@@ -16,7 +17,6 @@ import type {
 } from '@usebacklit/protocol'
 
 import { FieldBuilder } from './field_builder.ts'
-import { E_MISSING_BAR_MAX, E_MISSING_SLIDER_RANGE } from '../errors.ts'
 import { remappers } from '../field_remappers/main.ts'
 import { RecordOptions } from '../record_options/record_options.ts'
 import { FIELD_NAME, NODE_FOR, VALUE_FOR } from '../symbols.ts'
@@ -239,9 +239,9 @@ export class NumberFieldBuilder<
    * input role leaves out the tone of the record.
    *
    * A bar needs `max`, from the field or from the record. It throws
-   * `E_MISSING_BAR_MAX` when neither gives one. A slider needs `min` and
-   * `max`, each from the field or from the record. It throws
-   * `E_MISSING_SLIDER_RANGE` when one of them is missing.
+   * `InvalidArgumentsException` when neither gives one. A slider needs `min`
+   * and `max`, each from the field or from the record. It throws
+   * `InvalidArgumentsException` when one of them is missing.
    */
   [VALUE_FOR](row: Row, node: NumberField, report: ReportDefect): unknown {
     const record = row as Record<string, unknown>
@@ -256,7 +256,10 @@ export class NumberFieldBuilder<
       node.max === undefined &&
       recordOptions.max === undefined
     ) {
-      throw new E_MISSING_BAR_MAX([this.#name])
+      throw new InvalidArgumentsException(
+        `The number field "${this.#name}" shows a bar, but it has no max. Set max on the field, ` +
+          'or return it from a configure callback.'
+      )
     }
 
     if (
@@ -265,7 +268,10 @@ export class NumberFieldBuilder<
       ((node.min === undefined && recordOptions.min === undefined) ||
         (node.max === undefined && recordOptions.max === undefined))
     ) {
-      throw new E_MISSING_SLIDER_RANGE([this.#name])
+      throw new InvalidArgumentsException(
+        `The number field "${this.#name}" shows a slider, but it has no min or no max. Set min ` +
+          'and max on the field, or return them from a configure callback.'
+      )
     }
 
     const remapped = remappers.remapField(node, record, record[this.#name], report)
