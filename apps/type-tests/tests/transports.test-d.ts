@@ -54,11 +54,16 @@ test('makes the App of the app with a resolver', () => {
     view: async () => null,
     zone: async () => null,
     action: async () => {
-      const handler: Handler = {
+      const handler: Handler<['id']> = {
         isPublic: false,
         params: ['id'],
         call: async (ctx) => {
-          expectTypeOf(ctx).toEqualTypeOf<Context>()
+          expectTypeOf(ctx).toExtend<Context>()
+          expectTypeOf(ctx.tenant).toEqualTypeOf<string | undefined>()
+          expectTypeOf(ctx.params).toEqualTypeOf<{ readonly id: string }>()
+          expectTypeOf(ctx.args).toEqualTypeOf<[string]>()
+          // @ts-expect-error -- the handler declares only `id`
+          void ctx.params.slug
           return { backlit: '0.3.0', type: 'success', status: 200 }
         },
       }

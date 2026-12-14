@@ -10,9 +10,13 @@
 import type { ActionAddress, Handler, Resolver, ViewAddress, ZoneAddress } from '../../src/types.ts'
 
 /**
- * A handler as a test adds it. With no `params`, it takes no args.
+ * A handler as a test adds it. With no `params`, it takes no args. Its
+ * `ctx.params` and `ctx.args` are typed from `params`, as for a `Handler`.
  */
-export type FakeHandler = Omit<Handler, 'params'> & { params?: readonly string[] }
+export type FakeHandler<ParamNames extends readonly string[]> = Omit<
+  Handler<ParamNames>,
+  'params'
+> & { params?: ParamNames }
 
 /**
  * A resolver that keeps its views, zones and actions in memory. A test adds
@@ -28,17 +32,26 @@ export class FakeResolver implements Resolver {
   #zones = new Map<string, Handler>()
   #actions = new Map<string, Handler>()
 
-  addView(address: Omit<ViewAddress, 'args'>, handler: FakeHandler) {
+  addView<const ParamNames extends readonly string[] = []>(
+    address: Omit<ViewAddress, 'args'>,
+    handler: FakeHandler<ParamNames>
+  ) {
     this.#views.set(`${address.resource}.${address.view}`, { params: [], ...handler })
     return this
   }
 
-  addZone(address: Omit<ZoneAddress, 'args'>, handler: FakeHandler) {
+  addZone<const ParamNames extends readonly string[] = []>(
+    address: Omit<ZoneAddress, 'args'>,
+    handler: FakeHandler<ParamNames>
+  ) {
     this.#zones.set(`${address.resource}.${address.zone}`, { params: [], ...handler })
     return this
   }
 
-  addAction(address: Omit<ActionAddress, 'args'>, handler: FakeHandler) {
+  addAction<const ParamNames extends readonly string[] = []>(
+    address: Omit<ActionAddress, 'args'>,
+    handler: FakeHandler<ParamNames>
+  ) {
     this.#actions.set(`${address.resource}.${address.action}`, { params: [], ...handler })
     return this
   }

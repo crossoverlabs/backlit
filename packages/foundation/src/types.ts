@@ -325,9 +325,51 @@ export type Middleware = (ctx: Context, next: NextFn) => Promise<CallResult>
 export type ErrorHandler = (error: unknown, ctx: Context) => Promise<CallResult>
 
 /**
- * One view, one zone or one action, as the core runs it.
+ * The values of the args of a handler, in the order of the names of its
+ * params. A list of known names gives a tuple of the same length, such as
+ * `[string, string]` for `['invoiceId', 'lineId']`.
  */
-export interface Handler {
+export type GetArgValuesFor<ParamNames extends readonly string[]> = {
+  -readonly [Index in keyof ParamNames]: string
+}
+
+/**
+ * The values of the args of a handler, by the names of its params. A list of
+ * known names gives one key for each name, such as `{ id: string }` for
+ * `['id']`, so that a name that the handler does not declare is refused. A
+ * list of names that are not known gives each name as `string | undefined`.
+ */
+export type GetParamValuesFor<ParamNames extends readonly string[]> =
+  string extends ParamNames[number]
+    ? Record<string, string | undefined>
+    : { readonly [Name in ParamNames[number]]: string }
+
+/**
+ * The context that a handler gets. It is the `Context` of the call, with
+ * `args` and `params` typed from the names of the params of the handler.
+ *
+ * @example
+ * ```ts
+ * const show = async (ctx: HandlerContext<['id']>) => findInvoice(ctx.params.id)
+ * ```
+ */
+export type HandlerContext<ParamNames extends readonly string[] = readonly string[]> = Omit<
+  Context,
+  'args' | 'params'
+> & {
+  /** The values of the args, in the order of the names of the params. */
+  args: GetArgValuesFor<ParamNames>
+
+  /** The values of the args, by the names of the params. */
+  params: GetParamValuesFor<ParamNames>
+}
+
+/**
+ * One view, one zone or one action, as the core runs it. `ParamNames` gives
+ * the names of its params, so that `ctx.params` and `ctx.args` are typed
+ * from them.
+ */
+export interface Handler<ParamNames extends readonly string[] = readonly string[]> {
   /** Whether the view, the zone or the action runs with no user. */
   isPublic: boolean
 
@@ -335,26 +377,30 @@ export interface Handler {
    * The names of the params, in their order. Each param is required. The core
    * gives a `404` for an address whose count of args differs.
    */
-  params: readonly string[]
+  params: ParamNames
 
   /**
    * Runs the view, the zone or the action. A view and a zone get `undefined`
    * as their input. The core fills `ctx.args` and `ctx.params` before it
    * calls this method.
    *
-   * @param ctx - The context of the call
+   * @param ctx - The context of the call, with `args` and `params` typed from
+   *   the names of the params
    * @param input - The input of an action, or `undefined` for a view or a zone
    *
    * @example
    * ```ts
-   * const handler: Handler = {
+   * const handler: Handler<['id']> = {
    *   isPublic: false,
    *   params: ['id'],
    *   call: async (ctx, input) => deleteInvoice(ctx.params.id, input),
    * }
    * ```
    */
-  call(ctx: Context, input: unknown): Promise<BacklitResponse> | AsyncIterable<BacklitResponse>
+  call(
+    ctx: HandlerContext<ParamNames>,
+    input: unknown
+  ): Promise<BacklitResponse> | AsyncIterable<BacklitResponse>
 }
 
 /**

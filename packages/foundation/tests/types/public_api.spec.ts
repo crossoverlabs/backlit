@@ -33,7 +33,10 @@ import type {
   CookiesContract,
   DeleteCookieOptions,
   ErrorHandler,
+  GetArgValuesFor,
+  GetParamValuesFor,
   Handler,
+  HandlerContext,
   HttpAddress,
   HttpHandleTracingData,
   HttpKernelOptions,
@@ -56,7 +59,7 @@ test.group('Types | context', () => {
     expectTypeOf<Context['resource']>().toEqualTypeOf<string>()
     expectTypeOf<Context['name']>().toEqualTypeOf<string>()
     expectTypeOf<Context['args']>().toEqualTypeOf<string[]>()
-    expectTypeOf<Context['params']>().toEqualTypeOf<Record<string, string>>()
+    expectTypeOf<Context['params']>().toEqualTypeOf<Record<string, string | undefined>>()
     expectTypeOf<Context['isPublic']>().toEqualTypeOf<boolean>()
     expectTypeOf<Context>().toHaveProperty('http').toEqualTypeOf<HttpData | undefined>()
     expectTypeOf<Context>().toHaveProperty('stdio').toEqualTypeOf<StdioData | undefined>()
@@ -183,8 +186,130 @@ test.group('Types | App', () => {
     expectTypeOf<Handler['isPublic']>().toEqualTypeOf<boolean>()
     expectTypeOf<Handler['params']>().toEqualTypeOf<readonly string[]>()
     expectTypeOf<Handler['call']>().toEqualTypeOf<
-      (ctx: Context, input: unknown) => Promise<BacklitResponse> | AsyncIterable<BacklitResponse>
+      (
+        ctx: HandlerContext,
+        input: unknown
+      ) => Promise<BacklitResponse> | AsyncIterable<BacklitResponse>
     >()
+    expectTypeOf<Handler<['id']>['params']>().toEqualTypeOf<['id']>()
+    expectTypeOf<Handler<['id']>['call']>().parameter(0).toEqualTypeOf<HandlerContext<['id']>>()
+  })
+
+  test('give ctx.params and ctx.args typed from the params of the handler', ({ expectTypeOf }) => {
+    const handler: Handler<['id', 'line']> = {
+      isPublic: true,
+      params: ['id', 'line'],
+      call: async (ctx) => {
+        expectTypeOf(ctx.params).toEqualTypeOf<{ readonly id: string; readonly line: string }>()
+        expectTypeOf(ctx.args).toEqualTypeOf<[string, string]>()
+        expectTypeOf(ctx.params.id).toEqualTypeOf<string>()
+        expectTypeOf(ctx.args[1]).toEqualTypeOf<string>()
+        return { backlit: '0.0.0', type: 'success', status: 200 }
+      },
+    }
+    void handler
+  })
+
+  test('give the values of the params by name and in their order', ({ expectTypeOf }) => {
+    expectTypeOf<GetParamValuesFor<['id', 'line']>>().toEqualTypeOf<{
+      readonly id: string
+      readonly line: string
+    }>()
+    expectTypeOf<GetArgValuesFor<readonly ['id', 'line']>>().toEqualTypeOf<[string, string]>()
+    expectTypeOf<GetParamValuesFor<[]>>().toEqualTypeOf<{}>()
+    expectTypeOf<GetArgValuesFor<[]>>().toEqualTypeOf<[]>()
+  })
+
+  test('give each name as string or undefined when the names are not known', ({ expectTypeOf }) => {
+    expectTypeOf<GetParamValuesFor<readonly string[]>>().toEqualTypeOf<
+      Record<string, string | undefined>
+    >()
+    expectTypeOf<GetArgValuesFor<readonly string[]>>().toEqualTypeOf<string[]>()
+    expectTypeOf<HandlerContext['params']>().toEqualTypeOf<Record<string, string | undefined>>()
+    expectTypeOf<HandlerContext['args']>().toEqualTypeOf<string[]>()
+  })
+
+  test('refuse a param name that the handler does not declare', () => {
+    const handler: Handler<['id']> = {
+      isPublic: true,
+      params: ['id'],
+      call: async (ctx) => {
+        // @ts-expect-error -- the handler declares only `id`
+        void ctx.params.slug
+        // @ts-expect-error -- the handler takes one arg
+        void ctx.args[1]
+        return { backlit: '0.0.0', type: 'success', status: 200 }
+      },
+    }
+    void handler
+  })
+
+  test('refuse a param of a handler with no params', () => {
+    const handler: Handler<[]> = {
+      isPublic: true,
+      params: [],
+      call: async (ctx) => {
+        // @ts-expect-error -- the handler declares no params
+        void ctx.params.id
+        // @ts-expect-error -- the handler takes no args
+        void ctx.args[0]
+        return { backlit: '0.0.0', type: 'success', status: 200 }
+      },
+    }
+    void handler
+  })
+
+  test('refuse params that differ from the names of the handler', () => {
+    const handler: Handler<['id']> = {
+      isPublic: true,
+      // @ts-expect-error -- the names of the params are `['id']`
+      params: ['slug'],
+      call: async () => ({ backlit: '0.0.0', type: 'success', status: 200 }),
+    }
+    void handler
+  })
+
+  test('refuse a write to a param of the handler', () => {
+    const handler: Handler<['id']> = {
+      isPublic: true,
+      params: ['id'],
+      call: async (ctx) => {
+        // @ts-expect-error -- the core sets the params
+        ctx.params.id = '8'
+        return { backlit: '0.0.0', type: 'success', status: 200 }
+      },
+    }
+    void handler
+  })
+
+  test('give the context of a handler where a Context is taken', ({ expectTypeOf }) => {
+    expectTypeOf<HandlerContext<['id']>>().toExtend<Context>()
+    const readTenant = (ctx: Context) => ctx.tenant
+    const handler: Handler<['id']> = {
+      isPublic: true,
+      params: ['id'],
+      call: async (ctx) => {
+        void readTenant(ctx)
+        expectTypeOf(ctx.can('approve')).toEqualTypeOf<boolean>()
+        expectTypeOf(ctx.locale).toEqualTypeOf<string>()
+        return { backlit: '0.0.0', type: 'success', status: 200 }
+      },
+    }
+    void handler
+  })
+
+  test('take a handler with params from a resolver', () => {
+    const showInvoice: Handler<['id']> = {
+      isPublic: true,
+      params: ['id'],
+      call: async () => ({ backlit: '0.0.0', type: 'success', status: 200 }),
+    }
+    const resolver: Resolver = {
+      view: async () => showInvoice,
+      zone: async () => null,
+      action: async () => null,
+    }
+    void resolver
   })
 
   test('refuse a handler with public in place of isPublic', () => {

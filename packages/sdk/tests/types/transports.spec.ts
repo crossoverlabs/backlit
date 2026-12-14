@@ -102,6 +102,44 @@ test.group('Types | the server API of the transports', () => {
     expectTypeOf(new App(resolver)).toEqualTypeOf<App>()
   })
 
+  test('give a handler ctx.params and ctx.args typed from its params', ({ expectTypeOf }) => {
+    const showLine: Handler<['id', 'line']> = {
+      isPublic: true,
+      params: ['id', 'line'],
+      call: async (ctx) => {
+        expectTypeOf(ctx).toExtend<Context>()
+        expectTypeOf(ctx.params).toEqualTypeOf<{ readonly id: string; readonly line: string }>()
+        expectTypeOf(ctx.args).toEqualTypeOf<[string, string]>()
+        return { backlit: '0.0.0', type: 'success', status: 200 }
+      },
+    }
+    const resolver: Resolver = {
+      view: async () => showLine,
+      zone: async () => null,
+      action: async () => null,
+    }
+    void resolver
+  })
+
+  test('refuse a param name or an arg that the handler does not declare', () => {
+    const showInvoice: Handler<['id']> = {
+      isPublic: true,
+      params: ['id'],
+      call: async (ctx) => {
+        // @ts-expect-error -- the handler declares only `id`
+        void ctx.params.slug
+        // @ts-expect-error -- the handler takes one arg
+        void ctx.args[1]
+        return { backlit: '0.0.0', type: 'success', status: 200 }
+      },
+    }
+    void showInvoice
+  })
+
+  test('give each param as string or undefined to a middleware', ({ expectTypeOf }) => {
+    expectTypeOf<Context['params']>().toEqualTypeOf<Record<string, string | undefined>>()
+  })
+
   test('render a zone at its address, and give the call result', ({ expectTypeOf }) => {
     expectTypeOf<App['renderZone']>().parameters.toEqualTypeOf<
       [Context, { resource: string; zone: string; args: string[] }]
