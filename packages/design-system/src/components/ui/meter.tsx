@@ -3,6 +3,7 @@ import { Meter as MeterPrimitive } from '@base-ui/react/meter'
 
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
+import { MeterShare } from '../../meter/meter_share.ts'
 
 /**
  * A value against a total, such as emails sent of recipients, drawn as a thin
@@ -33,7 +34,7 @@ function Meter({
   max: number
   tone?: string | undefined
 }) {
-  const fill = max > 0 ? Math.min(Math.max(value / max, 0), 1) : 0
+  const share = new MeterShare(value, max)
 
   return (
     <MeterPrimitive.Root
@@ -41,11 +42,7 @@ function Meter({
       value={value}
       min={0}
       max={max}
-      getAriaValueText={() =>
-        new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 0 }).format(
-          fill
-        )
-      }
+      getAriaValueText={() => share.toPercentText()}
       className={cn(
         'w-full rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
         className,
@@ -68,7 +65,7 @@ function Meter({
             tone === undefined ? 'bg-foreground/70' : 'bg-(--tone)',
             getVariantClasses('cn-meter-indicator', {})
           )}
-          style={{ width: `${fill * 100}%` }}
+          style={{ width: `${share.toFill() * 100}%` }}
         />
       </MeterPrimitive.Track>
     </MeterPrimitive.Root>
