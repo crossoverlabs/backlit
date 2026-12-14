@@ -25,7 +25,7 @@ export function MissingFileSizeInput(
   const { field } = props
 
   useDefect(
-    `a file size in field "${field.name}" has the input unit ${JSON.stringify(field.inputUnit)}; editing it in megabyte.`
+    `a file size in field "${field.name}" has the input unit ${JSON.stringify(field.inputUnit)}; using megabyte as fallback.`
   )
 
   return <KnownFileSizeInput {...props} unit={FileSizeInputUnit.fallback(field)} />

@@ -25,7 +25,7 @@ export function MissingDurationInput(
   const { field } = props
 
   useDefect(
-    `a duration in field "${field.name}" has the input unit ${JSON.stringify(field.inputUnit)}; editing it in minute.`
+    `a duration in field "${field.name}" has the input unit ${JSON.stringify(field.inputUnit)}; using minute as fallback.`
   )
 
   return <KnownDurationInput {...props} unit={DurationInputUnit.fallback(field)} />
