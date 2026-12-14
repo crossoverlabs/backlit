@@ -11,6 +11,7 @@ import type { ErrorResponse } from '@usebacklit/protocol'
 
 import packageJson from '../package.json' with { type: 'json' }
 import type { Context } from './context.ts'
+import debug from './debug.ts'
 import type {
   ActionAddress,
   AdapterContract,
@@ -81,9 +82,15 @@ export class App {
   async renderView(ctx: Context, address: ViewAddress): Promise<CallResult> {
     const handler = await this.#resolver.view(address)
     if (handler === null) {
+      debug('view "%s.%s" is not known, status 404', address.resource, address.view)
       return this.#error(404, `Unknown view "${address.resource}.${address.view}"`)
     }
     if (!handler.isPublic && ctx.user === undefined) {
+      debug(
+        'view "%s.%s" is private and the call has no user, status 401',
+        address.resource,
+        address.view
+      )
       return this.#error(401, 'Sign in to see this view')
     }
     return await handler.call(ctx, undefined)
@@ -101,9 +108,15 @@ export class App {
   async invokeAction(ctx: Context, address: ActionAddress, input: unknown): Promise<CallResult> {
     const handler = await this.#resolver.action(address)
     if (handler === null) {
+      debug('action "%s.%s" is not known, status 404', address.resource, address.action)
       return this.#error(404, `Unknown action "${address.resource}.${address.action}"`)
     }
     if (!handler.isPublic && ctx.user === undefined) {
+      debug(
+        'action "%s.%s" is private and the call has no user, status 401',
+        address.resource,
+        address.action
+      )
       return this.#error(401, 'Sign in to run this action')
     }
     return await handler.call(ctx, input)
