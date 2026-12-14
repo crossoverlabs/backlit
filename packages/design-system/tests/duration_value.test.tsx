@@ -3,13 +3,12 @@ import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { DurationValue } from '../src/main.ts'
 
-test('a duration value gives a theme its slot and its class', async () => {
-  await render(<DurationValue value={{ minutes: 5 }} data-testid="value" />)
-  const value = page.getByTestId('value')
+test('a duration value gives a theme its slot and its classes', async () => {
+  await render(<DurationValue value={{ minutes: 5 }} />)
+  const value = page.getByText('5 min', { exact: true })
 
   await expect.element(value).toHaveAttribute('data-slot', 'duration-value')
-  await expect.element(value).toHaveClass('cn-duration-value')
-  await expect.element(value).toHaveClass('cn-duration-value-state-filled')
+  await expect.element(value).toHaveClass('cn-duration-value cn-duration-value-state-filled')
 })
 
 test.each([
@@ -25,29 +24,37 @@ test.each([
     text: '0s',
   },
 ])('a duration value draws $value as "$text"', async ({ value, format, text }) => {
-  await render(<DurationValue value={value} format={format} data-testid="value" />)
+  await render(<DurationValue value={value} format={format} />)
 
-  await expect.element(page.getByTestId('value')).toHaveTextContent(text)
+  await expect.element(page.getByText(text, { exact: true })).toBeVisible()
 })
 
 test('a duration value draws a dash for null', async () => {
-  await render(<DurationValue value={null} data-testid="value" />)
-  const value = page.getByTestId('value')
+  await render(<DurationValue value={null} />)
 
-  await expect.element(value).toHaveTextContent('—')
-  await expect.element(value).toHaveClass('cn-duration-value-state-empty')
+  await expect.element(page.getByText('—', { exact: true })).toBeVisible()
+})
+
+test('a duration value of null gives a theme the class of the empty state', async () => {
+  await render(<DurationValue value={null} />)
+
+  await expect
+    .element(page.getByText('—', { exact: true }))
+    .toHaveClass('cn-duration-value-state-empty')
 })
 
 test('a duration value with a tone writes the tone', async () => {
-  await render(<DurationValue value={{ minutes: 5 }} tone="warning" data-testid="value" />)
+  await render(<DurationValue value={{ minutes: 5 }} tone="warning" />)
 
-  await expect.element(page.getByTestId('value')).toHaveAttribute('data-tone', 'warning')
+  await expect
+    .element(page.getByText('5 min', { exact: true }))
+    .toHaveAttribute('data-tone', 'warning')
 })
 
 test('a duration value with the neutral tone writes no tone', async () => {
-  await render(<DurationValue value={{ minutes: 5 }} tone="neutral" data-testid="value" />)
+  await render(<DurationValue value={{ minutes: 5 }} tone="neutral" />)
 
-  await expect.element(page.getByTestId('value')).not.toHaveAttribute('data-tone')
+  await expect.element(page.getByText('5 min', { exact: true })).not.toHaveAttribute('data-tone')
 })
 
 test('a duration value joins a prefix and a suffix to the formatted duration with a space', async () => {
@@ -57,7 +64,6 @@ test('a duration value joins a prefix and a suffix to the formatted duration wit
       format={{ style: 'narrow' }}
       prefix="about"
       suffix="per week"
-      data-testid="value"
     />
   )
 
@@ -65,7 +71,7 @@ test('a duration value joins a prefix and a suffix to the formatted duration wit
 })
 
 test('a duration value draws a dash alone for null, with no prefix and no suffix', async () => {
-  await render(<DurationValue value={null} prefix="about" suffix="per week" data-testid="value" />)
+  await render(<DurationValue value={null} prefix="about" suffix="per week" />)
 
   await expect.element(page.getByText('—', { exact: true })).toBeVisible()
 })

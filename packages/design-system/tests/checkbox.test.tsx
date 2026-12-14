@@ -1,16 +1,23 @@
 import { expect, test, vi } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { Checkbox } from '../src/main.ts'
 
-test('clicking the checkbox checks it and reports the change', async () => {
+test('clicking the checkbox checks it', async () => {
+  await render(<Checkbox aria-label="Paid" />)
+  const control = page.getByRole('checkbox', { name: 'Paid' })
+
+  await userEvent.click(control)
+
+  await expect.element(control).toBeChecked()
+})
+
+test('clicking the checkbox gives true to onCheckedChange', async () => {
   const onCheckedChange = vi.fn()
   await render(<Checkbox aria-label="Paid" onCheckedChange={onCheckedChange} />)
-  const checkbox = page.getByRole('checkbox', { name: 'Paid' })
 
-  await expect.element(checkbox).not.toBeChecked()
-  await checkbox.click()
-  await expect.element(checkbox).toBeChecked()
+  await userEvent.click(page.getByRole('checkbox', { name: 'Paid' }))
+
   expect(onCheckedChange).toHaveBeenCalledWith(true, expect.anything())
 })
 

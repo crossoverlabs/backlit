@@ -1,5 +1,5 @@
 import type * as React from 'react'
-import { useEffect, useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
@@ -64,14 +64,17 @@ function CopyChip({
 }) {
   const [open, setOpen] = useState(false)
   const [status, setStatus] = useState<CopyStatus>('idle')
+  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
-  useEffect(() => {
-    if (status === 'idle') {
-      return
-    }
-    const timer = setTimeout(() => setStatus('idle'), STATUS_DURATION)
-    return () => clearTimeout(timer)
-  }, [status])
+  /**
+   * Shows "Copied" or "Copy failed", and goes back to "Copy" after
+   * `STATUS_DURATION`. A second click starts the duration again.
+   */
+  function showStatus(next: Exclude<CopyStatus, 'idle'>) {
+    setStatus(next)
+    clearTimeout(timerRef.current)
+    timerRef.current = setTimeout(() => setStatus('idle'), STATUS_DURATION)
+  }
 
   function copy(event: React.MouseEvent<HTMLButtonElement>) {
     event.stopPropagation()
@@ -83,14 +86,14 @@ function CopyChip({
      * `DOMException` when it blocks the clipboard.
      */
     if (!('clipboard' in navigator)) {
-      setStatus('failed')
+      showStatus('failed')
       return
     }
     navigator.clipboard.writeText(value).then(
-      () => setStatus('copied'),
+      () => showStatus('copied'),
       (error: unknown) => {
         if (error instanceof DOMException) {
-          setStatus('failed')
+          showStatus('failed')
           return
         }
         throw error
