@@ -90,24 +90,11 @@ export const defaultIcons = {
   'chevron-down': createIcon(ArrowDown01Icon),
 } satisfies { [Name in IconName]: IconComponent }
 
-const IconRegistryContext = React.createContext<IconRegistry>(defaultIcons)
-
 /**
- * Gives every component below it the icons to draw with.
- *
- * The context holds the default set, so a component outside a provider still
- * draws. A provider is how an application adds its own icons, or replaces the
- * set with another family.
+ * The icons in force for the components below it. `IconsProvider` sets it,
+ * and `useIcons` reads it. `src/main.ts` does not export it.
  */
-function IconsProvider({
-  icons,
-  children,
-}: {
-  icons: IconRegistry
-  children: React.ReactNode
-}): React.ReactElement {
-  return <IconRegistryContext value={icons}>{children}</IconRegistryContext>
-}
+const IconRegistryContext = React.createContext<IconRegistry>(defaultIcons)
 
 /** Every icon in force here: the default set, or what a provider above put in its place. */
 function useIcons(): IconRegistry {
@@ -119,24 +106,4 @@ function useIcon(name: IconName): IconComponent | undefined {
   return useIcons()[name]
 }
 
-/**
- * Draws the icon of a name.
- *
- * A name with no icon draws nothing, which is what lets a set be replaced in
- * part: an application that answers the names it cares about loses the rest
- * rather than breaking.
- */
-function Icon({ name, ...props }: IconProps & { name: IconName }): React.ReactElement | null {
-  const drawn = useIcon(name)
-
-  /*
-   * The element is made with `createElement` rather than written as a tag.
-   * A tag whose name is a variable reads to the compiler as a component made
-   * while rendering, which it warns about because such a component loses its
-   * state on each render. This one is looked up in the registry and is the
-   * same component for as long as the registry holds it.
-   */
-  return drawn ? React.createElement(drawn, props) : null
-}
-
-export { createIcon, Icon, IconsProvider, useIcon, useIcons }
+export { createIcon, IconRegistryContext, useIcon, useIcons }

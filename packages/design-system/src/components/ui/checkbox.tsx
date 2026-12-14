@@ -1,7 +1,7 @@
 import { Checkbox as CheckboxPrimitive } from '@base-ui/react/checkbox'
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
-import { Icon } from '../../icons/registry.tsx'
+import { Icon } from '../../icons/icon.tsx'
 
 function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
   const variantClasses = getVariantClasses('cn-checkbox', {})

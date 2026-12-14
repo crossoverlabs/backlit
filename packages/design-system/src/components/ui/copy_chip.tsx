@@ -3,7 +3,9 @@ import { useRef, useState } from 'react'
 
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
-import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip.tsx'
+import { Tooltip } from './tooltip.tsx'
+import { TooltipContent } from './tooltip_content.tsx'
+import { TooltipTrigger } from './tooltip_trigger.tsx'
 
 /** The text of the tooltip of a `CopyChip` in each state. */
 export type CopyChipLabels = {

@@ -4,7 +4,7 @@ import { NumberField as NumberFieldPrimitive } from '@base-ui/react/number-field
 
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
-import { Icon } from '../../icons/registry.tsx'
+import { Icon } from '../../icons/icon.tsx'
 
 /*
  * The box of the input, drawn by the group, so a prefix and a suffix sit
