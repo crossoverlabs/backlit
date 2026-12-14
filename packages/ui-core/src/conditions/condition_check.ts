@@ -7,36 +7,10 @@
  * file that was distributed with this source code.
  */
 
-import type {
-  Condition,
-  ConditionOperand,
-  ConditionPredicate,
-  ConditionQuantifier,
-} from '@usebacklit/protocol'
+import type { Condition, ConditionPredicate, ConditionQuantifier } from '@usebacklit/protocol'
 import type { DefectReporter } from '../defect_reporters.ts'
+import type { ConditionCheckOptions, ReportDetail, ValueState } from '../types.ts'
 import { ConditionValue } from './condition_value.ts'
-
-/** What `ConditionCheck.evaluate` needs from its caller. */
-export type ConditionCheckOptions = {
-  /** The form values. They can have any shape. */
-  values: unknown
-  /**
-   * Gives the value at `path` inside `source`. The check reads the form
-   * values at the top level, and one array item inside a quantifier.
-   */
-  get: (source: unknown, path: string) => unknown
-  /** Receives each defect. */
-  onDefect: DefectReporter
-}
-
-/** A predicate that reads a right operand. */
-type Comparison = Extract<ConditionPredicate, { right: ConditionOperand }>
-
-/** A predicate that reads only the state of its left path. */
-type ValueState = Exclude<ConditionPredicate, Comparison>
-
-/** Reports a defect of the predicate under test, with the detail of the problem. */
-type ReportDetail = (detail: string) => void
 
 /**
  * One condition, and the check of the condition against the form values.
