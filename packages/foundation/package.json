@@ -40,7 +40,8 @@
   "dependencies": {
     "@usebacklit/protocol": "workspace:*",
     "@poppinss/exception": "catalog:",
-    "@poppinss/middleware": "catalog:"
+    "@poppinss/middleware": "catalog:",
+    "obug": "catalog:"
   },
   "devDependencies": {
     "@usebacklit/oxlint-config": "workspace:*",
