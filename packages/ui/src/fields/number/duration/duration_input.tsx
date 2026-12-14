@@ -9,42 +9,24 @@
 
 import type React from 'react'
 import type { NumberField } from '@usebacklit/protocol'
-import { useDefect } from '@usebacklit/ui-core'
 
-import { Affixes } from '../affixes.ts'
-import { NumberControl } from '../number_control.tsx'
 import { DurationInputUnit } from './duration_input_unit.ts'
+import { KnownDurationInput } from './known_duration_input.tsx'
+import { MissingDurationInput } from './missing_duration_input.tsx'
 import type { FieldInputProps } from '../../../types.ts'
 
 /**
- * Edits a length of time in `inputUnit`, `minute` by default, with the label
- * of the unit as a fixed marker: the form holds 5400 seconds, and the input
- * shows 90 and "min". The form holds a whole stored unit. `step` is in
- * `inputUnit`, and `min` and `max` are in the stored unit. A unit that a
- * duration does not edit in edits in `minute`, and reports a defect once.
- * The free text of the field joins the label on its own side: "min per
- * week".
+ * Edits a length of time. It chooses by the input unit of the field. A unit
+ * that a duration does not edit in edits in `minute`, and reports a defect
+ * once. Each other duration edits in its input unit, `minute` by default.
  */
 export function DurationInput(
   props: FieldInputProps<Extract<NumberField, { role: 'input'; format: 'duration' }>>
 ): React.ReactElement {
-  const { field } = props
-  const fieldUnit = DurationInputUnit.fromField(field)
+  const unit = DurationInputUnit.fromField(props.field)
 
-  useDefect(
-    fieldUnit === undefined
-      ? `a duration in field "${field.name}" has the input unit ${JSON.stringify(field.inputUnit)}; editing it in minute.`
-      : undefined
-  )
-
-  const unit = fieldUnit ?? DurationInputUnit.fallback(field)
-
-  return (
-    <NumberControl
-      {...props}
-      format={{}}
-      scale={unit}
-      {...Affixes.fromField(field).around(unit.marker())}
-    />
-  )
+  if (unit === undefined) {
+    return <MissingDurationInput {...props} />
+  }
+  return <KnownDurationInput {...props} unit={unit} />
 }

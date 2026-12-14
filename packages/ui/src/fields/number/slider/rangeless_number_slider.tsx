@@ -20,7 +20,7 @@ import { NumberInputControl, type NumberControlProps } from '../number_input_con
  */
 export function RangelessNumberSlider(props: NumberControlProps): React.ReactElement {
   useDefect(
-    `the slider of field "${props.field.name}" has no min or no max; editing it with a number input.`
+    `the slider of field "${props.field.name}" has no min or no max; using a number input as fallback.`
   )
 
   return <NumberInputControl {...props} />

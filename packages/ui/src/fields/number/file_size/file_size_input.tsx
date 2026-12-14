@@ -9,42 +9,25 @@
 
 import type React from 'react'
 import type { NumberField } from '@usebacklit/protocol'
-import { useDefect } from '@usebacklit/ui-core'
 
-import { Affixes } from '../affixes.ts'
-import { FractionDigits } from '../fraction_digits.ts'
-import { NumberControl } from '../number_control.tsx'
 import { FileSizeInputUnit } from './file_size_input_unit.ts'
+import { KnownFileSizeInput } from './known_file_size_input.tsx'
+import { MissingFileSizeInput } from './missing_file_size_input.tsx'
 import type { FieldInputProps } from '../../../types.ts'
 
 /**
- * Edits a size in bytes in `inputUnit`, `megabyte` by default, with the
- * label of the unit as a fixed marker: the form holds 25000000, and the
- * input shows 25 and "MB". `step` is in `inputUnit`, and `min` and `max`
- * are bytes. A unit that a file size does not edit in edits in `megabyte`,
- * and reports a defect once. The free text of the field joins the label on
- * its own side.
+ * Edits a size in bytes. It chooses by the input unit of the field. A unit
+ * that a file size does not edit in edits in `megabyte`, and reports a
+ * defect once. Each other size edits in its input unit, `megabyte` by
+ * default.
  */
 export function FileSizeInput(
   props: FieldInputProps<Extract<NumberField, { role: 'input'; format: 'fileSize' }>>
 ): React.ReactElement {
-  const { field } = props
-  const fieldUnit = FileSizeInputUnit.fromField(field)
+  const unit = FileSizeInputUnit.fromField(props.field)
 
-  useDefect(
-    fieldUnit === undefined
-      ? `a file size in field "${field.name}" has the input unit ${JSON.stringify(field.inputUnit)}; editing it in megabyte.`
-      : undefined
-  )
-
-  const unit = fieldUnit ?? FileSizeInputUnit.fallback(field)
-
-  return (
-    <NumberControl
-      {...props}
-      format={new FractionDigits(field.decimals).toFormat()}
-      scale={unit}
-      {...Affixes.fromField(field).around(unit.marker())}
-    />
-  )
+  if (unit === undefined) {
+    return <MissingFileSizeInput {...props} />
+  }
+  return <KnownFileSizeInput {...props} unit={unit} />
 }

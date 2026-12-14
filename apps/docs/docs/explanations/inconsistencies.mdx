@@ -76,7 +76,7 @@ If protocol JSON from another server reaches the UI without a valid three-letter
 ```
 
 ```txt
-[backlit] money in field "price" has no currency code of three letters; editing it as a plain number.
+[backlit] money in field "price" has no currency code of three letters; using a plain number as fallback.
 ```
 
 To fix this, pass a three-letter ISO 4217 code in `currency` on `fields.number` or return one for each record from `configure`.
@@ -100,7 +100,7 @@ If protocol JSON from another server reaches the UI without a valid `Intl.Number
 ```
 
 ```txt
-[backlit] a measurement in field "weight" has no unit of Intl.NumberFormat; editing it as a plain number.
+[backlit] a measurement in field "weight" has no unit of Intl.NumberFormat; using a plain number as fallback.
 ```
 
 To fix this, pass a valid `NumberUnit` name in `unit` on `fields.number` or return one for each record from `configure`.
@@ -112,19 +112,19 @@ When protocol JSON from another server reaches the UI with an `inputUnit` that a
 - When `format: 'fileSize'` receives an unknown `inputUnit`, the UI falls back to editing in `megabyte`:
 
 ```txt
-[backlit] a file size in field "size" has the input unit "byte"; editing it in megabyte.
+[backlit] a file size in field "size" has the input unit "byte"; using megabyte as fallback.
 ```
 
 - When `format: 'duration'` receives an unknown `inputUnit`, the UI falls back to editing in `minute`:
 
 ```txt
-[backlit] a duration in field "callLength" has the input unit "millisecond"; editing it in minute.
+[backlit] a duration in field "callLength" has the input unit "millisecond"; using minute as fallback.
 ```
 
 - When a `slider` node is missing `min` or `max`, the UI falls back to a standard number input:
 
 ```txt
-[backlit] the slider of field "hours" has no min or no max; editing it with a number input.
+[backlit] the slider of field "hours" has no min or no max; using a number input as fallback.
 ```
 
 ### A field kind with no component for the role

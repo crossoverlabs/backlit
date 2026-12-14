@@ -835,7 +835,7 @@ test('money with no currency edits a plain number and reports a defect', async (
   await expect.element(page.getByRole('textbox')).toHaveValue('12')
   expect(defects).toContainEqual({
     message:
-      'money in field "stock" has no currency code of three letters; editing it as a plain number.',
+      'money in field "stock" has no currency code of three letters; using a plain number as fallback.',
   })
 })
 
@@ -1014,7 +1014,7 @@ test('a measurement with no unit edits a plain number and reports a defect', asy
   await expect.element(page.getByRole('textbox')).not.toHaveAccessibleDescription()
   expect(defects).toContainEqual({
     message:
-      'a measurement in field "stock" has no unit of Intl.NumberFormat; editing it as a plain number.',
+      'a measurement in field "stock" has no unit of Intl.NumberFormat; using a plain number as fallback.',
   })
 })
 
@@ -1176,7 +1176,7 @@ test('a file size with an input unit that it does not know edits in megabyte, an
   await expect.element(page.getByRole('textbox')).toHaveValue('25')
   await expect.element(page.getByRole('textbox')).toHaveAccessibleDescription('MB')
   expect(defects).toContainEqual({
-    message: 'a file size in field "stock" has the input unit "byte"; editing it in megabyte.',
+    message: 'a file size in field "stock" has the input unit "byte"; using megabyte as fallback.',
   })
 })
 
@@ -1347,7 +1347,7 @@ test('a duration with an input unit that it does not know edits in minute, and r
   await expect.element(page.getByRole('textbox')).toHaveValue('90')
   await expect.element(page.getByRole('textbox')).toHaveAccessibleDescription('min')
   expect(defects).toEqual([
-    { message: 'a duration in field "stock" has the input unit "week"; editing it in minute.' },
+    { message: 'a duration in field "stock" has the input unit "week"; using minute as fallback.' },
   ])
 })
 
@@ -1473,7 +1473,8 @@ test('a slider with no max edits with a number input and reports a defect', asyn
   await expect.element(page.getByRole('textbox')).toHaveValue('12')
   expect(defects).toEqual([
     {
-      message: 'the slider of field "stock" has no min or no max; editing it with a number input.',
+      message:
+        'the slider of field "stock" has no min or no max; using a number input as fallback.',
     },
   ])
 })

@@ -22,7 +22,7 @@ export function MissingUnitInput(
   props: FieldInputProps<Extract<NumberField, { role: 'input'; format: 'unit' }>>
 ): React.ReactElement {
   useDefect(
-    `a measurement in field "${props.field.name}" has no unit of Intl.NumberFormat; editing it as a plain number.`
+    `a measurement in field "${props.field.name}" has no unit of Intl.NumberFormat; using a plain number as fallback.`
   )
 
   return <PlainNumberInput {...props} />
