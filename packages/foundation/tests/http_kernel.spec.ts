@@ -19,7 +19,7 @@ import {
 } from './helpers/http.ts'
 import { FailingResolver, FakeResolver } from './helpers/resolver.ts'
 import { eventNames, recordTraces } from './helpers/tracing.ts'
-import { App, Context, HttpKernel } from '../src/main.ts'
+import { App, Context, HttpKernel, tracingChannels } from '../src/main.ts'
 import type { HttpKernelOptions, Middleware } from '../src/types.ts'
 
 test.group('HttpKernel | entry points', () => {
@@ -623,7 +623,15 @@ test.group('HttpKernel | options', () => {
   })
 })
 
-test.group('HttpKernel | tracing', () => {
+test.group('HttpKernel | tracing', (group) => {
+  // beacon-allow server/tracing.md: Bun before oven-sh/bun#49415 has no hasSubscribers; tracing is not supported there
+  group.tap((t) =>
+    t.skip(
+      tracingChannels.httpHandle.hasSubscribers === undefined,
+      'This runtime has no hasSubscribers on a tracing channel (Bun before oven-sh/bun#49415)'
+    )
+  )
+
   test('publish the kind, the resource and the name of the call at the start', async ({
     assert,
   }) => {
