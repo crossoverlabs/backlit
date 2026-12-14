@@ -84,6 +84,9 @@ catalogs:
     conventional-changelog-angular:
       specifier: 9.4.0
       version: 9.4.0
+    obug:
+      specifier: 3.0.0
+      version: 3.0.0
     oxfmt:
       specifier: 0.81.0
       version: 0.81.0
@@ -353,6 +356,9 @@ importers:
       '@usebacklit/protocol':
         specifier: workspace:*
         version: link:../protocol
+      obug:
+        specifier: 'catalog:'
+        version: 3.0.0
     devDependencies:
       '@japa/assert':
         specifier: 'catalog:'

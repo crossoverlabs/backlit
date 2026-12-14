@@ -10,6 +10,8 @@
 import MiddlewareStack from '@poppinss/middleware'
 
 import type { Context } from './context.ts'
+import debug from './debug.ts'
+import { isStream } from './is_stream.ts'
 import type { CallResult, ErrorHandler, Middleware } from './types.ts'
 
 /**
@@ -43,6 +45,52 @@ export class MiddlewareRunner {
     }
     this.#stack.freeze()
     this.#errorHandler = errorHandler
+    debug('middleware runner has %d middleware', this.#stack.all().size)
+  }
+
+  /**
+   * Gives the error to the error handler of the integration, and gives the
+   * result that the handler turns it into.
+   */
+  async #handleError(error: unknown, ctx: Context): Promise<CallResult> {
+    const result = await this.#errorHandler(error, ctx)
+    if (!debug.enabled) {
+      return result
+    }
+
+    /**
+     * A line gives the class and the message of the error, and never the
+     * error itself, because its other properties can hold the data of the
+     * call. A value that is not an `Error` gives only its type.
+     */
+    const errorClass = error instanceof Error ? error.constructor.name : `non-error ${typeof error}`
+    const errorMessage = error instanceof Error ? error.message : ''
+
+    /**
+     * A stream gives its status in its events, after the chain
+     */
+    if (isStream(result)) {
+      debug(
+        'error handler turned %s "%s" into a stream for %s "%s.%s"',
+        errorClass,
+        errorMessage,
+        ctx.kind,
+        ctx.resource,
+        ctx.name
+      )
+      return result
+    }
+
+    debug(
+      'error handler turned %s "%s" into a result for %s "%s.%s", status %d',
+      errorClass,
+      errorMessage,
+      ctx.kind,
+      ctx.resource,
+      ctx.name,
+      result.status
+    )
+    return result
   }
 
   /**
@@ -62,7 +110,7 @@ export class MiddlewareRunner {
     const result: unknown = await this.#stack
       .runner()
       .finalHandler(async () => last())
-      .errorHandler(async (error: unknown) => this.#errorHandler(error, ctx))
+      .errorHandler(async (error: unknown) => this.#handleError(error, ctx))
       .run(async (handler, next) => handler(ctx, next))
     return result as CallResult
   }

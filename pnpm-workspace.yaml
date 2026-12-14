@@ -32,6 +32,7 @@ catalog:
   oxfmt: 0.81.0
   oxlint: 1.96.0
   oxlint-tsgolint: 7.0.2009
+  obug: 3.0.0
   playwright: 1.65.2
   react: 19.3.1
   react-dom: 19.3.1

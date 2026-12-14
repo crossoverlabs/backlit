@@ -12,6 +12,7 @@ import type { BacklitResponse, ErrorResponse } from '@usebacklit/protocol'
 import packageJson from '../../package.json' with { type: 'json' }
 import type { App } from '../app.ts'
 import { Context } from '../context.ts'
+import debug from '../debug.ts'
 import type { HttpData } from './http_data.ts'
 import { isStream } from '../is_stream.ts'
 import { MiddlewareRunner } from '../middleware_runner.ts'
@@ -68,7 +69,7 @@ export class HttpKernel {
     this.#app = app
     this.#onError = options.onError
     this.#runner = new MiddlewareRunner(options.middleware ?? [], async (error, ctx) => {
-      await this.#onError(error, ctx)
+      await this.#reportError('the middleware chain', error, ctx)
       return this.#error(500, 'Server error')
     })
   }
@@ -95,11 +96,43 @@ export class HttpKernel {
   }
 
   /**
+   * Writes the debug line of an error that becomes the `error` response with
+   * status `500`, and gives the error to `onError`.
+   */
+  async #reportError(
+    step: 'the resolver' | 'the body' | 'the middleware chain' | 'the stream',
+    error: unknown,
+    ctx: Context
+  ): Promise<void> {
+    /**
+     * A line gives the class and the message of the error, and never the
+     * error itself, because its other properties can hold the data of the
+     * call. A value that is not an `Error` gives only its type.
+     */
+    if (debug.enabled) {
+      debug(
+        'error of %s for %s "%s.%s" becomes status 500: %s "%s"',
+        step,
+        ctx.kind,
+        ctx.resource,
+        ctx.name,
+        error instanceof Error ? error.constructor.name : `non-error ${typeof error}`,
+        error instanceof Error ? error.message : ''
+      )
+    }
+    await this.#onError(error, ctx)
+  }
+
+  /**
    * Gives the error to `onError`, and gives the `error` response with status
    * `500`.
    */
-  async #serverError(error: unknown, ctx: Context): Promise<HttpReply> {
-    await this.#onError(error, ctx)
+  async #serverError(
+    step: 'the resolver' | 'the body',
+    error: unknown,
+    ctx: Context
+  ): Promise<HttpReply> {
+    await this.#reportError(step, error, ctx)
     return {
       status: 500,
       contentType: 'application/vnd.backlit+json',
@@ -119,7 +152,7 @@ export class HttpKernel {
       }
       // oxlint-disable-next-line backlit/catch-rethrows -- the decision on an error in an HTTP call turns each error of a stream into the last `error` event. The headers are sent, so no other code can answer.
     } catch (error) {
-      await this.#onError(error, ctx)
+      await this.#reportError('the stream', error, ctx)
       yield `data: ${JSON.stringify(this.#error(500, 'Server error'))}\n\n`
     }
   }
@@ -140,9 +173,16 @@ export class HttpKernel {
        * The resolver did not say that the address is public, so the context
        * is private.
        */
-      return this.#serverError(error, this.#context(http, address, false))
+      debug(
+        'resolver failed for %s "%s.%s", the context has isPublic: false',
+        address.kind,
+        address.resource,
+        address.name
+      )
+      return this.#serverError('the resolver', error, this.#context(http, address, false))
     }
     if (!resolution.exists) {
+      debug('%s "%s.%s" is not known, status 404', address.kind, address.resource, address.name)
       const response = this.#error(
         404,
         `Unknown ${address.kind} "${address.resource}.${address.name}"`
@@ -168,6 +208,17 @@ export class HttpKernel {
          * for form data that is not valid.
          */
         if (error instanceof SyntaxError || error instanceof TypeError) {
+          /**
+           * The line gives only the class of the error. The message of a
+           * `SyntaxError` from `JSON.parse` quotes the body.
+           */
+          debug(
+            'body of %s "%s.%s" is not valid, status 400: %s',
+            address.kind,
+            address.resource,
+            address.name,
+            error.constructor.name
+          )
           const response = this.#error(400, 'Bad request')
           return {
             status: 400,
@@ -175,7 +226,7 @@ export class HttpKernel {
             body: JSON.stringify(response),
           }
         }
-        return this.#serverError(error, ctx)
+        return this.#serverError('the body', error, ctx)
       }
     }
 
@@ -185,6 +236,12 @@ export class HttpKernel {
         : this.#app.invokeAction(ctx, { resource: address.resource, action: address.name }, input)
     )
     if (isStream(result)) {
+      debug(
+        '%s "%s.%s" replies with a stream, status 200',
+        address.kind,
+        address.resource,
+        address.name
+      )
       return { status: 200, contentType: 'text/event-stream', body: this.#events(result, ctx) }
     }
     return {
