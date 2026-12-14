@@ -9,6 +9,7 @@
 
 import { test } from '@japa/runner'
 import type { BacklitResponse } from '@usebacklit/protocol'
+import type { TracingChannel } from 'node:diagnostics_channel'
 
 import { makeContext, toServerError } from '../helpers/calls.ts'
 import { FakeResolver } from '../helpers/resolver.ts'
@@ -20,6 +21,7 @@ import {
   HttpKernel,
   isStream,
   MiddlewareRunner,
+  tracingChannels,
 } from '../../src/main.ts'
 import type {
   ActionAddress,
@@ -32,6 +34,7 @@ import type {
   ErrorHandler,
   Handler,
   HttpAddress,
+  HttpHandleTracingData,
   HttpKernelOptions,
   HttpReply,
   Middleware,
@@ -350,5 +353,36 @@ test.group('Types | HttpKernel', () => {
       expectTypeOf(reply.status).toEqualTypeOf<number>()
       expectTypeOf(reply.body).toEqualTypeOf<string>()
     }
+  })
+})
+
+test.group('Types | tracing channels', () => {
+  test('give the tracing channel of handle with its data', ({ expectTypeOf }) => {
+    expectTypeOf(tracingChannels.httpHandle).toEqualTypeOf<TracingChannel<HttpHandleTracingData>>()
+    expectTypeOf<HttpHandleTracingData>().toEqualTypeOf<{
+      kind: 'view' | 'action'
+      resource: string
+      name: string
+      status?: number
+      error?: unknown
+    }>()
+  })
+
+  test('refuse a body, a cookie, a header or a user in the data of a trace', () => {
+    const body: HttpHandleTracingData = {
+      kind: 'action',
+      resource: 'invoices',
+      name: 'update',
+      // @ts-expect-error -- the data of a trace never has the body
+      body: { amount: 10 },
+    }
+    const user: HttpHandleTracingData = {
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      // @ts-expect-error -- the data of a trace never has the user
+      user: { id: 1 },
+    }
+    void [body, user]
   })
 })

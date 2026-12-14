@@ -17,9 +17,11 @@ import debug from '../debug.ts'
 import type { HttpData } from './http_data.ts'
 import { isStream } from '../is_stream.ts'
 import { MiddlewareRunner } from '../middleware_runner.ts'
+import { httpHandle } from '../tracing_channels.ts'
 import type {
   HttpAddress,
   HttpErrorReporter,
+  HttpHandleTracingData,
   HttpKernelOptions,
   HttpReply,
   Resolution,
@@ -56,6 +58,13 @@ import type {
  * the last event. `onError` must not throw: the kernel does not catch an error
  * of `onError`.
  *
+ * When the tracing channel `backlit.foundation.http.handle` has subscribers,
+ * `handle` traces each call on it. The span of a call that gives one response
+ * ends when `handle` gives its reply. The span of a stream ends when the
+ * stream ends, is broken or is cancelled. Each error that goes to `onError`
+ * is an `error` event of the span. A `404`, a `400` and a `401` show only as
+ * `status`.
+ *
  * ```ts
  * const kernel = new HttpKernel(app, { middleware: [auth], onError: report })
  * const reply = await kernel.handle(http, { kind: 'view', resource: 'invoices', name: 'index' })
@@ -65,6 +74,13 @@ export class HttpKernel {
   #app: App
   #runner: MiddlewareRunner
   #onError: HttpErrorReporter
+
+  /**
+   * The data of the trace of each call that a subscriber watches, by the
+   * context of the call. The error handler of the chain and the events of a
+   * stream get only the context, and they publish on the trace with it.
+   */
+  #tracingData = new WeakMap<Context, HttpHandleTracingData>()
 
   constructor(app: App, options: HttpKernelOptions) {
     this.#assertOptions(options)
@@ -126,10 +142,16 @@ export class HttpKernel {
   }
 
   /**
-   * The context of one HTTP call, from the route of the adapter.
+   * The context of one HTTP call, from the route of the adapter. When a
+   * subscriber watches the call, the context keeps the data of its trace.
    */
-  #context(http: HttpData, address: HttpAddress, isPublic: boolean): Context {
-    return new Context({
+  #context(
+    http: HttpData,
+    address: HttpAddress,
+    isPublic: boolean,
+    tracingData: HttpHandleTracingData | undefined
+  ): Context {
+    const ctx = new Context({
       protocol: 'backlit',
       kind: address.kind,
       resource: address.resource,
@@ -137,6 +159,10 @@ export class HttpKernel {
       isPublic,
       http,
     })
+    if (tracingData !== undefined) {
+      this.#tracingData.set(ctx, tracingData)
+    }
+    return ctx
   }
 
   /**
@@ -164,6 +190,15 @@ export class HttpKernel {
         error instanceof Error ? error.message : ''
       )
     }
+
+    /**
+     * The error shows on the span of the call
+     */
+    const tracingData = this.#tracingData.get(ctx)
+    if (tracingData !== undefined) {
+      tracingData.error = error
+      httpHandle.error.publish(tracingData)
+    }
     await this.#onError(error, ctx)
   }
 
@@ -187,7 +222,8 @@ export class HttpKernel {
   /**
    * One SSE event for each Backlit response of a stream. When the stream
    * throws, the error goes to `onError`, and the last event is an `error`
-   * response with status `500`.
+   * response with status `500`. The span of the call ends when the stream
+   * ends, is broken or is cancelled.
    */
   async *#events(stream: AsyncIterable<BacklitResponse>, ctx: Context): AsyncIterable<string> {
     try {
@@ -198,13 +234,109 @@ export class HttpKernel {
     } catch (error) {
       await this.#reportError('the stream', error, ctx)
       yield `data: ${JSON.stringify(this.#error(500, 'Server error'))}\n\n`
+    } finally {
+      this.#endStreamTrace(ctx)
     }
   }
 
   /**
-   * Runs one HTTP call, and gives what the adapter writes.
+   * Ends the span of a call that gives a stream, with the status `200`.
+   */
+  #endStreamTrace(ctx: Context): void {
+    const tracingData = this.#tracingData.get(ctx)
+
+    /**
+     * No subscriber watched the call
+     */
+    if (tracingData === undefined) {
+      return
+    }
+
+    tracingData.status = 200
+    httpHandle.asyncStart.publish(tracingData)
+    httpHandle.asyncEnd.publish(tracingData)
+  }
+
+  /**
+   * Runs one HTTP call, and gives what the adapter writes. When the tracing
+   * channel has subscribers, the call runs through it.
+   *
+   * @param http - The HTTP data of the call, as the adapter maps it
+   * @param address - The address of the route of the adapter
+   *
+   * @example
+   * ```ts
+   * const reply = await kernel.handle(http, { kind: 'view', resource: 'invoices', name: 'index' })
+   * ```
    */
   async handle(http: HttpData, address: HttpAddress): Promise<HttpReply> {
+    /**
+     * With no subscriber, the call runs with no trace
+     */
+    if (!httpHandle.hasSubscribers) {
+      return this.#run(http, address, undefined)
+    }
+
+    return this.#runTraced(http, address)
+  }
+
+  /**
+   * Runs one HTTP call through the tracing channel. It publishes the events
+   * in the order of `tracePromise`: `start` through `runStores`, so that the
+   * spans of a view nest under it, then `end`, an `error` for each error that
+   * goes to `onError`, and `asyncStart` and `asyncEnd` when the reply is
+   * final. The span of a stream ends in `#events`.
+   */
+  async #runTraced(http: HttpData, address: HttpAddress): Promise<HttpReply> {
+    const tracingData: HttpHandleTracingData = {
+      kind: address.kind,
+      resource: address.resource,
+      name: address.name,
+    }
+
+    let reply: HttpReply
+    try {
+      reply = await httpHandle.start.runStores(tracingData, () => {
+        try {
+          return this.#run(http, address, tracingData)
+        } finally {
+          httpHandle.end.publish(tracingData)
+        }
+      })
+    } catch (error) {
+      /**
+       * Only an error of `onError` rejects. The span ends with that error,
+       * as `tracePromise` ends it, and `handle` rejects with it.
+       */
+      tracingData.error = error
+      httpHandle.error.publish(tracingData)
+      httpHandle.asyncStart.publish(tracingData)
+      httpHandle.asyncEnd.publish(tracingData)
+      throw error
+    }
+
+    /**
+     * The span of a stream ends when the stream ends
+     */
+    if (reply.contentType === 'text/event-stream') {
+      return reply
+    }
+
+    tracingData.status = reply.status
+    httpHandle.asyncStart.publish(tracingData)
+    httpHandle.asyncEnd.publish(tracingData)
+    return reply
+  }
+
+  /**
+   * Runs the steps of one HTTP call, and gives what the adapter writes. The
+   * context of the call keeps `tracingData` when a subscriber watches it.
+   */
+  async #run(
+    http: HttpData,
+    address: HttpAddress,
+    tracingData: HttpHandleTracingData | undefined
+  ): Promise<HttpReply> {
     let resolution: Resolution
     try {
       resolution =
@@ -223,7 +355,11 @@ export class HttpKernel {
         address.resource,
         address.name
       )
-      return this.#serverError('the resolver', error, this.#context(http, address, false))
+      return this.#serverError(
+        'the resolver',
+        error,
+        this.#context(http, address, false, tracingData)
+      )
     }
     if (!resolution.isFound) {
       debug('%s "%s.%s" is not known, status 404', address.kind, address.resource, address.name)
@@ -238,7 +374,7 @@ export class HttpKernel {
       }
     }
 
-    const ctx = this.#context(http, address, resolution.isPublic)
+    const ctx = this.#context(http, address, resolution.isPublic, tracingData)
 
     let input: unknown
     if (address.kind === 'action') {

@@ -108,6 +108,32 @@ export type HttpAddress = {
 }
 
 /**
+ * The data of the trace of one HTTP call, on the tracing channel
+ * `backlit.foundation.http.handle`. It has the address of the call at the
+ * start, and `status` at the end. It never has the body, a cookie, a header
+ * or the user.
+ */
+export type HttpHandleTracingData = {
+  /** Whether the call renders a view or invokes an action. */
+  kind: HttpAddress['kind']
+
+  /** The resource of the address. */
+  resource: string
+
+  /** The name of the view or the action. */
+  name: string
+
+  /**
+   * The HTTP status of the reply, set when the reply is final. A stream has
+   * the status `200`.
+   */
+  status?: number
+
+  /** The error that went to `onError`, set at the `error` event. */
+  error?: unknown
+}
+
+/**
  * Gets each error that the HTTP kernel turns into an `error` response with
  * status `500`, and the context of the call.
  */

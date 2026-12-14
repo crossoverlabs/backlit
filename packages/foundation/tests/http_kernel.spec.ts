@@ -18,6 +18,7 @@ import {
   sseEvent,
 } from './helpers/http.ts'
 import { FailingResolver, FakeResolver } from './helpers/resolver.ts'
+import { eventNames, recordTraces } from './helpers/tracing.ts'
 import { App, Context, HttpKernel } from '../src/main.ts'
 import type { HttpKernelOptions, Middleware } from '../src/types.ts'
 
@@ -619,5 +620,253 @@ test.group('HttpKernel | options', () => {
         'Invalid HttpKernel options. Each item of the "middleware" option must be a function'
       )
     }
+  })
+})
+
+test.group('HttpKernel | tracing', () => {
+  test('publish the kind, the resource and the name of the call at the start', async ({
+    assert,
+  }) => {
+    const events = recordTraces()
+    const resolver = new FakeResolver().addView(
+      { resource: 'invoices', view: 'index' },
+      { isPublic: true, call: async () => success() }
+    )
+
+    await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
+      makeHttpRequest({ cookies: { session: 'abc' } }).http,
+      { kind: 'view', resource: 'invoices', name: 'index' }
+    )
+
+    assert.deepEqual(events[0], {
+      event: 'start',
+      data: { kind: 'view', resource: 'invoices', name: 'index' },
+    })
+  })
+
+  test('end the span of one response when handle gives its reply, with the status of the reply', async ({
+    assert,
+  }) => {
+    const events = recordTraces()
+    const resolver = new FakeResolver().addAction(
+      { resource: 'invoices', action: 'update' },
+      { isPublic: true, call: async () => error(422, 'The amount is too high') }
+    )
+
+    await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
+      makeHttpRequest({ method: 'POST', body: '{"amount":10}', contentType: 'application/json' })
+        .http,
+      { kind: 'action', resource: 'invoices', name: 'update' }
+    )
+
+    assert.deepEqual(eventNames(events), ['start', 'end', 'asyncStart', 'asyncEnd'])
+    assert.deepEqual(events[3]?.data, {
+      kind: 'action',
+      resource: 'invoices',
+      name: 'update',
+      status: 422,
+    })
+  })
+
+  test('publish an error event for an error of {source} that goes to onError')
+    .with([
+      { source: 'the resolver', failIn: 'resolver' as const },
+      { source: 'the body', failIn: 'body' as const },
+      { source: 'a middleware', failIn: 'middleware' as const },
+      { source: 'a view', failIn: 'view' as const },
+      { source: 'an action', failIn: 'action' as const },
+    ])
+    .run(async ({ assert }, { failIn }) => {
+      const events = recordTraces()
+      const failure = new RangeError('Lost the connection to the database')
+      const reported: unknown[] = []
+      const middleware: Middleware = async (_ctx, next) => {
+        if (failIn === 'middleware') {
+          throw failure
+        }
+        return next()
+      }
+      const handler = {
+        isPublic: true,
+        call: async () => {
+          throw failure
+        },
+      }
+      const resolver =
+        failIn === 'resolver'
+          ? new FailingResolver(failure)
+          : new FakeResolver()
+              .addView({ resource: 'invoices', view: 'index' }, handler)
+              .addAction(
+                { resource: 'invoices', action: 'update' },
+                failIn === 'body' ? { isPublic: true, call: async () => refresh() } : handler
+              )
+      const http =
+        failIn === 'body'
+          ? makeHttpRequestWithFailingBody(failure).http
+          : makeHttpRequest({ method: 'POST' }).http
+      const isAction = failIn === 'body' || failIn === 'action'
+
+      await new HttpKernel(new App(resolver), {
+        middleware: [middleware],
+        onError: (failed) => {
+          reported.push(failed)
+        },
+      }).handle(
+        http,
+        isAction
+          ? { kind: 'action', resource: 'invoices', name: 'update' }
+          : { kind: 'view', resource: 'invoices', name: 'index' }
+      )
+
+      assert.deepEqual(eventNames(events), ['start', 'end', 'error', 'asyncStart', 'asyncEnd'])
+      assert.strictEqual(events[2]?.data.error, failure)
+      assert.equal(events[4]?.data.status, 500)
+      assert.deepEqual(reported, [failure])
+    })
+
+  test('publish an error event for an error of a stream while it is read', async ({ assert }) => {
+    const events = recordTraces()
+    const failure = new RangeError('Lost the connection to the database')
+    const resolver = new FakeResolver().addAction(
+      { resource: 'invoices', action: 'import' },
+      {
+        isPublic: true,
+        call: async function* () {
+          yield success()
+          throw failure
+        },
+      }
+    )
+
+    const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
+      makeHttpRequest({ method: 'POST' }).http,
+      { kind: 'action', resource: 'invoices', name: 'import' }
+    )
+    await readEvents(reply.body)
+
+    assert.deepEqual(eventNames(events), ['start', 'end', 'error', 'asyncStart', 'asyncEnd'])
+    assert.strictEqual(events[2]?.data.error, failure)
+    assert.equal(events[4]?.data.status, 200)
+  })
+
+  test('publish no error event for a {status}, only its status')
+    .with([
+      { status: 404, kind: 'view' as const, name: 'missing', body: '' },
+      { status: 400, kind: 'action' as const, name: 'update', body: '{' },
+      { status: 401, kind: 'view' as const, name: 'index', body: '' },
+    ])
+    .run(async ({ assert }, { status, kind, name, body }) => {
+      const events = recordTraces()
+      const resolver = new FakeResolver()
+        .addView(
+          { resource: 'invoices', view: 'index' },
+          { isPublic: false, call: async () => success() }
+        )
+        .addAction(
+          { resource: 'invoices', action: 'update' },
+          { isPublic: true, call: async () => refresh() }
+        )
+
+      const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
+        makeHttpRequest({ method: 'POST', body, contentType: 'application/json' }).http,
+        { kind, resource: 'invoices', name }
+      )
+
+      assert.equal(reply.status, status)
+      assert.deepEqual(eventNames(events), ['start', 'end', 'asyncStart', 'asyncEnd'])
+      assert.equal(events[3]?.data.status, status)
+    })
+
+  test('end the span of a stream only after its last event is read', async ({ assert }) => {
+    const events = recordTraces()
+    const resolver = new FakeResolver().addAction(
+      { resource: 'invoices', action: 'import' },
+      { isPublic: true, call: () => streamOf(success(), refresh()) }
+    )
+
+    const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
+      makeHttpRequest({ method: 'POST' }).http,
+      { kind: 'action', resource: 'invoices', name: 'import' }
+    )
+    const namesAtReply = eventNames(events)
+    await readEvents(reply.body)
+
+    assert.deepEqual(namesAtReply, ['start', 'end'])
+    assert.deepEqual(eventNames(events), ['start', 'end', 'asyncStart', 'asyncEnd'])
+    assert.equal(events[3]?.data.status, 200)
+  })
+
+  test('end the span of a stream when the adapter cancels it', async ({ assert }) => {
+    const events = recordTraces()
+    const resolver = new FakeResolver().addAction(
+      { resource: 'invoices', action: 'import' },
+      { isPublic: true, call: () => streamOf(success(), refresh()) }
+    )
+
+    const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
+      makeHttpRequest({ method: 'POST' }).http,
+      { kind: 'action', resource: 'invoices', name: 'import' }
+    )
+    if (typeof reply.body === 'string') {
+      throw new TypeError('The reply is one response, not a stream')
+    }
+    const iterator = reply.body[Symbol.asyncIterator]()
+    await iterator.next()
+    const namesAfterFirstEvent = eventNames(events)
+    await iterator.return?.()
+
+    assert.deepEqual(namesAfterFirstEvent, ['start', 'end'])
+    assert.deepEqual(eventNames(events), ['start', 'end', 'asyncStart', 'asyncEnd'])
+    assert.equal(events[3]?.data.status, 200)
+  })
+
+  test('end the span with the error of onError, and reject with it', async ({ assert }) => {
+    const events = recordTraces()
+    const failure = new RangeError('Lost the connection to the database')
+    const reporterFailure = new RangeError('The error tracker is down')
+    const resolver = new FailingResolver(failure)
+
+    await assert.rejects(
+      () =>
+        new HttpKernel(new App(resolver), {
+          onError: () => {
+            throw reporterFailure
+          },
+        }).handle(makeHttpRequest().http, { kind: 'view', resource: 'invoices', name: 'index' }),
+      'The error tracker is down'
+    )
+
+    assert.deepEqual(eventNames(events), [
+      'start',
+      'end',
+      'error',
+      'error',
+      'asyncStart',
+      'asyncEnd',
+    ])
+    assert.strictEqual(events[3]?.data.error, reporterFailure)
+  })
+
+  test('publish nothing for a call that starts with no subscriber', async ({ assert }) => {
+    let events: ReturnType<typeof recordTraces> = []
+    const resolver = new FakeResolver().addView(
+      { resource: 'invoices', view: 'index' },
+      {
+        isPublic: true,
+        call: async () => {
+          events = recordTraces()
+          return success()
+        },
+      }
+    )
+
+    const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
+      makeHttpRequest().http,
+      { kind: 'view', resource: 'invoices', name: 'index' }
+    )
+
+    assert.equal(reply.status, 200)
+    assert.deepEqual(events, [])
   })
 })
