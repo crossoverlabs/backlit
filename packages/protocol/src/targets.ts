@@ -18,6 +18,8 @@ export type TargetMode = 'page' | 'modal' | 'drawer'
 export type ViewTargetAddress = {
   resource: string
   view: string
+  /** The values of the params of the view, in their order. */
+  args?: string[]
   mode?: TargetMode
 }
 

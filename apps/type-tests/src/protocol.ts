@@ -1,9 +1,14 @@
 /*
  * The declarations that an app merges into `@usebacklit/protocol`: a kind, a
- * role, a variant and a tone.
+ * role, a variant, a tone and a block.
  */
 
-import type { FieldBase, GetFieldRoleAndVariantFor, NumberPlainOptions } from '@usebacklit/protocol'
+import type {
+  FieldBase,
+  GetFieldRoleAndVariantFor,
+  NumberPlainOptions,
+  Slot,
+} from '@usebacklit/protocol'
 
 /** The Summary role variants and the Detail role variants of a rating. */
 export interface RatingVariants {
@@ -52,7 +57,18 @@ export interface PrintRoleVariants {
   number: NumberPrintVariant
 }
 
+/** A block from outside Backlit. It holds other nodes in its `content` slot. */
+export type NoteBlock = {
+  kind: 'note'
+  title: string
+  slots: { content: Slot }
+}
+
 declare module '@usebacklit/protocol' {
+  interface Blocks {
+    note: NoteBlock
+  }
+
   interface Fields {
     rating: RatingField
   }
