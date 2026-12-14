@@ -7,8 +7,7 @@
  * file that was distributed with this source code.
  */
 
-export { App, Context, isStream } from '@usebacklit/foundation'
-export type { HttpData } from '@usebacklit/foundation'
+export { App, Context, HttpData, isStream } from '@usebacklit/foundation'
 export type {
   Handler,
   Middleware,
