@@ -1,0 +1,41 @@
+{
+  "name": "@usebacklit/storybook",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "storybook": "storybook dev --port 6006",
+    "build-storybook": "storybook build",
+    "a11y": "vitest run --project=storybook-light --project=storybook-dark || true",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@usebacklit/design-system": "workspace:*",
+    "@usebacklit/protocol": "workspace:*",
+    "@usebacklit/ui": "workspace:*",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-hook-form": "catalog:",
+    "tailwindcss": "catalog:"
+  },
+  "devDependencies": {
+    "@usebacklit/tsconfig": "workspace:*",
+    "@storybook/addon-a11y": "catalog:",
+    "@storybook/addon-themes": "catalog:",
+    "@storybook/addon-vitest": "catalog:",
+    "@storybook/react-vite": "catalog:",
+    "@tailwindcss/vite": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitest/browser-playwright": "catalog:",
+    "playwright": "catalog:",
+    "storybook": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

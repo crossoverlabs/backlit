@@ -17,3 +17,7 @@ coverage
 # The Worker assets that `pnpm package` writes in `apps/docs`, and the state of Wrangler
 /apps/docs/site
 .wrangler
+
+# The static Storybook that `pnpm build-storybook` writes in `apps/storybook`, and the debug log of Storybook
+/apps/storybook/storybook-static
+debug-storybook.log

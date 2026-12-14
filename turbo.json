@@ -17,6 +17,10 @@
     "test:workerd": {
       "dependsOn": ["^build"]
     },
+    "a11y": {
+      "dependsOn": ["^build"],
+      "cache": false
+    },
     "lint": {
       "dependsOn": ["^build"]
     },

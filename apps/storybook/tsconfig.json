@@ -1,0 +1,8 @@
+{
+  "extends": "@usebacklit/tsconfig/client",
+  "compilerOptions": {
+    "types": ["vite/client", "node"],
+    "allowImportingTsExtensions": true
+  },
+  "include": [".storybook", "src", "stories", "vite.config.ts", "vitest.config.ts"]
+}
