@@ -81,6 +81,40 @@ test.group('AdonisJS adapter | routes', () => {
     assert.equal(unprefixed.status, 404)
     assert.notEqual(unprefixed.headers.get('content-type'), 'application/vnd.backlit+json')
   })
+
+  test(
+    'give an error response with status 404 for a {kind} with params, as the routes give no args'
+  )
+    .with([
+      { kind: 'view' as const, path: '/backlit/views/invoices/show', init: {} },
+      {
+        kind: 'action' as const,
+        path: '/backlit/actions/invoices/show',
+        init: { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' },
+      },
+    ])
+    .run(async ({ assert }, { kind, path, init }) => {
+      let ran = false
+      const handler = {
+        isPublic: true,
+        params: ['id'],
+        call: async () => {
+          ran = true
+          return success()
+        },
+      }
+      const resolver =
+        kind === 'view'
+          ? new FakeResolver().addView({ resource: 'invoices', view: 'show' }, handler)
+          : new FakeResolver().addAction({ resource: 'invoices', action: 'show' }, handler)
+      const { url } = await startAdonisJsApp({ resolver })
+
+      const response = await fetch(`${url}${path}`, init)
+
+      assert.equal(response.status, 404)
+      assert.deepEqual(await response.json(), error(404, `Unknown ${kind} "invoices.show"`))
+      assert.isFalse(ran)
+    })
 })
 
 test.group('AdonisJS adapter | prefix', () => {

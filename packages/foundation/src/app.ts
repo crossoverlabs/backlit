@@ -91,6 +91,8 @@ export class App {
       options.manifest === undefined
         ? undefined
         : { ...options.manifest, backlit: packageJson.version }
+
+    debug('app created %s', this.#manifest === undefined ? 'with no manifest' : 'with a manifest')
   }
 
   /**

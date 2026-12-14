@@ -24,6 +24,12 @@ import type { Context } from './context.ts'
 export type { HttpData } from './http/http_data.ts'
 
 /**
+ * The manifest of `protocol`. `AppOptions` takes it, and `App.getManifest`
+ * gives it, so a consumer types it with no import of `protocol`.
+ */
+export type { Manifest } from '@usebacklit/protocol'
+
+/**
  * The person who makes the call. An app adds its fields by merging them into
  * this interface:
  *

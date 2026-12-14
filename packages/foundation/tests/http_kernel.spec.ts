@@ -374,14 +374,14 @@ test.group('HttpKernel | manifest', () => {
       stack.push('middleware')
       return error(401, 'Sign in')
     }
-    const app = new App(new FailingResolver(new Error('The resource failed to load')), {
-      manifest: makeManifest(),
-    })
+    const resolver = new FakeResolver()
+    const app = new App(resolver, { manifest: makeManifest() })
 
     const reply = new HttpKernel(app, { middleware: [refuse], onError: () => {} }).manifest()
 
     assert.equal(reply.status, 200)
     assert.deepEqual(stack, [])
+    assert.equal(resolver.lookupCount, 0)
   })
 })
 

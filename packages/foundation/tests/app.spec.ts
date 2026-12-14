@@ -20,7 +20,7 @@ import {
   success,
 } from './helpers/calls.ts'
 import { FakeAdapter } from './helpers/adapter.ts'
-import { FailingResolver, FakeResolver } from './helpers/resolver.ts'
+import { FakeResolver } from './helpers/resolver.ts'
 import { App, isStream, type Context } from '../src/main.ts'
 import type { AppOptions, Handler, Resolver, ViewAddress } from '../src/types.ts'
 
@@ -510,11 +510,11 @@ test.group('App | renderZone', () => {
 test.group('App | getManifest', () => {
   test('give the manifest of the options, with no call to the resolver', ({ assert }) => {
     const manifest = makeManifest()
-    const app = new App(new FailingResolver(new Error('The resource failed to load')), {
-      manifest,
-    })
+    const resolver = new FakeResolver()
+    const app = new App(resolver, { manifest })
 
     assert.deepEqual(app.getManifest(), manifest)
+    assert.equal(resolver.lookupCount, 0)
   })
 
   test('give the release version of the packages in backlit', ({ assert }) => {
@@ -527,21 +527,58 @@ test.group('App | getManifest', () => {
     assert.isNull(new App(new FakeResolver()).getManifest())
   })
 
-  test('throw when the manifest is not an object', ({ assert }) => {
-    assert.throws(
-      () => new App(new FakeResolver(), { manifest: 'Acme' as unknown as Manifest }),
-      'Invalid App options. The "manifest" option must be an object'
-    )
-  })
+  test('throw when the manifest is {label}')
+    .with([
+      { label: 'a string', manifest: 'Acme' },
+      { label: 'a list', manifest: [makeManifest()] },
+      { label: 'null', manifest: null },
+    ])
+    .run(({ assert }, { manifest }) => {
+      assert.throws(
+        () => new App(new FakeResolver(), { manifest: manifest as unknown as Manifest }),
+        'Invalid App options. The "manifest" option must be an object'
+      )
+    })
 
-  test('throw when JSON cannot carry the manifest', ({ assert }) => {
-    const manifest: Manifest & { self?: unknown } = makeManifest()
-    manifest.self = manifest
+  test('throw when JSON cannot carry the manifest, as with {label}')
+    .with([
+      {
+        label: 'a circular value',
+        makeManifest: () => {
+          const manifest: Manifest & { self?: unknown } = makeManifest()
+          manifest.self = manifest
+          return manifest
+        },
+      },
+      {
+        label: 'a BigInt',
+        makeManifest: (): Manifest & { count: bigint } => ({ ...makeManifest(), count: 1n }),
+      },
+    ])
+    .run(({ assert }, row) => {
+      assert.throws(
+        () => new App(new FakeResolver(), { manifest: row.makeManifest() }),
+        'Invalid App options. JSON cannot carry the "manifest" option'
+      )
+    })
 
-    assert.throws(
-      () => new App(new FakeResolver(), { manifest }),
-      'Invalid App options. JSON cannot carry the "manifest" option'
-    )
+  test('throw the error of a toJSON of the manifest as it is', ({ assert }) => {
+    const failure = new Error('The title failed to load')
+    const manifest: Manifest & { toJSON: () => never } = {
+      ...makeManifest(),
+      toJSON: () => {
+        throw failure
+      },
+    }
+
+    let thrown: unknown
+    try {
+      new App(new FakeResolver(), { manifest })
+    } catch (caught) {
+      thrown = caught
+    }
+
+    assert.strictEqual(thrown, failure)
   })
 
   test('throw when the options are not an object', ({ assert }) => {

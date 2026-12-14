@@ -118,10 +118,13 @@ test.group('Types | the server API of the transports', () => {
       action: async () => null,
     })
     const ctx = {} as Context
-    // @ts-expect-error -- the address of a zone names the zone in `zone`
-    void app.renderZone(ctx, { resource: 'invoices', view: 'payments', args: [] })
-    // @ts-expect-error -- the address of a zone gives its args
-    void app.renderZone(ctx, { resource: 'invoices', zone: 'payments' })
+    /** The calls only prove the types, so the test does not run them. */
+    void (() => {
+      // @ts-expect-error -- the address of a zone names the zone in `zone`
+      void app.renderZone(ctx, { resource: 'invoices', view: 'payments', args: [] })
+      // @ts-expect-error -- the address of a zone gives its args
+      void app.renderZone(ctx, { resource: 'invoices', zone: 'payments' })
+    })
   })
 
   test('give the manifest of the app, or null', ({ expectTypeOf }) => {
