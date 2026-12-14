@@ -125,13 +125,15 @@ export class Context extends Macroable {
   /**
    * The values of the params of the address, by the names that the handler
    * declares. The core fills it before the handler runs. It is empty before.
+   * It has no prototype, so a name that the handler does not declare, such as
+   * `constructor`, gives `undefined`.
    *
    * @example
    * ```ts
    * const invoiceId = ctx.params.id
    * ```
    */
-  params: Record<string, string> = {}
+  params: Record<string, string> = Object.create(null) as Record<string, string>
 
   /**
    * Whether the view, the zone or the action runs with no user.

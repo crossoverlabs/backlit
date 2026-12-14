@@ -87,7 +87,10 @@ export class App {
   constructor(resolver: Resolver, options: AppOptions = {}) {
     this.#assertOptions(options)
     this.#resolver = resolver
-    this.#manifest = options.manifest
+    this.#manifest =
+      options.manifest === undefined
+        ? undefined
+        : { ...options.manifest, backlit: packageJson.version }
   }
 
   /**
@@ -96,6 +99,14 @@ export class App {
    * wrong option.
    */
   #assertOptions(options: AppOptions): void {
+    /**
+     * The options are one object
+     */
+    const isOptionsObject = typeof options === 'object' && options !== null
+    if (!isOptionsObject) {
+      throw new InvalidArgumentsException('Invalid App options. The options must be an object')
+    }
+
     /**
      * With no `manifest`, `getManifest` gives `null`
      */
@@ -114,6 +125,31 @@ export class App {
       throw new InvalidArgumentsException(
         'Invalid App options. The "manifest" option must be an object'
       )
+    }
+
+    this.#assertManifestIsJson(options.manifest)
+  }
+
+  /**
+   * Checks that JSON can carry the manifest, so that the manifest route
+   * cannot fail on a call. `JSON.stringify` throws a `TypeError` for a
+   * circular value or a `BigInt`.
+   */
+  #assertManifestIsJson(manifest: Manifest): void {
+    try {
+      JSON.stringify(manifest)
+    } catch (error) {
+      /**
+       * A value that JSON cannot carry
+       */
+      if (error instanceof TypeError) {
+        throw new InvalidArgumentsException(
+          'Invalid App options. JSON cannot carry the "manifest" option',
+          { cause: error }
+        )
+      }
+
+      throw error
     }
   }
 
@@ -141,7 +177,9 @@ export class App {
 
   /**
    * Gives the startup data that the client gets one time, before its first
-   * render, or `null` when the app has no manifest. It runs no handler.
+   * render, or `null` when the app has no manifest. Its `backlit` is the
+   * release version of the packages, as in each Backlit response. It runs no
+   * handler.
    *
    * @example
    * ```ts
@@ -187,7 +225,11 @@ export class App {
       return { isFound: false, isPublic: false }
     }
 
-    return { isFound: true, isPublic: handler.isPublic }
+    /**
+     * Only `true` makes an address public, so a value of a resolver that is
+     * not a boolean, such as `'false'`, keeps it private
+     */
+    return { isFound: true, isPublic: handler.isPublic === true }
   }
 
   /**
@@ -261,18 +303,29 @@ export class App {
 
   /**
    * Turns the address of one kind into the target that `#find` and `#call`
-   * take.
+   * take. An address with no list in `args`, such as from an integration
+   * that does not use TypeScript, has no args, as `new Context` gives.
    */
   #targetOf(
     ...[kind, address]: ['view', ViewAddress] | ['zone', ZoneAddress] | ['action', ActionAddress]
   ): CallTarget {
+    const args = Array.isArray(address.args) ? address.args : []
     if (kind === 'view') {
-      return { kind, resource: address.resource, name: address.view, args: address.args }
+      return { kind, resource: address.resource, name: address.view, args }
     }
     if (kind === 'zone') {
-      return { kind, resource: address.resource, name: address.zone, args: address.args }
+      return { kind, resource: address.resource, name: address.zone, args }
     }
-    return { kind, resource: address.resource, name: address.action, args: address.args }
+    return { kind, resource: address.resource, name: address.action, args }
+  }
+
+  /**
+   * The names of the params of a handler. A handler with no list in
+   * `params`, such as from a resolver that does not use TypeScript, has no
+   * params.
+   */
+  #paramNamesOf(handler: Handler): readonly string[] {
+    return Array.isArray(handler.params) ? handler.params : []
   }
 
   /**
@@ -294,13 +347,14 @@ export class App {
     /**
      * Each param is required, so another count of args is another address
      */
-    if (handler.params.length !== target.args.length) {
+    const paramNames = this.#paramNamesOf(handler)
+    if (paramNames.length !== target.args.length) {
       debug(
         '%s "%s.%s" takes %d args, and the address gives %d',
         target.kind,
         target.resource,
         target.name,
-        handler.params.length,
+        paramNames.length,
         target.args.length
       )
       return null
@@ -352,7 +406,7 @@ export class App {
     /**
      * A private view, zone or action runs only for a call with a user
      */
-    const isRefused = !handler.isPublic && ctx.user === undefined
+    const isRefused = handler.isPublic !== true && ctx.user === undefined
     if (isRefused) {
       debug(
         '%s "%s.%s" is private and the call has no user, status 401',
@@ -370,12 +424,16 @@ export class App {
 
   /**
    * The values of the args by the names of the params of the handler. The
-   * count of the args is the count of the params.
+   * count of the args is the count of the params. The object has no
+   * prototype, so a param such as `__proto__` keeps its value, and a name
+   * that the handler does not declare, such as `constructor`, gives
+   * `undefined`.
    */
   #paramsOf(handler: Handler, args: string[]): Record<string, string> {
-    const params: Record<string, string> = {}
+    const params = Object.create(null) as Record<string, string>
+    const paramNames = this.#paramNamesOf(handler)
     args.forEach((value, index) => {
-      const name = handler.params[index]
+      const name = paramNames[index]
 
       /**
        * `#find` checked the count, so each arg has a name

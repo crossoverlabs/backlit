@@ -33,7 +33,9 @@ import type {
  * `HttpData`, calls `handle` with the address of its route, and writes the
  * reply that `handle` gives.
  *
- * Each HTTP adapter adds four routes to its framework:
+ * The kernel serves four routes. An HTTP adapter adds to its framework each
+ * route that it supports. Each adapter says in its own docs which routes it
+ * adds.
  *
  * - `GET <prefix>/manifest` gives the manifest, through `manifest`.
  * - `GET <prefix>/views/:resource/:view/*` renders a view.
@@ -375,9 +377,11 @@ export class HttpKernel {
     address: HttpAddress
   ): Promise<{ input: unknown } | { reply: HttpReply }> {
     /**
-     * A view and a zone read no body
+     * A view and a zone read no body. Each other kind reads it, as
+     * `#resolveAddress` and `#callEntryPoint` run each other kind as an action
      */
-    if (address.kind !== 'action') {
+    const hasNoBody = address.kind === 'view' || address.kind === 'zone'
+    if (hasNoBody) {
       return { input: undefined }
     }
 

@@ -102,6 +102,42 @@ test.group('Types | the server API of the transports', () => {
     expectTypeOf(new App(resolver)).toEqualTypeOf<App>()
   })
 
+  test('render a zone at its address, and give the call result', ({ expectTypeOf }) => {
+    expectTypeOf<App['renderZone']>().parameters.toEqualTypeOf<
+      [Context, { resource: string; zone: string; args: string[] }]
+    >()
+    expectTypeOf<App['renderZone']>().returns.toEqualTypeOf<
+      Promise<BacklitResponse | AsyncIterable<BacklitResponse>>
+    >()
+  })
+
+  test('refuse a zone address with view in place of zone, or with no args', () => {
+    const app = new App({
+      view: async () => null,
+      zone: async () => null,
+      action: async () => null,
+    })
+    const ctx = {} as Context
+    // @ts-expect-error -- the address of a zone names the zone in `zone`
+    void app.renderZone(ctx, { resource: 'invoices', view: 'payments', args: [] })
+    // @ts-expect-error -- the address of a zone gives its args
+    void app.renderZone(ctx, { resource: 'invoices', zone: 'payments' })
+  })
+
+  test('give the manifest of the app, or null', ({ expectTypeOf }) => {
+    expectTypeOf<App['getManifest']>().parameters.toEqualTypeOf<[]>()
+    expectTypeOf<App['getManifest']>().returns.toEqualTypeOf<Manifest | null>()
+  })
+
+  test('refuse a manifest with no title', () => {
+    const resolver = {} as Resolver
+    const app = new App(resolver, {
+      // @ts-expect-error -- a manifest gives the title of the app
+      manifest: { backlit: '0.3.0', home: { resource: 'invoices', view: 'index' }, navigation: [] },
+    })
+    void app
+  })
+
   test('narrow the result of next with isStream', ({ expectTypeOf }) => {
     const result = {} as Awaited<ReturnType<Next>>
     if (isStream(result)) {

@@ -22,6 +22,7 @@ import {
 import { FakeAdapter } from './helpers/adapter.ts'
 import { FailingResolver, FakeResolver } from './helpers/resolver.ts'
 import { App, isStream, type Context } from '../src/main.ts'
+import type { AppOptions, Handler, Resolver, ViewAddress } from '../src/types.ts'
 
 test.group('App | mount', () => {
   test('run a call of the adapter through the mounted App', async ({ assert }) => {
@@ -513,7 +514,13 @@ test.group('App | getManifest', () => {
       manifest,
     })
 
-    assert.strictEqual(app.getManifest(), manifest)
+    assert.deepEqual(app.getManifest(), manifest)
+  })
+
+  test('give the release version of the packages in backlit', ({ assert }) => {
+    const app = new App(new FakeResolver(), { manifest: { ...makeManifest(), backlit: '0.0.1' } })
+
+    assert.deepEqual(app.getManifest(), makeManifest())
   })
 
   test('give null when the app has no manifest', ({ assert }) => {
@@ -525,5 +532,125 @@ test.group('App | getManifest', () => {
       () => new App(new FakeResolver(), { manifest: 'Acme' as unknown as Manifest }),
       'Invalid App options. The "manifest" option must be an object'
     )
+  })
+
+  test('throw when JSON cannot carry the manifest', ({ assert }) => {
+    const manifest: Manifest & { self?: unknown } = makeManifest()
+    manifest.self = manifest
+
+    assert.throws(
+      () => new App(new FakeResolver(), { manifest }),
+      'Invalid App options. JSON cannot carry the "manifest" option'
+    )
+  })
+
+  test('throw when the options are not an object', ({ assert }) => {
+    assert.throws(
+      () => new App(new FakeResolver(), null as unknown as AppOptions),
+      'Invalid App options. The options must be an object'
+    )
+  })
+})
+
+test.group('App | input of an integration with no types', () => {
+  test('give a handler with an isPublic that is not true as private', async ({ assert }) => {
+    let ran = false
+    const resolver = new FakeResolver().addView(
+      { resource: 'invoices', view: 'index' },
+      {
+        isPublic: 'false' as unknown as boolean,
+        call: async () => {
+          ran = true
+          return success()
+        },
+      }
+    )
+    const app = new App(resolver)
+
+    assert.deepEqual(await app.resolve('view', { resource: 'invoices', view: 'index', args: [] }), {
+      isFound: true,
+      isPublic: false,
+    })
+    assert.deepEqual(
+      await app.renderView(makeContext(), { resource: 'invoices', view: 'index', args: [] }),
+      error(401, 'Sign in to see this view')
+    )
+    assert.isFalse(ran)
+  })
+
+  test('run an address with no args as an address with no args', async ({ assert }) => {
+    const resolver = new FakeResolver().addView(
+      { resource: 'invoices', view: 'index' },
+      { isPublic: true, call: async () => success() }
+    )
+    const address = { resource: 'invoices', view: 'index' } as ViewAddress
+
+    assert.deepEqual(await new App(resolver).renderView(makeContext(), address), success())
+  })
+
+  test('run a handler with no params as a handler with no params', async ({ assert }) => {
+    const handler = { isPublic: true, call: async () => success() } as unknown as Handler
+    const resolver: Resolver = {
+      view: async () => handler,
+      zone: async () => null,
+      action: async () => null,
+    }
+
+    assert.deepEqual(
+      await new App(resolver).renderView(makeContext(), {
+        resource: 'invoices',
+        view: 'index',
+        args: [],
+      }),
+      success()
+    )
+  })
+})
+
+test.group('App | params', () => {
+  test('give undefined for a name that the handler does not declare', async ({ assert }) => {
+    const seen: unknown[] = []
+    const resolver = new FakeResolver().addView(
+      { resource: 'invoices', view: 'show' },
+      {
+        isPublic: true,
+        params: ['id'],
+        call: async (ctx) => {
+          seen.push(ctx.params.constructor, ctx.params.toString)
+          return success()
+        },
+      }
+    )
+
+    await new App(resolver).renderView(makeContext(), {
+      resource: 'invoices',
+      view: 'show',
+      args: ['7'],
+    })
+
+    assert.deepEqual(seen, [undefined, undefined])
+  })
+
+  test('keep the value of a param named __proto__', async ({ assert }) => {
+    const seen: unknown[] = []
+    const resolver = new FakeResolver().addView(
+      { resource: 'invoices', view: 'show' },
+      {
+        isPublic: true,
+        params: ['__proto__'],
+        call: async (ctx) => {
+          seen.push(...Object.entries(ctx.params))
+          return success()
+        },
+      }
+    )
+
+    await new App(resolver).renderView(makeContext(), {
+      resource: 'invoices',
+      view: 'show',
+      args: ['7'],
+    })
+
+    assert.deepEqual(seen, [['__proto__', '7']])
   })
 })

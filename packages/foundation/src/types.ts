@@ -421,7 +421,8 @@ export type Resolution = {
 export type AppOptions = {
   /**
    * The startup data that the client gets one time, before its first render.
-   * `App.getManifest` gives it.
+   * `App.getManifest` gives it, with the release version of the packages in
+   * `backlit`. JSON must carry it.
    */
   manifest?: Manifest
 }
