@@ -63,12 +63,16 @@ test('edits the value of a node in the input role', () => {
   ).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('refuses a node in another role, or no path, in FieldInput', () => {
+test('refuses a node in another role in FieldInput', () => {
   const summary = {} as Extract<BooleanField, { role: 'summary' }>
-  const input = {} as Extract<BooleanField, { role: 'input' }>
 
   // @ts-expect-error a node in the summary role shows a value, so FieldValue renders it
   expectTypeOf(<FieldInput field={summary} name="isPaid" />).toEqualTypeOf<React.JSX.Element>()
+})
+
+test('refuses no path in FieldInput', () => {
+  const input = {} as Extract<BooleanField, { role: 'input' }>
+
   // @ts-expect-error the input registers its value with the form under its path
   expectTypeOf(<FieldInput field={input} />).toEqualTypeOf<React.JSX.Element>()
 })

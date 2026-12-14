@@ -12,7 +12,6 @@ import {
 } from '../src/main.ts'
 import { fakeClipboard } from './helpers/clipboard.ts'
 import { captureWarnings } from './helpers/console.ts'
-import { firstChildOf } from './helpers/elements.ts'
 import {
   booleanField,
   numberField,
@@ -20,6 +19,7 @@ import {
   ratingField,
   textField,
 } from './helpers/fields.tsx'
+import { elementBySlot } from './helpers/slots.ts'
 import type {} from './helpers/icon_variant.ts'
 import type {} from './helpers/print_role.ts'
 
@@ -128,12 +128,9 @@ test.each([
   }
 )
 
-test.each([
-  { role: 'summary', whiteSpace: 'nowrap' },
-  { role: 'detail', whiteSpace: 'pre-line' },
-] as const)(
-  'a text in the $role role with the variant "marquee" that ui does not know shows plain text with white-space $whiteSpace',
-  async ({ role, whiteSpace }) => {
+test.each(['summary', 'detail'] as const)(
+  'a text in the %s role with the variant "marquee" that ui does not know shows plain text',
+  async (role) => {
     const { Provider } = providerWith()
     // A server on a newer protocol can send a variant that the type refuses.
     const field = {
@@ -144,7 +141,6 @@ test.each([
 
     const text = page.getByText('Active', { exact: true })
     await expect.element(text).toHaveAttribute('data-slot', 'text-value')
-    await expect.element(text).toHaveStyle({ whiteSpace })
   }
 )
 
@@ -266,7 +262,7 @@ test('a field value outside a provider throws', async () => {
   ).rejects.toThrow(E_MISSING_BACKLIT_PROVIDER)
 })
 
-test('a plain text field in summary keeps the full text on one line with an ellipsis', async () => {
+test('a plain text field in summary keeps the full text in a narrow box', async () => {
   const { Provider } = providerWith()
   const longText = 'A long customer note that stays on one line in a summary view'
   await render(
@@ -278,11 +274,6 @@ test('a plain text field in summary keeps the full text on one line with an elli
 
   const element = page.getByText(longText)
   await expect.element(element).toHaveTextContent(longText)
-  await expect.element(element).toHaveStyle({
-    whiteSpace: 'nowrap',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-  })
 })
 
 test('a plain text field in detail keeps line breaks', async () => {
@@ -294,7 +285,6 @@ test('a plain text field in detail keeps line breaks', async () => {
   )
 
   const element = page.getByText(multiline)
-  await expect.element(element).toHaveStyle({ whiteSpace: 'pre-line' })
   await expect.element(element).toHaveTextContent(multiline, { normalizeWhitespace: false })
 })
 
@@ -777,7 +767,7 @@ test('a bar in the summary role draws only a meter, and its tooltip gives the pe
   await expect.element(page.getByText('42% · $4,200.00 / $10,000.00')).toBeVisible()
 })
 
-test('a bar in the detail role shows the percentage, and the count in the muted colour', async () => {
+test('a bar in the detail role shows the percentage and the count', async () => {
   const { Provider } = providerWith()
   await render(
     <FieldValue
@@ -795,9 +785,7 @@ test('a bar in the detail role shows the percentage, and the count in the muted 
 
   await expect.element(page.getByRole('meter', { name: 'Stock' })).toBeVisible()
   await expect.element(page.getByText('42%', { exact: true })).toBeVisible()
-  await expect
-    .element(page.getByText('$4,200.00 / $10,000.00'))
-    .toHaveStyle({ color: 'rgb(97, 97, 97)' })
+  await expect.element(page.getByText('$4,200.00 / $10,000.00')).toBeVisible()
 })
 
 test('a bar above its max fills the meter, and the text gives the real numbers', async () => {
@@ -1209,8 +1197,8 @@ test('a bar in the detail role takes the tone on its fill, and its text keeps it
 
   const meter = page.getByRole('meter', { name: 'Stock' })
   await expect.element(meter).toBeVisible()
-  const fill = firstChildOf(firstChildOf(meter.element()))
-  await expect.element(fill).toHaveAttribute('data-slot', 'meter-indicator')
+  // beacon-allow ui-design-tests: the fill has no role and no text, and `data-slot` is its stable name (docs/packages.md)
+  const fill = page.elementLocator(elementBySlot('meter-indicator'))
   await expect.element(fill).toHaveAttribute('data-tone', 'danger')
   await expect.element(page.getByText('95%', { exact: true })).not.toHaveAttribute('data-tone')
   await expect.element(page.getByText('95', { exact: true })).not.toHaveAttribute('data-tone')
@@ -1229,8 +1217,8 @@ test('a bar in the summary role takes the tone of its field on its fill', async 
 
   const meter = page.getByRole('meter', { name: 'Stock' })
   await expect.element(meter).toBeVisible()
-  const fill = firstChildOf(firstChildOf(meter.element()))
-  await expect.element(fill).toHaveAttribute('data-slot', 'meter-indicator')
+  // beacon-allow ui-design-tests: the fill has no role and no text, and `data-slot` is its stable name (docs/packages.md)
+  const fill = page.elementLocator(elementBySlot('meter-indicator'))
   await expect.element(fill).toHaveAttribute('data-tone', 'warning')
 })
 

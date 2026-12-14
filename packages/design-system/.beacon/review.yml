@@ -21,3 +21,6 @@ accepted:
   - lens: ui/review-code-placement
     finding: joinAffixes in src/lib/join_affixes.ts
     reason: The person keeps it. `NumberValue`, `DurationValue` and `CompactNumberValue` share it.
+  - lens: ui/review-tests
+    finding: No axe-core test
+    reason: axe runs on the Storybook of `ui` (T-060), not in the tests of a package.
