@@ -14,7 +14,7 @@ import type { Context } from './context.ts'
 import debug from './debug.ts'
 import type {
   ActionAddress,
-  Adapter,
+  AdapterContract,
   CallResult,
   Resolution,
   Resolver,
@@ -55,7 +55,7 @@ export class App {
    * Gives this `App` to an adapter. The adapter adds its routes, or starts to
    * listen, and runs the calls that it gets through this `App`.
    */
-  mount(adapter: Adapter): void {
+  mount(adapter: AdapterContract): void {
     adapter.attach(this)
   }
 
@@ -70,7 +70,7 @@ export class App {
   ): Promise<Resolution> {
     const handler =
       kind === 'view' ? await this.#resolver.view(address) : await this.#resolver.action(address)
-    return { exists: handler !== undefined, isPublic: handler?.public === true }
+    return { isFound: handler !== null, isPublic: handler?.isPublic === true }
   }
 
   /**
@@ -81,11 +81,11 @@ export class App {
    */
   async renderView(ctx: Context, address: ViewAddress): Promise<CallResult> {
     const handler = await this.#resolver.view(address)
-    if (handler === undefined) {
+    if (handler === null) {
       debug('view "%s.%s" is not known, status 404', address.resource, address.view)
       return this.#error(404, `Unknown view "${address.resource}.${address.view}"`)
     }
-    if (!handler.public && ctx.user === undefined) {
+    if (!handler.isPublic && ctx.user === undefined) {
       debug(
         'view "%s.%s" is private and the call has no user, status 401',
         address.resource,
@@ -107,11 +107,11 @@ export class App {
    */
   async invokeAction(ctx: Context, address: ActionAddress, input: unknown): Promise<CallResult> {
     const handler = await this.#resolver.action(address)
-    if (handler === undefined) {
+    if (handler === null) {
       debug('action "%s.%s" is not known, status 404', address.resource, address.action)
       return this.#error(404, `Unknown action "${address.resource}.${address.action}"`)
     }
-    if (!handler.public && ctx.user === undefined) {
+    if (!handler.isPublic && ctx.user === undefined) {
       debug(
         'action "%s.%s" is private and the call has no user, status 401',
         address.resource,
