@@ -160,7 +160,7 @@
 
 - Applies to: `packages/*/tests/**`
 - Reports: `sinon`, `jest-mock`, `@jest/globals`, `@testing-library/react`, `@testing-library/user-event`
-- Message: "Use the tools that `docs/testing/japa.md` or `docs/testing/vitest.md` names."
+- Message: "Use the tools that the `testing.md` of the package names, in `.beacon/docs/`."
 
 ## `no-restricted-globals` in tests (built-in)
 

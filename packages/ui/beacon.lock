@@ -1,0 +1,16 @@
+{
+  "agents": [
+    "claude"
+  ],
+  "docsIndex": "Backlit ui docs index",
+  "bundles": [
+    "component-library"
+  ],
+  "skills": [
+    "ui-code-placement",
+    "ui-code-review",
+    "ui-component-design",
+    "ui-design-tests",
+    "ui-domain-object-design"
+  ]
+}

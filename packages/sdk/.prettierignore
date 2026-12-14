@@ -1,0 +1,10 @@
+.beacon/docs/
+.beacon/lenses/
+.claude/agents/beacon-*
+.claude/skills/server-api-design/
+.claude/skills/server-code-placement/
+.claude/skills/server-code-review/
+.claude/skills/server-design-tests/
+.claude/skills/server-domain-object-design/
+.claude/skills/server-driver-design/
+.claude/skills/server-package-design/

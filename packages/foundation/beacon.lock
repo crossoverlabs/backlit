@@ -1,0 +1,18 @@
+{
+  "agents": [
+    "claude"
+  ],
+  "docsIndex": "Backlit foundation docs index",
+  "bundles": [
+    "server-library"
+  ],
+  "skills": [
+    "server-api-design",
+    "server-code-placement",
+    "server-code-review",
+    "server-design-tests",
+    "server-domain-object-design",
+    "server-driver-design",
+    "server-package-design"
+  ]
+}

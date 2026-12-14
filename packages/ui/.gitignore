@@ -1,0 +1,8 @@
+.beacon/docs/
+.beacon/lenses/
+.claude/agents/beacon-*
+.claude/skills/ui-code-placement/
+.claude/skills/ui-code-review/
+.claude/skills/ui-component-design/
+.claude/skills/ui-design-tests/
+.claude/skills/ui-domain-object-design/
