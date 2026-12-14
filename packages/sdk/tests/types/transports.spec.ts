@@ -8,7 +8,7 @@
  */
 
 import { test } from '@japa/runner'
-import type { BacklitResponse as ProtocolBacklitResponse } from '@usebacklit/protocol'
+import type { BacklitResponse as ProtocolBacklitResponse, Manifest } from '@usebacklit/protocol'
 
 import {
   App,
@@ -89,9 +89,16 @@ test.group('Types | the server API of the transports', () => {
 
   test('make an App with a resolver of handlers', ({ expectTypeOf }) => {
     expectTypeOf<Resolver['view']>().returns.toEqualTypeOf<Promise<Handler | null>>()
+    expectTypeOf<Resolver['zone']>().returns.toEqualTypeOf<Promise<Handler | null>>()
     expectTypeOf<Resolver['action']>().returns.toEqualTypeOf<Promise<Handler | null>>()
-    expectTypeOf<ConstructorParameters<typeof App>>().toEqualTypeOf<[Resolver]>()
-    const resolver: Resolver = { view: async () => null, action: async () => null }
+    expectTypeOf<ConstructorParameters<typeof App>>().toEqualTypeOf<
+      [Resolver, ({ manifest?: Manifest } | undefined)?]
+    >()
+    const resolver: Resolver = {
+      view: async () => null,
+      zone: async () => null,
+      action: async () => null,
+    }
     expectTypeOf(new App(resolver)).toEqualTypeOf<App>()
   })
 

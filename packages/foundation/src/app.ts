@@ -7,7 +7,8 @@
  * file that was distributed with this source code.
  */
 
-import type { ErrorResponse } from '@usebacklit/protocol'
+import { InvalidArgumentsException } from '@poppinss/exception'
+import type { ErrorResponse, Manifest } from '@usebacklit/protocol'
 
 import packageJson from '../package.json' with { type: 'json' }
 import type { Context } from './context.ts'
@@ -15,16 +16,41 @@ import debug from './debug.ts'
 import type {
   ActionAddress,
   AdapterContract,
+  AppOptions,
   CallResult,
+  Handler,
   Resolution,
   Resolver,
   ViewAddress,
+  ZoneAddress,
 } from './types.ts'
 
 /**
- * The core of Backlit. An adapter, an MCP server or an AI tool runs a view or
- * an action through its entry points. The resolver finds the handler of an
- * address, and the app runs it.
+ * An address of one of the three kinds, with the name of the view, the zone
+ * or the action in `name`. The entry points turn their address into it, so
+ * that one step finds and runs each kind.
+ */
+type CallTarget = {
+  kind: 'view' | 'zone' | 'action'
+  resource: string
+  name: string
+  args: string[]
+}
+
+/**
+ * The message of the `error` response with status `401`, by the kind of the
+ * address.
+ */
+const UNAUTHENTICATED_MESSAGES = {
+  view: 'Sign in to see this view',
+  zone: 'Sign in to see this zone',
+  action: 'Sign in to run this action',
+} as const
+
+/**
+ * The core of Backlit. An adapter, an MCP server or an AI tool runs a view, a
+ * zone or an action through its entry points. The resolver finds the handler
+ * of an address, and the app runs it.
  *
  * The entry points do not run middleware. The integration calls `resolve`,
  * sets the address on the context, runs its middleware chain, and then calls
@@ -32,10 +58,10 @@ import type {
  *
  * @example
  * ```ts
- * const app = new App(resolver)
+ * const app = new App(resolver, { manifest })
  * app.mount(adonisjs(router, { middleware }))
  *
- * const result = await app.renderView(ctx, { resource: 'invoices', view: 'index' })
+ * const result = await app.renderView(ctx, { resource: 'invoices', view: 'show', args: ['7'] })
  * ```
  */
 export class App {
@@ -45,15 +71,50 @@ export class App {
   #resolver: Resolver
 
   /**
+   * The startup data of the client, which `getManifest` gives
+   */
+  #manifest: Manifest | undefined
+
+  /**
    * @param resolver - Finds the handler of the address of each call
+   * @param options - The manifest of the app
    *
    * @example
    * ```ts
-   * const app = new App(resolver)
+   * const app = new App(resolver, { manifest })
    * ```
    */
-  constructor(resolver: Resolver) {
+  constructor(resolver: Resolver, options: AppOptions = {}) {
+    this.#assertOptions(options)
     this.#resolver = resolver
+    this.#manifest = options.manifest
+  }
+
+  /**
+   * Checks the options at run time, because an app that does not use
+   * TypeScript can pass them. It throws `InvalidArgumentsException` for a
+   * wrong option.
+   */
+  #assertOptions(options: AppOptions): void {
+    /**
+     * With no `manifest`, `getManifest` gives `null`
+     */
+    if (options.manifest === undefined) {
+      return
+    }
+
+    /**
+     * The manifest is one JSON object
+     */
+    const isObject =
+      typeof options.manifest === 'object' &&
+      options.manifest !== null &&
+      !Array.isArray(options.manifest)
+    if (!isObject) {
+      throw new InvalidArgumentsException(
+        'Invalid App options. The "manifest" option must be an object'
+      )
+    }
   }
 
   /**
@@ -79,31 +140,62 @@ export class App {
   }
 
   /**
-   * Gives whether the address exists and whether it is public. It runs
-   * nothing. The integration calls it before the middleware chain.
-   *
-   * @param kind - Whether the address is of a view or of an action
-   * @param address - The address of the view or of the action
+   * Gives the startup data that the client gets one time, before its first
+   * render, or `null` when the app has no manifest. It runs no handler.
    *
    * @example
    * ```ts
-   * const { isFound, isPublic } = await app.resolve('view', { resource: 'invoices', view: 'index' })
+   * const manifest = app.getManifest()
+   * ```
+   */
+  getManifest(): Manifest | null {
+    return this.#manifest ?? null
+  }
+
+  /**
+   * Gives whether the address exists and whether it is public. An address
+   * whose count of args differs from the count of the params of its handler
+   * is not found. It runs nothing. The integration calls it before the
+   * middleware chain.
+   *
+   * @param kind - Whether the address is of a view, of a zone or of an action
+   * @param address - The address of the view, of the zone or of the action
+   *
+   * @example
+   * ```ts
+   * const { isFound, isPublic } = await app.resolve('view', {
+   *   resource: 'invoices',
+   *   view: 'show',
+   *   args: ['7'],
+   * })
    * ```
    */
   async resolve(kind: 'view', address: ViewAddress): Promise<Resolution>
+  async resolve(kind: 'zone', address: ZoneAddress): Promise<Resolution>
   async resolve(kind: 'action', address: ActionAddress): Promise<Resolution>
   async resolve(
-    ...[kind, address]: ['view', ViewAddress] | ['action', ActionAddress]
+    ...call: ['view', ViewAddress] | ['zone', ZoneAddress] | ['action', ActionAddress]
   ): Promise<Resolution> {
-    const handler =
-      kind === 'view' ? await this.#resolver.view(address) : await this.#resolver.action(address)
-    return { isFound: handler !== null, isPublic: handler?.isPublic === true }
+    const target = this.#targetOf(...call)
+    const handler = await this.#find(target)
+
+    /**
+     * The resolver does not know the address, or the count of its args
+     * differs
+     */
+    if (handler === null) {
+      return { isFound: false, isPublic: false }
+    }
+
+    return { isFound: true, isPublic: handler.isPublic }
   }
 
   /**
    * Renders a view. It gives an `error` response with status `404` for an
-   * address that the resolver does not know, and with status `401` for a
-   * private view when `ctx.user` is not set. Otherwise it gives the result of
+   * address that the resolver does not know, or whose count of args differs
+   * from the count of the params of the view. It gives an `error` response
+   * with status `401` for a private view when `ctx.user` is not set.
+   * Otherwise it sets `ctx.args` and `ctx.params`, and gives the result of
    * the view: one response, or a stream.
    *
    * @param ctx - The context of the call
@@ -111,34 +203,32 @@ export class App {
    *
    * @example
    * ```ts
-   * const result = await app.renderView(ctx, { resource: 'invoices', view: 'index' })
+   * const result = await app.renderView(ctx, { resource: 'invoices', view: 'show', args: ['7'] })
    * ```
    */
   async renderView(ctx: Context, address: ViewAddress): Promise<CallResult> {
-    const handler = await this.#resolver.view(address)
+    return this.#call(ctx, this.#targetOf('view', address), undefined)
+  }
 
-    /**
-     * The resolver does not know the view
-     */
-    if (handler === null) {
-      debug('view "%s.%s" is not known, status 404', address.resource, address.view)
-      return this.#error(404, `Unknown view "${address.resource}.${address.view}"`)
-    }
-
-    /**
-     * A private view runs only for a call with a user
-     */
-    const isRefused = !handler.isPublic && ctx.user === undefined
-    if (isRefused) {
-      debug(
-        'view "%s.%s" is private and the call has no user, status 401',
-        address.resource,
-        address.view
-      )
-      return this.#error(401, 'Sign in to see this view')
-    }
-
-    return await handler.call(ctx, undefined)
+  /**
+   * Renders a zone on its own, such as for a refresh of the zone. It gives an
+   * `error` response with status `404` for an address that the resolver does
+   * not know, or whose count of args differs from the count of the params of
+   * the zone. It gives an `error` response with status `401` for a private
+   * zone when `ctx.user` is not set. Otherwise it sets `ctx.args` and
+   * `ctx.params`, and gives the result of the zone: one response, or a
+   * stream.
+   *
+   * @param ctx - The context of the call
+   * @param address - The address of the zone
+   *
+   * @example
+   * ```ts
+   * const result = await app.renderZone(ctx, { resource: 'invoices', zone: 'payments', args: ['7'] })
+   * ```
+   */
+  async renderZone(ctx: Context, address: ZoneAddress): Promise<CallResult> {
+    return this.#call(ctx, this.#targetOf('zone', address), undefined)
   }
 
   /**
@@ -146,8 +236,10 @@ export class App {
    * as the body of an HTTP request, before it calls this method.
    *
    * It gives an `error` response with status `404` for an address that the
-   * resolver does not know, and with status `401` for a private action when
-   * `ctx.user` is not set. Otherwise it gives the result of the action: one
+   * resolver does not know, or whose count of args differs from the count of
+   * the params of the action. It gives an `error` response with status `401`
+   * for a private action when `ctx.user` is not set. Otherwise it sets
+   * `ctx.args` and `ctx.params`, and gives the result of the action: one
    * response, or a stream.
    *
    * @param ctx - The context of the call
@@ -156,33 +248,142 @@ export class App {
    *
    * @example
    * ```ts
-   * const result = await app.invokeAction(ctx, { resource: 'invoices', action: 'delete' }, { id: 7 })
+   * const result = await app.invokeAction(
+   *   ctx,
+   *   { resource: 'invoices', action: 'approve', args: ['7'] },
+   *   { note: 'Paid' }
+   * )
    * ```
    */
   async invokeAction(ctx: Context, address: ActionAddress, input: unknown): Promise<CallResult> {
-    const handler = await this.#resolver.action(address)
+    return this.#call(ctx, this.#targetOf('action', address), input)
+  }
+
+  /**
+   * Turns the address of one kind into the target that `#find` and `#call`
+   * take.
+   */
+  #targetOf(
+    ...[kind, address]: ['view', ViewAddress] | ['zone', ZoneAddress] | ['action', ActionAddress]
+  ): CallTarget {
+    if (kind === 'view') {
+      return { kind, resource: address.resource, name: address.view, args: address.args }
+    }
+    if (kind === 'zone') {
+      return { kind, resource: address.resource, name: address.zone, args: address.args }
+    }
+    return { kind, resource: address.resource, name: address.action, args: address.args }
+  }
+
+  /**
+   * Gives the handler of a target, or `null` when the resolver does not know
+   * the address, or when the count of its args differs from the count of the
+   * params of its handler.
+   */
+  async #find(target: CallTarget): Promise<Handler | null> {
+    const handler = await this.#lookup(target)
 
     /**
-     * The resolver does not know the action
+     * The resolver does not know the address
      */
     if (handler === null) {
-      debug('action "%s.%s" is not known, status 404', address.resource, address.action)
-      return this.#error(404, `Unknown action "${address.resource}.${address.action}"`)
+      debug('%s "%s.%s" is not known', target.kind, target.resource, target.name)
+      return null
     }
 
     /**
-     * A private action runs only for a call with a user
+     * Each param is required, so another count of args is another address
+     */
+    if (handler.params.length !== target.args.length) {
+      debug(
+        '%s "%s.%s" takes %d args, and the address gives %d',
+        target.kind,
+        target.resource,
+        target.name,
+        handler.params.length,
+        target.args.length
+      )
+      return null
+    }
+
+    return handler
+  }
+
+  /**
+   * Asks the resolver for the handler of a target, by its kind.
+   */
+  async #lookup(target: CallTarget): Promise<Handler | null> {
+    if (target.kind === 'view') {
+      return this.#resolver.view({
+        resource: target.resource,
+        view: target.name,
+        args: target.args,
+      })
+    }
+    if (target.kind === 'zone') {
+      return this.#resolver.zone({
+        resource: target.resource,
+        zone: target.name,
+        args: target.args,
+      })
+    }
+    return this.#resolver.action({
+      resource: target.resource,
+      action: target.name,
+      args: target.args,
+    })
+  }
+
+  /**
+   * Runs the handler of a target with its input. It gives the `404` and the
+   * `401` before the handler runs, and fills `ctx.args` and `ctx.params`.
+   */
+  async #call(ctx: Context, target: CallTarget, input: unknown): Promise<CallResult> {
+    const handler = await this.#find(target)
+
+    /**
+     * The address is not known, or the count of its args differs
+     */
+    if (handler === null) {
+      debug('%s "%s.%s" gives status 404', target.kind, target.resource, target.name)
+      return this.#error(404, `Unknown ${target.kind} "${target.resource}.${target.name}"`)
+    }
+
+    /**
+     * A private view, zone or action runs only for a call with a user
      */
     const isRefused = !handler.isPublic && ctx.user === undefined
     if (isRefused) {
       debug(
-        'action "%s.%s" is private and the call has no user, status 401',
-        address.resource,
-        address.action
+        '%s "%s.%s" is private and the call has no user, status 401',
+        target.kind,
+        target.resource,
+        target.name
       )
-      return this.#error(401, 'Sign in to run this action')
+      return this.#error(401, UNAUTHENTICATED_MESSAGES[target.kind])
     }
 
+    ctx.args = target.args
+    ctx.params = this.#paramsOf(handler, target.args)
     return await handler.call(ctx, input)
+  }
+
+  /**
+   * The values of the args by the names of the params of the handler. The
+   * count of the args is the count of the params.
+   */
+  #paramsOf(handler: Handler, args: string[]): Record<string, string> {
+    const params: Record<string, string> = {}
+    args.forEach((value, index) => {
+      const name = handler.params[index]
+
+      /**
+       * `#find` checked the count, so each arg has a name
+       */
+      if (name !== undefined) {
+        params[name] = value
+      }
+    })
+    return params
   }
 }

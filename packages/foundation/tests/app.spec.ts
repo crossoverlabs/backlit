@@ -8,10 +8,19 @@
  */
 
 import { test } from '@japa/runner'
+import type { Manifest } from '@usebacklit/protocol'
 
-import { error, makeContext, readAll, refresh, streamOf, success } from './helpers/calls.ts'
+import {
+  error,
+  makeContext,
+  makeManifest,
+  readAll,
+  refresh,
+  streamOf,
+  success,
+} from './helpers/calls.ts'
 import { FakeAdapter } from './helpers/adapter.ts'
-import { FakeResolver } from './helpers/resolver.ts'
+import { FailingResolver, FakeResolver } from './helpers/resolver.ts'
 import { App, isStream, type Context } from '../src/main.ts'
 
 test.group('App | mount', () => {
@@ -33,14 +42,17 @@ test.group('App | resolve', () => {
   test('give an unknown address as not found and not public', async ({ assert }) => {
     const app = new App(new FakeResolver())
 
-    assert.deepEqual(await app.resolve('view', { resource: 'invoices', view: 'index' }), {
+    assert.deepEqual(await app.resolve('view', { resource: 'invoices', view: 'index', args: [] }), {
       isFound: false,
       isPublic: false,
     })
-    assert.deepEqual(await app.resolve('action', { resource: 'invoices', action: 'delete' }), {
-      isFound: false,
-      isPublic: false,
-    })
+    assert.deepEqual(
+      await app.resolve('action', { resource: 'invoices', action: 'delete', args: [] }),
+      {
+        isFound: false,
+        isPublic: false,
+      }
+    )
   })
 
   test('give a public view as found and public, and not run it', async ({ assert }) => {
@@ -59,6 +71,7 @@ test.group('App | resolve', () => {
     const resolution = await new App(resolver).resolve('view', {
       resource: 'invoices',
       view: 'index',
+      args: [],
     })
 
     assert.deepEqual(resolution, { isFound: true, isPublic: true })
@@ -81,6 +94,7 @@ test.group('App | resolve', () => {
     const resolution = await new App(resolver).resolve('action', {
       resource: 'invoices',
       action: 'delete',
+      args: [],
     })
 
     assert.deepEqual(resolution, { isFound: true, isPublic: false })
@@ -92,7 +106,11 @@ test.group('App | renderView', () => {
   test('give an error 404 with a message for an unknown view', async ({ assert }) => {
     const app = new App(new FakeResolver())
 
-    const result = await app.renderView(makeContext(), { resource: 'invoices', view: 'index' })
+    const result = await app.renderView(makeContext(), {
+      resource: 'invoices',
+      view: 'index',
+      args: [],
+    })
 
     assert.deepEqual(result, error(404, 'Unknown view "invoices.index"'))
   })
@@ -113,6 +131,7 @@ test.group('App | renderView', () => {
     const result = await new App(resolver).renderView(makeContext(), {
       resource: 'invoices',
       view: 'index',
+      args: [],
     })
 
     assert.deepEqual(result, error(401, 'Sign in to see this view'))
@@ -136,6 +155,7 @@ test.group('App | renderView', () => {
     const result = await new App(resolver).renderView(ctx, {
       resource: 'invoices',
       view: 'index',
+      args: [],
     })
 
     assert.deepEqual(result, success())
@@ -151,6 +171,7 @@ test.group('App | renderView', () => {
     const result = await new App(resolver).renderView(makeContext(), {
       resource: 'invoices',
       view: 'index',
+      args: [],
     })
 
     assert.deepEqual(result, success())
@@ -165,6 +186,7 @@ test.group('App | renderView', () => {
     const result = await new App(resolver).renderView(makeContext(), {
       resource: 'invoices',
       view: 'index',
+      args: [],
     })
 
     assert.isTrue(isStream(result))
@@ -178,7 +200,7 @@ test.group('App | invokeAction', () => {
 
     const result = await app.invokeAction(
       makeContext({ kind: 'action', name: 'delete' }),
-      { resource: 'invoices', action: 'delete' },
+      { resource: 'invoices', action: 'delete', args: [] },
       { id: 7 }
     )
 
@@ -200,7 +222,7 @@ test.group('App | invokeAction', () => {
 
     const result = await new App(resolver).invokeAction(
       makeContext({ kind: 'action', name: 'delete' }),
-      { resource: 'invoices', action: 'delete' },
+      { resource: 'invoices', action: 'delete', args: [] },
       { id: 7 }
     )
 
@@ -222,7 +244,11 @@ test.group('App | invokeAction', () => {
     )
     const ctx = makeContext({ kind: 'action', name: 'delete', user: { id: 1 } })
 
-    await new App(resolver).invokeAction(ctx, { resource: 'invoices', action: 'delete' }, { id: 7 })
+    await new App(resolver).invokeAction(
+      ctx,
+      { resource: 'invoices', action: 'delete', args: [] },
+      { id: 7 }
+    )
 
     assert.deepEqual(received, { ctx, input: { id: 7 } })
   })
@@ -235,7 +261,7 @@ test.group('App | invokeAction', () => {
 
     const result = await new App(resolver).invokeAction(
       makeContext({ kind: 'action', name: 'delete', user: { id: 1 } }),
-      { resource: 'invoices', action: 'delete' },
+      { resource: 'invoices', action: 'delete', args: [] },
       { id: 7 }
     )
 
@@ -250,11 +276,254 @@ test.group('App | invokeAction', () => {
 
     const result = await new App(resolver).invokeAction(
       makeContext({ kind: 'action', name: 'import' }),
-      { resource: 'invoices', action: 'import' },
+      { resource: 'invoices', action: 'import', args: [] },
       undefined
     )
 
     assert.isTrue(isStream(result))
     assert.deepEqual(await readAll(result), [success(), refresh()])
+  })
+})
+
+test.group('App | args', () => {
+  test('give a {kind} with {count} args as not found and not public')
+    .with([
+      { kind: 'view' as const, count: 'no', args: [] },
+      { kind: 'zone' as const, count: 'two', args: ['7', '8'] },
+      { kind: 'action' as const, count: 'two', args: ['7', '8'] },
+    ])
+    .run(async ({ assert }, { kind, args }) => {
+      const handler = { isPublic: true, params: ['id'], call: async () => success() }
+      const app = new App(
+        new FakeResolver()
+          .addView({ resource: 'invoices', view: 'show' }, handler)
+          .addZone({ resource: 'invoices', zone: 'show' }, handler)
+          .addAction({ resource: 'invoices', action: 'show' }, handler)
+      )
+
+      const resolution =
+        kind === 'view'
+          ? await app.resolve('view', { resource: 'invoices', view: 'show', args })
+          : kind === 'zone'
+            ? await app.resolve('zone', { resource: 'invoices', zone: 'show', args })
+            : await app.resolve('action', { resource: 'invoices', action: 'show', args })
+
+      assert.deepEqual(resolution, { isFound: false, isPublic: false })
+    })
+
+  test('give an error 404 for a view with {count} args, and not run it')
+    .with([
+      { count: 'no', args: [] },
+      { count: 'two', args: ['7', '8'] },
+    ])
+    .run(async ({ assert }, { args }) => {
+      let ran = false
+      const resolver = new FakeResolver().addView(
+        { resource: 'invoices', view: 'show' },
+        {
+          isPublic: true,
+          params: ['id'],
+          call: async () => {
+            ran = true
+            return success()
+          },
+        }
+      )
+
+      const result = await new App(resolver).renderView(makeContext(), {
+        resource: 'invoices',
+        view: 'show',
+        args,
+      })
+
+      assert.deepEqual(result, error(404, 'Unknown view "invoices.show"'))
+      assert.isFalse(ran)
+    })
+
+  test('give an error 404 for an action with another count of args, and not run it', async ({
+    assert,
+  }) => {
+    let ran = false
+    const resolver = new FakeResolver().addAction(
+      { resource: 'invoices', action: 'approve' },
+      {
+        isPublic: true,
+        params: ['id'],
+        call: async () => {
+          ran = true
+          return refresh()
+        },
+      }
+    )
+
+    const result = await new App(resolver).invokeAction(
+      makeContext({ kind: 'action', name: 'approve' }),
+      { resource: 'invoices', action: 'approve', args: [] },
+      { note: 'Paid' }
+    )
+
+    assert.deepEqual(result, error(404, 'Unknown action "invoices.approve"'))
+    assert.isFalse(ran)
+  })
+
+  test('set ctx.args and ctx.params by name before the view runs', async ({ assert }) => {
+    const seen: { args: string[]; params: Record<string, string> }[] = []
+    const resolver = new FakeResolver().addView(
+      { resource: 'invoices', view: 'line' },
+      {
+        isPublic: true,
+        params: ['id', 'line'],
+        call: async (ctx) => {
+          seen.push({ args: ctx.args, params: ctx.params })
+          return success()
+        },
+      }
+    )
+
+    await new App(resolver).renderView(makeContext(), {
+      resource: 'invoices',
+      view: 'line',
+      args: ['7', '2'],
+    })
+
+    assert.deepEqual(seen, [{ args: ['7', '2'], params: { id: '7', line: '2' } }])
+  })
+
+  test('set ctx.params of an action before it runs with its input', async ({ assert }) => {
+    const seen: { params: Record<string, string>; input: unknown }[] = []
+    const resolver = new FakeResolver().addAction(
+      { resource: 'invoices', action: 'approve' },
+      {
+        isPublic: true,
+        params: ['id'],
+        call: async (ctx, input) => {
+          seen.push({ params: ctx.params, input })
+          return refresh()
+        },
+      }
+    )
+
+    await new App(resolver).invokeAction(
+      makeContext({ kind: 'action', name: 'approve' }),
+      { resource: 'invoices', action: 'approve', args: ['7'] },
+      { note: 'Paid' }
+    )
+
+    assert.deepEqual(seen, [{ params: { id: '7' }, input: { note: 'Paid' } }])
+  })
+})
+
+test.group('App | renderZone', () => {
+  test('give a known zone as found, with its isPublic', async ({ assert }) => {
+    const resolver = new FakeResolver().addZone(
+      { resource: 'invoices', zone: 'payments' },
+      { isPublic: true, params: ['id'], call: async () => success() }
+    )
+
+    const resolution = await new App(resolver).resolve('zone', {
+      resource: 'invoices',
+      zone: 'payments',
+      args: ['7'],
+    })
+
+    assert.deepEqual(resolution, { isFound: true, isPublic: true })
+  })
+
+  test('give an error 404 with a message for an unknown zone', async ({ assert }) => {
+    const app = new App(new FakeResolver())
+
+    const result = await app.renderZone(makeContext({ kind: 'zone', name: 'payments' }), {
+      resource: 'invoices',
+      zone: 'payments',
+      args: [],
+    })
+
+    assert.deepEqual(result, error(404, 'Unknown zone "invoices.payments"'))
+  })
+
+  test('give an error 404 for a zone with another count of args', async ({ assert }) => {
+    const resolver = new FakeResolver().addZone(
+      { resource: 'invoices', zone: 'payments' },
+      { isPublic: true, params: ['id'], call: async () => success() }
+    )
+
+    const result = await new App(resolver).renderZone(
+      makeContext({ kind: 'zone', name: 'payments' }),
+      { resource: 'invoices', zone: 'payments', args: ['7', '8'] }
+    )
+
+    assert.deepEqual(result, error(404, 'Unknown zone "invoices.payments"'))
+  })
+
+  test('give an error 401 with a message for a private zone with no user', async ({ assert }) => {
+    let ran = false
+    const resolver = new FakeResolver().addZone(
+      { resource: 'invoices', zone: 'payments' },
+      {
+        isPublic: false,
+        params: ['id'],
+        call: async () => {
+          ran = true
+          return success()
+        },
+      }
+    )
+
+    const result = await new App(resolver).renderZone(
+      makeContext({ kind: 'zone', name: 'payments' }),
+      { resource: 'invoices', zone: 'payments', args: ['7'] }
+    )
+
+    assert.deepEqual(result, error(401, 'Sign in to see this zone'))
+    assert.isFalse(ran)
+  })
+
+  test('give the response of a zone with its params and no input', async ({ assert }) => {
+    const seen: { ctx: Context; input: unknown }[] = []
+    const resolver = new FakeResolver().addZone(
+      { resource: 'invoices', zone: 'payments' },
+      {
+        isPublic: false,
+        params: ['id'],
+        call: async (ctx, input) => {
+          seen.push({ ctx, input })
+          return success()
+        },
+      }
+    )
+    const ctx = makeContext({ kind: 'zone', name: 'payments', user: { id: 1 } })
+
+    const result = await new App(resolver).renderZone(ctx, {
+      resource: 'invoices',
+      zone: 'payments',
+      args: ['7'],
+    })
+
+    assert.deepEqual(result, success())
+    assert.strictEqual(seen[0]?.ctx, ctx)
+    assert.deepEqual(seen[0]?.ctx.params, { id: '7' })
+    assert.isUndefined(seen[0]?.input)
+  })
+})
+
+test.group('App | getManifest', () => {
+  test('give the manifest of the options, with no call to the resolver', ({ assert }) => {
+    const manifest = makeManifest()
+    const app = new App(new FailingResolver(new Error('The resource failed to load')), {
+      manifest,
+    })
+
+    assert.strictEqual(app.getManifest(), manifest)
+  })
+
+  test('give null when the app has no manifest', ({ assert }) => {
+    assert.isNull(new App(new FakeResolver()).getManifest())
+  })
+
+  test('throw when the manifest is not an object', ({ assert }) => {
+    assert.throws(
+      () => new App(new FakeResolver(), { manifest: 'Acme' as unknown as Manifest }),
+      'Invalid App options. The "manifest" option must be an object'
+    )
   })
 })

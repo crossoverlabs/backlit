@@ -118,12 +118,17 @@ export class AdonisJsAdapter implements AdapterContract {
       this.#config.onError === this.#logError ? 'default' : 'app'
     )
 
+    /**
+     * The routes give no args yet, so they reach only a view or an action
+     * with no params
+     */
     debug('adding route GET %s', viewPattern)
     this.#router.get(viewPattern, (ctx) =>
       this.#handle(kernel, ctx, {
         kind: 'view',
         resource: String(ctx.params.resource),
         name: String(ctx.params.view),
+        args: [],
       })
     )
 
@@ -133,6 +138,7 @@ export class AdonisJsAdapter implements AdapterContract {
         kind: 'action',
         resource: String(ctx.params.resource),
         name: String(ctx.params.action),
+        args: [],
       })
     )
   }

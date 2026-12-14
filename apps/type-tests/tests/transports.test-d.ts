@@ -52,9 +52,11 @@ test('refuses a user that does not have the merged fields', () => {
 test('makes the App of the app with a resolver', () => {
   const resolver: Resolver = {
     view: async () => null,
+    zone: async () => null,
     action: async () => {
       const handler: Handler = {
         isPublic: false,
+        params: ['id'],
         call: async (ctx) => {
           expectTypeOf(ctx).toEqualTypeOf<Context>()
           return { backlit: '0.3.0', type: 'success', status: 200 }

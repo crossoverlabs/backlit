@@ -8,10 +8,10 @@
  */
 
 import { test } from '@japa/runner'
-import type { BacklitResponse } from '@usebacklit/protocol'
+import type { BacklitResponse, Manifest } from '@usebacklit/protocol'
 import type { TracingChannel } from 'node:diagnostics_channel'
 
-import { makeContext, toServerError } from '../helpers/calls.ts'
+import { makeContext, makeManifest, toServerError } from '../helpers/calls.ts'
 import { FakeResolver } from '../helpers/resolver.ts'
 import {
   App,
@@ -26,6 +26,7 @@ import {
 import type {
   ActionAddress,
   AdapterContract,
+  AppOptions,
   BodyparserContract,
   CallResult,
   CookieOptions,
@@ -45,14 +46,17 @@ import type {
   StdioData,
   User,
   ViewAddress,
+  ZoneAddress,
 } from '../../src/types.ts'
 
 test.group('Types | context', () => {
   test('give the address, the protocol and the transports', ({ expectTypeOf }) => {
     expectTypeOf<Context['protocol']>().toEqualTypeOf<Protocol>()
-    expectTypeOf<Context['kind']>().toEqualTypeOf<'view' | 'action'>()
+    expectTypeOf<Context['kind']>().toEqualTypeOf<'view' | 'zone' | 'action'>()
     expectTypeOf<Context['resource']>().toEqualTypeOf<string>()
     expectTypeOf<Context['name']>().toEqualTypeOf<string>()
+    expectTypeOf<Context['args']>().toEqualTypeOf<string[]>()
+    expectTypeOf<Context['params']>().toEqualTypeOf<Record<string, string>>()
     expectTypeOf<Context['isPublic']>().toEqualTypeOf<boolean>()
     expectTypeOf<Context>().toHaveProperty('http').toEqualTypeOf<HttpData | undefined>()
     expectTypeOf<Context>().toHaveProperty('stdio').toEqualTypeOf<StdioData | undefined>()
@@ -64,9 +68,10 @@ test.group('Types | context', () => {
       [
         {
           protocol: Protocol
-          kind: 'view' | 'action'
+          kind: 'view' | 'zone' | 'action'
           resource: string
           name: string
+          args?: string[]
           isPublic: boolean
           http?: HttpData
           stdio?: StdioData
@@ -174,8 +179,9 @@ test.group('Types | middleware', () => {
 })
 
 test.group('Types | App', () => {
-  test('give a handler isPublic and call', ({ expectTypeOf }) => {
+  test('give a handler isPublic, params and call', ({ expectTypeOf }) => {
     expectTypeOf<Handler['isPublic']>().toEqualTypeOf<boolean>()
+    expectTypeOf<Handler['params']>().toEqualTypeOf<readonly string[]>()
     expectTypeOf<Handler['call']>().toEqualTypeOf<
       (ctx: Context, input: unknown) => Promise<BacklitResponse> | AsyncIterable<BacklitResponse>
     >()
@@ -185,18 +191,51 @@ test.group('Types | App', () => {
     const handler: Handler = {
       // @ts-expect-error -- a handler gives `isPublic`, not `public`
       public: true,
+      params: [],
       call: async () => ({ backlit: '0.0.0', type: 'success', status: 200 }),
     }
     void handler
+  })
+
+  test('refuse a handler with no params', () => {
+    // @ts-expect-error -- a handler gives the names of its params
+    const handler: Handler = {
+      isPublic: true,
+      call: async () => ({ backlit: '0.0.0', type: 'success', status: 200 }),
+    }
+    void handler
+  })
+
+  test('give the address of a view, a zone and an action with their args', ({ expectTypeOf }) => {
+    expectTypeOf<ViewAddress>().toEqualTypeOf<{ resource: string; view: string; args: string[] }>()
+    expectTypeOf<ZoneAddress>().toEqualTypeOf<{ resource: string; zone: string; args: string[] }>()
+    expectTypeOf<ActionAddress>().toEqualTypeOf<{
+      resource: string
+      action: string
+      args: string[]
+    }>()
   })
 
   test('give a handler or null from each method of a resolver', ({ expectTypeOf }) => {
     expectTypeOf<Resolver['view']>().toEqualTypeOf<
       (address: ViewAddress) => Promise<Handler | null>
     >()
+    expectTypeOf<Resolver['zone']>().toEqualTypeOf<
+      (address: ZoneAddress) => Promise<Handler | null>
+    >()
     expectTypeOf<Resolver['action']>().toEqualTypeOf<
       (address: ActionAddress) => Promise<Handler | null>
     >()
+    const resolver: Resolver = {
+      view: async () => null,
+      zone: async () => null,
+      action: async () => null,
+    }
+    void resolver
+  })
+
+  test('refuse a resolver with no zone', () => {
+    // @ts-expect-error -- a resolver gives the handler of a zone
     const resolver: Resolver = { view: async () => null, action: async () => null }
     void resolver
   })
@@ -205,6 +244,8 @@ test.group('Types | App', () => {
     const resolver: Resolver = {
       // @ts-expect-error -- a resolver gives `null` for an address that it does not know
       view: async () => undefined,
+      // @ts-expect-error -- a resolver gives `null` for an address that it does not know
+      zone: async () => undefined,
       // @ts-expect-error -- a resolver gives `null` for an address that it does not know
       action: async () => undefined,
     }
@@ -219,11 +260,56 @@ test.group('Types | App', () => {
     expectTypeOf,
   }) => {
     const app = new App(new FakeResolver())
-    expectTypeOf(app.resolve('view', { resource: 'invoices', view: 'index' })).toEqualTypeOf<
-      Promise<Resolution>
-    >()
+    expectTypeOf(
+      app.resolve('view', { resource: 'invoices', view: 'index', args: [] })
+    ).toEqualTypeOf<Promise<Resolution>>()
+    expectTypeOf(
+      app.resolve('zone', { resource: 'invoices', zone: 'payments', args: ['7'] })
+    ).toEqualTypeOf<Promise<Resolution>>()
+    expectTypeOf(app.renderView).parameters.toEqualTypeOf<[Context, ViewAddress]>()
     expectTypeOf(app.renderView).returns.toEqualTypeOf<Promise<CallResult>>()
+    expectTypeOf(app.renderZone).parameters.toEqualTypeOf<[Context, ZoneAddress]>()
+    expectTypeOf(app.renderZone).returns.toEqualTypeOf<Promise<CallResult>>()
+    expectTypeOf(app.invokeAction).parameters.toEqualTypeOf<[Context, ActionAddress, unknown]>()
     expectTypeOf(app.invokeAction).returns.toEqualTypeOf<Promise<CallResult>>()
+  })
+
+  test('make the App with the resolver and an optional manifest', ({ expectTypeOf }) => {
+    expectTypeOf<ConstructorParameters<typeof App>>().toEqualTypeOf<
+      [Resolver, (AppOptions | undefined)?]
+    >()
+    expectTypeOf<AppOptions>().toEqualTypeOf<{ manifest?: Manifest }>()
+    expectTypeOf(new App(new FakeResolver(), { manifest: makeManifest() })).toEqualTypeOf<App>()
+  })
+
+  test('give the manifest or null from getManifest', ({ expectTypeOf }) => {
+    expectTypeOf<App['getManifest']>().toEqualTypeOf<() => Manifest | null>()
+  })
+
+  test('refuse a manifest that is not a manifest', () => {
+    /**
+     * The constructor throws for a manifest that is not an object, so the
+     * test does not run it.
+     */
+    void (() => {
+      // @ts-expect-error -- the manifest has a title, a home view and the navigation
+      new App(new FakeResolver(), { manifest: { title: 'Acme' } })
+    })
+  })
+
+  test('refuse an address with no args', () => {
+    const app = new App(new FakeResolver())
+    /**
+     * The calls only prove the types, so the test does not run them.
+     */
+    void (() => {
+      // @ts-expect-error -- the address of a view has `args`
+      void app.renderView(makeContext(), { resource: 'invoices', view: 'index' })
+      // @ts-expect-error -- the address of a zone has `args`
+      void app.renderZone(makeContext(), { resource: 'invoices', zone: 'payments' })
+      // @ts-expect-error -- the address of an action has `args`
+      void app.invokeAction(makeContext(), { resource: 'invoices', action: 'delete' }, {})
+    })
   })
 
   test('give the App to an adapter with mount', ({ expectTypeOf }) => {
@@ -245,15 +331,17 @@ test.group('Types | App', () => {
   test('refuse an address that does not match its kind', () => {
     const app = new App(new FakeResolver())
     // @ts-expect-error -- a view address has `view`, not `action`
-    void app.resolve('view', { resource: 'invoices', action: 'delete' })
+    void app.resolve('view', { resource: 'invoices', action: 'delete', args: [] })
     // @ts-expect-error -- an action address has `action`, not `view`
-    void app.resolve('action', { resource: 'invoices', view: 'index' })
+    void app.resolve('action', { resource: 'invoices', view: 'index', args: [] })
+    // @ts-expect-error -- a zone address has `zone`, not `view`
+    void app.resolve('zone', { resource: 'invoices', view: 'index', args: [] })
   })
 
   test('refuse an action with no input', () => {
     const app = new App(new FakeResolver())
     // @ts-expect-error -- `invokeAction` takes the input as its third argument
-    void app.invokeAction(makeContext(), { resource: 'invoices', action: 'delete' })
+    void app.invokeAction(makeContext(), { resource: 'invoices', action: 'delete', args: [] })
   })
 })
 
@@ -395,13 +483,24 @@ test.group('Types | HttpKernel', () => {
 
   test('take ctx.http and the address, and give the reply', ({ expectTypeOf }) => {
     expectTypeOf<HttpAddress>().toEqualTypeOf<{
-      kind: 'view' | 'action'
+      kind: 'view' | 'zone' | 'action'
       resource: string
       name: string
+      args: string[]
     }>()
     expectTypeOf<HttpKernel['handle']>().toEqualTypeOf<
       (http: HttpData, address: HttpAddress) => Promise<HttpReply>
     >()
+  })
+
+  test('give the reply of the manifest with no ctx.http and no address', ({ expectTypeOf }) => {
+    expectTypeOf<HttpKernel['manifest']>().toEqualTypeOf<() => HttpReply>()
+  })
+
+  test('refuse an HTTP address with no args', () => {
+    // @ts-expect-error -- the route gives the args of the address
+    const address: HttpAddress = { kind: 'zone', resource: 'invoices', name: 'payments' }
+    void address
   })
 
   test('give a string body with the Backlit media type, and SSE events with the stream type', ({
@@ -423,7 +522,7 @@ test.group('Types | tracing channels', () => {
   test('give the tracing channel of handle with its data', ({ expectTypeOf }) => {
     expectTypeOf(tracingChannels.httpHandle).toEqualTypeOf<TracingChannel<HttpHandleTracingData>>()
     expectTypeOf<HttpHandleTracingData>().toEqualTypeOf<{
-      kind: 'view' | 'action'
+      kind: 'view' | 'zone' | 'action'
       resource: string
       name: string
       status?: number
@@ -446,6 +545,13 @@ test.group('Types | tracing channels', () => {
       // @ts-expect-error -- the data of a trace never has the user
       user: { id: 1 },
     }
-    void [body, user]
+    const args: HttpHandleTracingData = {
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'payments',
+      // @ts-expect-error -- the data of a trace never has the args
+      args: ['7'],
+    }
+    void [body, user, args]
   })
 })

@@ -7,29 +7,46 @@
  * file that was distributed with this source code.
  */
 
-import type { ActionAddress, Handler, Resolver, ViewAddress } from '../../src/types.ts'
+import type { ActionAddress, Handler, Resolver, ViewAddress, ZoneAddress } from '../../src/types.ts'
 
 /**
- * A resolver that keeps its views and actions in memory. A test adds the
- * handlers that it needs. It gives `null` for an address that it does not
- * know.
+ * A handler as a test adds it. With no `params`, it takes no args.
+ */
+export type FakeHandler = Omit<Handler, 'params'> & { params?: readonly string[] }
+
+/**
+ * A resolver that keeps its views, zones and actions in memory. A test adds
+ * the handlers that it needs, by the resource and the name. It gives the
+ * handler for each count of args, as a resolver finds a handler by its name
+ * only, and the core checks the count. It gives `null` for a name that it
+ * does not know.
  */
 export class FakeResolver implements Resolver {
   #views = new Map<string, Handler>()
+  #zones = new Map<string, Handler>()
   #actions = new Map<string, Handler>()
 
-  addView(address: ViewAddress, handler: Handler) {
-    this.#views.set(`${address.resource}.${address.view}`, handler)
+  addView(address: Omit<ViewAddress, 'args'>, handler: FakeHandler) {
+    this.#views.set(`${address.resource}.${address.view}`, { params: [], ...handler })
     return this
   }
 
-  addAction(address: ActionAddress, handler: Handler) {
-    this.#actions.set(`${address.resource}.${address.action}`, handler)
+  addZone(address: Omit<ZoneAddress, 'args'>, handler: FakeHandler) {
+    this.#zones.set(`${address.resource}.${address.zone}`, { params: [], ...handler })
+    return this
+  }
+
+  addAction(address: Omit<ActionAddress, 'args'>, handler: FakeHandler) {
+    this.#actions.set(`${address.resource}.${address.action}`, { params: [], ...handler })
     return this
   }
 
   async view(address: ViewAddress) {
     return this.#views.get(`${address.resource}.${address.view}`) ?? null
+  }
+
+  async zone(address: ZoneAddress) {
+    return this.#zones.get(`${address.resource}.${address.zone}`) ?? null
   }
 
   async action(address: ActionAddress) {
@@ -49,6 +66,10 @@ export class FailingResolver implements Resolver {
   }
 
   async view(_address: ViewAddress): Promise<Handler | null> {
+    throw this.#failure
+  }
+
+  async zone(_address: ZoneAddress): Promise<Handler | null> {
     throw this.#failure
   }
 

@@ -10,6 +10,7 @@
 import type {
   BacklitResponse,
   ErrorResponse,
+  Manifest,
   RefreshResponse,
   SuccessResponse,
 } from '@usebacklit/protocol'
@@ -45,6 +46,19 @@ export function makeContext(
  * status `500`, as the HTTP integration does.
  */
 export const toServerError: ErrorHandler = async () => error(500, 'Server error')
+
+/**
+ * The manifest of an app with a title, a home view and one entry in the
+ * navigation.
+ */
+export function makeManifest(): Manifest {
+  return {
+    backlit: VERSION,
+    title: 'Acme',
+    home: { resource: 'invoices', view: 'index' },
+    navigation: [{ label: 'Invoices', to: { resource: 'invoices', view: 'index' } }],
+  }
+}
 
 /** A `success` response with status `200`. */
 export function success(): SuccessResponse {
