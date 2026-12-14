@@ -7,7 +7,12 @@
  * file that was distributed with this source code.
  */
 
-import type { BacklitResponse, Manifest } from '@usebacklit/protocol'
+import type {
+  BacklitResponse,
+  Manifest,
+  ViewTargetAddress,
+  ZoneTargetAddress,
+} from '@usebacklit/protocol'
 
 import type { App } from './app.ts'
 import type { Context } from './context.ts'
@@ -262,29 +267,19 @@ export type Protocol = keyof Protocols
  */
 export type CallResult = BacklitResponse | AsyncIterable<BacklitResponse>
 
-/** The address of a view: `{ resource, view, args }`. */
-export type ViewAddress = {
-  /** The resource of the view. */
-  resource: string
+/**
+ * The address of a view: `{ resource, view, args }`. It takes its fields from
+ * the view target of the protocol. The core needs each arg, so `args` is
+ * required here.
+ */
+export type ViewAddress = Required<Pick<ViewTargetAddress, 'resource' | 'view' | 'args'>>
 
-  /** The name of the view in the resource. */
-  view: string
-
-  /** The values of the params of the view, in their order. */
-  args: string[]
-}
-
-/** The address of a zone: `{ resource, zone, args }`. */
-export type ZoneAddress = {
-  /** The resource of the zone. */
-  resource: string
-
-  /** The name of the zone in the resource. */
-  zone: string
-
-  /** The values of the params of the zone, in their order. */
-  args: string[]
-}
+/**
+ * The address of a zone: `{ resource, zone, args }`. It takes its fields from
+ * the zone target of the protocol. The core needs each arg, so `args` is
+ * required here.
+ */
+export type ZoneAddress = Required<Pick<ZoneTargetAddress, 'resource' | 'zone' | 'args'>>
 
 /** The address of an action: `{ resource, action, args }`. */
 export type ActionAddress = {
