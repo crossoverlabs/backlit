@@ -65,10 +65,14 @@ export default {
      * `pnpm pack` writes the exact version of the release in place of
      * `workspace:*` and `catalog:`. npm publishes each tarball before the
      * commit and the tag.
+     *
+     * A release that fails after some packages are published leaves no tag,
+     * so the next run gives the same version. `npm view` prints the version
+     * when npm has it, and then the hook skips that package.
      */
     'after:bump': PUBLISHED_PACKAGES.flatMap((name) => [
       `pnpm --dir packages/${name} pack`,
-      `npm publish ./packages/${name}/usebacklit-${name}-\${version}.tgz${provenanceFlag}`,
+      `npm view @usebacklit/${name}@\${version} version 2>/dev/null | grep -q . || npm publish ./packages/${name}/usebacklit-${name}-\${version}.tgz${provenanceFlag}`,
     ]),
   },
   plugins: {
