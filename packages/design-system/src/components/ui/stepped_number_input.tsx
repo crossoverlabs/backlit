@@ -4,6 +4,7 @@ import { NumberField as NumberFieldPrimitive } from '@base-ui/react/number-field
 
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
+import { NumberInputKeys } from '../../number/number_input_keys.ts'
 import { Icon } from '../../icons/icon.tsx'
 
 /*
@@ -68,11 +69,7 @@ function SteppedNumberInput({
     steppers: 'on',
     font: monospace ? 'mono' : 'sans',
   })
-  const decimalMark =
-    format?.maximumFractionDigits === 0
-      ? new Intl.NumberFormat(locale).formatToParts(1.5).find((part) => part.type === 'decimal')
-          ?.value
-      : undefined
+  const keys = new NumberInputKeys(format, locale)
   const prefixId = useId()
   const suffixId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -121,7 +118,7 @@ function SteppedNumberInput({
             getVariantClasses('cn-number-input-input', {})
           )}
           onKeyDown={(event) => {
-            if (decimalMark !== undefined && event.key === decimalMark) {
+            if (!keys.allows(event.key)) {
               event.preventDefault()
             }
           }}
