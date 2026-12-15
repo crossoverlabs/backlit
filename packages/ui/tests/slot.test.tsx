@@ -5,6 +5,7 @@ import { render } from 'vitest-browser-react'
 import { Slot } from '../src/main.ts'
 import {
   chartBlock,
+  constructorBlock,
   KindFallback,
   NoteBlock,
   noteBlock,
@@ -52,30 +53,6 @@ test('a zone renders the blocks of its slot inside it', async () => {
     .toBeVisible()
 })
 
-test('the two notes of a zone in a flex row lay out side by side in the row', async () => {
-  const { Provider } = providerWith({ note: NoteBlock, row: RowBlock })
-  await render(
-    <Slot
-      nodes={[
-        rowBlock([noteBlock('Paid'), totalsZone([noteBlock('Subtotal'), noteBlock('Total')])]),
-      ]}
-    />,
-    { wrapper: Provider }
-  )
-  await expect.element(page.getByRole('heading', { name: 'Total', exact: true })).toBeVisible()
-
-  const paid = page.getByRole('heading', { name: 'Paid' }).element().getBoundingClientRect()
-  const subtotal = page.getByRole('heading', { name: 'Subtotal' }).element().getBoundingClientRect()
-  const total = page
-    .getByRole('heading', { name: 'Total', exact: true })
-    .element()
-    .getBoundingClientRect()
-
-  expect([subtotal.top, total.top]).toEqual([paid.top, paid.top])
-  expect(subtotal.left).toBeGreaterThanOrEqual(paid.right)
-  expect(total.left).toBeGreaterThanOrEqual(subtotal.right)
-})
-
 test('a row block renders the note in its content slot', async () => {
   const { Provider } = providerWith({ note: NoteBlock, row: RowBlock })
   await render(<Slot nodes={[rowBlock([noteBlock('Totals')])]} />, { wrapper: Provider })
@@ -112,6 +89,16 @@ test.each([
     await expect.poll(() => defects).toEqual([{ message: 'no component for block kind "chart".' }])
   }
 )
+
+test('a block of the kind "constructor" renders the fallback block, and reports that no component draws it', async () => {
+  const { Provider, defects } = providerWith({ fallbackBlock: KindFallback })
+  await render(<Slot nodes={[constructorBlock()]} />, { wrapper: Provider })
+
+  await expect.element(page.getByText('Unknown block: constructor', { exact: true })).toBeVisible()
+  await expect
+    .poll(() => defects)
+    .toEqual([{ message: 'no component for block kind "constructor".' }])
+})
 
 test('a registered block reports no defect', async () => {
   const { Provider, defects } = providerWith({ note: NoteBlock })

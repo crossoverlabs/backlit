@@ -274,6 +274,7 @@ test('a plain text field in summary keeps the full text in a narrow box', async 
 
   const element = page.getByText(longText)
   await expect.element(element).toHaveTextContent(longText)
+  await expect.element(element).toHaveClass('cn-text-value-lines-line')
 })
 
 test('a plain text field in detail keeps line breaks', async () => {
@@ -286,6 +287,7 @@ test('a plain text field in detail keeps line breaks', async () => {
 
   const element = page.getByText(multiline)
   await expect.element(element).toHaveTextContent(multiline, { normalizeWhitespace: false })
+  await expect.element(element).toHaveClass('cn-text-value-lines-full')
 })
 
 test('a text badge takes the tone of the value over the tone of the node', async () => {
@@ -330,8 +332,8 @@ test('a text indicator takes the tone of the value over the tone of the node', a
     { wrapper: Provider }
   )
 
-  // No locator reaches the root of the indicator, the parent of its text.
-  const root = page.getByText('Failed').element().parentElement
+  // beacon-allow ui/testing.md: an indicator has no role and no name for a locator of `page`, and `data-slot` is its stable hook (decision 0005)
+  const root = page.getByText('Failed').element().closest<HTMLElement>('[data-slot="indicator"]')
   await expect.element(root).toHaveAttribute('data-slot', 'indicator')
   await expect.element(root).toHaveAttribute('data-tone', 'danger')
 })
@@ -349,9 +351,16 @@ test('a text indicator falls back to the tone of the node, and draws neutral wit
     { wrapper: Provider }
   )
 
-  // No locator reaches the root of the indicator, the parent of its text.
-  const pendingRoot = page.getByText('Pending').element().parentElement
-  const queuedRoot = page.getByText('Queued').element().parentElement
+  // beacon-allow ui/testing.md: an indicator has no role and no name for a locator of `page`, and `data-slot` is its stable hook (decision 0005)
+  const pendingRoot = page
+    .getByText('Pending')
+    .element()
+    .closest<HTMLElement>('[data-slot="indicator"]')
+  // beacon-allow ui/testing.md: an indicator has no role and no name for a locator of `page`, and `data-slot` is its stable hook (decision 0005)
+  const queuedRoot = page
+    .getByText('Queued')
+    .element()
+    .closest<HTMLElement>('[data-slot="indicator"]')
   await expect.element(pendingRoot).toHaveAttribute('data-tone', 'warning')
   await expect.element(queuedRoot).toHaveAttribute('data-tone', 'neutral')
 })
@@ -672,6 +681,8 @@ test.each([
   { role: 'detail', value: 512, text: '512 byte' },
   { role: 'summary', value: 12300000000, text: '12.3 GB' },
   { role: 'summary', value: 0, text: '0 byte' },
+  { role: 'summary', value: -2450000, text: '-2.45 MB' },
+  { role: 'summary', value: 1.5e18, text: '1,500 PB' },
 ] as const)(
   'a file size in the $role role shows $value as "$text"',
   async ({ role, value, text }) => {
@@ -767,6 +778,28 @@ test('a bar in the summary role draws only a meter, and its tooltip gives the pe
   await expect.element(page.getByText('42% · $4,200.00 / $10,000.00')).toBeVisible()
 })
 
+test('a bar in the summary role shows its tooltip "42% · $4,200.00 / $10,000.00" on keyboard focus', async () => {
+  const { Provider } = providerWith()
+  await render(
+    <FieldValue
+      field={numberField({
+        role: 'summary',
+        variant: 'bar',
+        format: 'currency',
+        currency: 'USD',
+        max: 10000,
+      })}
+      value={4200}
+    />,
+    { wrapper: Provider }
+  )
+
+  await userEvent.tab()
+
+  await expect.element(page.getByRole('meter', { name: 'Stock' })).toHaveFocus()
+  await expect.element(page.getByText('42% · $4,200.00 / $10,000.00')).toBeVisible()
+})
+
 test('a bar in the detail role shows the percentage and the count', async () => {
   const { Provider } = providerWith()
   await render(
@@ -819,19 +852,52 @@ test('a bar with a negative value leaves the meter empty, and the text gives the
   await expect.element(page.getByText('-500 / 10,000')).toBeVisible()
 })
 
-test('a bar with a max of 0 leaves the meter empty, and the text shows only the count', async () => {
-  const { Provider } = providerWith()
-  await render(
-    <FieldValue field={numberField({ role: 'detail', variant: 'bar', max: 0 })} value={4200} />,
-    { wrapper: Provider }
-  )
+test.each([
+  { max: 0, count: '4,200 / 0' },
+  { max: undefined, count: '4,200 / —' },
+])(
+  'a bar in the detail role with max $max leaves the meter empty, and the text shows only "$count"',
+  async ({ max, count }) => {
+    const { Provider } = providerWith()
+    await render(
+      <FieldValue
+        field={numberField({ role: 'detail', variant: 'bar', ...(max !== undefined && { max }) })}
+        value={4200}
+      />,
+      { wrapper: Provider }
+    )
 
-  await expect
-    .element(page.getByRole('meter', { name: 'Stock' }))
-    .toHaveAttribute('aria-valuetext', '0%')
-  await expect.element(page.getByText('4,200 / 0', { exact: true })).toBeVisible()
-  await expect.element(page.getByText(/%/)).not.toBeInTheDocument()
-})
+    await expect
+      .element(page.getByRole('meter', { name: 'Stock' }))
+      .toHaveAttribute('aria-valuetext', '0%')
+    await expect.element(page.getByText(count, { exact: true })).toBeVisible()
+    await expect.element(page.getByText(/%/)).not.toBeInTheDocument()
+  }
+)
+
+test.each([
+  { max: 0, count: '4,200 / 0' },
+  { max: undefined, count: '4,200 / —' },
+])(
+  'a bar in the summary role with max $max leaves the meter empty, and its tooltip shows only "$count"',
+  async ({ max, count }) => {
+    const { Provider } = providerWith()
+    await render(
+      <FieldValue
+        field={numberField({ role: 'summary', variant: 'bar', ...(max !== undefined && { max }) })}
+        value={4200}
+      />,
+      { wrapper: Provider }
+    )
+    const meter = page.getByRole('meter', { name: 'Stock' })
+    await expect.element(meter).toHaveAttribute('aria-valuetext', '0%')
+
+    await userEvent.hover(meter)
+
+    await expect.element(page.getByText(count, { exact: true })).toBeVisible()
+    await expect.element(page.getByText(/·|%/)).not.toBeInTheDocument()
+  }
+)
 
 test('a bar keeps the percentage whole, and decimals changes only the count', async () => {
   const { Provider } = providerWith()

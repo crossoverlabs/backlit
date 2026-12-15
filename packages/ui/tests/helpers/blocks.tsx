@@ -42,6 +42,14 @@ export function chartBlock(): Blocks['note'] {
   return { kind: 'chart', title: 'Revenue' } as unknown as Blocks['note']
 }
 
+/**
+ * A block of the kind `constructor`, a name that each object takes from its
+ * prototype, so a lookup in the registry must not find a component for it.
+ */
+export function constructorBlock(): Blocks['note'] {
+  return { kind: 'constructor', title: 'Revenue' } as unknown as Blocks['note']
+}
+
 /** Shows the title of a note as a heading. */
 export function NoteBlock({ node }: BlockProps<Blocks['note']>) {
   return <h2>{node.title}</h2>
