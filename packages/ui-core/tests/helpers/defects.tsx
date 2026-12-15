@@ -1,6 +1,6 @@
 import type React from 'react'
 
-import { DefectsProvider, type Defect } from '../../src/main.ts'
+import { DefectsProvider, useDefect, type Defect } from '../../src/main.ts'
 
 /**
  * A reporter of the app that keeps each defect in memory, and a provider that
@@ -25,4 +25,13 @@ export function collectDefects(): {
   }
 
   return { defects, Provider }
+}
+
+/**
+ * A component that reports its message through `useDefect`, as a component of
+ * the app does. It renders nothing.
+ */
+export function DefectProbe({ message }: { message?: string | undefined }): null {
+  useDefect(message)
+  return null
 }

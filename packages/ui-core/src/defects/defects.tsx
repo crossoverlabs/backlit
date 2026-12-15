@@ -11,7 +11,7 @@ import type React from 'react'
 import { createContext, use, useEffect, useRef } from 'react'
 
 import type { DefectReporter } from './defect_reporters.ts'
-import { E_MISSING_DEFECTS_PROVIDER } from './errors.ts'
+import { E_MISSING_DEFECTS_PROVIDER } from '../errors.ts'
 
 const DefectsContext = createContext<DefectReporter | null>(null)
 

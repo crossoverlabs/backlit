@@ -8,7 +8,7 @@
  */
 
 import type { Condition, ConditionPredicate, ConditionQuantifier } from '@usebacklit/protocol'
-import type { DefectReporter } from '../defect_reporters.ts'
+import type { DefectReporter } from '../defects/defect_reporters.ts'
 import type { ConditionCheckOptions, ReportDetail, ValueState } from '../types.ts'
 import { ConditionValue } from './condition_value.ts'
 
