@@ -8,7 +8,7 @@
  */
 
 import { HttpData } from '../http/http_data.ts'
-import { MemoryCookies } from './memory_cookies.ts'
+import { CookiesFactory } from './cookies_factory.ts'
 
 /**
  * Makes a ready `HttpData` in a test, so that a test gives only the values
@@ -65,7 +65,7 @@ export class HttpDataFactory {
       url: new URL('https://example.com/'),
       headers: new Headers(),
       ip: undefined,
-      cookies: new MemoryCookies(),
+      cookies: new CookiesFactory(),
       bodyparser: { body: async () => undefined },
       raw: undefined,
       ...this.#values,

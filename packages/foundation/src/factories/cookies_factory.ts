@@ -16,7 +16,7 @@ import type { CookieOptions, CookiesContract, DeleteCookieOptions } from '../typ
  * that checks the options of a cookie gives its own `cookies` through
  * `merge`.
  */
-export class MemoryCookies implements CookiesContract {
+export class CookiesFactory implements CookiesContract {
   /**
    * The value of each cookie, by its name
    */
