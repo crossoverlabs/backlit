@@ -9,11 +9,10 @@ export {
   createDefectReporter,
   DefectsProvider,
   E_MISSING_DEFECTS_PROVIDER,
-  resolveField,
+  RecordValue,
   useDefect,
   type Defect,
   type DefectReporter,
-  type ResolvedField,
 } from '@usebacklit/ui-core'
 export {
   createIcon,

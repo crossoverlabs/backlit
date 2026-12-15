@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { FormProvider, useForm } from 'react-hook-form'
 import type { Field } from '@usebacklit/protocol'
 import { BacklitProvider, FieldInput, FieldValue, type ComponentRegistry } from '@usebacklit/ui'
-import { resolveField } from '@usebacklit/ui-core'
+import { RecordValue } from '@usebacklit/ui-core'
 import designSystemCss from '@usebacklit/ui/styles.css?inline'
 
 /**
@@ -75,15 +75,15 @@ function RoleView({ field, value }: { field: Field; value: unknown }) {
 }
 
 /**
- * Edits the field in a form. `resolveField` moves the options of the record
+ * Edits the field in a form. `RecordValue` moves the options of the record
  * onto the field, so the form holds only the plain value, as a form does.
  */
 function InputView({ field, value }: { field: Extract<Field, { role: 'input' }>; value: unknown }) {
-  const resolved = resolveField(field, value)
-  const form = useForm({ defaultValues: { [field.name]: resolved.value } })
+  const record = new RecordValue(field, value)
+  const form = useForm({ defaultValues: { [field.name]: record.value } })
   return (
     <FormProvider {...form}>
-      <FieldInput field={resolved.field} name={field.name} />
+      <FieldInput field={record.field} name={field.name} />
     </FormProvider>
   )
 }

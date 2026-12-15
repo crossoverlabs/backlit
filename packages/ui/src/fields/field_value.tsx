@@ -9,7 +9,7 @@
 
 import type React from 'react'
 import type { Field } from '@usebacklit/protocol'
-import { resolveField, useDefect } from '@usebacklit/ui-core'
+import { RecordValue, useDefect } from '@usebacklit/ui-core'
 
 import { useBacklit } from '../context.ts'
 import { FallbackValue } from './fallback/fallback_value.tsx'
@@ -17,7 +17,7 @@ import type { FieldValueProps } from '../types.ts'
 
 /**
  * Shows one value of a field, through the component of its kind and its
- * role, such as `booleanSummary`. `resolveField` moves the options of the
+ * role, such as `booleanSummary`. `RecordValue` moves the options of the
  * record onto the field first. A kind and role with no component shows the
  * value as plain text, and reports a defect once.
  */
@@ -40,6 +40,6 @@ export function FieldValue({
   )
 
   const Shown = Component ?? registry.fallbackValue ?? FallbackValue
-  const resolved = resolveField(field, value)
-  return <Shown field={resolved.field} value={resolved.value} />
+  const record = new RecordValue(field, value)
+  return <Shown field={record.field} value={record.value} />
 }
