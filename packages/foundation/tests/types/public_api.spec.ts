@@ -11,8 +11,9 @@ import { test } from '@japa/runner'
 import type { BacklitResponse, Manifest } from '@usebacklit/protocol'
 import type { TracingChannel } from 'node:diagnostics_channel'
 
-import { makeContext, makeManifest, toServerError } from '../helpers/calls.ts'
+import { makeManifest, toServerError } from '../helpers/calls.ts'
 import { FakeResolver } from '../helpers/resolver.ts'
+import { ContextFactory } from '../../src/factories/main.ts'
 import {
   App,
   Context,
@@ -110,7 +111,7 @@ test.group('Types | context', () => {
   })
 
   test('refuse a method or a getter with no declaration', () => {
-    const ctx = makeContext()
+    const ctx = new ContextFactory().create()
     /** The calls only prove the types, so the test does not run them. */
     void (() => {
       // @ts-expect-error -- a package declares each method in `interface Context`
@@ -430,16 +431,17 @@ test.group('Types | App', () => {
 
   test('refuse an address with no args', () => {
     const app = new App(new FakeResolver())
+    const ctx = new ContextFactory().create()
     /**
      * The calls only prove the types, so the test does not run them.
      */
     void (() => {
       // @ts-expect-error -- the address of a view has `args`
-      void app.renderView(makeContext(), { resource: 'invoices', view: 'index' })
+      void app.renderView(ctx, { resource: 'invoices', view: 'index' })
       // @ts-expect-error -- the address of a zone has `args`
-      void app.renderZone(makeContext(), { resource: 'invoices', zone: 'payments' })
+      void app.renderZone(ctx, { resource: 'invoices', zone: 'payments' })
       // @ts-expect-error -- the address of an action has `args`
-      void app.invokeAction(makeContext(), { resource: 'invoices', action: 'delete' }, {})
+      void app.invokeAction(ctx, { resource: 'invoices', action: 'delete' }, {})
     })
   })
 
@@ -472,7 +474,11 @@ test.group('Types | App', () => {
   test('refuse an action with no input', () => {
     const app = new App(new FakeResolver())
     // @ts-expect-error -- `invokeAction` takes the input as its third argument
-    void app.invokeAction(makeContext(), { resource: 'invoices', action: 'delete', args: [] })
+    void app.invokeAction(new ContextFactory().create(), {
+      resource: 'invoices',
+      action: 'delete',
+      args: [],
+    })
   })
 })
 

@@ -11,17 +11,10 @@ import { test } from '@japa/runner'
 import { InvalidArgumentsException } from '@poppinss/exception'
 import type { Manifest } from '@usebacklit/protocol'
 
-import {
-  error,
-  makeContext,
-  makeManifest,
-  readAll,
-  refresh,
-  streamOf,
-  success,
-} from './helpers/calls.ts'
+import { error, makeManifest, readAll, refresh, streamOf, success } from './helpers/calls.ts'
 import { FakeAdapter } from './helpers/adapter.ts'
 import { FakeResolver } from './helpers/resolver.ts'
+import { ContextFactory } from '../src/factories/main.ts'
 import { App, isStream, type Context } from '../src/main.ts'
 import type { AppOptions, Handler, Resolver, ViewAddress } from '../src/types.ts'
 
@@ -34,7 +27,7 @@ test.group('App | mount', () => {
     const adapter = new FakeAdapter().route('view', 'invoices', 'index')
 
     new App(resolver).mount(adapter)
-    const result = await adapter.call('view', 'invoices', 'index', makeContext())
+    const result = await adapter.call('view', 'invoices', 'index', new ContextFactory().create())
 
     assert.deepEqual(result, success())
   })
@@ -108,7 +101,7 @@ test.group('App | renderView', () => {
   test('give an error 404 with a message for an unknown view', async ({ assert }) => {
     const app = new App(new FakeResolver())
 
-    const result = await app.renderView(makeContext(), {
+    const result = await app.renderView(new ContextFactory().create(), {
       resource: 'invoices',
       view: 'index',
       args: [],
@@ -130,7 +123,7 @@ test.group('App | renderView', () => {
       }
     )
 
-    const result = await new App(resolver).renderView(makeContext(), {
+    const result = await new App(resolver).renderView(new ContextFactory().create(), {
       resource: 'invoices',
       view: 'index',
       args: [],
@@ -152,7 +145,7 @@ test.group('App | renderView', () => {
         },
       }
     )
-    const ctx = makeContext({ user: { id: 1 } })
+    const ctx = new ContextFactory().merge({ user: { id: 1 } }).create()
 
     const result = await new App(resolver).renderView(ctx, {
       resource: 'invoices',
@@ -170,7 +163,7 @@ test.group('App | renderView', () => {
       { isPublic: true, call: async () => success() }
     )
 
-    const result = await new App(resolver).renderView(makeContext(), {
+    const result = await new App(resolver).renderView(new ContextFactory().create(), {
       resource: 'invoices',
       view: 'index',
       args: [],
@@ -185,7 +178,7 @@ test.group('App | renderView', () => {
       { isPublic: true, call: () => streamOf(success(), success()) }
     )
 
-    const result = await new App(resolver).renderView(makeContext(), {
+    const result = await new App(resolver).renderView(new ContextFactory().create(), {
       resource: 'invoices',
       view: 'index',
       args: [],
@@ -201,7 +194,7 @@ test.group('App | invokeAction', () => {
     const app = new App(new FakeResolver())
 
     const result = await app.invokeAction(
-      makeContext({ kind: 'action', name: 'delete' }),
+      new ContextFactory().merge({ kind: 'action', name: 'delete' }).create(),
       { resource: 'invoices', action: 'delete', args: [] },
       { id: 7 }
     )
@@ -223,7 +216,7 @@ test.group('App | invokeAction', () => {
     )
 
     const result = await new App(resolver).invokeAction(
-      makeContext({ kind: 'action', name: 'delete' }),
+      new ContextFactory().merge({ kind: 'action', name: 'delete' }).create(),
       { resource: 'invoices', action: 'delete', args: [] },
       { id: 7 }
     )
@@ -244,7 +237,9 @@ test.group('App | invokeAction', () => {
         },
       }
     )
-    const ctx = makeContext({ kind: 'action', name: 'delete', user: { id: 1 } })
+    const ctx = new ContextFactory()
+      .merge({ kind: 'action', name: 'delete', user: { id: 1 } })
+      .create()
 
     await new App(resolver).invokeAction(
       ctx,
@@ -262,7 +257,7 @@ test.group('App | invokeAction', () => {
     )
 
     const result = await new App(resolver).invokeAction(
-      makeContext({ kind: 'action', name: 'delete', user: { id: 1 } }),
+      new ContextFactory().merge({ kind: 'action', name: 'delete', user: { id: 1 } }).create(),
       { resource: 'invoices', action: 'delete', args: [] },
       { id: 7 }
     )
@@ -277,7 +272,7 @@ test.group('App | invokeAction', () => {
     )
 
     const result = await new App(resolver).invokeAction(
-      makeContext({ kind: 'action', name: 'import' }),
+      new ContextFactory().merge({ kind: 'action', name: 'import' }).create(),
       { resource: 'invoices', action: 'import', args: [] },
       undefined
     )
@@ -332,7 +327,7 @@ test.group('App | args', () => {
         }
       )
 
-      const result = await new App(resolver).renderView(makeContext(), {
+      const result = await new App(resolver).renderView(new ContextFactory().create(), {
         resource: 'invoices',
         view: 'show',
         args,
@@ -359,7 +354,7 @@ test.group('App | args', () => {
     )
 
     const result = await new App(resolver).invokeAction(
-      makeContext({ kind: 'action', name: 'approve' }),
+      new ContextFactory().merge({ kind: 'action', name: 'approve' }).create(),
       { resource: 'invoices', action: 'approve', args: [] },
       { note: 'Paid' }
     )
@@ -382,7 +377,7 @@ test.group('App | args', () => {
       }
     )
 
-    await new App(resolver).renderView(makeContext(), {
+    await new App(resolver).renderView(new ContextFactory().create(), {
       resource: 'invoices',
       view: 'line',
       args: ['7', '2'],
@@ -406,7 +401,7 @@ test.group('App | args', () => {
     )
 
     await new App(resolver).invokeAction(
-      makeContext({ kind: 'action', name: 'approve' }),
+      new ContextFactory().merge({ kind: 'action', name: 'approve' }).create(),
       { resource: 'invoices', action: 'approve', args: ['7'] },
       { note: 'Paid' }
     )
@@ -434,11 +429,14 @@ test.group('App | renderZone', () => {
   test('give an error 404 with a message for an unknown zone', async ({ assert }) => {
     const app = new App(new FakeResolver())
 
-    const result = await app.renderZone(makeContext({ kind: 'zone', name: 'payments' }), {
-      resource: 'invoices',
-      zone: 'payments',
-      args: [],
-    })
+    const result = await app.renderZone(
+      new ContextFactory().merge({ kind: 'zone', name: 'payments' }).create(),
+      {
+        resource: 'invoices',
+        zone: 'payments',
+        args: [],
+      }
+    )
 
     assert.deepEqual(result, error(404, 'Unknown zone "invoices.payments"'))
   })
@@ -450,7 +448,7 @@ test.group('App | renderZone', () => {
     )
 
     const result = await new App(resolver).renderZone(
-      makeContext({ kind: 'zone', name: 'payments' }),
+      new ContextFactory().merge({ kind: 'zone', name: 'payments' }).create(),
       { resource: 'invoices', zone: 'payments', args: ['7', '8'] }
     )
 
@@ -472,7 +470,7 @@ test.group('App | renderZone', () => {
     )
 
     const result = await new App(resolver).renderZone(
-      makeContext({ kind: 'zone', name: 'payments' }),
+      new ContextFactory().merge({ kind: 'zone', name: 'payments' }).create(),
       { resource: 'invoices', zone: 'payments', args: ['7'] }
     )
 
@@ -493,7 +491,9 @@ test.group('App | renderZone', () => {
         },
       }
     )
-    const ctx = makeContext({ kind: 'zone', name: 'payments', user: { id: 1 } })
+    const ctx = new ContextFactory()
+      .merge({ kind: 'zone', name: 'payments', user: { id: 1 } })
+      .create()
 
     const result = await new App(resolver).renderZone(ctx, {
       resource: 'invoices',
@@ -610,7 +610,11 @@ test.group('App | input of an integration with no types', () => {
       isPublic: false,
     })
     assert.deepEqual(
-      await app.renderView(makeContext(), { resource: 'invoices', view: 'index', args: [] }),
+      await app.renderView(new ContextFactory().create(), {
+        resource: 'invoices',
+        view: 'index',
+        args: [],
+      }),
       error(401, 'Sign in to see this view')
     )
     assert.isFalse(ran)
@@ -623,7 +627,10 @@ test.group('App | input of an integration with no types', () => {
     )
     const address = { resource: 'invoices', view: 'index' } as ViewAddress
 
-    assert.deepEqual(await new App(resolver).renderView(makeContext(), address), success())
+    assert.deepEqual(
+      await new App(resolver).renderView(new ContextFactory().create(), address),
+      success()
+    )
   })
 
   test('run a handler with no params as a handler with no params', async ({ assert }) => {
@@ -635,7 +642,7 @@ test.group('App | input of an integration with no types', () => {
     }
 
     assert.deepEqual(
-      await new App(resolver).renderView(makeContext(), {
+      await new App(resolver).renderView(new ContextFactory().create(), {
         resource: 'invoices',
         view: 'index',
         args: [],
@@ -660,7 +667,7 @@ test.group('App | params', () => {
       }
     )
 
-    await new App(resolver).renderView(makeContext(), {
+    await new App(resolver).renderView(new ContextFactory().create(), {
       resource: 'invoices',
       view: 'show',
       args: ['7'],
@@ -683,7 +690,7 @@ test.group('App | params', () => {
       }
     )
 
-    await new App(resolver).renderView(makeContext(), {
+    await new App(resolver).renderView(new ContextFactory().create(), {
       resource: 'invoices',
       view: 'show',
       args: ['7'],

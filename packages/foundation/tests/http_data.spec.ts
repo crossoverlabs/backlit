@@ -9,14 +9,24 @@
 
 import { test } from '@japa/runner'
 
-import { makeHttpRequest } from './helpers/http.ts'
+import { FakeBodyparserAdapter } from './helpers/http.ts'
+import { HttpDataFactory } from '../src/factories/main.ts'
 import { HttpData } from '../src/main.ts'
 
 test.group('HttpData | request', () => {
   test('give the method, the URL, the headers, the IP and the raw object of the adapter', ({
     assert,
   }) => {
-    const { http, raw } = makeHttpRequest({ method: 'POST', contentType: 'application/json' })
+    const raw = { framework: 'fake' }
+    const http = new HttpDataFactory()
+      .merge({
+        method: 'POST',
+        url: new URL('https://example.com/backlit/views/invoices/index'),
+        headers: new Headers({ 'content-type': 'application/json' }),
+        ip: '203.0.113.7',
+        raw,
+      })
+      .create()
 
     assert.equal(http.method, 'POST')
     assert.instanceOf(http.url, URL)
@@ -30,16 +40,16 @@ test.group('HttpData | request', () => {
 
 test.group('HttpData | body', () => {
   test('read nothing until body is called', ({ assert }) => {
-    const { bodyparser } = makeHttpRequest({ body: '{"id":1}', contentType: 'application/json' })
+    const bodyparser = new FakeBodyparserAdapter('{"id":1}', 'application/json')
+
+    new HttpDataFactory().merge({ bodyparser }).create()
 
     assert.equal(bodyparser.reads, 0)
   })
 
   test('read the body once, and give the same promise on each call', async ({ assert }) => {
-    const { http, bodyparser } = makeHttpRequest({
-      body: '{"id":1}',
-      contentType: 'application/json',
-    })
+    const bodyparser = new FakeBodyparserAdapter('{"id":1}', 'application/json')
+    const http = new HttpDataFactory().merge({ bodyparser }).create()
 
     const first = http.body()
     const second = http.body()
@@ -62,7 +72,9 @@ test.group('HttpData | macros', () => {
       Reflect.deleteProperty(HttpData.prototype, 'accepts')
     })
 
-    const { http } = makeHttpRequest({ contentType: 'application/json' })
+    const http = new HttpDataFactory()
+      .merge({ headers: new Headers({ 'content-type': 'application/json' }) })
+      .create()
 
     assert.isTrue(http.accepts('application/json'))
     assert.isFalse(http.accepts('text/html'))
@@ -76,9 +88,9 @@ test.group('HttpData | macros', () => {
       Reflect.deleteProperty(HttpData.prototype, 'requestId')
     })
 
-    const { http } = makeHttpRequest({ method: 'POST' })
+    const http = new HttpDataFactory().merge({ method: 'POST' }).create()
 
-    assert.equal(http.requestId, 'POST /backlit/views/invoices/index')
+    assert.equal(http.requestId, 'POST /')
   })
 
   test('compute a singleton getter one time for each call', ({ assert, cleanup }) => {
@@ -95,8 +107,8 @@ test.group('HttpData | macros', () => {
       Reflect.deleteProperty(HttpData.prototype, 'requestId')
     })
 
-    const { http: post } = makeHttpRequest({ method: 'POST' })
-    const { http: get } = makeHttpRequest({ method: 'GET' })
+    const post = new HttpDataFactory().merge({ method: 'POST' }).create()
+    const get = new HttpDataFactory().merge({ method: 'GET' }).create()
     void post.requestId
     void post.requestId
     void get.requestId

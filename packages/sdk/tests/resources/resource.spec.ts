@@ -11,7 +11,8 @@ import { InvalidArgumentsException } from '@poppinss/exception'
 import { test } from '@japa/runner'
 
 import { defineResource } from '../../src/main.ts'
-import { appOf, contextOf, guestContextOf, note, VERSION } from '../helpers/resources.ts'
+import { ContextFactory } from '../../src/factories/main.ts'
+import { appOf, note, VERSION } from '../helpers/resources.ts'
 
 test.group('Resource | definitions', () => {
   test('give a resource with its name and no definition', ({ assert }) => {
@@ -128,11 +129,14 @@ test.group('Resource | access', () => {
     const invoices = defineResource('invoices')
     invoices.view('index').use(() => note('Invoices'))
 
-    const response = await appOf(invoices).renderView(guestContextOf('view'), {
-      resource: 'invoices',
-      view: 'index',
-      args: [],
-    })
+    const response = await appOf(invoices).renderView(
+      new ContextFactory().merge({ kind: 'view' }).create(),
+      {
+        resource: 'invoices',
+        view: 'index',
+        args: [],
+      }
+    )
 
     assert.deepEqual(response, {
       backlit: VERSION,
@@ -158,18 +162,18 @@ test.group('Resource | access', () => {
       .use(() => undefined)
     const app = appOf(invoices)
 
-    const view = await app.renderView(guestContextOf('view'), {
+    const view = await app.renderView(new ContextFactory().merge({ kind: 'view' }).create(), {
       resource: 'invoices',
       view: 'pricing',
       args: [],
     })
-    const zone = await app.renderZone(guestContextOf('zone'), {
+    const zone = await app.renderZone(new ContextFactory().merge({ kind: 'zone' }).create(), {
       resource: 'invoices',
       zone: 'rates',
       args: [],
     })
     const action = await app.invokeAction(
-      guestContextOf('action'),
+      new ContextFactory().merge({ kind: 'action' }).create(),
       { resource: 'invoices', action: 'subscribe', args: [] },
       undefined
     )
@@ -185,11 +189,14 @@ test.group('Resource | access', () => {
     const invoices = defineResource('invoices')
     invoices.view('show', ['id']).use((ctx) => note(ctx.params.id))
 
-    const response = await appOf(invoices).renderView(contextOf('view'), {
-      resource: 'invoices',
-      view: 'show',
-      args: [],
-    })
+    const response = await appOf(invoices).renderView(
+      new ContextFactory().merge({ kind: 'view', user: {} }).create(),
+      {
+        resource: 'invoices',
+        view: 'show',
+        args: [],
+      }
+    )
 
     assert.deepEqual(response, {
       backlit: VERSION,

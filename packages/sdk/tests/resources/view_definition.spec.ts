@@ -10,18 +10,22 @@
 import { test } from '@japa/runner'
 
 import { defineResource } from '../../src/main.ts'
-import { appOf, contextOf, note, VERSION } from '../helpers/resources.ts'
+import { ContextFactory } from '../../src/factories/main.ts'
+import { appOf, note, VERSION } from '../helpers/resources.ts'
 
 test.group('ViewDefinition', () => {
   test('wrap one node of the handler in a success response with content', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.view('show', ['id']).use((ctx) => note(`Invoice ${ctx.params.id}`))
 
-    const response = await appOf(invoices).renderView(contextOf('view'), {
-      resource: 'invoices',
-      view: 'show',
-      args: ['7'],
-    })
+    const response = await appOf(invoices).renderView(
+      new ContextFactory().merge({ kind: 'view', user: {} }).create(),
+      {
+        resource: 'invoices',
+        view: 'show',
+        args: ['7'],
+      }
+    )
 
     assert.deepEqual(response, {
       backlit: VERSION,
@@ -37,11 +41,14 @@ test.group('ViewDefinition', () => {
     const invoices = defineResource('invoices')
     invoices.view('index').use(async () => [note('Paid'), note('Due')])
 
-    const response = await appOf(invoices).renderView(contextOf('view'), {
-      resource: 'invoices',
-      view: 'index',
-      args: [],
-    })
+    const response = await appOf(invoices).renderView(
+      new ContextFactory().merge({ kind: 'view', user: {} }).create(),
+      {
+        resource: 'invoices',
+        view: 'index',
+        args: [],
+      }
+    )
 
     assert.deepEqual(response, {
       backlit: VERSION,
@@ -58,11 +65,14 @@ test.group('ViewDefinition', () => {
     const invoices = defineResource('invoices')
     invoices.view('show', ['id']).use((ctx) => ctx.notFound(`No invoice ${ctx.params.id}`))
 
-    const response = await appOf(invoices).renderView(contextOf('view'), {
-      resource: 'invoices',
-      view: 'show',
-      args: ['9'],
-    })
+    const response = await appOf(invoices).renderView(
+      new ContextFactory().merge({ kind: 'view', user: {} }).create(),
+      {
+        resource: 'invoices',
+        view: 'show',
+        args: ['9'],
+      }
+    )
 
     assert.deepEqual(response, {
       backlit: VERSION,
@@ -79,11 +89,14 @@ test.group('ViewDefinition', () => {
       .use(() => note('First'))
       .use(() => note('Second'))
 
-    const response = await appOf(invoices).renderView(contextOf('view'), {
-      resource: 'invoices',
-      view: 'index',
-      args: [],
-    })
+    const response = await appOf(invoices).renderView(
+      new ContextFactory().merge({ kind: 'view', user: {} }).create(),
+      {
+        resource: 'invoices',
+        view: 'index',
+        args: [],
+      }
+    )
 
     assert.deepEqual(response, {
       backlit: VERSION,
@@ -99,11 +112,14 @@ test.group('ViewDefinition', () => {
 
     await assert.rejects(
       () =>
-        appOf(invoices).renderView(contextOf('view'), {
-          resource: 'invoices',
-          view: 'index',
-          args: [],
-        }),
+        appOf(invoices).renderView(
+          new ContextFactory().merge({ kind: 'view', user: {} }).create(),
+          {
+            resource: 'invoices',
+            view: 'index',
+            args: [],
+          }
+        ),
       'The view "invoices.index" has no handler. Give it one with ".use()"'
     )
   })

@@ -11,16 +11,9 @@ import { test } from '@japa/runner'
 import { InvalidArgumentsException } from '@poppinss/exception'
 import type { BacklitResponse } from '@usebacklit/protocol'
 
-import {
-  error,
-  makeContext,
-  readAll,
-  refresh,
-  streamOf,
-  success,
-  toServerError,
-} from './helpers/calls.ts'
+import { error, readAll, refresh, streamOf, success, toServerError } from './helpers/calls.ts'
 import { FakeResolver } from './helpers/resolver.ts'
+import { ContextFactory } from '../src/factories/main.ts'
 import { App, isStream, MiddlewareRunner } from '../src/main.ts'
 import type { ErrorHandler, Middleware } from '../src/types.ts'
 
@@ -36,10 +29,13 @@ test.group('MiddlewareRunner', () => {
       return next()
     }
 
-    await new MiddlewareRunner([first, second], toServerError).run(makeContext(), async () => {
-      steps.push('last')
-      return success()
-    })
+    await new MiddlewareRunner([first, second], toServerError).run(
+      new ContextFactory().create(),
+      async () => {
+        steps.push('last')
+        return success()
+      }
+    )
 
     assert.deepEqual(steps, ['first', 'second', 'last'])
   })
@@ -57,17 +53,21 @@ test.group('MiddlewareRunner', () => {
       return next()
     }
 
-    await new MiddlewareRunner([a, b, a], toServerError).run(makeContext(), async () => {
-      stack.push('last')
-      return success()
-    })
+    await new MiddlewareRunner([a, b, a], toServerError).run(
+      new ContextFactory().create(),
+      async () => {
+        stack.push('last')
+        return success()
+      }
+    )
 
     assert.deepEqual(stack, ['a', 'b', 'last'])
   })
 
   test('give the result of the last step when the list is empty', async ({ assert }) => {
-    const result = await new MiddlewareRunner([], toServerError).run(makeContext(), async () =>
-      refresh()
+    const result = await new MiddlewareRunner([], toServerError).run(
+      new ContextFactory().create(),
+      async () => refresh()
     )
 
     assert.deepEqual(result, refresh())
@@ -85,7 +85,7 @@ test.group('MiddlewareRunner', () => {
       ctx.user = { id: 1 }
       return next()
     }
-    const ctx = makeContext()
+    const ctx = new ContextFactory().create()
 
     const result = await new MiddlewareRunner([auth], toServerError).run(ctx, () =>
       app.renderView(ctx, { resource: 'invoices', view: 'index', args: [] })
@@ -99,7 +99,7 @@ test.group('MiddlewareRunner', () => {
     const guard: Middleware = async () => error(403, 'Forbidden')
 
     const result = await new MiddlewareRunner([guard], toServerError).run(
-      makeContext(),
+      new ContextFactory().create(),
       async () => {
         lastRan = true
         return success()
@@ -127,7 +127,7 @@ test.group('MiddlewareRunner', () => {
     }
 
     const result = await new MiddlewareRunner([guestsToLogin], toServerError).run(
-      makeContext(),
+      new ContextFactory().create(),
       async () => error(401, 'Sign in to see this view')
     )
 
@@ -155,7 +155,7 @@ test.group('MiddlewareRunner', () => {
     }
 
     const result = await new MiddlewareRunner([countResponses], toServerError).run(
-      makeContext(),
+      new ContextFactory().create(),
       async () => streamOf(success(), refresh())
     )
 
@@ -176,7 +176,7 @@ test.group('MiddlewareRunner', () => {
     }
 
     const result = await new MiddlewareRunner([twice], toServerError).run(
-      makeContext(),
+      new ContextFactory().create(),
       async () => {
         lastRuns++
         return success()
@@ -201,7 +201,7 @@ test.group('MiddlewareRunner', () => {
     }
 
     const result = await new MiddlewareRunner([reader, failing], toServerError).run(
-      makeContext(),
+      new ContextFactory().create(),
       async () => refresh()
     )
 
@@ -219,7 +219,7 @@ test.group('MiddlewareRunner', () => {
     }
 
     const result = await new MiddlewareRunner([reader], toServerError).run(
-      makeContext(),
+      new ContextFactory().create(),
       async () => {
         throw new Error('Database down')
       }
@@ -237,7 +237,7 @@ test.group('MiddlewareRunner', () => {
     }
 
     const result = await new MiddlewareRunner([failing], toServerError).run(
-      makeContext(),
+      new ContextFactory().create(),
       async () => success()
     )
 
@@ -246,7 +246,7 @@ test.group('MiddlewareRunner', () => {
 
   test('give the error and the context to the error handler', async ({ assert }) => {
     const failure = new Error('Database down')
-    const ctx = makeContext()
+    const ctx = new ContextFactory().create()
     let received: { error: unknown; ctx: unknown } | undefined
 
     await new MiddlewareRunner([], async (handlerError, handlerCtx) => {

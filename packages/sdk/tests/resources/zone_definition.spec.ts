@@ -10,7 +10,8 @@
 import { test } from '@japa/runner'
 
 import { defineResource } from '../../src/main.ts'
-import { appOf, contextOf, httpDataOf, note, VERSION } from '../helpers/resources.ts'
+import { ContextFactory, HttpDataFactory } from '../../src/factories/main.ts'
+import { appOf, note, VERSION } from '../helpers/resources.ts'
 
 test.group('ZoneDefinition', () => {
   test('give the zone node with its default ID in a success response', async ({ assert }) => {
@@ -19,11 +20,14 @@ test.group('ZoneDefinition', () => {
       .zone('payments', ['id', 'year'])
       .use((ctx) => note(`Paid ${ctx.params.id} ${ctx.params.year}`))
 
-    const response = await appOf(invoices).renderZone(contextOf('zone'), {
-      resource: 'invoices',
-      zone: 'payments',
-      args: ['7', '2026'],
-    })
+    const response = await appOf(invoices).renderZone(
+      new ContextFactory().merge({ kind: 'zone', user: {} }).create(),
+      {
+        resource: 'invoices',
+        zone: 'payments',
+        args: ['7', '2026'],
+      }
+    )
 
     assert.deepEqual(response, {
       backlit: VERSION,
@@ -45,7 +49,15 @@ test.group('ZoneDefinition', () => {
     invoices.zone('payments', ['id']).use(() => [note('Paid'), note('Due')])
 
     const response = await appOf(invoices).renderZone(
-      contextOf('zone', { http: httpDataOf({ 'x-backlit-zone-id': 'sidebar-payments' }) }),
+      new ContextFactory()
+        .merge({
+          kind: 'zone',
+          user: {},
+          http: new HttpDataFactory()
+            .merge({ headers: new Headers({ 'x-backlit-zone-id': 'sidebar-payments' }) })
+            .create(),
+        })
+        .create(),
       { resource: 'invoices', zone: 'payments', args: ['7'] }
     )
 
@@ -74,7 +86,15 @@ test.group('ZoneDefinition', () => {
     invoices.zone('totals').use(() => note('Total'))
 
     const response = await appOf(invoices).renderZone(
-      contextOf('zone', { http: httpDataOf({ 'x-backlit-zone-id': '' }) }),
+      new ContextFactory()
+        .merge({
+          kind: 'zone',
+          user: {},
+          http: new HttpDataFactory()
+            .merge({ headers: new Headers({ 'x-backlit-zone-id': '' }) })
+            .create(),
+        })
+        .create(),
       { resource: 'invoices', zone: 'totals', args: [] }
     )
 
@@ -85,11 +105,14 @@ test.group('ZoneDefinition', () => {
     const invoices = defineResource('invoices')
     invoices.zone('payments', ['id']).use((ctx) => ctx.fail('Payments are offline', 503))
 
-    const response = await appOf(invoices).renderZone(contextOf('zone'), {
-      resource: 'invoices',
-      zone: 'payments',
-      args: ['7'],
-    })
+    const response = await appOf(invoices).renderZone(
+      new ContextFactory().merge({ kind: 'zone', user: {} }).create(),
+      {
+        resource: 'invoices',
+        zone: 'payments',
+        args: ['7'],
+      }
+    )
 
     assert.deepEqual(response, {
       backlit: VERSION,
@@ -111,11 +134,14 @@ test.group('ZoneDefinition', () => {
 
     await assert.rejects(
       () =>
-        appOf(invoices).renderZone(contextOf('zone'), {
-          resource: 'invoices',
-          zone: 'totals',
-          args: [],
-        }),
+        appOf(invoices).renderZone(
+          new ContextFactory().merge({ kind: 'zone', user: {} }).create(),
+          {
+            resource: 'invoices',
+            zone: 'totals',
+            args: [],
+          }
+        ),
       'The zone "invoices.totals" has no handler. Give it one with ".use()"'
     )
   })
