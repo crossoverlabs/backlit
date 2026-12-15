@@ -23,6 +23,10 @@
     "./types": {
       "types": "./dist/types.d.ts",
       "default": "./dist/types.js"
+    },
+    "./factories": {
+      "types": "./dist/factories/main.d.ts",
+      "default": "./dist/factories/main.js"
     }
   },
   "files": [

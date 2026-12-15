@@ -18,12 +18,14 @@ import { defineConfig } from 'tsdown'
  * package's own, and a copy cannot be merged into.
  *
  * The types have their own entry, `src/types.ts`, for the subpath `./types`.
+ * The test factories have their own entry, `src/factories/main.ts`, for the
+ * subpath `./factories`, because only the tests of a consumer need them.
  *
  * `src/app.ts` imports the version from `package.json`, and the build puts it
  * into the output.
  */
 export default defineConfig({
-  entry: ['src/main.ts', 'src/types.ts'],
+  entry: ['src/main.ts', 'src/types.ts', 'src/factories/main.ts'],
   format: 'esm',
   platform: 'neutral',
   dts: true,

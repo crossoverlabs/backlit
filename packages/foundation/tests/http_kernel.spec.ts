@@ -12,13 +12,15 @@ import { InvalidArgumentsException } from '@poppinss/exception'
 
 import { error, makeManifest, refresh, streamOf, success } from './helpers/calls.ts'
 import {
-  makeHttpRequest,
-  makeHttpRequestWithFailingBody,
+  FailingBodyparserAdapter,
+  FakeBodyparserAdapter,
+  FakeCookiesAdapter,
   readEvents,
   sseEvent,
 } from './helpers/http.ts'
 import { FailingResolver, FakeResolver } from './helpers/resolver.ts'
 import { eventNames, recordTraces } from './helpers/tracing.ts'
+import { HttpDataFactory } from '../src/factories/main.ts'
 import { App, Context, HttpKernel, tracingChannels } from '../src/main.ts'
 import type { HttpAddress, HttpKernelOptions, Middleware } from '../src/types.ts'
 
@@ -35,7 +37,7 @@ test.group('HttpKernel | entry points', () => {
         },
       }
     )
-    const { http } = makeHttpRequest()
+    const http = new HttpDataFactory().create()
 
     await new HttpKernel(new App(resolver), { onError: () => {} }).handle(http, {
       kind: 'view',
@@ -66,11 +68,12 @@ test.group('HttpKernel | entry points', () => {
         },
       }
     )
-    const { http } = makeHttpRequest({
-      method: 'POST',
-      body: '{"amount":10}',
-      contentType: 'application/json; charset=utf-8',
-    })
+    const http = new HttpDataFactory()
+      .merge({
+        method: 'POST',
+        bodyparser: new FakeBodyparserAdapter('{"amount":10}', 'application/json; charset=utf-8'),
+      })
+      .create()
 
     await new HttpKernel(new App(resolver), { onError: () => {} }).handle(http, {
       kind: 'action',
@@ -106,7 +109,9 @@ test.group('HttpKernel | entry points', () => {
           },
         }
       )
-      const { http } = makeHttpRequest({ method: 'POST', body, contentType })
+      const http = new HttpDataFactory()
+        .merge({ method: 'POST', bodyparser: new FakeBodyparserAdapter(body, contentType) })
+        .create()
 
       await new HttpKernel(new App(resolver), { onError: () => {} }).handle(http, {
         kind: 'action',
@@ -132,11 +137,8 @@ test.group('HttpKernel | entry points', () => {
         },
       }
     )
-    const { http, bodyparser } = makeHttpRequest({
-      method: 'POST',
-      body: 'amount',
-      contentType: 'text/plain',
-    })
+    const bodyparser = new FakeBodyparserAdapter('amount', 'text/plain')
+    const http = new HttpDataFactory().merge({ method: 'POST', bodyparser }).create()
 
     await new HttpKernel(new App(resolver), { onError: () => {} }).handle(http, {
       kind: 'action',
@@ -163,11 +165,8 @@ test.group('HttpKernel | entry points', () => {
         },
       }
     )
-    const { http, bodyparser } = makeHttpRequest({
-      method: 'POST',
-      body: '{"amount":10}',
-      contentType: 'application/json',
-    })
+    const bodyparser = new FakeBodyparserAdapter('{"amount":10}', 'application/json')
+    const http = new HttpDataFactory().merge({ method: 'POST', bodyparser }).create()
 
     await new HttpKernel(new App(resolver), { onError: () => {} }).handle(http, {
       kind: 'action',
@@ -186,7 +185,8 @@ test.group('HttpKernel | entry points', () => {
       { resource: 'invoices', view: 'index' },
       { isPublic: true, call: async () => success() }
     )
-    const { http, bodyparser } = makeHttpRequest({ body: '{', contentType: 'application/json' })
+    const bodyparser = new FakeBodyparserAdapter('{', 'application/json')
+    const http = new HttpDataFactory().merge({ bodyparser }).create()
 
     const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(http, {
       kind: 'view',
@@ -223,7 +223,7 @@ test.group('HttpKernel | entry points', () => {
     await new HttpKernel(new App(resolver), {
       middleware: [first, second],
       onError: () => {},
-    }).handle(makeHttpRequest().http, {
+    }).handle(new HttpDataFactory().create(), {
       kind: 'view',
       resource: 'invoices',
       name: 'index',
@@ -250,10 +250,10 @@ test.group('HttpKernel | entry points', () => {
     const address: HttpAddress = { kind: 'view', resource: 'invoices', name: 'index', args: [] }
 
     const signedIn = await kernel.handle(
-      makeHttpRequest({ cookies: { session: 'abc' } }).http,
+      new HttpDataFactory().merge({ cookies: new FakeCookiesAdapter({ session: 'abc' }) }).create(),
       address
     )
-    const guest = await kernel.handle(makeHttpRequest().http, address)
+    const guest = await kernel.handle(new HttpDataFactory().create(), address)
 
     assert.equal(signedIn.status, 200)
     assert.equal(guest.status, 401)
@@ -276,7 +276,8 @@ test.group('HttpKernel | zones and args', () => {
         },
       }
     )
-    const { http, bodyparser } = makeHttpRequest({ body: '{', contentType: 'application/json' })
+    const bodyparser = new FakeBodyparserAdapter('{', 'application/json')
+    const http = new HttpDataFactory().merge({ bodyparser }).create()
 
     const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(http, {
       kind: 'zone',
@@ -308,11 +309,12 @@ test.group('HttpKernel | zones and args', () => {
         },
       }
     )
-    const { http } = makeHttpRequest({
-      method: 'POST',
-      body: '{"note":"Paid"}',
-      contentType: 'application/json',
-    })
+    const http = new HttpDataFactory()
+      .merge({
+        method: 'POST',
+        bodyparser: new FakeBodyparserAdapter('{"note":"Paid"}', 'application/json'),
+      })
+      .create()
 
     await new HttpKernel(new App(resolver), { onError: () => {} }).handle(http, {
       kind: 'action',
@@ -336,7 +338,7 @@ test.group('HttpKernel | zones and args', () => {
     }
 
     await new HttpKernel(new App(resolver), { middleware: [middleware], onError: () => {} }).handle(
-      makeHttpRequest().http,
+      new HttpDataFactory().create(),
       { kind: 'view', resource: 'invoices', name: 'show', args: ['7'] }
     )
 
@@ -398,7 +400,7 @@ test.group('HttpKernel | unknown address', () => {
       const reply = await new HttpKernel(new App(new FakeResolver()), {
         middleware: [middleware],
         onError: () => {},
-      }).handle(makeHttpRequest({ method: 'POST' }).http, {
+      }).handle(new HttpDataFactory().merge({ method: 'POST' }).create(), {
         kind,
         resource: 'invoices',
         name: 'missing',
@@ -443,7 +445,7 @@ test.group('HttpKernel | unknown address', () => {
       const reply = await new HttpKernel(new App(resolver), {
         middleware: [middleware],
         onError: () => {},
-      }).handle(makeHttpRequest({ method: 'POST' }).http, {
+      }).handle(new HttpDataFactory().merge({ method: 'POST' }).create(), {
         kind,
         resource: 'invoices',
         name: 'show',
@@ -459,11 +461,8 @@ test.group('HttpKernel | unknown address', () => {
     })
 
   test('give the 404 before it reads the body of an unknown action', async ({ assert }) => {
-    const { http, bodyparser } = makeHttpRequest({
-      method: 'POST',
-      body: '{',
-      contentType: 'application/json',
-    })
+    const bodyparser = new FakeBodyparserAdapter('{', 'application/json')
+    const http = new HttpDataFactory().merge({ method: 'POST', bodyparser }).create()
 
     const reply = await new HttpKernel(new App(new FakeResolver()), { onError: () => {} }).handle(
       http,
@@ -486,7 +485,7 @@ test.group('HttpKernel | replies', () => {
     )
 
     const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
-      makeHttpRequest().http,
+      new HttpDataFactory().create(),
       { kind: 'view', resource: 'invoices', name: 'index', args: [] }
     )
 
@@ -506,7 +505,7 @@ test.group('HttpKernel | replies', () => {
     )
 
     const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
-      makeHttpRequest({ method: 'POST' }).http,
+      new HttpDataFactory().merge({ method: 'POST' }).create(),
       { kind: 'action', resource: 'invoices', name: 'import', args: [] }
     )
 
@@ -541,7 +540,7 @@ test.group('HttpKernel | errors', () => {
       const resolver = new FakeResolver()
         .addView({ resource: 'invoices', view: 'index' }, handler)
         .addAction({ resource: 'invoices', action: 'delete' }, handler)
-      const { http } = makeHttpRequest({ method: 'POST' })
+      const http = new HttpDataFactory().merge({ method: 'POST' }).create()
 
       const reply = await new HttpKernel(new App(resolver), {
         middleware: [middleware],
@@ -579,7 +578,7 @@ test.group('HttpKernel | errors', () => {
     )
 
     const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
-      makeHttpRequest({ method: 'POST' }).http,
+      new HttpDataFactory().merge({ method: 'POST' }).create(),
       { kind: 'action', resource: 'invoices', name: 'import', args: [] }
     )
 
@@ -610,7 +609,7 @@ test.group('HttpKernel | errors', () => {
       onError: (failed, ctx) => {
         reported.push({ error: failed, ctx })
       },
-    }).handle(makeHttpRequest({ method: 'POST' }).http, {
+    }).handle(new HttpDataFactory().merge({ method: 'POST' }).create(), {
       kind: 'action',
       resource: 'invoices',
       name: 'import',
@@ -649,12 +648,17 @@ test.group('HttpKernel | errors', () => {
         onError: (failed) => {
           reported.push(failed)
         },
-      }).handle(makeHttpRequest({ method: 'POST', body, contentType }).http, {
-        kind: 'action',
-        resource: 'invoices',
-        name: 'update',
-        args: [],
-      })
+      }).handle(
+        new HttpDataFactory()
+          .merge({ method: 'POST', bodyparser: new FakeBodyparserAdapter(body, contentType) })
+          .create(),
+        {
+          kind: 'action',
+          resource: 'invoices',
+          name: 'update',
+          args: [],
+        }
+      )
 
       assert.deepEqual(reply, {
         status: 400,
@@ -674,7 +678,7 @@ test.group('HttpKernel | errors', () => {
       const resolver = new FailingResolver(new Error('The resource failed to load'))
 
       const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
-        makeHttpRequest({ method: 'POST' }).http,
+        new HttpDataFactory().merge({ method: 'POST' }).create(),
         { kind, resource: 'invoices', name: 'index', args: [] }
       )
 
@@ -694,7 +698,7 @@ test.group('HttpKernel | errors', () => {
     .run(async ({ assert }, { kind }) => {
       const failure = new Error('The resource failed to load')
       const reported: { error: unknown; ctx: Context }[] = []
-      const { http } = makeHttpRequest({ method: 'POST' })
+      const http = new HttpDataFactory().merge({ method: 'POST' }).create()
 
       await new HttpKernel(new App(new FailingResolver(failure)), {
         onError: (failed, ctx) => {
@@ -720,7 +724,12 @@ test.group('HttpKernel | errors', () => {
       { resource: 'invoices', action: 'update' },
       { isPublic: true, call: async () => refresh() }
     )
-    const { http } = makeHttpRequestWithFailingBody(new Error('socket reset'))
+    const http = new HttpDataFactory()
+      .merge({
+        method: 'POST',
+        bodyparser: new FailingBodyparserAdapter(new Error('socket reset')),
+      })
+      .create()
 
     const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(http, {
       kind: 'action',
@@ -745,7 +754,9 @@ test.group('HttpKernel | errors', () => {
       { resource: 'invoices', action: 'update' },
       { isPublic: true, call: async () => refresh() }
     )
-    const { http } = makeHttpRequestWithFailingBody(failure)
+    const http = new HttpDataFactory()
+      .merge({ method: 'POST', bodyparser: new FailingBodyparserAdapter(failure) })
+      .create()
 
     await new HttpKernel(new App(resolver), {
       onError: (failed, ctx) => {
@@ -771,7 +782,8 @@ test.group('HttpKernel | cookies', () => {
       { resource: 'invoices', view: 'index' },
       { isPublic: true, call: async () => success() }
     )
-    const { http, cookies } = makeHttpRequest()
+    const cookies = new FakeCookiesAdapter()
+    const http = new HttpDataFactory().merge({ cookies }).create()
 
     await new HttpKernel(new App(resolver), { middleware: [remember], onError: () => {} }).handle(
       http,
@@ -849,7 +861,7 @@ test.group('HttpKernel | tracing', (group) => {
     )
 
     await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
-      makeHttpRequest({ cookies: { session: 'abc' } }).http,
+      new HttpDataFactory().merge({ cookies: new FakeCookiesAdapter({ session: 'abc' }) }).create(),
       { kind: 'view', resource: 'invoices', name: 'index', args: [] }
     )
 
@@ -869,8 +881,12 @@ test.group('HttpKernel | tracing', (group) => {
     )
 
     await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
-      makeHttpRequest({ method: 'POST', body: '{"amount":10}', contentType: 'application/json' })
-        .http,
+      new HttpDataFactory()
+        .merge({
+          method: 'POST',
+          bodyparser: new FakeBodyparserAdapter('{"amount":10}', 'application/json'),
+        })
+        .create(),
       { kind: 'action', resource: 'invoices', name: 'update', args: [] }
     )
 
@@ -918,8 +934,10 @@ test.group('HttpKernel | tracing', (group) => {
               )
       const http =
         failIn === 'body'
-          ? makeHttpRequestWithFailingBody(failure).http
-          : makeHttpRequest({ method: 'POST' }).http
+          ? new HttpDataFactory()
+              .merge({ method: 'POST', bodyparser: new FailingBodyparserAdapter(failure) })
+              .create()
+          : new HttpDataFactory().merge({ method: 'POST' }).create()
       const isAction = failIn === 'body' || failIn === 'action'
 
       await new HttpKernel(new App(resolver), {
@@ -955,7 +973,7 @@ test.group('HttpKernel | tracing', (group) => {
     )
 
     const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
-      makeHttpRequest({ method: 'POST' }).http,
+      new HttpDataFactory().merge({ method: 'POST' }).create(),
       { kind: 'action', resource: 'invoices', name: 'import', args: [] }
     )
     await readEvents(reply.body)
@@ -984,7 +1002,12 @@ test.group('HttpKernel | tracing', (group) => {
         )
 
       const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
-        makeHttpRequest({ method: 'POST', body, contentType: 'application/json' }).http,
+        new HttpDataFactory()
+          .merge({
+            method: 'POST',
+            bodyparser: new FakeBodyparserAdapter(body, 'application/json'),
+          })
+          .create(),
         { kind, resource: 'invoices', name, args: [] }
       )
 
@@ -1001,7 +1024,7 @@ test.group('HttpKernel | tracing', (group) => {
     )
 
     const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
-      makeHttpRequest({ method: 'POST' }).http,
+      new HttpDataFactory().merge({ method: 'POST' }).create(),
       { kind: 'action', resource: 'invoices', name: 'import', args: [] }
     )
     const namesAtReply = eventNames(events)
@@ -1020,7 +1043,7 @@ test.group('HttpKernel | tracing', (group) => {
     )
 
     const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
-      makeHttpRequest({ method: 'POST' }).http,
+      new HttpDataFactory().merge({ method: 'POST' }).create(),
       { kind: 'action', resource: 'invoices', name: 'import', args: [] }
     )
     if (typeof reply.body === 'string') {
@@ -1048,7 +1071,7 @@ test.group('HttpKernel | tracing', (group) => {
           onError: () => {
             throw reporterFailure
           },
-        }).handle(makeHttpRequest().http, {
+        }).handle(new HttpDataFactory().create(), {
           kind: 'view',
           resource: 'invoices',
           name: 'index',
@@ -1075,12 +1098,15 @@ test.group('HttpKernel | tracing', (group) => {
       { isPublic: true, params: ['id'], call: async () => success() }
     )
 
-    await new HttpKernel(new App(resolver), { onError: () => {} }).handle(makeHttpRequest().http, {
-      kind: 'zone',
-      resource: 'invoices',
-      name: 'payments',
-      args: ['7'],
-    })
+    await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
+      new HttpDataFactory().create(),
+      {
+        kind: 'zone',
+        resource: 'invoices',
+        name: 'payments',
+        args: ['7'],
+      }
+    )
 
     assert.deepEqual(events[0], {
       event: 'start',
@@ -1116,7 +1142,7 @@ test.group('HttpKernel | tracing', (group) => {
     )
 
     const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
-      makeHttpRequest().http,
+      new HttpDataFactory().create(),
       { kind: 'view', resource: 'invoices', name: 'index', args: [] }
     )
 

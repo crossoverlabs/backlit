@@ -9,7 +9,7 @@
 
 import { test } from '@japa/runner'
 
-import { makeContext } from './helpers/calls.ts'
+import { ContextFactory } from '../src/factories/main.ts'
 import { Context } from '../src/main.ts'
 
 test.group('Context | macros', () => {
@@ -24,7 +24,7 @@ test.group('Context | macros', () => {
       Reflect.deleteProperty(Context.prototype, 'can')
     })
 
-    const ctx = makeContext({ resource: 'invoices' })
+    const ctx = new ContextFactory().merge({ resource: 'invoices' }).create()
 
     assert.isTrue(ctx.can('view'))
     assert.isFalse(ctx.can('delete'))
@@ -38,7 +38,7 @@ test.group('Context | macros', () => {
       Reflect.deleteProperty(Context.prototype, 'locale')
     })
 
-    const ctx = makeContext({ protocol: 'backlit' })
+    const ctx = new ContextFactory().merge({ protocol: 'backlit' }).create()
 
     assert.equal(ctx.locale, 'en')
   })
@@ -57,8 +57,8 @@ test.group('Context | macros', () => {
       Reflect.deleteProperty(Context.prototype, 'locale')
     })
 
-    const invoices = makeContext({ resource: 'invoices' })
-    const users = makeContext({ resource: 'users' })
+    const invoices = new ContextFactory().merge({ resource: 'invoices' }).create()
+    const users = new ContextFactory().merge({ resource: 'users' }).create()
     void invoices.locale
     void invoices.locale
     void users.locale
@@ -69,19 +69,19 @@ test.group('Context | macros', () => {
 
 test.group('Context | args and params', () => {
   test('give the args of the integration', ({ assert }) => {
-    const ctx = makeContext({ kind: 'zone', name: 'payments', args: ['7'] })
+    const ctx = new ContextFactory().merge({ kind: 'zone', name: 'payments', args: ['7'] }).create()
 
     assert.deepEqual(ctx.args, ['7'])
   })
 
   test('give no args when the integration gives none', ({ assert }) => {
-    const ctx = makeContext()
+    const ctx = new ContextFactory().create()
 
     assert.deepEqual(ctx.args, [])
   })
 
   test('give empty params with no prototype before the handler runs', ({ assert }) => {
-    const ctx = makeContext({ args: ['7'] })
+    const ctx = new ContextFactory().merge({ args: ['7'] }).create()
 
     assert.deepEqual(Object.keys(ctx.params), [])
     assert.isNull(Object.getPrototypeOf(ctx.params))

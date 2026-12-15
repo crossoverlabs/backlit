@@ -9,7 +9,6 @@
 
 import type { BacklitResponse } from '@usebacklit/protocol'
 
-import { HttpData } from '../../src/main.ts'
 import type {
   BodyparserContract,
   CookieOptions,
@@ -81,57 +80,20 @@ export class FakeBodyparserAdapter implements BodyparserContract {
 }
 
 /**
- * An HTTP request as an adapter maps it to `ctx.http`, with a body, a content
- * type and cookies that the test gives. It gives `ctx.http` and the fakes
- * behind it.
+ * The bodyparser of a framework that fails to read the body for a reason that
+ * is not about the body, such as a lost connection. It rejects with the error
+ * that the test gives.
  */
-export function makeHttpRequest(
-  options: {
-    method?: string
-    body?: string
-    contentType?: string
-    cookies?: Record<string, string>
-  } = {}
-) {
-  const headers = new Headers()
-  if (options.contentType !== undefined) {
-    headers.set('content-type', options.contentType)
-  }
-  const cookies = new FakeCookiesAdapter(options.cookies)
-  const bodyparser = new FakeBodyparserAdapter(options.body ?? '', options.contentType ?? '')
-  const raw = { framework: 'fake' }
-  const http = new HttpData({
-    method: options.method ?? 'GET',
-    url: new URL('https://example.com/backlit/views/invoices/index'),
-    headers,
-    ip: '203.0.113.7',
-    cookies,
-    bodyparser,
-    raw,
-  })
-  return { http, cookies, bodyparser, raw }
-}
+export class FailingBodyparserAdapter implements BodyparserContract {
+  #failure: unknown
 
-/**
- * An HTTP request whose body the framework fails to read for a reason that is
- * not about the body, such as a lost connection. The bodyparser rejects with
- * the error that the test gives.
- */
-export function makeHttpRequestWithFailingBody(failure: unknown) {
-  const http = new HttpData({
-    method: 'POST',
-    url: new URL('https://example.com/backlit/actions/invoices/update'),
-    headers: new Headers({ 'content-type': 'application/json' }),
-    ip: undefined,
-    cookies: new FakeCookiesAdapter(),
-    bodyparser: {
-      body: async () => {
-        throw failure
-      },
-    },
-    raw: undefined,
-  })
-  return { http }
+  constructor(failure: unknown) {
+    this.#failure = failure
+  }
+
+  async body(): Promise<unknown> {
+    throw this.#failure
+  }
 }
 
 /**
