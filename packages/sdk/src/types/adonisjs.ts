@@ -15,8 +15,9 @@ import type { HttpErrorReporter, Middleware } from '@usebacklit/foundation/types
 export type AdonisJsOptions = {
   /**
    * The start of the path of each route. The adapter adds
-   * `GET <prefix>/views/:resource/:view` and
-   * `POST <prefix>/actions/:resource/:action`. Defaults to `/backlit`. The
+   * `GET <prefix>/manifest`, `GET <prefix>/views/:resource/:view/*`,
+   * `GET <prefix>/zones/:resource/:zone/*` and
+   * `POST <prefix>/actions/:resource/:action/*`. Defaults to `/backlit`. The
    * adapter adds a `/` at the start when there is none, and removes each `/`
    * at the end. An empty prefix, such as `''` or `/`, throws
    * `InvalidArgumentsException`.
@@ -25,7 +26,8 @@ export type AdonisJsOptions = {
 
   /**
    * The middleware of each call, in the order of the list. They run after
-   * the middleware of the AdonisJS app, and before the view or the action.
+   * the middleware of the AdonisJS app, and before the view, the zone or the
+   * action. The manifest route runs no middleware.
    */
   middleware?: Middleware[]
 

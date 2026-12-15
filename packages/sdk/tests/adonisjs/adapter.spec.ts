@@ -15,12 +15,14 @@ import { InvalidArgumentsException } from '@poppinss/exception'
 import { Context as CallContext, HttpData } from '@usebacklit/foundation'
 
 import {
+  CALL_ROUTES,
   error,
   redirect,
   setCookie,
   startAdonisJsApp,
   streamOf,
   success,
+  VERSION,
 } from '../helpers/adonisjs.ts'
 import { FakeResolver } from '../helpers/resolver.ts'
 import { isStream, type Context, type Middleware } from '../../src/main.ts'
@@ -82,34 +84,215 @@ test.group('AdonisJS adapter | routes', () => {
     assert.notEqual(unprefixed.headers.get('content-type'), 'application/vnd.backlit+json')
   })
 
-  test(
-    'give an error response with status 404 for a {kind} with params, as the routes give no args'
-  )
-    .with([
-      { kind: 'view' as const, path: '/backlit/views/invoices/show', init: {} },
+  test('give the manifest of the app at GET /backlit/manifest', async ({ assert }) => {
+    const home = { resource: 'invoices', view: 'index' }
+    const manifest = {
+      backlit: '0.0.0',
+      title: 'Acme admin',
+      home,
+      navigation: [{ label: 'Invoices', to: home }],
+    }
+    const { url } = await startAdonisJsApp({ resolver: new FakeResolver(), manifest })
+
+    const response = await fetch(`${url}/backlit/manifest`)
+
+    assert.equal(response.status, 200)
+    assert.equal(response.headers.get('content-type'), 'application/vnd.backlit+json')
+    assert.deepEqual(await response.json(), { ...manifest, backlit: VERSION })
+  })
+
+  test('run no middleware for the manifest', async ({ assert }) => {
+    const stack: string[] = []
+    const toLogin: Middleware = async () => {
+      stack.push('toLogin')
+      return redirect('auth', 'login')
+    }
+    const home = { resource: 'invoices', view: 'index' }
+    const manifest = { backlit: '0.0.0', title: 'Acme admin', home, navigation: [] }
+    const { url } = await startAdonisJsApp({
+      resolver: new FakeResolver(),
+      manifest,
+      adapter: { middleware: [toLogin] },
+    })
+
+    const response = await fetch(`${url}/backlit/manifest`)
+
+    assert.equal(response.status, 200)
+    assert.deepEqual(await response.json(), { ...manifest, backlit: VERSION })
+    assert.deepEqual(stack, [])
+  })
+
+  test('give an error response with status 404 when the app has no manifest', async ({
+    assert,
+  }) => {
+    const { url } = await startAdonisJsApp({ resolver: new FakeResolver() })
+
+    const response = await fetch(`${url}/backlit/manifest`)
+
+    assert.equal(response.status, 404)
+    assert.equal(response.headers.get('content-type'), 'application/vnd.backlit+json')
+    assert.deepEqual(await response.json(), error(404, 'No manifest'))
+  })
+
+  test('render a zone at GET /backlit/zones/:resource/:zone', async ({ assert }) => {
+    const resolver = new FakeResolver().addZone(
+      { resource: 'invoices', zone: 'totals' },
+      { isPublic: true, call: async () => success() }
+    )
+    const { url } = await startAdonisJsApp({ resolver })
+
+    const response = await fetch(`${url}/backlit/zones/invoices/totals`)
+
+    assert.equal(response.status, 200)
+    assert.equal(response.headers.get('content-type'), 'application/vnd.backlit+json')
+    assert.deepEqual(await response.json(), success())
+  })
+
+  test('give the header x-backlit-zone-id to the zone', async ({ assert }) => {
+    const zoneIds: (string | null | undefined)[] = []
+    const resolver = new FakeResolver().addZone(
+      { resource: 'invoices', zone: 'payments' },
       {
-        kind: 'action' as const,
-        path: '/backlit/actions/invoices/show',
-        init: { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' },
-      },
-    ])
-    .run(async ({ assert }, { kind, path, init }) => {
-      let ran = false
-      const handler = {
         isPublic: true,
         params: ['id'],
-        call: async () => {
-          ran = true
+        call: async (ctx) => {
+          zoneIds.push(ctx.http?.headers.get('x-backlit-zone-id'))
           return success()
         },
       }
-      const resolver =
-        kind === 'view'
-          ? new FakeResolver().addView({ resource: 'invoices', view: 'show' }, handler)
-          : new FakeResolver().addAction({ resource: 'invoices', action: 'show' }, handler)
+    )
+    const { url } = await startAdonisJsApp({ resolver })
+
+    await fetch(`${url}/backlit/zones/invoices/payments/7`, {
+      headers: { 'x-backlit-zone-id': 'invoices_payments_7' },
+    })
+
+    assert.deepEqual(zoneIds, ['invoices_payments_7'])
+  })
+
+  test('invoke an action with args and give it the body', async ({ assert }) => {
+    const calls: { args: string[]; input: unknown }[] = []
+    const resolver = new FakeResolver().addAction(
+      { resource: 'invoices', action: 'approve' },
+      {
+        isPublic: true,
+        params: ['id'],
+        call: async (ctx, input) => {
+          calls.push({ args: ctx.args, input })
+          return success()
+        },
+      }
+    )
+    const { url } = await startAdonisJsApp({ resolver })
+
+    const response = await fetch(`${url}/backlit/actions/invoices/approve/7`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ note: 'Paid' }),
+    })
+
+    assert.equal(response.status, 200)
+    assert.deepEqual(calls, [{ args: ['7'], input: { note: 'Paid' } }])
+  })
+})
+
+test.group('AdonisJS adapter | args', () => {
+  test('reach the {kind} of no params at a path with no args')
+    .with(CALL_ROUTES)
+    .run(async ({ assert }, { kind, segment, init }) => {
+      const seen: { args: string[]; params: Record<string, string | undefined> }[] = []
+      const resolver = new FakeResolver().add(
+        kind,
+        { resource: 'invoices', name: 'show' },
+        {
+          isPublic: true,
+          call: async (ctx) => {
+            seen.push({ args: ctx.args, params: { ...ctx.params } })
+            return success()
+          },
+        }
+      )
       const { url } = await startAdonisJsApp({ resolver })
 
-      const response = await fetch(`${url}${path}`, init)
+      const response = await fetch(`${url}/backlit/${segment}/invoices/show`, init)
+
+      assert.equal(response.status, 200)
+      assert.deepEqual(seen, [{ args: [], params: {} }])
+    })
+
+  test('give the {kind} one arg for each path segment, in their order')
+    .with(CALL_ROUTES)
+    .run(async ({ assert }, { kind, segment, init }) => {
+      const seen: { args: string[]; params: Record<string, string | undefined> }[] = []
+      const resolver = new FakeResolver().add(
+        kind,
+        { resource: 'invoices', name: 'show' },
+        {
+          isPublic: true,
+          params: ['id', 'line'],
+          call: async (ctx) => {
+            seen.push({ args: ctx.args, params: { ...ctx.params } })
+            return success()
+          },
+        }
+      )
+      const { url } = await startAdonisJsApp({ resolver })
+
+      const response = await fetch(`${url}/backlit/${segment}/invoices/show/42/7`, init)
+
+      assert.equal(response.status, 200)
+      assert.deepEqual(seen, [{ args: ['42', '7'], params: { id: '42', line: '7' } }])
+    })
+
+  test('give the {kind} an arg with an encoded / as one arg')
+    .with(CALL_ROUTES)
+    .run(async ({ assert }, { kind, segment, init }) => {
+      const seen: string[][] = []
+      const resolver = new FakeResolver().add(
+        kind,
+        { resource: 'invoices', name: 'show' },
+        {
+          isPublic: true,
+          params: ['path'],
+          call: async (ctx) => {
+            seen.push(ctx.args)
+            return success()
+          },
+        }
+      )
+      const { url } = await startAdonisJsApp({ resolver })
+
+      const response = await fetch(
+        `${url}/backlit/${segment}/invoices/show/${encodeURIComponent('reports/2026')}`,
+        init
+      )
+
+      assert.equal(response.status, 200)
+      assert.deepEqual(seen, [['reports/2026']])
+    })
+
+  test('give an error response with status 404 for {count} args to the {kind} of one param')
+    .with([
+      ...CALL_ROUTES.map((call) => ({ ...call, count: 'no', args: '' })),
+      ...CALL_ROUTES.map((call) => ({ ...call, count: 'two', args: '/42/7' })),
+    ])
+    .run(async ({ assert }, { kind, segment, init, args }) => {
+      let ran = false
+      const resolver = new FakeResolver().add(
+        kind,
+        { resource: 'invoices', name: 'show' },
+        {
+          isPublic: true,
+          params: ['id'],
+          call: async () => {
+            ran = true
+            return success()
+          },
+        }
+      )
+      const { url } = await startAdonisJsApp({ resolver })
+
+      const response = await fetch(`${url}/backlit/${segment}/invoices/show${args}`, init)
 
       assert.equal(response.status, 404)
       assert.deepEqual(await response.json(), error(404, `Unknown ${kind} "invoices.show"`))
