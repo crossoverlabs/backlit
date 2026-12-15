@@ -54,6 +54,9 @@ catalogs:
     '@shadcn/lint':
       specifier: 0.2.5
       version: 0.2.5
+    '@standard-schema/spec':
+      specifier: 1.1.0
+      version: 1.1.0
     '@storybook/addon-a11y':
       specifier: 11.0.5
       version: 11.0.5
@@ -162,6 +165,9 @@ catalogs:
     wrangler:
       specifier: 4.173.1
       version: 4.173.1
+    zod:
+      specifier: 4.6.7
+      version: 4.6.7
 
 importers:
 
@@ -567,6 +573,9 @@ importers:
       '@poppinss/types':
         specifier: 'catalog:'
         version: 1.2.1
+      '@standard-schema/spec':
+        specifier: 'catalog:'
+        version: 1.1.0
       '@usebacklit/foundation':
         specifier: workspace:*
         version: link:../foundation
@@ -613,6 +622,9 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
 
   packages/test-workerd:
     dependencies:

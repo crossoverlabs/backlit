@@ -10,6 +10,7 @@
 export type * from './adonisjs.ts'
 export type * from './common.ts'
 export type * from './fields.ts'
+export type * from './resources.ts'
 
 /**
  * The types of `foundation` and `protocol` that the public API of `sdk` uses,
