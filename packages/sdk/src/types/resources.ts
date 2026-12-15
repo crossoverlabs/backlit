@@ -15,6 +15,8 @@ import type {
 } from '@usebacklit/foundation/types'
 import type { BacklitResponse, Block, Slot, ZoneNode } from '@usebacklit/protocol'
 
+import type { Resource } from '../resources/resource.ts'
+
 /**
  * The context that the handler of a view, a zone or an action gets. It is
  * the `Context` of the call, with `params` typed by the names of the params of
@@ -101,3 +103,88 @@ export type RedirectUrl = { url: string }
  * The kind of a definition of a resource: a view, a zone or an action.
  */
 export type DefinitionKind = 'view' | 'zone' | 'action'
+
+/**
+ * The module of a resource. Its default export is the resource that
+ * `defineResource` gives.
+ *
+ * @example
+ * ```ts
+ * const invoices = defineResource('invoices')
+ * export default invoices
+ * ```
+ */
+export type ResourceModule = { default: Resource }
+
+/**
+ * A map from the name of each resource of an app to the lazy import of its
+ * module. The app imports a module the first time that a call needs it.
+ *
+ * @example
+ * ```ts
+ * const resources = {
+ *   invoices: () => import('#backlit/invoices'),
+ * }
+ * ```
+ */
+export type ResourceMap = Record<string, () => Promise<ResourceModule>>
+
+/**
+ * The address of a view with no params, which the manifest points to. Its
+ * resource is a name of the resources map of the app. Its view is any
+ * string: a view that the resource does not define gives a `404`.
+ *
+ * @example
+ * ```ts
+ * const home: ViewEntry<typeof resources> = { resource: 'invoices', view: 'index' }
+ * ```
+ */
+export type ViewEntry<Resources extends ResourceMap> = {
+  /** The name of the resource, one of the keys of the resources map. */
+  resource: NoInfer<keyof Resources & string>
+  /** The name of the view in the resource. */
+  view: string
+}
+
+/**
+ * One entry of the navigation of an app. It points to a view with no params.
+ *
+ * @example
+ * ```ts
+ * const entry: NavigationEntry<typeof resources> = {
+ *   label: 'Invoices',
+ *   to: { resource: 'invoices', view: 'index' },
+ * }
+ * ```
+ */
+export type NavigationEntry<Resources extends ResourceMap> = {
+  /** The text of the entry. */
+  label: string
+  /** The view that the entry opens. */
+  to: ViewEntry<Resources>
+}
+
+/**
+ * The options of `defineApp`: the title of the app, its resources, the view
+ * at its root, and its navigation.
+ *
+ * @example
+ * ```ts
+ * export default defineApp({
+ *   title: 'Acme admin',
+ *   resources: { invoices: () => import('#backlit/invoices') },
+ *   home: { resource: 'invoices', view: 'index' },
+ *   navigation: [{ label: 'Invoices', to: { resource: 'invoices', view: 'index' } }],
+ * })
+ * ```
+ */
+export type AppDefinition<Resources extends ResourceMap> = {
+  /** The title of the app. */
+  title: string
+  /** The lazy import of the module of each resource, by its name. */
+  resources: Resources
+  /** The view that the client renders at its root. */
+  home: ViewEntry<Resources>
+  /** The entries of the navigation, in their order. */
+  navigation: NavigationEntry<Resources>[]
+}

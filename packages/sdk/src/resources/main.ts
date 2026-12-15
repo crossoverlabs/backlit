@@ -14,6 +14,7 @@
 import './responses.ts'
 
 export { ActionDefinition } from './action_definition.ts'
+export { defineApp } from './define_app.ts'
 export { ViewDefinition } from './view_definition.ts'
 export { ZoneDefinition } from './zone_definition.ts'
 export { defineResource, Resource } from './resource.ts'

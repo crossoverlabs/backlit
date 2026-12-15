@@ -29,6 +29,7 @@ export { ZONE_ID_HEADER } from './constants.ts'
 export { builtinRemappers, FieldRemappers, remappers } from './field_remappers/main.ts'
 export {
   ActionDefinition,
+  defineApp,
   defineResource,
   Resource,
   ViewDefinition,
