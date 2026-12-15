@@ -35,17 +35,26 @@ test('a compact number that Intl does not shorten shows its full value as a numb
 })
 
 test('a compact number that Intl does not shorten opens no tooltip on hover', async () => {
-  // The provider opens a tooltip with no delay, so a tooltip would be open when the hover ends.
+  // Each value has its own provider, so the tooltip of the shortened value does not close a
+  // tooltip of the other one. The pointer rests on the value that Intl does not shorten while the
+  // focus opens the tooltip of the shortened value, which is first in the tab order. A tooltip of
+  // the other value would be open by then too.
   await render(
-    <TooltipProvider>
-      <CompactNumberValue value={12.5} format={{ style: 'currency', currency: 'USD' }} />
-    </TooltipProvider>
+    <>
+      <TooltipProvider>
+        <CompactNumberValue value={48200} />
+      </TooltipProvider>
+      <TooltipProvider>
+        <CompactNumberValue value={12.5} format={{ style: 'currency', currency: 'USD' }} />
+      </TooltipProvider>
+    </>
   )
 
   await userEvent.hover(page.getByText('$12.50', { exact: true }))
+  await userEvent.tab()
+  await expect.element(page.getByText('48,200', { exact: true })).toBeVisible()
 
-  // A tooltip would show "$12.50" a second time, and the locator would match two elements.
-  await expect.element(page.getByText('$12.50', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('$12.50', { exact: true }).nth(1)).not.toBeInTheDocument()
 })
 
 test('a compact number applies a fixed count of fraction digits only to the full value', async () => {
@@ -115,6 +124,20 @@ test('a compact number with the suffix "views" shows "12,480 views" in its toolt
   await userEvent.hover(page.getByText('12.5K views', { exact: true }))
 
   await expect.element(page.getByText('12,480 views', { exact: true })).toBeVisible()
+})
+
+test('a compact number with the prefix "approx." shows "approx. 12.5K"', async () => {
+  await render(<CompactNumberValue value={12480} prefix="approx." />)
+
+  await expect.element(page.getByText('approx. 12.5K', { exact: true })).toBeVisible()
+})
+
+test('a compact number with the prefix "approx." shows "approx. 12,480" in its tooltip', async () => {
+  await render(<CompactNumberValue value={12480} prefix="approx." />)
+
+  await userEvent.hover(page.getByText('approx. 12.5K', { exact: true }))
+
+  await expect.element(page.getByText('approx. 12,480', { exact: true })).toBeVisible()
 })
 
 test('a compact number draws a dash alone for null, with no prefix and no suffix', async () => {
