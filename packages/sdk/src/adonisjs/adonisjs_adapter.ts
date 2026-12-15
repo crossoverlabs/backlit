@@ -277,15 +277,24 @@ export class AdonisJsAdapter implements AdapterContract {
    */
   #headers(ctx: HttpContext): Headers {
     const headers = new Headers()
-    for (const [name, value] of Object.entries(ctx.request.headers())) {
+    Object.entries(ctx.request.headers()).forEach(([name, value]) => {
+      /**
+       * A header that the request repeats keeps each of its values
+       */
       if (Array.isArray(value)) {
-        for (const item of value) {
-          headers.append(name, item)
-        }
-      } else if (value !== undefined) {
-        headers.set(name, value)
+        value.forEach((item) => headers.append(name, item))
+        return
       }
-    }
+
+      /**
+       * A header with no value is left out
+       */
+      if (value === undefined) {
+        return
+      }
+
+      headers.set(name, value)
+    })
     return headers
   }
 }

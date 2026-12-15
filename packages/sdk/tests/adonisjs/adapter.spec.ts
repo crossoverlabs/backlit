@@ -23,7 +23,7 @@ import {
   success,
   VERSION,
 } from '../helpers/adonisjs.ts'
-import { FakeResolver } from '../helpers/resolver.ts'
+import { FakeResolver } from '../helpers/fake_resolver.ts'
 import { ContextFactory, HttpDataFactory } from '../../src/factories/main.ts'
 import { isStream, type Context, type Middleware } from '../../src/main.ts'
 import { adonisContext } from '../../src/adonisjs/main.ts'
@@ -404,7 +404,8 @@ test.group('AdonisJS adapter | responses', () => {
   test('give a guest the redirect of a middleware', async ({ assert }) => {
     const guestsToLogin: Middleware = async (ctx, next) => {
       const result = await next()
-      if (!isStream(result) && result.type === 'error' && result.status === 401) {
+      const isUnauthorized = !isStream(result) && result.type === 'error' && result.status === 401
+      if (isUnauthorized) {
         return ctx.protocol === 'backlit' ? redirect('auth', 'login') : result
       }
       return result

@@ -15,7 +15,6 @@ export type {
   Resolver,
   User,
 } from '@usebacklit/foundation/types'
-export type { BacklitResponse } from '@usebacklit/protocol'
 
 export {
   BooleanFieldBuilder,
