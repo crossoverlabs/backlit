@@ -3,18 +3,31 @@ title: Backlit
 description: Build admin panels and internal apps by declaring your UI once on the server.
 ---
 
-Backlit is an admin SDK. You declare your UI and its behaviour once on the server with `@usebacklit/sdk`, and `@usebacklit/ui` renders that protocol JSON in React without writing a custom API or frontend from scratch.
+Backlit is an admin SDK. You declare your resources, views, zones, actions, and fields once on the server with `@usebacklit/sdk`, and `@usebacklit/ui` renders that protocol JSON in React without writing a custom API or frontend from scratch.
 
 ## Getting started
 
 - [Installation](/installation): Install `@usebacklit/sdk` on your server and `@usebacklit/ui` in your Vite and Tailwind CSS frontend.
 
+## Server
+
+- [Resources, views, zones, and actions](/server/resources): Define resources with typed route parameters, validated actions, refreshable zones, and `ctx` response helpers.
+- [Defining your app](/server/app): Declare your app's title, lazy-loaded resources, home view, and navigation manifest with `defineApp`.
+- [Context, middleware, and macros](/server/context-and-middleware): Read `ctx.http`, write middleware, type `User` and `Context`, and add methods or getters with macros.
+- [Debugging and tracing](/server/debugging-and-tracing): Inspect runtime decisions with `DEBUG` logs and trace HTTP calls with `node:diagnostics_channel`.
+
+## Adapters
+
+- [AdonisJS adapter](/adapters/adonisjs): Mount your Backlit app on an AdonisJS router with cookies, body parsing, middleware, error handling, and `adonisContext`.
+- [Building an integration](/adapters/building-an-integration): Build a framework adapter or non-HTTP transport on the public API of `@usebacklit/foundation`.
+
 ## Core concepts
 
+- [Blocks and zones](/explanations/blocks): Declare block kinds in `@usebacklit/protocol`, register block components on `BacklitProvider`, and render trees and zones with `Slot`.
 - [Fields](/explanations/fields): Learn how a single field declaration adapts across tables, show pages, and forms through roles, variants, and per-record configuration.
 - [Normalizing values](/explanations/values): Understand how remappers normalize stored database values into consistent protocol values.
 - [Tones](/explanations/tones): Give semantic colour meaning to badges, indicators, numbers, and progress bars with built-in, per-record, and custom tones.
-- [Data inconsistencies](/explanations/inconsistencies): Learn how Backlit reports recoverable data and configuration defects while keeping your admin panel running.
+- [Data inconsistencies](/explanations/inconsistencies): Learn how Backlit reports recoverable data and configuration defects while keeping your admin panel running, and which mistakes throw instead.
 - [Extending Backlit](/explanations/extending): Replace components or icons, add variants, or define your own field kinds and roles.
 
 ## Field reference
@@ -22,3 +35,7 @@ Backlit is an admin SDK. You declare your UI and its behaviour once on the serve
 - [Boolean field](/fields/boolean): Display and edit true-or-false values as check marks, badges, checkboxes, or toggles.
 - [Text field](/fields/text): Display and edit strings as plain text, badges, indicators, single-line inputs, or text areas.
 - [Number field](/fields/number): Display and edit numbers across formats (integers, identifiers, percentages, currencies, units, file sizes, and durations) and variants (plain text, progress bars, compact notation, inputs, and sliders), with tones and affixes.
+
+## Forms
+
+- [Conditions](/forms/conditions): Show, hide, enable, and disable parts of a form based on user input, and evaluate conditions with `ConditionCheck`.

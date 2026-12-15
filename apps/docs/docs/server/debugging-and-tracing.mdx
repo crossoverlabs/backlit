@@ -1,0 +1,134 @@
+---
+title: Debugging and tracing
+description: Inspect server decisions with DEBUG logs and trace HTTP calls as spans using node:diagnostics_channel.
+---
+
+This guide covers how to observe Backlit on the server during development and in production. You will learn how to:
+
+- Enable debug logs for `@usebacklit/sdk` and `@usebacklit/foundation` with the `DEBUG` environment variable
+- Understand what each package logs and what sensitive data Backlit keeps out of logs
+- Subscribe to the `backlit.foundation.http.handle` tracing channel with OpenTelemetry or `node:diagnostics_channel`
+
+## Overview
+
+When a call returns an unexpected `404`, `401`, `400`, or `500`, or when a field renders in an unexpected role or variant, Backlit gives you two built-in observability hooks:
+
+- **Debug logs** powered by `obug`, controlled by the `DEBUG` environment variable, for step-by-step troubleshooting during development.
+- **Tracing channels** powered by `node:diagnostics_channel`, for zero-overhead span instrumentation in production monitoring tools such as OpenTelemetry.
+
+## Debug logs
+
+Enable debug output by setting the `DEBUG` environment variable before starting your server:
+
+```sh
+# Log everything from Backlit server packages
+DEBUG=backlit:* node bin/server.js
+
+# Log only core HTTP kernel, routing, and middleware decisions
+DEBUG=backlit:foundation node bin/server.js
+
+# Log only SDK resources, lazy loads, fields, remappers, and adapters
+DEBUG=backlit:sdk node bin/server.js
+```
+
+### What `backlit:foundation` logs
+
+`DEBUG=backlit:foundation` logs each decision made by `App`, `HttpKernel`, and `MiddlewareRunner`:
+
+- App initialization (whether a manifest is configured) and manifest replies (`200` or `404`).
+- Middleware runner initialization (count of deduplicated middleware) and errors converted into results by the error handler.
+- Unknown addresses and parameter count mismatches (`404`, showing expected and received argument counts without logging argument values).
+- Unauthenticated calls to private views, zones, or actions (`401`).
+- Invalid JSON or form-data request bodies (`400`, showing only the error class).
+- Errors that turn into `500` responses (from the resolver, body parser, middleware chain, or stream), including the error class and message.
+- Calls that reply with an SSE stream (`200`).
+
+```txt
+backlit:foundation app created with a manifest
+backlit:foundation middleware runner has 2 middleware
+backlit:foundation manifest replies with status 200
+backlit:foundation view "invoices.show" takes 1 args, and the address gives 0
+backlit:foundation view "invoices.show" gives status 404
+backlit:foundation view "invoices.index" is private and the call has no user, status 401
+backlit:foundation body of action "invoices.approve" is not valid, status 400: SyntaxError
+backlit:foundation error of the middleware chain for view "invoices.index" becomes status 500: TypeError "Lost the connection to the database"
+backlit:foundation action "invoices.import" replies with a stream, status 200
+```
+
+### What `backlit:sdk` logs
+
+`DEBUG=backlit:sdk` logs each decision made by resources, `defineApp`, field builders, remappers, and framework adapters:
+
+- `defineApp` resource count, lazy resource module loads, and failed module loads that will retry on the next call.
+- Resource view, zone, and action declarations, `.public()` calls, handler replacements, action schema validation issue counts, zone ID resolution (header vs default), and whether handlers return wrapped content or explicit Backlit responses.
+- AdonisJS adapter configuration (`prefix`, middleware count, and custom vs default `onError`), every registered route pattern, argument counts read from the path, reply statuses, and streaming responses.
+- Remapper registry additions and replacements (`registerRole` and `registerRemappers`).
+- Field role resolution (including when a block falls back to its fallback role) and variant selection (explicit `<role>Variant` option vs default variant).
+
+```txt
+backlit:sdk app "Acme admin" defines 2 resources
+backlit:sdk attaching the AdonisJS adapter with prefix "/admin", 1 middleware and the default onError
+backlit:sdk adding route GET /admin/manifest
+backlit:sdk adding route GET /admin/views/:resource/:view
+backlit:sdk adding route GET /admin/views/:resource/:view/*
+backlit:sdk resource "invoices" loads its module
+backlit:sdk field "status" of kind "text" uses role "summary" and variant "badge" from "summaryVariant"
+backlit:sdk replying to view "invoices.show" with status 200
+```
+
+### Privacy guarantees in debug logs
+
+Debug lines never log request bodies, cookie values, HTTP headers, user objects, route argument values, or record values. For errors, Backlit logs only the error's class name and message rather than the full error object (whose `cause` or custom properties could hold request data). For invalid request bodies (`400`), Backlit logs only the error class name because `JSON.parse`'s `SyntaxError` message can quote fragments of the raw request body.
+
+## Tracing HTTP calls
+
+`HttpKernel.handle` publishes every view, zone, and action HTTP call to the `node:diagnostics_channel` tracing channel named `backlit.foundation.http.handle`. When no subscriber is attached (`hasSubscribers` is false), the kernel skips tracing completely so unmonitored apps pay zero overhead.
+
+Application code can subscribe using Node.js's built-in `tracingChannel` without installing `@usebacklit/foundation`, while integration authors or packages that depend on `@usebacklit/foundation` can import `tracingChannels.httpHandle` from `@usebacklit/foundation` and `HttpHandleTracingData` from `@usebacklit/foundation/types`.
+
+### Trace data and span lifecycle
+
+Each trace event carries an `HttpHandleTracingData` object:
+
+- At `start`: `{ kind, resource, name }` (never bodies, cookies, headers, route arguments, or users). `start` runs through `runStores`, so nested database or HTTP spans inside your handlers associate cleanly with the parent Backlit call.
+- At `error`: `error` is attached for every error that goes to `onError` (errors from the resolver, body parser, middleware chain, view, zone, action, or stream). Expected HTTP outcomes such as `404`, `400`, and `401` do not emit an `error` event and appear only as `status`.
+- At `asyncEnd`: `status` is set to the HTTP status of the reply (or `200` for a stream). For a single response, the span ends when `HttpKernel.handle` returns its reply. For a streaming response, the span stays open until the stream finishes, errors, or is cancelled by the client.
+
+Requests to `GET <prefix>/manifest` are not traced because they serve static startup data without running middleware or handlers.
+
+In the following example, a server startup script subscribes to `backlit.foundation.http.handle` using `node:diagnostics_channel` to record call durations and unexpected errors:
+
+```ts title="start/tracing.ts"
+import { tracingChannel } from 'node:diagnostics_channel'
+
+type HttpHandleTrace = {
+  kind: 'view' | 'zone' | 'action'
+  resource: string
+  name: string
+  status?: number
+  error?: unknown
+}
+
+const channel = tracingChannel<HttpHandleTrace>('backlit.foundation.http.handle') // [!code highlight]
+const startedAt = new WeakMap<HttpHandleTrace, number>()
+
+channel.subscribe({
+  start(data) {
+    startedAt.set(data, performance.now())
+  },
+  error(data) {
+    console.error(`Span error on ${data.kind} ${data.resource}.${data.name}:`, data.error)
+  },
+  asyncEnd(data) {
+    const start = startedAt.get(data)
+    const ms = start === undefined ? 0 : Math.round(performance.now() - start)
+    console.info(`Span ${data.kind} ${data.resource}.${data.name} status=${data.status} (${ms}ms)`)
+  },
+})
+```
+
+## Next steps
+
+- Configure custom error reporting with `onError` in the [AdonisJS adapter](/adapters/adonisjs).
+- Learn how `HttpKernel` handles errors and streams in [Building an integration](/adapters/building-an-integration).
+- Understand recoverable defects vs thrown errors in [Data inconsistencies](/explanations/inconsistencies).
