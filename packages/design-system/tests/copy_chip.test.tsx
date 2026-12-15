@@ -20,7 +20,7 @@ test('a click on a copy chip puts its value on the clipboard', async () => {
     </>
   )
 
-  await page.getByRole('button', { name: '104213' }).click()
+  await userEvent.click(page.getByRole('button', { name: '104213' }))
   await expect.element(page.getByText('Copied')).toBeVisible()
   await userEvent.click(page.getByLabelText('Target'))
   await userEvent.paste()
@@ -42,7 +42,7 @@ test('a click on a copy chip with a prefix puts only its value on the clipboard'
     </>
   )
 
-  await page.getByRole('button', { name: '#104213' }).click()
+  await userEvent.click(page.getByRole('button', { name: '#104213' }))
   await expect.element(page.getByText('Copied')).toBeVisible()
   await userEvent.click(page.getByLabelText('Target'))
   await userEvent.paste()
@@ -132,7 +132,7 @@ test('a copy chip says "Copy failed" when the browser refuses the clipboard', as
   })
 
   await render(<CopyChip value="104213" />)
-  await page.getByRole('button', { name: '104213' }).click()
+  await userEvent.click(page.getByRole('button', { name: '104213' }))
 
   await expect.element(page.getByText('Copy failed')).toBeVisible()
 })
@@ -142,7 +142,7 @@ test('a copy chip takes the labels of the caller', async () => {
     <CopyChip value="104213" labels={{ copy: 'Kopieren', copied: 'Kopiert', failed: 'Fehler' }} />
   )
 
-  await page.getByRole('button', { name: '104213' }).click()
+  await userEvent.click(page.getByRole('button', { name: '104213' }))
 
   await expect.element(page.getByText('Kopiert')).toBeVisible()
 })
@@ -168,7 +168,7 @@ test('a click on a copy chip does not reach a parent element', async () => {
   }
   await render(<Row />)
 
-  await page.getByRole('button', { name: '104213' }).click()
+  await userEvent.click(page.getByRole('button', { name: '104213' }))
   await expect.element(page.getByText('Copied')).toBeVisible()
 
   await expect.element(page.getByTestId('opened')).toHaveTextContent('0')

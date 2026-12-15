@@ -26,7 +26,7 @@ test('a disabled checkbox ignores a click', async () => {
   const checkbox = page.getByRole('checkbox', { name: 'Paid' })
 
   await expect.element(checkbox).toBeDisabled()
-  await checkbox.click({ force: true })
+  await userEvent.click(checkbox, { force: true })
   await expect.element(checkbox).not.toBeChecked()
 })
 
