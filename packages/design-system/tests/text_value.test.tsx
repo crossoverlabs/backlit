@@ -19,13 +19,10 @@ test('a text value shows the text in full by default', async () => {
     .toHaveClass('cn-text-value-lines-full')
 })
 
-test.each([{ lines: 'line' as const }, { lines: 'full' as const }])(
-  'a text value with lines="$lines" writes its class',
-  async ({ lines }) => {
-    await render(<TextValue lines={lines}>Waiting on the supplier</TextValue>)
+test('a text value with lines="line" writes its class', async () => {
+  await render(<TextValue lines="line">Waiting on the supplier</TextValue>)
 
-    await expect
-      .element(page.getByText('Waiting on the supplier'))
-      .toHaveClass(`cn-text-value-lines-${lines}`)
-  }
-)
+  await expect
+    .element(page.getByText('Waiting on the supplier'))
+    .toHaveClass('cn-text-value-lines-line')
+})

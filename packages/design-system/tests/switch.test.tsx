@@ -26,7 +26,7 @@ test('a disabled switch ignores a click', async () => {
   const control = page.getByRole('switch', { name: 'Paid' })
 
   await expect.element(control).toBeDisabled()
-  await control.click({ force: true })
+  await userEvent.click(control, { force: true })
   await expect.element(control).not.toBeChecked()
 })
 
