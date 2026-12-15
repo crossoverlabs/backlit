@@ -101,6 +101,39 @@ test.group('AdonisJS adapter | routes', () => {
     assert.deepEqual(await response.json(), { ...manifest, backlit: VERSION })
   })
 
+  test('run no middleware for the manifest', async ({ assert }) => {
+    const stack: string[] = []
+    const toLogin: Middleware = async () => {
+      stack.push('toLogin')
+      return redirect('auth', 'login')
+    }
+    const home = { resource: 'invoices', view: 'index' }
+    const manifest = { backlit: '0.0.0', title: 'Acme admin', home, navigation: [] }
+    const { url } = await startAdonisJsApp({
+      resolver: new FakeResolver(),
+      manifest,
+      adapter: { middleware: [toLogin] },
+    })
+
+    const response = await fetch(`${url}/backlit/manifest`)
+
+    assert.equal(response.status, 200)
+    assert.deepEqual(await response.json(), { ...manifest, backlit: VERSION })
+    assert.deepEqual(stack, [])
+  })
+
+  test('give an error response with status 404 when the app has no manifest', async ({
+    assert,
+  }) => {
+    const { url } = await startAdonisJsApp({ resolver: new FakeResolver() })
+
+    const response = await fetch(`${url}/backlit/manifest`)
+
+    assert.equal(response.status, 404)
+    assert.equal(response.headers.get('content-type'), 'application/vnd.backlit+json')
+    assert.deepEqual(await response.json(), error(404, 'No manifest'))
+  })
+
   test('render a zone at GET /backlit/zones/:resource/:zone', async ({ assert }) => {
     const resolver = new FakeResolver().addZone(
       { resource: 'invoices', zone: 'totals' },

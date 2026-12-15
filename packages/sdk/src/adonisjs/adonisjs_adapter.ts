@@ -173,11 +173,21 @@ export class AdonisJsAdapter implements AdapterContract {
   /**
    * The args of the call, from the wildcard of the route. AdonisJS gives one
    * decoded value for each path segment, and no wildcard for the route with
-   * no args.
+   * no args. A debug line gives the count of the args, never their values.
    */
   #args(ctx: HttpContext): string[] {
     const wildcard: unknown = ctx.params['*']
-    return Array.isArray(wildcard) ? wildcard.map(String) : []
+
+    /**
+     * The route with no args has no wildcard
+     */
+    if (!Array.isArray(wildcard)) {
+      debug('reading no args, as the path has no segment after the name')
+      return []
+    }
+
+    debug('reading %d args from the path', wildcard.length)
+    return wildcard.map(String)
   }
 
   /**
@@ -233,6 +243,7 @@ export class AdonisJsAdapter implements AdapterContract {
       return
     }
 
+    debug('replying to %s with status %d', label, reply.status)
     response.status(reply.status)
     response.header('content-type', reply.contentType)
     response.send(reply.body)
