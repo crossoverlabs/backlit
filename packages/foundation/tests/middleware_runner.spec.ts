@@ -8,6 +8,7 @@
  */
 
 import { test } from '@japa/runner'
+import { InvalidArgumentsException } from '@poppinss/exception'
 import type { BacklitResponse } from '@usebacklit/protocol'
 
 import {
@@ -21,7 +22,7 @@ import {
 } from './helpers/calls.ts'
 import { FakeResolver } from './helpers/resolver.ts'
 import { App, isStream, MiddlewareRunner } from '../src/main.ts'
-import type { Middleware } from '../src/types.ts'
+import type { ErrorHandler, Middleware } from '../src/types.ts'
 
 test.group('MiddlewareRunner', () => {
   test('run the list in its order, then the last step', async ({ assert }) => {
@@ -257,5 +258,65 @@ test.group('MiddlewareRunner', () => {
 
     assert.strictEqual(received?.error, failure)
     assert.strictEqual(received?.ctx, ctx)
+  })
+})
+
+test.group('MiddlewareRunner | arguments', () => {
+  test('throw when middleware is not an array', ({ assert }) => {
+    assert.plan(2)
+    try {
+      new MiddlewareRunner((async () => success()) as unknown as Middleware[], toServerError)
+    } catch (failure) {
+      assert.instanceOf(failure, InvalidArgumentsException)
+      assert.equal(
+        (failure as Error).message,
+        'Invalid MiddlewareRunner arguments. The "middleware" argument must be an array of functions'
+      )
+    }
+  })
+
+  test('throw when middleware is null', ({ assert }) => {
+    assert.plan(2)
+    try {
+      new MiddlewareRunner(null as unknown as Middleware[], toServerError)
+    } catch (failure) {
+      assert.instanceOf(failure, InvalidArgumentsException)
+      assert.equal(
+        (failure as Error).message,
+        'Invalid MiddlewareRunner arguments. The "middleware" argument must be an array of functions'
+      )
+    }
+  })
+
+  test('throw when an item of middleware is not a function', ({ assert }) => {
+    assert.plan(2)
+    try {
+      new MiddlewareRunner(
+        [
+          async (_ctx: unknown, next: () => Promise<unknown>) => next(),
+          'auth',
+        ] as unknown as Middleware[],
+        toServerError
+      )
+    } catch (failure) {
+      assert.instanceOf(failure, InvalidArgumentsException)
+      assert.equal(
+        (failure as Error).message,
+        'Invalid MiddlewareRunner arguments. The "middleware" argument must be an array of functions'
+      )
+    }
+  })
+
+  test('throw when errorHandler is not a function', ({ assert }) => {
+    assert.plan(2)
+    try {
+      new MiddlewareRunner([], 'log' as unknown as ErrorHandler)
+    } catch (failure) {
+      assert.instanceOf(failure, InvalidArgumentsException)
+      assert.equal(
+        (failure as Error).message,
+        'Invalid MiddlewareRunner arguments. The "errorHandler" argument must be a function'
+      )
+    }
   })
 })

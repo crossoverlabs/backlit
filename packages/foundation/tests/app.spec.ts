@@ -8,6 +8,7 @@
  */
 
 import { test } from '@japa/runner'
+import { InvalidArgumentsException } from '@poppinss/exception'
 import type { Manifest } from '@usebacklit/protocol'
 
 import {
@@ -689,5 +690,109 @@ test.group('App | params', () => {
     })
 
     assert.deepEqual(seen, [['__proto__', '7']])
+  })
+})
+
+test.group('App | arguments', () => {
+  test('throw when resolver is null', ({ assert }) => {
+    assert.plan(2)
+    try {
+      new App(null as unknown as Resolver)
+    } catch (failure) {
+      assert.instanceOf(failure, InvalidArgumentsException)
+      assert.equal(
+        (failure as Error).message,
+        'Invalid App arguments. The "resolver" argument must have the methods "view", "zone" and "action"'
+      )
+    }
+  })
+
+  test('throw when resolver is not an object', ({ assert }) => {
+    assert.plan(2)
+    try {
+      new App('resolver' as unknown as Resolver)
+    } catch (failure) {
+      assert.instanceOf(failure, InvalidArgumentsException)
+      assert.equal(
+        (failure as Error).message,
+        'Invalid App arguments. The "resolver" argument must have the methods "view", "zone" and "action"'
+      )
+    }
+  })
+
+  test('throw when resolver is an array', ({ assert }) => {
+    assert.plan(2)
+    try {
+      new App([] as unknown as Resolver)
+    } catch (failure) {
+      assert.instanceOf(failure, InvalidArgumentsException)
+      assert.equal(
+        (failure as Error).message,
+        'Invalid App arguments. The "resolver" argument must have the methods "view", "zone" and "action"'
+      )
+    }
+  })
+
+  test('throw when resolver.view is not a function', ({ assert }) => {
+    assert.plan(2)
+    try {
+      new App({
+        view: 'index',
+        zone: async () => null,
+        action: async () => null,
+      } as unknown as Resolver)
+    } catch (failure) {
+      assert.instanceOf(failure, InvalidArgumentsException)
+      assert.equal(
+        (failure as Error).message,
+        'Invalid App arguments. The "resolver" argument must have the methods "view", "zone" and "action"'
+      )
+    }
+  })
+
+  test('throw when resolver.zone is not a function', ({ assert }) => {
+    assert.plan(2)
+    try {
+      new App({
+        view: async () => null,
+        zone: undefined,
+        action: async () => null,
+      } as unknown as Resolver)
+    } catch (failure) {
+      assert.instanceOf(failure, InvalidArgumentsException)
+      assert.equal(
+        (failure as Error).message,
+        'Invalid App arguments. The "resolver" argument must have the methods "view", "zone" and "action"'
+      )
+    }
+  })
+
+  test('throw when resolver.action is not a function', ({ assert }) => {
+    assert.plan(2)
+    try {
+      new App({
+        view: async () => null,
+        zone: async () => null,
+      } as unknown as Resolver)
+    } catch (failure) {
+      assert.instanceOf(failure, InvalidArgumentsException)
+      assert.equal(
+        (failure as Error).message,
+        'Invalid App arguments. The "resolver" argument must have the methods "view", "zone" and "action"'
+      )
+    }
+  })
+
+  test('check resolver before options', ({ assert }) => {
+    assert.plan(2)
+    try {
+      new App(null as unknown as Resolver, null as unknown as AppOptions)
+    } catch (failure) {
+      assert.instanceOf(failure, InvalidArgumentsException)
+      assert.equal(
+        (failure as Error).message,
+        'Invalid App arguments. The "resolver" argument must have the methods "view", "zone" and "action"'
+      )
+    }
   })
 })
