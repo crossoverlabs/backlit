@@ -164,8 +164,13 @@ test.group('Types | middleware', () => {
   })
 
   test('refuse a runner with no error handler', () => {
-    // @ts-expect-error -- the integration gives the error handler
-    new MiddlewareRunner([])
+    /**
+     * The constructor throws with no error handler, so the test does not run it.
+     */
+    void (() => {
+      // @ts-expect-error -- the integration gives the error handler
+      new MiddlewareRunner([])
+    })
   })
 
   test('give a call result from the runner', ({ expectTypeOf }) => {

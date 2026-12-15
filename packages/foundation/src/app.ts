@@ -74,6 +74,7 @@ export class App {
    * ```
    */
   constructor(resolver: Resolver, options: AppOptions = {}) {
+    this.#assertResolver(resolver)
     this.#assertOptions(options)
     this.#resolver = resolver
     this.#manifest =
@@ -82,6 +83,29 @@ export class App {
         : { ...options.manifest, backlit: packageJson.version }
 
     debug('app created %s', this.#manifest === undefined ? 'with no manifest' : 'with a manifest')
+  }
+
+  /**
+   * Checks the resolver at run time, because an integration that does not use
+   * TypeScript can pass any value. It throws `InvalidArgumentsException` when
+   * the resolver is not an object with `view`, `zone` and `action` methods.
+   */
+  #assertResolver(resolver: Resolver): void {
+    const isObject = typeof resolver === 'object' && resolver !== null && !Array.isArray(resolver)
+    const hasMethods =
+      isObject &&
+      typeof resolver.view === 'function' &&
+      typeof resolver.zone === 'function' &&
+      typeof resolver.action === 'function'
+
+    /**
+     * The app calls `view`, `zone` and `action` on the resolver for each lookup
+     */
+    if (!hasMethods) {
+      throw new InvalidArgumentsException(
+        'Invalid App arguments. The "resolver" argument must have the methods "view", "zone" and "action"'
+      )
+    }
   }
 
   /**

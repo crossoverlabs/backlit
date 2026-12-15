@@ -7,6 +7,7 @@
  * file that was distributed with this source code.
  */
 
+import { InvalidArgumentsException } from '@poppinss/exception'
 import MiddlewareStack from '@poppinss/middleware'
 
 import type { Context } from './context.ts'
@@ -58,12 +59,41 @@ export class MiddlewareRunner {
    * ```
    */
   constructor(middleware: Middleware[], errorHandler: ErrorHandler) {
+    this.#assertArguments(middleware, errorHandler)
     for (const handler of middleware) {
       this.#stack.add(handler)
     }
     this.#stack.freeze()
     this.#errorHandler = errorHandler
     debug('middleware runner has %d middleware', this.#stack.all().size)
+  }
+
+  /**
+   * Checks the arguments at run time, because an integration that does not
+   * use TypeScript can pass any value. It throws `InvalidArgumentsException`
+   * for a wrong argument.
+   */
+  #assertArguments(middleware: Middleware[], errorHandler: ErrorHandler): void {
+    const isMiddlewareValid =
+      Array.isArray(middleware) && middleware.every((handler) => typeof handler === 'function')
+
+    /**
+     * The runner runs each item of the middleware list in order
+     */
+    if (!isMiddlewareValid) {
+      throw new InvalidArgumentsException(
+        'Invalid MiddlewareRunner arguments. The "middleware" argument must be an array of functions'
+      )
+    }
+
+    /**
+     * The runner calls the error handler when a middleware or the last step throws
+     */
+    if (typeof errorHandler !== 'function') {
+      throw new InvalidArgumentsException(
+        'Invalid MiddlewareRunner arguments. The "errorHandler" argument must be a function'
+      )
+    }
   }
 
   /**
