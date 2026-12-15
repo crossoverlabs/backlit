@@ -17,6 +17,7 @@ import { getActiveTest } from '@japa/runner'
 import type {
   BacklitResponse,
   ErrorResponse,
+  Manifest,
   RedirectResponse,
   SuccessResponse,
 } from '@usebacklit/protocol'
@@ -46,6 +47,16 @@ export function error(status: number, message: string): ErrorResponse {
 }
 
 /**
+ * The route of a view, a zone and an action, with the path segment of its
+ * kind and the options of its request
+ */
+export const CALL_ROUTES = [
+  { kind: 'view' as const, segment: 'views', init: {} },
+  { kind: 'zone' as const, segment: 'zones', init: {} },
+  { kind: 'action' as const, segment: 'actions', init: { method: 'POST' } },
+]
+
+/**
  * A stream that yields each response in its order, as a view or an action
  * that streams does.
  */
@@ -60,9 +71,14 @@ export async function* streamOf(...responses: BacklitResponse[]): AsyncIterable<
  * of AdonisJS and a logger that keeps each line in `logs`. Each request gets
  * an id, and the logger of the request writes it as `request_id`. The app mounts a
  * Backlit `App` with the resolver and the adapter options that the test
- * gives. The server closes when the test ends.
+ * gives, and the manifest when the test gives one. The server closes when the
+ * test ends.
  */
-export async function startAdonisJsApp(options: { resolver: Resolver; adapter?: AdonisJsOptions }) {
+export async function startAdonisJsApp(options: {
+  resolver: Resolver
+  adapter?: AdonisJsOptions
+  manifest?: Manifest
+}) {
   const test = getActiveTest()
   if (test === undefined) {
     throw new TypeError('startAdonisJsApp runs only inside a test')
@@ -89,7 +105,10 @@ export async function startAdonisJsApp(options: { resolver: Resolver; adapter?: 
     }),
   ])
 
-  new App(options.resolver).mount(adonisjs(server.getRouter(), options.adapter))
+  new App(
+    options.resolver,
+    options.manifest === undefined ? {} : { manifest: options.manifest }
+  ).mount(adonisjs(server.getRouter(), options.adapter))
   await server.boot()
 
   const http = createServer((req, res) => server.handle(req, res))

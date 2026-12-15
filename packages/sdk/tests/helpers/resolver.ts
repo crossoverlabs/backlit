@@ -38,6 +38,19 @@ export class FakeResolver implements Resolver {
     return this
   }
 
+  /**
+   * Adds a view, a zone or an action by its kind, with its name in `name`
+   */
+  add(
+    kind: 'view' | 'zone' | 'action',
+    address: { resource: string; name: string },
+    handler: FakeHandler
+  ) {
+    const map = kind === 'view' ? this.#views : kind === 'zone' ? this.#zones : this.#actions
+    map.set(`${address.resource}.${address.name}`, { params: [], ...handler })
+    return this
+  }
+
   async view(address: { resource: string; view: string }) {
     return this.#views.get(`${address.resource}.${address.view}`) ?? null
   }

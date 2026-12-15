@@ -10,7 +10,12 @@
 import type { HttpContext, Router } from '@adonisjs/core/http'
 import { InvalidArgumentsException } from '@poppinss/exception'
 import { type App, HttpData, HttpKernel } from '@usebacklit/foundation'
-import type { AdapterContract, HttpAddress, HttpErrorReporter } from '@usebacklit/foundation/types'
+import type {
+  AdapterContract,
+  HttpAddress,
+  HttpErrorReporter,
+  HttpReply,
+} from '@usebacklit/foundation/types'
 
 import debug from '../debug.ts'
 import { adonisContext } from './adonis_context.ts'
@@ -18,13 +23,19 @@ import type { AdonisJsOptions } from '../types/adonisjs.ts'
 
 /**
  * Runs the calls of Backlit inside an AdonisJS app. `App.mount` gives it the
- * `App`, and it adds two routes to the router of the app:
+ * `App`, and it adds four routes to the router of the app:
  *
- * - `GET <prefix>/views/:resource/:view` renders a view.
- * - `POST <prefix>/actions/:resource/:action` invokes an action.
+ * - `GET <prefix>/manifest` gives the manifest of the app.
+ * - `GET <prefix>/views/:resource/:view/*` renders a view.
+ * - `GET <prefix>/zones/:resource/:zone/*` renders a zone.
+ * - `POST <prefix>/actions/:resource/:action/*` invokes an action with its
+ *   body.
  *
- * The routes give no args, so they reach only a view or an action with no
- * params. The adapter does not add the routes of the manifest and of a zone.
+ * The rest of the path holds the args, one path segment for each arg. A
+ * client encodes each arg with `encodeURIComponent`, so an arg with a `/`
+ * arrives whole. A path with no args reaches a view, a zone or an action with
+ * no params. The zone gets the header `x-backlit-zone-id` in
+ * `ctx.http.headers`, as each call gets each header of its request.
  *
  * AdonisJS owns the request. The middleware of the app, such as its body
  * parser, run before a route of Backlit. `ctx.http` reads the cookies, the IP
@@ -98,7 +109,8 @@ export class AdonisJsAdapter implements AdapterContract {
    * Makes the HTTP kernel of the `App`, and adds the routes of Backlit to the
    * router.
    *
-   * @param app - The Backlit app whose views and actions the routes run
+   * @param app - The Backlit app whose manifest, views, zones and actions the
+   *   routes give
    *
    * @example
    * ```ts
@@ -110,47 +122,67 @@ export class AdonisJsAdapter implements AdapterContract {
       onError: this.#config.onError,
       middleware: this.#config.middleware,
     })
-    const prefix = this.#config.prefix
-    const viewPattern = `${prefix}/views/:resource/:view`
-    const actionPattern = `${prefix}/actions/:resource/:action`
 
     debug(
       'attaching the AdonisJS adapter with prefix "%s", %d middleware and the %s onError',
-      prefix,
+      this.#config.prefix,
       this.#config.middleware.length,
       this.#config.onError === this.#logError ? 'default' : 'app'
     )
 
-    /**
-     * The routes give no args yet, so they reach only a view or an action
-     * with no params
-     */
-    debug('adding route GET %s', viewPattern)
-    this.#router.get(viewPattern, (ctx) =>
-      this.#handle(kernel, ctx, {
-        kind: 'view',
-        resource: String(ctx.params.resource),
-        name: String(ctx.params.view),
-        args: [],
-      })
-    )
+    this.#addManifestRoute(kernel)
+    this.#addCallRoutes(kernel, 'get', 'view')
+    this.#addCallRoutes(kernel, 'get', 'zone')
+    this.#addCallRoutes(kernel, 'post', 'action')
+  }
 
-    debug('adding route POST %s', actionPattern)
-    this.#router.post(actionPattern, (ctx) =>
+  /**
+   * Adds `GET <prefix>/manifest`. The kernel answers it with no middleware.
+   */
+  #addManifestRoute(kernel: HttpKernel): void {
+    const pattern = `${this.#config.prefix}/manifest`
+    debug('adding route GET %s', pattern)
+    this.#router.get(pattern, ({ response }) => {
+      this.#send(response, kernel.manifest(), 'the manifest')
+    })
+  }
+
+  /**
+   * Adds the two routes of one kind: one with no args, and one with `/*`
+   * for the args. AdonisJS needs both, because a wildcard matches only a
+   * path with at least one segment after it. The param of the name is the
+   * kind, such as `:view`.
+   */
+  #addCallRoutes(kernel: HttpKernel, method: 'get' | 'post', kind: HttpAddress['kind']): void {
+    const pattern = `${this.#config.prefix}/${kind}s/:resource/:${kind}`
+    const handler = (ctx: HttpContext) =>
       this.#handle(kernel, ctx, {
-        kind: 'action',
+        kind,
         resource: String(ctx.params.resource),
-        name: String(ctx.params.action),
-        args: [],
+        name: String(ctx.params[kind]),
+        args: this.#args(ctx),
       })
-    )
+
+    const paths = [pattern, `${pattern}/*`]
+    paths.forEach((path) => {
+      debug('adding route %s %s', method.toUpperCase(), path)
+      this.#router[method](path, handler)
+    })
+  }
+
+  /**
+   * The args of the call, from the wildcard of the route. AdonisJS gives one
+   * decoded value for each path segment, and no wildcard for the route with
+   * no args.
+   */
+  #args(ctx: HttpContext): string[] {
+    const wildcard: unknown = ctx.params['*']
+    return Array.isArray(wildcard) ? wildcard.map(String) : []
   }
 
   /**
    * Maps the request of AdonisJS to `ctx.http`, runs the call, and writes the
-   * reply to the response of AdonisJS. A stream goes out as SSE events in a
-   * web `Response`: `response.send` copies its status and its headers, and
-   * streams its body.
+   * reply to the response of AdonisJS.
    */
   async #handle(kernel: HttpKernel, ctx: HttpContext, address: HttpAddress): Promise<void> {
     const { request, response } = ctx
@@ -178,14 +210,20 @@ export class AdonisJsAdapter implements AdapterContract {
     })
 
     const reply = await kernel.handle(http, address)
+    this.#send(response, reply, `${address.kind} "${address.resource}.${address.name}"`)
+  }
+
+  /**
+   * Writes a reply of the kernel to the response of AdonisJS. A stream goes
+   * out as SSE events in a web `Response`: `response.send` copies its status
+   * and its headers, and streams its body.
+   */
+  #send(response: HttpContext['response'], reply: HttpReply, label: string): void {
+    /**
+     * A stream writes each event when the kernel gives it
+     */
     if (reply.contentType === 'text/event-stream') {
-      debug(
-        'replying to %s "%s.%s" with a stream, status %d',
-        address.kind,
-        address.resource,
-        address.name,
-        reply.status
-      )
+      debug('replying to %s with a stream, status %d', label, reply.status)
       response.send(
         new Response(this.#stream(reply.body), {
           status: reply.status,
@@ -194,6 +232,7 @@ export class AdonisJsAdapter implements AdapterContract {
       )
       return
     }
+
     response.status(reply.status)
     response.header('content-type', reply.contentType)
     response.send(reply.body)
