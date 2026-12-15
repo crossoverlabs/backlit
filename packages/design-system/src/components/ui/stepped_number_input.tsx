@@ -56,7 +56,6 @@ function SteppedNumberInput({
   className,
   format,
   locale,
-  min,
   monospace = false,
   prefix,
   suffix,
@@ -70,7 +69,7 @@ function SteppedNumberInput({
     steppers: 'on',
     font: monospace ? 'mono' : 'sans',
   })
-  const keys = new NumberInputKeys(format, locale, min)
+  const keys = new NumberInputKeys(format, locale)
   const prefixId = useId()
   const suffixId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -92,7 +91,6 @@ function SteppedNumberInput({
       className={cn('w-full', className, variantClasses)}
       format={format}
       locale={locale}
-      min={min}
       {...props}
     >
       <NumberFieldPrimitive.Group

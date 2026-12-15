@@ -23,20 +23,6 @@ test.each(stepperModes)(
   }
 )
 
-test.each(stepperModes)(
-  'a number input with steppers $name and min 0 keeps 7 when the person types "-"',
-  async ({ steppers }) => {
-    await render(<StockInput initial={7} min={0} steppers={steppers} />)
-    const input = page.getByLabelText('Stock')
-
-    await userEvent.tripleClick(input)
-    await userEvent.keyboard('-')
-
-    await expect.element(input).toHaveValue('7')
-    await expect.element(page.getByTestId('value')).toHaveTextContent('7')
-  }
-)
-
 test('a cleared number input gives null to onValueChange', async () => {
   await render(<StockInput initial={42} />)
 
