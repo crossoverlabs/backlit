@@ -69,16 +69,16 @@ export async function* streamOf(...responses: BacklitResponse[]): AsyncIterable<
 /**
  * An AdonisJS app on a free port of Node.js, with the body parser middleware
  * of AdonisJS and a logger that keeps each line in `logs`. Each request gets
- * an id, and the logger of the request writes it as `request_id`. The app mounts a
- * Backlit `App` with the resolver and the adapter options that the test
- * gives, and the manifest when the test gives one. The server closes when the
- * test ends.
+ * an id, and the logger of the request writes it as `request_id`. The app mounts
+ * the Backlit `App` that the test gives, or an `App` with the resolver and the
+ * manifest that the test gives, with the adapter options of the test. The
+ * server closes when the test ends.
  */
-export async function startAdonisJsApp(options: {
-  resolver: Resolver
-  adapter?: AdonisJsOptions
-  manifest?: Manifest
-}) {
+export async function startAdonisJsApp(
+  options: ({ resolver: Resolver; manifest?: Manifest } | { app: App }) & {
+    adapter?: AdonisJsOptions
+  }
+) {
   const test = getActiveTest()
   if (test === undefined) {
     throw new TypeError('startAdonisJsApp runs only inside a test')
@@ -105,10 +105,14 @@ export async function startAdonisJsApp(options: {
     }),
   ])
 
-  new App(
-    options.resolver,
-    options.manifest === undefined ? {} : { manifest: options.manifest }
-  ).mount(adonisjs(server.getRouter(), options.adapter))
+  const backlitApp =
+    'app' in options
+      ? options.app
+      : new App(
+          options.resolver,
+          options.manifest === undefined ? {} : { manifest: options.manifest }
+        )
+  backlitApp.mount(adonisjs(server.getRouter(), options.adapter))
   await server.boot()
 
   const http = createServer((req, res) => server.handle(req, res))
