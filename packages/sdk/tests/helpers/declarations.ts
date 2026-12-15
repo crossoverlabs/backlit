@@ -9,11 +9,11 @@
 
 /**
  * The tests add a macro and a getter to `Context` and to `HttpData`, as an
- * app does with `declare module '@usebacklit/sdk'`. Inside `sdk`, TypeScript
- * does not augment the package by its own name, so the tests augment the
- * entry file that `@usebacklit/sdk` points to.
+ * app does with `declare module '@usebacklit/sdk'`. The `paths` of
+ * `tsconfig.json` point `@usebacklit/sdk` at `src/main.ts`, so the tests
+ * augment the same module as an app and as `src/resources/responses.ts`.
  */
-declare module '../../src/main.ts' {
+declare module '@usebacklit/sdk' {
   interface Context {
     can(ability: string): boolean
     locale: string

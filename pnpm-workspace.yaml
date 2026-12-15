@@ -19,6 +19,7 @@ catalog:
   '@release-it/bumper': 8.0.1
   '@release-it/conventional-changelog': 12.0.2
   '@shadcn/lint': 0.2.5
+  '@standard-schema/spec': 1.1.0
   '@storybook/addon-a11y': 11.0.5
   '@storybook/addon-themes': 11.0.5
   '@storybook/addon-vitest': 11.0.5
@@ -56,6 +57,7 @@ catalog:
   vitest-browser-react: 2.3.0
   workerd: 1.20261207.1
   wrangler: 4.173.1
+  zod: 4.6.7
 
 # The peer dependency ranges of the published packages. The default catalog
 # pins one exact version for the dev dependencies, so the tests run on one
