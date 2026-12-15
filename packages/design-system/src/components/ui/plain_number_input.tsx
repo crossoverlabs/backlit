@@ -4,6 +4,7 @@ import { NumberField as NumberFieldPrimitive } from '@base-ui/react/number-field
 
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
+import { NumberInputKeys } from '../../number/number_input_keys.ts'
 
 /*
  * The box of the input, drawn by the group, so a prefix and a suffix sit
@@ -45,6 +46,7 @@ function PlainNumberInput({
   className,
   format,
   locale,
+  min,
   monospace = false,
   prefix,
   suffix,
@@ -58,11 +60,7 @@ function PlainNumberInput({
     steppers: 'off',
     font: monospace ? 'mono' : 'sans',
   })
-  const decimalMark =
-    format?.maximumFractionDigits === 0
-      ? new Intl.NumberFormat(locale).formatToParts(1.5).find((part) => part.type === 'decimal')
-          ?.value
-      : undefined
+  const keys = new NumberInputKeys(format, locale, min)
   const prefixId = useId()
   const suffixId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -84,6 +82,7 @@ function PlainNumberInput({
       className={cn('w-full', className, variantClasses)}
       format={format}
       locale={locale}
+      min={min}
       {...props}
     >
       <NumberFieldPrimitive.Group
@@ -111,7 +110,7 @@ function PlainNumberInput({
             getVariantClasses('cn-number-input-input', {})
           )}
           onKeyDown={(event) => {
-            if (decimalMark !== undefined && event.key === decimalMark) {
+            if (!keys.allows(event.key)) {
               event.preventDefault()
             }
             /*

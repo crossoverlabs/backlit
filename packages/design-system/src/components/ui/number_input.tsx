@@ -17,6 +17,8 @@ import { SteppedNumberInput } from './stepped_number_input.tsx'
  * numbers: it refuses the key of the decimal mark of the locale, such as "."
  * in en-US and "," in de-DE. A pasted fraction is rounded by Base UI.
  *
+ * With `min` at 0 or more, the input refuses the key of the minus sign.
+ *
  * With `steppers={false}`, the input has no step buttons, and the arrow keys
  * do not step the value. Use it for a number that is not a quantity, such as
  * an order number. `monospace` draws the value in the monospace font.
