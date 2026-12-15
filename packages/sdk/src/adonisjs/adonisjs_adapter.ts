@@ -23,6 +23,9 @@ import type { AdonisJsOptions } from '../types/adonisjs.ts'
  * - `GET <prefix>/views/:resource/:view` renders a view.
  * - `POST <prefix>/actions/:resource/:action` invokes an action.
  *
+ * The routes give no args, so they reach only a view or an action with no
+ * params. The adapter does not add the routes of the manifest and of a zone.
+ *
  * AdonisJS owns the request. The middleware of the app, such as its body
  * parser, run before a route of Backlit. `ctx.http` reads the cookies, the IP
  * address and the parsed body from AdonisJS. `ctx.http.body()` gives
@@ -118,12 +121,17 @@ export class AdonisJsAdapter implements AdapterContract {
       this.#config.onError === this.#logError ? 'default' : 'app'
     )
 
+    /**
+     * The routes give no args yet, so they reach only a view or an action
+     * with no params
+     */
     debug('adding route GET %s', viewPattern)
     this.#router.get(viewPattern, (ctx) =>
       this.#handle(kernel, ctx, {
         kind: 'view',
         resource: String(ctx.params.resource),
         name: String(ctx.params.view),
+        args: [],
       })
     )
 
@@ -133,6 +141,7 @@ export class AdonisJsAdapter implements AdapterContract {
         kind: 'action',
         resource: String(ctx.params.resource),
         name: String(ctx.params.action),
+        args: [],
       })
     )
   }

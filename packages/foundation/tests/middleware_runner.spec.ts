@@ -87,7 +87,7 @@ test.group('MiddlewareRunner', () => {
     const ctx = makeContext()
 
     const result = await new MiddlewareRunner([auth], toServerError).run(ctx, () =>
-      app.renderView(ctx, { resource: 'invoices', view: 'index' })
+      app.renderView(ctx, { resource: 'invoices', view: 'index', args: [] })
     )
 
     assert.deepEqual(result, success())

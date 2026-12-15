@@ -52,13 +52,13 @@ export class FakeAdapter implements AdapterContract {
     }
 
     if (kind === 'view') {
-      const resolution = await this.#app.resolve('view', { resource, view: name })
+      const resolution = await this.#app.resolve('view', { resource, view: name, args: [] })
       ctx.isPublic = resolution.isPublic
-      return this.#app.renderView(ctx, { resource, view: name })
+      return this.#app.renderView(ctx, { resource, view: name, args: [] })
     }
 
-    const resolution = await this.#app.resolve('action', { resource, action: name })
+    const resolution = await this.#app.resolve('action', { resource, action: name, args: [] })
     ctx.isPublic = resolution.isPublic
-    return this.#app.invokeAction(ctx, { resource, action: name }, input)
+    return this.#app.invokeAction(ctx, { resource, action: name, args: [] }, input)
   }
 }

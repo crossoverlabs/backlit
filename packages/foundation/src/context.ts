@@ -12,11 +12,12 @@ import Macroable from '@poppinss/macroable'
 import type { HttpData, Protocol, StdioData, User } from './types.ts'
 
 /**
- * The context of one call to a view or an action.
+ * The context of one call to a view, a zone or an action.
  *
  * The integration makes it. It calls `App.resolve` before the middleware
- * chain, and makes the context with `kind`, `resource`, `name` and
- * `isPublic`, so that a middleware knows the address.
+ * chain, and makes the context with `kind`, `resource`, `name`, `args` and
+ * `isPublic`, so that a middleware knows the address. The core sets `args`
+ * and `params` again before the handler runs.
  *
  * @example
  * ```ts
@@ -81,14 +82,14 @@ export class Context extends Macroable {
   protocol: Protocol
 
   /**
-   * Whether the call renders a view or invokes an action.
+   * Whether the call renders a view, renders a zone or invokes an action.
    *
    * @example
    * ```ts
    * const isAction = ctx.kind === 'action'
    * ```
    */
-  kind: 'view' | 'action'
+  kind: 'view' | 'zone' | 'action'
 
   /**
    * The resource of the address.
@@ -101,7 +102,7 @@ export class Context extends Macroable {
   resource: string
 
   /**
-   * The name of the view or the action in the resource.
+   * The name of the view, the zone or the action in the resource.
    *
    * @example
    * ```ts
@@ -111,7 +112,36 @@ export class Context extends Macroable {
   name: string
 
   /**
-   * Whether the view or the action runs with no user.
+   * The values of the params of the address, in their order. The core sets
+   * it before the handler runs.
+   *
+   * @example
+   * ```ts
+   * const [invoiceId] = ctx.args
+   * ```
+   */
+  args: string[]
+
+  /**
+   * The values of the params of the address, by the names that the handler
+   * declares. The core fills it before the handler runs. It is empty before,
+   * so a middleware reads each name as `string | undefined`. It has no
+   * prototype, so a name that the handler does not declare, such as
+   * `constructor`, gives `undefined`. A handler gets it typed from the names
+   * of its params (`HandlerContext`).
+   *
+   * @example
+   * ```ts
+   * const invoiceId = ctx.params.id
+   * ```
+   */
+  params: Record<string, string | undefined> = Object.create(null) as Record<
+    string,
+    string | undefined
+  >
+
+  /**
+   * Whether the view, the zone or the action runs with no user.
    *
    * @example
    * ```ts
@@ -154,7 +184,8 @@ export class Context extends Macroable {
 
   /**
    * @param values - The protocol, the address and the transport data of the
-   *   call, and the user when the integration knows it
+   *   call, and the user when the integration knows it. `args` is empty when
+   *   the integration does not give it.
    *
    * @example
    * ```ts
@@ -169,9 +200,10 @@ export class Context extends Macroable {
    */
   constructor(values: {
     protocol: Protocol
-    kind: 'view' | 'action'
+    kind: 'view' | 'zone' | 'action'
     resource: string
     name: string
+    args?: string[]
     isPublic: boolean
     http?: HttpData
     stdio?: StdioData
@@ -182,6 +214,7 @@ export class Context extends Macroable {
     this.kind = values.kind
     this.resource = values.resource
     this.name = values.name
+    this.args = values.args ?? []
     this.isPublic = values.isPublic
 
     /**

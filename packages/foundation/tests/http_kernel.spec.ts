@@ -10,7 +10,7 @@
 import { test } from '@japa/runner'
 import { InvalidArgumentsException } from '@poppinss/exception'
 
-import { error, refresh, streamOf, success } from './helpers/calls.ts'
+import { error, makeManifest, refresh, streamOf, success } from './helpers/calls.ts'
 import {
   makeHttpRequest,
   makeHttpRequestWithFailingBody,
@@ -20,7 +20,7 @@ import {
 import { FailingResolver, FakeResolver } from './helpers/resolver.ts'
 import { eventNames, recordTraces } from './helpers/tracing.ts'
 import { App, Context, HttpKernel, tracingChannels } from '../src/main.ts'
-import type { HttpKernelOptions, Middleware } from '../src/types.ts'
+import type { HttpAddress, HttpKernelOptions, Middleware } from '../src/types.ts'
 
 test.group('HttpKernel | entry points', () => {
   test('call the view with the protocol, the address and ctx.http', async ({ assert }) => {
@@ -41,6 +41,7 @@ test.group('HttpKernel | entry points', () => {
       kind: 'view',
       resource: 'invoices',
       name: 'index',
+      args: [],
     })
 
     assert.lengthOf(seen, 1)
@@ -75,6 +76,7 @@ test.group('HttpKernel | entry points', () => {
       kind: 'action',
       resource: 'invoices',
       name: 'update',
+      args: [],
     })
 
     assert.lengthOf(calls, 1)
@@ -110,6 +112,7 @@ test.group('HttpKernel | entry points', () => {
         kind: 'action',
         resource: 'invoices',
         name: 'update',
+        args: [],
       })
 
       assert.deepEqual(inputs, [{ amount: '10' }])
@@ -139,6 +142,7 @@ test.group('HttpKernel | entry points', () => {
       kind: 'action',
       resource: 'invoices',
       name: 'update',
+      args: [],
     })
 
     assert.deepEqual(inputs, ['amount'])
@@ -169,6 +173,7 @@ test.group('HttpKernel | entry points', () => {
       kind: 'action',
       resource: 'invoices',
       name: 'update',
+      args: [],
     })
 
     assert.lengthOf(reads, 1)
@@ -187,6 +192,7 @@ test.group('HttpKernel | entry points', () => {
       kind: 'view',
       resource: 'invoices',
       name: 'index',
+      args: [],
     })
 
     assert.equal(reply.status, 200)
@@ -217,7 +223,12 @@ test.group('HttpKernel | entry points', () => {
     await new HttpKernel(new App(resolver), {
       middleware: [first, second],
       onError: () => {},
-    }).handle(makeHttpRequest().http, { kind: 'view', resource: 'invoices', name: 'index' })
+    }).handle(makeHttpRequest().http, {
+      kind: 'view',
+      resource: 'invoices',
+      name: 'index',
+      args: [],
+    })
 
     assert.deepEqual(steps, ['first', 'second', 'view'])
   })
@@ -236,7 +247,7 @@ test.group('HttpKernel | entry points', () => {
       { isPublic: false, call: async () => success() }
     )
     const kernel = new HttpKernel(new App(resolver), { middleware: [auth], onError: () => {} })
-    const address = { kind: 'view', resource: 'invoices', name: 'index' } as const
+    const address: HttpAddress = { kind: 'view', resource: 'invoices', name: 'index', args: [] }
 
     const signedIn = await kernel.handle(
       makeHttpRequest({ cookies: { session: 'abc' } }).http,
@@ -249,9 +260,134 @@ test.group('HttpKernel | entry points', () => {
   })
 })
 
+test.group('HttpKernel | zones and args', () => {
+  test('call the zone with its kind, its args and its params, and read no body', async ({
+    assert,
+  }) => {
+    const seen: Context[] = []
+    const resolver = new FakeResolver().addZone(
+      { resource: 'invoices', zone: 'payments' },
+      {
+        isPublic: true,
+        params: ['id'],
+        call: async (ctx) => {
+          seen.push(ctx)
+          return success()
+        },
+      }
+    )
+    const { http, bodyparser } = makeHttpRequest({ body: '{', contentType: 'application/json' })
+
+    const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(http, {
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'payments',
+      args: ['7'],
+    })
+
+    assert.equal(reply.status, 200)
+    assert.equal(bodyparser.reads, 0)
+    assert.lengthOf(seen, 1)
+    assert.equal(seen[0]?.kind, 'zone')
+    assert.equal(seen[0]?.name, 'payments')
+    assert.deepEqual(seen[0]?.args, ['7'])
+    assert.deepEqual(seen[0]?.params, { id: '7' })
+    assert.strictEqual(seen[0]?.http, http)
+  })
+
+  test('call the action with its params and the body as its input', async ({ assert }) => {
+    const calls: { params: Record<string, string>; input: unknown }[] = []
+    const resolver = new FakeResolver().addAction(
+      { resource: 'invoices', action: 'approve' },
+      {
+        isPublic: true,
+        params: ['id'],
+        call: async (ctx, input) => {
+          calls.push({ params: ctx.params, input })
+          return refresh()
+        },
+      }
+    )
+    const { http } = makeHttpRequest({
+      method: 'POST',
+      body: '{"note":"Paid"}',
+      contentType: 'application/json',
+    })
+
+    await new HttpKernel(new App(resolver), { onError: () => {} }).handle(http, {
+      kind: 'action',
+      resource: 'invoices',
+      name: 'approve',
+      args: ['7'],
+    })
+
+    assert.deepEqual(calls, [{ params: { id: '7' }, input: { note: 'Paid' } }])
+  })
+
+  test('give the args of the route to the middleware', async ({ assert }) => {
+    const seen: string[][] = []
+    const resolver = new FakeResolver().addView(
+      { resource: 'invoices', view: 'show' },
+      { isPublic: true, params: ['id'], call: async () => success() }
+    )
+    const middleware: Middleware = async (ctx, next) => {
+      seen.push(ctx.args)
+      return next()
+    }
+
+    await new HttpKernel(new App(resolver), { middleware: [middleware], onError: () => {} }).handle(
+      makeHttpRequest().http,
+      { kind: 'view', resource: 'invoices', name: 'show', args: ['7'] }
+    )
+
+    assert.deepEqual(seen, [['7']])
+  })
+})
+
+test.group('HttpKernel | manifest', () => {
+  test('give the manifest with status 200 and the Backlit media type', ({ assert }) => {
+    const manifest = makeManifest()
+    const kernel = new HttpKernel(new App(new FakeResolver(), { manifest }), {
+      onError: () => {},
+    })
+
+    assert.deepEqual(kernel.manifest(), {
+      status: 200,
+      contentType: 'application/vnd.backlit+json',
+      body: JSON.stringify(manifest),
+    })
+  })
+
+  test('give an error response with status 404 when the app has no manifest', ({ assert }) => {
+    const kernel = new HttpKernel(new App(new FakeResolver()), { onError: () => {} })
+
+    assert.deepEqual(kernel.manifest(), {
+      status: 404,
+      contentType: 'application/vnd.backlit+json',
+      body: JSON.stringify(error(404, 'No manifest')),
+    })
+  })
+
+  test('give the manifest with no middleware of the list and no resolver', ({ assert }) => {
+    const stack: string[] = []
+    const refuse: Middleware = async () => {
+      stack.push('middleware')
+      return error(401, 'Sign in')
+    }
+    const resolver = new FakeResolver()
+    const app = new App(resolver, { manifest: makeManifest() })
+
+    const reply = new HttpKernel(app, { middleware: [refuse], onError: () => {} }).manifest()
+
+    assert.equal(reply.status, 200)
+    assert.deepEqual(stack, [])
+    assert.equal(resolver.lookupCount, 0)
+  })
+})
+
 test.group('HttpKernel | unknown address', () => {
   test('give an error response with status 404 for an unknown {kind}, and run no middleware')
-    .with([{ kind: 'view' as const }, { kind: 'action' as const }])
+    .with([{ kind: 'view' as const }, { kind: 'zone' as const }, { kind: 'action' as const }])
     .run(async ({ assert }, { kind }) => {
       let ran = false
       const middleware: Middleware = async (_ctx, next) => {
@@ -266,6 +402,7 @@ test.group('HttpKernel | unknown address', () => {
         kind,
         resource: 'invoices',
         name: 'missing',
+        args: [],
       })
 
       assert.deepEqual(reply, {
@@ -274,6 +411,51 @@ test.group('HttpKernel | unknown address', () => {
         body: JSON.stringify(error(404, `Unknown ${kind} "invoices.missing"`)),
       })
       assert.isFalse(ran)
+    })
+
+  test(
+    'give an error response with status 404 for a {kind} with {count} args, and run no middleware'
+  )
+    .with([
+      { kind: 'view' as const, count: 'no', args: [] },
+      { kind: 'zone' as const, count: 'two', args: ['7', '8'] },
+      { kind: 'action' as const, count: 'two', args: ['7', '8'] },
+    ])
+    .run(async ({ assert }, { kind, args }) => {
+      const stack: string[] = []
+      const handler = {
+        isPublic: true,
+        params: ['id'],
+        call: async () => {
+          stack.push('handler')
+          return success()
+        },
+      }
+      const resolver = new FakeResolver()
+        .addView({ resource: 'invoices', view: 'show' }, handler)
+        .addZone({ resource: 'invoices', zone: 'show' }, handler)
+        .addAction({ resource: 'invoices', action: 'show' }, handler)
+      const middleware: Middleware = async (_ctx, next) => {
+        stack.push('middleware')
+        return next()
+      }
+
+      const reply = await new HttpKernel(new App(resolver), {
+        middleware: [middleware],
+        onError: () => {},
+      }).handle(makeHttpRequest({ method: 'POST' }).http, {
+        kind,
+        resource: 'invoices',
+        name: 'show',
+        args,
+      })
+
+      assert.deepEqual(reply, {
+        status: 404,
+        contentType: 'application/vnd.backlit+json',
+        body: JSON.stringify(error(404, `Unknown ${kind} "invoices.show"`)),
+      })
+      assert.deepEqual(stack, [])
     })
 
   test('give the 404 before it reads the body of an unknown action', async ({ assert }) => {
@@ -285,7 +467,7 @@ test.group('HttpKernel | unknown address', () => {
 
     const reply = await new HttpKernel(new App(new FakeResolver()), { onError: () => {} }).handle(
       http,
-      { kind: 'action', resource: 'invoices', name: 'missing' }
+      { kind: 'action', resource: 'invoices', name: 'missing', args: [] }
     )
 
     assert.equal(reply.status, 404)
@@ -305,7 +487,7 @@ test.group('HttpKernel | replies', () => {
 
     const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
       makeHttpRequest().http,
-      { kind: 'view', resource: 'invoices', name: 'index' }
+      { kind: 'view', resource: 'invoices', name: 'index', args: [] }
     )
 
     assert.deepEqual(reply, {
@@ -325,7 +507,7 @@ test.group('HttpKernel | replies', () => {
 
     const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
       makeHttpRequest({ method: 'POST' }).http,
-      { kind: 'action', resource: 'invoices', name: 'import' }
+      { kind: 'action', resource: 'invoices', name: 'import', args: [] }
     )
 
     assert.equal(reply.status, 200)
@@ -369,8 +551,8 @@ test.group('HttpKernel | errors', () => {
       }).handle(
         http,
         failIn === 'action'
-          ? { kind: 'action', resource: 'invoices', name: 'delete' }
-          : { kind: 'view', resource: 'invoices', name: 'index' }
+          ? { kind: 'action', resource: 'invoices', name: 'delete', args: [] }
+          : { kind: 'view', resource: 'invoices', name: 'index', args: [] }
       )
 
       assert.deepEqual(reply, {
@@ -398,7 +580,7 @@ test.group('HttpKernel | errors', () => {
 
     const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
       makeHttpRequest({ method: 'POST' }).http,
-      { kind: 'action', resource: 'invoices', name: 'import' }
+      { kind: 'action', resource: 'invoices', name: 'import', args: [] }
     )
 
     assert.equal(reply.status, 200)
@@ -432,6 +614,7 @@ test.group('HttpKernel | errors', () => {
       kind: 'action',
       resource: 'invoices',
       name: 'import',
+      args: [],
     })
     await readEvents(reply.body)
 
@@ -470,6 +653,7 @@ test.group('HttpKernel | errors', () => {
         kind: 'action',
         resource: 'invoices',
         name: 'update',
+        args: [],
       })
 
       assert.deepEqual(reply, {
@@ -483,6 +667,7 @@ test.group('HttpKernel | errors', () => {
   test('give an error response with status 500 for an error of the resolver of {target}')
     .with([
       { target: 'a view', kind: 'view' as const },
+      { target: 'a zone', kind: 'zone' as const },
       { target: 'an action', kind: 'action' as const },
     ])
     .run(async ({ assert }, { kind }) => {
@@ -490,7 +675,7 @@ test.group('HttpKernel | errors', () => {
 
       const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
         makeHttpRequest({ method: 'POST' }).http,
-        { kind, resource: 'invoices', name: 'index' }
+        { kind, resource: 'invoices', name: 'index', args: [] }
       )
 
       assert.deepEqual(reply, {
@@ -503,6 +688,7 @@ test.group('HttpKernel | errors', () => {
   test('give an error of the resolver of {target} to onError, with a private context of the route')
     .with([
       { target: 'a view', kind: 'view' as const },
+      { target: 'a zone', kind: 'zone' as const },
       { target: 'an action', kind: 'action' as const },
     ])
     .run(async ({ assert }, { kind }) => {
@@ -514,7 +700,7 @@ test.group('HttpKernel | errors', () => {
         onError: (failed, ctx) => {
           reported.push({ error: failed, ctx })
         },
-      }).handle(http, { kind, resource: 'invoices', name: 'index' })
+      }).handle(http, { kind, resource: 'invoices', name: 'index', args: [] })
 
       assert.lengthOf(reported, 1)
       assert.strictEqual(reported[0]?.error, failure)
@@ -540,6 +726,7 @@ test.group('HttpKernel | errors', () => {
       kind: 'action',
       resource: 'invoices',
       name: 'update',
+      args: [],
     })
 
     assert.deepEqual(reply, {
@@ -564,7 +751,7 @@ test.group('HttpKernel | errors', () => {
       onError: (failed, ctx) => {
         reported.push({ error: failed, ctx })
       },
-    }).handle(http, { kind: 'action', resource: 'invoices', name: 'update' })
+    }).handle(http, { kind: 'action', resource: 'invoices', name: 'update', args: [] })
 
     assert.lengthOf(reported, 1)
     assert.strictEqual(reported[0]?.error, failure)
@@ -588,7 +775,7 @@ test.group('HttpKernel | cookies', () => {
 
     await new HttpKernel(new App(resolver), { middleware: [remember], onError: () => {} }).handle(
       http,
-      { kind: 'view', resource: 'invoices', name: 'index' }
+      { kind: 'view', resource: 'invoices', name: 'index', args: [] }
     )
 
     assert.equal(cookies.get('theme'), 'dark')
@@ -663,7 +850,7 @@ test.group('HttpKernel | tracing', (group) => {
 
     await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
       makeHttpRequest({ cookies: { session: 'abc' } }).http,
-      { kind: 'view', resource: 'invoices', name: 'index' }
+      { kind: 'view', resource: 'invoices', name: 'index', args: [] }
     )
 
     assert.deepEqual(events[0], {
@@ -684,7 +871,7 @@ test.group('HttpKernel | tracing', (group) => {
     await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
       makeHttpRequest({ method: 'POST', body: '{"amount":10}', contentType: 'application/json' })
         .http,
-      { kind: 'action', resource: 'invoices', name: 'update' }
+      { kind: 'action', resource: 'invoices', name: 'update', args: [] }
     )
 
     assert.deepEqual(eventNames(events), ['start', 'end', 'asyncStart', 'asyncEnd'])
@@ -743,8 +930,8 @@ test.group('HttpKernel | tracing', (group) => {
       }).handle(
         http,
         isAction
-          ? { kind: 'action', resource: 'invoices', name: 'update' }
-          : { kind: 'view', resource: 'invoices', name: 'index' }
+          ? { kind: 'action', resource: 'invoices', name: 'update', args: [] }
+          : { kind: 'view', resource: 'invoices', name: 'index', args: [] }
       )
 
       assert.deepEqual(eventNames(events), ['start', 'end', 'error', 'asyncStart', 'asyncEnd'])
@@ -769,7 +956,7 @@ test.group('HttpKernel | tracing', (group) => {
 
     const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
       makeHttpRequest({ method: 'POST' }).http,
-      { kind: 'action', resource: 'invoices', name: 'import' }
+      { kind: 'action', resource: 'invoices', name: 'import', args: [] }
     )
     await readEvents(reply.body)
 
@@ -798,7 +985,7 @@ test.group('HttpKernel | tracing', (group) => {
 
       const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
         makeHttpRequest({ method: 'POST', body, contentType: 'application/json' }).http,
-        { kind, resource: 'invoices', name }
+        { kind, resource: 'invoices', name, args: [] }
       )
 
       assert.equal(reply.status, status)
@@ -815,7 +1002,7 @@ test.group('HttpKernel | tracing', (group) => {
 
     const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
       makeHttpRequest({ method: 'POST' }).http,
-      { kind: 'action', resource: 'invoices', name: 'import' }
+      { kind: 'action', resource: 'invoices', name: 'import', args: [] }
     )
     const namesAtReply = eventNames(events)
     await readEvents(reply.body)
@@ -834,7 +1021,7 @@ test.group('HttpKernel | tracing', (group) => {
 
     const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
       makeHttpRequest({ method: 'POST' }).http,
-      { kind: 'action', resource: 'invoices', name: 'import' }
+      { kind: 'action', resource: 'invoices', name: 'import', args: [] }
     )
     if (typeof reply.body === 'string') {
       throw new TypeError('The reply is one response, not a stream')
@@ -861,7 +1048,12 @@ test.group('HttpKernel | tracing', (group) => {
           onError: () => {
             throw reporterFailure
           },
-        }).handle(makeHttpRequest().http, { kind: 'view', resource: 'invoices', name: 'index' }),
+        }).handle(makeHttpRequest().http, {
+          kind: 'view',
+          resource: 'invoices',
+          name: 'index',
+          args: [],
+        }),
       'The error tracker is down'
     )
 
@@ -874,6 +1066,40 @@ test.group('HttpKernel | tracing', (group) => {
       'asyncEnd',
     ])
     assert.strictEqual(events[3]?.data.error, reporterFailure)
+  })
+
+  test('publish the kind zone and no args for a call of a zone', async ({ assert }) => {
+    const events = recordTraces()
+    const resolver = new FakeResolver().addZone(
+      { resource: 'invoices', zone: 'payments' },
+      { isPublic: true, params: ['id'], call: async () => success() }
+    )
+
+    await new HttpKernel(new App(resolver), { onError: () => {} }).handle(makeHttpRequest().http, {
+      kind: 'zone',
+      resource: 'invoices',
+      name: 'payments',
+      args: ['7'],
+    })
+
+    assert.deepEqual(events[0], {
+      event: 'start',
+      data: { kind: 'zone', resource: 'invoices', name: 'payments' },
+    })
+    assert.deepEqual(events.at(-1), {
+      event: 'asyncEnd',
+      data: { kind: 'zone', resource: 'invoices', name: 'payments', status: 200 },
+    })
+  })
+
+  test('publish nothing for the manifest', ({ assert }) => {
+    const events = recordTraces()
+
+    new HttpKernel(new App(new FakeResolver(), { manifest: makeManifest() }), {
+      onError: () => {},
+    }).manifest()
+
+    assert.deepEqual(events, [])
   })
 
   test('publish nothing for a call that starts with no subscriber', async ({ assert }) => {
@@ -891,7 +1117,7 @@ test.group('HttpKernel | tracing', (group) => {
 
     const reply = await new HttpKernel(new App(resolver), { onError: () => {} }).handle(
       makeHttpRequest().http,
-      { kind: 'view', resource: 'invoices', name: 'index' }
+      { kind: 'view', resource: 'invoices', name: 'index', args: [] }
     )
 
     assert.equal(reply.status, 200)

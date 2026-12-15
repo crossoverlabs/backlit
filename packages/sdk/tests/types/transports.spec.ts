@@ -8,7 +8,7 @@
  */
 
 import { test } from '@japa/runner'
-import type { BacklitResponse as ProtocolBacklitResponse } from '@usebacklit/protocol'
+import type { BacklitResponse as ProtocolBacklitResponse, Manifest } from '@usebacklit/protocol'
 
 import {
   App,
@@ -89,10 +89,94 @@ test.group('Types | the server API of the transports', () => {
 
   test('make an App with a resolver of handlers', ({ expectTypeOf }) => {
     expectTypeOf<Resolver['view']>().returns.toEqualTypeOf<Promise<Handler | null>>()
+    expectTypeOf<Resolver['zone']>().returns.toEqualTypeOf<Promise<Handler | null>>()
     expectTypeOf<Resolver['action']>().returns.toEqualTypeOf<Promise<Handler | null>>()
-    expectTypeOf<ConstructorParameters<typeof App>>().toEqualTypeOf<[Resolver]>()
-    const resolver: Resolver = { view: async () => null, action: async () => null }
+    expectTypeOf<ConstructorParameters<typeof App>>().toEqualTypeOf<
+      [Resolver, ({ manifest?: Manifest } | undefined)?]
+    >()
+    const resolver: Resolver = {
+      view: async () => null,
+      zone: async () => null,
+      action: async () => null,
+    }
     expectTypeOf(new App(resolver)).toEqualTypeOf<App>()
+  })
+
+  test('give a handler ctx.params and ctx.args typed from its params', ({ expectTypeOf }) => {
+    const showLine: Handler<['id', 'line']> = {
+      isPublic: true,
+      params: ['id', 'line'],
+      call: async (ctx) => {
+        expectTypeOf(ctx).toExtend<Context>()
+        expectTypeOf(ctx.params).toEqualTypeOf<{ readonly id: string; readonly line: string }>()
+        expectTypeOf(ctx.args).toEqualTypeOf<[string, string]>()
+        return { backlit: '0.0.0', type: 'success', status: 200 }
+      },
+    }
+    const resolver: Resolver = {
+      view: async () => showLine,
+      zone: async () => null,
+      action: async () => null,
+    }
+    void resolver
+  })
+
+  test('refuse a param name or an arg that the handler does not declare', () => {
+    const showInvoice: Handler<['id']> = {
+      isPublic: true,
+      params: ['id'],
+      call: async (ctx) => {
+        // @ts-expect-error -- the handler declares only `id`
+        void ctx.params.slug
+        // @ts-expect-error -- the handler takes one arg
+        void ctx.args[1]
+        return { backlit: '0.0.0', type: 'success', status: 200 }
+      },
+    }
+    void showInvoice
+  })
+
+  test('give each param as string or undefined to a middleware', ({ expectTypeOf }) => {
+    expectTypeOf<Context['params']>().toEqualTypeOf<Record<string, string | undefined>>()
+  })
+
+  test('render a zone at its address, and give the call result', ({ expectTypeOf }) => {
+    expectTypeOf<App['renderZone']>().parameters.toEqualTypeOf<
+      [Context, { resource: string; zone: string; args: string[] }]
+    >()
+    expectTypeOf<App['renderZone']>().returns.toEqualTypeOf<
+      Promise<BacklitResponse | AsyncIterable<BacklitResponse>>
+    >()
+  })
+
+  test('refuse a zone address with view in place of zone, or with no args', () => {
+    const app = new App({
+      view: async () => null,
+      zone: async () => null,
+      action: async () => null,
+    })
+    const ctx = {} as Context
+    /** The calls only prove the types, so the test does not run them. */
+    void (() => {
+      // @ts-expect-error -- the address of a zone names the zone in `zone`
+      void app.renderZone(ctx, { resource: 'invoices', view: 'payments', args: [] })
+      // @ts-expect-error -- the address of a zone gives its args
+      void app.renderZone(ctx, { resource: 'invoices', zone: 'payments' })
+    })
+  })
+
+  test('give the manifest of the app, or null', ({ expectTypeOf }) => {
+    expectTypeOf<App['getManifest']>().parameters.toEqualTypeOf<[]>()
+    expectTypeOf<App['getManifest']>().returns.toEqualTypeOf<Manifest | null>()
+  })
+
+  test('refuse a manifest with no title', () => {
+    const resolver = {} as Resolver
+    const app = new App(resolver, {
+      // @ts-expect-error -- a manifest gives the title of the app
+      manifest: { backlit: '0.3.0', home: { resource: 'invoices', view: 'index' }, navigation: [] },
+    })
+    void app
   })
 
   test('narrow the result of next with isStream', ({ expectTypeOf }) => {

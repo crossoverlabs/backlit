@@ -33,22 +33,29 @@ import type {
  * `HttpData`, calls `handle` with the address of its route, and writes the
  * reply that `handle` gives.
  *
- * Each HTTP adapter adds two routes to its framework:
+ * The kernel serves four routes. An HTTP adapter adds to its framework each
+ * route that it supports. Each adapter says in its own docs which routes it
+ * adds.
  *
- * - `GET <prefix>/views/:resource/:view` renders a view.
- * - `POST <prefix>/actions/:resource/:action` invokes an action.
+ * - `GET <prefix>/manifest` gives the manifest, through `manifest`.
+ * - `GET <prefix>/views/:resource/:view/*` renders a view.
+ * - `GET <prefix>/zones/:resource/:zone/*` renders a zone.
+ * - `POST <prefix>/actions/:resource/:action/*` invokes an action.
  *
  * The prefix is `/backlit`. An adapter can let the app change it, as the
- * AdonisJS adapter does with its `prefix` option. Each route gives `handle` an
- * `HttpAddress`: `kind` is `view` or `action`, `resource` is `:resource`, and
- * `name` is `:view` or `:action`.
+ * AdonisJS adapter does with its `prefix` option. Each route of a view, a
+ * zone or an action gives `handle` an `HttpAddress`: `kind` is `view`, `zone`
+ * or `action`, `resource` is `:resource`, `name` is `:view`, `:zone` or
+ * `:action`, and `args` holds the rest of the path, one segment for each arg.
  *
  * `handle` runs in this order. `App.resolve` finds the address, and an
- * unknown address gives an `error` response with status `404`. For an
- * action, it reads the body with `ctx.http.body()`, and the body is the input
- * of the action. A body that is not valid gives an `error` response with
- * status `400`. Then it runs the middleware chain, which ends in `renderView`
- * or in `invokeAction`.
+ * unknown address, or an address whose count of args differs from the count
+ * of the params of its handler, gives an `error` response with status `404`.
+ * For an action, it reads the body with `ctx.http.body()`, and the body is
+ * the input of the action. A view and a zone read no body. A body that is not
+ * valid gives an `error` response with status `400`. Then it runs the
+ * middleware chain, which ends in `renderView`, `renderZone` or
+ * `invokeAction`.
  *
  * `handle` never rejects, so an adapter writes a reply for each call. An error
  * from the resolver, the body, the chain, a view or an action gives an
@@ -69,7 +76,12 @@ import type {
  * @example
  * ```ts
  * const kernel = new HttpKernel(app, { middleware: [auth], onError: report })
- * const reply = await kernel.handle(http, { kind: 'view', resource: 'invoices', name: 'index' })
+ * const reply = await kernel.handle(http, {
+ *   kind: 'view',
+ *   resource: 'invoices',
+ *   name: 'show',
+ *   args: ['7'],
+ * })
  * ```
  */
 export class HttpKernel {
@@ -158,6 +170,36 @@ export class HttpKernel {
   }
 
   /**
+   * Gives the reply of the manifest route: the manifest of the app with
+   * status `200`, or an `error` response with status `404` when the app has
+   * no manifest. The manifest is public. It runs no middleware and no
+   * handler, and it is not traced.
+   *
+   * @example
+   * ```ts
+   * const reply = kernel.manifest()
+   * ```
+   */
+  manifest(): HttpReply {
+    const manifest = this.#app.getManifest()
+
+    /**
+     * The app has no manifest
+     */
+    if (manifest === null) {
+      debug('manifest is not set, status 404')
+      return this.#json(this.#error(404, 'No manifest'))
+    }
+
+    debug('manifest replies with status 200')
+    return {
+      status: 200,
+      contentType: 'application/vnd.backlit+json',
+      body: JSON.stringify(manifest),
+    }
+  }
+
+  /**
    * Runs one HTTP call, and gives what the adapter writes. When the tracing
    * channel has subscribers, the call runs through it.
    *
@@ -166,7 +208,12 @@ export class HttpKernel {
    *
    * @example
    * ```ts
-   * const reply = await kernel.handle(http, { kind: 'view', resource: 'invoices', name: 'index' })
+   * const reply = await kernel.handle(http, {
+   *   kind: 'view',
+   *   resource: 'invoices',
+   *   name: 'show',
+   *   args: ['7'],
+   * })
    * ```
    */
   async handle(http: HttpData, address: HttpAddress): Promise<HttpReply> {
@@ -269,10 +316,7 @@ export class HttpKernel {
   ): Promise<{ resolution: Resolution } | { reply: HttpReply }> {
     let resolution: Resolution
     try {
-      resolution =
-        address.kind === 'view'
-          ? await this.#app.resolve('view', { resource: address.resource, view: address.name })
-          : await this.#app.resolve('action', { resource: address.resource, action: address.name })
+      resolution = await this.#resolveAddress(address)
       /* oxlint-disable-next-line backlit/catch-rethrows -- decision 0061 turns each error of the resolver into the `error` response with status `500`, so that `handle` never rejects. */
     } catch (error) {
       /**
@@ -309,7 +353,21 @@ export class HttpKernel {
   }
 
   /**
-   * Reads the input of the call. A view has no input. For an action, it
+   * Asks the app whether the address of the route exists, by its kind.
+   */
+  async #resolveAddress(address: HttpAddress): Promise<Resolution> {
+    const { kind, resource, name, args } = address
+    if (kind === 'view') {
+      return this.#app.resolve('view', { resource, view: name, args })
+    }
+    if (kind === 'zone') {
+      return this.#app.resolve('zone', { resource, zone: name, args })
+    }
+    return this.#app.resolve('action', { resource, action: name, args })
+  }
+
+  /**
+   * Reads the input of the call. A view and a zone have no input. For an action, it
    * gives the body, or the reply of the `400` for a body that is not valid,
    * or the reply of the `500` for another error of the body.
    */
@@ -319,9 +377,11 @@ export class HttpKernel {
     address: HttpAddress
   ): Promise<{ input: unknown } | { reply: HttpReply }> {
     /**
-     * A view reads no body
+     * A view and a zone read no body. Each other kind reads it, as
+     * `#resolveAddress` and `#callEntryPoint` run each other kind as an action
      */
-    if (address.kind === 'view') {
+    const hasNoBody = address.kind === 'view' || address.kind === 'zone'
+    if (hasNoBody) {
       return { input: undefined }
     }
 
@@ -355,15 +415,25 @@ export class HttpKernel {
   }
 
   /**
-   * Runs the middleware chain, which ends in `renderView` or in
+   * Runs the middleware chain, which ends in `renderView`, `renderZone` or
    * `invokeAction`, and gives its result.
    */
   async #run(ctx: Context, address: HttpAddress, input: unknown): Promise<CallResult> {
-    return this.#runner.run(ctx, () =>
-      address.kind === 'view'
-        ? this.#app.renderView(ctx, { resource: address.resource, view: address.name })
-        : this.#app.invokeAction(ctx, { resource: address.resource, action: address.name }, input)
-    )
+    return this.#runner.run(ctx, () => this.#callEntryPoint(ctx, address, input))
+  }
+
+  /**
+   * Calls the entry point of the app for the kind of the address.
+   */
+  async #callEntryPoint(ctx: Context, address: HttpAddress, input: unknown): Promise<CallResult> {
+    const { kind, resource, name, args } = address
+    if (kind === 'view') {
+      return this.#app.renderView(ctx, { resource, view: name, args })
+    }
+    if (kind === 'zone') {
+      return this.#app.renderZone(ctx, { resource, zone: name, args })
+    }
+    return this.#app.invokeAction(ctx, { resource, action: name, args }, input)
   }
 
   /**
@@ -410,6 +480,7 @@ export class HttpKernel {
       kind: address.kind,
       resource: address.resource,
       name: address.name,
+      args: address.args,
       isPublic,
       http,
     })

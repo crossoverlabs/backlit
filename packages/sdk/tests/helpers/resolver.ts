@@ -10,25 +10,40 @@
 import type { Handler, Resolver } from '../../src/main.ts'
 
 /**
- * A resolver that keeps its views and actions in memory, as the views and
- * actions of an app. A test adds the handlers that it needs.
+ * A handler as a test adds it. With no `params`, it takes no args.
+ */
+export type FakeHandler = Omit<Handler, 'params'> & { params?: readonly string[] }
+
+/**
+ * A resolver that keeps its views, zones and actions in memory, as the views,
+ * zones and actions of an app. A test adds the handlers that it needs.
  */
 export class FakeResolver implements Resolver {
   #views = new Map<string, Handler>()
+  #zones = new Map<string, Handler>()
   #actions = new Map<string, Handler>()
 
-  addView(address: { resource: string; view: string }, handler: Handler) {
-    this.#views.set(`${address.resource}.${address.view}`, handler)
+  addView(address: { resource: string; view: string }, handler: FakeHandler) {
+    this.#views.set(`${address.resource}.${address.view}`, { params: [], ...handler })
     return this
   }
 
-  addAction(address: { resource: string; action: string }, handler: Handler) {
-    this.#actions.set(`${address.resource}.${address.action}`, handler)
+  addZone(address: { resource: string; zone: string }, handler: FakeHandler) {
+    this.#zones.set(`${address.resource}.${address.zone}`, { params: [], ...handler })
+    return this
+  }
+
+  addAction(address: { resource: string; action: string }, handler: FakeHandler) {
+    this.#actions.set(`${address.resource}.${address.action}`, { params: [], ...handler })
     return this
   }
 
   async view(address: { resource: string; view: string }) {
     return this.#views.get(`${address.resource}.${address.view}`) ?? null
+  }
+
+  async zone(address: { resource: string; zone: string }) {
+    return this.#zones.get(`${address.resource}.${address.zone}`) ?? null
   }
 
   async action(address: { resource: string; action: string }) {

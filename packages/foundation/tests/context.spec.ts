@@ -66,3 +66,25 @@ test.group('Context | macros', () => {
     assert.deepEqual(stack, ['invoices', 'users'])
   })
 })
+
+test.group('Context | args and params', () => {
+  test('give the args of the integration', ({ assert }) => {
+    const ctx = makeContext({ kind: 'zone', name: 'payments', args: ['7'] })
+
+    assert.deepEqual(ctx.args, ['7'])
+  })
+
+  test('give no args when the integration gives none', ({ assert }) => {
+    const ctx = makeContext()
+
+    assert.deepEqual(ctx.args, [])
+  })
+
+  test('give empty params with no prototype before the handler runs', ({ assert }) => {
+    const ctx = makeContext({ args: ['7'] })
+
+    assert.deepEqual(Object.keys(ctx.params), [])
+    assert.isNull(Object.getPrototypeOf(ctx.params))
+    assert.isUndefined(ctx.params.constructor)
+  })
+})

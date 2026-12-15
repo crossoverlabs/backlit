@@ -7,7 +7,13 @@
  * file that was distributed with this source code.
  */
 
-import type { BacklitResponse, ViewTargetAddress } from '@usebacklit/protocol'
+import type {
+  ActionTargetAddress,
+  BacklitResponse,
+  Manifest,
+  ViewTargetAddress,
+  ZoneTargetAddress,
+} from '@usebacklit/protocol'
 
 import type { App } from './app.ts'
 import type { Context } from './context.ts'
@@ -17,6 +23,12 @@ import type { Context } from './context.ts'
  * too, so that the context and the adapters name it from one place.
  */
 export type { HttpData } from './http/http_data.ts'
+
+/**
+ * The manifest of `protocol`. `AppOptions` takes it, and `App.getManifest`
+ * gives it, so a consumer types it with no import of `protocol`.
+ */
+export type { Manifest } from '@usebacklit/protocol'
 
 /**
  * The person who makes the call. An app adds its fields by merging them into
@@ -154,18 +166,11 @@ export interface BodyparserContract {
 }
 
 /**
- * The address of an HTTP call, as the route of the adapter gives it.
+ * The address of an HTTP call, as the route of the adapter gives it: `name`
+ * is the `:view`, the `:zone` or the `:action` parameter of the route, and
+ * `args` comes from the rest of the path. It is the `CallAddress` of `App`.
  */
-export type HttpAddress = {
-  /** Whether the route renders a view or invokes an action. */
-  kind: 'view' | 'action'
-
-  /** The `:resource` parameter of the route. */
-  resource: string
-
-  /** The `:view` or the `:action` parameter of the route. */
-  name: string
-}
+export type HttpAddress = CallAddress
 
 /**
  * The data of the trace of one HTTP call, on the tracing channel
@@ -174,13 +179,13 @@ export type HttpAddress = {
  * or the user.
  */
 export type HttpHandleTracingData = {
-  /** Whether the call renders a view or invokes an action. */
+  /** Whether the call renders a view, renders a zone or invokes an action. */
   kind: HttpAddress['kind']
 
   /** The resource of the address. */
   resource: string
 
-  /** The name of the view or the action. */
+  /** The name of the view, the zone or the action. */
   name: string
 
   /**
@@ -260,18 +265,49 @@ export type Protocol = keyof Protocols
 export type CallResult = BacklitResponse | AsyncIterable<BacklitResponse>
 
 /**
- * The address of a view: `{ resource, view }`. A `redirect` response gives
- * the same shape.
+ * The address of a view: `{ resource, view, args }`. It takes its fields from
+ * the view target of the protocol. The core needs each arg, so `args` is
+ * required here.
  */
-export type ViewAddress = Pick<ViewTargetAddress, 'resource' | 'view'>
+export type ViewAddress = Required<Pick<ViewTargetAddress, 'resource' | 'view' | 'args'>>
 
-/** The address of an action: `{ resource, action }`. */
-export type ActionAddress = {
-  /** The resource of the action. */
+/**
+ * The address of a zone: `{ resource, zone, args }`. It takes its fields from
+ * the zone target of the protocol. The core needs each arg, so `args` is
+ * required here.
+ */
+export type ZoneAddress = Required<Pick<ZoneTargetAddress, 'resource' | 'zone' | 'args'>>
+
+/**
+ * The address of an action: `{ resource, action, args }`. It takes its fields
+ * from the action target of the protocol. The core needs each arg, so `args`
+ * is required here.
+ */
+export type ActionAddress = Required<Pick<ActionTargetAddress, 'resource' | 'action' | 'args'>>
+
+/**
+ * The address of a call of each kind, with the name of the view, the zone or
+ * the action in `name`. `App` turns the address of each entry point into it,
+ * so that one step finds and runs each kind. An HTTP adapter gives it to
+ * `HttpKernel.handle` as `HttpAddress`.
+ *
+ * @example
+ * ```ts
+ * const address: CallAddress = { kind: 'view', resource: 'invoices', name: 'show', args: ['7'] }
+ * ```
+ */
+export type CallAddress = {
+  /** Whether the call renders a view, renders a zone or invokes an action. */
+  kind: 'view' | 'zone' | 'action'
+
+  /** The resource of the address. */
   resource: string
 
-  /** The name of the action in the resource. */
-  action: string
+  /** The name of the view, the zone or the action in the resource. */
+  name: string
+
+  /** The values of the params, in their order. */
+  args: string[]
 }
 
 /**
@@ -300,27 +336,82 @@ export type Middleware = (ctx: Context, next: NextFn) => Promise<CallResult>
 export type ErrorHandler = (error: unknown, ctx: Context) => Promise<CallResult>
 
 /**
- * One view or one action, as the core runs it.
+ * The values of the args of a handler, in the order of the names of its
+ * params. A list of known names gives a tuple of the same length, such as
+ * `[string, string]` for `['invoiceId', 'lineId']`.
  */
-export interface Handler {
-  /** Whether the view or the action runs with no user. */
+export type GetArgValuesFor<ParamNames extends readonly string[]> = {
+  -readonly [Index in keyof ParamNames]: string
+}
+
+/**
+ * The values of the args of a handler, by the names of its params. A list of
+ * known names gives one key for each name, such as `{ id: string }` for
+ * `['id']`, so that a name that the handler does not declare is refused. A
+ * list of names that are not known gives each name as `string | undefined`.
+ */
+export type GetParamValuesFor<ParamNames extends readonly string[]> =
+  string extends ParamNames[number]
+    ? Record<string, string | undefined>
+    : { readonly [Name in ParamNames[number]]: string }
+
+/**
+ * The context that a handler gets. It is the `Context` of the call, with
+ * `args` and `params` typed from the names of the params of the handler.
+ *
+ * @example
+ * ```ts
+ * const show = async (ctx: HandlerContext<['id']>) => findInvoice(ctx.params.id)
+ * ```
+ */
+export type HandlerContext<ParamNames extends readonly string[] = readonly string[]> = Omit<
+  Context,
+  'args' | 'params'
+> & {
+  /** The values of the args, in the order of the names of the params. */
+  args: GetArgValuesFor<ParamNames>
+
+  /** The values of the args, by the names of the params. */
+  params: GetParamValuesFor<ParamNames>
+}
+
+/**
+ * One view, one zone or one action, as the core runs it. `ParamNames` gives
+ * the names of its params, so that `ctx.params` and `ctx.args` are typed
+ * from them.
+ */
+export interface Handler<ParamNames extends readonly string[] = readonly string[]> {
+  /** Whether the view, the zone or the action runs with no user. */
   isPublic: boolean
 
   /**
-   * Runs the view or the action. A view gets `undefined` as its input.
+   * The names of the params, in their order. Each param is required. The core
+   * gives a `404` for an address whose count of args differs.
+   */
+  params: ParamNames
+
+  /**
+   * Runs the view, the zone or the action. A view and a zone get `undefined`
+   * as their input. The core fills `ctx.args` and `ctx.params` before it
+   * calls this method.
    *
-   * @param ctx - The context of the call
-   * @param input - The input of an action, or `undefined` for a view
+   * @param ctx - The context of the call, with `args` and `params` typed from
+   *   the names of the params
+   * @param input - The input of an action, or `undefined` for a view or a zone
    *
    * @example
    * ```ts
-   * const handler: Handler = {
+   * const handler: Handler<['id']> = {
    *   isPublic: false,
-   *   call: async (ctx, input) => deleteInvoice(ctx, input),
+   *   params: ['id'],
+   *   call: async (ctx, input) => deleteInvoice(ctx.params.id, input),
    * }
    * ```
    */
-  call(ctx: Context, input: unknown): Promise<BacklitResponse> | AsyncIterable<BacklitResponse>
+  call(
+    ctx: HandlerContext<ParamNames>,
+    input: unknown
+  ): Promise<BacklitResponse> | AsyncIterable<BacklitResponse>
 }
 
 /**
@@ -336,10 +427,22 @@ export interface Resolver {
    *
    * @example
    * ```ts
-   * const handler = await resolver.view({ resource: 'invoices', view: 'index' })
+   * const handler = await resolver.view({ resource: 'invoices', view: 'show', args: ['7'] })
    * ```
    */
   view(address: ViewAddress): Promise<Handler | null>
+
+  /**
+   * Gives the handler of a zone, or `null` for a zone that it does not know.
+   *
+   * @param address - The address of the zone
+   *
+   * @example
+   * ```ts
+   * const handler = await resolver.zone({ resource: 'invoices', zone: 'payments', args: ['7'] })
+   * ```
+   */
+  zone(address: ZoneAddress): Promise<Handler | null>
 
   /**
    * Gives the handler of an action, or `null` for an action that it does not
@@ -349,7 +452,7 @@ export interface Resolver {
    *
    * @example
    * ```ts
-   * const handler = await resolver.action({ resource: 'invoices', action: 'delete' })
+   * const handler = await resolver.action({ resource: 'invoices', action: 'delete', args: ['7'] })
    * ```
    */
   action(address: ActionAddress): Promise<Handler | null>
@@ -360,11 +463,26 @@ export interface Resolver {
  * address is not found.
  */
 export type Resolution = {
-  /** Whether the resolver knows the address. */
+  /**
+   * Whether the resolver knows the address, and the count of its args is the
+   * count of the params of its handler.
+   */
   isFound: boolean
 
-  /** Whether the view or the action runs with no user. */
+  /** Whether the view, the zone or the action runs with no user. */
   isPublic: boolean
+}
+
+/**
+ * The options of `App`.
+ */
+export type AppOptions = {
+  /**
+   * The startup data that the client gets one time, before its first render.
+   * `App.getManifest` gives it, with the release version of the packages in
+   * `backlit`. JSON must carry it.
+   */
+  manifest?: Manifest
 }
 
 /**
