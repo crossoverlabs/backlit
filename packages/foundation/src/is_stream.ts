@@ -25,6 +25,7 @@ import type { CallResult } from './types.ts'
  * }
  * ```
  */
+// beacon-allow server-code-placement: the rule allows only a factory as a top-level function. A middleware imports `isStream(result)` as a function, and a class with only this static method breaks `typescript/no-extraneous-class`.
 /* oxlint-disable-next-line backlit/no-top-level-functions -- a middleware imports `isStream(result)` as a function. A class that holds only this method breaks `typescript/no-extraneous-class`. */
 export function isStream(result: CallResult): result is AsyncIterable<BacklitResponse> {
   return Symbol.asyncIterator in result

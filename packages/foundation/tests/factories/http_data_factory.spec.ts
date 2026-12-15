@@ -11,7 +11,8 @@ import { test } from '@japa/runner'
 
 import { HttpDataFactory } from '../../src/factories/main.ts'
 import { HttpData } from '../../src/main.ts'
-import { FakeBodyparserAdapter, FakeCookiesAdapter } from '../helpers/http.ts'
+import { FakeBodyparserAdapter } from '../helpers/fake_bodyparser_adapter.ts'
+import { FakeCookiesAdapter } from '../helpers/fake_cookies_adapter.ts'
 
 test.group('HttpDataFactory | defaults', () => {
   test('make a GET request to https://example.com/', ({ assert }) => {

@@ -11,14 +11,12 @@ import { test } from '@japa/runner'
 import { InvalidArgumentsException } from '@poppinss/exception'
 
 import { error, makeManifest, refresh, streamOf, success } from './helpers/calls.ts'
-import {
-  FailingBodyparserAdapter,
-  FakeBodyparserAdapter,
-  FakeCookiesAdapter,
-  readEvents,
-  sseEvent,
-} from './helpers/http.ts'
-import { FailingResolver, FakeResolver } from './helpers/resolver.ts'
+import { FailingBodyparserAdapter } from './helpers/failing_bodyparser_adapter.ts'
+import { FailingResolver } from './helpers/failing_resolver.ts'
+import { FakeBodyparserAdapter } from './helpers/fake_bodyparser_adapter.ts'
+import { FakeCookiesAdapter } from './helpers/fake_cookies_adapter.ts'
+import { FakeResolver } from './helpers/fake_resolver.ts'
+import { readEvents, sseEvent } from './helpers/http_requests.ts'
 import { eventNames, recordTraces } from './helpers/tracing.ts'
 import { HttpDataFactory } from '../src/factories/main.ts'
 import { App, Context, HttpKernel, tracingChannels } from '../src/main.ts'
