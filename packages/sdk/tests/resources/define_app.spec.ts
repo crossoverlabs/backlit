@@ -9,7 +9,8 @@
 
 import { test } from '@japa/runner'
 
-import { contextOf, VERSION } from '../helpers/resources.ts'
+import { ContextFactory } from '../../src/factories/main.ts'
+import { VERSION } from '../helpers/resources.ts'
 import { countedResourceMap } from '../helpers/resource_map.ts'
 import { App, defineApp, type ResourceMap } from '../../src/main.ts'
 
@@ -61,7 +62,11 @@ test.group('defineApp', () => {
       navigation: [],
     })
 
-    await app.renderView(contextOf('view'), { resource: 'invoices', view: 'index', args: [] })
+    await app.renderView(new ContextFactory().merge({ kind: 'view', user: {} }).create(), {
+      resource: 'invoices',
+      view: 'index',
+      args: [],
+    })
 
     assert.deepEqual(imports, ['invoices'])
   })
@@ -76,12 +81,24 @@ test.group('defineApp', () => {
     })
 
     await Promise.all([
-      app.renderView(contextOf('view'), { resource: 'invoices', view: 'index', args: [] }),
-      app.renderView(contextOf('view'), { resource: 'invoices', view: 'index', args: [] }),
+      app.renderView(new ContextFactory().merge({ kind: 'view', user: {} }).create(), {
+        resource: 'invoices',
+        view: 'index',
+        args: [],
+      }),
+      app.renderView(new ContextFactory().merge({ kind: 'view', user: {} }).create(), {
+        resource: 'invoices',
+        view: 'index',
+        args: [],
+      }),
     ])
-    await app.renderZone(contextOf('zone'), { resource: 'invoices', zone: 'payments', args: ['7'] })
+    await app.renderZone(new ContextFactory().merge({ kind: 'zone', user: {} }).create(), {
+      resource: 'invoices',
+      zone: 'payments',
+      args: ['7'],
+    })
     await app.invokeAction(
-      contextOf('action'),
+      new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'approve', args: ['7'] },
       undefined
     )
@@ -98,11 +115,14 @@ test.group('defineApp', () => {
       navigation: [],
     })
 
-    const result = await app.renderView(contextOf('view'), {
-      resource: 'invoices',
-      view: 'index',
-      args: [],
-    })
+    const result = await app.renderView(
+      new ContextFactory().merge({ kind: 'view', user: {} }).create(),
+      {
+        resource: 'invoices',
+        view: 'index',
+        args: [],
+      }
+    )
 
     assert.deepEqual(result, {
       backlit: VERSION,
@@ -121,11 +141,14 @@ test.group('defineApp', () => {
       navigation: [],
     })
 
-    const result = await app.renderZone(contextOf('zone'), {
-      resource: 'invoices',
-      zone: 'payments',
-      args: ['7'],
-    })
+    const result = await app.renderZone(
+      new ContextFactory().merge({ kind: 'zone', user: {} }).create(),
+      {
+        resource: 'invoices',
+        zone: 'payments',
+        args: ['7'],
+      }
+    )
 
     assert.deepEqual(result, {
       backlit: VERSION,
@@ -152,7 +175,7 @@ test.group('defineApp', () => {
     })
 
     const result = await app.invokeAction(
-      contextOf('action'),
+      new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'approve', args: ['7'] },
       undefined
     )
@@ -171,7 +194,10 @@ test.group('defineApp', () => {
         navigation: [],
       })
 
-      const result = await app.renderView(contextOf('view'), { resource, view: 'index', args: [] })
+      const result = await app.renderView(
+        new ContextFactory().merge({ kind: 'view', user: {} }).create(),
+        { resource, view: 'index', args: [] }
+      )
 
       assert.deepEqual(result, {
         backlit: VERSION,
@@ -220,7 +246,11 @@ test.group('defineApp', () => {
     })
 
     try {
-      await app.renderView(contextOf('view'), { resource: 'customers', view: 'index', args: [] })
+      await app.renderView(new ContextFactory().merge({ kind: 'view', user: {} }).create(), {
+        resource: 'customers',
+        view: 'index',
+        args: [],
+      })
     } catch (error) {
       assert.equal((error as Error).name, 'RuntimeException')
       assert.equal(
@@ -243,7 +273,11 @@ test.group('defineApp', () => {
     })
 
     try {
-      await app.renderView(contextOf('view'), { resource: 'invoices', view: 'index', args: [] })
+      await app.renderView(new ContextFactory().merge({ kind: 'view', user: {} }).create(), {
+        resource: 'invoices',
+        view: 'index',
+        args: [],
+      })
     } catch (error) {
       assert.equal((error as Error).name, 'RuntimeException')
       assert.equal(
@@ -262,7 +296,7 @@ test.group('defineApp', () => {
       navigation: [],
     })
 
-    const call = app.renderView(contextOf('view'), {
+    const call = app.renderView(new ContextFactory().merge({ kind: 'view', user: {} }).create(), {
       resource: 'invoices',
       view: 'index',
       args: [],
@@ -281,14 +315,21 @@ test.group('defineApp', () => {
       navigation: [],
     })
     await app
-      .renderView(contextOf('view'), { resource: 'invoices', view: 'index', args: [] })
+      .renderView(new ContextFactory().merge({ kind: 'view', user: {} }).create(), {
+        resource: 'invoices',
+        view: 'index',
+        args: [],
+      })
       .catch(() => undefined)
 
-    const result = await app.renderView(contextOf('view'), {
-      resource: 'invoices',
-      view: 'index',
-      args: [],
-    })
+    const result = await app.renderView(
+      new ContextFactory().merge({ kind: 'view', user: {} }).create(),
+      {
+        resource: 'invoices',
+        view: 'index',
+        args: [],
+      }
+    )
 
     assert.deepEqual(result, {
       backlit: VERSION,

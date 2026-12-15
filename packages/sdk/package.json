@@ -28,6 +28,10 @@
       "types": "./dist/symbols.d.ts",
       "default": "./dist/symbols.js"
     },
+    "./factories": {
+      "types": "./dist/factories/main.d.ts",
+      "default": "./dist/factories/main.js"
+    },
     "./adonisjs": {
       "types": "./dist/adonisjs/main.d.ts",
       "default": "./dist/adonisjs/main.js"

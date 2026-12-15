@@ -11,7 +11,7 @@ import type { StandardSchemaV1 } from '@standard-schema/spec'
 import type { Block } from '@usebacklit/protocol'
 
 import packageJson from '../../package.json' with { type: 'json' }
-import { App, Context, HttpData, type Resolver, type Resource, type User } from '../../src/main.ts'
+import { App, type Resolver, type Resource } from '../../src/main.ts'
 
 /**
  * The tests render a `note` block, as an app renders the blocks that it
@@ -78,53 +78,4 @@ export class ResourcesResolver implements Resolver {
  */
 export function appOf(...resources: Resource[]): App {
   return new App(new ResourcesResolver(resources))
-}
-
-/**
- * The context of a call from a user, as an integration makes it before the
- * core runs the call. `http` gives the HTTP data, when the call came over
- * HTTP.
- */
-export function contextOf(
-  kind: 'view' | 'zone' | 'action',
-  options: { http?: HttpData; user?: User } = {}
-): Context {
-  return new Context({
-    protocol: 'backlit',
-    kind,
-    resource: 'invoices',
-    name: 'call',
-    isPublic: false,
-    user: options.user ?? {},
-    ...(options.http === undefined ? {} : { http: options.http }),
-  })
-}
-
-/**
- * The context of a call from a guest: it has no user.
- */
-export function guestContextOf(kind: 'view' | 'zone' | 'action'): Context {
-  return new Context({
-    protocol: 'backlit',
-    kind,
-    resource: 'invoices',
-    name: 'call',
-    isPublic: false,
-  })
-}
-
-/**
- * The HTTP data of a call with the headers that the test gives, as an adapter
- * maps a request to `ctx.http`. The call has no cookies and no body.
- */
-export function httpDataOf(headers: Record<string, string> = {}): HttpData {
-  return new HttpData({
-    method: 'GET',
-    url: new URL('https://example.com/backlit/zones/invoices/payments/7'),
-    headers: new Headers(headers),
-    ip: undefined,
-    cookies: { get: () => null, set: () => {}, delete: () => {} },
-    bodyparser: { body: async () => undefined },
-    raw: undefined,
-  })
 }

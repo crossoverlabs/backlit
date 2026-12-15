@@ -20,12 +20,20 @@ import { defineConfig } from 'tsdown'
  * read a frozen copy, and an app that adds to `User` or `Context` would change
  * a copy that `foundation` does not read.
  *
- * Each subpath has its own entry: `./types`, `./symbols`, and `./adonisjs`.
+ * Each subpath has its own entry: `./types`, `./symbols`, `./factories` and
+ * `./adonisjs`. `./factories` re-exports the test factories of `foundation`,
+ * so that an app never names `foundation`.
  * The AdonisJS adapter runs only where AdonisJS runs, on Node.js, and
  * `@adonisjs/core` is external: the app installs it.
  */
 export default defineConfig({
-  entry: ['src/main.ts', 'src/types/main.ts', 'src/symbols.ts', 'src/adonisjs/main.ts'],
+  entry: [
+    'src/main.ts',
+    'src/types/main.ts',
+    'src/symbols.ts',
+    'src/factories/main.ts',
+    'src/adonisjs/main.ts',
+  ],
   format: 'esm',
   platform: 'neutral',
   dts: true,

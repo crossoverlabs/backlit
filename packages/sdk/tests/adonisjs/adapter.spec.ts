@@ -12,7 +12,6 @@ import { MultipartFile } from '@adonisjs/core/bodyparser'
 import { HttpContext } from '@adonisjs/core/http'
 import { test } from '@japa/runner'
 import { InvalidArgumentsException } from '@poppinss/exception'
-import { Context as CallContext, HttpData } from '@usebacklit/foundation'
 
 import {
   CALL_ROUTES,
@@ -25,6 +24,7 @@ import {
   VERSION,
 } from '../helpers/adonisjs.ts'
 import { FakeResolver } from '../helpers/resolver.ts'
+import { ContextFactory, HttpDataFactory } from '../../src/factories/main.ts'
 import { isStream, type Context, type Middleware } from '../../src/main.ts'
 import { adonisContext } from '../../src/adonisjs/main.ts'
 
@@ -751,22 +751,15 @@ test.group('AdonisJS adapter | adonisContext', () => {
 
   test('give null for a call that did not come through the adapter', ({ assert }) => {
     const address = { kind: 'view', resource: 'invoices', name: 'index', isPublic: true } as const
-    const noTransport = new CallContext({ protocol: 'backlit', ...address })
-    const otherFramework = new CallContext({
-      protocol: 'backlit',
-      ...address,
-      http: new HttpData({
-        method: 'GET',
-        url: new URL('https://example.com/backlit/views/invoices/index'),
-        headers: new Headers(),
-        ip: undefined,
-        cookies: { get: () => null, set: () => undefined, delete: () => undefined },
-        bodyparser: { body: async () => undefined },
-        raw: { framework: 'other' },
-      }),
-    })
+    const overStdio = new ContextFactory().merge({ ...address, stdio: {} }).create()
+    const otherFramework = new ContextFactory()
+      .merge({
+        ...address,
+        http: new HttpDataFactory().merge({ raw: { framework: 'other' } }).create(),
+      })
+      .create()
 
-    assert.isNull(adonisContext(noTransport))
+    assert.isNull(adonisContext(overStdio))
     assert.isNull(adonisContext(otherFramework))
   })
 })

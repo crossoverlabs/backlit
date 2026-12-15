@@ -11,7 +11,8 @@ import { test } from '@japa/runner'
 import * as z from 'zod'
 
 import { defineResource } from '../../src/main.ts'
-import { appOf, contextOf, schemaWithIssues, VERSION } from '../helpers/resources.ts'
+import { ContextFactory } from '../../src/factories/main.ts'
+import { appOf, schemaWithIssues, VERSION } from '../helpers/resources.ts'
 
 test.group('ActionDefinition', () => {
   test('give the handler the output of its schema as the input', async ({ assert }) => {
@@ -23,7 +24,7 @@ test.group('ActionDefinition', () => {
     })
 
     await appOf(invoices).invokeAction(
-      contextOf('action'),
+      new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'approve', args: ['7'] },
       { note: '  Paid  ', ignored: true }
     )
@@ -51,7 +52,7 @@ test.group('ActionDefinition', () => {
       })
 
     const response = await appOf(invoices).invokeAction(
-      contextOf('action'),
+      new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'approve', args: ['7'] },
       { note: 'ok', lines: [{ amount: 10 }, { amount: 'ten' }] }
     )
@@ -81,7 +82,7 @@ test.group('ActionDefinition', () => {
       .use(() => undefined)
 
     const response = await appOf(invoices).invokeAction(
-      contextOf('action'),
+      new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'approve', args: [] },
       { lines: [] }
     )
@@ -108,7 +109,7 @@ test.group('ActionDefinition', () => {
       .use(() => undefined)
 
     const response = await appOf(invoices).invokeAction(
-      contextOf('action'),
+      new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'approve', args: [] },
       { note: 'ok' }
     )
@@ -128,7 +129,7 @@ test.group('ActionDefinition', () => {
       .use(() => undefined)
 
     const response = await appOf(invoices).invokeAction(
-      contextOf('action'),
+      new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'approve', args: [] },
       'not an object'
     )
@@ -150,7 +151,7 @@ test.group('ActionDefinition', () => {
     })
 
     await appOf(invoices).invokeAction(
-      contextOf('action'),
+      new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'archive', args: ['7'] },
       { reason: 'duplicate' }
     )
@@ -163,7 +164,7 @@ test.group('ActionDefinition', () => {
     invoices.action('archive', ['id']).use(async () => undefined)
 
     const response = await appOf(invoices).invokeAction(
-      contextOf('action'),
+      new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'archive', args: ['7'] },
       undefined
     )
@@ -177,7 +178,7 @@ test.group('ActionDefinition', () => {
     invoices.action('approve', ['id']).use((ctx) => ctx.redirect(show, [ctx.params.id]))
 
     const response = await appOf(invoices).invokeAction(
-      contextOf('action'),
+      new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'approve', args: ['7'] },
       undefined
     )
@@ -197,7 +198,7 @@ test.group('ActionDefinition', () => {
     await assert.rejects(
       () =>
         appOf(invoices).invokeAction(
-          contextOf('action'),
+          new ContextFactory().merge({ kind: 'action', user: {} }).create(),
           { resource: 'invoices', action: 'approve', args: [] },
           undefined
         ),
