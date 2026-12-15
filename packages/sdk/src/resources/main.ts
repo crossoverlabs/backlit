@@ -13,5 +13,7 @@
  */
 import './responses.ts'
 
-export { ActionDefinition, ViewDefinition, ZoneDefinition } from './definitions.ts'
+export { ActionDefinition } from './action_definition.ts'
+export { ViewDefinition } from './view_definition.ts'
+export { ZoneDefinition } from './zone_definition.ts'
 export { defineResource, Resource } from './resource.ts'

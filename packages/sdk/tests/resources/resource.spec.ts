@@ -23,26 +23,26 @@ test.group('Resource | definitions', () => {
     assert.isNull(invoices.findAction('approve'))
   })
 
-  test('find each view, zone and action by its name as a plain handler', ({ assert }) => {
+  test('find each view, zone and action by its name', ({ assert }) => {
     const invoices = defineResource('invoices')
-    invoices.view('show', ['id'])
-    invoices.zone('totals').public()
-    invoices.action('approve', ['id'])
+    const show = invoices.view('show', ['id'])
+    const totals = invoices.zone('totals').public()
+    const approve = invoices.action('approve', ['id'])
 
-    assert.containSubset(invoices.findView('show'), { isPublic: false, params: ['id'] })
-    assert.containSubset(invoices.findZone('totals'), { isPublic: true, params: [] })
-    assert.containSubset(invoices.findAction('approve'), { isPublic: false, params: ['id'] })
+    assert.strictEqual(invoices.findView('show'), show)
+    assert.strictEqual(invoices.findZone('totals'), totals)
+    assert.strictEqual(invoices.findAction('approve'), approve)
   })
 
   test('find each view, zone and action by its name, or fail', ({ assert }) => {
     const invoices = defineResource('invoices')
-    invoices.view('show', ['id'])
-    invoices.zone('totals')
-    invoices.action('approve', ['id'])
+    const show = invoices.view('show', ['id'])
+    const totals = invoices.zone('totals')
+    const approve = invoices.action('approve', ['id'])
 
-    assert.deepEqual(invoices.findViewOrFail('show').params, ['id'])
-    assert.deepEqual(invoices.findZoneOrFail('totals').params, [])
-    assert.deepEqual(invoices.findActionOrFail('approve').params, ['id'])
+    assert.strictEqual(invoices.findViewOrFail('show'), show)
+    assert.strictEqual(invoices.findZoneOrFail('totals'), totals)
+    assert.strictEqual(invoices.findActionOrFail('approve'), approve)
   })
 
   test('throw InvalidArgumentsException for a view, a zone or an action that the resource does not define', ({
@@ -65,22 +65,6 @@ test.group('Resource | definitions', () => {
       InvalidArgumentsException,
       'Cannot find the action "approve" in the resource "invoices". Define it with ".action()"'
     )
-  })
-
-  test('keep the handler that a view had when the resource found it', async ({ assert }) => {
-    const invoices = defineResource('invoices')
-    const index = invoices.view('index').use(() => note('First'))
-    const found = invoices.findViewOrFail('index')
-    index.use(() => note('Second'))
-
-    const response = await found.call(contextOf('view'), undefined)
-
-    assert.deepEqual(response, {
-      backlit: VERSION,
-      type: 'success',
-      status: 200,
-      content: [note('First')],
-    })
   })
 
   test('give the same name to a view, a zone and an action of one resource', ({ assert }) => {

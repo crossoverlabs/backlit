@@ -13,7 +13,9 @@ import type { Handler } from '@usebacklit/foundation/types'
 
 import debug from '../debug.ts'
 import type { DefinitionKind, InferActionInput } from '../types/resources.ts'
-import { ActionDefinition, ViewDefinition, ZoneDefinition } from './definitions.ts'
+import { ActionDefinition } from './action_definition.ts'
+import { ViewDefinition } from './view_definition.ts'
+import { ZoneDefinition } from './zone_definition.ts'
 
 /**
  * A named group of the views, the zones and the actions for one kind of
@@ -47,17 +49,17 @@ export class Resource<Name extends string = string> {
   /**
    * The views of the resource, by name
    */
-  #views = new Map<string, { toJSON(): Handler }>()
+  #views = new Map<string, Handler>()
 
   /**
    * The zones of the resource, by name
    */
-  #zones = new Map<string, { toJSON(): Handler }>()
+  #zones = new Map<string, Handler>()
 
   /**
    * The actions of the resource, by name
    */
-  #actions = new Map<string, { toJSON(): Handler }>()
+  #actions = new Map<string, Handler>()
 
   /**
    * @param name - The name of the resource, the first part of each address
@@ -173,8 +175,9 @@ export class Resource<Name extends string = string> {
   }
 
   /**
-   * Gives the view with the name as a plain handler, or `null` when the
-   * resource has no such view. The resolver of the app calls it.
+   * Gives the view with the name, or `null` when the resource has no such
+   * view. The resolver of the app calls it, and the core runs the view as its
+   * handler.
    *
    * @param name - The name of the view in the resource
    *
@@ -183,13 +186,14 @@ export class Resource<Name extends string = string> {
    * const show = invoices.findView('show')
    * ```
    */
+  // beacon-allow server-api-design: the person settled on https://github.com/crossoverlabs/backlit/pull/146 that a lookup gives the definition itself as the handler, with no plain object from `toJSON()`
   findView(name: string): Handler | null {
-    return this.#views.get(name)?.toJSON() ?? null
+    return this.#views.get(name) ?? null
   }
 
   /**
-   * Gives the view with the name as a plain handler. It throws
-   * `InvalidArgumentsException` when the resource has no such view.
+   * Gives the view with the name. It throws `InvalidArgumentsException` when
+   * the resource has no such view.
    *
    * @param name - The name of the view in the resource
    *
@@ -210,8 +214,9 @@ export class Resource<Name extends string = string> {
   }
 
   /**
-   * Gives the zone with the name as a plain handler, or `null` when the
-   * resource has no such zone. The resolver of the app calls it.
+   * Gives the zone with the name, or `null` when the resource has no such
+   * zone. The resolver of the app calls it, and the core runs the zone as its
+   * handler.
    *
    * @param name - The name of the zone in the resource
    *
@@ -220,13 +225,14 @@ export class Resource<Name extends string = string> {
    * const payments = invoices.findZone('payments')
    * ```
    */
+  // beacon-allow server-api-design: the person settled on https://github.com/crossoverlabs/backlit/pull/146 that a lookup gives the definition itself as the handler, with no plain object from `toJSON()`
   findZone(name: string): Handler | null {
-    return this.#zones.get(name)?.toJSON() ?? null
+    return this.#zones.get(name) ?? null
   }
 
   /**
-   * Gives the zone with the name as a plain handler. It throws
-   * `InvalidArgumentsException` when the resource has no such zone.
+   * Gives the zone with the name. It throws `InvalidArgumentsException` when
+   * the resource has no such zone.
    *
    * @param name - The name of the zone in the resource
    *
@@ -247,8 +253,9 @@ export class Resource<Name extends string = string> {
   }
 
   /**
-   * Gives the action with the name as a plain handler, or `null` when the
-   * resource has no such action. The resolver of the app calls it.
+   * Gives the action with the name, or `null` when the resource has no such
+   * action. The resolver of the app calls it, and the core runs the action as its
+   * handler.
    *
    * @param name - The name of the action in the resource
    *
@@ -257,13 +264,14 @@ export class Resource<Name extends string = string> {
    * const approve = invoices.findAction('approve')
    * ```
    */
+  // beacon-allow server-api-design: the person settled on https://github.com/crossoverlabs/backlit/pull/146 that a lookup gives the definition itself as the handler, with no plain object from `toJSON()`
   findAction(name: string): Handler | null {
-    return this.#actions.get(name)?.toJSON() ?? null
+    return this.#actions.get(name) ?? null
   }
 
   /**
-   * Gives the action with the name as a plain handler. It throws
-   * `InvalidArgumentsException` when the resource has no such action.
+   * Gives the action with the name. It throws `InvalidArgumentsException` when
+   * the resource has no such action.
    *
    * @param name - The name of the action in the resource
    *

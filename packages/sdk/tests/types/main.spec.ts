@@ -62,6 +62,12 @@ test.group('Types | root entry | symbols', () => {
   })
 })
 
+test.group('Types | root entry | constants', () => {
+  test('give the header of the zone ID as a constant', ({ expectTypeOf }) => {
+    expectTypeOf<typeof sdk.ZONE_ID_HEADER>().toEqualTypeOf<'x-backlit-zone-id'>()
+  })
+})
+
 test.group('Types | root entry | types of foundation and protocol', () => {
   test('give HttpErrorReporter of foundation', ({ expectTypeOf }) => {
     expectTypeOf<HttpErrorReporter>().toEqualTypeOf<FoundationHttpErrorReporter>()

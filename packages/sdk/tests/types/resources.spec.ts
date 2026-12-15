@@ -45,14 +45,12 @@ test.group('Types | resources', () => {
     >()
   })
 
-  test('give each definition as a plain handler typed by the names of its params', ({
-    expectTypeOf,
-  }) => {
+  test('give each definition as a handler typed by the names of its params', ({ expectTypeOf }) => {
     const invoices = defineResource('invoices')
 
-    expectTypeOf(invoices.view('show', ['id']).toJSON()).toEqualTypeOf<Handler<readonly ['id']>>()
-    expectTypeOf(invoices.zone('payments').toJSON()).toEqualTypeOf<Handler<[]>>()
-    expectTypeOf(invoices.action('approve').toJSON()).toEqualTypeOf<Handler<[]>>()
+    expectTypeOf(invoices.view('show', ['id'])).toExtend<Handler<readonly ['id']>>()
+    expectTypeOf(invoices.zone('payments')).toExtend<Handler<[]>>()
+    expectTypeOf(invoices.action('approve')).toExtend<Handler<[]>>()
     expectTypeOf(invoices.findView('show')).toEqualTypeOf<Handler | null>()
     expectTypeOf(invoices.findViewOrFail('show')).toEqualTypeOf<Handler>()
     expectTypeOf(invoices.findZoneOrFail('payments')).toEqualTypeOf<Handler>()

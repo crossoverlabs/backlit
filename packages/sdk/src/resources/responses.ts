@@ -17,7 +17,8 @@ import type {
 
 import packageJson from '../../package.json' with { type: 'json' }
 import type { ContentResult, DefinitionArgs, RedirectUrl } from '../types/resources.ts'
-import type { ViewDefinition, ZoneDefinition } from './definitions.ts'
+import type { ViewDefinition } from './view_definition.ts'
+import type { ZoneDefinition } from './zone_definition.ts'
 
 /**
  * The helpers of `ctx` that make a Backlit response with the release version
