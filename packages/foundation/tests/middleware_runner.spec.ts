@@ -12,7 +12,7 @@ import { InvalidArgumentsException } from '@poppinss/exception'
 import type { BacklitResponse } from '@usebacklit/protocol'
 
 import { error, readAll, refresh, streamOf, success, toServerError } from './helpers/calls.ts'
-import { FakeResolver } from './helpers/resolver.ts'
+import { FakeResolver } from './helpers/fake_resolver.ts'
 import { ContextFactory } from '../src/factories/main.ts'
 import { App, isStream, MiddlewareRunner } from '../src/main.ts'
 import type { ErrorHandler, Middleware } from '../src/types.ts'

@@ -12,7 +12,7 @@ import type { BacklitResponse, Manifest } from '@usebacklit/protocol'
 import type { TracingChannel } from 'node:diagnostics_channel'
 
 import { makeManifest, toServerError } from '../helpers/calls.ts'
-import { FakeResolver } from '../helpers/resolver.ts'
+import { FakeResolver } from '../helpers/fake_resolver.ts'
 import { ContextFactory } from '../../src/factories/main.ts'
 import {
   App,
@@ -24,6 +24,7 @@ import {
   MiddlewareRunner,
   tracingChannels,
 } from '../../src/main.ts'
+import type * as FoundationTypes from '../../src/types.ts'
 import type {
   ActionAddress,
   AdapterContract,
@@ -176,6 +177,18 @@ test.group('Types | middleware', () => {
 
   test('give a call result from the runner', ({ expectTypeOf }) => {
     expectTypeOf<MiddlewareRunner['run']>().returns.toEqualTypeOf<Promise<CallResult>>()
+  })
+
+  test('give the Backlit response of protocol from the types subpath', ({ expectTypeOf }) => {
+    expectTypeOf<FoundationTypes.BacklitResponse>().toEqualTypeOf<BacklitResponse>()
+    expectTypeOf<Middleware>().returns.toEqualTypeOf<
+      Promise<FoundationTypes.BacklitResponse | AsyncIterable<FoundationTypes.BacklitResponse>>
+    >()
+  })
+
+  test('give no ErrorResponse from the types subpath', ({ expectTypeOf }) => {
+    // @ts-expect-error -- only BacklitResponse is re-exported, and ErrorResponse is one member of it
+    expectTypeOf<FoundationTypes.ErrorResponse>().toBeObject()
   })
 
   test('narrow a call result with isStream', ({ expectTypeOf }) => {

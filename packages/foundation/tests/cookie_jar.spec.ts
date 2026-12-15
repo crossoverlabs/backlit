@@ -9,7 +9,7 @@
 
 import { test } from '@japa/runner'
 
-import { FakeCookiesAdapter } from './helpers/http.ts'
+import { FakeCookiesAdapter } from './helpers/fake_cookies_adapter.ts'
 import { CookieJar, errors } from '../src/main.ts'
 
 test.group('CookieJar', () => {
@@ -84,5 +84,14 @@ test.group('CookieJar', () => {
 
     assert.isNull(jar.get('session'))
     assert.deepEqual(cookies.deleted.get('session'), { path: '/admin', domain: 'example.com' })
+  })
+
+  test('pass empty options to delete when the author gives none', ({ assert }) => {
+    const cookies = new FakeCookiesAdapter({ session: 'abc' })
+    const jar = new CookieJar(cookies)
+
+    jar.delete('session')
+
+    assert.deepEqual(cookies.deleted.get('session'), {})
   })
 })

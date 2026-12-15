@@ -9,7 +9,7 @@
 
 import { test } from '@japa/runner'
 
-import { FakeBodyparserAdapter } from './helpers/http.ts'
+import { FakeBodyparserAdapter } from './helpers/fake_bodyparser_adapter.ts'
 import { HttpDataFactory } from '../src/factories/main.ts'
 import { HttpData } from '../src/main.ts'
 
