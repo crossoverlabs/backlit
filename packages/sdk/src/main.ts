@@ -17,12 +17,6 @@ export type {
 } from '@usebacklit/foundation/types'
 export type { BacklitResponse } from '@usebacklit/protocol'
 
-/**
- * The helpers of `ctx`, such as `ctx.redirect`, are macros of `sdk` on the
- * `Context` of `foundation`. The import adds them.
- */
-import './resources/responses.ts'
-
 export {
   BooleanFieldBuilder,
   FieldBuilder,
@@ -32,6 +26,11 @@ export {
   TextFieldBuilder,
 } from './fields/main.ts'
 export { builtinRemappers, FieldRemappers, remappers } from './field_remappers/main.ts'
-export { defineResource, Resource } from './resources/resource.ts'
-export { ActionDefinition, ViewDefinition, ZoneDefinition } from './resources/definitions.ts'
+export {
+  ActionDefinition,
+  defineResource,
+  Resource,
+  ViewDefinition,
+  ZoneDefinition,
+} from './resources/main.ts'
 export type * from './types/main.ts'

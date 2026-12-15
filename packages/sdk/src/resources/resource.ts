@@ -47,17 +47,17 @@ export class Resource<Name extends string = string> {
   /**
    * The views of the resource, by name
    */
-  #views = new Map<string, Handler>()
+  #views = new Map<string, { toJSON(): Handler }>()
 
   /**
    * The zones of the resource, by name
    */
-  #zones = new Map<string, Handler>()
+  #zones = new Map<string, { toJSON(): Handler }>()
 
   /**
    * The actions of the resource, by name
    */
-  #actions = new Map<string, Handler>()
+  #actions = new Map<string, { toJSON(): Handler }>()
 
   /**
    * @param name - The name of the resource, the first part of each address
@@ -173,7 +173,7 @@ export class Resource<Name extends string = string> {
   }
 
   /**
-   * Gives the handler of the view with the name, or `null` when the
+   * Gives the view with the name as a plain handler, or `null` when the
    * resource has no such view. The resolver of the app calls it.
    *
    * @param name - The name of the view in the resource
@@ -184,11 +184,33 @@ export class Resource<Name extends string = string> {
    * ```
    */
   findView(name: string): Handler | null {
-    return this.#views.get(name) ?? null
+    return this.#views.get(name)?.toJSON() ?? null
   }
 
   /**
-   * Gives the handler of the zone with the name, or `null` when the
+   * Gives the view with the name as a plain handler. It throws
+   * `InvalidArgumentsException` when the resource has no such view.
+   *
+   * @param name - The name of the view in the resource
+   *
+   * @example
+   * ```ts
+   * const show = invoices.findViewOrFail('show')
+   * ```
+   */
+  findViewOrFail(name: string): Handler {
+    const handler = this.findView(name)
+    if (handler === null) {
+      throw new InvalidArgumentsException(
+        `Cannot find the view "${name}" in the resource "${this.name}". Define it with ".view()"`
+      )
+    }
+
+    return handler
+  }
+
+  /**
+   * Gives the zone with the name as a plain handler, or `null` when the
    * resource has no such zone. The resolver of the app calls it.
    *
    * @param name - The name of the zone in the resource
@@ -199,11 +221,33 @@ export class Resource<Name extends string = string> {
    * ```
    */
   findZone(name: string): Handler | null {
-    return this.#zones.get(name) ?? null
+    return this.#zones.get(name)?.toJSON() ?? null
   }
 
   /**
-   * Gives the handler of the action with the name, or `null` when the
+   * Gives the zone with the name as a plain handler. It throws
+   * `InvalidArgumentsException` when the resource has no such zone.
+   *
+   * @param name - The name of the zone in the resource
+   *
+   * @example
+   * ```ts
+   * const payments = invoices.findZoneOrFail('payments')
+   * ```
+   */
+  findZoneOrFail(name: string): Handler {
+    const handler = this.findZone(name)
+    if (handler === null) {
+      throw new InvalidArgumentsException(
+        `Cannot find the zone "${name}" in the resource "${this.name}". Define it with ".zone()"`
+      )
+    }
+
+    return handler
+  }
+
+  /**
+   * Gives the action with the name as a plain handler, or `null` when the
    * resource has no such action. The resolver of the app calls it.
    *
    * @param name - The name of the action in the resource
@@ -214,7 +258,29 @@ export class Resource<Name extends string = string> {
    * ```
    */
   findAction(name: string): Handler | null {
-    return this.#actions.get(name) ?? null
+    return this.#actions.get(name)?.toJSON() ?? null
+  }
+
+  /**
+   * Gives the action with the name as a plain handler. It throws
+   * `InvalidArgumentsException` when the resource has no such action.
+   *
+   * @param name - The name of the action in the resource
+   *
+   * @example
+   * ```ts
+   * const approve = invoices.findActionOrFail('approve')
+   * ```
+   */
+  findActionOrFail(name: string): Handler {
+    const handler = this.findAction(name)
+    if (handler === null) {
+      throw new InvalidArgumentsException(
+        `Cannot find the action "${name}" in the resource "${this.name}". Define it with ".action()"`
+      )
+    }
+
+    return handler
   }
 }
 

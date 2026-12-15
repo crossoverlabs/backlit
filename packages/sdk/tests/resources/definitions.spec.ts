@@ -11,7 +11,14 @@ import { test } from '@japa/runner'
 import * as z from 'zod'
 
 import { defineResource } from '../../src/main.ts'
-import { appOf, contextOf, httpDataOf, note, VERSION } from '../helpers/resources.ts'
+import {
+  appOf,
+  contextOf,
+  httpDataOf,
+  note,
+  schemaWithIssues,
+  VERSION,
+} from '../helpers/resources.ts'
 
 test.group('ViewDefinition', () => {
   test('wrap one node of the handler in a success response with content', async ({ assert }) => {
@@ -272,6 +279,59 @@ test.group('ActionDefinition', () => {
       },
     })
     assert.deepEqual(ran, [])
+  })
+
+  test('key an issue by the key of each object segment of its path', async ({ assert }) => {
+    const invoices = defineResource('invoices')
+    invoices
+      .action(
+        'approve',
+        [],
+        schemaWithIssues([
+          { message: 'Give a number', path: [{ key: 'lines' }, { key: 1 }, { key: 'amount' }] },
+        ])
+      )
+      .use(() => undefined)
+
+    const response = await appOf(invoices).invokeAction(
+      contextOf('action'),
+      { resource: 'invoices', action: 'approve', args: [] },
+      { lines: [] }
+    )
+
+    assert.deepEqual(response, {
+      backlit: VERSION,
+      type: 'error',
+      status: 422,
+      fields: { 'lines.1.amount': ['Give a number'] },
+    })
+  })
+
+  test('give each message of one field in the order of its issues', async ({ assert }) => {
+    const invoices = defineResource('invoices')
+    invoices
+      .action(
+        'approve',
+        [],
+        schemaWithIssues([
+          { message: 'Write at least 3 characters', path: ['note'] },
+          { message: 'Start with a capital letter', path: ['note'] },
+        ])
+      )
+      .use(() => undefined)
+
+    const response = await appOf(invoices).invokeAction(
+      contextOf('action'),
+      { resource: 'invoices', action: 'approve', args: [] },
+      { note: 'ok' }
+    )
+
+    assert.deepEqual(response, {
+      backlit: VERSION,
+      type: 'error',
+      status: 422,
+      fields: { note: ['Write at least 3 characters', 'Start with a capital letter'] },
+    })
   })
 
   test('key an issue of the whole input with an empty path', async ({ assert }) => {

@@ -7,6 +7,7 @@
  * file that was distributed with this source code.
  */
 
+import { InvalidArgumentsException } from '@poppinss/exception'
 import { test } from '@japa/runner'
 
 import { defineResource } from '../../src/main.ts'
@@ -22,17 +23,64 @@ test.group('Resource | definitions', () => {
     assert.isNull(invoices.findAction('approve'))
   })
 
-  test('find each view, zone and action by its name', ({ assert }) => {
+  test('find each view, zone and action by its name as a plain handler', ({ assert }) => {
     const invoices = defineResource('invoices')
-    const show = invoices.view('show', ['id'])
-    const totals = invoices.zone('totals')
-    const approve = invoices.action('approve', ['id'])
+    invoices.view('show', ['id'])
+    invoices.zone('totals').public()
+    invoices.action('approve', ['id'])
 
-    assert.strictEqual(invoices.findView('show'), show)
-    assert.strictEqual(invoices.findZone('totals'), totals)
-    assert.strictEqual(invoices.findAction('approve'), approve)
-    assert.deepEqual(show.params, ['id'])
-    assert.deepEqual(totals.params, [])
+    assert.containSubset(invoices.findView('show'), { isPublic: false, params: ['id'] })
+    assert.containSubset(invoices.findZone('totals'), { isPublic: true, params: [] })
+    assert.containSubset(invoices.findAction('approve'), { isPublic: false, params: ['id'] })
+  })
+
+  test('find each view, zone and action by its name, or fail', ({ assert }) => {
+    const invoices = defineResource('invoices')
+    invoices.view('show', ['id'])
+    invoices.zone('totals')
+    invoices.action('approve', ['id'])
+
+    assert.deepEqual(invoices.findViewOrFail('show').params, ['id'])
+    assert.deepEqual(invoices.findZoneOrFail('totals').params, [])
+    assert.deepEqual(invoices.findActionOrFail('approve').params, ['id'])
+  })
+
+  test('throw InvalidArgumentsException for a view, a zone or an action that the resource does not define', ({
+    assert,
+  }) => {
+    const invoices = defineResource('invoices')
+
+    assert.throws(
+      () => invoices.findViewOrFail('show'),
+      InvalidArgumentsException,
+      'Cannot find the view "show" in the resource "invoices". Define it with ".view()"'
+    )
+    assert.throws(
+      () => invoices.findZoneOrFail('totals'),
+      InvalidArgumentsException,
+      'Cannot find the zone "totals" in the resource "invoices". Define it with ".zone()"'
+    )
+    assert.throws(
+      () => invoices.findActionOrFail('approve'),
+      InvalidArgumentsException,
+      'Cannot find the action "approve" in the resource "invoices". Define it with ".action()"'
+    )
+  })
+
+  test('keep the handler that a view had when the resource found it', async ({ assert }) => {
+    const invoices = defineResource('invoices')
+    const index = invoices.view('index').use(() => note('First'))
+    const found = invoices.findViewOrFail('index')
+    index.use(() => note('Second'))
+
+    const response = await found.call(contextOf('view'), undefined)
+
+    assert.deepEqual(response, {
+      backlit: VERSION,
+      type: 'success',
+      status: 200,
+      content: [note('First')],
+    })
   })
 
   test('give the same name to a view, a zone and an action of one resource', ({ assert }) => {
@@ -145,16 +193,6 @@ test.group('Resource | access', () => {
     assert.equal((view as { type: string }).type, 'success')
     assert.equal((zone as { type: string }).type, 'success')
     assert.equal((action as { type: string }).type, 'success')
-  })
-
-  test('mark a definition public only after .public()', ({ assert }) => {
-    const invoices = defineResource('invoices')
-    const index = invoices.view('index')
-    const isPublicBefore = index.isPublic
-    index.public()
-
-    assert.isFalse(isPublicBefore)
-    assert.isTrue(index.isPublic)
   })
 
   test('give a 404 for an address whose count of args differs from the params', async ({

@@ -127,6 +127,9 @@ export class ViewDefinition<
    * ```
    */
   use(handler: ContentHandler<Params>): this {
+    if (this.#handler !== undefined) {
+      debug('view "%s.%s" replaces its handler', this.resource, this.name)
+    }
     this.#handler = handler
     return this
   }
@@ -140,6 +143,7 @@ export class ViewDefinition<
    * ```
    */
   public(): this {
+    debug('view "%s.%s" is public', this.resource, this.name)
     this.isPublic = true
     return this
   }
@@ -157,25 +161,58 @@ export class ViewDefinition<
    * ```
    */
   async call(ctx: HandlerContext<Params>): Promise<BacklitResponse> {
+    return this.#run(this.#handler, ctx)
+  }
+
+  /**
+   * Gives the view as a plain handler, with the handler, the params and the
+   * public flag that the view has now. `Resource.findView` gives it to the
+   * core, so a later `.use()` or `.public()` changes only the next one.
+   *
+   * @example
+   * ```ts
+   * const handler = show.toJSON()
+   * const response = await handler.call(ctx, undefined)
+   * ```
+   */
+  toJSON(): Handler<Params> {
+    const handler = this.#handler
+    return Object.freeze({
+      isPublic: this.isPublic,
+      params: this.params,
+      call: (ctx: HandlerContext<Params>) => this.#run(handler, ctx),
+    })
+  }
+
+  /**
+   * Runs the handler, and gives its content in a `success` response, or the
+   * Backlit response that it returns.
+   */
+  async #run(
+    handler: ContentHandler<Params> | undefined,
+    ctx: HandlerContext<Params>
+  ): Promise<BacklitResponse> {
     /**
      * A view with no handler is a mistake of the developer
      */
-    if (this.#handler === undefined) {
+    if (handler === undefined) {
       throw new RuntimeException(
         `The view "${this.resource}.${this.name}" has no handler. Give it one with ".use()"`
       )
     }
 
-    const result: ViewResult = await this.#handler(ctx)
+    const result: ViewResult = await handler(ctx)
 
     /**
      * The handler returned a Backlit response of `ctx`
      */
     const isResponse = typeof result === 'object' && !Array.isArray(result) && 'backlit' in result
     if (isResponse) {
+      debug('view "%s.%s" gives the Backlit response of its handler', this.resource, this.name)
       return result
     }
 
+    debug('view "%s.%s" gives its content in a success response', this.resource, this.name)
     return ctx.success(result)
   }
 }
@@ -275,6 +312,9 @@ export class ZoneDefinition<
    * ```
    */
   use(handler: ContentHandler<Params>): this {
+    if (this.#handler !== undefined) {
+      debug('zone "%s.%s" replaces its handler', this.resource, this.name)
+    }
     this.#handler = handler
     return this
   }
@@ -288,6 +328,7 @@ export class ZoneDefinition<
    * ```
    */
   public(): this {
+    debug('zone "%s.%s" is public', this.resource, this.name)
     this.isPublic = true
     return this
   }
@@ -321,25 +362,58 @@ export class ZoneDefinition<
    * ```
    */
   async call(ctx: HandlerContext<Params>): Promise<BacklitResponse> {
+    return this.#run(this.#handler, ctx)
+  }
+
+  /**
+   * Gives the zone as a plain handler, with the handler, the params and the
+   * public flag that the zone has now. `Resource.findZone` gives it to the
+   * core, so a later `.use()` or `.public()` changes only the next one.
+   *
+   * @example
+   * ```ts
+   * const handler = payments.toJSON()
+   * const response = await handler.call(ctx, undefined)
+   * ```
+   */
+  toJSON(): Handler<Params> {
+    const handler = this.#handler
+    return Object.freeze({
+      isPublic: this.isPublic,
+      params: this.params,
+      call: (ctx: HandlerContext<Params>) => this.#run(handler, ctx),
+    })
+  }
+
+  /**
+   * Runs the handler, and gives a `success` response that holds the zone
+   * node, or the Backlit response that the handler returns.
+   */
+  async #run(
+    handler: ContentHandler<Params> | undefined,
+    ctx: HandlerContext<Params>
+  ): Promise<BacklitResponse> {
     /**
      * A zone with no handler is a mistake of the developer
      */
-    if (this.#handler === undefined) {
+    if (handler === undefined) {
       throw new RuntimeException(
         `The zone "${this.resource}.${this.name}" has no handler. Give it one with ".use()"`
       )
     }
 
-    const result: ViewResult = await this.#handler(ctx)
+    const result: ViewResult = await handler(ctx)
 
     /**
      * The handler returned a Backlit response of `ctx`
      */
     const isResponse = typeof result === 'object' && !Array.isArray(result) && 'backlit' in result
     if (isResponse) {
+      debug('zone "%s.%s" gives the Backlit response of its handler', this.resource, this.name)
       return result
     }
 
+    debug('zone "%s.%s" gives its zone node in a success response', this.resource, this.name)
     const zoneNode: ZoneNode = {
       kind: 'zone',
       id: this.#idOf(ctx),
@@ -485,6 +559,9 @@ export class ActionDefinition<
    * ```
    */
   use(handler: ActionHandler<Params, Input>): this {
+    if (this.#handler !== undefined) {
+      debug('action "%s.%s" replaces its handler', this.resource, this.name)
+    }
     this.#handler = handler
     return this
   }
@@ -498,6 +575,7 @@ export class ActionDefinition<
    * ```
    */
   public(): this {
+    debug('action "%s.%s" is public', this.resource, this.name)
     this.isPublic = true
     return this
   }
@@ -519,10 +597,42 @@ export class ActionDefinition<
    * ```
    */
   async call(ctx: HandlerContext<Params>, body: unknown): Promise<BacklitResponse> {
+    return this.#run(this.#handler, ctx, body)
+  }
+
+  /**
+   * Gives the action as a plain handler, with the handler, the params and
+   * the public flag that the action has now. `Resource.findAction` gives it
+   * to the core, so a later `.use()` or `.public()` changes only the next
+   * one.
+   *
+   * @example
+   * ```ts
+   * const handler = approve.toJSON()
+   * const response = await handler.call(ctx, { note: 'Paid' })
+   * ```
+   */
+  toJSON(): Handler<Params> {
+    const handler = this.#handler
+    return Object.freeze({
+      isPublic: this.isPublic,
+      params: this.params,
+      call: (ctx: HandlerContext<Params>, body: unknown) => this.#run(handler, ctx, body),
+    })
+  }
+
+  /**
+   * Checks the input with the schema, runs the handler, and gives its
+   * Backlit response, or `success` when it returns nothing.
+   */
+  async #run(
+    handler: ActionHandler<Params, Input> | undefined,
+    ctx: HandlerContext<Params>,
+    body: unknown
+  ): Promise<BacklitResponse> {
     /**
      * An action with no handler is a mistake of the developer
      */
-    const handler = this.#handler
     if (handler === undefined) {
       throw new RuntimeException(
         `The action "${this.resource}.${this.name}" has no handler. Give it one with ".use()"`
@@ -533,7 +643,12 @@ export class ActionDefinition<
      * With no schema, the handler gets the input as the client sent it
      */
     if (this.#schema === undefined) {
-      return (await handler(ctx, body as Input)) ?? ctx.success()
+      debug(
+        'action "%s.%s" has no schema, its handler gets the input as the client sent it',
+        this.resource,
+        this.name
+      )
+      return this.#responseOf(await handler(ctx, body as Input), ctx)
     }
 
     const result = await this.#schema['~standard'].validate(body)
@@ -551,7 +666,20 @@ export class ActionDefinition<
       return this.#invalidInput(result.issues)
     }
 
-    return (await handler(ctx, result.value)) ?? ctx.success()
+    return this.#responseOf(await handler(ctx, result.value), ctx)
+  }
+
+  /**
+   * The Backlit response that the handler returns, or `success` when it
+   * returns nothing.
+   */
+  #responseOf(response: BacklitResponse | undefined, ctx: HandlerContext<Params>): BacklitResponse {
+    if (response === undefined) {
+      debug('action "%s.%s" gives success, its handler returned nothing', this.resource, this.name)
+      return ctx.success()
+    }
+
+    return response
   }
 
   /**

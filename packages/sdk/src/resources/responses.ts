@@ -128,6 +128,12 @@ declare module '@usebacklit/sdk' {
  */
 const backlit = packageJson.version
 
+/**
+ * Gives a `success` response, with the content of a view or a zone as a list
+ * of nodes, or with no content for an action.
+ *
+ * @param content - The content of a view or a zone
+ */
 Context.macro('success', function (content?: ContentResult): SuccessResponse {
   /**
    * An action gives no content
@@ -144,6 +150,13 @@ Context.macro('success', function (content?: ContentResult): SuccessResponse {
   }
 })
 
+/**
+ * Gives a `redirect` response to a view of a resource with the values of its
+ * args, or to a URL.
+ *
+ * @param target - The view to go to, or the URL
+ * @param args - The values of the args of the view, one for each param
+ */
 Context.macro(
   'redirect',
   function (
@@ -166,18 +179,39 @@ Context.macro(
   }
 )
 
+/**
+ * Gives an `error` response with status `404`.
+ *
+ * @param message - The message of the failure
+ */
 Context.macro('notFound', function (message: string = 'Not found'): ErrorResponse {
   return { backlit, type: 'error', status: 404, message }
 })
 
+/**
+ * Gives an `error` response with a message, and status `400` by default.
+ *
+ * @param message - The message of the failure
+ * @param status - The HTTP status of the failure
+ */
 Context.macro('fail', function (message: string, status: number = 400): ErrorResponse {
   return { backlit, type: 'error', status, message }
 })
 
+/**
+ * Gives a `refresh` response: the client reloads the page.
+ */
 Context.macro('refresh', function (): RefreshResponse {
   return { backlit, type: 'refresh', status: 200 }
 })
 
+/**
+ * Gives a `refresh` response that names one zone by its default ID for the
+ * values of its args.
+ *
+ * @param zone - The zone to reload
+ * @param args - The values of the args of the zone, one for each param
+ */
 Context.macro(
   'refreshZone',
   function (

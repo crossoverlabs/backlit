@@ -7,6 +7,7 @@
  * file that was distributed with this source code.
  */
 
+import type { StandardSchemaV1 } from '@standard-schema/spec'
 import type { Block } from '@usebacklit/protocol'
 
 import packageJson from '../../package.json' with { type: 'json' }
@@ -32,6 +33,20 @@ export const VERSION = packageJson.version
  */
 export function note(title: string): Block {
   return { kind: 'note', title }
+}
+
+/**
+ * A Standard Schema that refuses each input with the issues that the test
+ * gives, as a library such as valibot gives them.
+ */
+export function schemaWithIssues(issues: StandardSchemaV1.Issue[]): StandardSchemaV1 {
+  return {
+    '~standard': {
+      version: 1,
+      vendor: 'tests',
+      validate: () => ({ issues }),
+    },
+  }
 }
 
 /**

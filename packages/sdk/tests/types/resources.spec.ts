@@ -20,6 +20,7 @@ import {
   defineResource,
   type ActionDefinition,
   type Context,
+  type Handler,
   type Middleware,
   type Resource,
   type ViewDefinition,
@@ -42,6 +43,32 @@ test.group('Types | resources', () => {
     expectTypeOf(invoices.action('archive', ['id'])).toEqualTypeOf<
       ActionDefinition<readonly ['id'], unknown>
     >()
+  })
+
+  test('give each definition as a plain handler typed by the names of its params', ({
+    expectTypeOf,
+  }) => {
+    const invoices = defineResource('invoices')
+
+    expectTypeOf(invoices.view('show', ['id']).toJSON()).toEqualTypeOf<Handler<readonly ['id']>>()
+    expectTypeOf(invoices.zone('payments').toJSON()).toEqualTypeOf<Handler<[]>>()
+    expectTypeOf(invoices.action('approve').toJSON()).toEqualTypeOf<Handler<[]>>()
+    expectTypeOf(invoices.findView('show')).toEqualTypeOf<Handler | null>()
+    expectTypeOf(invoices.findViewOrFail('show')).toEqualTypeOf<Handler>()
+    expectTypeOf(invoices.findZoneOrFail('payments')).toEqualTypeOf<Handler>()
+    expectTypeOf(invoices.findActionOrFail('approve')).toEqualTypeOf<Handler>()
+  })
+
+  test('give the default ID of a zone for one string arg for each param', ({ expectTypeOf }) => {
+    const payments = defineResource('invoices').zone('payments', ['id'])
+
+    expectTypeOf(payments.defaultIdFor(['7'])).toEqualTypeOf<string>()
+    // @ts-expect-error -- the zone takes one arg
+    payments.defaultIdFor([])
+    // @ts-expect-error -- the zone takes one arg
+    payments.defaultIdFor(['7', '8'])
+    // @ts-expect-error -- each arg is a string
+    payments.defaultIdFor([7])
   })
 
   test('refuse params that are not a list of names', () => {
