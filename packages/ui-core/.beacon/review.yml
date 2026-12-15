@@ -8,3 +8,7 @@ lenses:
     severity: nit
   - ref: .beacon/lenses/ui/review-tests.md
     globs: ['src/**', 'tests/**']
+accepted:
+  - lens: ui/review-code-placement
+    finding: createDefectReporter in src/defects/defect_reporters.ts
+    reason: Public API named by decisions 0002 and 0010. A reporter is a callback (glossary).
