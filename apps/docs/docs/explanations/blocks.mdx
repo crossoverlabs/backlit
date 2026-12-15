@@ -1,0 +1,157 @@
+---
+title: Blocks and zones
+description: Declare block kinds in @usebacklit/protocol, register block components in BacklitProvider, and render blocks and zones with Slot.
+---
+
+This guide covers how Backlit represents page content as blocks and zones in `@usebacklit/protocol` and renders them in React with `@usebacklit/ui`. You will learn how to:
+
+- Declare custom block node types in `@usebacklit/protocol` with `Blocks` and `Slot`
+- Type generic tree-walking code with `BlockShape`
+- Understand how `ZoneNode`, target addresses, and `BacklitResponse` payloads fit together
+- Register block components on `BacklitProvider`'s `components` prop with `BlockProps`
+- Render block lists, nested slots, and zones with `Slot` from `@usebacklit/ui`
+- Handle missing block components with `fallbackBlock` and defect reporting
+
+## Overview
+
+A Backlit screen is a tree of **blocks** and **zones** returned by a view or zone handler:
+
+- A **block** is a protocol node that shows content on a page, such as a card, a row layout, or a note. Each block has a unique `kind`. A block that holds child content puts those children in named lists under `slots`, where each slot is a `Slot` (`(Block | ZoneNode)[]`). A leaf block has no `slots`.
+- A **zone** is a named part of a page with its own address (`ZoneNode`) so the client can refresh it independently without reloading the rest of the screen. A zone is not a block, and it has no visual box of its own. Because every `Slot` holds `(Block | ZoneNode)[]`, zones can sit inside any block slot or inside another zone.
+
+`@usebacklit/protocol` keeps `Blocks` as an open, empty interface. Every block kind registers its node type through module augmentation on `Blocks`, and every client block component registers under that same `kind` key in `BacklitProvider`'s `components` prop.
+
+## Declaring block kinds in `@usebacklit/protocol`
+
+To add a block kind, merge its node type into the `Blocks` interface in `@usebacklit/protocol`, keyed by its `kind`. Once merged:
+
+- `Block` (`Blocks[keyof Blocks]`) includes your block node type, so view and zone handlers accept it and TypeScript rejects any undeclared `kind`.
+- `Slot` (`(Block | ZoneNode)[]`) accepts your block alongside zone nodes and any other declared block kinds.
+- `ComponentRegistry` in `@usebacklit/ui` adds your `kind` as a typed key so `BacklitProvider` type-checks the props of your block component.
+
+When writing generic utility code that walks any block tree regardless of which blocks are declared, type its parameter as `BlockShape` (`{ kind: string; slots?: Record<string, Slot> }`) instead of `Block`.
+
+In the following example, you declare a leaf `note` block and a container `row` block (with a `content` slot) by augmenting `Blocks` in `@usebacklit/protocol`:
+
+```ts title="src/types/blocks.ts"
+import type { Slot } from '@usebacklit/protocol'
+
+export type NoteBlock = {
+  kind: 'note'
+  title: string
+}
+
+export type RowBlock = {
+  kind: 'row'
+  slots: {
+    content: Slot // [!code highlight]
+  }
+}
+
+declare module '@usebacklit/protocol' {
+  interface Blocks {
+    note: NoteBlock // [!code highlight]
+    row: RowBlock // [!code highlight]
+  }
+}
+```
+
+## Protocol shapes for zones, addresses, and responses
+
+`@usebacklit/protocol` defines the wire shapes that connect views, zones, actions, and the client shell:
+
+- **`ZoneNode`:** `{ kind: 'zone', id: string, address: ZoneTargetAddress, slots: { content: Slot } }`.
+- **Target addresses:**
+  - `ViewTargetAddress`: `{ resource, view, args?, mode? }` (`mode` is `'page' | 'modal' | 'drawer'`), used in redirects and links.
+  - `ViewEntryAddress`: `{ resource, view }` (no `args`), used by `Manifest.home` and `Manifest.navigation[].to`.
+  - `ZoneTargetAddress`: `{ resource, zone, args? }`, carried on `ZoneNode.address`.
+  - `ActionTargetAddress`: `{ resource, action, args? }`, used when a block button or form targets an action.
+- **`BacklitResponse`:** every call returns one of four tagged objects carrying `backlit` (the release version) and `status`:
+  - `SuccessResponse`: `{ backlit, type: 'success', status, content?: Slot }`.
+  - `RefreshResponse`: `{ backlit, type: 'refresh', status, zones?: string[] }` (refreshes the whole view when `zones` is omitted, or only the named zone IDs when present).
+  - `RedirectResponse`: `{ backlit, type: 'redirect', status, to: ViewTargetAddress | { url: string } }`.
+  - `ErrorResponse`: `{ backlit, type: 'error', status, message?, fields?: Record<string, string[]> }` (`fields` carries validation messages on `422` responses).
+
+## Registering block components on `BacklitProvider`
+
+`@usebacklit/ui` keeps field components and block components in a single `ComponentRegistry` passed to `BacklitProvider`'s `components` prop. Each block component is keyed by its `kind` (matching its key in `Blocks`) and receives `BlockProps<Blocks['<kind>']>`, which passes `{ node }`.
+
+A container block renders each of its own slots with `<Slot nodes={...} />` imported from `@usebacklit/ui`.
+
+In the following example, you write React components for `note` and `row`, type their props with `BlockProps`, and register them on `BacklitProvider`:
+
+```tsx title="src/components/blocks.tsx"
+import type { Blocks } from '@usebacklit/protocol'
+import { Slot, type BlockProps, type ComponentRegistry } from '@usebacklit/ui'
+
+function Note({ node }: BlockProps<Blocks['note']>) {
+  return <p>{node.title}</p>
+}
+
+function Row({ node }: BlockProps<Blocks['row']>) {
+  return (
+    <div className="flex gap-4">
+      <Slot nodes={node.slots.content} /> {/* [!code highlight] */}
+    </div>
+  )
+}
+
+export const components = {
+  note: Note, // [!code highlight]
+  row: Row, // [!code highlight]
+} satisfies ComponentRegistry
+```
+
+```tsx title="src/app.tsx"
+import type { Slot as SlotNodes } from '@usebacklit/protocol'
+import { BacklitProvider, Slot } from '@usebacklit/ui'
+import { components } from './components/blocks.tsx'
+
+export function Screen({ content }: { content: SlotNodes }) {
+  return (
+    <BacklitProvider components={components}>
+      <Slot nodes={content} /> {/* [!code highlight] */}
+    </BacklitProvider>
+  )
+}
+```
+
+## How `Slot` renders zones
+
+When `Slot` encounters a `ZoneNode` in `nodes`, it renders the zone's children inside a wrapper element marked with `data-slot="zone"`, `data-zone-id={node.id}`, and `className="contents"`. Because `display: contents` creates no layout box of its own, blocks inside a zone participate directly in the parent container's flex or grid layout (for example, two notes inside a zone placed inside a `Row` lay out side by side in the flex row). A zone is a unit of partial refresh rather than a visual container, so style layout on your block components rather than on the zone wrapper. React keys each zone by `zone:<id>` so replacing a zone's content during a partial refresh preserves the surrounding blocks in the slot.
+
+In the following HTML output, `Slot` wraps the `invoices_payments_42` zone's content inside a `contents` container:
+
+```html
+<div data-slot="zone" data-zone-id="invoices_payments_42" class="contents">
+  <!-- blocks inside node.slots.content -->
+</div>
+```
+
+## Missing block components
+
+If `Slot` receives a block whose `kind` has no component registered in `BacklitProvider`'s `components` prop, the page keeps rendering instead of crashing:
+
+- If you provide `fallbackBlock` in `components` (typed as `React.ComponentType<BlockProps>`, receiving `node` as a `BlockShape`), `Slot` renders `fallbackBlock`.
+- If you omit `fallbackBlock`, `Slot` renders nothing for that block.
+- In both cases, `Slot` reports a defect once through `useDefect`: `no component for block kind "<kind>".`
+
+In the following example, you register a `fallbackBlock` component to surface unknown block kinds during development:
+
+```tsx title="src/components/blocks.tsx"
+import type { BlockProps, ComponentRegistry } from '@usebacklit/ui'
+
+function FallbackBlock({ node }: BlockProps) {
+  return <div role="status">Unknown block: {node.kind}</div>
+}
+
+export const components = {
+  fallbackBlock: FallbackBlock, // [!code highlight]
+} satisfies ComponentRegistry
+```
+
+## Next steps
+
+- Return block nodes and zone nodes from your server handlers in [Resources, views, zones, and actions](/server/resources).
+- Learn how Backlit reports missing components and other recoverable issues in [Data inconsistencies](/explanations/inconsistencies).
+- Replace field components, add field variants, or build custom field kinds in [Extending Backlit](/explanations/extending).

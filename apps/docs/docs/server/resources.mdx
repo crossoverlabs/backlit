@@ -1,0 +1,317 @@
+---
+title: Resources, views, zones, and actions
+description: Define resources with typed route parameters, views, refreshable zones, validated actions, and response helpers on ctx.
+---
+
+This guide covers how to define your admin panel's endpoints on the server with `@usebacklit/sdk`. You will learn how to:
+
+- Group views, zones, and actions inside a resource with `defineResource`
+- Declare required route parameters and read typed `ctx.params` and `ctx.args`
+- Attach handlers with `.use()` and allow unauthenticated access with `.public()`
+- Return content from views and independently refreshable zones
+- Validate action input with any Standard Schema library such as Zod or Valibot
+- Build Backlit responses in handlers and middleware with the six helpers on `ctx`
+- Look up definitions on a resource instance with `findView`, `findZone`, and `findAction`
+
+## Overview
+
+In Backlit, your server exposes three kinds of endpoints, grouped into **resources**:
+
+- A **resource** is a named group of views, zones, and actions for one kind of record, such as `invoices`. Its name is the first segment of every address in that group. A resource is a plain object returned by `defineResource` rather than a class tied to a database model, so you can load data from any ORM, query builder, or external API.
+- A **view** is a named screen of a resource, such as `index` or `show`. It reads data and returns the blocks that the client draws for that screen. A view does not modify data.
+- A **zone** is a named part of a page with its own address so the client can refresh it independently without reloading the surrounding screen. Use a zone for partial refreshes rather than as a way to split a large view into smaller pieces (use regular functions for code organization).
+- An **action** is a named operation of a resource that modifies data, such as `approve`. It receives input from the client, validates it when you provide a schema, and returns a Backlit response telling the client what to do next.
+
+## Defining a resource
+
+Create a resource module by calling `defineResource(name)` from `@usebacklit/sdk`, defining its views, zones, and actions on the returned resource instance, and exporting that resource instance as the module's default export.
+
+Declare each definition with its name and optional parameter list first, then attach its handler by calling `.use(handler)`. Separating the declaration from `.use()` lets two definitions in the same module reference each other (for example, an `approve` action redirecting to a `show` view) without manual TypeScript annotations. Each view, zone, and action must have a unique name within its kind on the same resource (defining a duplicate throws `InvalidArgumentsException`), calling `.use()` a second time replaces the previous handler, and calling a definition with no handler throws `RuntimeException`.
+
+In the following example, `invoices` defines an `index` view, a `show` view, a `payments` zone, and an `approve` action in a single module (where `note` is a custom block helper returning a block node declared in `@usebacklit/protocol`; see [Blocks and zones](/explanations/blocks)):
+
+```ts title="app/backlit/invoices.ts"
+import { defineResource } from '@usebacklit/sdk'
+import * as z from 'zod'
+import { note } from './blocks/note.ts'
+
+const invoices = defineResource('invoices') // [!code highlight]
+
+const index = invoices.view('index')
+const show = invoices.view('show', ['id'])
+const payments = invoices.zone('payments', ['id'])
+const approve = invoices.action('approve', ['id'], z.object({ note: z.string().min(3) }))
+
+index.use(async () => [note('Invoices')])
+
+show.use(async (ctx) => {
+  const invoice = await Invoice.find(ctx.params.id)
+  if (!invoice) {
+    return ctx.notFound('Invoice not found')
+  }
+  return note(invoice.number)
+})
+
+payments.use(async (ctx) => {
+  const total = await Payment.totalOf(ctx.params.id)
+  return note(`Paid ${total}`)
+})
+
+approve.use(async (ctx, input) => {
+  await Invoice.approve(ctx.params.id, input.note)
+  return ctx.refreshZone(payments, [ctx.params.id])
+})
+
+export default invoices
+```
+
+## Route parameters
+
+Views, zones, and actions declare their required path parameters as an ordered list of parameter names, such as `['id']` or `['invoiceId', 'lineId']`. Every declared parameter is required, and its value travels in the request path. When a call arrives with a different number of arguments than the definition declares, Backlit returns an `error` response with status `404` before running your handler. Put optional state, such as filters or page numbers, in the URL query string (`ctx.http?.url.searchParams`).
+
+Before calling your handler, Backlit populates `ctx.params` by name and `ctx.args` in parameter order. TypeScript types your handler's context with `HandlerContext<Params>`, so `ctx.params` exposes only the declared parameter names as `readonly string` properties and `ctx.args` is a tuple of the same length. Accessing an undeclared parameter name or writing to `ctx.params` fails at compile time.
+
+In the following example, `showLine` declares two parameters (`invoiceId` and `lineId`), so TypeScript types `ctx.params.invoiceId` and `ctx.params.lineId` as `string` while rejecting any undeclared key:
+
+```ts title="app/backlit/invoices.ts"
+import { defineResource } from '@usebacklit/sdk'
+import { note } from './blocks/note.ts'
+
+const invoices = defineResource('invoices')
+
+const showLine = invoices.view('showLine', ['invoiceId', 'lineId']) // [!code highlight]
+
+showLine.use(async (ctx) => {
+  // ctx.params is { readonly invoiceId: string; readonly lineId: string }
+  // ctx.args is [string, string]
+  const line = await InvoiceLine.findByOrFail(ctx.params.invoiceId, ctx.params.lineId)
+  return note(`${line.sku} x ${line.quantity}`)
+})
+
+export default invoices
+```
+
+## Access control with `.public()`
+
+Every view, zone, and action is private by default. If a request arrives without `ctx.user` set (for example, by your authentication middleware), Backlit refuses the call before running your handler and returns an `error` response with status `401` (`"Sign in to see this view"`, `"Sign in to see this zone"`, or `"Sign in to run this action"`).
+
+To allow unauthenticated callers to reach a specific view, zone, or action, chain `.public()` on its definition.
+
+In the following example, `pricing` allows guests while `index` remains private:
+
+```ts title="app/backlit/invoices.ts"
+import { defineResource } from '@usebacklit/sdk'
+import { note } from './blocks/note.ts'
+
+const invoices = defineResource('invoices')
+
+invoices
+  .view('pricing')
+  .public() // [!code highlight]
+  .use(() => note('Pricing'))
+
+export default invoices
+```
+
+## Returning content from views
+
+A view handler can return a single block or zone node, an array of nodes (`Slot`), or any Backlit response created with a helper on `ctx` (such as `ctx.notFound()` or `ctx.redirect()`). When your handler returns a node or an array of nodes, the SDK wraps it automatically in a `success` response (`{ backlit, type: 'success', status: 200, content: [...] }`). When your handler returns a Backlit response from `ctx`, the SDK returns that response directly.
+
+In the following example, `show` returns a `notFound` error response when no invoice exists, and otherwise returns a list of block nodes that the SDK wraps in `success`:
+
+```ts title="app/backlit/invoices.ts"
+import { defineResource } from '@usebacklit/sdk'
+import { note } from './blocks/note.ts'
+
+const invoices = defineResource('invoices')
+const show = invoices.view('show', ['id'])
+
+show.use(async (ctx) => {
+  const invoice = await Invoice.find(ctx.params.id)
+  if (!invoice) {
+    return ctx.notFound('Invoice not found') // [!code highlight]
+  }
+  return [note(invoice.number), note(invoice.status)] // [!code highlight]
+})
+
+export default invoices
+```
+
+## Refreshable zones
+
+A zone handler returns a single node, an array of nodes, or a Backlit response from `ctx`. When your zone handler returns a Backlit response such as `ctx.fail(...)` or `ctx.notFound(...)`, the SDK returns that response directly instead of wrapping it in a `ZoneNode`. When the client calls the zone's own address and your handler returns content, the SDK wraps the content in a `ZoneNode` inside a `success` response:
+
+```json
+{
+  "backlit": "0.3.0",
+  "type": "success",
+  "status": 200,
+  "content": [
+    {
+      "kind": "zone",
+      "id": "invoices_payments_42",
+      "address": { "resource": "invoices", "zone": "payments", "args": ["42"] },
+      "slots": { "content": [{ "kind": "note", "title": "Paid $250.00" }] }
+    }
+  ]
+}
+```
+
+### Zone IDs and `ZONE_ID_HEADER`
+
+The client identifies which zone on the page to update by its `id`. By default, a zone's ID joins its resource name, zone name, and argument values with underscores (`<resource>_<zone>_<args>`, such as `invoices_payments_42`, or `invoices_summary` when the zone has no parameters). You can compute the same default ID on the server with `zone.defaultIdFor(args)`.
+
+When a client refreshes a zone that has a custom ID on the page, it sends that ID in the `x-backlit-zone-id` request header (exported as the constant `ZONE_ID_HEADER` from `@usebacklit/sdk`). The SDK uses that non-empty header value as the `ZoneNode`'s `id`, and falls back to `zone.defaultIdFor(ctx.args)` if the header is absent or empty.
+
+In the following example, a client test or custom frontend sends `ZONE_ID_HEADER` when refreshing the `payments` zone for invoice `42`:
+
+```ts title="src/refresh_zone.ts"
+import { ZONE_ID_HEADER } from '@usebacklit/sdk'
+
+const response = await fetch('/backlit/zones/invoices/payments/42', {
+  headers: {
+    [ZONE_ID_HEADER]: 'sidebar-payments', // [!code highlight]
+  },
+})
+```
+
+## Actions and input validation
+
+Define an action with `resource.action(name, params?, schema?)`. The optional `schema` accepts any library implementing [Standard Schema](https://standardschema.dev/) (such as Zod, Valibot, or ArkType).
+
+When you pass a schema, the SDK validates the incoming request body before calling your handler:
+
+- If validation succeeds, your handler receives the parsed, typed output of the schema as its second parameter (`input`).
+- If validation fails, your handler does not run. The SDK returns an `error` response with status `422` and a `fields` object mapping each issue's dot-joined path (such as `lines.0.amount`, or `''` for issues on the root payload) to its list of messages.
+
+When you omit the schema, `input` is typed as `unknown` and your handler receives the request body as the framework parsed it.
+
+An action handler returns a Backlit response from `ctx` (such as `ctx.refresh()`, `ctx.refreshZone(...)`, `ctx.redirect(...)`, `ctx.fail(...)`, or `ctx.success()`), or returns nothing (`undefined`), which the SDK converts into `ctx.success()` (`{ backlit, type: 'success', status: 200 }`).
+
+In the following example, `approve` validates its payload with a Zod schema, updates the invoice, and instructs the client to refresh only the `payments` zone:
+
+```ts title="app/backlit/invoices.ts"
+import { defineResource } from '@usebacklit/sdk'
+import * as z from 'zod'
+
+const invoices = defineResource('invoices')
+const payments = invoices.zone('payments', ['id'])
+
+const approve = invoices.action(
+  'approve',
+  ['id'],
+  z.object({
+    note: z.string().min(3, 'Write at least 3 characters'), // [!code highlight]
+  })
+)
+
+approve.use(async (ctx, input) => {
+  // input is typed as { note: string }
+  await Invoice.approve(ctx.params.id, input.note)
+  return ctx.refreshZone(payments, [ctx.params.id])
+})
+
+export default invoices
+```
+
+When a client sends `{ "note": "ok" }` to `approve`, the SDK skips your handler and replies with status `422`:
+
+```json
+{
+  "backlit": "0.3.0",
+  "type": "error",
+  "status": 422,
+  "fields": {
+    "note": ["Write at least 3 characters"]
+  }
+}
+```
+
+## Response helpers on `ctx`
+
+`@usebacklit/sdk` attaches six response helpers to `Context` as macros, so every view handler, zone handler, action handler, and Backlit middleware can construct protocol-compliant Backlit responses with the release version already filled in:
+
+| Helper                         | Response `type` | Default `status` | Purpose                                                                |
+| ------------------------------ | --------------- | ---------------- | ---------------------------------------------------------------------- |
+| `ctx.success(content?)`        | `'success'`     | `200`            | Call succeeded. Optionally carries one node or an array of nodes.      |
+| `ctx.redirect(view, args?)`    | `'redirect'`    | `200`            | Navigate the client to a Backlit view with typed arguments.            |
+| `ctx.redirect({ url })`        | `'redirect'`    | `200`            | Navigate the client to an external or non-Backlit URL.                 |
+| `ctx.notFound(message?)`       | `'error'`       | `404`            | Resource or record was not found. `message` defaults to `'Not found'`. |
+| `ctx.fail(message, status?)`   | `'error'`       | `400`            | Call failed with a message and optional HTTP status code.              |
+| `ctx.refresh()`                | `'refresh'`     | `200`            | Tell the client to reload the current view.                            |
+| `ctx.refreshZone(zone, args?)` | `'refresh'`     | `200`            | Tell the client to reload only one zone, using its default ID.         |
+
+TypeScript checks the argument array passed to `ctx.redirect(view, args)` and `ctx.refreshZone(zone, args)` against the target definition's declared parameters. For a view or zone with no parameters, you can omit the second argument or pass `[]`. For a view or zone with parameters, you must pass a string tuple with the exact parameter count. Passing a zone or action to `ctx.redirect` is a compile-time error.
+
+In the following example, four action handlers use the `ctx` helpers to return error responses, redirects, and a zone refresh:
+
+```ts title="app/backlit/invoices.ts"
+import { defineResource } from '@usebacklit/sdk'
+
+const invoices = defineResource('invoices')
+const index = invoices.view('index')
+const show = invoices.view('show', ['id'])
+const payments = invoices.zone('payments', ['id'])
+
+invoices.action('reopen', ['id']).use(async (ctx) => {
+  const invoice = await Invoice.find(ctx.params.id)
+  if (!invoice) {
+    return ctx.notFound('Invoice not found')
+  }
+  if (invoice.isArchived) {
+    return ctx.fail('Archived invoices cannot be reopened', 409) // [!code highlight]
+  }
+
+  await invoice.reopen()
+  return ctx.redirect(show, [ctx.params.id]) // [!code highlight]
+})
+
+invoices.action('archive', ['id']).use(async (ctx) => {
+  await Invoice.archive(ctx.params.id)
+  return ctx.redirect(index) // [!code highlight]
+})
+
+invoices.action('openBillingPortal').use(async (ctx) => {
+  return ctx.redirect({ url: 'https://billing.example.com/portal' }) // [!code highlight]
+})
+
+invoices.action('recordPayment', ['id']).use(async (ctx) => {
+  await Payment.record(ctx.params.id)
+  return ctx.refreshZone(payments, [ctx.params.id]) // [!code highlight]
+})
+
+export default invoices
+```
+
+## Looking up definitions on a resource
+
+When you build a custom resolver or inspect a resource in scripts and tests, a resource instance provides six lookup methods:
+
+- `findView(name)`, `findZone(name)`, and `findAction(name)` return the matching definition as a `Handler`, or `null` if the resource does not define that name.
+- `findViewOrFail(name)`, `findZoneOrFail(name)`, and `findActionOrFail(name)` return the matching `Handler`, and throw `InvalidArgumentsException` if the name is not defined.
+
+In the following example, a custom resolver delegates each lookup to the `invoices` resource instance:
+
+```ts title="app/backlit/resolver.ts"
+import type { Resolver } from '@usebacklit/sdk'
+import invoices from './invoices.ts'
+
+export const resolver: Resolver = {
+  async view(address) {
+    return address.resource === 'invoices' ? invoices.findView(address.view) : null // [!code highlight]
+  },
+  async zone(address) {
+    return address.resource === 'invoices' ? invoices.findZone(address.zone) : null // [!code highlight]
+  },
+  async action(address) {
+    return address.resource === 'invoices' ? invoices.findAction(address.action) : null // [!code highlight]
+  },
+}
+```
+
+## Next steps
+
+- Register your resources and declare your app's manifest with [Defining your app](/server/app).
+- Mount your app on an HTTP router with the [AdonisJS adapter](/adapters/adonisjs).
+- Learn how to type `User`, write middleware, and extend `Context` with macros in [Context, middleware, and macros](/server/context-and-middleware).
+- Declare block kinds and render views and zones on the client in [Blocks and zones](/explanations/blocks).

@@ -11,6 +11,7 @@ This guide covers form conditions. You will learn how to:
 - Combine several conditions into one
 - Write conditions about the rows of a repeater
 - Understand how empty fields and mismatched types are compared
+- Evaluate protocol conditions directly in a custom frontend with `ConditionCheck`
 
 ## Overview
 
@@ -350,3 +351,54 @@ The SDK types catch most type mismatches at compile time. If a runtime value sti
 ```txt
 [backlit] condition "gt" on "subtotal" compared a string with a number; the predicate is false.
 ```
+
+## Evaluating conditions in a custom frontend
+
+If you build a custom form renderer on `@usebacklit/ui-core`, use `ConditionCheck` to evaluate protocol `Condition` objects against your form state without depending on a specific form library.
+
+Create one `ConditionCheck` instance per condition by calling `new ConditionCheck(condition)`. Call `paths()` on the check instance to get the list of form paths the condition reads, so your UI subscribes only to the fields that can affect the result. For a repeater quantifier, `paths()` returns the repeater's array path because a change to any item changes the array.
+
+Call `evaluate(options)` with a `ConditionCheckOptions` object (`{ values, get, onDefect }`):
+
+- `values`: the current form values, of any shape.
+- `get(source, path)`: a function that reads `path` inside `source`. `ConditionCheck` calls `get(values, path)` at the top level and `get(item, path)` for each row inside a quantifier. The `get` utility from `react-hook-form` matches this signature directly.
+- `onDefect`: a `DefectReporter` that receives runtime shape mismatches (such as comparing a string with a number).
+
+In the following example, a custom gate subscribes to the paths returned by `check.paths()` and evaluates the condition using `react-hook-form`'s `get` helper and `useDefect` from `@usebacklit/ui-core`:
+
+```tsx title="src/components/condition_gate.tsx"
+import type { Condition } from '@usebacklit/protocol'
+import { ConditionCheck, useDefect, type ConditionCheckOptions } from '@usebacklit/ui-core'
+import { get, useFormContext, useWatch } from 'react-hook-form'
+
+export function ConditionGate({
+  condition,
+  children,
+}: {
+  condition: Condition
+  children: React.ReactNode
+}) {
+  const { control, getValues } = useFormContext()
+  const check = new ConditionCheck(condition) // [!code highlight]
+  const watchedPaths = check.paths() // [!code highlight]
+  useWatch({ control, name: watchedPaths })
+
+  let defectMessage: string | undefined
+  const options: ConditionCheckOptions = {
+    values: getValues(),
+    get,
+    onDefect: (defect) => {
+      defectMessage = defect.message
+    },
+  }
+  const isMet = check.evaluate(options) // [!code highlight]
+  useDefect(defectMessage)
+
+  return isMet ? <>{children}</> : null
+}
+```
+
+## Next steps
+
+- Learn how Backlit reports condition defects and other recoverable issues in [Data inconsistencies](/explanations/inconsistencies).
+- Explore the built-in [Boolean](/fields/boolean), [Text](/fields/text), and [Number](/fields/number) fields.

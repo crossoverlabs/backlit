@@ -1,0 +1,351 @@
+---
+title: Building an integration
+description: Build a framework adapter or non-HTTP integration on the public API of @usebacklit/foundation.
+---
+
+This guide is for integration authors building a web framework adapter, an MCP server, an AI tool bridge, or a custom transport on `@usebacklit/foundation`. You will learn how to:
+
+- Implement `AdapterContract` so applications mount your integration with `app.mount(...)`
+- Build an HTTP framework adapter on `HttpKernel`, `HttpData`, `CookiesContract`, and `BodyparserContract`
+- Write a framework context helper that safely unwraps `ctx.http.raw`
+- Run non-HTTP integrations directly with `App`, `Context`, `MiddlewareRunner`, and custom `Protocols`
+- Implement a custom `Resolver` and typed `Handler<ParamNames>`
+- Subscribe to `tracingChannels.httpHandle` and handle `errors.E_MISSING_COOKIE`
+
+## Overview
+
+Application code imports only `@usebacklit/sdk`. Under the hood, `@usebacklit/sdk` builds on **`@usebacklit/foundation`**, which owns the transport-agnostic core (`App`, `Context`, `MiddlewareRunner`, `isStream`, `errors`) and the shared HTTP kernel (`HttpKernel`, `HttpData`, `CookieJar`, `tracingChannels`).
+
+`@usebacklit/foundation` exports runtime values from its root entry (`@usebacklit/foundation`) and all TypeScript types and contracts from `@usebacklit/foundation/types`. It knows nothing about specific field kinds, block kinds, or web frameworks, so any framework adapter or non-HTTP carrier can integrate with Backlit through the same public API.
+
+Install `@usebacklit/foundation` in your integration package:
+
+```sh
+npm install @usebacklit/foundation
+```
+
+## Implementing `AdapterContract`
+
+Every integration implements `AdapterContract` from `@usebacklit/foundation/types`, which has a single method: `attach(app: App): void`. When an application calls `app.mount(myAdapter(...))`, `App.mount` calls `adapter.attach(this)`.
+
+Expose a factory function that accepts your framework's router or server instance alongside your adapter options (`prefix`, `middleware`, `onError`), validates those options in the adapter's constructor, and returns the `AdapterContract` instance.
+
+## Building an HTTP framework adapter
+
+`HttpKernel` implements the shared HTTP call lifecycle so every HTTP framework adapter behaves identically:
+
+1. **Manifest (`kernel.manifest()`):** returns an `HttpReply` with status `200` and the manifest JSON (`application/vnd.backlit+json`), or status `404` (`No manifest`) when the `App` has no manifest. It runs no middleware, calls no resolver, and does not trace.
+2. **Resolve:** calls `app.resolve(kind, address)`. Unknown addresses and parameter count mismatches return a `404` JSON `error` response without running middleware.
+3. **Read input:** for `action` calls only, reads `await http.body()`. `SyntaxError` and `TypeError` rejections become a `400` JSON `error` response (not reported to `onError`). Views and zones never read a body.
+4. **Middleware and entry point:** runs the `MiddlewareRunner` chain, ending in `app.renderView`, `app.renderZone`, or `app.invokeAction`. Unauthenticated calls to private handlers return `401`.
+5. **Errors and replies:** `kernel.handle` never rejects (unless `onError` itself throws). Any unexpected error from the resolver, body parser, middleware chain, handler, or stream is reported to `onError(error, ctx)`, published on the tracing channel, and converted into a `500` `error` response (or a final `500` SSE event in a stream).
+
+### Implementing `CookiesContract` and `BodyparserContract`
+
+To call `kernel.handle(http, address)`, construct an `HttpData` instance with your framework's request properties plus two contracts:
+
+- **`CookiesContract`:** `{ get(name): string | null, set(name, value, options), delete(name, options) }`. `get` must return `null` (not `undefined`) when a cookie is absent. `HttpData` wraps this contract in a `CookieJar` that adds `getOrFail(name)` (throwing `errors.E_MISSING_COOKIE`). Pass the author's options directly to your framework so the framework's own defaults and signing apply.
+- **`BodyparserContract`:** `{ body(): Promise<unknown> }`. Return the parsed JSON or form-data payload. Follow Fetch API error semantics: reject with a `SyntaxError` for malformed JSON and a `TypeError` for malformed form data so `HttpKernel` turns them into `400` responses instead of `500`. `HttpData.body()` caches the first promise automatically.
+
+### Wiring routes and writing `HttpReply`
+
+Your HTTP adapter should register four routes under its configured `prefix`:
+
+- `GET <prefix>/manifest` -> `kernel.manifest()`
+- `GET <prefix>/views/:resource/:view/*` (plus zero-arg path) -> `kernel.handle(http, { kind: 'view', resource, name, args })`
+- `GET <prefix>/zones/:resource/:zone/*` (plus zero-arg path) -> `kernel.handle(http, { kind: 'zone', resource, name, args })`
+- `POST <prefix>/actions/:resource/:action/*` (plus zero-arg path) -> `kernel.handle(http, { kind: 'action', resource, name, args })`
+
+`HttpKernel` checks its options in the constructor and throws `InvalidArgumentsException` if `onError` is not a function or if `middleware` is provided and is not an array of functions.
+
+`kernel.handle` and `kernel.manifest` return an `HttpReply`:
+
+- Single response: `{ status: number, contentType: 'application/vnd.backlit+json', body: string }`.
+- Streaming response: `{ status: 200, contentType: 'text/event-stream', body: AsyncIterable<string> }`. Send `Content-Type: text/event-stream` and `Cache-Control: no-cache`, write each yielded SSE chunk as it arrives, and call `iterator.return?.()` when the client disconnects so the handler stops and the tracing span closes.
+
+In the following example, `MyFrameworkAdapter` implements `AdapterContract`, maps incoming requests to `HttpData`, delegates to `HttpKernel`, and exposes a typed `myFrameworkContext(ctx)` helper:
+
+```ts title="src/my_framework_adapter.ts"
+import { type App, type Context, HttpData, HttpKernel } from '@usebacklit/foundation'
+import type {
+  AdapterContract,
+  BodyparserContract,
+  CookiesContract,
+  HttpAddress,
+  HttpErrorReporter,
+  HttpReply,
+  Middleware,
+} from '@usebacklit/foundation/types'
+
+export type MyFrameworkOptions = {
+  prefix?: string
+  middleware?: Middleware[]
+  onError?: HttpErrorReporter
+}
+
+export class MyFrameworkAdapter implements AdapterContract {
+  #router: FrameworkRouter
+  #prefix: string
+  #middleware: Middleware[]
+  #onError: HttpErrorReporter
+
+  constructor(router: FrameworkRouter, options: MyFrameworkOptions = {}) {
+    this.#router = router
+    this.#prefix = (options.prefix ?? '/backlit').replace(/\/+$/, '')
+    this.#middleware = options.middleware ?? []
+    this.#onError = options.onError ?? ((error) => console.error(error))
+  }
+
+  attach(app: App): void {
+    const kernel = new HttpKernel(app, {
+      middleware: this.#middleware,
+      onError: this.#onError,
+    })
+
+    this.#router.get(`${this.#prefix}/manifest`, (req, res) => {
+      return this.#send(res, kernel.manifest()) // [!code highlight]
+    })
+
+    const register = (method: 'get' | 'post', kind: HttpAddress['kind']) => {
+      const handler = async (req: FrameworkRequest, res: FrameworkResponse) => {
+        const http = this.#toHttpData(req, res)
+        const address: HttpAddress = {
+          kind,
+          resource: req.params.resource,
+          name: req.params[kind],
+          args: req.wildcardArgs,
+        }
+        const reply = await kernel.handle(http, address) // [!code highlight]
+        return this.#send(res, reply)
+      }
+
+      const base = `${this.#prefix}/${kind}s/:resource/:${kind}`
+      this.#router[method](base, handler)
+      this.#router[method](`${base}/*`, handler)
+    }
+
+    register('get', 'view')
+    register('get', 'zone')
+    register('post', 'action')
+  }
+
+  #toHttpData(req: FrameworkRequest, res: FrameworkResponse): HttpData {
+    const cookies: CookiesContract = {
+      get: (name) => req.cookies[name] ?? null,
+      set: (name, value, options) => res.setCookie(name, value, options),
+      delete: (name, options) => res.clearCookie(name, options),
+    }
+    const bodyparser: BodyparserContract = {
+      body: async () => req.parseBody(),
+    }
+
+    return new HttpData({
+      method: req.method,
+      url: new URL(req.url),
+      headers: new Headers(req.headers),
+      ip: req.ip,
+      cookies,
+      bodyparser,
+      raw: req,
+    })
+  }
+
+  #send(res: FrameworkResponse, reply: HttpReply) {
+    if (reply.contentType === 'text/event-stream') {
+      return res.stream(reply.body, {
+        status: reply.status,
+        headers: { 'content-type': reply.contentType, 'cache-control': 'no-cache' },
+      })
+    }
+
+    return res.send(reply.body, {
+      status: reply.status,
+      headers: { 'content-type': reply.contentType },
+    })
+  }
+}
+
+export function myFrameworkContext(ctx: Context): FrameworkRequest | null {
+  return ctx.http?.raw instanceof FrameworkRequest ? ctx.http.raw : null // [!code highlight]
+}
+```
+
+## Building a non-HTTP integration
+
+Non-HTTP integrations (such as an MCP server, an AI chat tool runner, or a stdio transport) call `App` directly instead of using `HttpKernel`.
+
+### Registering a custom protocol name
+
+`ctx.protocol` identifies the protocol carrying the call (defaulting to `'backlit'` in `HttpKernel`) so middleware can tailor responses by protocol (for example, returning a `401` error for MCP instead of redirecting to a login page). Add your protocol name by augmenting `Protocols` on `@usebacklit/foundation/types`.
+
+In the following example, an MCP integration registers the `'mcp'` protocol name:
+
+```ts title="src/types.ts"
+declare module '@usebacklit/foundation/types' {
+  interface Protocols {
+    mcp: 'mcp' // [!code highlight]
+  }
+}
+
+export {}
+```
+
+### Resolving, running middleware, and invoking entry points
+
+`App`'s entry points (`renderView`, `renderZone`, `invokeAction`) never run middleware themselves. Each integration owns its middleware chain via `MiddlewareRunner` and executes calls in four steps:
+
+1. Call `app.resolve(kind, address)` (`{ isFound, isPublic }`) to verify the address and parameter count before running middleware.
+2. Construct `new Context({ protocol, kind, resource, name, args, isPublic, http?, stdio?, user? })`.
+3. Create `new MiddlewareRunner(middleware, errorHandler)`, where `errorHandler(error, ctx)` converts thrown errors into a `CallResult` so upstream middleware still receive a typed result from `await next()`.
+4. Call `runner.run(ctx, () => ...)` with `app.renderView(ctx, address)`, `app.renderZone(ctx, address)`, or `app.invokeAction(ctx, address, input)`.
+
+In the following example, an MCP integration resolves an action address, runs its middleware chain, and invokes the action through `App`:
+
+```ts title="src/mcp_bridge.ts"
+import { type App, Context, isStream, MiddlewareRunner } from '@usebacklit/foundation'
+import type { ActionAddress, Middleware } from '@usebacklit/foundation/types'
+import type { BacklitResponse } from '@usebacklit/protocol'
+
+export async function runMcpAction(
+  app: App,
+  address: ActionAddress,
+  input: unknown,
+  middleware: Middleware[]
+): Promise<BacklitResponse> {
+  const resolution = await app.resolve('action', address) // [!code highlight]
+  if (!resolution.isFound) {
+    return { backlit: '0.3.0', type: 'error', status: 404, message: 'Action not found' }
+  }
+
+  const ctx = new Context({
+    protocol: 'mcp',
+    kind: 'action',
+    resource: address.resource,
+    name: address.action,
+    args: address.args,
+    isPublic: resolution.isPublic,
+  })
+
+  const runner = new MiddlewareRunner(middleware, async (error) => {
+    console.error(error)
+    return { backlit: '0.3.0', type: 'error', status: 500, message: 'Server error' }
+  })
+
+  const result = await runner.run(ctx, () => app.invokeAction(ctx, address, input)) // [!code highlight]
+  if (!isStream(result)) {
+    return result
+  }
+
+  // Non-streaming carriers take the final Backlit response from the stream
+  let last: BacklitResponse = {
+    backlit: '0.3.0',
+    type: 'error',
+    status: 500,
+    message: 'Empty stream',
+  }
+  for await (const response of result) {
+    last = response
+  }
+  return last
+}
+```
+
+## Implementing a custom `Resolver` and `Handler`
+
+Most apps create an `App` through `defineApp` from `@usebacklit/sdk`. If you build a custom server runtime or test harness on `@usebacklit/foundation`, pass a `Resolver` and optional `{ manifest }` to `new App(resolver, { manifest })`.
+
+- `Resolver` implements `view(address: ViewAddress)`, `zone(address: ZoneAddress)`, and `action(address: ActionAddress)`. Each method returns `Promise<Handler | null>`, returning `null` for unknown addresses.
+- `Handler<ParamNames>` declares `isPublic: boolean`, `params: ParamNames`, and `call(ctx: HandlerContext<ParamNames>, input: unknown)`. `HandlerContext<ParamNames>` types `ctx.params` as `{ readonly [Name in ParamNames[number]]: string }` and `ctx.args` as a tuple of the same length, while keeping `Context` non-generic so module augmentation works everywhere.
+- `new App` validates that `manifest` (when provided) is a JSON-serializable object (throwing `InvalidArgumentsException` otherwise) and stamps `manifest.backlit` with the Backlit release version. `app.getManifest()` returns `Manifest | null` without calling the resolver.
+
+In the following example, you define an `index` handler with no parameters and a typed `showInvoice` handler with `Handler<['id']>`, wire both into a `Resolver`, and construct an `App` with a manifest:
+
+```ts title="src/custom_app.ts"
+import { App } from '@usebacklit/foundation'
+import type { Handler, Manifest, Resolver } from '@usebacklit/foundation/types'
+
+const indexInvoices: Handler<[]> = {
+  isPublic: false,
+  params: [],
+  call: async () => ({
+    backlit: '0.3.0',
+    type: 'success',
+    status: 200,
+    content: [],
+  }),
+}
+
+const showInvoice: Handler<['id']> = {
+  isPublic: false,
+  params: ['id'],
+  call: async (ctx) => {
+    // ctx.params is { readonly id: string } and ctx.args is [string]
+    const [id] = ctx.args
+    return {
+      backlit: '0.3.0',
+      type: 'success',
+      status: 200,
+      content: [],
+    }
+  },
+}
+
+const resolver: Resolver = {
+  view: async ({ resource, view }) => {
+    if (resource !== 'invoices') {
+      return null
+    }
+    if (view === 'index') {
+      return indexInvoices
+    }
+    if (view === 'show') {
+      return showInvoice
+    }
+    return null
+  },
+  zone: async () => null,
+  action: async () => null,
+}
+
+const manifest: Manifest = {
+  backlit: '0.3.0',
+  title: 'Acme admin',
+  home: { resource: 'invoices', view: 'index' },
+  navigation: [{ label: 'Invoices', to: { resource: 'invoices', view: 'index' } }],
+}
+
+export const app = new App(resolver, { manifest })
+```
+
+## Tracing and errors in `@usebacklit/foundation`
+
+`@usebacklit/foundation` exports two namespaces from its root entry:
+
+- `errors`: holds `E_MISSING_COOKIE`, thrown by `CookieJar.getOrFail(name)` when a cookie is absent.
+- `tracingChannels`: holds `httpHandle`, the `node:diagnostics_channel` tracing channel `backlit.foundation.http.handle` typed with `HttpHandleTracingData` from `@usebacklit/foundation/types`.
+
+In the following example, an instrumentation package subscribes directly to `tracingChannels.httpHandle`:
+
+```ts title="src/instrument.ts"
+import { tracingChannels } from '@usebacklit/foundation'
+import type { HttpHandleTracingData } from '@usebacklit/foundation/types'
+
+tracingChannels.httpHandle.subscribe({
+  start(data: HttpHandleTracingData) {
+    // data holds { kind, resource, name }
+    startSpan(`${data.kind}:${data.resource}.${data.name}`)
+  },
+  error(data: HttpHandleTracingData) {
+    recordSpanError(data.error)
+  },
+  asyncEnd(data: HttpHandleTracingData) {
+    endSpan(data.status)
+  },
+})
+```
+
+## Next steps
+
+- See a complete framework adapter built on `@usebacklit/foundation` in [AdonisJS adapter](/adapters/adonisjs).
+- Learn what `DEBUG=backlit:foundation` logs during development in [Debugging and tracing](/server/debugging-and-tracing).
+- Understand how `@usebacklit/sdk` builds resources and `defineApp` on top of `App` in [Resources, views, zones, and actions](/server/resources).

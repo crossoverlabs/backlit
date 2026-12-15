@@ -7,7 +7,8 @@ This guide covers how Backlit handles problems in your data and mistakes in your
 
 - Which problems Backlit reports as defects, and what the UI renders for each one
 - Where UI defects go, and how to forward them to your error tracker
-- Which mistakes make Backlit throw, and how to fix each one
+- Which setup mistakes make Backlit throw, and how to fix each one
+- How to catch runtime errors such as a missing cookie
 
 ## Overview
 
@@ -140,6 +141,16 @@ With the default console reporter, the warning looks like this:
 [backlit] no component for role "print" and field kind "boolean"; showing the value as plain text.
 ```
 
+### A block kind with no component
+
+`Slot` renders each block using the component registered for `node.kind` in `BacklitProvider`'s `components` prop. When no component is registered for that kind, `Slot` renders `fallbackBlock` (if you pass one in `components`) or nothing, and reports a defect once through `useDefect`. With the default console reporter, the warning looks like this:
+
+```txt
+[backlit] no component for block kind "chart".
+```
+
+See [Blocks and zones](/explanations/blocks#missing-block-components) to register block components or configure a `fallbackBlock`.
+
 ## Where the reports go
 
 ### UI defects
@@ -196,9 +207,11 @@ On the server, each field builder's `[VALUE_FOR]` method passes defects (such as
 
 ## Mistakes that throw
 
-### `E_MISSING_FIELD_REMAPPER`
+Developer setup mistakes on the server throw `InvalidArgumentsException` or `RuntimeException` from `@poppinss/exception`. Each message names the offending field, role, resource, or option and tells you how to fix it.
 
-The SDK throws this error when a block emits a field whose kind has no remapper in the role that the block asks for, nor in the block's fallback role when it names one. Without a remapper, the SDK has no way to normalize the value. This happens when you add a field kind without registering a remapper for it, or add a role without registering a remapper for each kind in it:
+### A field kind with no remapper for the role
+
+The SDK throws `RuntimeException` when a block emits a field whose kind has no remapper in the role that the block asks for, nor in the block's fallback role when it names one, or when you call `remappers.getOrFail(role, kind, name)` or `remappers.remapField` for an unregistered pair. Without a remapper, the SDK has no way to normalize the value. This happens when you add a field kind without registering a remapper for it, or add a role without registering a remapper for each kind in it:
 
 ```txt
 No remapper for role "summary" and field kind "rating" (field "rating"). Register one with remappers.registerRole() or remappers.registerRemappers().
@@ -207,6 +220,8 @@ No remapper for role "summary" and field kind "rating" (field "rating"). Registe
 To fix this error, register a remapper for the field kind in every role it supports. In the following example, you register a remapper for the `rating` field kind in the `summary` and `detail` roles:
 
 ```ts title="src/backlit/rating.ts"
+import { remappers } from '@usebacklit/sdk'
+
 remappers.registerRemappers('summary', {
   rating: { remap: normalizeRating, defaultVariant: 'stars' },
 })
@@ -215,9 +230,9 @@ remappers.registerRemappers('detail', {
 })
 ```
 
-### `E_UNKNOWN_FIELD_REMAPPER_ROLE`
+### Registering remappers for an unregistered role
 
-The SDK throws this error when you call `remappers.registerRemappers` for a role that has not been registered. Because `registerRemappers` adds or overrides individual remappers on an existing role, the role must be registered first:
+The SDK throws `InvalidArgumentsException` when you call `remappers.registerRemappers` for a role that has not been registered. Because `registerRemappers` adds or overrides individual remappers on an existing role, the role must be registered first:
 
 ```txt
 Cannot register remappers for field role "print". Register the complete role first with remappers.registerRole().
@@ -226,14 +241,16 @@ Cannot register remappers for field role "print". Register the complete role fir
 To fix this error, register the role with `remappers.registerRole` and provide a remapper for every field kind in that role. In the following example, you register the `print` role and reuse the built-in summary remapper for booleans:
 
 ```ts title="src/backlit/print.ts"
+import { builtinRemappers, remappers } from '@usebacklit/sdk'
+
 remappers.registerRole('print', {
   boolean: { remap: builtinRemappers.summary.boolean.remap, defaultVariant: 'yes_no' },
 })
 ```
 
-### `E_MISSING_BAR_MAX`
+### A progress bar without `max`
 
-The SDK throws this error when a block evaluates a record for a number field with `bar` in any role and neither the field nor the record's `configure` callbacks provide `max` (even if the record's value is `null`, because a missing `max` is a configuration mistake rather than bad data):
+The SDK throws `InvalidArgumentsException` when a block evaluates a record for a number field with `bar` in any role and neither the field nor the record's `configure` callbacks provide `max` (even if the record's value is `null`, because a missing `max` is a configuration mistake rather than bad data):
 
 ```txt
 The number field "sent" shows a bar, but it has no max. Set max on the field, or return it from a configure callback.
@@ -242,6 +259,8 @@ The number field "sent" shows a bar, but it has no max. Set max on the field, or
 To fix this error, set `max` on `fields.number` or return `max` for every record from a `configure` callback. In the following example, `sent` declares `max` on the field:
 
 ```ts title="src/resources/campaigns.ts"
+import { fields } from '@usebacklit/sdk'
+
 fields.number('sent', {
   label: 'Sent',
   summaryVariant: 'bar',
@@ -249,9 +268,9 @@ fields.number('sent', {
 })
 ```
 
-### `E_MISSING_SLIDER_RANGE`
+### A slider without `min` and `max`
 
-The SDK throws this error when a block evaluates a record for a number field using the `slider` Input role variant and neither the field nor the record's `configure` callbacks provide both `min` and `max`:
+The SDK throws `InvalidArgumentsException` when a block evaluates a record for a number field using the `slider` Input role variant and neither the field nor the record's `configure` callbacks provide both `min` and `max`:
 
 ```txt
 The number field "hours" shows a slider, but it has no min or no max. Set min and max on the field, or return them from a configure callback.
@@ -260,6 +279,8 @@ The number field "hours" shows a slider, but it has no min or no max. Set min an
 To fix this error, set both `min` and `max` on `fields.number` or return them for every record from a `configure` callback (unless `format: 'percent'` is set, which defaults `min` to `0` and `max` to `1`). In the following example, `hours` declares both bounds:
 
 ```ts title="src/resources/timesheets.ts"
+import { fields } from '@usebacklit/sdk'
+
 fields.number('hours', {
   label: 'Weekly hours',
   inputVariant: 'slider',
@@ -267,6 +288,50 @@ fields.number('hours', {
   max: 40, // [!code highlight]
 })
 ```
+
+### A duplicate view, zone, or action name on a resource
+
+The SDK throws `InvalidArgumentsException` when you define two views, two zones, or two actions with the same name on the same resource instance:
+
+```txt
+Cannot define the view "show" twice in the resource "invoices". Give each view of a resource its own name
+```
+
+To fix this error, give each view, zone, and action in a resource a unique name within its kind. You can reuse a name across different kinds (for example, a view named `payments` and a zone named `payments` on the same resource).
+
+### A view, zone, or action without a handler
+
+The SDK throws `RuntimeException` when a call reaches a view, zone, or action that has no handler attached via `.use()`. Through an HTTP adapter, the kernel catches this exception, returns an `error` response with status `500`, and passes the exception to `onError`:
+
+```txt
+The view "invoices.show" has no handler. Give it one with ".use()"
+```
+
+To fix this error, attach a handler with `.use()` before exporting the resource. See [Resources, views, zones, and actions](/server/resources).
+
+### An invalid resource module or `resources` map in `defineApp`
+
+`defineApp` throws `InvalidArgumentsException` immediately if `resources` is not an object or if any entry in `resources` is not a lazy import function. When a resource module loads for the first time, the SDK throws `RuntimeException` if the module does not export its resource as the default export or if the resource's name does not match its key in `resources`:
+
+```txt
+The resource module under "invoices" has no default export. Export its "defineResource('invoices')" as default
+```
+
+```txt
+The resource module under "invoices" defines the resource "bills". Make the key and the name the same
+```
+
+To fix this error, export the resource instance returned by `defineResource` as the module's default export and match its name to the key in `defineApp`'s `resources` map. See [Defining your app](/server/app).
+
+### An empty `prefix` in the AdonisJS adapter
+
+`adonisjs(router, options)` throws `InvalidArgumentsException` when `prefix` normalizes to an empty string (such as `''` or `'/'`), because Backlit routes must stay scoped under a path prefix instead of taking over the root of your application:
+
+```txt
+Invalid AdonisJS adapter options. "prefix" must not be empty
+```
+
+To fix this error, omit `prefix` (which defaults to `'/backlit'`) or pass a non-empty path such as `'/admin'`. See [AdonisJS adapter](/adapters/adonisjs).
 
 ### `E_MISSING_BACKLIT_PROVIDER`
 
@@ -306,7 +371,33 @@ export function App({ children }: { children: React.ReactNode }) {
 }
 ```
 
+## Runtime errors you can catch
+
+Unlike setup mistakes, a missing cookie on an incoming HTTP request is a normal runtime condition that your middleware or handler can catch and recover from. Calling `ctx.http.cookies.getOrFail(name)` throws `errors.E_MISSING_COOKIE` when the request does not contain that cookie. Import `errors` from `@usebacklit/sdk` and check it with `instanceof`.
+
+In the following example, an authentication middleware reads a required session cookie with `getOrFail` and returns an error response when `errors.E_MISSING_COOKIE` is thrown:
+
+```ts title="app/backlit/middleware/auth.ts"
+import { errors, type Middleware } from '@usebacklit/sdk'
+
+export const requireSession: Middleware = async (ctx, next) => {
+  try {
+    const sessionId = ctx.http?.cookies.getOrFail('session')
+    if (sessionId !== undefined) {
+      ctx.user = await loadUserFromSession(sessionId)
+    }
+    return next()
+  } catch (error) {
+    if (error instanceof errors.E_MISSING_COOKIE) {
+      return ctx.fail('Sign in to continue', 401) // [!code highlight]
+    }
+    throw error
+  }
+}
+```
+
 ## Next steps
 
 - Customize how values are normalized across your app by overriding a field kind's remapper in [Normalizing values](/explanations/values).
 - Add a field kind or a role, with its remappers and components, in [Extending Backlit](/explanations/extending).
+- Learn how `Slot` renders blocks and handles missing block components in [Blocks and zones](/explanations/blocks).

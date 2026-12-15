@@ -1,0 +1,181 @@
+---
+title: AdonisJS adapter
+description: Mount your Backlit app on an AdonisJS router with four routes, cookies, body parsing, middleware, error reporting, and adonisContext.
+---
+
+This guide covers how to run a Backlit app inside an AdonisJS application using `@usebacklit/sdk/adonisjs`. You will learn how to:
+
+- Wire your resources, `defineApp`, and `start/routes.ts` together in an AdonisJS project
+- Configure the adapter's `prefix`, `middleware`, and `onError` options
+- Understand the four HTTP routes and how path arguments and zone IDs travel over HTTP
+- Use AdonisJS cookies, body parsing, and IP resolution through `ctx.http`
+- Access the underlying AdonisJS `HttpContext` with `adonisContext(ctx)`
+
+## Overview
+
+The AdonisJS adapter embeds your Backlit `App` directly inside an existing AdonisJS server. AdonisJS continues to own the HTTP server, global middleware (such as CORS and body parsing), cookie signing, and request logging. Backlit registers its routes on your AdonisJS router and maps each incoming request into `ctx.http`.
+
+`@usebacklit/sdk` declares `@adonisjs/core` as an optional peer dependency so other frameworks do not pull in AdonisJS. Because AdonisJS targets Node.js, run your AdonisJS server on Node.js 26 or later.
+
+## Quick setup
+
+Setting up Backlit in an AdonisJS project takes three files: a resource module, an app file that calls `defineApp` and exports the `App` instance, and a mount call in `start/routes.ts` that imports that exported `app` instance (or `new App(resolver, { manifest })` if you use a custom resolver).
+
+In the following example, you define an `invoices` resource, register it in `app/backlit/app.ts`, and mount the exported `app` instance on the AdonisJS router in `start/routes.ts`:
+
+```ts title="app/backlit/invoices.ts"
+import { defineResource } from '@usebacklit/sdk'
+import { note } from './blocks/note.ts'
+
+const invoices = defineResource('invoices')
+
+const index = invoices.view('index')
+const show = invoices.view('show', ['id'])
+
+index.use(async () => [note('Invoices')])
+show.use(async (ctx) => note(`Invoice ${ctx.params.id}`))
+
+export default invoices
+```
+
+```ts title="app/backlit/app.ts"
+import { defineApp } from '@usebacklit/sdk'
+
+export default defineApp({
+  title: 'Acme admin',
+  resources: {
+    invoices: () => import('#backlit/invoices'),
+  },
+  home: { resource: 'invoices', view: 'index' },
+  navigation: [{ label: 'Invoices', to: { resource: 'invoices', view: 'index' } }],
+})
+```
+
+```ts title="start/routes.ts"
+import router from '@adonisjs/core/services/router'
+import { adonisjs } from '@usebacklit/sdk/adonisjs'
+import app from '#backlit/app' // [!code highlight]
+import { authenticateBacklit } from '#backlit/middleware/auth'
+
+app.mount(
+  adonisjs(router, {
+    prefix: '/admin', // [!code highlight]
+    middleware: [authenticateBacklit], // [!code highlight]
+  })
+)
+```
+
+## Adapter options
+
+`adonisjs(router, options?)` accepts an optional `AdonisJsOptions` object:
+
+- `prefix`: path prefix for all Backlit routes. Defaults to `'/backlit'`. The adapter normalizes the prefix by adding a leading `/` if missing and removing any trailing `/` characters (so `'admin/'` and `'/admin//'` both become `'/admin'`). Passing an empty prefix such as `''` or `'/'` throws `InvalidArgumentsException` so Backlit routes never take over the root of your app.
+- `middleware`: array of Backlit `Middleware` functions executed in order after AdonisJS's own middleware and before your view, zone, or action handler. `GET <prefix>/manifest` never runs Backlit middleware (AdonisJS server middleware such as CORS still runs), so clients can load the shell manifest before signing in.
+- `onError`: callback `(error, ctx) => void | Promise<void>` receiving every unexpected error that the kernel converts into an `error` response with status `500` (errors from the resolver, body reading, middleware chain, handlers, or streams). When omitted, the adapter logs the error with the AdonisJS request logger (`adonisContext(ctx)?.logger.error({ err: error }, 'Backlit call failed')`). Your `onError` callback must not throw.
+
+In the following example, you mount the adapter under `/admin` with authentication middleware and forward `500` errors to an error tracker:
+
+```ts title="start/routes.ts"
+import router from '@adonisjs/core/services/router'
+import { adonisjs } from '@usebacklit/sdk/adonisjs'
+import app from '#backlit/app'
+import { authenticateBacklit } from '#backlit/middleware/auth'
+
+app.mount(
+  adonisjs(router, {
+    prefix: '/admin',
+    middleware: [authenticateBacklit],
+    onError(error, ctx) {
+      errorTracker.captureException(error, {
+        extra: { resource: ctx.resource, name: ctx.name, kind: ctx.kind }, // [!code highlight]
+      })
+    },
+  })
+)
+```
+
+## Registered routes and path arguments
+
+Mounting the AdonisJS adapter registers four route groups under your configured `prefix`:
+
+| Endpoint                               | Method | Purpose                                                 |
+| -------------------------------------- | ------ | ------------------------------------------------------- |
+| `<prefix>/manifest`                    | `GET`  | Returns the app manifest (`200`), or `404` if unset.    |
+| `<prefix>/views/:resource/:view/*`     | `GET`  | Renders a view with zero or more path arguments.        |
+| `<prefix>/zones/:resource/:zone/*`     | `GET`  | Renders a zone with zero or more path arguments.        |
+| `<prefix>/actions/:resource/:action/*` | `POST` | Invokes an action with path arguments and request body. |
+
+For views, zones, and actions, the adapter registers both the zero-argument route (`<prefix>/views/:resource/:view`) and the wildcard route (`<prefix>/views/:resource/:view/*`), so definitions without parameters match without a trailing slash while parameterized definitions receive one decoded argument per path segment.
+
+Clients should encode each argument with `encodeURIComponent` so values containing `/` arrive as a single argument (for example, `a%2Fb` arrives as `'a/b'`). If the number of path arguments does not match the parameter count declared on the view, zone, or action, Backlit returns a `404` `error` response before running middleware or handlers.
+
+In the following example, a client calls all four routes under `/admin`, including an encoded path argument and the `x-backlit-zone-id` header for a zone refresh:
+
+```ts title="src/client_requests.ts"
+await fetch('/admin/manifest')
+
+await fetch(`/admin/views/invoices/show/${encodeURIComponent('INV/2026/001')}`)
+
+await fetch('/admin/zones/invoices/payments/42', {
+  headers: { 'x-backlit-zone-id': 'sidebar-payments' }, // [!code highlight]
+})
+
+await fetch('/admin/actions/invoices/approve/42', {
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ note: 'Verified' }),
+})
+```
+
+### Response formats and streaming
+
+Single responses are written with `Content-Type: application/vnd.backlit+json` and the Backlit response's `status`. Streaming responses are written with HTTP status `200`, `Content-Type: text/event-stream`, and `Cache-Control: no-cache`, emitting one SSE `data:` event per Backlit response; if the client disconnects, the adapter cancels the stream and stops the underlying async iterator.
+
+## How AdonisJS integrates with `ctx.http`
+
+When a request enters through the AdonisJS adapter, `ctx.http` delegates directly to AdonisJS:
+
+- **Cookies (`ctx.http.cookies`):** `get(name)` reads via `request.cookie(name)` and returns `string | null` (returning `null` when absent or not a string). `getOrFail(name)` throws `errors.E_MISSING_COOKIE` when absent. `set(name, value, options)` calls `response.cookie`, and `delete(name, options)` calls `response.clearCookie`. Your AdonisJS cookie signing, encryption, and defaults apply without any extra configuration.
+- **Request body (`ctx.http.body()`):** AdonisJS's body parser middleware parses JSON, URL-encoded forms, and multipart requests before the Backlit route runs. `ctx.http.body()` returns `request.body()` directly (nested fields arrive as objects, repeated fields as arrays, and uploaded files as `MultipartFile`). If the client sends invalid JSON, AdonisJS's body parser returns its own `400` response before the call reaches Backlit or `onError`.
+- **Client IP (`ctx.http.ip`):** populated from `request.ip()`, respecting your AdonisJS trusted proxy configuration.
+- **Headers and URL (`ctx.http.headers`, `ctx.http.url`):** standard Web API `Headers` and `URL` objects built from `request.headers()` and `request.completeUrl(true)`.
+
+## Accessing AdonisJS `HttpContext` with `adonisContext`
+
+`ctx.http.raw` holds the underlying framework object as `unknown`. When a middleware or handler needs an AdonisJS-specific service attached to `HttpContext` (such as `@adonisjs/auth`, `ctx.session`, or `ctx.logger`), call `adonisContext(ctx)` from `@usebacklit/sdk/adonisjs`.
+
+`adonisContext(ctx)` returns the AdonisJS `HttpContext` when the call came through the AdonisJS adapter, and `null` for any other call (such as a direct unit test call or another transport).
+
+In the following example, an AdonisJS authentication middleware bridges `@adonisjs/auth` into `ctx.user` and redirects unauthenticated callers to the login page:
+
+```ts title="app/backlit/middleware/auth.ts"
+import type { Middleware } from '@usebacklit/sdk'
+import { adonisContext } from '@usebacklit/sdk/adonisjs'
+
+export const authenticateBacklit: Middleware = async (ctx, next) => {
+  const adonis = adonisContext(ctx) // [!code highlight]
+  if (adonis !== null && (await adonis.auth.check()) && adonis.auth.user !== undefined) {
+    const user = adonis.auth.user
+    ctx.user = { id: user.id, email: user.email, role: user.role }
+  }
+
+  if (!ctx.isPublic && ctx.user === undefined) {
+    return ctx.redirect({ url: '/login' })
+  }
+
+  return next()
+}
+```
+
+:::warning
+`adonisContext(ctx)` verifies `ctx.http.raw` with `instanceof HttpContext`. If your dependency tree installs two separate copies of `@adonisjs/core`, `instanceof` fails and `adonisContext(ctx)` returns `null`.
+
+Ensure your project resolves a single copy of `@adonisjs/core` (for example, check with `pnpm why @adonisjs/core` and deduplicate lockfile entries if more than one version is installed).
+:::
+
+## Next steps
+
+- Learn how to define resources, views, zones, and actions in [Resources, views, zones, and actions](/server/resources).
+- Extend `User`, `Context`, and `HttpData` with module augmentation and macros in [Context, middleware, and macros](/server/context-and-middleware).
+- Troubleshoot routes and requests with `DEBUG=backlit:*` in [Debugging and tracing](/server/debugging-and-tracing).
+- Build an adapter for another web framework or transport in [Building an integration](/adapters/building-an-integration).

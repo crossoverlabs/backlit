@@ -11,7 +11,7 @@ This guide covers how to install Backlit. You will learn how to:
 
 ## Overview
 
-Backlit has two sides. On the server, you declare your fields with `@usebacklit/sdk`, which turns each declaration into protocol JSON. In the browser, `@usebacklit/ui` renders that protocol JSON with React components.
+Backlit has two sides. On the server, you define your resources, views, zones, actions, fields, and app manifest with `@usebacklit/sdk`, and mount the app on your web framework using an adapter subpath such as `@usebacklit/sdk/adonisjs`. In the browser, `@usebacklit/ui` renders that protocol JSON with React components.
 
 You install each side in its own project. `@usebacklit/sdk` goes in your server project, and `@usebacklit/ui` goes in the frontend project that renders your admin panel (which can be a separate folder inside your repository with its own Vite build).
 
@@ -32,6 +32,8 @@ Install `@usebacklit/sdk` in your server project:
 ```sh
 npm install @usebacklit/sdk
 ```
+
+Framework adapters live on subpaths of `@usebacklit/sdk` (such as `@usebacklit/sdk/adonisjs`) and list their framework (such as `@adonisjs/core`) as an optional peer dependency, so your server project only installs the framework it uses.
 
 ## Client setup
 
@@ -141,5 +143,7 @@ In the following example, your stylesheet defines a `brand` theme with light-mod
 
 ## Next steps
 
+- Define your first resource with views, zones, and actions in [Resources, views, zones, and actions](/server/resources).
+- Register your resources and manifest in [Defining your app](/server/app), then mount it with the [AdonisJS adapter](/adapters/adonisjs).
+- Learn how blocks and zones render on the client in [Blocks and zones](/explanations/blocks).
 - Learn how fields adapt across tables, show pages, and forms in [Fields](/explanations/fields).
-- Explore the built-in [Boolean](/fields/boolean), [Text](/fields/text), and [Number](/fields/number) fields.
