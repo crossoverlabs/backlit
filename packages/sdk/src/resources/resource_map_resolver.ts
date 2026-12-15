@@ -105,6 +105,7 @@ export class ResourceMapResolver implements Resolver {
 
     const running = this.#loads.get(name)
     if (running !== undefined) {
+      debug('resource "%s" reuses its load', name)
       return running
     }
 
@@ -130,7 +131,8 @@ export class ResourceMapResolver implements Resolver {
      * The module does not export its resource as default
      */
     const resource: Resource | undefined = resourceModule?.default
-    if (resource === undefined || resource === null) {
+    const hasNoDefaultExport = resource === undefined || resource === null
+    if (hasNoDefaultExport) {
       throw new RuntimeException(
         `The resource module under "${name}" has no default export. Export its "defineResource('${name}')" as default`
       )

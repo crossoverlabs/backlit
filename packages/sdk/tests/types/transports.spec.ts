@@ -172,11 +172,17 @@ test.group('Types | the server API of the transports', () => {
 
   test('refuse a manifest with no title', () => {
     const resolver = {} as Resolver
-    const app = new App(resolver, {
-      // @ts-expect-error -- a manifest gives the title of the app
-      manifest: { backlit: '0.3.0', home: { resource: 'invoices', view: 'index' }, navigation: [] },
+    /** The call only proves the type, so the test does not run it. */
+    void (() => {
+      new App(resolver, {
+        // @ts-expect-error -- a manifest gives the title of the app
+        manifest: {
+          backlit: '0.3.0',
+          home: { resource: 'invoices', view: 'index' },
+          navigation: [],
+        },
+      })
     })
-    void app
   })
 
   test('narrow the result of next with isStream', ({ expectTypeOf }) => {

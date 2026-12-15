@@ -10,9 +10,10 @@
 import { test } from '@japa/runner'
 
 import { ContextFactory } from '../../src/factories/main.ts'
+import { assertRefused, definitionWith } from '../helpers/app_definition.ts'
 import { VERSION } from '../helpers/resources.ts'
 import { countedResourceMap } from '../helpers/resource_map.ts'
-import { App, defineApp, type ResourceMap } from '../../src/main.ts'
+import { App, defineApp } from '../../src/main.ts'
 
 test.group('defineApp', () => {
   test('give the App of foundation', ({ assert }) => {
@@ -71,7 +72,7 @@ test.group('defineApp', () => {
     assert.deepEqual(imports, ['invoices'])
   })
 
-  test('load a resource module one time for each call that needs it', async ({ assert }) => {
+  test('load a resource module once for all the calls that need it', async ({ assert }) => {
     const { resources, imports } = countedResourceMap()
     const app = defineApp({
       title: 'Acme admin',
@@ -204,6 +205,61 @@ test.group('defineApp', () => {
         type: 'error',
         status: 404,
         message: `Unknown view "${resource}.index"`,
+      })
+      assert.deepEqual(imports, [])
+    })
+
+  test('give a 404 for a zone of the resource "{resource}" that the map does not have')
+    .with([{ resource: 'payments' }, { resource: 'constructor' }, { resource: '__proto__' }])
+    .run(async ({ assert }, { resource }) => {
+      const { resources, imports } = countedResourceMap()
+      const app = defineApp({
+        title: 'Acme admin',
+        resources,
+        home: { resource: 'invoices', view: 'index' },
+        navigation: [],
+      })
+
+      const result = await app.renderZone(
+        new ContextFactory().merge({ kind: 'zone', user: {} }).create(),
+        {
+          resource,
+          zone: 'payments',
+          args: ['7'],
+        }
+      )
+
+      assert.deepEqual(result, {
+        backlit: VERSION,
+        type: 'error',
+        status: 404,
+        message: `Unknown zone "${resource}.payments"`,
+      })
+      assert.deepEqual(imports, [])
+    })
+
+  test('give a 404 for an action of the resource "{resource}" that the map does not have')
+    .with([{ resource: 'payments' }, { resource: 'constructor' }, { resource: '__proto__' }])
+    .run(async ({ assert }, { resource }) => {
+      const { resources, imports } = countedResourceMap()
+      const app = defineApp({
+        title: 'Acme admin',
+        resources,
+        home: { resource: 'invoices', view: 'index' },
+        navigation: [],
+      })
+
+      const result = await app.invokeAction(
+        new ContextFactory().merge({ kind: 'action', user: {} }).create(),
+        { resource, action: 'approve', args: ['7'] },
+        undefined
+      )
+
+      assert.deepEqual(result, {
+        backlit: VERSION,
+        type: 'error',
+        status: 404,
+        message: `Unknown action "${resource}.approve"`,
       })
       assert.deepEqual(imports, [])
     })
@@ -343,28 +399,167 @@ test.group('defineApp', () => {
   test('throw InvalidArgumentsException when a value of resources is not a function', ({
     assert,
   }) => {
-    assert.throws(
-      () =>
-        defineApp({
-          title: 'Acme admin',
-          resources: { invoices: '#backlit/invoices' } as unknown as ResourceMap,
-          home: { resource: 'invoices', view: 'index' },
-          navigation: [],
-        }),
+    assertRefused(
+      assert,
+      definitionWith({ resources: { invoices: '#backlit/invoices' } }),
       `Invalid defineApp options. The "resources.invoices" option must be a function that imports the resource module, such as "() => import('#backlit/invoices')"`
     )
   })
 
-  test('throw InvalidArgumentsException when resources is not an object', ({ assert }) => {
-    assert.throws(
-      () =>
-        defineApp({
-          title: 'Acme admin',
-          resources: null as unknown as ResourceMap,
-          home: { resource: 'invoices', view: 'index' },
-          navigation: [],
-        }),
-      'Invalid defineApp options. The "resources" option must be an object'
-    )
+  test('accept a view that the resource does not define, with no resource module loaded', ({
+    assert,
+  }) => {
+    const { resources, imports } = countedResourceMap()
+
+    const app = defineApp({
+      title: 'Acme admin',
+      resources,
+      home: { resource: 'invoices', view: 'archive' },
+      navigation: [{ label: 'Customers', to: { resource: 'customers', view: 'archive' } }],
+    })
+
+    assert.deepEqual(app.getManifest()?.home, { resource: 'invoices', view: 'archive' })
+    assert.deepEqual(imports, [])
   })
+
+  test('throw InvalidArgumentsException when the options are {label}')
+    .with([
+      { label: 'null', definition: null },
+      { label: 'undefined', definition: undefined },
+      { label: 'an array', definition: [] },
+      { label: 'a string', definition: 'Acme admin' },
+    ])
+    .run(({ assert }, { definition }) => {
+      assertRefused(assert, definition, 'Invalid defineApp options. The options must be an object')
+    })
+
+  test('throw InvalidArgumentsException when resources is {label}')
+    .with([
+      { label: 'null', resources: null },
+      { label: 'an array', resources: [] },
+      { label: 'a string', resources: '#backlit' },
+    ])
+    .run(({ assert }, { resources }) => {
+      assertRefused(
+        assert,
+        definitionWith({ resources }),
+        'Invalid defineApp options. The "resources" option must be an object'
+      )
+    })
+
+  test('throw InvalidArgumentsException when title is {label}')
+    .with([
+      { label: 'missing', title: undefined },
+      { label: 'empty', title: '' },
+      { label: 'a number', title: 42 },
+    ])
+    .run(({ assert }, { title }) => {
+      assertRefused(
+        assert,
+        definitionWith({ title }),
+        'Invalid defineApp options. The "title" option must be a non-empty string'
+      )
+    })
+
+  test('throw InvalidArgumentsException when home.resource is {label}')
+    .with([
+      { label: 'not in the map', home: { resource: 'payments', view: 'index' } },
+      { label: '"constructor"', home: { resource: 'constructor', view: 'index' } },
+      { label: '"__proto__"', home: { resource: '__proto__', view: 'index' } },
+      { label: 'a number', home: { resource: 7, view: 'index' } },
+      { label: 'missing', home: { view: 'index' } },
+      { label: 'in a home that is missing', home: undefined },
+    ])
+    .run(({ assert }, { home }) => {
+      assertRefused(
+        assert,
+        definitionWith({ home }),
+        'Invalid defineApp options. The "home.resource" option must be a key of "resources"'
+      )
+    })
+
+  test('throw InvalidArgumentsException when home.view is {label}')
+    .with([
+      { label: 'missing', view: undefined },
+      { label: 'empty', view: '' },
+      { label: 'a number', view: 1 },
+    ])
+    .run(({ assert }, { view }) => {
+      assertRefused(
+        assert,
+        definitionWith({ home: { resource: 'invoices', view } }),
+        'Invalid defineApp options. The "home.view" option must be a non-empty string'
+      )
+    })
+
+  test('throw InvalidArgumentsException when navigation is {label}')
+    .with([
+      { label: 'missing', navigation: undefined },
+      { label: 'an object', navigation: {} },
+      { label: 'a string', navigation: 'Invoices' },
+    ])
+    .run(({ assert }, { navigation }) => {
+      assertRefused(
+        assert,
+        definitionWith({ navigation }),
+        'Invalid defineApp options. The "navigation" option must be an array'
+      )
+    })
+
+  test('throw InvalidArgumentsException when the label of a navigation entry is {label}')
+    .with([
+      { label: 'missing', entry: { to: { resource: 'customers', view: 'index' } } },
+      { label: 'empty', entry: { label: '', to: { resource: 'customers', view: 'index' } } },
+      { label: 'a number', entry: { label: 3, to: { resource: 'customers', view: 'index' } } },
+      { label: 'in an entry that is null', entry: null },
+    ])
+    .run(({ assert }, { entry }) => {
+      assertRefused(
+        assert,
+        definitionWith({
+          navigation: [{ label: 'Invoices', to: { resource: 'invoices', view: 'index' } }, entry],
+        }),
+        'Invalid defineApp options. The "navigation[1].label" option must be a non-empty string'
+      )
+    })
+
+  test('throw InvalidArgumentsException when the resource of a navigation entry is {label}')
+    .with([
+      { label: 'not in the map', to: { resource: 'payments', view: 'index' } },
+      { label: '"constructor"', to: { resource: 'constructor', view: 'index' } },
+      { label: '"__proto__"', to: { resource: '__proto__', view: 'index' } },
+      { label: 'missing', to: { view: 'index' } },
+      { label: 'in a "to" that is missing', to: undefined },
+    ])
+    .run(({ assert }, { to }) => {
+      assertRefused(
+        assert,
+        definitionWith({
+          navigation: [
+            { label: 'Invoices', to: { resource: 'invoices', view: 'index' } },
+            { label: 'Customers', to },
+          ],
+        }),
+        'Invalid defineApp options. The "navigation[1].to.resource" option must be a key of "resources"'
+      )
+    })
+
+  test('throw InvalidArgumentsException when the view of a navigation entry is {label}')
+    .with([
+      { label: 'missing', view: undefined },
+      { label: 'empty', view: '' },
+      { label: 'a number', view: 1 },
+    ])
+    .run(({ assert }, { view }) => {
+      assertRefused(
+        assert,
+        definitionWith({
+          navigation: [
+            { label: 'Invoices', to: { resource: 'invoices', view: 'index' } },
+            { label: 'Customers', to: { resource: 'customers', view } },
+          ],
+        }),
+        'Invalid defineApp options. The "navigation[1].to.view" option must be a non-empty string'
+      )
+    })
 })
