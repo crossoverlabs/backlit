@@ -10,7 +10,8 @@
 import { test } from '@japa/runner'
 
 import { error, startAdonisJsApp } from '../helpers/adonisjs.ts'
-import { note, ResourcesResolver, VERSION } from '../helpers/resources.ts'
+import { note, VERSION } from '../helpers/resources.ts'
+import { ResourcesResolver } from '../helpers/resources_resolver.ts'
 import { defineResource, type Context, type Middleware } from '../../src/main.ts'
 
 test.group('AdonisJS adapter | resources', () => {

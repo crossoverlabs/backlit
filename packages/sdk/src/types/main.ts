@@ -18,6 +18,9 @@ export type * from './resources.ts'
  */
 export type { HttpErrorReporter } from '@usebacklit/foundation/types'
 export type {
+  BacklitResponse,
+  Block,
+  ErrorResponse,
   Field,
   FieldBase,
   FieldRole,
@@ -28,5 +31,10 @@ export type {
   NumberFormat,
   NumberFormats,
   NumberPlainOptions,
+  RedirectResponse,
+  RefreshResponse,
+  Slot,
+  SuccessResponse,
   Tone,
+  ZoneNode,
 } from '@usebacklit/protocol'

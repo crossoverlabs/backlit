@@ -213,6 +213,9 @@ export class ActionDefinition<
    * returns nothing.
    */
   #responseOf(response: BacklitResponse | undefined, ctx: HandlerContext<Params>): BacklitResponse {
+    /**
+     * A handler that returns nothing gives `success`
+     */
     if (response === undefined) {
       debug('action "%s.%s" gives success, its handler returned nothing', this.resource, this.name)
       return ctx.success()

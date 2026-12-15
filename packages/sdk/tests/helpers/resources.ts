@@ -11,7 +11,8 @@ import type { StandardSchemaV1 } from '@standard-schema/spec'
 import type { Block } from '@usebacklit/protocol'
 
 import packageJson from '../../package.json' with { type: 'json' }
-import { App, type Resolver, type Resource } from '../../src/main.ts'
+import { App, type Resource } from '../../src/main.ts'
+import { ResourcesResolver } from './resources_resolver.ts'
 
 /**
  * The tests render a `note` block, as an app renders the blocks that it
@@ -46,30 +47,6 @@ export function schemaWithIssues(issues: StandardSchemaV1.Issue[]): StandardSche
       vendor: 'tests',
       validate: () => ({ issues }),
     },
-  }
-}
-
-/**
- * A resolver over the resources of a test, as the resolver of an app finds a
- * view, a zone or an action of a resource by its name.
- */
-export class ResourcesResolver implements Resolver {
-  #resources: Map<string, Resource>
-
-  constructor(resources: Resource[]) {
-    this.#resources = new Map(resources.map((resource) => [resource.name, resource]))
-  }
-
-  async view(address: { resource: string; view: string }) {
-    return this.#resources.get(address.resource)?.findView(address.view) ?? null
-  }
-
-  async zone(address: { resource: string; zone: string }) {
-    return this.#resources.get(address.resource)?.findZone(address.zone) ?? null
-  }
-
-  async action(address: { resource: string; action: string }) {
-    return this.#resources.get(address.resource)?.findAction(address.action) ?? null
   }
 }
 

@@ -14,6 +14,9 @@ import type * as protocol from '@usebacklit/protocol'
 
 import * as sdk from '../../src/main.ts'
 import type {
+  BacklitResponse,
+  Block,
+  ErrorResponse,
   Field,
   FieldBase,
   FieldRole,
@@ -25,7 +28,12 @@ import type {
   NumberFormat,
   NumberFormats,
   NumberPlainOptions,
+  RedirectResponse,
+  RefreshResponse,
+  Slot,
+  SuccessResponse,
   Tone,
+  ZoneNode,
 } from '../../src/main.ts'
 import type * as sdkTypes from '../../src/types/main.ts'
 import * as symbols from '../../src/symbols.ts'
@@ -97,6 +105,28 @@ test.group('Types | root entry | types of foundation and protocol', () => {
     expectTypeOf<NumberFormats>().toEqualTypeOf<protocol.NumberFormats>()
     expectTypeOf<NumberPlainOptions>().toEqualTypeOf<protocol.NumberPlainOptions>()
     expectTypeOf<Tone>().toEqualTypeOf<protocol.Tone>()
+  })
+
+  test('give the block and response types of protocol', ({ expectTypeOf }) => {
+    expectTypeOf<Block>().toEqualTypeOf<protocol.Block>()
+    expectTypeOf<Slot>().toEqualTypeOf<protocol.Slot>()
+    expectTypeOf<ZoneNode>().toEqualTypeOf<protocol.ZoneNode>()
+    expectTypeOf<BacklitResponse>().toEqualTypeOf<protocol.BacklitResponse>()
+    expectTypeOf<SuccessResponse>().toEqualTypeOf<protocol.SuccessResponse>()
+    expectTypeOf<RedirectResponse>().toEqualTypeOf<protocol.RedirectResponse>()
+    expectTypeOf<RefreshResponse>().toEqualTypeOf<protocol.RefreshResponse>()
+    expectTypeOf<ErrorResponse>().toEqualTypeOf<protocol.ErrorResponse>()
+  })
+
+  test('give the block and response types from the types subpath', ({ expectTypeOf }) => {
+    expectTypeOf<sdkTypes.Block>().toEqualTypeOf<protocol.Block>()
+    expectTypeOf<sdkTypes.Slot>().toEqualTypeOf<protocol.Slot>()
+    expectTypeOf<sdkTypes.ZoneNode>().toEqualTypeOf<protocol.ZoneNode>()
+    expectTypeOf<sdkTypes.BacklitResponse>().toEqualTypeOf<protocol.BacklitResponse>()
+    expectTypeOf<sdkTypes.SuccessResponse>().toEqualTypeOf<protocol.SuccessResponse>()
+    expectTypeOf<sdkTypes.RedirectResponse>().toEqualTypeOf<protocol.RedirectResponse>()
+    expectTypeOf<sdkTypes.RefreshResponse>().toEqualTypeOf<protocol.RefreshResponse>()
+    expectTypeOf<sdkTypes.ErrorResponse>().toEqualTypeOf<protocol.ErrorResponse>()
   })
 
   test('give the same types from the types subpath', ({ expectTypeOf }) => {

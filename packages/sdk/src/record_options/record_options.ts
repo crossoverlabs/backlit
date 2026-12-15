@@ -71,13 +71,19 @@ export class RecordOptions<Row, Options extends object> {
    */
   forRow(row: Row): Partial<Options> {
     const merged: Record<string, unknown> = {}
-    for (const callback of this.#callbacks) {
-      for (const [option, value] of Object.entries(callback(row))) {
-        if (value !== undefined) {
-          merged[option] = value
+    this.#callbacks.forEach((callback) => {
+      Object.entries(callback(row)).forEach(([option, value]) => {
+        /**
+         * An option that the callback leaves undefined keeps the value of an
+         * earlier callback
+         */
+        if (value === undefined) {
+          return
         }
-      }
-    }
+
+        merged[option] = value
+      })
+    })
     return merged as Partial<Options>
   }
 }

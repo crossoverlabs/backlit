@@ -85,6 +85,7 @@ test.group('Resource | definitions', () => {
 
     assert.throws(
       () => invoices.view('show'),
+      InvalidArgumentsException,
       'Cannot define the view "show" twice in the resource "invoices". Give each view of a resource its own name'
     )
   })
@@ -95,6 +96,7 @@ test.group('Resource | definitions', () => {
 
     assert.throws(
       () => invoices.zone('totals'),
+      InvalidArgumentsException,
       'Cannot define the zone "totals" twice in the resource "invoices". Give each zone of a resource its own name'
     )
   })
@@ -105,22 +107,9 @@ test.group('Resource | definitions', () => {
 
     assert.throws(
       () => invoices.action('approve'),
+      InvalidArgumentsException,
       'Cannot define the action "approve" twice in the resource "invoices". Give each action of a resource its own name'
     )
-  })
-
-  test('throw InvalidArgumentsException for a second definition with the same name', ({
-    assert,
-  }) => {
-    assert.plan(1)
-    const invoices = defineResource('invoices')
-    invoices.view('index')
-
-    try {
-      invoices.view('index')
-    } catch (error) {
-      assert.equal((error as Error).name, 'InvalidArgumentsException')
-    }
   })
 })
 
