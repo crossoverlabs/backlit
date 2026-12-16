@@ -12,7 +12,7 @@
 import NextLink from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useSyncExternalStore, useTransition } from 'react'
-import type { RouterAdapter } from '@usebacklit/ui-core'
+import type { RouterAdapterContract } from '@usebacklit/ui-core'
 
 /**
  * The navigations of the adapter: the ones whose transition is pending, and
@@ -138,7 +138,7 @@ function useNavigationInTransition(): (to: string, options?: { replace?: boolean
  * reload, a close, or a page outside the app. The Back and the Forward buttons
  * of the browser do not wait: the App Router gives no way to hold them.
  */
-export const nextRouter: RouterAdapter = {
+export const nextRouter: RouterAdapterContract = {
   Link({ to, ...rest }) {
     const navigate = useNavigationInTransition()
     return (

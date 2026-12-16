@@ -10,7 +10,7 @@ import {
   FieldValue,
   type FieldValueProps,
 } from '../src/main.ts'
-import { createMemoryRouter } from '../src/routers/memory_router.tsx'
+import { createMemoryRouter } from '../src/routers/memory_router.ts'
 import { fakeClipboard } from './helpers/clipboard.ts'
 import { captureWarnings } from './helpers/console.ts'
 import {

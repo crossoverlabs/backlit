@@ -13,15 +13,15 @@ import {
   type FieldInputProps,
   type FieldValueProps,
   type IconRegistry,
-  type RouterAdapter,
+  type RouterAdapterContract,
 } from '../../src/main.ts'
-import { createMemoryRouter } from '../../src/routers/memory_router.tsx'
+import { createMemoryRouter } from '../../src/routers/memory_router.ts'
 
 const router = createMemoryRouter('/')
 
 test('takes the router, the components, the icons and the reporter of the app, and its children', () => {
   expectTypeOf<React.ComponentProps<typeof BacklitProvider>>().toEqualTypeOf<{
-    router: RouterAdapter
+    router: RouterAdapterContract
     components?: ComponentRegistry
     icons?: IconRegistry
     onDefect?: DefectReporter

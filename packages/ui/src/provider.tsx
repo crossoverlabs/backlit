@@ -14,7 +14,7 @@ import {
   DefectsProvider,
   RouterProvider,
   type DefectReporter,
-  type RouterAdapter,
+  type RouterAdapterContract,
 } from '@usebacklit/ui-core'
 import { defaultIcons, IconsProvider, type IconRegistry } from '@usebacklit/design-system'
 
@@ -45,7 +45,7 @@ export function BacklitProvider({
   onDefect,
   children,
 }: {
-  router: RouterAdapter
+  router: RouterAdapterContract
   components?: ComponentRegistry
   icons?: IconRegistry
   onDefect?: DefectReporter

@@ -15,7 +15,7 @@ import {
   useRouterState,
 } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo } from 'react'
-import type { RouterAdapter } from '@usebacklit/ui-core'
+import type { RouterAdapterContract } from '@usebacklit/ui-core'
 
 /** A blocker that holds nothing. */
 const NOTHING_HELD = { blocked: false, proceed: () => {}, reset: () => {} }
@@ -28,7 +28,7 @@ const NOTHING_HELD = { blocked: false, proceed: () => {}, reset: () => {} }
  * Back and the Forward buttons of the browser, and the browser warns before
  * a reload, a close, or a page outside the app.
  */
-export const tanstackRouter: RouterAdapter = {
+export const tanstackRouter: RouterAdapterContract = {
   Link({ to, ...rest }) {
     return <TanStackLink to={to} {...rest} />
   },

@@ -8,7 +8,7 @@ import type {
 import type { Defect } from '@usebacklit/ui-core'
 
 import { BacklitProvider, type ComponentRegistry, type IconRegistry } from '../../src/main.ts'
-import { createMemoryRouter } from '../../src/routers/memory_router.tsx'
+import { createMemoryRouter } from '../../src/routers/memory_router.ts'
 
 /** A boolean field named `isPaid`, as the server sends it in one role and variant. */
 export function booleanField<const RoleAndVariant extends GetFieldRoleAndVariantFor<'boolean'>>(

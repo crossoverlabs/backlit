@@ -17,7 +17,7 @@ export {
   type Defect,
   type DefectReporter,
   type LinkProps,
-  type RouterAdapter,
+  type RouterAdapterContract,
 } from '@usebacklit/ui-core'
 export {
   createIcon,

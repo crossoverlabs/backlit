@@ -5,15 +5,15 @@ import {
   useRouter,
   type Blocker,
   type LinkProps,
-  type RouterAdapter,
+  type RouterAdapterContract,
 } from '../../src/main.ts'
-import { createMemoryRouter } from '../../src/routers/memory_router.tsx'
+import { createMemoryRouter } from '../../src/routers/memory_router.ts'
 import { nextRouter } from '../../src/routers/next_router.tsx'
 import { tanstackRouter } from '../../src/routers/tanstack_router.tsx'
 
 test('ui gives the router adapter of the provider through useRouter', () => {
   expectTypeOf(useRouter).parameters.toEqualTypeOf<[]>()
-  expectTypeOf(useRouter).returns.toEqualTypeOf<RouterAdapter>()
+  expectTypeOf(useRouter).returns.toEqualTypeOf<RouterAdapterContract>()
 })
 
 test('ui gives the leave warning, which takes when and gives a blocker', () => {
@@ -34,7 +34,7 @@ test('ui gives the props of the Link of an adapter', () => {
 
 test('createMemoryRouter takes a path, and gives a router adapter', () => {
   expectTypeOf(createMemoryRouter).parameters.toEqualTypeOf<[path: string]>()
-  expectTypeOf(createMemoryRouter).returns.toEqualTypeOf<RouterAdapter>()
+  expectTypeOf(createMemoryRouter).returns.toEqualTypeOf<RouterAdapterContract>()
 })
 
 test('createMemoryRouter refuses no path', () => {
@@ -48,6 +48,6 @@ test('createMemoryRouter refuses a path that is not a string', () => {
 })
 
 test('the TanStack Router adapter and the Next.js adapter are router adapters', () => {
-  expectTypeOf(tanstackRouter).toEqualTypeOf<RouterAdapter>()
-  expectTypeOf(nextRouter).toEqualTypeOf<RouterAdapter>()
+  expectTypeOf(tanstackRouter).toEqualTypeOf<RouterAdapterContract>()
+  expectTypeOf(nextRouter).toEqualTypeOf<RouterAdapterContract>()
 })

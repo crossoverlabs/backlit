@@ -28,7 +28,7 @@ export default defineConfig({
     main: 'src/main.ts',
     tanstack_router: 'src/routers/tanstack_router.tsx',
     next_router: 'src/routers/next_router.tsx',
-    memory_router: 'src/routers/memory_router.tsx',
+    memory_router: 'src/routers/memory_router.ts',
   },
   format: 'esm',
   platform: 'neutral',
