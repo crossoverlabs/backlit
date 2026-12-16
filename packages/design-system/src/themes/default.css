@@ -47,7 +47,7 @@
   --secondary: var(--color-zinc-800);
   --secondary-foreground: var(--color-zinc-50);
   --muted: var(--color-zinc-925);
-  --muted-foreground: var(--color-zinc-500);
+  --muted-foreground: var(--color-zinc-400);
   --accent: var(--color-indigo-600);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.6551 0.2211 23.47);
