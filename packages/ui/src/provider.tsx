@@ -19,7 +19,7 @@ import {
 } from '@usebacklit/ui-core'
 import { defaultIcons, IconsProvider, type IconRegistry } from '@usebacklit/design-system'
 
-import { BacklitContext } from './context.ts'
+import { BacklitContext, BasePathContext } from './context.ts'
 import { builtinComponents } from './fields/registry.ts'
 import type { BacklitContextValue, ComponentRegistry } from './types.ts'
 
@@ -80,18 +80,20 @@ export function BacklitProvider({
 
   return (
     <BacklitContext value={value}>
-      <RouterProvider router={router}>
-        <DataProvider
-          endpoint={endpoint}
-          fetch={fetch}
-          {...(slowAfter !== undefined && { slowAfter })}
-          {...(basePath !== undefined && { basePath })}
-        >
-          <DefectsProvider reporter={reporter}>
-            <IconsProvider icons={iconRegistry}>{children}</IconsProvider>
-          </DefectsProvider>
-        </DataProvider>
-      </RouterProvider>
+      <BasePathContext value={basePath ?? ''}>
+        <RouterProvider router={router}>
+          <DataProvider
+            endpoint={endpoint}
+            fetch={fetch}
+            {...(slowAfter !== undefined && { slowAfter })}
+            {...(basePath !== undefined && { basePath })}
+          >
+            <DefectsProvider reporter={reporter}>
+              <IconsProvider icons={iconRegistry}>{children}</IconsProvider>
+            </DefectsProvider>
+          </DataProvider>
+        </RouterProvider>
+      </BasePathContext>
     </BacklitContext>
   )
 }

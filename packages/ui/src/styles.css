@@ -12,3 +12,22 @@
  */
 @import '@usebacklit/design-system/styles.css';
 @source '../dist/**/*.js';
+
+@layer components {
+  [data-slot='view-content'],
+  [data-slot='zone'] > * {
+    transition: opacity 0.2s;
+  }
+
+  /* 0.7 dims refreshing content while keeping --foreground above WCAG AA 4.5:1 contrast in light and dark modes. */
+  [data-slot='view'][data-state='refreshing'] > [data-slot='view-content'],
+  [data-slot='zone'][data-state='refreshing'] > *,
+  [data-slot='zone'][data-state='refreshing'] > [data-slot='zone'] > * {
+    opacity: 0.7;
+  }
+
+  /* A zone inside content that already fades does not fade a second time. */
+  [data-slot='view'][data-state='refreshing'] [data-slot='zone'][data-state='refreshing'] > * {
+    opacity: 1;
+  }
+}

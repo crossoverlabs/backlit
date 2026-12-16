@@ -3,6 +3,7 @@ export { useBacklit } from './context.ts'
 export { FieldValue } from './fields/field_value.tsx'
 export { FieldInput } from './fields/field_input.tsx'
 export { Slot } from './blocks/slot.tsx'
+export { BacklitView, useViewState, useZoneState } from './view/backlit_view.tsx'
 export { builtinComponents } from './fields/registry.ts'
 export { E_MISSING_BACKLIT_PROVIDER } from './errors.ts'
 export {
