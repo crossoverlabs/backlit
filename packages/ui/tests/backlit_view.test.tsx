@@ -678,9 +678,12 @@ test('a failed view refresh replaces a failed zone alert with "This page did not
   server.fail(INVOICE_VIEW_URL, 500)
   await userEvent.click(page.getByRole('button', { name: 'Refresh view' }))
 
+  const alert = page.getByRole('alert')
+  await expect.element(alert).toBeVisible()
+  await expect.element(alert.getByText('This page did not refresh.', { exact: true })).toBeVisible()
   await expect
-    .element(page.getByRole('alert').getByText('This page did not refresh.', { exact: true }))
-    .toBeVisible()
+    .element(page.getByText('Part of this page did not refresh.', { exact: true }))
+    .not.toBeInTheDocument()
 })
 
 test('clicking "Try again" when both a zone and the view failed reloads only the view', async () => {
@@ -700,9 +703,15 @@ test('clicking "Try again" when both a zone and the view failed reloads only the
   await expect.element(page.getByRole('heading', { name: 'Notes v1' })).toBeVisible()
   server.fail(NOTES_ZONE_URL, 500)
   await userEvent.click(page.getByRole('button', { name: 'Refresh notes' }))
+  await expect
+    .element(
+      page.getByRole('alert').getByText('Part of this page did not refresh.', { exact: true })
+    )
+    .toBeVisible()
   server.fail(INVOICE_VIEW_URL, 500)
   await userEvent.click(page.getByRole('button', { name: 'Refresh view' }))
   const alert = page.getByRole('alert')
+  await expect.element(alert).toBeVisible()
   await expect.element(alert.getByText('This page did not refresh.', { exact: true })).toBeVisible()
 
   server.set(INVOICE_VIEW_URL, success([noteBlock('Invoice 42 restored')]))
