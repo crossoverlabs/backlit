@@ -26,6 +26,7 @@ catalog:
   '@storybook/addon-vitest': 11.0.5
   '@storybook/react-vite': 11.0.5
   '@tailwindcss/vite': 4.3.5
+  '@tanstack/react-query': 5.108.7
   '@tanstack/react-router': 1.171.0
   '@types/node': 26.6.11
   '@types/react': 19.3.3

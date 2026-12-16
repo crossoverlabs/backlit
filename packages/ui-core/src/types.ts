@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import type { ConditionOperand, ConditionPredicate } from '@usebacklit/protocol'
+import type { ConditionOperand, ConditionPredicate, Manifest, Slot } from '@usebacklit/protocol'
 import type React from 'react'
 
 import type { DefectReporter } from './defects/defect_reporters.ts'
@@ -74,4 +74,59 @@ export interface RouterAdapterContract {
    * the app.
    */
   useBlocker(when: boolean): Blocker
+}
+
+/**
+ * The state of the request of the manifest, a view or a zone, ready to
+ * render, such as in `data-state`.
+ *
+ * - `loading`: the first load, with no content.
+ * - `refreshing`: a new request while the old content shows.
+ * - `ready`: the content came.
+ * - `error`: the request failed. The old content stays, with the error.
+ */
+export type RequestState = 'loading' | 'refreshing' | 'ready' | 'error'
+
+/**
+ * Why a request failed: the HTTP status of the call, and the `message` of
+ * its `error` response. A response that is not a Backlit response has no
+ * message. A request that gets no response, such as on a network failure,
+ * has the status `0`, as a network error of the Fetch API has.
+ */
+export type RequestError = {
+  status: number
+  message?: string
+}
+
+/** What `useManifest` gives. */
+export type ManifestResult = {
+  /** The manifest, or `null` until it comes. */
+  manifest: Manifest | null
+  state: RequestState
+  /** True when the running request takes longer than `slowAfter`. */
+  slow: boolean
+  error: RequestError | null
+}
+
+/** What `useView` and `useZone` give. */
+export type ContentResult = {
+  /** The content of the view or the zone. It is empty until the first content comes. */
+  content: Slot
+  state: RequestState
+  /** True when the running request takes longer than `slowAfter`. */
+  slow: boolean
+  error: RequestError | null
+}
+
+/** The props of `DataProvider`. */
+export type DataProviderProps = {
+  /** The prefix of the routes of the Backlit server, such as `'/backlit'`. */
+  endpoint: string
+  /** Sends each request. It has the shape of `fetch`. */
+  fetch: typeof globalThis.fetch
+  /** After this many milliseconds, a request is slow. 3000 by default. */
+  slowAfter?: number
+  /** The path under which the app shows Backlit, such as `'/admin'`. `''` by default. */
+  basePath?: string
+  children: React.ReactNode
 }

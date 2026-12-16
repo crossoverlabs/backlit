@@ -1,12 +1,27 @@
 export { ConditionCheck } from './conditions/condition_check.ts'
+export { DataProvider } from './data/data_provider.tsx'
+export { useManifest } from './data/use_manifest.ts'
+export { useView } from './data/use_view.ts'
+export { useViewAddress } from './data/use_view_address.ts'
+export { useZone } from './data/use_zone.ts'
 export {
   createDefectReporter,
   type Defect,
   type DefectReporter,
 } from './defects/defect_reporters.ts'
 export { DefectsProvider, useDefect } from './defects/defects.tsx'
-export { E_MISSING_DEFECTS_PROVIDER } from './errors.ts'
+export { E_MISSING_DATA_PROVIDER, E_MISSING_DEFECTS_PROVIDER } from './errors.ts'
 export { RecordValue } from './fields/record_value.ts'
 export { createMemoryRouter } from './router/memory_router.tsx'
 export { RouterProvider, useLeaveWarning, useRouter } from './router/router.tsx'
-export type { Blocker, ConditionCheckOptions, LinkProps, RouterAdapterContract } from './types.ts'
+export type {
+  Blocker,
+  ConditionCheckOptions,
+  ContentResult,
+  DataProviderProps,
+  LinkProps,
+  ManifestResult,
+  RequestError,
+  RequestState,
+  RouterAdapterContract,
+} from './types.ts'
