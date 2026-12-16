@@ -16,9 +16,6 @@ import { useData } from './data_provider.tsx'
 /** Shared empty list so `failed` keeps its reference when no zone has failed. */
 const NO_FAILED_ZONES: string[] = []
 
-/** Server snapshot for `useSyncExternalStore`: no zone has failed before hydration. */
-const NO_FAILED_SNAPSHOT = () => '[]'
-
 /**
  * Gives the failed zones and slow state of the zones inside `content`, at any
  * depth. It reads the failed zones from the zone cache, and runs one timer for
@@ -34,7 +31,8 @@ export function useZoneProblems(content: Slot): ZoneProblems {
     () => JSON.stringify(zones.failedIn(content)),
     [zones, content]
   )
-  const failedJson = useSyncExternalStore(subscribe, failedSnapshot, NO_FAILED_SNAPSHOT)
+  const emptySnapshot = useCallback(() => '[]', [])
+  const failedJson = useSyncExternalStore(subscribe, failedSnapshot, emptySnapshot)
   const failed = useMemo(
     () => (failedJson === '[]' ? NO_FAILED_ZONES : (JSON.parse(failedJson) as string[])),
     [failedJson]

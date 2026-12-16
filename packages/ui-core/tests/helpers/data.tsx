@@ -377,23 +377,31 @@ export async function refreshZone(id: string): Promise<void> {
 
 /**
  * Renders the current view alongside the output of `useZoneProblems`, records
- * each `ZoneProblems` object and `failed` array returned on render into
- * `records`, and gives a button that forces a caller re-render.
+ * each render count, `ZoneProblems` object and `failed` array into `records`,
+ * and gives links plus a button that forces a caller re-render.
  */
 export function ZoneProblemsViewProbe({
   records,
+  links = NO_LINKS,
 }: {
-  records?: { problems: ZoneProblems; failed: string[] }[]
+  records?: { renders: number; problems: ZoneProblems; failed: string[] }[]
+  links?: string[]
 } = {}): React.ReactElement {
   const view = useView(useViewAddress())
+  const { Link } = useRouter()
   const problems = useZoneProblems(view.content)
   const [renders, setRenders] = useState(0)
   useEffect(() => {
-    records?.push({ problems, failed: problems.failed })
+    records?.push({ renders, problems, failed: problems.failed })
   })
 
   return (
     <section aria-label="Zone problems">
+      {links.map((to) => (
+        <Link key={to} to={to}>
+          Go to {to}
+        </Link>
+      ))}
       <button
         type="button"
         onClick={() => {

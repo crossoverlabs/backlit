@@ -457,18 +457,109 @@ test('a second refresh of the same zone measures slow from the second request af
   await expect.element(page.getByText('problems slow: yes', { exact: true })).toBeVisible()
 })
 
+test('useZoneProblems resets slow to "no" when a parent zone refresh removes a slow nested zone', async () => {
+  const server = fakeServer({
+    '/backlit/manifest': MANIFEST,
+    [INVOICE]: success([
+      zone('payments', [note('Paid $0'), zone('activity', [note('Activity v1')])]),
+    ]),
+    [PAYMENTS]: success([zone('payments', [note('Paid $100')])]),
+    [ACTIVITY]: success([zone('activity', [note('Activity v2')])]),
+  })
+  const { Provider } = dataAt('/invoices/show/42', server, { slowAfter: 1000 })
+  await render(<ZoneProblemsViewProbe />, { wrapper: Provider })
+  await expect.element(page.getByText('Activity v1', { exact: true })).toBeVisible()
+  server.hold(PAYMENTS)
+  server.hold(ACTIVITY)
+  vi.useFakeTimers()
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+
+  await refreshZone('payments')
+  await vi.advanceTimersByTimeAsync(0)
+  await refreshZone('activity')
+  await vi.advanceTimersByTimeAsync(0)
+  await moveClock(1000)
+  await expect.element(page.getByText('problems slow: yes', { exact: true })).toBeVisible()
+
+  server.release(PAYMENTS)
+  vi.useRealTimers()
+
+  await expect.element(page.getByText('Paid $100', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('problems slow: no', { exact: true })).toBeVisible()
+})
+
+test('useZoneProblems cancels a pending slow timer when navigating to another view', async () => {
+  const server = invoiceServer()
+  const { Provider } = dataAt('/invoices/show/42', server, { slowAfter: 1000 })
+  await render(<ZoneProblemsViewProbe links={['/customers/index']} />, { wrapper: Provider })
+  await expect.element(page.getByText('Activity v1', { exact: true })).toBeVisible()
+  server.hold(PAYMENTS)
+  vi.useFakeTimers()
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+
+  await refreshZone('payments')
+  await vi.advanceTimersByTimeAsync(0)
+  await userEvent.click(page.getByRole('link', { name: 'Go to /customers/index' }))
+  await expect.element(page.getByText('Northwind', { exact: true })).toBeVisible()
+
+  await moveClock(1500)
+  vi.useRealTimers()
+
+  await expect.element(page.getByText('problems slow: no', { exact: true })).toBeVisible()
+})
+
+test('useZoneProblems unsubscribes from zones of an earlier view after navigating away', async () => {
+  const server = invoiceServer()
+  const { Provider } = dataAt('/invoices/show/42', server, { slowAfter: 1000 })
+  await render(
+    <>
+      <ZoneProblemsViewProbe links={['/customers/index']} />
+      <FixedViewProbe
+        name="invoice"
+        address={{ resource: 'invoices', view: 'show', args: ['42'] }}
+      />
+    </>,
+    { wrapper: Provider }
+  )
+  await expect.element(page.getByText('Activity v1', { exact: true }).first()).toBeVisible()
+
+  await userEvent.click(page.getByRole('link', { name: 'Go to /customers/index' }))
+  await expect.element(page.getByText('Northwind', { exact: true })).toBeVisible()
+  server.hold(PAYMENTS)
+  vi.useFakeTimers()
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+
+  await refreshZone('payments')
+  await vi.advanceTimersByTimeAsync(0)
+  await moveClock(1000)
+  vi.useRealTimers()
+
+  await expect.element(page.getByText('payments slow: yes', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('problems slow: no', { exact: true })).toBeVisible()
+})
+
 test('useZoneProblems keeps the same object and failed array references across caller re-renders when no zone has failed', async () => {
   const server = invoiceServer()
   const { Provider } = dataAt('/invoices/show/42', server)
-  const records: { problems: ZoneProblems; failed: string[] }[] = []
+  const records: { renders: number; problems: ZoneProblems; failed: string[] }[] = []
   await render(<ZoneProblemsViewProbe records={records} />, { wrapper: Provider })
   await expect.element(page.getByText('Activity v1', { exact: true })).toBeVisible()
+  await expect.poll(() => records.at(-1)?.renders).toBe(0)
   const before = records.at(-1)
+  expect(before).toBeDefined()
 
   await userEvent.click(page.getByRole('button', { name: 'Rerender probe' }))
   await expect.element(page.getByText('probe renders: 1', { exact: true })).toBeVisible()
+  await expect.poll(() => records.at(-1)?.renders).toBe(1)
   const after = records.at(-1)
 
+  expect(after).not.toBe(before)
   expect(after?.problems).toBe(before?.problems)
   expect(after?.failed).toBe(before?.failed)
 })
@@ -476,7 +567,7 @@ test('useZoneProblems keeps the same object and failed array references across c
 test('useZoneProblems keeps the same object and failed array references across caller re-renders while a zone stays failed', async () => {
   const server = invoiceServer()
   const { Provider } = dataAt('/invoices/show/42', server)
-  const records: { problems: ZoneProblems; failed: string[] }[] = []
+  const records: { renders: number; problems: ZoneProblems; failed: string[] }[] = []
   await render(<ZoneProblemsViewProbe records={records} />, { wrapper: Provider })
   await expect.element(page.getByText('Activity v1', { exact: true })).toBeVisible()
   server.answer(ACTIVITY, { status: 500, body: { backlit: '0.4.0', type: 'error', status: 500 } })
@@ -484,12 +575,16 @@ test('useZoneProblems keeps the same object and failed array references across c
   await expect
     .element(page.getByText('problems failed: ["activity"]', { exact: true }))
     .toBeVisible()
+  await expect.poll(() => records.at(-1)?.failed).toEqual(['activity'])
   const before = records.at(-1)
+  expect(before).toBeDefined()
 
   await userEvent.click(page.getByRole('button', { name: 'Rerender probe' }))
   await expect.element(page.getByText('probe renders: 1', { exact: true })).toBeVisible()
+  await expect.poll(() => records.at(-1)?.renders).toBe(1)
   const after = records.at(-1)
 
+  expect(after).not.toBe(before)
   expect(after?.problems).toBe(before?.problems)
   expect(after?.failed).toBe(before?.failed)
 })

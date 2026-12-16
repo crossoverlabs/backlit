@@ -64,13 +64,20 @@ export class ZoneCache {
   }
 
   /**
-   * Subscribes `listener` only to when zone requests start or end. Returns a
-   * function that unsubscribes.
+   * Subscribes `listener` to when zone requests start or end, and to query
+   * data updates that can add or remove nested zones (skipping query creation
+   * during render). Returns a function that unsubscribes.
    */
   subscribeFetches(listener: () => void): () => void {
     this.#listeners.add(listener)
+    const unsubscribeCache = this.#client.getQueryCache().subscribe((event) => {
+      if (event.type === 'updated' && event.action.type === 'success') {
+        listener()
+      }
+    })
     return () => {
       this.#listeners.delete(listener)
+      unsubscribeCache()
     }
   }
 
