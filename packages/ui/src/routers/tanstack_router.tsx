@@ -14,7 +14,7 @@ import {
   useNavigate,
   useRouterState,
 } from '@tanstack/react-router'
-import { useCallback, useMemo } from 'react'
+import { useCallback, useEffect, useMemo } from 'react'
 import type { RouterAdapter } from '@usebacklit/ui-core'
 
 /** A blocker that holds nothing. */
@@ -58,6 +58,17 @@ export const tanstackRouter: RouterAdapter = {
       disabled: !when,
       withResolver: true,
     })
+    /**
+     * TanStack Router keeps a held navigation when its blocker turns off. When
+     * the changes are saved while a navigation waits, the person stays, as
+     * with `reset`.
+     */
+    const dropHeld = blocker.status === 'blocked' ? blocker.reset : undefined
+    useEffect(() => {
+      if (!when) {
+        dropHeld?.()
+      }
+    }, [when, dropHeld])
     return blocker.status === 'blocked'
       ? { blocked: true, proceed: blocker.proceed, reset: blocker.reset }
       : NOTHING_HELD

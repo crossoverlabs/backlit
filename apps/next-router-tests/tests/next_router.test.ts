@@ -134,6 +134,21 @@ test('when the changes are saved, the Next.js adapter lets a link go to "/invoic
   await expect(leaveWarning(page)).toBeHidden()
 })
 
+test('when the changes are saved while the Next.js adapter holds a link, the warning closes, and the location stays "/"', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const unsaved = page.getByRole('checkbox', { name: 'Unsaved changes' })
+  await unsaved.check()
+  await page.getByRole('link', { name: 'Invoices' }).click()
+  await expect(leaveWarning(page)).toBeVisible()
+
+  await unsaved.uncheck()
+
+  await expect(leaveWarning(page)).toBeHidden()
+  await expect(locationIs(page, '/')).toBeVisible()
+})
+
 test('with unsaved changes, the browser warns before it leaves an app on Next.js', async ({
   page,
 }) => {

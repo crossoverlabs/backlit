@@ -127,6 +127,7 @@ export function createMemoryRouter(path: string): RouterAdapter {
         history.go(to)
       }, [])
     },
+    // beacon-allow ui-component-design: the rule gives the `use` prefix only to a function that calls a hook, but the `RouterAdapter` interface names this member `usePending`, and each adapter must give it.
     // oxlint-disable-next-line @eslint-react/no-unnecessary-use-prefix -- the adapter names this member `usePending`, and a router in memory has no page to load.
     usePending() {
       return false

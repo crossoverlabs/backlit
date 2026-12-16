@@ -109,3 +109,17 @@ test('when the changes are saved, TanStack Router lets a link go to "/invoices"'
   await expect.element(locationIs('/invoices')).toBeVisible()
   await expect.element(leaveWarning()).not.toBeInTheDocument()
 })
+
+test('when the changes are saved while TanStack Router holds a link, the warning closes, and the location stays "/"', async () => {
+  const { App } = tanstackAppAt('/')
+  await render(<App />)
+  const unsaved = page.getByRole('checkbox', { name: 'Unsaved changes' })
+  await userEvent.click(unsaved)
+  await userEvent.click(page.getByRole('link', { name: 'Invoices' }))
+  await expect.element(leaveWarning()).toBeVisible()
+
+  await userEvent.click(unsaved)
+
+  await expect.element(leaveWarning()).not.toBeInTheDocument()
+  await expect.element(locationIs('/')).toBeVisible()
+})

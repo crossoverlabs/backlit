@@ -87,3 +87,16 @@ test('when the changes are saved, a memory router lets a link go to "/invoices"'
   await expect.element(locationIs('/invoices')).toBeVisible()
   await expect.element(leaveWarning()).not.toBeInTheDocument()
 })
+
+test('when the changes are saved while a memory router holds a link, the warning closes, and the location stays "/"', async () => {
+  await renderProbeInMemoryAt('/')
+  const unsaved = page.getByRole('checkbox', { name: 'Unsaved changes' })
+  await userEvent.click(unsaved)
+  await userEvent.click(page.getByRole('link', { name: 'Invoices' }))
+  await expect.element(leaveWarning()).toBeVisible()
+
+  await userEvent.click(unsaved)
+
+  await expect.element(leaveWarning()).not.toBeInTheDocument()
+  await expect.element(locationIs('/')).toBeVisible()
+})
