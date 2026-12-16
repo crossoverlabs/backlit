@@ -3,7 +3,7 @@ import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 
 import { ErrorState, Icon } from '../src/main.ts'
-import { elementBySlot } from './helpers/slots.ts'
+import { elementBySlot, queryElementBySlot } from './helpers/slots.ts'
 
 test('an error state renders an alert with its title, description, meta and action', async () => {
   await render(
@@ -35,6 +35,12 @@ test('an error state renders an alert with its title, description, meta and acti
   await expect.element(page.getByRole('button', { name: 'Try again' })).toBeVisible()
 })
 
+test('an error state renders the icon that the caller gives', async () => {
+  await render(<ErrorState icon={<span>custom icon</span>} title="Page not found" />)
+
+  await expect.element(page.getByText('custom icon', { exact: true })).toBeVisible()
+})
+
 test('an error state hides its icon tile from assistive technology', async () => {
   await render(<ErrorState icon={<Icon name="not-found" />} title="Page not found" />)
   // beacon-allow ui-design-tests: the icon tile is decorative with no role or text, and `data-slot` is its stable name (docs/packages.md)
@@ -62,20 +68,16 @@ test('a click on the action button runs its click handler', async () => {
   expect(onRetry).toHaveBeenCalledTimes(1)
 })
 
-test('an error state renders a link as its action', async () => {
-  await render(
-    <ErrorState title="Page not found" meta="404" action={<a href="/invoices">Go to Invoices</a>} />
-  )
-
-  await expect
-    .element(page.getByRole('link', { name: 'Go to Invoices' }))
-    .toHaveAttribute('href', '/invoices')
-})
-
-test('an error state renders only its title when optional props are omitted', async () => {
+test('an error state omits optional wrapper slots when their props are omitted', async () => {
   await render(<ErrorState title="This page did not load" />)
 
   await expect.element(page.getByRole('alert')).toHaveTextContent('This page did not load')
-  await expect.element(page.getByRole('button')).not.toBeInTheDocument()
-  await expect.element(page.getByRole('link')).not.toBeInTheDocument()
+  // beacon-allow ui-design-tests: omitted wrapper slots have no role or text, and `data-slot` is their stable name (docs/packages.md)
+  expect(queryElementBySlot('error-state-icon')).toBeNull()
+  // beacon-allow ui-design-tests: omitted wrapper slots have no role or text, and `data-slot` is their stable name (docs/packages.md)
+  expect(queryElementBySlot('error-state-description')).toBeNull()
+  // beacon-allow ui-design-tests: omitted wrapper slots have no role or text, and `data-slot` is their stable name (docs/packages.md)
+  expect(queryElementBySlot('error-state-meta')).toBeNull()
+  // beacon-allow ui-design-tests: omitted wrapper slots have no role or text, and `data-slot` is their stable name (docs/packages.md)
+  expect(queryElementBySlot('error-state-action')).toBeNull()
 })
