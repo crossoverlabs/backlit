@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 
 import {
@@ -7,6 +7,7 @@ import {
   fakeServer,
   ManifestProbe,
   moveClock,
+  RefreshButton,
   startFakeClock,
   success,
   ViewAddressProbe,
@@ -151,4 +152,57 @@ test('with the endpoint "/api/admin" and basePath "/admin", useView at "/admin/i
 
   await expect.element(page.getByRole('heading', { name: 'Invoice 42' })).toBeVisible()
   expect(server.calls).toEqual(['/api/admin/manifest', '/api/admin/views/invoices/show/42'])
+})
+
+test('useRefresh reloads the mounted view through BacklitProvider and shows its new note "Invoice 42 paid"', async () => {
+  const server = fakeServer({
+    '/backlit/views/invoices/show/42': success([noteBlock('Invoice 42')]),
+  })
+  const { Provider } = backlitAt('/invoices/show/42', { fetch: server.fetch })
+
+  await render(
+    <>
+      <ViewProbe />
+      <RefreshButton label="Refresh view" />
+    </>,
+    { wrapper: Provider }
+  )
+  await expect.element(page.getByRole('heading', { name: 'Invoice 42' })).toBeVisible()
+
+  server.set('/backlit/views/invoices/show/42', success([noteBlock('Invoice 42 paid')]))
+  await userEvent.click(page.getByRole('button', { name: 'Refresh view' }))
+
+  await expect.element(page.getByRole('heading', { name: 'Invoice 42 paid' })).toBeVisible()
+  expect(server.calls).toEqual([
+    '/backlit/manifest',
+    '/backlit/views/invoices/show/42',
+    '/backlit/views/invoices/show/42',
+  ])
+})
+
+test('useRefresh with zones reloads the named zone through BacklitProvider and shows its new note "Total 180"', async () => {
+  const server = fakeServer({
+    '/backlit/zones/invoices/totals/42': success([totalsZone([noteBlock('Total 180')])]),
+  })
+  const { Provider } = backlitAt('/', { fetch: server.fetch })
+
+  await render(
+    <>
+      <ZoneProbe node={totalsZone([noteBlock('Total 120')])} />
+      <RefreshButton label="Refresh totals" target={{ zones: ['invoices.totals:42'] }} />
+    </>,
+    { wrapper: Provider }
+  )
+  await expect.element(page.getByRole('heading', { name: 'Total 120' })).toBeVisible()
+
+  await userEvent.click(page.getByRole('button', { name: 'Refresh totals' }))
+
+  await expect.element(page.getByRole('heading', { name: 'Total 180' })).toBeVisible()
+  expect(server.calls).toEqual(['/backlit/zones/invoices/totals/42'])
+})
+
+test('useRefresh outside a BacklitProvider throws E_MISSING_DATA_PROVIDER', async () => {
+  const rendering = render(<RefreshButton label="Refresh" />)
+
+  await expect(rendering).rejects.toThrow(E_MISSING_DATA_PROVIDER)
 })
