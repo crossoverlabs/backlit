@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { Indicator } from '../src/main.ts'
+import { computedColour } from './helpers/colours.ts'
 import { elementBySlot } from './helpers/slots.ts'
 
 test('an indicator shows its text and gives a theme its slot', async () => {
@@ -31,11 +32,12 @@ test('an indicator hides its dot from assistive technology', async () => {
 })
 
 test('an indicator with a tone that has no rule draws its dot as neutral', async () => {
+  const neutral = computedColour('var(--muted-foreground)')
   await render(<Indicator tone="nope">Unknown</Indicator>)
   // beacon-allow ui-design-tests: the dot has no role and no text, and `data-slot` is its stable name (docs/packages.md); the colour is the only result of a tone rule (decision 0019)
   const part = page.elementLocator(elementBySlot('indicator-dot'))
 
-  await expect.element(part).toHaveStyle({ backgroundColor: 'rgb(97, 97, 97)' })
+  await expect.element(part).toHaveStyle({ backgroundColor: neutral })
 })
 
 test('an indicator with a tone that the app adds draws its dot in the colour of the rule', async () => {
