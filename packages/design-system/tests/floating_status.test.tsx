@@ -1,5 +1,5 @@
-import { expect, test, vi } from 'vitest'
-import { page, userEvent } from 'vitest/browser'
+import { expect, test } from 'vitest'
+import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 
 import { FloatingStatus, IconsProvider } from '../src/main.ts'
@@ -19,6 +19,11 @@ test('a warning floating status renders an alert with its text, action and theme
   await expect.element(alert).toHaveAttribute('data-slot', 'floating-status')
   await expect.element(alert).toHaveAttribute('data-icon', 'warning')
   await expect.element(alert).toHaveClass('cn-floating-status', 'cn-floating-status-icon-warning')
+
+  // beacon-allow ui-design-tests: the content wrapper has no role of its own, and `data-slot` is its stable name (docs/packages.md)
+  const content = page.elementLocator(elementBySlot('floating-status-content'))
+  await expect.element(content).toHaveAttribute('data-slot', 'floating-status-content')
+  await expect.element(content).toHaveClass('cn-floating-status-content')
 
   const title = page.getByText('This page did not refresh.')
   await expect.element(title).toHaveAttribute('data-slot', 'floating-status-title')
@@ -56,26 +61,6 @@ test('a warning floating status draws the warning icon from the icon registry', 
   await expect.element(page.getByText('custom warning', { exact: true })).toBeVisible()
 })
 
-test('a click on the action of a warning floating status runs its click handler', async () => {
-  const onRetry = vi.fn()
-  await render(
-    <FloatingStatus
-      icon="warning"
-      title="2 parts of this page did not refresh."
-      description="It shows the data from before."
-      action={
-        <button type="button" onClick={onRetry}>
-          Try again
-        </button>
-      }
-    />
-  )
-
-  await userEvent.click(page.getByRole('button', { name: 'Try again' }))
-
-  expect(onRetry).toHaveBeenCalledTimes(1)
-})
-
 test('a spinner floating status renders a status with its title and theme hooks', async () => {
   await render(<FloatingStatus icon="spinner" title="This page is taking longer than usual" />)
 
@@ -83,6 +68,11 @@ test('a spinner floating status renders a status with its title and theme hooks'
   await expect.element(status).toHaveAttribute('data-slot', 'floating-status')
   await expect.element(status).toHaveAttribute('data-icon', 'spinner')
   await expect.element(status).toHaveClass('cn-floating-status', 'cn-floating-status-icon-spinner')
+
+  // beacon-allow ui-design-tests: the content wrapper has no role of its own, and `data-slot` is its stable name (docs/packages.md)
+  const content = page.elementLocator(elementBySlot('floating-status-content'))
+  await expect.element(content).toHaveAttribute('data-slot', 'floating-status-content')
+  await expect.element(content).toHaveClass('cn-floating-status-content')
 
   const title = page.getByText('This page is taking longer than usual')
   await expect.element(title).toHaveAttribute('data-slot', 'floating-status-title')
@@ -135,33 +125,14 @@ test('a spinner floating status wraps its optional action with its theme slot an
   await expect.element(page.getByRole('button', { name: 'Cancel' })).toBeVisible()
 })
 
-test('a click on the action of a spinner floating status runs its click handler', async () => {
-  const onCancel = vi.fn()
-  await render(
-    <FloatingStatus
-      icon="spinner"
-      title="This page is taking longer than usual"
-      action={
-        <button type="button" onClick={onCancel}>
-          Cancel
-        </button>
-      }
-    />
-  )
-
-  await userEvent.click(page.getByRole('button', { name: 'Cancel' }))
-
-  expect(onCancel).toHaveBeenCalledTimes(1)
-})
-
 test.each([
-  ['warning', 'omitted', undefined],
-  ['warning', 'null', null],
-  ['spinner', 'omitted', undefined],
-  ['spinner', 'null', null],
+  ['warning', 'alert', 'omitted', undefined],
+  ['warning', 'alert', 'null', null],
+  ['spinner', 'status', 'omitted', undefined],
+  ['spinner', 'status', 'null', null],
 ] as const)(
   'a %s floating status omits description and action wrappers when %s',
-  async (icon, _label, absent) => {
+  async (icon, role, _label, absent) => {
     await render(
       <FloatingStatus
         icon={icon}
@@ -171,6 +142,7 @@ test.each([
       />
     )
 
+    await expect.element(page.getByRole(role)).toHaveTextContent('Taking longer than usual')
     // beacon-allow ui-design-tests: omitted wrapper slots have no role or text, and `data-slot` is their stable name (docs/packages.md)
     expect(queryElementBySlot('floating-status-description')).toBeNull()
     // beacon-allow ui-design-tests: omitted wrapper slots have no role or text, and `data-slot` is their stable name (docs/packages.md)

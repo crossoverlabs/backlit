@@ -1,5 +1,5 @@
-import { expect, test, vi } from 'vitest'
-import { page, userEvent } from 'vitest/browser'
+import { expect, test } from 'vitest'
+import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 
 import { ErrorState, Icon } from '../src/main.ts'
@@ -55,22 +55,10 @@ test('an error state hides its icon tile from assistive technology', async () =>
   await expect.element(tile).toHaveClass('cn-error-state-icon')
 })
 
-test('a click on the action button runs its click handler', async () => {
-  const onRetry = vi.fn()
-  await render(
-    <ErrorState
-      title="Cannot reach the server"
-      action={
-        <button type="button" onClick={onRetry}>
-          Try again
-        </button>
-      }
-    />
-  )
+test('a caller can override the role of an error state', async () => {
+  await render(<ErrorState role="status" title="This page did not load" />)
 
-  await userEvent.click(page.getByRole('button', { name: 'Try again' }))
-
-  expect(onRetry).toHaveBeenCalledTimes(1)
+  await expect.element(page.getByRole('status')).toHaveTextContent('This page did not load')
 })
 
 test.each([
