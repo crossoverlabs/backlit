@@ -423,3 +423,28 @@ export function BareZoneProblemsProbe(): React.ReactElement {
   const problems = useZoneProblems([])
   return <p>{JSON.stringify(problems)}</p>
 }
+
+/**
+ * Renders the current view and lets the test toggle whether `useZoneProblems`
+ * receives the view's content or an empty slot.
+ */
+export function SwitchableZoneProblemsProbe(): React.ReactElement {
+  const view = useView(useViewAddress())
+  const [attached, setAttached] = useState(false)
+  const problems = useZoneProblems(attached ? view.content : [])
+
+  return (
+    <section aria-label="Switchable zone problems">
+      <button
+        type="button"
+        onClick={() => {
+          setAttached((value) => !value)
+        }}
+      >
+        Toggle problems
+      </button>
+      <p>problems slow: {problems.slow ? 'yes' : 'no'}</p>
+      <Content content={view.content} />
+    </section>
+  )
+}

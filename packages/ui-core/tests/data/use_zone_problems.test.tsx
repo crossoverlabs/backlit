@@ -20,6 +20,7 @@ import {
   RefreshButton,
   refreshZone,
   success,
+  SwitchableZoneProblemsProbe,
   zone,
   ZoneProblemsViewProbe,
 } from '../helpers/data.tsx'
@@ -488,6 +489,51 @@ test('useZoneProblems resets slow to "no" when a parent zone refresh removes a s
 
   await expect.element(page.getByText('Paid $100', { exact: true })).toBeVisible()
   await expect.element(page.getByText('problems slow: no', { exact: true })).toBeVisible()
+})
+
+test('useZoneProblems resets slow to "no" when navigating away from a view whose zone is already slow', async () => {
+  const server = invoiceServer()
+  const { Provider } = dataAt('/invoices/show/42', server, { slowAfter: 1000 })
+  await render(<ZoneProblemsViewProbe links={['/customers/index']} />, { wrapper: Provider })
+  await expect.element(page.getByText('Activity v1', { exact: true })).toBeVisible()
+  server.hold(PAYMENTS)
+  vi.useFakeTimers()
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+  await refreshZone('payments')
+  await vi.advanceTimersByTimeAsync(0)
+  vi.advanceTimersByTime(1000)
+  vi.useRealTimers()
+  await expect.element(page.getByText('problems slow: yes', { exact: true })).toBeVisible()
+
+  await userEvent.click(page.getByRole('link', { name: 'Go to /customers/index' }))
+  await expect.element(page.getByText('Northwind', { exact: true })).toBeVisible()
+
+  await expect.element(page.getByText('problems slow: no', { exact: true })).toBeVisible()
+})
+
+test('useZoneProblems reports slow "yes" when content switches to include a zone already fetching past slowAfter', async () => {
+  const server = invoiceServer()
+  const { Provider } = dataAt('/invoices/show/42', server, { slowAfter: 1000 })
+  await render(<SwitchableZoneProblemsProbe />, { wrapper: Provider })
+  await expect.element(page.getByText('Activity v1', { exact: true })).toBeVisible()
+  server.hold(PAYMENTS)
+  vi.useFakeTimers()
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+  await refreshZone('payments')
+  await vi.advanceTimersByTimeAsync(0)
+  await moveClock(1000)
+  await expect.element(page.getByText('payments slow: yes', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('problems slow: no', { exact: true })).toBeVisible()
+
+  await userEvent.click(page.getByRole('button', { name: 'Toggle problems' }))
+  await moveClock(0)
+  vi.useRealTimers()
+
+  await expect.element(page.getByText('problems slow: yes', { exact: true })).toBeVisible()
 })
 
 test('useZoneProblems cancels a pending slow timer when navigating to another view', async () => {
