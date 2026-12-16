@@ -21,21 +21,6 @@ import type { RouterAdapter } from '@usebacklit/ui-core'
 const NOTHING_HELD = { blocked: false, proceed: () => {}, reset: () => {} }
 
 /**
- * Keeps a navigation that TanStack Router holds only while `when` is true.
- * TanStack Router keeps a held navigation when its blocker turns off, so when
- * the changes are saved while a navigation waits, this drops it with `reset`
- * of the held navigation, and the person stays.
- */
-function useHoldOnlyWhile(when: boolean, reset: (() => void) | undefined): void {
-  useEffect(() => {
-    if (!when || reset === undefined) {
-      return
-    }
-    return reset
-  }, [when, reset])
-}
-
-/**
  * The router adapter of TanStack Router. Give it to `BacklitProvider` inside
  * the `RouterProvider` of TanStack Router.
  *
@@ -73,7 +58,19 @@ export const tanstackRouter: RouterAdapter = {
       disabled: !when,
       withResolver: true,
     })
-    useHoldOnlyWhile(when, blocker.status === 'blocked' ? blocker.reset : undefined)
+    /**
+     * TanStack Router keeps a held navigation when its blocker turns off. The
+     * hold lasts only while `when` is true: when the changes are saved while a
+     * navigation waits, the cleanup drops it with `reset`, and the person
+     * stays.
+     */
+    const dropHeld = blocker.status === 'blocked' ? blocker.reset : undefined
+    useEffect(() => {
+      if (!when || dropHeld === undefined) {
+        return
+      }
+      return dropHeld
+    }, [when, dropHeld])
     return blocker.status === 'blocked'
       ? { blocked: true, proceed: blocker.proceed, reset: blocker.reset }
       : NOTHING_HELD
