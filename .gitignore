@@ -21,3 +21,9 @@ coverage
 # The static Storybook that `pnpm build-storybook` writes in `apps/storybook`, and the debug log of Storybook
 /apps/storybook/storybook-static
 debug-storybook.log
+
+# The build of Next.js and the results of Playwright in `apps/next-router-tests`
+/apps/next-router-tests/.next
+/apps/next-router-tests/next-env.d.ts
+/apps/next-router-tests/test-results
+/apps/next-router-tests/playwright-report

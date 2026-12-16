@@ -8,6 +8,7 @@ import type {
 import type { Defect } from '@usebacklit/ui-core'
 
 import { BacklitProvider, type ComponentRegistry, type IconRegistry } from '../../src/main.ts'
+import { createMemoryRouter } from '../../src/routers/memory_router.ts'
 
 /** A boolean field named `isPaid`, as the server sends it in one role and variant. */
 export function booleanField<const RoleAndVariant extends GetFieldRoleAndVariantFor<'boolean'>>(
@@ -57,15 +58,17 @@ export function ratingInputField() {
 }
 
 /**
- * A Backlit provider for one test. It keeps each defect it receives in
+ * A Backlit provider for one test, with a router in memory at `/`. It keeps each defect it receives in
  * `defects`, layers `components` over the built-in components, and layers
  * `icons` over the default icons.
  */
 export function providerWith(components?: ComponentRegistry, icons?: IconRegistry) {
   const defects: Defect[] = []
+  const router = createMemoryRouter('/')
   function Provider({ children }: { children: React.ReactNode }) {
     return (
       <BacklitProvider
+        router={router}
         {...(components && { components })}
         {...(icons && { icons })}
         onDefect={(defect) => {

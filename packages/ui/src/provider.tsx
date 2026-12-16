@@ -9,7 +9,13 @@
 
 import type React from 'react'
 import { useMemo, useState } from 'react'
-import { createDefectReporter, DefectsProvider, type DefectReporter } from '@usebacklit/ui-core'
+import {
+  createDefectReporter,
+  DefectsProvider,
+  RouterProvider,
+  type DefectReporter,
+  type RouterAdapterContract,
+} from '@usebacklit/ui-core'
 import { defaultIcons, IconsProvider, type IconRegistry } from '@usebacklit/design-system'
 
 import { BacklitContext } from './context.ts'
@@ -19,6 +25,10 @@ import type { BacklitContextValue, ComponentRegistry } from './types.ts'
 /**
  * Gives the components below it the Backlit context.
  *
+ * `router` is the router adapter of the app, such as `tanstackRouter` of
+ * `@usebacklit/ui/tanstack-router` or `nextRouter` of `@usebacklit/ui/next`.
+ * Backlit learns the location and changes it only through it, and
+ * `useRouter()` gives it to a block or a custom page.
  * `components` is the app's field and block components. They are layered
  * over the built-in ones, so the app replaces only the entries it gives.
  * `Slot` renders each block through the component of its kind in
@@ -29,11 +39,13 @@ import type { BacklitContextValue, ComponentRegistry } from './types.ts'
  * the console.
  */
 export function BacklitProvider({
+  router,
   components,
   icons,
   onDefect,
   children,
 }: {
+  router: RouterAdapterContract
   components?: ComponentRegistry
   icons?: IconRegistry
   onDefect?: DefectReporter
@@ -51,9 +63,11 @@ export function BacklitProvider({
 
   return (
     <BacklitContext value={value}>
-      <DefectsProvider reporter={reporter}>
-        <IconsProvider icons={iconRegistry}>{children}</IconsProvider>
-      </DefectsProvider>
+      <RouterProvider router={router}>
+        <DefectsProvider reporter={reporter}>
+          <IconsProvider icons={iconRegistry}>{children}</IconsProvider>
+        </DefectsProvider>
+      </RouterProvider>
     </BacklitContext>
   )
 }

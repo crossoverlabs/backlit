@@ -13,10 +13,15 @@ import {
   type FieldInputProps,
   type FieldValueProps,
   type IconRegistry,
+  type RouterAdapterContract,
 } from '../../src/main.ts'
+import { createMemoryRouter } from '../../src/routers/memory_router.ts'
 
-test('takes the components, the icons and the reporter of the app, and its children', () => {
+const router = createMemoryRouter('/')
+
+test('takes the router, the components, the icons and the reporter of the app, and its children', () => {
   expectTypeOf<React.ComponentProps<typeof BacklitProvider>>().toEqualTypeOf<{
+    router: RouterAdapterContract
     components?: ComponentRegistry
     icons?: IconRegistry
     onDefect?: DefectReporter
@@ -25,8 +30,8 @@ test('takes the components, the icons and the reporter of the app, and its child
   expectTypeOf(BacklitProvider).returns.toEqualTypeOf<React.ReactElement>()
 })
 
-test('accepts the children alone', () => {
-  const element = <BacklitProvider>{null}</BacklitProvider>
+test('accepts the router and the children alone', () => {
+  const element = <BacklitProvider router={router}>{null}</BacklitProvider>
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
@@ -40,16 +45,34 @@ test('accepts each prop of the app', () => {
   }
 
   const element = (
-    <BacklitProvider components={{ booleanSummary: PaidBadge }} icons={icons} onDefect={report}>
+    <BacklitProvider
+      router={router}
+      components={{ booleanSummary: PaidBadge }}
+      icons={icons}
+      onDefect={report}
+    >
       {null}
     </BacklitProvider>
   )
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
+test('refuses a provider with no router', () => {
+  // @ts-expect-error Backlit learns the location only through the router of the app
+  const element = <BacklitProvider>{null}</BacklitProvider>
+  expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
+})
+
+test('refuses a router with no blocker', () => {
+  const { useBlocker: _useBlocker, ...partial } = router
+  // @ts-expect-error a router adapter gives each of its five members
+  const element = <BacklitProvider router={partial}>{null}</BacklitProvider>
+  expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
+})
+
 test('refuses a provider with no children', () => {
   // @ts-expect-error the provider wraps the tree of the app
-  const element = <BacklitProvider />
+  const element = <BacklitProvider router={router} />
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
@@ -60,6 +83,7 @@ test('refuses a key that is not a field component', () => {
 
   const element = (
     <BacklitProvider
+      router={router}
       // @ts-expect-error 'booleanSumary' is not a key of the registry
       components={{ booleanSumary: PaidBadge }}
     >
@@ -76,6 +100,7 @@ test('refuses a component of another kind', () => {
 
   const element = (
     <BacklitProvider
+      router={router}
       components={{
         // @ts-expect-error a text component cannot draw a boolean
         booleanSummary: TextBadge,
@@ -94,6 +119,7 @@ test('refuses a component of another role', () => {
 
   const element = (
     <BacklitProvider
+      router={router}
       components={{
         // @ts-expect-error an input component edits a value, and a summary component shows it
         booleanSummary: PaidToggle,
@@ -112,6 +138,7 @@ test('refuses a reporter that takes a string', () => {
 
   const element = (
     <BacklitProvider
+      router={router}
       // @ts-expect-error a reporter takes a defect, not a string
       onDefect={report}
     >

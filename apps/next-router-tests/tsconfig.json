@@ -1,0 +1,8 @@
+{
+  "extends": "@usebacklit/tsconfig/client",
+  "compilerOptions": {
+    "types": ["node"],
+    "allowImportingTsExtensions": true
+  },
+  "include": ["app", "src", "tests", "next.config.ts", "playwright.config.ts"]
+}

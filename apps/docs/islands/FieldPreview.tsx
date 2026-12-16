@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { FormProvider, useForm } from 'react-hook-form'
 import type { Field } from '@usebacklit/protocol'
 import { BacklitProvider, FieldInput, FieldValue, type ComponentRegistry } from '@usebacklit/ui'
+import { createMemoryRouter } from '@usebacklit/ui/memory-router'
 import { RecordValue } from '@usebacklit/ui-core'
 import designSystemCss from '@usebacklit/ui/styles.css?inline'
 
@@ -21,6 +22,14 @@ const exampleComponents = Object.fromEntries(
     components,
   ])
 )
+
+/**
+ * The router of each preview. The docs site has no router of an app, so the
+ * previews keep the location in memory. They share one router, because a new
+ * router on each render gives a new `Link`, and React then mounts the preview
+ * again.
+ */
+const router = createMemoryRouter('/')
 
 /**
  * The rules that work only at the level of the document: `@property` and
@@ -123,7 +132,7 @@ export default function FieldPreview({
                 className="flex min-h-28 items-center justify-center bg-background p-6 font-sans text-sm text-foreground antialiased"
                 style={{ minHeight: '7rem' }}
               >
-                <BacklitProvider {...(components && { components })}>
+                <BacklitProvider router={router} {...(components && { components })}>
                   <RoleView field={json.field} value={json.value} />
                 </BacklitProvider>
               </div>
