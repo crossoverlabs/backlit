@@ -7,21 +7,37 @@
  * file that was distributed with this source code.
  */
 
-import type React from 'react'
 import type { ZoneNode } from '@usebacklit/protocol'
+import { useZone } from '@usebacklit/ui-core'
+import type React from 'react'
 
+import { useViewState, useZoneState, ZoneStateContext } from '../view/view_state.ts'
 import { Slot } from './slot.tsx'
 
 /**
- * Renders a zone around its own slot, marked with the ID of the zone. The
- * zone makes no box of its own (`display: contents`), so its blocks lay out in
- * the flex or the grid of the parent as the other blocks do. A zone is a unit
- * of refresh, not a visual.
+ * Renders a zone around its own slot, marked with the ID and request state of
+ * the zone. The zone makes no box of its own (`display: contents`), so its
+ * blocks lay out in the flex or the grid of the parent as the other blocks do.
+ * A zone is a unit of refresh, not a visual.
  */
 export function Zone({ node }: { node: ZoneNode }): React.ReactElement {
+  const zone = useZone(node)
+  const viewState = useViewState()
+  const parentZoneState = useZoneState()
+  const state =
+    viewState === 'refreshing' || parentZoneState === 'refreshing' ? 'refreshing' : zone.state
+
   return (
-    <div data-slot="zone" data-zone-id={node.id} className="contents">
-      <Slot nodes={node.slots.content} />
-    </div>
+    <ZoneStateContext value={state}>
+      <div
+        data-slot="zone"
+        data-zone-id={node.id}
+        data-state={zone.state}
+        aria-busy={zone.state === 'refreshing' || undefined}
+        className="contents"
+      >
+        <Slot nodes={zone.content} />
+      </div>
+    </ZoneStateContext>
   )
 }
