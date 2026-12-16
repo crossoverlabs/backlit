@@ -1,6 +1,13 @@
 import * as React from 'react'
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react'
-import { ArrowDown01Icon, ArrowUp01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
+import {
+  Alert02Icon,
+  ArrowDown01Icon,
+  ArrowUp01Icon,
+  FileNotFoundIcon,
+  Tick02Icon,
+  WifiOff01Icon,
+} from '@hugeicons/core-free-icons'
 
 /**
  * What an icon component receives.
@@ -44,6 +51,9 @@ export interface IconNames {
   'check': 'check'
   'chevron-up': 'chevron-up'
   'chevron-down': 'chevron-down'
+  'warning': 'warning'
+  'not-found': 'not-found'
+  'offline': 'offline'
 }
 
 /** The name of an interface icon. A name that `IconNames` does not declare is refused. */
@@ -88,6 +98,9 @@ export const defaultIcons = {
   'check': createIcon(Tick02Icon),
   'chevron-up': createIcon(ArrowUp01Icon),
   'chevron-down': createIcon(ArrowDown01Icon),
+  'warning': createIcon(Alert02Icon),
+  'not-found': createIcon(FileNotFoundIcon),
+  'offline': createIcon(WifiOff01Icon),
 } satisfies { [Name in IconName]: IconComponent }
 
 /**
