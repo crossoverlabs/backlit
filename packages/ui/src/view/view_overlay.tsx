@@ -7,13 +7,17 @@
  * file that was distributed with this source code.
  */
 
-import { FloatingStatus } from '@usebacklit/design-system'
 import type React from 'react'
 
+import { SlowViewOverlay } from './slow_view_overlay.tsx'
+import { SlowZoneOverlay } from './slow_zone_overlay.tsx'
+import { ViewRefreshAlert } from './view_refresh_alert.tsx'
+import { ZonesRefreshAlert } from './zones_refresh_alert.tsx'
+
 /**
- * Floating status overlay anchored at the bottom centre of the content panel
- * over server content. Refresh alerts always win over slow status indicators,
- * and a view problem takes precedence over zone problems.
+ * Chooses the floating status overlay anchored over server content. Refresh
+ * alerts win over slow status indicators, and a view problem takes precedence
+ * over zone problems.
  */
 export function ViewOverlay({
   viewFailed,
@@ -30,54 +34,17 @@ export function ViewOverlay({
   onRetryView: () => void
   onRetryZones: () => void
 }): React.ReactElement | null {
-  let status: React.ReactElement | null = null
-
   if (viewFailed) {
-    status = (
-      <FloatingStatus
-        icon="warning"
-        title="This page did not refresh."
-        description="It shows the data from before."
-        action={
-          <button type="button" onClick={onRetryView}>
-            Try again
-          </button>
-        }
-      />
-    )
-  } else if (failedZonesCount > 0) {
-    status = (
-      <FloatingStatus
-        icon="warning"
-        title={
-          failedZonesCount === 1
-            ? 'Part of this page did not refresh.'
-            : `${failedZonesCount} parts of this page did not refresh.`
-        }
-        description="It shows the data from before."
-        action={
-          <button type="button" onClick={onRetryZones}>
-            Try again
-          </button>
-        }
-      />
-    )
-  } else if (viewSlow) {
-    status = <FloatingStatus icon="spinner" title="This page is taking longer than usual" />
-  } else if (zoneSlow) {
-    status = <FloatingStatus icon="spinner" title="Part of this page is taking longer than usual" />
+    return <ViewRefreshAlert onRetry={onRetryView} />
   }
-
-  if (status === null) {
-    return null
+  if (failedZonesCount > 0) {
+    return <ZonesRefreshAlert count={failedZonesCount} onRetry={onRetryZones} />
   }
-
-  return (
-    <div
-      data-slot="view-status"
-      className="pointer-events-none sticky bottom-6 z-10 mt-auto flex justify-center px-4 pt-4"
-    >
-      <div className="pointer-events-auto">{status}</div>
-    </div>
-  )
+  if (viewSlow) {
+    return <SlowViewOverlay />
+  }
+  if (zoneSlow) {
+    return <SlowZoneOverlay />
+  }
+  return null
 }

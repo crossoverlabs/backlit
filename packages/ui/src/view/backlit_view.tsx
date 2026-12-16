@@ -7,13 +7,10 @@
  * file that was distributed with this source code.
  */
 
-import { FloatingStatus } from '@usebacklit/design-system'
 import { useRefresh, useView, useViewAddress, useZoneProblems } from '@usebacklit/ui-core'
 import type React from 'react'
 
-import { Slot } from '../blocks/slot.tsx'
-import { ViewError } from './view_error.tsx'
-import { ViewOverlay } from './view_overlay.tsx'
+import { ViewBody } from './view_body.tsx'
 import { ViewStateContext, ZoneStateContext } from './view_state.ts'
 
 export { useViewState, useZoneState } from './view_state.ts'
@@ -35,6 +32,7 @@ export function BacklitView(): React.ReactElement {
   const refresh = useRefresh()
 
   const hasContent = view.content.length > 0
+  const viewFailed = view.state === 'error' && view.error !== null
   const retryView = () => {
     void refresh(address ?? undefined)
   }
@@ -51,30 +49,17 @@ export function BacklitView(): React.ReactElement {
           aria-busy={view.state === 'refreshing' || undefined}
           className="relative flex min-h-full flex-col"
         >
-          {view.state === 'error' && view.error !== null && !hasContent ? (
-            <ViewError error={view.error} onRetry={retryView} />
-          ) : !hasContent && view.state === 'loading' && view.slow ? (
-            <div
-              data-slot="view-status"
-              className="flex flex-1 items-center justify-center px-6 py-16"
-            >
-              <FloatingStatus icon="spinner" title="This page is taking longer than usual" />
-            </div>
-          ) : (
-            <>
-              <div data-slot="view-content">
-                <Slot nodes={view.content} />
-              </div>
-              <ViewOverlay
-                viewFailed={view.state === 'error' && view.error !== null}
-                failedZonesCount={failedZones.length}
-                viewSlow={view.slow}
-                zoneSlow={zoneSlow}
-                onRetryView={retryView}
-                onRetryZones={retryFailedZones}
-              />
-            </>
-          )}
+          <ViewBody
+            firstLoadError={viewFailed && !hasContent ? view.error : null}
+            firstLoadSlow={!hasContent && view.state === 'loading' && view.slow}
+            content={view.content}
+            viewFailed={viewFailed}
+            failedZonesCount={failedZones.length}
+            viewSlow={view.slow}
+            zoneSlow={zoneSlow}
+            onRetryView={retryView}
+            onRetryZones={retryFailedZones}
+          />
         </div>
       </ZoneStateContext>
     </ViewStateContext>
