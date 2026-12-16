@@ -1,6 +1,6 @@
 import type { Slot, ViewTargetAddress, ZoneNode } from '@usebacklit/protocol'
 import type React from 'react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { expect } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
@@ -15,8 +15,10 @@ import {
   useView,
   useViewAddress,
   useZone,
+  useZoneProblems,
   type ContentResult,
   type RefreshTarget,
+  type ZoneProblems,
 } from '../../src/main.ts'
 
 /** What the fake server answers to one path. */
@@ -198,14 +200,27 @@ function Status({ name, result }: { name: string; result: ContentResult }) {
 /** The note block of the fake server. */
 type NoteNode = { kind: 'note'; text: string }
 
-/** Shows each note and each zone of `content`. */
+/** A block with a `content` slot, so tests can nest zones inside a block. */
+type CardNode = { kind: 'card'; title: string; slots: { content: Slot } }
+
+/** A card block that wraps `content` in its `content` slot. */
+export function card(title: string, content: Slot): Slot[number] {
+  const node: CardNode = { kind: 'card', title, slots: { content } }
+  return node as unknown as Slot[number]
+}
+
+/** Shows each note, card and zone of `content`. */
 function Content({ content }: { content: Slot }) {
-  const nodes = content as (ZoneNode | NoteNode)[]
+  const nodes = content as (ZoneNode | NoteNode | CardNode)[]
   return (
     <>
       {nodes.map((node) =>
         node.kind === 'zone' ? (
           <ZoneProbe key={node.id} node={node} />
+        ) : node.kind === 'card' ? (
+          <div key={node.title}>
+            <Content content={node.slots.content} />
+          </div>
         ) : (
           <p key={node.text}>{node.text}</p>
         )
@@ -352,4 +367,34 @@ export async function openInvoice(
 /** Clicks the button that refreshes the zone with the ID `id`. */
 export async function refreshZone(id: string): Promise<void> {
   await userEvent.click(page.getByRole('button', { name: `Refresh ${id}` }))
+}
+
+/**
+ * Renders the current view alongside the output of `useZoneProblems`, and
+ * records every distinct object reference that `useZoneProblems` returns.
+ */
+export function ZoneProblemsViewProbe({
+  references,
+}: {
+  references?: ZoneProblems[]
+} = {}): React.ReactElement {
+  const view = useView(useViewAddress())
+  const problems = useZoneProblems(view.content)
+  useEffect(() => {
+    references?.push(problems)
+  }, [problems, references])
+
+  return (
+    <section aria-label="Zone problems">
+      <p>problems failed: {JSON.stringify(problems.failed)}</p>
+      <p>problems slow: {problems.slow ? 'yes' : 'no'}</p>
+      <Content content={view.content} />
+    </section>
+  )
+}
+
+/** Calls `useZoneProblems` directly with an empty slot, for testing outside `DataProvider`. */
+export function BareZoneProblemsProbe(): React.ReactElement {
+  const problems = useZoneProblems([])
+  return <p>{JSON.stringify(problems)}</p>
 }

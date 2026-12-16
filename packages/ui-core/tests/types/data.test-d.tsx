@@ -10,12 +10,14 @@ import {
   useView,
   useViewAddress,
   useZone,
+  useZoneProblems,
   type ContentResult,
   type DataProviderProps,
   type ManifestResult,
   type RefreshTarget,
   type RequestError,
   type RequestState,
+  type ZoneProblems,
 } from '../../src/main.ts'
 
 test('a request state is "loading", "refreshing", "ready" or "error"', () => {
@@ -141,4 +143,16 @@ test('useRefresh refuses a wrapped view key', () => {
   const refresh = useRefresh()
   // @ts-expect-error the view address is passed directly, without a `view` wrapper
   void refresh({ view: { resource: 'customers', view: 'index' } })
+})
+
+test('useZoneProblems takes a slot and gives failed zone IDs and slow', () => {
+  expectTypeOf(useZoneProblems).parameters.toEqualTypeOf<[content: Slot]>()
+  expectTypeOf(useZoneProblems).returns.toEqualTypeOf<ZoneProblems>()
+  expectTypeOf<ZoneProblems>().toEqualTypeOf<{ failed: string[]; slow: boolean }>()
+})
+
+test('useZoneProblems refuses a single zone node in place of a slot', () => {
+  const node = {} as ZoneNode
+  // @ts-expect-error useZoneProblems takes a Slot array, not one ZoneNode
+  useZoneProblems(node)
 })
