@@ -10,6 +10,7 @@ import {
   type FieldInputProps,
   type FieldValueProps,
 } from '@usebacklit/ui'
+import { createMemoryRouter } from '@usebacklit/ui/memory-router'
 
 import { components } from '../src/components.tsx'
 import type { RatingField } from '../src/protocol.ts'
@@ -30,7 +31,11 @@ test('adds a key for the merged kind and for the merged role', () => {
 })
 
 test('gives the components of the app to the provider', () => {
-  const element = <BacklitProvider components={components}>{null}</BacklitProvider>
+  const element = (
+    <BacklitProvider router={createMemoryRouter('/')} components={components}>
+      {null}
+    </BacklitProvider>
+  )
 
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
