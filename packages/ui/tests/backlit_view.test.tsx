@@ -652,7 +652,7 @@ test('clicking "Try again" with two failed zones reloads only those two failed z
   )
 })
 
-test('a failed view refresh takes precedence over a failed zone alert and retries the view', async () => {
+test('a failed view refresh replaces a failed zone alert with "This page did not refresh."', async () => {
   const server = invoiceViewServer()
   const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
@@ -678,6 +678,30 @@ test('a failed view refresh takes precedence over a failed zone alert and retrie
   server.fail(INVOICE_VIEW_URL, 500)
   await userEvent.click(page.getByRole('button', { name: 'Refresh view' }))
 
+  await expect
+    .element(page.getByRole('alert').getByText('This page did not refresh.', { exact: true }))
+    .toBeVisible()
+})
+
+test('clicking "Try again" when both a zone and the view failed reloads only the view', async () => {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/42', {
+    fetch: server.fetch,
+    components: viewTestComponents,
+  })
+  await render(
+    <>
+      <BacklitView />
+      <RefreshButton label="Refresh notes" target={{ zones: [NOTES_ZONE_ID] }} />
+      <RefreshButton label="Refresh view" />
+    </>,
+    { wrapper: Provider }
+  )
+  await expect.element(page.getByRole('heading', { name: 'Notes v1' })).toBeVisible()
+  server.fail(NOTES_ZONE_URL, 500)
+  await userEvent.click(page.getByRole('button', { name: 'Refresh notes' }))
+  server.fail(INVOICE_VIEW_URL, 500)
+  await userEvent.click(page.getByRole('button', { name: 'Refresh view' }))
   const alert = page.getByRole('alert')
   await expect.element(alert.getByText('This page did not refresh.', { exact: true })).toBeVisible()
 
