@@ -1,15 +1,21 @@
-import { expect, test } from 'vitest'
+import { expect, onTestFinished, test, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
+import { render } from 'vitest-browser-react'
 
+import { moveClock } from '../helpers/clock.ts'
 import {
   ACTIVITY,
+  dataAt,
+  fakeServer,
   INVOICE,
   invoiceServer,
+  MANIFEST,
   note,
   openInvoice,
   PAYMENTS,
   refreshZone,
   success,
+  ViewProbe,
   zone,
 } from '../helpers/data.tsx'
 
@@ -175,13 +181,70 @@ test('a refresh of the view aborts the running request of a zone in its content'
     .toEqual([true])
 })
 
-test('with slowAfter 50, a zone gives slow "yes" while its refresh runs longer than 50ms', async () => {
+test('a zone gives slow "yes" when its refresh runs for 3000ms, and "no" at 2999ms', async () => {
   const server = invoiceServer()
-  await openInvoice(server, { slowAfter: 50 })
-  await expect.element(page.getByText('payments slow: no', { exact: true })).toBeVisible()
+  await openInvoice(server)
   server.hold(PAYMENTS)
+  vi.useFakeTimers()
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+  await refreshZone('payments')
+  // TanStack Query tells the zone of its request on the fake clock. The zone renders, and starts its timer, before the clock moves on.
+  await vi.advanceTimersByTimeAsync(0)
+
+  await moveClock(2999)
+  await expect.element(page.getByText('payments slow: no', { exact: true })).toBeVisible()
+  vi.advanceTimersByTime(1)
+  vi.useRealTimers()
+
+  await expect.element(page.getByText('payments slow: yes', { exact: true })).toBeVisible()
+})
+
+test('a refresh of a zone percent-encodes each arg in the path of its request', async () => {
+  const server = fakeServer({
+    '/backlit/manifest': MANIFEST,
+    [INVOICE]: success([zone('payments', [note('Paid $0')], ['a/b'])]),
+    '/backlit/zones/invoices/payments/a%2Fb': success([
+      zone('payments', [note('Paid $100')], ['a/b']),
+    ]),
+  })
+  const { Provider } = dataAt('/invoices/show/42', server)
+  await render(<ViewProbe />, { wrapper: Provider })
+  await expect.element(page.getByText('Paid $0', { exact: true })).toBeVisible()
 
   await refreshZone('payments')
 
-  await expect.element(page.getByText('payments slow: yes', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('Paid $100', { exact: true })).toBeVisible()
+})
+
+test.each([
+  ['a success response with no content', { backlit: '0.4.0', type: 'success', status: 200 }],
+  [
+    'a success response with no zone node',
+    { backlit: '0.4.0', type: 'success', status: 200, content: [note('Paid $100')] },
+  ],
+  ['a refresh response', { backlit: '0.4.0', type: 'refresh', status: 200 }],
+])('a refresh of a zone that gives %s leaves the zone "ready" with no content', async (_, body) => {
+  const server = invoiceServer()
+  await openInvoice(server)
+  server.answer(PAYMENTS, { body })
+
+  await refreshZone('payments')
+
+  await expect.element(page.getByText('Paid $0', { exact: true })).not.toBeInTheDocument()
+  await expect.element(page.getByText('payments state: ready', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('Paid $100', { exact: true })).not.toBeInTheDocument()
+})
+
+test('a refresh of the view gives its zones the content of its new response', async () => {
+  const server = invoiceServer()
+  await openInvoice(server)
+  await refreshZone('payments')
+  await expect.element(page.getByText('Paid $100', { exact: true })).toBeVisible()
+
+  await userEvent.click(page.getByRole('button', { name: 'Refresh view' }))
+
+  await expect.element(page.getByText('Paid $0', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('Activity v1', { exact: true })).toBeVisible()
 })

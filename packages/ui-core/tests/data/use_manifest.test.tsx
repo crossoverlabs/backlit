@@ -4,6 +4,7 @@ import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 
 import { E_MISSING_DATA_PROVIDER } from '../../src/main.ts'
+import { moveClock } from '../helpers/clock.ts'
 import { dataAt, fakeServer, MANIFEST, ManifestProbe } from '../helpers/data.tsx'
 
 test('useManifest gives the state "loading" and no manifest while its request runs', async () => {
@@ -111,7 +112,7 @@ test('useManifest gives slow "yes" when its request runs for 3000ms, and "no" at
   const { Provider } = dataAt('/', server)
   await render(<ManifestProbe />, { wrapper: Provider })
 
-  vi.advanceTimersByTime(2999)
+  await moveClock(2999)
   await expect.element(page.getByText('manifest slow: no', { exact: true })).toBeVisible()
   vi.advanceTimersByTime(1)
   vi.useRealTimers()

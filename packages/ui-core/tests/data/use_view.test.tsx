@@ -2,6 +2,7 @@ import { expect, onTestFinished, test, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 
+import { moveClock } from '../helpers/clock.ts'
 import {
   CUSTOMERS,
   dataAt,
@@ -167,12 +168,84 @@ test('useView gives slow "yes" when its request runs for 3000ms, and "no" at 299
   const { Provider } = dataAt('/invoices/show/42', server)
   await render(<ViewProbe />, { wrapper: Provider })
 
-  vi.advanceTimersByTime(2999)
+  await moveClock(2999)
   await expect.element(page.getByText('view slow: no', { exact: true })).toBeVisible()
   vi.advanceTimersByTime(1)
   vi.useRealTimers()
 
   await expect.element(page.getByText('view slow: yes', { exact: true })).toBeVisible()
+})
+
+test('useView gives slow "no" again when its slow request ends', async () => {
+  vi.useFakeTimers()
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+  const server = invoiceServer()
+  server.hold(INVOICE)
+  const { Provider } = dataAt('/invoices/show/42', server)
+  await render(<ViewProbe />, { wrapper: Provider })
+  vi.advanceTimersByTime(3000)
+  vi.useRealTimers()
+  await expect.element(page.getByText('view slow: yes', { exact: true })).toBeVisible()
+
+  server.release(INVOICE)
+
+  await expect.element(page.getByText('view state: ready', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('view slow: no', { exact: true })).toBeVisible()
+})
+
+test('useView with the address null, outside the base path, sends no request and gives the state "loading"', async () => {
+  const server = invoiceServer()
+  const { Provider } = dataAt('/reports/sales/2026', server, { basePath: '/admin' })
+
+  await render(<ViewProbe />, { wrapper: Provider })
+
+  await expect.element(page.getByText('view state: loading', { exact: true })).toBeVisible()
+  expect(server.calls.map((call) => call.url)).toEqual(['/backlit/manifest'])
+})
+
+test.each([['application/vnd.backlit+json; charset=utf-8'], ['Application/Vnd.Backlit+JSON']])(
+  'a view response of the type "%s" is a Backlit response',
+  async (contentType) => {
+    const server = fakeServer({
+      '/backlit/manifest': MANIFEST,
+      [INVOICE]: { ...success([note('Invoice 42')]), contentType },
+    })
+    const { Provider } = dataAt('/invoices/show/42', server)
+
+    await render(<ViewProbe />, { wrapper: Provider })
+
+    await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
+    await expect.element(page.getByText('view state: ready', { exact: true })).toBeVisible()
+  }
+)
+
+test.each([
+  ['a success response with no content', { backlit: '0.4.0', type: 'success', status: 200 }],
+  [
+    'a redirect response',
+    {
+      backlit: '0.4.0',
+      type: 'redirect',
+      status: 200,
+      to: { resource: 'sessions', view: 'create' },
+    },
+  ],
+])('a view that gives %s is "ready" with no content', async (_, body) => {
+  const server = fakeServer({
+    '/backlit/manifest': MANIFEST,
+    [INVOICE]: { body },
+    [CUSTOMERS]: success([note('Northwind')]),
+  })
+  const { Provider } = dataAt('/customers/index', server)
+  await render(<ViewProbe links={['/invoices/show/42']} />, { wrapper: Provider })
+  await expect.element(page.getByText('Northwind', { exact: true })).toBeVisible()
+
+  await userEvent.click(page.getByRole('link', { name: 'Go to /invoices/show/42' }))
+
+  await expect.element(page.getByText('Northwind', { exact: true })).not.toBeInTheDocument()
+  await expect.element(page.getByText('view state: ready', { exact: true })).toBeVisible()
 })
 
 test('with slowAfter 500, useView gives slow "yes" when its request runs for 500ms', async () => {
@@ -185,7 +258,7 @@ test('with slowAfter 500, useView gives slow "yes" when its request runs for 500
   const { Provider } = dataAt('/invoices/show/42', server, { slowAfter: 500 })
   await render(<ViewProbe />, { wrapper: Provider })
 
-  vi.advanceTimersByTime(499)
+  await moveClock(499)
   await expect.element(page.getByText('view slow: no', { exact: true })).toBeVisible()
   vi.advanceTimersByTime(1)
   vi.useRealTimers()

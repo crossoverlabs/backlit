@@ -56,12 +56,12 @@ export function note(text: string): Slot[number] {
   return node as unknown as Slot[number]
 }
 
-/** A zone node of the resource `invoices`, with the ID `zone` and `content`. */
-export function zone(name: string, content: Slot): ZoneNode {
+/** A zone node of the resource `invoices`, with the ID `name`, `content` and the args `args`. */
+export function zone(name: string, content: Slot, args: string[] = ['42']): ZoneNode {
   return {
     kind: 'zone',
     id: name,
-    address: { resource: 'invoices', zone: name, args: ['42'] },
+    address: { resource: 'invoices', zone: name, args },
     slots: { content },
   }
 }
