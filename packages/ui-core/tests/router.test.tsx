@@ -61,6 +61,17 @@ test('proceed of the leave warning lets the held navigation go to "/invoices"', 
   await expect.element(page.getByRole('alertdialog')).not.toBeInTheDocument()
 })
 
+test('when the changes are saved, the leave warning lets a click on a link go to "/invoices"', async () => {
+  const { Provider } = routerAt('/')
+  const { rerender } = await render(<PageProbe unsaved />, { wrapper: Provider })
+  await rerender(<PageProbe unsaved={false} />)
+
+  await userEvent.click(page.getByRole('link', { name: 'Invoices' }))
+
+  await expect.element(page.getByText('/invoices', { exact: true })).toBeVisible()
+  await expect.element(page.getByRole('alertdialog')).not.toBeInTheDocument()
+})
+
 test('reset of the leave warning stays on "/", and the warning closes', async () => {
   const { Provider } = routerAt('/')
   await render(<PageProbe unsaved />, { wrapper: Provider })
