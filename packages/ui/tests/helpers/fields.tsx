@@ -69,6 +69,7 @@ export function providerWith(components?: ComponentRegistry, icons?: IconRegistr
     return (
       <BacklitProvider
         router={router}
+        endpoint="/backlit"
         {...(components && { components })}
         {...(icons && { icons })}
         onDefect={(defect) => {

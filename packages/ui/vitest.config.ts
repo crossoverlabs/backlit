@@ -25,6 +25,7 @@ export default defineConfig({
       '@base-ui/react/*',
       'react-hook-form',
       '@tanstack/react-router',
+      '@usebacklit/ui-core > @tanstack/react-query',
     ],
   },
   test: {

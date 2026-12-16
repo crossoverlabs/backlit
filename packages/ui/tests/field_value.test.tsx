@@ -239,7 +239,7 @@ test('a provider with no onDefect warns once for a kind that ui does not know, a
   const warnings = captureWarnings()
   const router = createMemoryRouter('/')
   const { rerender } = await render(
-    <BacklitProvider router={router}>
+    <BacklitProvider router={router} endpoint="/backlit">
       <FieldValue key="first" field={ratingField()} value={4} />
     </BacklitProvider>
   )
@@ -247,7 +247,7 @@ test('a provider with no onDefect warns once for a kind that ui does not know, a
 
   // A new key mounts a new field, so only the reporter of the provider can drop the second warning.
   await rerender(
-    <BacklitProvider router={router}>
+    <BacklitProvider router={router} endpoint="/backlit">
       <FieldValue key="second" field={ratingField()} value={5} />
     </BacklitProvider>
   )

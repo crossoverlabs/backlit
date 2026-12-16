@@ -27,7 +27,7 @@ function tanstackApp(history: RouterHistory): {
   const slowPage = Promise.withResolvers<undefined>()
   const rootRoute = createRootRoute({
     component: () => (
-      <BacklitProvider router={tanstackRouter}>
+      <BacklitProvider router={tanstackRouter} endpoint="/backlit">
         <RouterProbe />
         <Outlet />
       </BacklitProvider>

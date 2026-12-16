@@ -40,7 +40,7 @@ test('accepts a component that reads the fields of the node of its kind', () => 
   } satisfies ComponentRegistry
 
   const element = (
-    <BacklitProvider router={router} components={components}>
+    <BacklitProvider router={router} endpoint="/backlit" components={components}>
       {null}
     </BacklitProvider>
   )
@@ -56,7 +56,11 @@ test('accepts a block component and a field component in one registry', () => {
   }
 
   const element = (
-    <BacklitProvider router={router} components={{ note: NoteBlock, booleanSummary: PaidSummary }}>
+    <BacklitProvider
+      router={router}
+      endpoint="/backlit"
+      components={{ note: NoteBlock, booleanSummary: PaidSummary }}
+    >
       {null}
     </BacklitProvider>
   )
@@ -71,6 +75,7 @@ test('refuses a component of another kind', () => {
   const element = (
     <BacklitProvider
       router={router}
+      endpoint="/backlit"
       components={{
         // @ts-expect-error a row component cannot draw a note
         note: RowBlock,
@@ -90,6 +95,7 @@ test('refuses a kind that no block declares', () => {
   const element = (
     <BacklitProvider
       router={router}
+      endpoint="/backlit"
       components={{
         // @ts-expect-error 'chart' is not a key of `Blocks`
         chart: ChartBlock,
@@ -109,6 +115,7 @@ test('refuses a fallback block that reads the fields of one kind', () => {
   const element = (
     <BacklitProvider
       router={router}
+      endpoint="/backlit"
       components={{
         // @ts-expect-error the fallback block gets a block of any kind
         fallbackBlock: NoteFallback,
