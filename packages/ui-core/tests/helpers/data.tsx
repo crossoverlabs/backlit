@@ -33,6 +33,7 @@ export type FetchCall = {
   url: string
   signal: AbortSignal | null
   zoneId: string | null
+  at: number
 }
 
 const BACKLIT = 'application/vnd.backlit+json'
@@ -84,7 +85,12 @@ export function fakeServer(answers: Record<string, Answer>) {
   const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
     const signal = init?.signal ?? null
-    calls.push({ url, signal, zoneId: new Headers(init?.headers).get('x-backlit-zone-id') })
+    calls.push({
+      url,
+      signal,
+      zoneId: new Headers(init?.headers).get('x-backlit-zone-id'),
+      at: Date.now(),
+    })
     const answer = table.get(url)
     if (answer === undefined) {
       throw new Error(`The fake server has no answer for ${url}`)
@@ -370,22 +376,33 @@ export async function refreshZone(id: string): Promise<void> {
 }
 
 /**
- * Renders the current view alongside the output of `useZoneProblems`, and
- * records every distinct object reference that `useZoneProblems` returns.
+ * Renders the current view alongside the output of `useZoneProblems`, records
+ * each `ZoneProblems` object and `failed` array returned on render into
+ * `records`, and gives a button that forces a caller re-render.
  */
 export function ZoneProblemsViewProbe({
-  references,
+  records,
 }: {
-  references?: ZoneProblems[]
+  records?: { problems: ZoneProblems; failed: string[] }[]
 } = {}): React.ReactElement {
   const view = useView(useViewAddress())
   const problems = useZoneProblems(view.content)
+  const [renders, setRenders] = useState(0)
   useEffect(() => {
-    references?.push(problems)
-  }, [problems, references])
+    records?.push({ problems, failed: problems.failed })
+  })
 
   return (
     <section aria-label="Zone problems">
+      <button
+        type="button"
+        onClick={() => {
+          setRenders((count) => count + 1)
+        }}
+      >
+        Rerender probe
+      </button>
+      <p>probe renders: {renders}</p>
       <p>problems failed: {JSON.stringify(problems.failed)}</p>
       <p>problems slow: {problems.slow ? 'yes' : 'no'}</p>
       <Content content={view.content} />

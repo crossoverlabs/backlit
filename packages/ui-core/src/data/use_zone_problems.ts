@@ -8,13 +8,16 @@
  */
 
 import type { Slot } from '@usebacklit/protocol'
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 
 import type { ZoneProblems } from '../types.ts'
 import { useData } from './data_provider.tsx'
 
 /** Shared empty list so `failed` keeps its reference when no zone has failed. */
 const NO_FAILED_ZONES: string[] = []
+
+/** Server snapshot for `useSyncExternalStore`: no zone has failed before hydration. */
+const NO_FAILED_SNAPSHOT = () => '[]'
 
 /**
  * Gives the failed zones and slow state of the zones inside `content`, at any
@@ -31,24 +34,16 @@ export function useZoneProblems(content: Slot): ZoneProblems {
     () => JSON.stringify(zones.failedIn(content)),
     [zones, content]
   )
-  const failedJson = useSyncExternalStore(subscribe, failedSnapshot, () => '[]')
+  const failedJson = useSyncExternalStore(subscribe, failedSnapshot, NO_FAILED_SNAPSHOT)
   const failed = useMemo(
     () => (failedJson === '[]' ? NO_FAILED_ZONES : (JSON.parse(failedJson) as string[])),
     [failedJson]
   )
 
   const [slow, setSlow] = useState(false)
-  const slowRef = useRef(false)
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined
-
-    const setNextSlow = (next: boolean) => {
-      if (slowRef.current !== next) {
-        slowRef.current = next
-        setSlow(next)
-      }
-    }
 
     const update = () => {
       if (timer !== undefined) {
@@ -58,17 +53,17 @@ export function useZoneProblems(content: Slot): ZoneProblems {
 
       const earliest = zones.earliestFetchStartIn(content)
       if (earliest === null) {
-        setNextSlow(false)
+        setSlow(false)
         return
       }
 
       const remaining = earliest + slowAfter - Date.now()
       if (remaining <= 0) {
-        setNextSlow(true)
+        setSlow(true)
         return
       }
 
-      setNextSlow(false)
+      setSlow(false)
       timer = setTimeout(() => {
         timer = undefined
         update()

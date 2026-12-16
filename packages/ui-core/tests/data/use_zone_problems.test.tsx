@@ -1,5 +1,5 @@
 import { expect, onTestFinished, test, vi } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 
 import { E_MISSING_DATA_PROVIDER, type ZoneProblems } from '../../src/main.ts'
@@ -8,13 +8,16 @@ import {
   ACTIVITY,
   BareZoneProblemsProbe,
   card,
+  CUSTOMERS,
   dataAt,
   fakeServer,
+  FixedViewProbe,
   INVOICE,
   invoiceServer,
   MANIFEST,
   note,
   PAYMENTS,
+  RefreshButton,
   refreshZone,
   success,
   zone,
@@ -32,20 +35,34 @@ test('useZoneProblems gives empty failed and slow "no" when every zone is ready'
   await expect.element(page.getByText('problems slow: no', { exact: true })).toBeVisible()
 })
 
-test('useZoneProblems reports a failed direct zone and a failed nested zone at any depth', async () => {
+test('useZoneProblems reports a failed direct zone', async () => {
+  const server = invoiceServer()
+  const { Provider } = dataAt('/invoices/show/42', server)
+  await render(<ZoneProblemsViewProbe />, { wrapper: Provider })
+  await expect.element(page.getByText('Activity v1', { exact: true })).toBeVisible()
+  server.answer(PAYMENTS, { status: 500, body: { backlit: '0.4.0', type: 'error', status: 500 } })
+
+  await refreshZone('payments')
+
+  await expect
+    .element(page.getByText('problems failed: ["payments"]', { exact: true }))
+    .toBeVisible()
+})
+
+test('useZoneProblems reports both a failed parent zone and a failed nested zone', async () => {
   const server = invoiceServer()
   const { Provider } = dataAt('/invoices/show/42', server)
   await render(<ZoneProblemsViewProbe />, { wrapper: Provider })
   await expect.element(page.getByText('Activity v1', { exact: true })).toBeVisible()
   server.answer(PAYMENTS, { status: 500, body: { backlit: '0.4.0', type: 'error', status: 500 } })
   server.answer(ACTIVITY, { status: 500, body: { backlit: '0.4.0', type: 'error', status: 500 } })
-
   await refreshZone('payments')
   await expect
     .element(page.getByText('problems failed: ["payments"]', { exact: true }))
     .toBeVisible()
 
   await refreshZone('activity')
+
   await expect
     .element(page.getByText('problems failed: ["payments","activity"]', { exact: true }))
     .toBeVisible()
@@ -68,7 +85,33 @@ test('useZoneProblems finds a failed zone nested inside a block slot', async () 
     .toBeVisible()
 })
 
-test('useZoneProblems drops a failed zone from failed while it retries and after it recovers', async () => {
+test('useZoneProblems lists a failed zone once when its ID appears in more than one slot', async () => {
+  const server = fakeServer({
+    '/backlit/manifest': MANIFEST,
+    [INVOICE]: success([
+      card('first', [zone('payments', [note('Paid $0')])]),
+      card('second', [zone('payments', [note('Paid copy')])]),
+    ]),
+    [PAYMENTS]: { status: 500, body: { backlit: '0.4.0', type: 'error', status: 500 } },
+  })
+  const { Provider } = dataAt('/invoices/show/42', server)
+  await render(
+    <>
+      <ZoneProblemsViewProbe />
+      <RefreshButton label="Reload payments" target={{ zones: ['payments'] }} />
+    </>,
+    { wrapper: Provider }
+  )
+  await expect.element(page.getByText('Paid $0', { exact: true }).nth(1)).toBeVisible()
+
+  await userEvent.click(page.getByRole('button', { name: 'Reload payments' }))
+
+  await expect
+    .element(page.getByText('problems failed: ["payments"]', { exact: true }))
+    .toBeVisible()
+})
+
+test('useZoneProblems drops a failed zone from failed while it is retrying', async () => {
   const server = invoiceServer()
   const { Provider } = dataAt('/invoices/show/42', server)
   await render(<ZoneProblemsViewProbe />, { wrapper: Provider })
@@ -84,13 +127,126 @@ test('useZoneProblems drops a failed zone from failed while it retries and after
   await refreshZone('activity')
 
   await expect.element(page.getByText('problems failed: []', { exact: true })).toBeVisible()
+})
 
-  server.release(ACTIVITY)
+test('useZoneProblems keeps a retried zone out of failed after it succeeds', async () => {
+  const server = invoiceServer()
+  const { Provider } = dataAt('/invoices/show/42', server)
+  await render(<ZoneProblemsViewProbe />, { wrapper: Provider })
+  await expect.element(page.getByText('Activity v1', { exact: true })).toBeVisible()
+  server.answer(ACTIVITY, { status: 500, body: { backlit: '0.4.0', type: 'error', status: 500 } })
+  await refreshZone('activity')
+  await expect
+    .element(page.getByText('problems failed: ["activity"]', { exact: true }))
+    .toBeVisible()
+
+  server.answer(ACTIVITY, success([zone('activity', [note('Activity v2')])]))
+  await refreshZone('activity')
+
   await expect.element(page.getByText('Activity v2', { exact: true })).toBeVisible()
   await expect.element(page.getByText('problems failed: []', { exact: true })).toBeVisible()
 })
 
-test('useZoneProblems gives slow "no" at 2999ms, "yes" at 3000ms, and "no" once the zone finishes', async () => {
+test('useZoneProblems reports a failed nested zone added when its parent zone refreshes', async () => {
+  const server = fakeServer({
+    '/backlit/manifest': MANIFEST,
+    [INVOICE]: success([zone('payments', [note('Paid $0')])]),
+    [PAYMENTS]: success([
+      zone('payments', [note('Paid $100'), zone('activity', [note('Activity v1')])]),
+    ]),
+    [ACTIVITY]: { status: 500, body: { backlit: '0.4.0', type: 'error', status: 500 } },
+  })
+  const { Provider } = dataAt('/invoices/show/42', server)
+  await render(<ZoneProblemsViewProbe />, { wrapper: Provider })
+  await expect.element(page.getByText('Paid $0', { exact: true })).toBeVisible()
+  await refreshZone('payments')
+  await expect.element(page.getByText('Activity v1', { exact: true })).toBeVisible()
+
+  await refreshZone('activity')
+
+  await expect
+    .element(page.getByText('problems failed: ["activity"]', { exact: true }))
+    .toBeVisible()
+})
+
+test('useZoneProblems stops reporting a failed nested zone removed when its parent zone refreshes', async () => {
+  const server = fakeServer({
+    '/backlit/manifest': MANIFEST,
+    [INVOICE]: success([
+      zone('payments', [note('Paid $0'), zone('activity', [note('Activity v1')])]),
+    ]),
+    [PAYMENTS]: success([zone('payments', [note('Paid $100')])]),
+    [ACTIVITY]: { status: 500, body: { backlit: '0.4.0', type: 'error', status: 500 } },
+  })
+  const { Provider } = dataAt('/invoices/show/42', server)
+  await render(<ZoneProblemsViewProbe />, { wrapper: Provider })
+  await expect.element(page.getByText('Activity v1', { exact: true })).toBeVisible()
+  await refreshZone('activity')
+  await expect
+    .element(page.getByText('problems failed: ["activity"]', { exact: true }))
+    .toBeVisible()
+
+  await refreshZone('payments')
+
+  await expect.element(page.getByText('Paid $100', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('problems failed: []', { exact: true })).toBeVisible()
+})
+
+test('useZoneProblems ignores a failed zone outside its content tree', async () => {
+  const server = fakeServer({
+    '/backlit/manifest': MANIFEST,
+    [INVOICE]: success([zone('payments', [note('Paid $0')])]),
+    [CUSTOMERS]: success([zone('activity', [note('Customer activity')])]),
+    [ACTIVITY]: { status: 500, body: { backlit: '0.4.0', type: 'error', status: 500 } },
+  })
+  const { Provider } = dataAt('/invoices/show/42', server)
+  await render(
+    <>
+      <ZoneProblemsViewProbe />
+      <FixedViewProbe name="customers" address={{ resource: 'customers', view: 'index' }} />
+    </>,
+    { wrapper: Provider }
+  )
+  await expect.element(page.getByText('Customer activity', { exact: true })).toBeVisible()
+
+  await refreshZone('activity')
+  await expect.element(page.getByText('activity state: error', { exact: true })).toBeVisible()
+
+  await expect.element(page.getByText('problems failed: []', { exact: true })).toBeVisible()
+})
+
+test('useZoneProblems ignores a slow zone outside its content tree', async () => {
+  const server = fakeServer({
+    '/backlit/manifest': MANIFEST,
+    [INVOICE]: success([zone('payments', [note('Paid $0')])]),
+    [CUSTOMERS]: success([zone('activity', [note('Customer activity')])]),
+    [ACTIVITY]: success([zone('activity', [note('Customer activity v2')])]),
+  })
+  const { Provider } = dataAt('/invoices/show/42', server, { slowAfter: 1000 })
+  await render(
+    <>
+      <ZoneProblemsViewProbe />
+      <FixedViewProbe name="customers" address={{ resource: 'customers', view: 'index' }} />
+    </>,
+    { wrapper: Provider }
+  )
+  await expect.element(page.getByText('Customer activity', { exact: true })).toBeVisible()
+  server.hold(ACTIVITY)
+  vi.useFakeTimers()
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+
+  await refreshZone('activity')
+  await vi.advanceTimersByTimeAsync(0)
+  await moveClock(1000)
+  vi.useRealTimers()
+
+  await expect.element(page.getByText('activity slow: yes', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('problems slow: no', { exact: true })).toBeVisible()
+})
+
+test('useZoneProblems gives slow "no" at 2999ms and "yes" at 3000ms', async () => {
   const server = invoiceServer()
   const { Provider } = dataAt('/invoices/show/42', server)
   await render(<ZoneProblemsViewProbe />, { wrapper: Provider })
@@ -103,17 +259,97 @@ test('useZoneProblems gives slow "no" at 2999ms, "yes" at 3000ms, and "no" once 
 
   await refreshZone('activity')
   await vi.advanceTimersByTimeAsync(0)
+  const startedAt = server.callsOf(ACTIVITY).at(-1)?.at ?? 0
 
-  await moveClock(2999)
+  await moveClock(startedAt + 3000 - Date.now() - 1)
   await expect.element(page.getByText('problems slow: no', { exact: true })).toBeVisible()
   vi.advanceTimersByTime(1)
   vi.useRealTimers()
 
   await expect.element(page.getByText('problems slow: yes', { exact: true })).toBeVisible()
+})
+
+test('useZoneProblems resets slow to "no" when a slow zone succeeds', async () => {
+  const server = invoiceServer()
+  const { Provider } = dataAt('/invoices/show/42', server, { slowAfter: 1000 })
+  await render(<ZoneProblemsViewProbe />, { wrapper: Provider })
+  await expect.element(page.getByText('Activity v1', { exact: true })).toBeVisible()
+  server.hold(ACTIVITY)
+  vi.useFakeTimers()
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+  await refreshZone('activity')
+  await vi.advanceTimersByTimeAsync(0)
+  vi.advanceTimersByTime(1000)
+  vi.useRealTimers()
+  await expect.element(page.getByText('problems slow: yes', { exact: true })).toBeVisible()
 
   server.release(ACTIVITY)
+
   await expect.element(page.getByText('Activity v2', { exact: true })).toBeVisible()
   await expect.element(page.getByText('problems slow: no', { exact: true })).toBeVisible()
+})
+
+test('useZoneProblems resets slow to "no" when a slow zone fails', async () => {
+  const server = invoiceServer()
+  const { Provider } = dataAt('/invoices/show/42', server, { slowAfter: 1000 })
+  await render(<ZoneProblemsViewProbe />, { wrapper: Provider })
+  await expect.element(page.getByText('Activity v1', { exact: true })).toBeVisible()
+  server.answer(ACTIVITY, { status: 500, body: { backlit: '0.4.0', type: 'error', status: 500 } })
+  server.hold(ACTIVITY)
+  vi.useFakeTimers()
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+  await refreshZone('activity')
+  await vi.advanceTimersByTimeAsync(0)
+  vi.advanceTimersByTime(1000)
+  vi.useRealTimers()
+  await expect.element(page.getByText('problems slow: yes', { exact: true })).toBeVisible()
+
+  server.release(ACTIVITY)
+
+  await expect.element(page.getByText('problems slow: no', { exact: true })).toBeVisible()
+  await expect
+    .element(page.getByText('problems failed: ["activity"]', { exact: true }))
+    .toBeVisible()
+})
+
+test('useZoneProblems measures slow from the earliest started zone even when it appears later in the tree', async () => {
+  const server = fakeServer({
+    '/backlit/manifest': MANIFEST,
+    [INVOICE]: success([
+      zone('payments', [note('Paid $0')]),
+      zone('activity', [note('Activity v1')]),
+    ]),
+    [PAYMENTS]: success([zone('payments', [note('Paid $100')])]),
+    [ACTIVITY]: success([zone('activity', [note('Activity v2')])]),
+  })
+  const { Provider } = dataAt('/invoices/show/42', server, { slowAfter: 2000 })
+  await render(<ZoneProblemsViewProbe />, { wrapper: Provider })
+  await expect.element(page.getByText('Activity v1', { exact: true })).toBeVisible()
+  server.hold(PAYMENTS)
+  server.hold(ACTIVITY)
+  vi.useFakeTimers()
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+
+  await refreshZone('activity')
+  await vi.advanceTimersByTimeAsync(0)
+  const activityStartedAt = server.callsOf(ACTIVITY).at(-1)?.at ?? 0
+  await moveClock(600)
+  await refreshZone('payments')
+  await vi.advanceTimersByTimeAsync(0)
+
+  const remaining = activityStartedAt + 2000 - Date.now()
+  await moveClock(remaining - 1)
+  await expect.element(page.getByText('problems slow: no', { exact: true })).toBeVisible()
+  vi.advanceTimersByTime(1)
+  vi.useRealTimers()
+
+  await expect.element(page.getByText('problems slow: yes', { exact: true })).toBeVisible()
 })
 
 test('when an earlier slow zone finishes before a later zone reaches slowAfter, slow resets until the later zone reaches slowAfter', async () => {
@@ -126,7 +362,7 @@ test('when an earlier slow zone finishes before a later zone reaches slowAfter, 
     [PAYMENTS]: success([zone('payments', [note('Paid $100')])]),
     [ACTIVITY]: success([zone('activity', [note('Activity v2')])]),
   })
-  const { Provider } = dataAt('/invoices/show/42', server, { slowAfter: 1000 })
+  const { Provider } = dataAt('/invoices/show/42', server, { slowAfter: 2000 })
   await render(<ZoneProblemsViewProbe />, { wrapper: Provider })
   await expect.element(page.getByText('Activity v1', { exact: true })).toBeVisible()
   server.hold(PAYMENTS)
@@ -138,17 +374,20 @@ test('when an earlier slow zone finishes before a later zone reaches slowAfter, 
 
   await refreshZone('payments')
   await vi.advanceTimersByTimeAsync(0)
-  await moveClock(400)
+  const paymentsStartedAt = server.callsOf(PAYMENTS).at(-1)?.at ?? 0
+  await moveClock(600)
   await refreshZone('activity')
   await vi.advanceTimersByTimeAsync(0)
-  await moveClock(600)
+  const activityStartedAt = server.callsOf(ACTIVITY).at(-1)?.at ?? 0
+
+  await moveClock(paymentsStartedAt + 2000 - Date.now())
   await expect.element(page.getByText('problems slow: yes', { exact: true })).toBeVisible()
 
   server.release(PAYMENTS)
   await moveClock(0)
   await expect.element(page.getByText('problems slow: no', { exact: true })).toBeVisible()
 
-  await moveClock(399)
+  await moveClock(activityStartedAt + 2000 - Date.now() - 1)
   await expect.element(page.getByText('problems slow: no', { exact: true })).toBeVisible()
   vi.advanceTimersByTime(1)
   vi.useRealTimers()
@@ -192,18 +431,67 @@ test('when an earlier slow zone finishes while a later zone is already past slow
   await expect.element(page.getByText('problems slow: yes', { exact: true })).toBeVisible()
 })
 
-test('useZoneProblems keeps the same object reference during a fast zone refresh', async () => {
+test('a second refresh of the same zone measures slow from the second request after aborting the first', async () => {
   const server = invoiceServer()
-  const { Provider } = dataAt('/invoices/show/42', server)
-  const references: ZoneProblems[] = []
-  await render(<ZoneProblemsViewProbe references={references} />, { wrapper: Provider })
+  const { Provider } = dataAt('/invoices/show/42', server, { slowAfter: 2000 })
+  await render(<ZoneProblemsViewProbe />, { wrapper: Provider })
   await expect.element(page.getByText('Activity v1', { exact: true })).toBeVisible()
-  const countBefore = references.length
+  server.hold(ACTIVITY)
+  vi.useFakeTimers()
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
 
   await refreshZone('activity')
-  await expect.element(page.getByText('Activity v2', { exact: true })).toBeVisible()
+  await vi.advanceTimersByTimeAsync(0)
+  await moveClock(800)
+  await refreshZone('activity')
+  await vi.advanceTimersByTimeAsync(0)
+  const secondStartedAt = server.callsOf(ACTIVITY).at(-1)?.at ?? 0
 
-  expect(references.length).toBe(countBefore)
+  await moveClock(secondStartedAt + 2000 - Date.now() - 1)
+  await expect.element(page.getByText('problems slow: no', { exact: true })).toBeVisible()
+  vi.advanceTimersByTime(1)
+  vi.useRealTimers()
+
+  await expect.element(page.getByText('problems slow: yes', { exact: true })).toBeVisible()
+})
+
+test('useZoneProblems keeps the same object and failed array references across caller re-renders when no zone has failed', async () => {
+  const server = invoiceServer()
+  const { Provider } = dataAt('/invoices/show/42', server)
+  const records: { problems: ZoneProblems; failed: string[] }[] = []
+  await render(<ZoneProblemsViewProbe records={records} />, { wrapper: Provider })
+  await expect.element(page.getByText('Activity v1', { exact: true })).toBeVisible()
+  const before = records.at(-1)
+
+  await userEvent.click(page.getByRole('button', { name: 'Rerender probe' }))
+  await expect.element(page.getByText('probe renders: 1', { exact: true })).toBeVisible()
+  const after = records.at(-1)
+
+  expect(after?.problems).toBe(before?.problems)
+  expect(after?.failed).toBe(before?.failed)
+})
+
+test('useZoneProblems keeps the same object and failed array references across caller re-renders while a zone stays failed', async () => {
+  const server = invoiceServer()
+  const { Provider } = dataAt('/invoices/show/42', server)
+  const records: { problems: ZoneProblems; failed: string[] }[] = []
+  await render(<ZoneProblemsViewProbe records={records} />, { wrapper: Provider })
+  await expect.element(page.getByText('Activity v1', { exact: true })).toBeVisible()
+  server.answer(ACTIVITY, { status: 500, body: { backlit: '0.4.0', type: 'error', status: 500 } })
+  await refreshZone('activity')
+  await expect
+    .element(page.getByText('problems failed: ["activity"]', { exact: true }))
+    .toBeVisible()
+  const before = records.at(-1)
+
+  await userEvent.click(page.getByRole('button', { name: 'Rerender probe' }))
+  await expect.element(page.getByText('probe renders: 1', { exact: true })).toBeVisible()
+  const after = records.at(-1)
+
+  expect(after?.problems).toBe(before?.problems)
+  expect(after?.failed).toBe(before?.failed)
 })
 
 test('useZoneProblems outside a DataProvider throws E_MISSING_DATA_PROVIDER', async () => {
