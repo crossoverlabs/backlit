@@ -28,6 +28,11 @@ test('a warning floating status renders an alert with its text, action and theme
   await expect.element(description).toHaveAttribute('data-slot', 'floating-status-description')
   await expect.element(description).toHaveClass('cn-floating-status-description')
 
+  // beacon-allow ui-design-tests: the action wrapper has no role of its own, and `data-slot` is its stable name (docs/packages.md)
+  const action = page.elementLocator(elementBySlot('floating-status-action'))
+  await expect.element(action).toHaveAttribute('data-slot', 'floating-status-action')
+  await expect.element(action).toHaveClass('cn-floating-status-action')
+
   await expect.element(page.getByRole('button', { name: 'Try again' })).toBeVisible()
 })
 
@@ -78,16 +83,24 @@ test('a spinner floating status renders a status with its title and theme hooks'
   await expect.element(status).toHaveAttribute('data-slot', 'floating-status')
   await expect.element(status).toHaveAttribute('data-icon', 'spinner')
   await expect.element(status).toHaveClass('cn-floating-status', 'cn-floating-status-icon-spinner')
-  await expect.element(status).toHaveTextContent('This page is taking longer than usual')
+
+  const title = page.getByText('This page is taking longer than usual')
+  await expect.element(title).toHaveAttribute('data-slot', 'floating-status-title')
+  await expect.element(title).toHaveClass('cn-floating-status-title')
 })
 
-test('a spinner floating status renders a decorative spinner', async () => {
+test('a spinner floating status renders a decorative icon wrapper with a hidden spinner', async () => {
   await render(
     <FloatingStatus icon="spinner" title="Part of this page is taking longer than usual" />
   )
+  // beacon-allow ui-design-tests: the icon wrapper is decorative with no role or text, and `data-slot` is its stable name (docs/packages.md)
+  const icon = page.elementLocator(elementBySlot('floating-status-icon'))
   // beacon-allow ui-design-tests: the spinner inside a floating status is decorative with no role or text, and `data-slot` is its stable name (docs/packages.md)
   const spinner = page.elementLocator(elementBySlot('spinner'))
 
+  await expect.element(icon).toHaveAttribute('aria-hidden', 'true')
+  await expect.element(icon).not.toHaveAttribute('data-tone')
+  await expect.element(icon).toHaveClass('cn-floating-status-icon')
   await expect.element(spinner).toHaveAttribute('aria-hidden', 'true')
 })
 
@@ -104,6 +117,22 @@ test('a spinner floating status shows its optional description', async () => {
   await expect.element(description).toBeVisible()
   await expect.element(description).toHaveAttribute('data-slot', 'floating-status-description')
   await expect.element(description).toHaveClass('cn-floating-status-description')
+})
+
+test('a spinner floating status wraps its optional action with its theme slot and class', async () => {
+  await render(
+    <FloatingStatus
+      icon="spinner"
+      title="This page is taking longer than usual"
+      action={<button type="button">Cancel</button>}
+    />
+  )
+
+  // beacon-allow ui-design-tests: the action wrapper has no role of its own, and `data-slot` is its stable name (docs/packages.md)
+  const action = page.elementLocator(elementBySlot('floating-status-action'))
+  await expect.element(action).toHaveAttribute('data-slot', 'floating-status-action')
+  await expect.element(action).toHaveClass('cn-floating-status-action')
+  await expect.element(page.getByRole('button', { name: 'Cancel' })).toBeVisible()
 })
 
 test('a click on the action of a spinner floating status runs its click handler', async () => {
@@ -125,10 +154,22 @@ test('a click on the action of a spinner floating status runs its click handler'
   expect(onCancel).toHaveBeenCalledTimes(1)
 })
 
-test.each(['warning', 'spinner'] as const)(
-  'a %s floating status omits description and action wrappers when not given',
-  async (icon) => {
-    await render(<FloatingStatus icon={icon} title="Taking longer than usual" />)
+test.each([
+  ['warning', 'omitted', undefined],
+  ['warning', 'null', null],
+  ['spinner', 'omitted', undefined],
+  ['spinner', 'null', null],
+] as const)(
+  'a %s floating status omits description and action wrappers when %s',
+  async (icon, _label, absent) => {
+    await render(
+      <FloatingStatus
+        icon={icon}
+        title="Taking longer than usual"
+        description={absent}
+        action={absent}
+      />
+    )
 
     // beacon-allow ui-design-tests: omitted wrapper slots have no role or text, and `data-slot` is their stable name (docs/packages.md)
     expect(queryElementBySlot('floating-status-description')).toBeNull()

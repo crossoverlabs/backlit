@@ -32,6 +32,11 @@ test('an error state renders an alert with its title, description, meta and acti
   await expect.element(meta).toHaveAttribute('data-slot', 'error-state-meta')
   await expect.element(meta).toHaveClass('cn-error-state-meta')
 
+  // beacon-allow ui-design-tests: the action wrapper has no role of its own, and `data-slot` is its stable name (docs/packages.md)
+  const action = page.elementLocator(elementBySlot('error-state-action'))
+  await expect.element(action).toHaveAttribute('data-slot', 'error-state-action')
+  await expect.element(action).toHaveClass('cn-error-state-action')
+
   await expect.element(page.getByRole('button', { name: 'Try again' })).toBeVisible()
 })
 
@@ -68,16 +73,30 @@ test('a click on the action button runs its click handler', async () => {
   expect(onRetry).toHaveBeenCalledTimes(1)
 })
 
-test('an error state omits optional wrapper slots when their props are omitted', async () => {
-  await render(<ErrorState title="This page did not load" />)
+test.each([
+  ['omitted', undefined],
+  ['null', null],
+] as const)(
+  'an error state omits optional wrapper slots when their props are %s',
+  async (_label, absent) => {
+    await render(
+      <ErrorState
+        icon={absent}
+        title="This page did not load"
+        description={absent}
+        meta={absent}
+        action={absent}
+      />
+    )
 
-  await expect.element(page.getByRole('alert')).toHaveTextContent('This page did not load')
-  // beacon-allow ui-design-tests: omitted wrapper slots have no role or text, and `data-slot` is their stable name (docs/packages.md)
-  expect(queryElementBySlot('error-state-icon')).toBeNull()
-  // beacon-allow ui-design-tests: omitted wrapper slots have no role or text, and `data-slot` is their stable name (docs/packages.md)
-  expect(queryElementBySlot('error-state-description')).toBeNull()
-  // beacon-allow ui-design-tests: omitted wrapper slots have no role or text, and `data-slot` is their stable name (docs/packages.md)
-  expect(queryElementBySlot('error-state-meta')).toBeNull()
-  // beacon-allow ui-design-tests: omitted wrapper slots have no role or text, and `data-slot` is their stable name (docs/packages.md)
-  expect(queryElementBySlot('error-state-action')).toBeNull()
-})
+    await expect.element(page.getByRole('alert')).toHaveTextContent('This page did not load')
+    // beacon-allow ui-design-tests: omitted wrapper slots have no role or text, and `data-slot` is their stable name (docs/packages.md)
+    expect(queryElementBySlot('error-state-icon')).toBeNull()
+    // beacon-allow ui-design-tests: omitted wrapper slots have no role or text, and `data-slot` is their stable name (docs/packages.md)
+    expect(queryElementBySlot('error-state-description')).toBeNull()
+    // beacon-allow ui-design-tests: omitted wrapper slots have no role or text, and `data-slot` is their stable name (docs/packages.md)
+    expect(queryElementBySlot('error-state-meta')).toBeNull()
+    // beacon-allow ui-design-tests: omitted wrapper slots have no role or text, and `data-slot` is their stable name (docs/packages.md)
+    expect(queryElementBySlot('error-state-action')).toBeNull()
+  }
+)
