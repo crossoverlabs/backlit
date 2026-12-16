@@ -1,0 +1,304 @@
+import type { Slot, ZoneNode } from '@usebacklit/protocol'
+import type React from 'react'
+import { expect } from 'vitest'
+import { page, userEvent } from 'vitest/browser'
+import { render } from 'vitest-browser-react'
+
+import {
+  createMemoryRouter,
+  DataProvider,
+  RouterProvider,
+  useManifest,
+  useRouter,
+  useView,
+  useViewAddress,
+  useZone,
+  type ContentResult,
+} from '../../src/main.ts'
+// beacon-allow ui-design-tests: T-085 has no public way to refresh a view or a zone, as `useRefresh` comes in T-086. The criteria of T-085 still need the refresh of a zone and of a view, so the probe reaches the query client of the provider.
+import { useData } from '../../src/data/data_provider.tsx'
+
+/** What the fake server answers to one path. */
+export type Answer = {
+  status?: number
+  contentType?: string
+  body: unknown
+}
+
+/** One call of the fake `fetch`. */
+export type FetchCall = {
+  url: string
+  signal: AbortSignal | null
+  zoneId: string | null
+}
+
+const BACKLIT = 'application/vnd.backlit+json'
+
+/** A `success` response with `content`. */
+export function success(content: Slot): Answer {
+  return { contentType: BACKLIT, body: { backlit: '0.4.0', type: 'success', status: 200, content } }
+}
+
+/** The manifest of the fake app. Its home view is `invoices.index`. */
+export const MANIFEST: Answer = {
+  contentType: BACKLIT,
+  body: {
+    backlit: '0.4.0',
+    title: 'Acme admin',
+    home: { resource: 'invoices', view: 'index' },
+    navigation: [],
+  },
+}
+
+/** A note block with the text `text`. The probes show its text. */
+export function note(text: string): Slot[number] {
+  const node: NoteNode = { kind: 'note', text }
+  return node as unknown as Slot[number]
+}
+
+/** A zone node of the resource `invoices`, with the ID `name`, `content` and the args `args`. */
+export function zone(name: string, content: Slot, args: string[] = ['42']): ZoneNode {
+  return {
+    kind: 'zone',
+    id: name,
+    address: { resource: 'invoices', zone: name, args },
+    slots: { content },
+  }
+}
+
+/**
+ * A fake Backlit server behind the `fetch` that the app gives. It answers
+ * each path from a table. It holds the answers of a path while the test
+ * holds the path, and gives them in order on `release`. An aborted request
+ * rejects with the reason of its signal, as `fetch` does. Each call goes
+ * into `calls`.
+ */
+export function fakeServer(answers: Record<string, Answer>) {
+  const table = new Map(Object.entries(answers))
+  const held = new Map<string, (() => void)[]>()
+  const calls: FetchCall[] = []
+
+  const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    const signal = init?.signal ?? null
+    calls.push({ url, signal, zoneId: new Headers(init?.headers).get('x-backlit-zone-id') })
+    const answer = table.get(url)
+    if (answer === undefined) {
+      throw new Error(`The fake server has no answer for ${url}`)
+    }
+
+    return new Promise<Response>((resolve, reject) => {
+      const respond = () => {
+        resolve(
+          new Response(JSON.stringify(answer.body), {
+            status: answer.status ?? 200,
+            headers: { 'content-type': answer.contentType ?? BACKLIT },
+          })
+        )
+      }
+      const queue = held.get(url)
+      if (queue === undefined) {
+        respond()
+        return
+      }
+      queue.push(respond)
+      signal?.addEventListener('abort', () => {
+        const at = queue.indexOf(respond)
+        if (at === -1) {
+          return
+        }
+        queue.splice(at, 1)
+        reject(new DOMException('The request was aborted', 'AbortError'))
+      })
+    })
+  }) as typeof globalThis.fetch
+
+  return {
+    fetch,
+    calls,
+    /** Changes the answer of `url` for the next requests. */
+    answer(url: string, answer: Answer) {
+      table.set(url, answer)
+    },
+    /** Holds each next request of `url` until `release`. */
+    hold(url: string) {
+      held.set(url, held.get(url) ?? [])
+    },
+    /** Answers the oldest held request of `url` that is not aborted. */
+    release(url: string) {
+      held.get(url)?.shift()?.()
+    },
+    /** The calls of `url`. */
+    callsOf(url: string) {
+      return calls.filter((call) => call.url === url)
+    },
+  }
+}
+
+/**
+ * The memory router at `path`, and a `DataProvider` with the endpoint
+ * `/backlit` and the `fetch` of `server`.
+ */
+export function dataAt(
+  path: string,
+  server: ReturnType<typeof fakeServer>,
+  options: { slowAfter?: number; basePath?: string } = {}
+) {
+  const router = createMemoryRouter(path)
+
+  function Provider({ children }: { children: React.ReactNode }) {
+    return (
+      <RouterProvider router={router}>
+        <DataProvider endpoint="/backlit" fetch={server.fetch} {...options}>
+          {children}
+        </DataProvider>
+      </RouterProvider>
+    )
+  }
+
+  return { Provider }
+}
+
+/** Shows what `useManifest` gives. */
+export function ManifestProbe(): React.ReactElement {
+  const { manifest, state, slow, error } = useManifest()
+  return (
+    <section aria-label="Manifest">
+      <p>manifest: {manifest === null ? 'none' : manifest.title}</p>
+      <p>manifest state: {state}</p>
+      <p>manifest slow: {slow ? 'yes' : 'no'}</p>
+      <p>manifest error: {JSON.stringify(error)}</p>
+    </section>
+  )
+}
+
+/** Shows the address that `useViewAddress` gives. */
+export function ViewAddressProbe(): React.ReactElement {
+  return <p>address: {JSON.stringify(useViewAddress())}</p>
+}
+
+/** Shows the state, `slow` and the error of a view or a zone named `name`. */
+function Status({ name, result }: { name: string; result: ContentResult }) {
+  return (
+    <>
+      <p>
+        {name} state: {result.state}
+      </p>
+      <p>
+        {name} slow: {result.slow ? 'yes' : 'no'}
+      </p>
+      <p>
+        {name} error: {JSON.stringify(result.error)}
+      </p>
+    </>
+  )
+}
+
+/** The note block of the fake server. */
+type NoteNode = { kind: 'note'; text: string }
+
+/** Shows each note and each zone of `content`. */
+function Content({ content }: { content: Slot }) {
+  const nodes = content as (ZoneNode | NoteNode)[]
+  return (
+    <>
+      {nodes.map((node) =>
+        node.kind === 'zone' ? (
+          <ZoneProbe key={node.id} node={node} />
+        ) : (
+          <p key={node.text}>{node.text}</p>
+        )
+      )}
+    </>
+  )
+}
+
+/** Shows what `useZone` gives, with a button that refreshes the zone. */
+function ZoneProbe({ node }: { node: ZoneNode }) {
+  const result = useZone(node)
+  const { client, zones } = useData()
+  return (
+    <section aria-label={node.id}>
+      <button
+        type="button"
+        onClick={() => void client.invalidateQueries({ queryKey: zones.keyOf(node.id) })}
+      >
+        Refresh {node.id}
+      </button>
+      <Status name={node.id} result={result} />
+      <Content content={result.content} />
+    </section>
+  )
+}
+
+const NO_LINKS: string[] = []
+
+/**
+ * Shows what `useView` gives for the address of the location, with a link to
+ * each path of `links`, and a button that refreshes the views.
+ */
+export function ViewProbe({ links = NO_LINKS }: { links?: string[] }): React.ReactElement {
+  const result = useView(useViewAddress())
+  const { Link } = useRouter()
+  const { client } = useData()
+  return (
+    <section aria-label="View">
+      {links.map((to) => (
+        <Link key={to} to={to}>
+          Go to {to}
+        </Link>
+      ))}
+      <button type="button" onClick={() => void client.invalidateQueries({ queryKey: ['view'] })}>
+        Refresh view
+      </button>
+      <Status name="view" result={result} />
+      <Content content={result.content} />
+    </section>
+  )
+}
+
+/** The path of the invoice view on the fake server. */
+export const INVOICE = '/backlit/views/invoices/show/42'
+/** The path of the customers view on the fake server. */
+export const CUSTOMERS = '/backlit/views/customers/index'
+/** The path of the zone `payments` of the invoice. */
+export const PAYMENTS = '/backlit/zones/invoices/payments/42'
+/** The path of the zone `activity` of the invoice. */
+export const ACTIVITY = '/backlit/zones/invoices/activity/42'
+
+/**
+ * The fake server of an invoice. The invoice view shows "Invoice 42" and
+ * holds the zone `payments`, and `payments` holds the zone `activity`. A
+ * refresh of `payments` gives "Paid $100" and "Activity from payments". A
+ * refresh of `activity` gives "Activity v2". The customers view shows
+ * "Northwind".
+ */
+export function invoiceServer() {
+  return fakeServer({
+    '/backlit/manifest': MANIFEST,
+    [INVOICE]: success([
+      note('Invoice 42'),
+      zone('payments', [note('Paid $0'), zone('activity', [note('Activity v1')])]),
+    ]),
+    [CUSTOMERS]: success([note('Northwind')]),
+    [PAYMENTS]: success([
+      zone('payments', [note('Paid $100'), zone('activity', [note('Activity from payments')])]),
+    ]),
+    [ACTIVITY]: success([zone('activity', [note('Activity v2')])]),
+  })
+}
+
+/** Renders the invoice view at "/invoices/show/42", and waits for its content. */
+export async function openInvoice(
+  server: ReturnType<typeof fakeServer>,
+  options: { slowAfter?: number } = {}
+): Promise<void> {
+  const { Provider } = dataAt('/invoices/show/42', server, options)
+  await render(<ViewProbe />, { wrapper: Provider })
+  await expect.element(page.getByText('Activity v1', { exact: true })).toBeVisible()
+}
+
+/** Clicks the button that refreshes the zone with the ID `id`. */
+export async function refreshZone(id: string): Promise<void> {
+  await userEvent.click(page.getByRole('button', { name: `Refresh ${id}` }))
+}

@@ -12,7 +12,7 @@ const router = createMemoryRouter('/')
 const preview: Preview = {
   decorators: [
     (Story) => (
-      <BacklitProvider router={router}>
+      <BacklitProvider router={router} endpoint="/backlit">
         <Story />
       </BacklitProvider>
     ),

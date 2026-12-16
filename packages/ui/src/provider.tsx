@@ -11,6 +11,7 @@ import type React from 'react'
 import { useMemo, useState } from 'react'
 import {
   createDefectReporter,
+  DataProvider,
   DefectsProvider,
   RouterProvider,
   type DefectReporter,
@@ -37,15 +38,31 @@ import type { BacklitContextValue, ComponentRegistry } from './types.ts'
  * `onDefect` receives each defect that a component finds, through the
  * `DefectsProvider` of `ui-core`. Without it, each defect is written once to
  * the console.
+ *
+ * `endpoint` is the prefix of the routes of the Backlit server, such as
+ * `'/backlit'`. `fetch` sends each request to it, and it is the `fetch` of
+ * the platform by default. A request is slow after `slowAfter` milliseconds,
+ * 3000 by default. `basePath` is the path under which the app shows Backlit,
+ * such as `'/admin'`, and `''` by default. `useManifest`, `useView`,
+ * `useZone` and `useViewAddress` read them. The provider holds one query
+ * client, and the app does not see it.
  */
 export function BacklitProvider({
   router,
+  endpoint,
+  fetch = globalThis.fetch,
+  slowAfter,
+  basePath,
   components,
   icons,
   onDefect,
   children,
 }: {
   router: RouterAdapterContract
+  endpoint: string
+  fetch?: typeof globalThis.fetch
+  slowAfter?: number
+  basePath?: string
   components?: ComponentRegistry
   icons?: IconRegistry
   onDefect?: DefectReporter
@@ -64,9 +81,16 @@ export function BacklitProvider({
   return (
     <BacklitContext value={value}>
       <RouterProvider router={router}>
-        <DefectsProvider reporter={reporter}>
-          <IconsProvider icons={iconRegistry}>{children}</IconsProvider>
-        </DefectsProvider>
+        <DataProvider
+          endpoint={endpoint}
+          fetch={fetch}
+          {...(slowAfter !== undefined && { slowAfter })}
+          {...(basePath !== undefined && { basePath })}
+        >
+          <DefectsProvider reporter={reporter}>
+            <IconsProvider icons={iconRegistry}>{children}</IconsProvider>
+          </DefectsProvider>
+        </DataProvider>
       </RouterProvider>
     </BacklitContext>
   )

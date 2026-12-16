@@ -132,7 +132,11 @@ export default function FieldPreview({
                 className="flex min-h-28 items-center justify-center bg-background p-6 font-sans text-sm text-foreground antialiased"
                 style={{ minHeight: '7rem' }}
               >
-                <BacklitProvider router={router} {...(components && { components })}>
+                <BacklitProvider
+                  router={router}
+                  endpoint="/backlit"
+                  {...(components && { components })}
+                >
                   <RoleView field={json.field} value={json.value} />
                 </BacklitProvider>
               </div>
