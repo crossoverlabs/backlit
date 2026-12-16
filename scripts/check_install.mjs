@@ -292,7 +292,7 @@ function checkViteApp(folder, tarballs, catalog, packageManager) {
     fail(`--font-sans is declared as ${JSON.stringify(fontSans)}, not once with Georgia`)
   }
 
-  const designSystemPrimary = css.indexOf('--primary:#303030')
+  const designSystemPrimary = css.indexOf('--primary:var(--color-zinc-900)')
   const appPrimary = css.indexOf('--primary:red')
   if (designSystemPrimary !== -1 && appPrimary > designSystemPrimary) {
     pass('the --primary of the app comes after the --primary of design-system')

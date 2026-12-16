@@ -13,7 +13,7 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import './shadcn.css';
-@import '@fontsource-variable/inter';
+@import '@fontsource-variable/ibm-plex-sans';
 @import '@fontsource-variable/jetbrains-mono';
 @import './themes/default.css';
 
@@ -29,9 +29,16 @@
 
 /* The font tokens are not inline, so a theme can change them at run time. */
 @theme {
-  --font-sans: 'Inter Variable', sans-serif;
+  --font-sans: 'IBM Plex Sans Variable', sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-heading: var(--font-sans);
+}
+
+/* Extra zinc steps between the standard Tailwind steps, from Statamic. */
+@theme {
+  --color-zinc-150: oklch(95.6% 0.0022 286.32);
+  --color-zinc-850: oklch(23.6% 0.006 286.015);
+  --color-zinc-925: oklch(19.82% 0.0042 285.73);
 }
 
 /* The shadows that give the parts their depth. Each one gives a utility of the

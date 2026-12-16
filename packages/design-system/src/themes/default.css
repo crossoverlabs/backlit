@@ -1,66 +1,65 @@
 /* =========================================================================
-   THEME: "Default" — neutral greys with an indigo accent.
+   THEME: "Default" — Tailwind zinc greys with an indigo accent.
 
    This theme answers to a page with no `data-theme` attribute, so it is the
    theme a host gets when it imports the stylesheet and sets nothing.
 
-   The light greys are the greys of the Shopify admin, set on our own tokens.
-   Shopify has no dark mode, so the dark greys use the same values where they
-   fit and values between them where they do not.
+   The greys come from Tailwind zinc, with the extra steps 150, 850 and 925
+   defined in `src/index.css`.
    ========================================================================= */
 
 :root {
   --background: #ffffff;
-  --foreground: #303030;
+  --foreground: var(--color-zinc-900);
   --card: #ffffff;
-  --card-foreground: #303030;
+  --card-foreground: var(--color-zinc-900);
   --popover: #ffffff;
-  --popover-foreground: #303030;
-  --primary: #303030;
+  --popover-foreground: var(--color-zinc-900);
+  --primary: var(--color-zinc-900);
   --primary-foreground: #ffffff;
-  --secondary: #f1f1f1;
-  --secondary-foreground: #303030;
-  --muted: #f1f1f1;
-  --muted-foreground: #616161;
+  --secondary: var(--color-zinc-100);
+  --secondary-foreground: var(--color-zinc-900);
+  --muted: var(--color-zinc-100);
+  --muted-foreground: var(--color-zinc-600);
   --accent: var(--color-indigo-500);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.577 0.245 27.325);
-  --border: #e3e3e3;
-  --input: #cccccc;
-  --ring: oklch(0.708 0 0);
+  --border: var(--color-zinc-200);
+  --input: var(--color-zinc-300);
+  --ring: var(--color-zinc-400);
   --radius: 0.625rem;
-  --invert: #0a0a0a;
-  --invert-foreground: #f1f1f1;
+  --invert: var(--color-zinc-950);
+  --invert-foreground: var(--color-zinc-100);
 }
 
 .dark {
-  --background: #1a1a1a;
-  --foreground: #f1f1f1;
+  --background: var(--color-zinc-900);
+  --foreground: var(--color-zinc-50);
   /* A raised surface is lighter than the page, and the muted fill is darker,
      as in the light mode. */
-  --card: #1f1f1f;
-  --card-foreground: #f1f1f1;
-  --popover: #242424;
-  --popover-foreground: #f1f1f1;
-  --primary: #f1f1f1;
-  --primary-foreground: #1a1a1a;
-  --secondary: #303030;
-  --secondary-foreground: #f1f1f1;
-  --muted: #121212;
-  --muted-foreground: #8a8a8a;
+  --card: var(--color-zinc-850);
+  --card-foreground: var(--color-zinc-50);
+  --popover: var(--color-zinc-800);
+  --popover-foreground: var(--color-zinc-50);
+  --primary: var(--color-zinc-50);
+  --primary-foreground: var(--color-zinc-900);
+  --secondary: var(--color-zinc-800);
+  --secondary-foreground: var(--color-zinc-50);
+  --muted: var(--color-zinc-925);
+  --muted-foreground: var(--color-zinc-400);
   --accent: var(--color-indigo-600);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.6551 0.2211 23.47);
   --destructive-foreground: oklch(0.704 0.191 22.216);
   /* A line inside a part, such as a row line, is lighter than the surface. */
-  --border: #2a2a2a;
+  --border: var(--color-zinc-800);
   --input: color-mix(in oklab, var(--color-white) 12%, transparent);
-  --ring: oklch(0.556 0 0);
+  --ring: var(--color-zinc-500);
   /* An inverted part, such as a tooltip, is lighter than the page in the dark
      mode, so it reads as raised. */
-  --invert: #2a2a2a;
-  --invert-foreground: #e3e3e3;
+  --invert: var(--color-zinc-800);
+  --invert-foreground: var(--color-zinc-200);
 }
 
 /* -------------------------------------------------------------------------
