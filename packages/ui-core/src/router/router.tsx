@@ -10,20 +10,20 @@
 import type React from 'react'
 import { createContext, use } from 'react'
 
-import type { Blocker, RouterAdapter } from './router_adapter.ts'
+import type { Blocker, RouterAdapterContract } from '../types.ts'
 
 /**
  * Backlit cannot work with no router, so the app always gives one, and no
  * hook checks for a missing router. The context has no default adapter.
  */
-const RouterContext = createContext<RouterAdapter>(null as unknown as RouterAdapter)
+const RouterContext = createContext<RouterAdapterContract>(null as unknown as RouterAdapterContract)
 
 /** Gives the components below it the router adapter of the app. */
 export function RouterProvider({
   router,
   children,
 }: {
-  router: RouterAdapter
+  router: RouterAdapterContract
   children: React.ReactNode
 }): React.ReactElement {
   return <RouterContext value={router}>{children}</RouterContext>
@@ -33,7 +33,7 @@ export function RouterProvider({
  * Gives the router adapter of the nearest `RouterProvider`, so that a block
  * or a custom page renders its `Link`, reads the location, or navigates.
  */
-export function useRouter(): RouterAdapter {
+export function useRouter(): RouterAdapterContract {
   return use(RouterContext)
 }
 

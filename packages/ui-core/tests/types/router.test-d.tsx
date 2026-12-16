@@ -2,26 +2,27 @@ import type React from 'react'
 import { expectTypeOf, test } from 'vitest'
 
 import {
+  createMemoryRouter,
   RouterProvider,
   useLeaveWarning,
   useRouter,
   type Blocker,
   type LinkProps,
-  type RouterAdapter,
+  type RouterAdapterContract,
 } from '../../src/main.ts'
 
 test('a router adapter has Link, useLocation, useNavigate, usePending and useBlocker', () => {
-  expectTypeOf<RouterAdapter['Link']>().toEqualTypeOf<React.ComponentType<LinkProps>>()
-  expectTypeOf<ReturnType<RouterAdapter['useLocation']>>().toEqualTypeOf<{
+  expectTypeOf<RouterAdapterContract['Link']>().toEqualTypeOf<React.ComponentType<LinkProps>>()
+  expectTypeOf<ReturnType<RouterAdapterContract['useLocation']>>().toEqualTypeOf<{
     pathname: string
     search: URLSearchParams
   }>()
-  expectTypeOf<ReturnType<RouterAdapter['useNavigate']>>().toEqualTypeOf<
+  expectTypeOf<ReturnType<RouterAdapterContract['useNavigate']>>().toEqualTypeOf<
     (to: string, options?: { replace?: boolean }) => void
   >()
-  expectTypeOf<ReturnType<RouterAdapter['usePending']>>().toEqualTypeOf<boolean>()
-  expectTypeOf<RouterAdapter['useBlocker']>().parameters.toEqualTypeOf<[when: boolean]>()
-  expectTypeOf<ReturnType<RouterAdapter['useBlocker']>>().toEqualTypeOf<Blocker>()
+  expectTypeOf<ReturnType<RouterAdapterContract['usePending']>>().toEqualTypeOf<boolean>()
+  expectTypeOf<RouterAdapterContract['useBlocker']>().parameters.toEqualTypeOf<[when: boolean]>()
+  expectTypeOf<ReturnType<RouterAdapterContract['useBlocker']>>().toEqualTypeOf<Blocker>()
 })
 
 test('a Link takes to, children, className, style and aria-current', () => {
@@ -61,19 +62,19 @@ test('a blocker gives blocked, proceed and reset', () => {
 })
 
 test('an adapter with no useBlocker is not a router adapter', () => {
-  expectTypeOf<Omit<RouterAdapter, 'useBlocker'>>().not.toExtend<RouterAdapter>()
+  expectTypeOf<Omit<RouterAdapterContract, 'useBlocker'>>().not.toExtend<RouterAdapterContract>()
 })
 
 test('an adapter that gives search as a string is not a router adapter', () => {
-  type StringSearch = Omit<RouterAdapter, 'useLocation'> & {
+  type StringSearch = Omit<RouterAdapterContract, 'useLocation'> & {
     useLocation(): { pathname: string; search: string }
   }
-  expectTypeOf<StringSearch>().not.toExtend<RouterAdapter>()
+  expectTypeOf<StringSearch>().not.toExtend<RouterAdapterContract>()
 })
 
 test('the provider takes the router of the app and its children', () => {
   expectTypeOf<React.ComponentProps<typeof RouterProvider>>().toEqualTypeOf<{
-    router: RouterAdapter
+    router: RouterAdapterContract
     children: React.ReactNode
   }>()
   expectTypeOf(RouterProvider).returns.toEqualTypeOf<React.ReactElement>()
@@ -87,7 +88,7 @@ test('the provider refuses no router', () => {
 
 test('useRouter gives the router adapter', () => {
   expectTypeOf(useRouter).parameters.toEqualTypeOf<[]>()
-  expectTypeOf(useRouter).returns.toEqualTypeOf<RouterAdapter>()
+  expectTypeOf(useRouter).returns.toEqualTypeOf<RouterAdapterContract>()
 })
 
 test('useLeaveWarning takes when, and gives a blocker', () => {
@@ -98,4 +99,19 @@ test('useLeaveWarning takes when, and gives a blocker', () => {
 test('useLeaveWarning refuses a when that is not a boolean', () => {
   // @ts-expect-error `when` is true or false
   expectTypeOf(useLeaveWarning).toBeCallableWith('dirty')
+})
+
+test('createMemoryRouter takes a path, and gives a router adapter', () => {
+  expectTypeOf(createMemoryRouter).parameters.toEqualTypeOf<[path: string]>()
+  expectTypeOf(createMemoryRouter).returns.toEqualTypeOf<RouterAdapterContract>()
+})
+
+test('createMemoryRouter refuses no path', () => {
+  // @ts-expect-error the router starts at a path, such as "/"
+  createMemoryRouter()
+})
+
+test('createMemoryRouter refuses a path that is not a string', () => {
+  // @ts-expect-error a path is a string, such as "/invoices"
+  createMemoryRouter(42)
 })

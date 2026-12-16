@@ -1,5 +1,5 @@
 /*
- * @usebacklit/ui
+ * @usebacklit/ui-core
  *
  * (c) Backlit
  *
@@ -8,7 +8,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
-import type { RouterAdapter } from '@usebacklit/ui-core'
+import type { RouterAdapterContract } from '../types.ts'
 
 /**
  * The base of the URL that parses the path in memory. Only its path and its
@@ -90,19 +90,20 @@ class MemoryHistory {
  * Makes a router adapter that keeps the location in memory, from the path
  * `path`, such as `/invoices?page=2`. It needs no browser and no router
  * library, so Storybook, the docs previews and the tests give it to
- * `BacklitProvider`.
+ * `BacklitProvider` of `ui`, or to `RouterProvider`.
  *
  * While a blocker is on, a link and `navigate` wait. It keeps only the current
  * path, so `replace` and a push do the same. It has no page to load, so it is
  * never pending. It has no page of the browser, so nothing warns before a
  * reload or a close.
  */
-export function createMemoryRouter(path: string): RouterAdapter {
+export function createMemoryRouter(path: string): RouterAdapterContract {
   const history = new MemoryHistory(path)
 
   return {
     Link({ to, children, ...rest }) {
       return (
+        // oxlint-disable-next-line backlit/no-markup -- the memory router lives in `ui-core` with no dependency, so that each package and app can use it, and its `Link` must render a link. It is the only HTML element of `ui-core`.
         <a
           href={to}
           {...rest}
@@ -127,7 +128,7 @@ export function createMemoryRouter(path: string): RouterAdapter {
         history.go(to)
       }, [])
     },
-    // beacon-allow ui-component-design: the rule gives the `use` prefix only to a function that calls a hook, but the `RouterAdapter` interface names this member `usePending`, and each adapter must give it.
+    // beacon-allow ui-component-design: the rule gives the `use` prefix only to a function that calls a hook, but the `RouterAdapterContract` interface names this member `usePending`, and each adapter must give it.
     // oxlint-disable-next-line @eslint-react/no-unnecessary-use-prefix -- the adapter names this member `usePending`, and a router in memory has no page to load.
     usePending() {
       return false

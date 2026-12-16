@@ -4,7 +4,7 @@ import { render } from 'vitest-browser-react'
 
 import { PageProbe, routerAt } from './helpers/router.tsx'
 
-test('useRouter gives the location "/invoices?page=2" of the router of the app', async () => {
+test('useRouter gives the location "/invoices?page=2" of a memory router at that path', async () => {
   const { Provider } = routerAt('/invoices?page=2')
   await render(<PageProbe unsaved={false} />, { wrapper: Provider })
 
@@ -81,4 +81,26 @@ test('reset of the leave warning stays on "/", and the warning closes', async ()
 
   await expect.element(page.getByRole('alertdialog')).not.toBeInTheDocument()
   await expect.element(page.getByText('/', { exact: true })).toBeVisible()
+})
+
+test('when the changes are saved while the leave warning holds a link, the warning closes, and the location stays "/"', async () => {
+  const { Provider } = routerAt('/')
+  const { rerender } = await render(<PageProbe unsaved />, { wrapper: Provider })
+  await userEvent.click(page.getByRole('link', { name: 'Invoices' }))
+  await expect.element(page.getByRole('alertdialog', { name: 'Leave this page?' })).toBeVisible()
+
+  await rerender(<PageProbe unsaved={false} />)
+
+  await expect.element(page.getByRole('alertdialog')).not.toBeInTheDocument()
+  await expect.element(page.getByText('/', { exact: true })).toBeVisible()
+})
+
+test('a memory router is not pending after a click on a link goes to "/invoices"', async () => {
+  const { Provider } = routerAt('/')
+  await render(<PageProbe unsaved={false} />, { wrapper: Provider })
+
+  await userEvent.click(page.getByRole('link', { name: 'Invoices' }))
+
+  await expect.element(page.getByText('/invoices', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('Loading the next page')).not.toBeInTheDocument()
 })
