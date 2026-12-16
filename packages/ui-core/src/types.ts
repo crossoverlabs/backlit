@@ -7,7 +7,13 @@
  * file that was distributed with this source code.
  */
 
-import type { ConditionOperand, ConditionPredicate, Manifest, Slot } from '@usebacklit/protocol'
+import type {
+  ConditionOperand,
+  ConditionPredicate,
+  Manifest,
+  Slot,
+  ViewTargetAddress,
+} from '@usebacklit/protocol'
 import type React from 'react'
 
 import type { DefectReporter } from './defects/defect_reporters.ts'
@@ -130,3 +136,9 @@ export type DataProviderProps = {
   basePath?: string
   children: React.ReactNode
 }
+
+/**
+ * What `useRefresh` reloads: a view by its address, or the zones with these
+ * IDs.
+ */
+export type RefreshTarget = ViewTargetAddress | { zones: string[] }

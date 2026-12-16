@@ -1,6 +1,7 @@
 export { ConditionCheck } from './conditions/condition_check.ts'
 export { DataProvider } from './data/data_provider.tsx'
 export { useManifest } from './data/use_manifest.ts'
+export { useRefresh } from './data/use_refresh.ts'
 export { useView } from './data/use_view.ts'
 export { useViewAddress } from './data/use_view_address.ts'
 export { useZone } from './data/use_zone.ts'
@@ -21,6 +22,7 @@ export type {
   DataProviderProps,
   LinkProps,
   ManifestResult,
+  RefreshTarget,
   RequestError,
   RequestState,
   RouterAdapterContract,

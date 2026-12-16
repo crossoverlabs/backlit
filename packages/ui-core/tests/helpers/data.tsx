@@ -1,5 +1,6 @@
-import type { Slot, ZoneNode } from '@usebacklit/protocol'
+import type { Slot, ViewTargetAddress, ZoneNode } from '@usebacklit/protocol'
 import type React from 'react'
+import { useState } from 'react'
 import { expect } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
@@ -9,14 +10,14 @@ import {
   DataProvider,
   RouterProvider,
   useManifest,
+  useRefresh,
   useRouter,
   useView,
   useViewAddress,
   useZone,
   type ContentResult,
+  type RefreshTarget,
 } from '../../src/main.ts'
-// beacon-allow ui-design-tests: T-085 has no public way to refresh a view or a zone, as `useRefresh` comes in T-086. The criteria of T-085 still need the refresh of a zone and of a view, so the probe reaches the query client of the provider.
-import { useData } from '../../src/data/data_provider.tsx'
 
 /** What the fake server answers to one path. */
 export type Answer = {
@@ -216,13 +217,10 @@ function Content({ content }: { content: Slot }) {
 /** Shows what `useZone` gives, with a button that refreshes the zone. */
 function ZoneProbe({ node }: { node: ZoneNode }) {
   const result = useZone(node)
-  const { client, zones } = useData()
+  const refresh = useRefresh()
   return (
     <section aria-label={node.id}>
-      <button
-        type="button"
-        onClick={() => void client.invalidateQueries({ queryKey: zones.keyOf(node.id) })}
-      >
+      <button type="button" onClick={() => void refresh({ zones: [node.id] })}>
         Refresh {node.id}
       </button>
       <Status name={node.id} result={result} />
@@ -240,7 +238,7 @@ const NO_LINKS: string[] = []
 export function ViewProbe({ links = NO_LINKS }: { links?: string[] }): React.ReactElement {
   const result = useView(useViewAddress())
   const { Link } = useRouter()
-  const { client } = useData()
+  const refresh = useRefresh()
   return (
     <section aria-label="View">
       {links.map((to) => (
@@ -248,12 +246,65 @@ export function ViewProbe({ links = NO_LINKS }: { links?: string[] }): React.Rea
           Go to {to}
         </Link>
       ))}
-      <button type="button" onClick={() => void client.invalidateQueries({ queryKey: ['view'] })}>
+      <button type="button" onClick={() => void refresh()}>
         Refresh view
       </button>
       <Status name="view" result={result} />
       <Content content={result.content} />
     </section>
+  )
+}
+
+/** Shows what `useView` gives for a fixed `address`, under `name`. */
+export function FixedViewProbe({
+  name,
+  address,
+}: {
+  name: string
+  address: ViewTargetAddress
+}): React.ReactElement {
+  const result = useView(address)
+  return (
+    <section aria-label={name}>
+      <Status name={name} result={result} />
+      <Content content={result.content} />
+    </section>
+  )
+}
+
+/**
+ * A button that calls `useRefresh()` with `target` on click and shows whether
+ * the refresh promise is idle, pending or done.
+ */
+export function RefreshButton({
+  label,
+  target,
+}: {
+  label: string
+  target?: RefreshTarget
+}): React.ReactElement {
+  const refresh = useRefresh()
+  const [pending, setPending] = useState(0)
+  const [resolved, setResolved] = useState(0)
+
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() => {
+          setPending((count) => count + 1)
+          void refresh(target).then(() => {
+            setPending((count) => count - 1)
+            setResolved((count) => count + 1)
+          })
+        }}
+      >
+        {label}
+      </button>
+      <p>
+        {label} status: {pending > 0 ? 'pending' : resolved > 0 ? 'done' : 'idle'}
+      </p>
+    </div>
   )
 }
 
