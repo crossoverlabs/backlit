@@ -32,7 +32,7 @@ test('adds a key for the merged kind and for the merged role', () => {
 
 test('gives the components of the app to the provider', () => {
   const element = (
-    <BacklitProvider router={createMemoryRouter('/')} components={components}>
+    <BacklitProvider router={createMemoryRouter('/')} endpoint="/backlit" components={components}>
       {null}
     </BacklitProvider>
   )
