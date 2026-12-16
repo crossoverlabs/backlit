@@ -6,12 +6,14 @@ import {
   DataProvider,
   type E_MISSING_DATA_PROVIDER,
   useManifest,
+  useRefresh,
   useView,
   useViewAddress,
   useZone,
   type ContentResult,
   type DataProviderProps,
   type ManifestResult,
+  type RefreshTarget,
   type RequestError,
   type RequestState,
 } from '../../src/main.ts'
@@ -99,4 +101,44 @@ test('useViewAddress gives a view address or null', () => {
 
 test('E_MISSING_DATA_PROVIDER is an error with a code', () => {
   expectTypeOf<InstanceType<typeof E_MISSING_DATA_PROVIDER>>().toExtend<Error & { code: string }>()
+})
+
+test('useRefresh gives a function that takes an optional refresh target and returns a promise', () => {
+  expectTypeOf(useRefresh).parameters.toEqualTypeOf<[]>()
+  expectTypeOf(useRefresh).returns.toEqualTypeOf<(target?: RefreshTarget) => Promise<void>>()
+  expectTypeOf<RefreshTarget>().toEqualTypeOf<ViewTargetAddress | { zones: string[] }>()
+})
+
+test('useRefresh accepts no target, zones by ID, or a view address', () => {
+  const refresh = useRefresh()
+  expectTypeOf(refresh()).toEqualTypeOf<Promise<void>>()
+  expectTypeOf(refresh({ zones: ['payments'] })).toEqualTypeOf<Promise<void>>()
+  expectTypeOf(refresh({ resource: 'customers', view: 'index' })).toEqualTypeOf<Promise<void>>()
+  expectTypeOf(refresh({ resource: 'invoices', view: 'show', args: ['42'] })).toEqualTypeOf<
+    Promise<void>
+  >()
+})
+
+test('useRefresh refuses a zone address', () => {
+  const refresh = useRefresh()
+  // @ts-expect-error a refresh target is a view address or `{ zones }`, not a zone address
+  void refresh({ resource: 'invoices', zone: 'payments' })
+})
+
+test('useRefresh refuses zones as a string', () => {
+  const refresh = useRefresh()
+  // @ts-expect-error zones is an array of zone IDs
+  void refresh({ zones: 'payments' })
+})
+
+test('useRefresh refuses a path string', () => {
+  const refresh = useRefresh()
+  // @ts-expect-error a view target is an address object, not a path string
+  void refresh('/invoices/show/42')
+})
+
+test('useRefresh refuses a wrapped view key', () => {
+  const refresh = useRefresh()
+  // @ts-expect-error the view address is passed directly, without a `view` wrapper
+  void refresh({ view: { resource: 'customers', view: 'index' } })
 })

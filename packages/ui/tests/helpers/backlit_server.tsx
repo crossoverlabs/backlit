@@ -6,10 +6,12 @@ import {
   BacklitProvider,
   Slot,
   useManifest,
+  useRefresh,
   useView,
   useViewAddress,
   useZone,
   type ComponentRegistry,
+  type RefreshTarget,
 } from '../../src/main.ts'
 import { createMemoryRouter } from '../../src/routers/memory_router.ts'
 import { NoteBlock } from './blocks.tsx'
@@ -57,6 +59,10 @@ export function fakeServer(answers: Record<string, unknown> = {}, endpoint = '/b
   return {
     fetch,
     calls,
+    /** Sets the next Backlit response of `url`. */
+    set(url: string, body: unknown) {
+      table.set(url, body)
+    },
     /** Holds each next request of `url`. */
     hold(url: string) {
       held.add(url)
@@ -148,5 +154,21 @@ export function ZoneProbe({ node }: { node: ZoneNode }): React.ReactElement {
       <p>zone state: {state}</p>
       <Slot nodes={content} />
     </section>
+  )
+}
+
+/** A button that calls `useRefresh()` with `target` when clicked. */
+export function RefreshButton({
+  label,
+  target,
+}: {
+  label: string
+  target?: RefreshTarget
+}): React.ReactElement {
+  const refresh = useRefresh()
+  return (
+    <button type="button" onClick={() => void refresh(target)}>
+      {label}
+    </button>
   )
 }

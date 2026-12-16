@@ -44,7 +44,7 @@ import type { BacklitContextValue, ComponentRegistry } from './types.ts'
  * the platform by default. A request is slow after `slowAfter` milliseconds,
  * 3000 by default. `basePath` is the path under which the app shows Backlit,
  * such as `'/admin'`, and `''` by default. `useManifest`, `useView`,
- * `useZone` and `useViewAddress` read them. The provider holds one query
+ * `useZone`, `useViewAddress` and `useRefresh` read them. The provider holds one query
  * client, and the app does not see it.
  */
 export function BacklitProvider({

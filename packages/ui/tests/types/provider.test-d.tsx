@@ -8,6 +8,7 @@ import {
   E_MISSING_DATA_PROVIDER,
   useBacklit,
   useManifest,
+  useRefresh,
   useView,
   useViewAddress,
   useZone,
@@ -20,6 +21,7 @@ import {
   type FieldValueProps,
   type IconRegistry,
   type ManifestResult,
+  type RefreshTarget,
   type RequestError,
   type RequestState,
   type RouterAdapterContract,
@@ -126,9 +128,31 @@ test('refuses basePath as a number', () => {
 
 test('gives the hooks of the data of ui-core', () => {
   expectTypeOf(useManifest).toEqualTypeOf<() => ManifestResult>()
+  expectTypeOf(useRefresh).toEqualTypeOf<() => (target?: RefreshTarget) => Promise<void>>()
   expectTypeOf(useView).toEqualTypeOf<(address: ViewTargetAddress | null) => ContentResult>()
   expectTypeOf(useZone).toEqualTypeOf<(node: ZoneNode) => ContentResult>()
   expectTypeOf(useViewAddress).toEqualTypeOf<() => ViewTargetAddress | null>()
+})
+
+test('useRefresh accepts no target, zones by ID, or a view address, and refuses other targets', () => {
+  expectTypeOf<RefreshTarget>().toEqualTypeOf<ViewTargetAddress | { zones: string[] }>()
+  const refresh = useRefresh()
+
+  expectTypeOf(refresh()).toEqualTypeOf<Promise<void>>()
+  expectTypeOf(refresh({ zones: ['payments'] })).toEqualTypeOf<Promise<void>>()
+  expectTypeOf(refresh({ resource: 'customers', view: 'index' })).toEqualTypeOf<Promise<void>>()
+  expectTypeOf(refresh({ resource: 'invoices', view: 'show', args: ['42'] })).toEqualTypeOf<
+    Promise<void>
+  >()
+
+  // @ts-expect-error a refresh target is a view address or `{ zones }`, not a zone address
+  void refresh({ resource: 'invoices', zone: 'payments' })
+  // @ts-expect-error zones is an array of zone IDs
+  void refresh({ zones: 'payments' })
+  // @ts-expect-error a view target is an address object, not a path string
+  void refresh('/invoices/show/42')
+  // @ts-expect-error the view address is passed directly, without a `view` wrapper
+  void refresh({ view: { resource: 'customers', view: 'index' } })
 })
 
 test('gives the state and the error of a request', () => {
