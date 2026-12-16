@@ -172,6 +172,43 @@ test('refresh with a view address matches its args exactly', async () => {
   expect(server.callsOf(otherInvoice)).toHaveLength(1)
 })
 
+test('refresh with a view address matches its args exactly and skips views with longer args', async () => {
+  const nestedView = '/backlit/views/invoices/show/42/notes'
+  const server = fakeServer({
+    '/backlit/manifest': MANIFEST,
+    [INVOICE]: success([note('Invoice 42')]),
+    [nestedView]: success([note('Invoice 42 notes')]),
+  })
+  const { Provider } = dataAt('/invoices/show/42', server)
+  await render(
+    <>
+      <FixedViewProbe
+        name="invoice-42"
+        address={{ resource: 'invoices', view: 'show', args: ['42'] }}
+      />
+      <FixedViewProbe
+        name="invoice-42-notes"
+        address={{ resource: 'invoices', view: 'show', args: ['42', 'notes'] }}
+      />
+      <RefreshButton
+        label="Refresh 42"
+        target={{ resource: 'invoices', view: 'show', args: ['42'] }}
+      />
+    </>,
+    { wrapper: Provider }
+  )
+  await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('Invoice 42 notes', { exact: true })).toBeVisible()
+  server.answer(INVOICE, success([note('Invoice 42 v2')]))
+  server.answer(nestedView, success([note('Invoice 42 notes v2')]))
+
+  await userEvent.click(page.getByRole('button', { name: 'Refresh 42' }))
+
+  await expect.element(page.getByText('Invoice 42 v2', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('Invoice 42 notes', { exact: true })).toBeVisible()
+  expect(server.callsOf(nestedView)).toHaveLength(1)
+})
+
 test('refresh with args [] reloads a view mounted without args', async () => {
   const server = invoiceServer()
   const { Provider } = dataAt('/customers/index', server)
@@ -190,6 +227,40 @@ test('refresh with args [] reloads a view mounted without args', async () => {
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh customers' }))
 
+  await expect.element(page.getByText('Northwind v2', { exact: true })).toBeVisible()
+})
+
+test('the promise of refresh with no target resolves only after every view on the page has come', async () => {
+  const server = invoiceServer()
+  const { Provider } = dataAt('/invoices/show/42', server)
+  await render(
+    <>
+      <FixedViewProbe
+        name="invoice"
+        address={{ resource: 'invoices', view: 'show', args: ['42'] }}
+      />
+      <FixedViewProbe name="customers" address={{ resource: 'customers', view: 'index' }} />
+      <RefreshButton label="Refresh all" />
+    </>,
+    { wrapper: Provider }
+  )
+  await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('Northwind', { exact: true })).toBeVisible()
+  server.hold(INVOICE)
+  server.hold(CUSTOMERS)
+  server.answer(INVOICE, success([note('Invoice 42 v2')]))
+  server.answer(CUSTOMERS, success([note('Northwind v2')]))
+
+  await userEvent.click(page.getByRole('button', { name: 'Refresh all' }))
+  await expect.poll(() => server.callsOf(INVOICE).length).toBe(2)
+  await expect.poll(() => server.callsOf(CUSTOMERS).length).toBe(2)
+
+  server.release(INVOICE)
+  await expect.element(page.getByText('Invoice 42 v2', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('Refresh all status: pending', { exact: true })).toBeVisible()
+
+  server.release(CUSTOMERS)
+  await expect.element(page.getByText('Refresh all status: done', { exact: true })).toBeVisible()
   await expect.element(page.getByText('Northwind v2', { exact: true })).toBeVisible()
 })
 
