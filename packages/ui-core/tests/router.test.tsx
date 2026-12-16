@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 
-import { PageProbe, routerAt } from './helpers/router.tsx'
+import { PageProbe, routerAt, SecondForm } from './helpers/router.tsx'
 
 test('useRouter gives the location "/invoices?page=2" of a memory router at that path', async () => {
   const { Provider } = routerAt('/invoices?page=2')
@@ -95,12 +95,33 @@ test('when the changes are saved while the leave warning holds a link, the warni
   await expect.element(page.getByText('/', { exact: true })).toBeVisible()
 })
 
-test('a memory router is not pending after a click on a link goes to "/invoices"', async () => {
+test('when one of two forms saves its changes, the leave warning of the other still holds a click on a link', async () => {
   const { Provider } = routerAt('/')
-  await render(<PageProbe unsaved={false} />, { wrapper: Provider })
+  const { rerender } = await render(
+    <>
+      <PageProbe unsaved />
+      <SecondForm unsaved />
+    </>,
+    { wrapper: Provider }
+  )
+  await rerender(
+    <>
+      <PageProbe unsaved />
+      <SecondForm unsaved={false} />
+    </>
+  )
 
   await userEvent.click(page.getByRole('link', { name: 'Invoices' }))
 
-  await expect.element(page.getByText('/invoices', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('Loading the next page')).not.toBeInTheDocument()
+  await expect.element(page.getByRole('alertdialog', { name: 'Leave this page?' })).toBeVisible()
+  await expect.element(page.getByText('/', { exact: true })).toBeVisible()
+})
+
+test('the Link of a memory router gives aria-current="page" to its link', async () => {
+  const { Provider } = routerAt('/')
+  await render(<PageProbe unsaved={false} />, { wrapper: Provider })
+
+  await expect
+    .element(page.getByRole('link', { name: 'Home' }))
+    .toHaveAttribute('aria-current', 'page')
 })

@@ -20,18 +20,20 @@ export function routerAt(path: string): {
 
 /**
  * A page of the app. It renders a link and a button from the adapter of
- * `useRouter`, shows the location and the pending page, and shows a dialog while
+ * `useRouter`, shows the location, and shows a dialog while
  * `useLeaveWarning(unsaved)` holds a navigation.
  */
 export function PageProbe({ unsaved }: { unsaved: boolean }): React.ReactElement {
-  const { Link, useLocation, useNavigate, usePending } = useRouter()
+  const { Link, useLocation, useNavigate } = useRouter()
   const location = useLocation()
   const navigate = useNavigate()
-  const pending = usePending()
   const warning = useLeaveWarning(unsaved)
 
   return (
     <>
+      <Link to="/" aria-current="page">
+        Home
+      </Link>
       <Link to="/invoices">Invoices</Link>
       <button type="button" onClick={() => navigate('/customers')}>
         Customers
@@ -41,7 +43,6 @@ export function PageProbe({ unsaved }: { unsaved: boolean }): React.ReactElement
           ? `${location.pathname}?${location.search.toString()}`
           : location.pathname}
       </output>
-      {pending && <p>Loading the next page</p>}
       {warning.blocked && (
         <div role="alertdialog" aria-label="Leave this page?">
           <button type="button" onClick={warning.proceed}>
@@ -54,4 +55,13 @@ export function PageProbe({ unsaved }: { unsaved: boolean }): React.ReactElement
       )}
     </>
   )
+}
+
+/**
+ * A second form of the page, with a leave warning of its own and no
+ * elements.
+ */
+export function SecondForm({ unsaved }: { unsaved: boolean }): null {
+  useLeaveWarning(unsaved)
+  return null
 }
