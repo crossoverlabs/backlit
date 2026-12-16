@@ -11,8 +11,13 @@ export {
   E_MISSING_DEFECTS_PROVIDER,
   RecordValue,
   useDefect,
+  useLeaveWarning,
+  useRouter,
+  type Blocker,
   type Defect,
   type DefectReporter,
+  type LinkProps,
+  type RouterAdapter,
 } from '@usebacklit/ui-core'
 export {
   createIcon,

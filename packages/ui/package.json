@@ -23,6 +23,18 @@
       "types": "./dist/main.d.ts",
       "default": "./dist/main.js"
     },
+    "./tanstack-router": {
+      "types": "./dist/tanstack_router.d.ts",
+      "default": "./dist/tanstack_router.js"
+    },
+    "./next": {
+      "types": "./dist/next_router.d.ts",
+      "default": "./dist/next_router.js"
+    },
+    "./memory-router": {
+      "types": "./dist/memory_router.d.ts",
+      "default": "./dist/memory_router.js"
+    },
     "./styles.css": "./src/styles.css"
   },
   "files": [
@@ -43,19 +55,31 @@
     "react-hook-form": "catalog:"
   },
   "peerDependencies": {
+    "@tanstack/react-router": "catalog:peers",
     "@usebacklit/design-system": "workspace:*",
+    "next": "catalog:peers",
     "react": "catalog:peers",
     "react-dom": "catalog:peers"
+  },
+  "peerDependenciesMeta": {
+    "@tanstack/react-router": {
+      "optional": true
+    },
+    "next": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@usebacklit/design-system": "workspace:*",
     "@usebacklit/oxlint-config": "workspace:*",
     "@usebacklit/tsconfig": "workspace:*",
     "@tailwindcss/vite": "catalog:",
+    "@tanstack/react-router": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "@vitest/browser-playwright": "catalog:",
+    "next": "catalog:",
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",
     "playwright": "catalog:",
