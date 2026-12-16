@@ -20,6 +20,8 @@ import {
   type FieldValueProps,
   type IconRegistry,
   type ManifestResult,
+  type RequestError,
+  type RequestState,
   type RouterAdapterContract,
 } from '../../src/main.ts'
 import { createMemoryRouter } from '../../src/routers/memory_router.ts'
@@ -127,6 +129,13 @@ test('gives the hooks of the data of ui-core', () => {
   expectTypeOf(useView).toEqualTypeOf<(address: ViewTargetAddress | null) => ContentResult>()
   expectTypeOf(useZone).toEqualTypeOf<(node: ZoneNode) => ContentResult>()
   expectTypeOf(useViewAddress).toEqualTypeOf<() => ViewTargetAddress | null>()
+})
+
+test('gives the state and the error of a request', () => {
+  expectTypeOf<RequestState>().toEqualTypeOf<'loading' | 'refreshing' | 'ready' | 'error'>()
+  expectTypeOf<RequestError>().toEqualTypeOf<{ status: number; message?: string }>()
+  expectTypeOf<ManifestResult['state']>().toEqualTypeOf<RequestState>()
+  expectTypeOf<ContentResult['error']>().toEqualTypeOf<RequestError | null>()
 })
 
 test('E_MISSING_DATA_PROVIDER is an error with a code', () => {

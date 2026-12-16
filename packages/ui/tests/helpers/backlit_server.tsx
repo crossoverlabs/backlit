@@ -21,16 +21,17 @@ export function success(content: SlotNodes): unknown {
 }
 
 /**
- * A fake Backlit server behind a function with the shape of `fetch`. It
- * answers `/backlit/manifest` with the manifest of the fake app, and each
+ * A fake Backlit server behind a function with the shape of `fetch`, at
+ * `endpoint`. It answers `<endpoint>/manifest` with the manifest of the fake
+ * app, and each
  * other path from `answers` with a Backlit response. A path with no answer
  * gets `404`. It holds each request of a path that the test gives to
  * `hold`, until the request is aborted. Each URL that it gets goes into
  * `calls`.
  */
-export function fakeServer(answers: Record<string, unknown> = {}) {
+export function fakeServer(answers: Record<string, unknown> = {}, endpoint = '/backlit') {
   const table = new Map<string, unknown>([
-    ['/backlit/manifest', MANIFEST],
+    [`${endpoint}/manifest`, MANIFEST],
     ...Object.entries(answers),
   ])
   const calls: string[] = []
@@ -83,12 +84,18 @@ export async function moveClock(ms: number): Promise<void> {
 
 /**
  * A `BacklitProvider` with the memory router at `path`, the endpoint
- * `/backlit` and the `note` block. It gives the provider only the props of
- * `props`, so a prop that the test leaves out takes its default.
+ * `/backlit` unless `props` gives another, and the `note` block. It gives
+ * the provider only the props of `props`, so a prop that the test leaves out
+ * takes its default.
  */
 export function backlitAt(
   path: string,
-  props: { fetch?: typeof globalThis.fetch; slowAfter?: number; basePath?: string } = {}
+  props: {
+    endpoint?: string
+    fetch?: typeof globalThis.fetch
+    slowAfter?: number
+    basePath?: string
+  } = {}
 ) {
   const router = createMemoryRouter(path)
   const components: ComponentRegistry = { note: NoteBlock }

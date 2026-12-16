@@ -16,15 +16,15 @@ import {
 import { noteBlock, totalsZone } from './helpers/blocks.tsx'
 import { E_MISSING_DATA_PROVIDER } from '../src/main.ts'
 
-test('useManifest requests "/backlit/manifest" through the fetch of the app, and gives "Acme admin"', async () => {
-  const server = fakeServer()
-  const { Provider } = backlitAt('/', { fetch: server.fetch })
+test('with the endpoint "/api/admin", useManifest requests "/api/admin/manifest" through the fetch of the app, and gives "Acme admin"', async () => {
+  const server = fakeServer({}, '/api/admin')
+  const { Provider } = backlitAt('/', { endpoint: '/api/admin', fetch: server.fetch })
 
   await render(<ManifestProbe />, { wrapper: Provider })
 
   await expect.element(page.getByText('manifest: Acme admin')).toBeVisible()
   await expect.element(page.getByText('manifest state: ready')).toBeVisible()
-  expect(server.calls).toEqual(['/backlit/manifest'])
+  expect(server.calls).toEqual(['/api/admin/manifest'])
 })
 
 test('with no fetch, useManifest requests "/backlit/manifest" of the server through the fetch of the platform', async () => {
@@ -134,4 +134,21 @@ test('useManifest outside a BacklitProvider throws E_MISSING_DATA_PROVIDER', asy
   const rendering = render(<ManifestProbe />)
 
   await expect(rendering).rejects.toThrow(E_MISSING_DATA_PROVIDER)
+})
+
+test('with the endpoint "/api/admin" and basePath "/admin", useView at "/admin/invoices/show/42" requests "/api/admin/views/invoices/show/42"', async () => {
+  const server = fakeServer(
+    { '/api/admin/views/invoices/show/42': success([noteBlock('Invoice 42')]) },
+    '/api/admin'
+  )
+  const { Provider } = backlitAt('/admin/invoices/show/42', {
+    endpoint: '/api/admin',
+    basePath: '/admin',
+    fetch: server.fetch,
+  })
+
+  await render(<ViewProbe />, { wrapper: Provider })
+
+  await expect.element(page.getByRole('heading', { name: 'Invoice 42' })).toBeVisible()
+  expect(server.calls).toEqual(['/api/admin/manifest', '/api/admin/views/invoices/show/42'])
 })
