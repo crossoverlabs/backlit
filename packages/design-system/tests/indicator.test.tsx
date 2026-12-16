@@ -34,9 +34,10 @@ test('an indicator hides its dot from assistive technology', async () => {
 test('an indicator with a tone that has no rule draws its dot as neutral', async () => {
   const neutral = computedColour('var(--muted-foreground)')
   await render(<Indicator tone="nope">Unknown</Indicator>)
-  // beacon-allow ui-design-tests: the dot has no role and no text, and `data-slot` is its stable name (docs/packages.md); the colour is the only result of a tone rule (decision 0019)
+  // beacon-allow ui-design-tests: breaks the no-querySelector rule because the dot has no role and no text, and `data-slot` is its stable name (docs/packages.md)
   const part = page.elementLocator(elementBySlot('indicator-dot'))
 
+  // beacon-allow ui-design-tests: breaks the no-colour-assertions rule because the dot colour is the only observable result of the neutral tone fallback (decision 0019)
   await expect.element(part).toHaveStyle({ backgroundColor: neutral })
 })
 
