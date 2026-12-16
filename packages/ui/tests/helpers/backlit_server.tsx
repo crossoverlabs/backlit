@@ -22,50 +22,117 @@ export function success(content: SlotNodes): unknown {
   return { backlit: '0.4.0', type: 'success', status: 200, content }
 }
 
+/** An error response from a Backlit server. */
+export function errorResponse(status: number, message?: string): unknown {
+  return message === undefined
+    ? { backlit: '0.4.0', type: 'error', status }
+    : { backlit: '0.4.0', type: 'error', status, message }
+}
+
+/** One recorded request to the fake server with its timestamp. */
+export type ServerCall = {
+  url: string
+  at: number
+}
+
+type ServerAnswer = { kind: 'body'; status: number; body: unknown } | { kind: 'offline' }
+
 /**
  * A fake Backlit server behind a function with the shape of `fetch`, at
  * `endpoint`. It answers `<endpoint>/manifest` with the manifest of the fake
- * app, and each
- * other path from `answers` with a Backlit response. A path with no answer
- * gets `404`. It holds each request of a path that the test gives to
- * `hold`, until the request is aborted. Each URL that it gets goes into
- * `calls`.
+ * app, and each other path from `answers` with a Backlit response. A path with
+ * no answer gets `404`. It holds each request of a path that the test gives to
+ * `hold`, until `release` is called or the request is aborted. Each URL that
+ * it gets goes into `calls` (and with its timestamp into `recorded`).
  */
 export function fakeServer(answers: Record<string, unknown> = {}, endpoint = '/backlit') {
-  const table = new Map<string, unknown>([
-    [`${endpoint}/manifest`, MANIFEST],
-    ...Object.entries(answers),
+  const table = new Map<string, ServerAnswer>([
+    [`${endpoint}/manifest`, { kind: 'body', status: 200, body: MANIFEST }],
+    ...Object.entries(answers).map(([url, body]): [string, ServerAnswer] => [
+      url,
+      { kind: 'body', status: 200, body },
+    ]),
   ])
   const calls: string[] = []
-  const held = new Set<string>()
+  const recorded: ServerCall[] = []
+  const held = new Map<string, (() => void)[]>()
 
   const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
     calls.push(url)
-    if (held.has(url)) {
-      return new Promise<Response>((_resolve, reject) => {
-        init?.signal?.addEventListener('abort', () => {
-          reject(new DOMException('The request was aborted', 'AbortError'))
-        })
+    recorded.push({ url, at: Date.now() })
+
+    return new Promise<Response>((resolve, reject) => {
+      const respond = () => {
+        const entry = table.get(url)
+        if (entry === undefined) {
+          resolve(new Response(null, { status: 404 }))
+          return
+        }
+        if (entry.kind === 'offline') {
+          reject(new TypeError('Failed to fetch'))
+          return
+        }
+        resolve(
+          new Response(JSON.stringify(entry.body), {
+            status: entry.status,
+            headers: { 'content-type': BACKLIT },
+          })
+        )
+      }
+
+      const queue = held.get(url)
+      if (queue === undefined) {
+        respond()
+        return
+      }
+      queue.push(respond)
+      init?.signal?.addEventListener('abort', () => {
+        const at = queue.indexOf(respond)
+        if (at === -1) {
+          return
+        }
+        queue.splice(at, 1)
+        reject(new DOMException('The request was aborted', 'AbortError'))
       })
-    }
-    const body = table.get(url)
-    if (body === undefined) {
-      return new Response(null, { status: 404 })
-    }
-    return new Response(JSON.stringify(body), { headers: { 'content-type': BACKLIT } })
+    })
   }) as typeof globalThis.fetch
 
   return {
     fetch,
     calls,
+    recorded,
     /** Sets the next Backlit response of `url`. */
-    set(url: string, body: unknown) {
-      table.set(url, body)
+    set(url: string, body: unknown, status = 200) {
+      table.set(url, { kind: 'body', status, body })
     },
-    /** Holds each next request of `url`. */
+    /** Sets `url` to fail with a Backlit `error` response of `status` and optional `message`. */
+    fail(url: string, status: number, message?: string) {
+      table.set(url, { kind: 'body', status, body: errorResponse(status, message) })
+    },
+    /** Sets `url` to reject with a network error (no HTTP response). */
+    offline(url: string) {
+      table.set(url, { kind: 'offline' })
+    },
+    /** Holds each next request of `url` until `release` or abort. */
     hold(url: string) {
-      held.add(url)
+      held.set(url, held.get(url) ?? [])
+    },
+    /** Releases the oldest held request of `url` and stops holding if `drain` is false. */
+    release(url: string) {
+      held.get(url)?.shift()?.()
+    },
+    /** Stops holding future requests of `url` and releases any waiting ones. */
+    unhold(url: string) {
+      const queue = held.get(url)
+      held.delete(url)
+      while (queue !== undefined && queue.length > 0) {
+        queue.shift()?.()
+      }
+    },
+    /** Returns the recorded calls matching `url`. */
+    callsOf(url: string) {
+      return recorded.filter((call) => call.url === url)
     },
   }
 }
@@ -101,14 +168,15 @@ export function backlitAt(
     fetch?: typeof globalThis.fetch
     slowAfter?: number
     basePath?: string
+    components?: ComponentRegistry
   } = {}
 ) {
   const router = createMemoryRouter(path)
-  const components: ComponentRegistry = { note: NoteBlock }
+  const { components = { note: NoteBlock }, ...rest } = props
 
   function Provider({ children }: { children: React.ReactNode }) {
     return (
-      <BacklitProvider router={router} endpoint="/backlit" components={components} {...props}>
+      <BacklitProvider router={router} endpoint="/backlit" components={components} {...rest}>
         {children}
       </BacklitProvider>
     )

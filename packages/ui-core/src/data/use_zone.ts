@@ -40,15 +40,22 @@ export function useZone(node: ZoneNode): ContentResult {
       initialData: node.slots.content,
       staleTime: Infinity,
       queryFn: async ({ signal }) => {
-        const startedAt = await zones.cancelNested(client.getQueryData(key))
-        const { resource, zone, args = [] } = node.address
-        const url = [endpoint, 'zones', ...[resource, zone, ...args].map(encodeURIComponent)].join(
-          '/'
-        )
-        const response = await fetch(url, { signal, headers: { [ZONE_ID_HEADER]: node.id } })
-        const content = await new ResponseReader(response).zoneContent()
-        zones.seedNested(content, startedAt)
-        return content
+        const finish = zones.startFetch(node.id)
+        try {
+          const startedAt = await zones.cancelNested(client.getQueryData(key))
+          const { resource, zone, args = [] } = node.address
+          const url = [
+            endpoint,
+            'zones',
+            ...[resource, zone, ...args].map(encodeURIComponent),
+          ].join('/')
+          const response = await fetch(url, { signal, headers: { [ZONE_ID_HEADER]: node.id } })
+          const content = await new ResponseReader(response).zoneContent()
+          zones.seedNested(content, startedAt)
+          return content
+        } finally {
+          finish()
+        }
       },
     },
     client

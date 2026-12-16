@@ -28,6 +28,9 @@ test('names each built-in icon and each icon that the app adds', () => {
     'check': 'check'
     'chevron-up': 'chevron-up'
     'chevron-down': 'chevron-down'
+    'warning': 'warning'
+    'not-found': 'not-found'
+    'offline': 'offline'
     'logo': 'logo'
     'close': 'close'
   }>()

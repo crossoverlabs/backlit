@@ -1,6 +1,6 @@
 import type { Slot, ViewTargetAddress, ZoneNode } from '@usebacklit/protocol'
 import type React from 'react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { expect } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
@@ -15,8 +15,10 @@ import {
   useView,
   useViewAddress,
   useZone,
+  useZoneProblems,
   type ContentResult,
   type RefreshTarget,
+  type ZoneProblems,
 } from '../../src/main.ts'
 
 /** What the fake server answers to one path. */
@@ -31,6 +33,7 @@ export type FetchCall = {
   url: string
   signal: AbortSignal | null
   zoneId: string | null
+  at: number
 }
 
 const BACKLIT = 'application/vnd.backlit+json'
@@ -82,7 +85,12 @@ export function fakeServer(answers: Record<string, Answer>) {
   const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
     const signal = init?.signal ?? null
-    calls.push({ url, signal, zoneId: new Headers(init?.headers).get('x-backlit-zone-id') })
+    calls.push({
+      url,
+      signal,
+      zoneId: new Headers(init?.headers).get('x-backlit-zone-id'),
+      at: Date.now(),
+    })
     const answer = table.get(url)
     if (answer === undefined) {
       throw new Error(`The fake server has no answer for ${url}`)
@@ -198,14 +206,27 @@ function Status({ name, result }: { name: string; result: ContentResult }) {
 /** The note block of the fake server. */
 type NoteNode = { kind: 'note'; text: string }
 
-/** Shows each note and each zone of `content`. */
+/** A block with a `content` slot, so tests can nest zones inside a block. */
+type CardNode = { kind: 'card'; title: string; slots: { content: Slot } }
+
+/** A card block that wraps `content` in its `content` slot. */
+export function card(title: string, content: Slot): Slot[number] {
+  const node: CardNode = { kind: 'card', title, slots: { content } }
+  return node as unknown as Slot[number]
+}
+
+/** Shows each note, card and zone of `content`. */
 function Content({ content }: { content: Slot }) {
-  const nodes = content as (ZoneNode | NoteNode)[]
+  const nodes = content as (ZoneNode | NoteNode | CardNode)[]
   return (
     <>
       {nodes.map((node) =>
         node.kind === 'zone' ? (
           <ZoneProbe key={node.id} node={node} />
+        ) : node.kind === 'card' ? (
+          <div key={node.title}>
+            <Content content={node.slots.content} />
+          </div>
         ) : (
           <p key={node.text}>{node.text}</p>
         )
@@ -352,4 +373,78 @@ export async function openInvoice(
 /** Clicks the button that refreshes the zone with the ID `id`. */
 export async function refreshZone(id: string): Promise<void> {
   await userEvent.click(page.getByRole('button', { name: `Refresh ${id}` }))
+}
+
+/**
+ * Renders the current view alongside the output of `useZoneProblems`, records
+ * each render count, `ZoneProblems` object and `failed` array into `records`,
+ * and gives links plus a button that forces a caller re-render.
+ */
+export function ZoneProblemsViewProbe({
+  records,
+  links = NO_LINKS,
+}: {
+  records?: { renders: number; problems: ZoneProblems; failed: string[] }[]
+  links?: string[]
+} = {}): React.ReactElement {
+  const view = useView(useViewAddress())
+  const { Link } = useRouter()
+  const problems = useZoneProblems(view.content)
+  const [renders, setRenders] = useState(0)
+  useEffect(() => {
+    records?.push({ renders, problems, failed: problems.failed })
+  })
+
+  return (
+    <section aria-label="Zone problems">
+      {links.map((to) => (
+        <Link key={to} to={to}>
+          Go to {to}
+        </Link>
+      ))}
+      <button
+        type="button"
+        onClick={() => {
+          setRenders((count) => count + 1)
+        }}
+      >
+        Rerender probe
+      </button>
+      <p>probe renders: {renders}</p>
+      <p>problems failed: {JSON.stringify(problems.failed)}</p>
+      <p>problems slow: {problems.slow ? 'yes' : 'no'}</p>
+      <Content content={view.content} />
+    </section>
+  )
+}
+
+/** Calls `useZoneProblems` directly with an empty slot, for testing outside `DataProvider`. */
+export function BareZoneProblemsProbe(): React.ReactElement {
+  const problems = useZoneProblems([])
+  return <p>{JSON.stringify(problems)}</p>
+}
+
+/**
+ * Renders the current view and lets the test toggle whether `useZoneProblems`
+ * receives the view's content or an empty slot.
+ */
+export function SwitchableZoneProblemsProbe(): React.ReactElement {
+  const view = useView(useViewAddress())
+  const [attached, setAttached] = useState(false)
+  const problems = useZoneProblems(attached ? view.content : [])
+
+  return (
+    <section aria-label="Switchable zone problems">
+      <button
+        type="button"
+        onClick={() => {
+          setAttached((value) => !value)
+        }}
+      >
+        Toggle problems
+      </button>
+      <p>problems slow: {problems.slow ? 'yes' : 'no'}</p>
+      <Content content={view.content} />
+    </section>
+  )
 }

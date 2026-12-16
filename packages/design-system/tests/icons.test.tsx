@@ -1,24 +1,34 @@
-import { Tick02Icon } from '@hugeicons/core-free-icons'
+import {
+  Alert02Icon,
+  FileNotFoundIcon,
+  Tick02Icon,
+  WifiOff01Icon,
+} from '@hugeicons/core-free-icons'
 import { expect, test } from 'vitest'
 import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { createIcon, Icon, IconsProvider } from '../src/main.ts'
 
-test('Icon draws the default icon of a name', async () => {
-  const Tick = createIcon(Tick02Icon)
+test.each([
+  ['check', Tick02Icon],
+  ['warning', Alert02Icon],
+  ['not-found', FileNotFoundIcon],
+  ['offline', WifiOff01Icon],
+] as const)('Icon draws the default icon of "%s"', async (name, svg) => {
+  const Expected = createIcon(svg)
   await render(
     <>
       <span data-testid="default">
-        <Icon name="check" />
+        <Icon name={name} />
       </span>
-      <span data-testid="tick">
-        <Tick />
+      <span data-testid="expected">
+        <Expected />
       </span>
     </>
   )
 
   expect(page.getByTestId('default').element().innerHTML).toBe(
-    page.getByTestId('tick').element().innerHTML
+    page.getByTestId('expected').element().innerHTML
   )
 })
 

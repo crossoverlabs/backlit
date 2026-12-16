@@ -5,6 +5,7 @@ export { useRefresh } from './data/use_refresh.ts'
 export { useView } from './data/use_view.ts'
 export { useViewAddress } from './data/use_view_address.ts'
 export { useZone } from './data/use_zone.ts'
+export { useZoneProblems } from './data/use_zone_problems.ts'
 export {
   createDefectReporter,
   type Defect,
@@ -26,4 +27,5 @@ export type {
   RequestError,
   RequestState,
   RouterAdapterContract,
+  ZoneProblems,
 } from './types.ts'

@@ -18,6 +18,8 @@ import type { BlockShape, Slot, ZoneNode } from '@usebacklit/protocol'
  */
 export class ZoneCache {
   readonly #client: QueryClient
+  readonly #fetches = new Map<string, { startedAt: number }>()
+  readonly #listeners = new Set<() => void>()
 
   constructor(client: QueryClient) {
     this.#client = client
@@ -26,6 +28,96 @@ export class ZoneCache {
   /** The query key of the zone with the ID `id`. */
   keyOf(id: string): readonly ['zone', string] {
     return ['zone', id]
+  }
+
+  /**
+   * Records that a request of the zone `id` started now, and notifies
+   * listeners. The returned function clears the record when that request ends,
+   * leaving any newer request of the same zone intact.
+   */
+  startFetch(id: string): () => void {
+    const entry = { startedAt: Date.now() }
+    this.#fetches.set(id, entry)
+    this.#notify()
+
+    return () => {
+      if (this.#fetches.get(id) !== entry) {
+        return
+      }
+      this.#fetches.delete(id)
+      this.#notify()
+    }
+  }
+
+  /**
+   * Subscribes `listener` to changes in the zone queries and in the running
+   * zone requests. Returns a function that unsubscribes.
+   */
+  subscribe(listener: () => void): () => void {
+    this.#listeners.add(listener)
+    const unsubscribeCache = this.#client.getQueryCache().subscribe(listener)
+
+    return () => {
+      this.#listeners.delete(listener)
+      unsubscribeCache()
+    }
+  }
+
+  /**
+   * Subscribes `listener` to when zone requests start or end, and to query
+   * data updates that can add or remove nested zones (skipping query creation
+   * during render). Returns a function that unsubscribes.
+   */
+  subscribeFetches(listener: () => void): () => void {
+    this.#listeners.add(listener)
+    const unsubscribeCache = this.#client.getQueryCache().subscribe((event) => {
+      if (event.type === 'updated' && event.action.type === 'success') {
+        listener()
+      }
+    })
+    return () => {
+      this.#listeners.delete(listener)
+      unsubscribeCache()
+    }
+  }
+
+  /**
+   * The IDs of the zones inside `content`, at any depth, whose last request
+   * failed and that are not currently refreshing.
+   */
+  failedIn(content: Slot): string[] {
+    const failed: string[] = []
+    const seen = new Set<string>()
+    this.#walkAllZones(content, (zone) => {
+      if (seen.has(zone.id)) {
+        return
+      }
+      seen.add(zone.id)
+      const state = this.#client.getQueryState(this.keyOf(zone.id))
+      if (state !== undefined && state.status === 'error' && state.fetchStatus !== 'fetching') {
+        failed.push(zone.id)
+      }
+    })
+    return failed
+  }
+
+  /**
+   * The earliest start time among the currently running requests of the zones
+   * inside `content`, at any depth, or `null` when no zone in `content` is
+   * fetching.
+   */
+  earliestFetchStartIn(content: Slot): number | null {
+    let earliest: number | null = null
+    this.#walkAllZones(content, (zone) => {
+      const entry = this.#fetches.get(zone.id)
+      if (entry === undefined) {
+        return
+      }
+      if (earliest === null || entry.startedAt < earliest) {
+        earliest = entry.startedAt
+      }
+    })
+    return earliest
   }
 
   /**
@@ -61,6 +153,22 @@ export class ZoneCache {
       }
       this.#client.setQueryData(key, zone.slots.content)
       this.seedNested(zone.slots.content, startedAt)
+    })
+  }
+
+  /** Notifies each listener of `startFetch` changes. */
+  #notify(): void {
+    for (const listener of this.#listeners) {
+      listener()
+    }
+  }
+
+  /** Walks every zone inside `slot` and inside each zone's cached or inline content, at any depth. */
+  #walkAllZones(slot: Slot, visit: (zone: ZoneNode) => void): void {
+    this.#eachZone(slot, (zone) => {
+      visit(zone)
+      const nested = this.#client.getQueryData<Slot>(this.keyOf(zone.id)) ?? zone.slots.content
+      this.#walkAllZones(nested, visit)
     })
   }
 

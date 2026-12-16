@@ -142,3 +142,12 @@ export type DataProviderProps = {
  * IDs.
  */
 export type RefreshTarget = ViewTargetAddress | { zones: string[] }
+
+/**
+ * The zones inside a content tree, at any depth, whose refresh failed, and
+ * whether any zone inside the tree has a slow request.
+ */
+export type ZoneProblems = {
+  failed: string[]
+  slow: boolean
+}
