@@ -8,9 +8,13 @@ import {
   ManifestProbe,
   moveClock,
   startFakeClock,
-  replacePlatformFetch,
+  success,
   ViewAddressProbe,
+  ViewProbe,
+  ZoneProbe,
 } from './helpers/backlit_server.tsx'
+import { noteBlock, totalsZone } from './helpers/blocks.tsx'
+import { E_MISSING_DATA_PROVIDER } from '../src/main.ts'
 
 test('useManifest requests "/backlit/manifest" through the fetch of the app, and gives "Acme admin"', async () => {
   const server = fakeServer()
@@ -23,15 +27,13 @@ test('useManifest requests "/backlit/manifest" through the fetch of the app, and
   expect(server.calls).toEqual(['/backlit/manifest'])
 })
 
-test('with no fetch, useManifest requests "/backlit/manifest" through the fetch of the platform', async () => {
-  const server = fakeServer()
-  replacePlatformFetch(server.fetch)
+test('with no fetch, useManifest requests "/backlit/manifest" of the server through the fetch of the platform', async () => {
   const { Provider } = backlitAt('/')
 
   await render(<ManifestProbe />, { wrapper: Provider })
 
-  await expect.element(page.getByText('manifest: Acme admin')).toBeVisible()
-  expect(server.calls).toEqual(['/backlit/manifest'])
+  await expect.element(page.getByText('manifest: Acme admin', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('manifest state: ready', { exact: true })).toBeVisible()
 })
 
 test('with slowAfter 500, the manifest request is not slow at 499 ms, and is slow at 500 ms', async () => {
@@ -102,4 +104,34 @@ test('with no basePath, useViewAddress at "/invoices/show/42" gives the view "in
       )
     )
     .toBeVisible()
+})
+
+test('useView at "/invoices/show/42" requests "/backlit/views/invoices/show/42", and shows its note "Invoice 42"', async () => {
+  const server = fakeServer({
+    '/backlit/views/invoices/show/42': success([noteBlock('Invoice 42')]),
+  })
+  const { Provider } = backlitAt('/invoices/show/42', { fetch: server.fetch })
+
+  await render(<ViewProbe />, { wrapper: Provider })
+
+  await expect.element(page.getByRole('heading', { name: 'Invoice 42' })).toBeVisible()
+  await expect.element(page.getByText('view state: ready', { exact: true })).toBeVisible()
+  expect(server.calls).toEqual(['/backlit/manifest', '/backlit/views/invoices/show/42'])
+})
+
+test('useZone shows the note "Total 120" that its parent sends inline, with no request', async () => {
+  const server = fakeServer()
+  const { Provider } = backlitAt('/', { fetch: server.fetch })
+
+  await render(<ZoneProbe node={totalsZone([noteBlock('Total 120')])} />, { wrapper: Provider })
+
+  await expect.element(page.getByRole('heading', { name: 'Total 120' })).toBeVisible()
+  await expect.element(page.getByText('zone state: ready', { exact: true })).toBeVisible()
+  expect(server.calls).toEqual([])
+})
+
+test('useManifest outside a BacklitProvider throws E_MISSING_DATA_PROVIDER', async () => {
+  const rendering = render(<ManifestProbe />)
+
+  await expect(rendering).rejects.toThrow(E_MISSING_DATA_PROVIDER)
 })

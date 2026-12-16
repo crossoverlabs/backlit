@@ -1,26 +1,38 @@
+import type { Slot as SlotNodes, ZoneNode } from '@usebacklit/protocol'
 import type React from 'react'
 import { onTestFinished, vi } from 'vitest'
 
-import { BacklitProvider, useManifest, useViewAddress } from '../../src/main.ts'
+import {
+  BacklitProvider,
+  Slot,
+  useManifest,
+  useView,
+  useViewAddress,
+  useZone,
+  type ComponentRegistry,
+} from '../../src/main.ts'
 import { createMemoryRouter } from '../../src/routers/memory_router.ts'
+import { NoteBlock } from './blocks.tsx'
+import { BACKLIT, MANIFEST } from './manifest.ts'
 
-const BACKLIT = 'application/vnd.backlit+json'
-
-/** The manifest of the fake app, titled "Acme admin". Its home view is `invoices.index`. */
-const MANIFEST = {
-  backlit: '0.4.0',
-  title: 'Acme admin',
-  home: { resource: 'invoices', view: 'index' },
-  navigation: [],
+/** A `success` response with `content`. */
+export function success(content: SlotNodes): unknown {
+  return { backlit: '0.4.0', type: 'success', status: 200, content }
 }
 
 /**
  * A fake Backlit server behind a function with the shape of `fetch`. It
- * answers `/backlit/manifest` with the manifest of the fake app. It holds
- * each request of a path that the test gives to `hold`, until the request is
- * aborted. Each URL that it gets goes into `calls`.
+ * answers `/backlit/manifest` with the manifest of the fake app, and each
+ * other path from `answers` with a Backlit response. A path with no answer
+ * gets `404`. It holds each request of a path that the test gives to
+ * `hold`, until the request is aborted. Each URL that it gets goes into
+ * `calls`.
  */
-export function fakeServer() {
+export function fakeServer(answers: Record<string, unknown> = {}) {
+  const table = new Map<string, unknown>([
+    ['/backlit/manifest', MANIFEST],
+    ...Object.entries(answers),
+  ])
   const calls: string[] = []
   const held = new Set<string>()
 
@@ -34,10 +46,11 @@ export function fakeServer() {
         })
       })
     }
-    if (url !== '/backlit/manifest') {
+    const body = table.get(url)
+    if (body === undefined) {
       return new Response(null, { status: 404 })
     }
-    return new Response(JSON.stringify(MANIFEST), { headers: { 'content-type': BACKLIT } })
+    return new Response(JSON.stringify(body), { headers: { 'content-type': BACKLIT } })
   }) as typeof globalThis.fetch
 
   return {
@@ -48,20 +61,6 @@ export function fakeServer() {
       held.add(url)
     },
   }
-}
-
-/**
- * Puts `fetch` in place of the `fetch` of the platform until the end of the
- * test.
- */
-export function replacePlatformFetch(fetch: typeof globalThis.fetch): void {
-  const original = Object.getOwnPropertyDescriptor(globalThis, 'fetch')
-  Object.defineProperty(globalThis, 'fetch', { configurable: true, writable: true, value: fetch })
-  onTestFinished(() => {
-    if (original !== undefined) {
-      Object.defineProperty(globalThis, 'fetch', original)
-    }
-  })
 }
 
 /** Turns on the fake clock until the end of the test. */
@@ -82,6 +81,29 @@ export async function moveClock(ms: number): Promise<void> {
   await vi.advanceTimersByTimeAsync(0)
 }
 
+/**
+ * A `BacklitProvider` with the memory router at `path`, the endpoint
+ * `/backlit` and the `note` block. It gives the provider only the props of
+ * `props`, so a prop that the test leaves out takes its default.
+ */
+export function backlitAt(
+  path: string,
+  props: { fetch?: typeof globalThis.fetch; slowAfter?: number; basePath?: string } = {}
+) {
+  const router = createMemoryRouter(path)
+  const components: ComponentRegistry = { note: NoteBlock }
+
+  function Provider({ children }: { children: React.ReactNode }) {
+    return (
+      <BacklitProvider router={router} endpoint="/backlit" components={components} {...props}>
+        {children}
+      </BacklitProvider>
+    )
+  }
+
+  return { Provider }
+}
+
 /** Shows what `useManifest` gives. */
 export function ManifestProbe(): React.ReactElement {
   const { manifest, state, slow, error } = useManifest()
@@ -100,24 +122,24 @@ export function ViewAddressProbe(): React.ReactElement {
   return <p>address: {JSON.stringify(useViewAddress())}</p>
 }
 
-/**
- * A `BacklitProvider` with the memory router at `path` and the endpoint
- * `/backlit`. It gives the provider only the props of `props`, so a prop
- * that the test leaves out takes its default.
- */
-export function backlitAt(
-  path: string,
-  props: { fetch?: typeof globalThis.fetch; slowAfter?: number; basePath?: string } = {}
-) {
-  const router = createMemoryRouter(path)
+/** Shows the state and the content of the view of the current location. */
+export function ViewProbe(): React.ReactElement {
+  const { content, state } = useView(useViewAddress())
+  return (
+    <section aria-label="View">
+      <p>view state: {state}</p>
+      <Slot nodes={content} />
+    </section>
+  )
+}
 
-  function Provider({ children }: { children: React.ReactNode }) {
-    return (
-      <BacklitProvider router={router} endpoint="/backlit" {...props}>
-        {children}
-      </BacklitProvider>
-    )
-  }
-
-  return { Provider }
+/** Shows the state and the content of the zone `node`. */
+export function ZoneProbe({ node }: { node: ZoneNode }): React.ReactElement {
+  const { content, state } = useZone(node)
+  return (
+    <section aria-label="Zone">
+      <p>zone state: {state}</p>
+      <Slot nodes={content} />
+    </section>
+  )
 }

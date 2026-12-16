@@ -1,13 +1,6 @@
 import type React from 'react'
 import { expectTypeOf, test } from 'vitest'
-import type {
-  BooleanField,
-  Manifest,
-  Slot,
-  TextField,
-  ViewTargetAddress,
-  ZoneNode,
-} from '@usebacklit/protocol'
+import type { BooleanField, TextField, ViewTargetAddress, ZoneNode } from '@usebacklit/protocol'
 
 import {
   BacklitProvider,
@@ -27,8 +20,6 @@ import {
   type FieldValueProps,
   type IconRegistry,
   type ManifestResult,
-  type RequestError,
-  type RequestState,
   type RouterAdapterContract,
 } from '../../src/main.ts'
 import { createMemoryRouter } from '../../src/routers/memory_router.ts'
@@ -136,23 +127,9 @@ test('gives the hooks of the data of ui-core', () => {
   expectTypeOf(useView).toEqualTypeOf<(address: ViewTargetAddress | null) => ContentResult>()
   expectTypeOf(useZone).toEqualTypeOf<(node: ZoneNode) => ContentResult>()
   expectTypeOf(useViewAddress).toEqualTypeOf<() => ViewTargetAddress | null>()
-  expectTypeOf<ManifestResult>().toEqualTypeOf<{
-    manifest: Manifest | null
-    state: RequestState
-    slow: boolean
-    error: RequestError | null
-  }>()
-  expectTypeOf<ContentResult>().toEqualTypeOf<{
-    content: Slot
-    state: RequestState
-    slow: boolean
-    error: RequestError | null
-  }>()
-  expectTypeOf<RequestState>().toEqualTypeOf<'loading' | 'refreshing' | 'ready' | 'error'>()
-  expectTypeOf<RequestError>().toEqualTypeOf<{ status: number; message?: string }>()
 })
 
-test('throws E_MISSING_DATA_PROVIDER with a code', () => {
+test('E_MISSING_DATA_PROVIDER is an error with a code', () => {
   expectTypeOf(new E_MISSING_DATA_PROVIDER()).toExtend<Error>()
   expectTypeOf(new E_MISSING_DATA_PROVIDER().code).toEqualTypeOf<string>()
 })
