@@ -67,7 +67,7 @@ export function DefaultShell({
     <div
       data-slot="shell"
       data-sidebar-open={isSidebarOpen}
-      className="flex min-h-screen flex-col bg-shell-body text-shell-panel-foreground"
+      className="group flex min-h-screen flex-col bg-shell-body text-shell-panel-foreground"
     >
       <ProgressBar active={busy} />
       <header
@@ -134,13 +134,14 @@ export function DefaultShell({
       </header>
       <div data-slot="shell-body" className="flex flex-1">
         {isSidebarOpen ? (
-          <nav
-            aria-label="Main"
-            data-slot="shell-sidebar"
-            aria-busy={manifestLoading || undefined}
-            className="flex w-48 shrink-0 flex-col bg-sidebar px-3 py-6 text-sm text-sidebar-foreground"
-          >
-            {manifestLoading ? (
+          // beacon-allow ui-component-design: A component that chooses only chooses — default_shell.tsx ships as one self-contained file that an app copies with no local imports, so the loading and loaded sidebar states cannot live in separate component files
+          manifestLoading ? (
+            <nav
+              aria-label="Main"
+              data-slot="shell-sidebar"
+              aria-busy="true"
+              className="flex w-48 shrink-0 flex-col bg-sidebar px-3 py-6 text-sm text-sidebar-foreground"
+            >
               <div
                 data-slot="shell-sidebar-skeleton"
                 role="status"
@@ -153,35 +154,33 @@ export function DefaultShell({
                   </div>
                 ))}
               </div>
-            ) : (
+            </nav>
+          ) : (
+            <nav
+              aria-label="Main"
+              data-slot="shell-sidebar"
+              className="flex w-48 shrink-0 flex-col bg-sidebar px-3 py-6 text-sm text-sidebar-foreground"
+            >
               <ul className="flex flex-col gap-0.5">
                 {entries.map((entry) => (
                   <li key={entry.to} data-slot="shell-nav-item">
                     <Link
                       to={entry.to}
                       {...(entry.active ? { 'aria-current': 'page' as const } : {})}
-                      className={
-                        entry.active
-                          ? 'flex h-7 items-center rounded-md bg-sidebar-accent px-2 text-sm font-medium text-sidebar-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring'
-                          : 'flex h-7 items-center rounded-md px-2 text-sm text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring'
-                      }
+                      className="flex h-7 items-center rounded-md px-2 text-sm text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium aria-[current=page]:text-sidebar-accent-foreground"
                     >
                       <span className="truncate">{entry.label}</span>
                     </Link>
                   </li>
                 ))}
               </ul>
-            )}
-          </nav>
+            </nav>
+          )
         ) : null}
         <main
           data-slot="shell-panel"
           aria-busy={busy || undefined}
-          className={
-            isSidebarOpen
-              ? 'my-2 mr-2 min-w-0 flex-1 rounded-2xl bg-shell-panel px-12 pt-8 pb-12 text-shell-panel-foreground shadow-shell-panel'
-              : 'm-2 min-w-0 flex-1 rounded-2xl bg-shell-panel px-12 pt-8 pb-12 text-shell-panel-foreground shadow-shell-panel'
-          }
+          className="m-2 min-w-0 flex-1 rounded-2xl bg-shell-panel px-12 pt-8 pb-12 text-shell-panel-foreground shadow-shell-panel group-data-[sidebar-open=true]:ml-0"
         >
           {children}
         </main>

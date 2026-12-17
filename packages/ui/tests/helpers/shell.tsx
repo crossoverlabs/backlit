@@ -153,10 +153,12 @@ export function ShellLink({ to, label }: { to: string; label: string }): React.R
 }
 
 /**
- * Returns every element inside `document` with `data-slot="<slot>"`.
+ * Returns every element inside `document` with `data-slot="<slot>"`, for parts
+ * with no ARIA role and no visible text (such as aria-hidden skeleton bars or
+ * verifying absent non-role brand spans).
  */
 export function elementsBySlot(slot: string): Element[] {
-  // beacon-allow ui-design-tests: skeleton bars are aria-hidden placeholders whose count is observed by their stable `data-slot`
-  // oxlint-disable-next-line backlit/no-dom-queries -- skeleton bars are aria-hidden placeholders with no role or text
+  // beacon-allow ui-design-tests: parts with no ARIA role and no visible text (aria-hidden skeleton bars and absent brand spans) have only their stable `data-slot` attribute to count them by
+  // oxlint-disable-next-line backlit/no-dom-queries -- parts with no ARIA role or visible text have only their stable `data-slot` attribute
   return Array.from(document.querySelectorAll(`[data-slot="${slot}"]`))
 }

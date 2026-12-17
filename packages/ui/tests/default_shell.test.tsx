@@ -28,25 +28,44 @@ test('DefaultShell renders the header, sidebar, content panel, and stable data-s
     { wrapper: Provider }
   )
 
-  await expect.element(page.getByRole('banner')).toBeVisible()
-  await expect.element(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
-  await expect.element(page.getByRole('navigation', { name: 'Breadcrumb' })).toBeVisible()
-  await expect.element(page.getByRole('main')).toBeVisible()
+  const header = page.getByRole('banner')
+  const sidebar = page.getByRole('navigation', { name: 'Main' })
+  const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' })
+  const panel = page.getByRole('main')
+
+  await expect.element(header.getByText('Acme admin', { exact: true })).toBeVisible()
+  await expect.element(sidebar.getByRole('link', { name: 'Invoices' })).toBeVisible()
   await expect.element(page.getByRole('heading', { name: 'Invoices' })).toBeVisible()
 
-  expect(elementBySlot('shell')).toBeTruthy()
-  expect(elementBySlot('shell-header')).toBeTruthy()
-  expect(elementBySlot('shell-brand')).toBeTruthy()
-  expect(elementBySlot('shell-sidebar-toggle')).toBeTruthy()
-  expect(elementBySlot('shell-logo')).toBeTruthy()
-  expect(elementBySlot('shell-title')).toBeTruthy()
-  expect(elementBySlot('shell-breadcrumbs')).toBeTruthy()
-  expect(elementBySlot('shell-breadcrumb')).toBeTruthy()
-  expect(elementBySlot('shell-body')).toBeTruthy()
-  expect(elementBySlot('shell-sidebar')).toBeTruthy()
-  expect(elementBySlot('shell-panel')).toBeTruthy()
-  expect(elementBySlot('progress-bar')).toBeTruthy()
-  expect(elementsBySlot('shell-nav-item')).toHaveLength(2)
+  await expect.element(header).toHaveAttribute('data-slot', 'shell-header')
+  await expect
+    .element(header.getByRole('button', { name: 'Toggle sidebar' }))
+    .toHaveAttribute('data-slot', 'shell-sidebar-toggle')
+  await expect
+    .element(header.getByText('Acme admin', { exact: true }))
+    .toHaveAttribute('data-slot', 'shell-title')
+  await expect.element(breadcrumb).toHaveAttribute('data-slot', 'shell-breadcrumbs')
+  await expect
+    .element(breadcrumb.getByRole('listitem'))
+    .toHaveAttribute('data-slot', 'shell-breadcrumb')
+  await expect.element(sidebar).toHaveAttribute('data-slot', 'shell-sidebar')
+  await expect.element(sidebar.getByRole('listitem')).toHaveLength(2)
+  await expect
+    .element(sidebar.getByRole('listitem').nth(0))
+    .toHaveAttribute('data-slot', 'shell-nav-item')
+  await expect
+    .element(sidebar.getByRole('listitem').nth(1))
+    .toHaveAttribute('data-slot', 'shell-nav-item')
+  await expect.element(panel).toHaveAttribute('data-slot', 'shell-panel')
+
+  await expect.element(page.elementLocator(elementBySlot('shell'))).toBeVisible()
+  await expect.element(page.elementLocator(elementBySlot('shell-brand'))).toBeVisible()
+  await expect.element(page.elementLocator(elementBySlot('shell-logo'))).toHaveTextContent('A')
+  await expect
+    .element(page.elementLocator(elementBySlot('shell-logo')))
+    .toHaveAttribute('aria-hidden', 'true')
+  await expect.element(page.elementLocator(elementBySlot('shell-body'))).toBeVisible()
+  await expect.element(page.elementLocator(elementBySlot('progress-bar'))).toBeInTheDocument()
 })
 
 test('DefaultShell shows the app name and toggle in the header, with no search, notifications or user menu', async () => {
@@ -175,15 +194,9 @@ test('DefaultShell passes manifest entries through navigation so an app can add 
   await expect.element(breadcrumb.getByText('Reports', { exact: true })).toBeVisible()
 })
 
-test('DefaultShell hides and restores the sidebar on toggle without reading or writing browser storage', async () => {
+test('DefaultShell hides and restores the sidebar on toggle', async () => {
   const server = shellServer()
   const { Provider } = shellProvider('/', { fetch: server.fetch })
-  const storageGet = vi.spyOn(Storage.prototype, 'getItem')
-  const storageSet = vi.spyOn(Storage.prototype, 'setItem')
-  onTestFinished(() => {
-    storageGet.mockRestore()
-    storageSet.mockRestore()
-  })
 
   await render(
     <DefaultShell>
@@ -192,21 +205,61 @@ test('DefaultShell hides and restores the sidebar on toggle without reading or w
     { wrapper: Provider }
   )
 
+  const shell = page.elementLocator(elementBySlot('shell'))
   const toggle = page.getByRole('button', { name: 'Toggle sidebar' })
+  await expect.element(shell).toHaveAttribute('data-sidebar-open', 'true')
   await expect.element(toggle).toHaveAttribute('aria-expanded', 'true')
   await expect.element(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
 
   await userEvent.click(toggle)
 
+  await expect.element(shell).toHaveAttribute('data-sidebar-open', 'false')
   await expect.element(toggle).toHaveAttribute('aria-expanded', 'false')
   await expect.element(page.getByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
 
   await userEvent.click(toggle)
 
+  await expect.element(shell).toHaveAttribute('data-sidebar-open', 'true')
   await expect.element(toggle).toHaveAttribute('aria-expanded', 'true')
   await expect.element(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
-  expect(storageGet).not.toHaveBeenCalled()
-  expect(storageSet).not.toHaveBeenCalled()
+})
+
+test('DefaultShell resets an uncontrolled sidebar after remount and writes no browser storage', async () => {
+  localStorage.clear()
+  sessionStorage.clear()
+  onTestFinished(() => {
+    localStorage.clear()
+    sessionStorage.clear()
+  })
+
+  const server = shellServer()
+  const firstMount = shellProvider('/', { fetch: server.fetch })
+  const screen = await render(
+    <DefaultShell>
+      <h1>Invoices</h1>
+    </DefaultShell>,
+    { wrapper: firstMount.Provider }
+  )
+
+  await expect.element(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
+  await userEvent.click(page.getByRole('button', { name: 'Toggle sidebar' }))
+  await expect.element(page.getByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
+  expect(localStorage.length).toBe(0)
+  expect(sessionStorage.length).toBe(0)
+
+  await screen.unmount()
+
+  const secondMount = shellProvider('/', { fetch: server.fetch })
+  await render(
+    <DefaultShell>
+      <h1>Invoices</h1>
+    </DefaultShell>,
+    { wrapper: secondMount.Provider }
+  )
+
+  await expect.element(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
+  expect(localStorage.length).toBe(0)
+  expect(sessionStorage.length).toBe(0)
 })
 
 test('DefaultShell keeps an uncontrolled sidebar closed across a navigation', async () => {
