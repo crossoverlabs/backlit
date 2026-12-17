@@ -56,7 +56,7 @@ test('a skeleton with no size props or style writes no style attribute', async (
 })
 
 test('width and height props override matching style keys while keeping other style properties', async () => {
-  await render(<Skeleton width={96} height={12} style={{ width: 20, opacity: 0.5 }} />)
+  await render(<Skeleton width={96} height={12} style={{ width: 20, height: 4, opacity: 0.5 }} />)
   // beacon-allow ui-design-tests: a decorative skeleton has no role and no text, and `data-slot` is its stable name (docs/packages.md)
   const skeleton = page.elementLocator(elementBySlot('skeleton'))
 
@@ -66,4 +66,41 @@ test('width and height props override matching style keys while keeping other st
   expect((skeleton.element() as HTMLElement).style.height).toBe('12px')
   // beacon-allow ui-design-tests: proving that `style` properties other than `width` and `height` are preserved checks the inline style property
   expect((skeleton.element() as HTMLElement).style.opacity).toBe('0.5')
+})
+
+test('a skeleton forwards style when width and height are omitted', async () => {
+  await render(<Skeleton style={{ opacity: 0.5 }} />)
+  // beacon-allow ui-design-tests: a decorative skeleton has no role and no text, and `data-slot` is its stable name (docs/packages.md)
+  const skeleton = page.elementLocator(elementBySlot('skeleton'))
+
+  // beacon-allow ui-design-tests: proving that `style` is forwarded when `width` and `height` are omitted checks inline style properties
+  expect((skeleton.element() as HTMLElement).style.opacity).toBe('0.5')
+  // beacon-allow ui-design-tests: proving that omitted `width` writes no inline width checks the inline style property
+  expect((skeleton.element() as HTMLElement).style.width).toBe('')
+  // beacon-allow ui-design-tests: proving that omitted `height` writes no inline height checks the inline style property
+  expect((skeleton.element() as HTMLElement).style.height).toBe('')
+})
+
+test.each([
+  {
+    name: 'width keeps style height',
+    props: { width: 96, style: { height: 20 } },
+    expectedWidth: '96px',
+    expectedHeight: '20px',
+  },
+  {
+    name: 'height keeps style width',
+    props: { height: 12, style: { width: 80 } },
+    expectedWidth: '80px',
+    expectedHeight: '12px',
+  },
+])('a skeleton with only $name', async ({ props, expectedWidth, expectedHeight }) => {
+  await render(<Skeleton {...props} />)
+  // beacon-allow ui-design-tests: a decorative skeleton has no role and no text, and `data-slot` is its stable name (docs/packages.md)
+  const skeleton = page.elementLocator(elementBySlot('skeleton'))
+
+  // beacon-allow ui-design-tests: `width` and `height` are plain sizing props of `Skeleton` (T-089), so proving single-axis merging checks inline style properties
+  expect((skeleton.element() as HTMLElement).style.width).toBe(expectedWidth)
+  // beacon-allow ui-design-tests: `width` and `height` are plain sizing props of `Skeleton` (T-089), so proving single-axis merging checks inline style properties
+  expect((skeleton.element() as HTMLElement).style.height).toBe(expectedHeight)
 })

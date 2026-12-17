@@ -40,14 +40,6 @@ test('an inactive progress bar writes data-active="false"', async () => {
   await expect.element(bar).toHaveAttribute('data-active', 'false')
 })
 
-test('an active progress bar writes data-active="true"', async () => {
-  await render(<ProgressBar active />)
-  // beacon-allow ui-design-tests: a decorative progress bar has no role and no text, and `data-slot` is its stable name (docs/packages.md)
-  const bar = page.elementLocator(elementBySlot('progress-bar'))
-
-  await expect.element(bar).toHaveAttribute('data-active', 'true')
-})
-
 test('a progress bar switches data-active when active changes from true to false', async () => {
   const screen = await render(<ProgressBar active />)
   // beacon-allow ui-design-tests: a decorative progress bar has no role and no text, and `data-slot` is its stable name (docs/packages.md)
