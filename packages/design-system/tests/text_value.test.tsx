@@ -11,7 +11,7 @@ test('a text value exposes its slot and class for theming', async () => {
   await expect.element(value).toHaveClass('cn-text-value')
 })
 
-test('a text value shows the text in full by default', async () => {
+test('a text value uses the full class by default', async () => {
   await render(<TextValue>Waiting on the supplier</TextValue>)
 
   await expect

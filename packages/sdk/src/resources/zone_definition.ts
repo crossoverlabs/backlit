@@ -71,7 +71,7 @@ export class ZoneDefinition<
    *
    * @example
    * ```ts
-   * const needsUser = !payments.isPublic
+   * const isPrivate = !payments.isPublic
    * ```
    */
   isPublic = false
@@ -149,7 +149,7 @@ export class ZoneDefinition<
    * success response. Pass through explicit Backlit responses unchanged. Throw
    * `RuntimeException` if no handler is registered.
    *
-   * @param ctx - The context of the call
+   * @param ctx - The `Context` for this zone, including its arguments and named parameters
    *
    * @example
    * ```ts

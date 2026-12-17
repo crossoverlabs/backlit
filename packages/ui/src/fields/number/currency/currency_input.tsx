@@ -17,7 +17,7 @@ import type { FieldInputProps } from '../../../types.ts'
 
 /**
  * Choose a currency input when the field has a three-letter currency code.
- * Otherwise, report a defect and fall back to a plain number input.
+ * Otherwise, report a defect and fall back to the plain number format.
  */
 export function CurrencyInput(
   props: FieldInputProps<Extract<NumberField, { role: 'input'; format: 'currency' }>>

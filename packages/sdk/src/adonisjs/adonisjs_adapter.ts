@@ -99,7 +99,7 @@ export class AdonisJsAdapter implements AdapterContract {
    * Log the error with the request logger from the AdonisJS HTTP context.
    */
   #logError: HttpErrorReporter = (error, ctx) => {
-    adonisContext(ctx)?.logger.error({ err: error }, 'Backlit call failed')
+    adonisContext(ctx)?.logger.error({ err: error }, 'Backlit request failed')
   }
 
   /**
@@ -247,6 +247,7 @@ export class AdonisJsAdapter implements AdapterContract {
     const iterator = events[Symbol.asyncIterator]()
     const encoder = new TextEncoder()
     return new ReadableStream<Uint8Array>({
+      /** Encode the next event or close the stream when the iterator ends. */
       async pull(controller) {
         const event = await iterator.next()
         if (event.done === true) {
@@ -255,6 +256,7 @@ export class AdonisJsAdapter implements AdapterContract {
           controller.enqueue(encoder.encode(event.value))
         }
       },
+      /** Ask the source iterator to stop when the reader cancels the stream. */
       async cancel() {
         await iterator.return?.()
       },

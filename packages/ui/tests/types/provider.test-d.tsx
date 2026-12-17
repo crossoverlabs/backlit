@@ -53,7 +53,7 @@ test('requires children', () => {
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('rejects a key that is not a field component', () => {
+test('rejects the misspelled registry key booleanSumary', () => {
   function PaidBadge(_props: FieldValueProps<Extract<BooleanField, { role: 'summary' }>>) {
     return null
   }

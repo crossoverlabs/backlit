@@ -181,7 +181,7 @@ If you set `decimals`, the UI rounds the displayed percentage to that many decim
 Because stored values are ratios while users edit in percent units, input limits and step sizes use different units:
 
 - `min` and `max` are **ratios**, matching the stored value. Set `max: 1` for `100%` and `min: 0` for `0%`.
-- `step` is in **percent units**, matching what the user edits. The default step of `1` adds `1%`, and `step: 5` adds `5%`.
+- `step` sets the increment in percentage points. The default step of `1` adds one percentage point. With `step: 5`, the value increases from 15% to 20% in one step.
 
 In the following examples, `discount` and `taxRate` use `format: 'percent'` across default formatting, fixed decimals, and bounded input.
 
@@ -374,7 +374,7 @@ In the following examples, `weight` uses a fixed `kilogram` unit in the `summary
 
 ### File sizes (`fileSize`)
 
-Set `format: 'fileSize'` when your database stores a size in **bytes**, such as an uploaded file size or a storage quota. TypeScript accepts `binary` and `inputUnit` only when `format: 'fileSize'` is set, both on `fields.number` and in `configure` callbacks.
+Set `format: 'fileSize'` when your database stores a size in **bytes**, such as an uploaded file size or a storage quota. Only `fileSize` accepts `binary`. Both `fileSize` and `duration` accept `inputUnit`, with different units for each format.
 
 In the `summary` and `detail` roles, the UI starts with bytes and picks the largest unit up to petabytes that keeps the absolute value at least 1. Smaller values stay in bytes. By default, the UI shows up to three significant digits. For example, it displays `2,450,000` bytes as `2.45 MB`. If rounding brings the value to `1000`, the UI moves up a unit, so `999,999` bytes displays as `1 MB`. Set `decimals` to show a fixed number of decimal places.
 
@@ -764,7 +764,7 @@ const compactPrice = price.configure({
 ```
 
 :::warning
-Changing `format` with `configure` keeps only the existing `label` and `description`. The SDK drops all other settings, including variants, limits, step size, precision, tone, prefixes, suffixes and format-specific options such as `currency`. Pass any settings you want for the new format in the same call. You can also override the label and description. Use `format: undefined` to switch back to a plain number.
+When you change `format` with `configure`, the SDK retains the label, description and per-record callbacks. It resets all other static options, including variants, limits, precision, tone, affixes and currency. Use `format: undefined` to switch back to a plain number.
 
 Dropping previous options prevents format-specific options or disallowed variants (such as `inputUnit: 'hour'` from a `duration` field, or `summaryVariant: 'bar'` on an `identifier` field) from leaking onto a format that does not support them.
 
@@ -806,7 +806,7 @@ Record options override the field settings. If multiple callbacks set the same o
 
 `FieldValue` merges the record’s options into `field` before rendering a built-in or custom component. The component receives the plain number in `value`. For inputs, use `RecordValue` from `@usebacklit/ui` to separate the value from its options before initializing the form.
 
-In the following example, `prepareInputField` uses `record.value` as the initial form value and passes `record.field` to `FieldInput` with the record’s options applied.
+Use the `defaultValue` returned by `prepareInputField` to initialize the form. The helper passes `record.field` to `FieldInput` with the record’s options already applied.
 
 ```tsx title="src/components/order_field.tsx"
 import type { NumberField } from '@usebacklit/protocol'
@@ -851,7 +851,7 @@ Your database or driver can return a numeric value as a JavaScript number, a big
 For strings, the built-in number remapper trims surrounding whitespace before parsing. In every format, a digit-only string (with an optional leading `-`) that a JavaScript number cannot represent losslessly is reported as a defect and omitted:
 
 - Leading zeros (such as `"000123"`) or `"-0"`, because converting the number back to text drops the leading zeros or sign.
-- Whole numbers outside the safe integer range (above `9,007,199,254,740,991` or below `-9,007,199,254,740,991`, such as `"1234567890123456789"`), because JavaScript numbers round them silently.
+- Whole numbers outside the safe integer range (above `9,007,199,254,740,991` or below `-9,007,199,254,740,991`, such as `"1234567890123456789"`), because JavaScript cannot represent every integer in this range exactly.
 
 Strings with a decimal fraction (such as `"1.50"`) are not digit-only strings and normalize to their numeric value (`1.5`).
 
@@ -870,7 +870,7 @@ In the following example, a record with `stock: null` displays `"—"` instead o
   isDefault
   record={{ stock: null }}
 >
-  Empty records render a dash so missing values stay visually distinct from zero.
+  The UI displays a dash for `stock: null` so users can distinguish it from zero.
 </FieldVariation>
 
 ## Next steps

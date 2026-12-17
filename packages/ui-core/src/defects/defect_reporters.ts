@@ -7,13 +7,13 @@
  * file that was distributed with this source code.
  */
 
-/** A problem in the data that the client can report without stopping. */
+/** A problem in the data or setup that the client can report without stopping. */
 export interface Defect {
   /** What went wrong, written by the code that found it. */
   message: string
 }
 
-/** Receives each defect. The app decides where it goes. */
+/** The app can log each defect, collect it or throw an error. */
 export type DefectReporter = (defect: Defect) => void
 
 /**

@@ -35,7 +35,7 @@ test('a slot renders "First", "Second" and "Third" in their order', async () => 
   await expect.element(headings.nth(2)).toHaveTextContent('Third')
 })
 
-test('a zone carries its ID "invoices.totals:42"', async () => {
+test('a zone sets data-zone-id to "invoices.totals:42"', async () => {
   const { Provider } = providerWith({ note: NoteBlock })
   await render(<Slot nodes={[totalsZone([noteBlock('Totals')])]} />, { wrapper: Provider })
 

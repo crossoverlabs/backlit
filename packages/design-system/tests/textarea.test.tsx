@@ -45,7 +45,7 @@ test('a textarea with aria-invalid reads as invalid', async () => {
   await expect.element(page.getByRole('textbox', { name: 'Notes' })).toBeInvalid()
 })
 
-test('a textarea inherits its Base UI field ID', async () => {
+test('the field label refers to the textarea ID', async () => {
   await render(
     <Field.Root>
       <Field.Label>Delivery notes</Field.Label>

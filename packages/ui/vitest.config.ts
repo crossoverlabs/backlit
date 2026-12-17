@@ -3,13 +3,13 @@ import tailwindcss from '@tailwindcss/vite'
 import { playwright } from '@vitest/browser-playwright'
 import { configDefaults, defineConfig } from 'vitest/config'
 
-/** The tests of a person in Germany, such as `field_input.de_de.test.tsx`. */
+/** Tests that run with the `de-DE` browser locale, such as `field_input.de_de.test.tsx`. */
 const germanTests = ['tests/**/*.de_de.test.tsx']
 
-/** The tests of a person who reads French, such as `field_value.fr.test.tsx`. */
+/** Tests that run with the `fr` browser locale, such as `field_value.fr.test.tsx`. */
 const frenchTests = ['tests/**/*.fr.test.tsx']
 
-/** The tests of a person who reads Swahili, such as `field_input.sw.test.tsx`. */
+/** Tests that run with the `sw` browser locale, such as `field_input.sw.test.tsx`. */
 const swahiliTests = ['tests/**/*.sw.test.tsx']
 
 export default defineConfig({

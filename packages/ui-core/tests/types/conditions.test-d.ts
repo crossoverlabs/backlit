@@ -24,14 +24,14 @@ test('accepts form values, a path reader and a defect reporter', () => {
   }>()
 })
 
-test('evaluates a condition with its options, and returns a boolean', () => {
+test('evaluate takes ConditionCheckOptions and returns a boolean', () => {
   const check = new ConditionCheck(condition)
 
   expectTypeOf(check.evaluate).parameters.toEqualTypeOf<[options: ConditionCheckOptions]>()
   expectTypeOf(check.evaluate).returns.toEqualTypeOf<boolean>()
 })
 
-test('accepts react-hook-form’s get function with any shape of form values', () => {
+test('accepts React Hook Form’s get for an object and a custom reader for undefined', () => {
   const check = new ConditionCheck(condition)
 
   expectTypeOf(check.evaluate).toBeCallableWith({
@@ -77,8 +77,8 @@ test('rejects a path reader that requires a numeric source', () => {
 
   expectTypeOf(check.evaluate).toBeCallableWith({
     values: {},
-    // @ts-expect-error get takes the source first, then the path
-    get: (path: number) => path,
+    // @ts-expect-error get must accept an unknown source
+    get: (source: number) => source,
     onDefect: createDefectReporter(),
   })
 })

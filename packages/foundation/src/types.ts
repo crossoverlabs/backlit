@@ -166,8 +166,9 @@ export type HttpAddress = CallAddress
 
 /**
  * Events on `backlit.foundation.http.handle` identify the handler by kind,
- * resource and name. The kernel adds the status when the reply is ready. It
- * omits arguments, request bodies, cookies, headers and user data.
+ * resource and name. The kernel sets the HTTP status when the reply is ready
+ * or, for a stream, when it ends. The kernel does not attach request data
+ * as separate fields. The original error can contain sensitive request data.
  */
 export type HttpHandleTracingData = {
   /** Whether the call renders a view, renders a zone or invokes an action. */
@@ -190,7 +191,7 @@ export type HttpHandleTracingData = {
 }
 
 /**
- * Receive the error and call context if the request or response stream fails unexpectedly.
+ * If the request or response stream fails, `onError` receives the error and the request’s `Context`.
  */
 export type HttpErrorReporter = (error: unknown, ctx: Context) => void | Promise<void>
 
@@ -368,7 +369,7 @@ export interface Handler<ParamNames extends readonly string[] = readonly string[
    * `App` populates `ctx.args` and `ctx.params` before calling the handler.
    * Only actions receive input.
    *
-   * @param ctx - Call context with typed arguments and named parameters
+   * @param ctx - The handler’s `Context` with typed arguments and named parameters
    * @param input - The input of an action, or `undefined` for a view or a zone
    *
    * @example

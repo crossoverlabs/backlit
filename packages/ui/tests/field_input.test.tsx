@@ -13,7 +13,7 @@ import {
   textField,
 } from './helpers/fields.tsx'
 
-test('a boolean field uses a checkbox by default', async () => {
+test('the checkbox variant edits a boolean field', async () => {
   const { Provider } = providerWith()
   await render(
     <TestForm values={{ isPaid: true }}>
@@ -319,7 +319,7 @@ test.each([
   {
     format: 'money',
     options: { format: 'currency', currency: 'USD', decimals: 0 },
-    // With no fraction digits, the input refuses the "." key, so the person pastes the fraction.
+    // Paste the fraction because the input ignores the decimal key when decimals is zero.
     entry: 'pasted',
     text: '12.6',
     value: 13,
@@ -439,7 +439,7 @@ test('an identifier field rejects the decimal mark', async () => {
   await expect.element(page.getByTestId('values')).toHaveTextContent('{"stock":104213}')
 })
 
-test('an identifier field has no step buttons, and the arrow keys keep its value', async () => {
+test('an identifier field hides Increase and ignores Arrow Up', async () => {
   const { Provider } = providerWith()
   await render(
     <TestForm values={{ stock: 104213 }}>
@@ -473,7 +473,7 @@ test('an identifier field shows its value with no group separators', async () =>
   await expect.element(page.getByRole('textbox')).toHaveValue('104213')
 })
 
-test('a number field passes min, max and step to the input', async () => {
+test('a number field stops at max and decreases by one step', async () => {
   const { Provider } = providerWith()
   await render(
     <TestForm values={{ stock: 8 }}>
@@ -663,7 +663,7 @@ test('an identifier with the prefix "#" shows a fixed "#" before the value', asy
   await expect.element(page.getByRole('textbox')).toHaveValue('104213')
 })
 
-test('an identifier with a suffix shows no suffix in the input, as its chip does', async () => {
+test('an identifier input shows the prefix and omits the suffix', async () => {
   const { Provider } = providerWith()
   await render(
     <TestForm values={{ stock: 104213 }}>
@@ -731,7 +731,7 @@ test('a currency input with minorUnits stores the amount in cents', async () => 
 })
 
 test.each([
-  // JPY has no fraction digits, so its input refuses the "." key, and the person pastes a fraction.
+  // Paste the fraction because JPY inputs ignore the decimal key.
   { currency: 'JPY', minorUnits: false, entry: 'pasted', text: '1580.6', value: 1581 },
   { currency: 'KWD', minorUnits: false, entry: 'typed', text: '3.5556', value: 3.556 },
   { currency: 'JPY', minorUnits: true, entry: 'typed', text: '1580', value: 1580 },
@@ -774,7 +774,7 @@ test.each([
   }
 )
 
-test('money with minorUnits shows the cents in the form as the amount', async () => {
+test('a USD input with minorUnits displays 120050 cents as 1,200.50', async () => {
   const { Provider } = providerWith()
   await render(
     <TestForm values={{ stock: 120050 }}>
@@ -834,7 +834,7 @@ test('a missing currency code triggers a plain number input and reports a defect
 
   await expect.element(page.getByRole('textbox')).toHaveValue('12')
   expect(defects).toContainEqual({
-    message: 'field "stock" requires a three-letter currency code. Using a plain number input.',
+    message: 'field "stock" requires a three-letter currency code. Using the plain number format.',
   })
 })
 
@@ -860,7 +860,7 @@ test.each([
     .toHaveTextContent(JSON.stringify({ stock: value }))
 })
 
-test('a percent field shows the ratio in the form in percent units', async () => {
+test('a percent input displays the stored ratio 0.29 as 29', async () => {
   const { Provider } = providerWith()
   await render(
     <TestForm values={{ stock: 0.29 }}>
@@ -937,32 +937,29 @@ test('a percent field with max 1 stops Arrow Up at 100', async () => {
 test.each([
   { step: undefined, value: 0.43 },
   { step: 5, value: 0.47 },
-])(
-  'a percent field with step $step adds it in percent units on Arrow Up',
-  async ({ step, value }) => {
-    const { Provider } = providerWith()
-    await render(
-      <TestForm values={{ stock: 0.42 }}>
-        <FieldInput
-          field={numberField({
-            role: 'input',
-            variant: 'input',
-            format: 'percent',
-            ...(step !== undefined && { step }),
-          })}
-          name="stock"
-        />
-      </TestForm>,
-      { wrapper: Provider }
-    )
+])('Arrow Up increases the stored ratio to $value with step $step', async ({ step, value }) => {
+  const { Provider } = providerWith()
+  await render(
+    <TestForm values={{ stock: 0.42 }}>
+      <FieldInput
+        field={numberField({
+          role: 'input',
+          variant: 'input',
+          format: 'percent',
+          ...(step !== undefined && { step }),
+        })}
+        name="stock"
+      />
+    </TestForm>,
+    { wrapper: Provider }
+  )
 
-    await userEvent.click(page.getByRole('textbox'))
-    await userEvent.keyboard('{ArrowUp}')
-    await expect
-      .element(page.getByTestId('values'))
-      .toHaveTextContent(JSON.stringify({ stock: value }))
-  }
-)
+  await userEvent.click(page.getByRole('textbox'))
+  await userEvent.keyboard('{ArrowUp}')
+  await expect
+    .element(page.getByTestId('values'))
+    .toHaveTextContent(JSON.stringify({ stock: value }))
+})
 
 test('a measurement shows its unit as a fixed marker after the value in en-US', async () => {
   const { Provider } = providerWith()
@@ -1013,7 +1010,7 @@ test('a missing unit triggers a plain number input and reports a defect', async 
   await expect.element(page.getByRole('textbox')).not.toHaveAccessibleDescription()
   expect(defects).toContainEqual({
     message:
-      'field "stock" requires a unit supported by Intl.NumberFormat. Using a plain number input.',
+      'field "stock" requires a unit supported by Intl.NumberFormat. Using the plain number format.',
   })
 })
 

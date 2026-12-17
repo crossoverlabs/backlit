@@ -11,13 +11,13 @@ import { HttpContext } from '@adonisjs/core/http'
 import type { Context } from '@usebacklit/foundation'
 
 /**
- * Return the original AdonisJS `HttpContext` for calls through this adapter.
- * Calls over stdio or through another framework return `null`.
+ * Return the AdonisJS `HttpContext` for requests handled by this adapter.
+ * Return `null` for other frameworks and for standard input and output.
  *
  * The check uses `instanceof`, so it fails when the app has two copies of
  * `@adonisjs/core`.
  *
- * @param ctx - The context of a Backlit call
+ * @param ctx - The Backlit `Context` passed to the handler or middleware
  *
  * @example
  * ```ts

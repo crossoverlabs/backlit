@@ -26,7 +26,7 @@ test('defaults its field type parameter to Field', () => {
   expectTypeOf<RecordValue<BooleanField>['field']>().toEqualTypeOf<BooleanField>()
 })
 
-test('rejects a value that is not a field node', () => {
+test('RecordValue requires a field node as its first argument', () => {
   // @ts-expect-error a field node has a kind, a name, a label and a role
   expectTypeOf(() => new RecordValue({ name: 'stock' }, 3)).toBeFunction()
 })

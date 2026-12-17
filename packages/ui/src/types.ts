@@ -137,6 +137,6 @@ export type ComponentRegistry = Partial<
 
 /** Context available to descendants of `BacklitProvider`. */
 export type BacklitContextValue = {
-  /** Built-in field and block components with the application’s overrides. */
+  /** Built-in field components plus the field and block components the app supplies. */
   components: ComponentRegistry
 }

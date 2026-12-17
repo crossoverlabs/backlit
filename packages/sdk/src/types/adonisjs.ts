@@ -28,7 +28,7 @@ export type AdonisJsOptions = {
   middleware?: Middleware[]
 
   /**
-   * Receive the error and call context if the request or response stream fails unexpectedly.
+   * If the request or response stream fails, `onError` receives the error and the request’s `Context`.
    */
   onError?: HttpErrorReporter
 }

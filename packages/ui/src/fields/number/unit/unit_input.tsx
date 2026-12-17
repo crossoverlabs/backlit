@@ -17,7 +17,7 @@ import type { FieldInputProps } from '../../../types.ts'
 
 /**
  * Show the unit label if `Intl.NumberFormat` supports the unit. Otherwise,
- * report a defect and use a plain number input.
+ * report a defect and use the plain number format.
  */
 export function UnitInput(
   props: FieldInputProps<Extract<NumberField, { role: 'input'; format: 'unit' }>>

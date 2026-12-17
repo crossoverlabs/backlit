@@ -6,8 +6,9 @@ import { NumberValue } from './number_value.tsx'
 
 /**
  * Display a localized abbreviation such as "12.5K" for 12,480 in en-US.
- * Hover or focus to see the full value. The compact form uses at most one
- * decimal place. The tooltip respects the precision specified in `format`.
+ * Hover or focus to see the full value. By default, the compact form uses
+ * at most one decimal place. Significant digit options can override this
+ * limit. The tooltip uses the precision specified in `format`.
  *
  * When the locale has no abbreviation for this value, render `NumberValue`
  * without a tooltip. A null value displays a muted dash.

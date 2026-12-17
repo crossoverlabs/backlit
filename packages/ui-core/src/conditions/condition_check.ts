@@ -13,8 +13,8 @@ import type { ConditionCheckOptions, ReportPredicateDefect, ValueState } from '.
 import { ConditionValue } from './condition_value.ts'
 
 /**
- * Evaluates a condition against form values. A gate watches the paths the
- * condition reads and evaluates it again when any of them change.
+ * Evaluates a condition against form values. Use `paths()` to find the fields
+ * to watch. Run `evaluate()` again when any of their values change.
  */
 export class ConditionCheck {
   #condition: Condition
@@ -177,7 +177,9 @@ export class ConditionCheck {
     report: ReportPredicateDefect
   ): boolean {
     if (!left.canBeComparedWith(right)) {
-      report(`compared ${left.describeType()} with ${right.describeType()}`)
+      report(
+        `expected two numbers or two strings, got ${left.describeType()} and ${right.describeType()}`
+      )
       return false
     }
     const order = left.compareTo(right)
@@ -201,7 +203,7 @@ export class ConditionCheck {
     report: ReportPredicateDefect
   ): boolean {
     if (!left.isText() || !right.isText()) {
-      report(`compared ${left.describeType()} with ${right.describeType()}`)
+      report(`expected two strings, got ${left.describeType()} and ${right.describeType()}`)
       return false
     }
     switch (op) {
@@ -245,7 +247,7 @@ export class ConditionCheck {
       case 'array-overlaps':
       case 'array-contains-all': {
         if (!left.isList() || !right.isList()) {
-          report(`compared ${left.describeType()} with ${right.describeType()}`)
+          report(`expected two arrays, got ${left.describeType()} and ${right.describeType()}`)
           return false
         }
         return op === 'array-overlaps' ? left.overlaps(right) : left.includesAll(right)
@@ -263,7 +265,9 @@ export class ConditionCheck {
     report: ReportPredicateDefect
   ): boolean {
     if (!left.hasLength() || !right.isNumber()) {
-      report(`compared the length of ${left.describeType()} with ${right.describeType()}`)
+      report(
+        `expected a string or array on the left and a number on the right, got ${left.describeType()} and ${right.describeType()}`
+      )
       return false
     }
     const order = left.compareLengthTo(right)

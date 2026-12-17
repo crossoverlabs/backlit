@@ -68,7 +68,7 @@ import type { HttpData, Protocol, StdioData, User } from './types.ts'
  */
 export class Context extends Macroable {
   /**
-   * The protocol of the call, such as `'backlit'`. The integration sets it.
+   * The protocol selected by the integration, such as `'backlit'`.
    *
    * @example
    * ```ts
@@ -78,7 +78,7 @@ export class Context extends Macroable {
   protocol: Protocol
 
   /**
-   * Whether the call renders a view, renders a zone or invokes an action.
+   * Identifies the handler as a view, zone or action.
    *
    * @example
    * ```ts
@@ -88,7 +88,7 @@ export class Context extends Macroable {
   kind: 'view' | 'zone' | 'action'
 
   /**
-   * Name of the resource handling the call.
+   * The name of the resource that defines the view, zone or action.
    *
    * @example
    * ```ts
@@ -140,14 +140,13 @@ export class Context extends Macroable {
    *
    * @example
    * ```ts
-   * const needsUser = !ctx.isPublic
+   * const isPrivate = !ctx.isPublic
    * ```
    */
   isPublic: boolean
 
   /**
-   * Present when the call came over HTTP. A call never has both `http` and
-   * `stdio`.
+   * HTTP request data. Only available for HTTP requests.
    *
    * @example
    * ```ts
@@ -157,8 +156,7 @@ export class Context extends Macroable {
   http?: HttpData
 
   /**
-   * Present when the call came over stdio. A call never has both `http` and
-   * `stdio`.
+   * Standard input and output data. Absent for HTTP requests.
    *
    * @example
    * ```ts
@@ -178,7 +176,7 @@ export class Context extends Macroable {
   user?: User
 
   /**
-   * @param values - Call address, protocol, transport data and optional user.
+   * @param values - Handler address, protocol, transport data and optional user.
    *   If omitted, `args` defaults to an empty array.
    *
    * @example

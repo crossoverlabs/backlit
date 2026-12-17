@@ -137,7 +137,7 @@ test('a copy chip says "Copy failed" when the browser blocks clipboard access', 
   await expect.element(page.getByText('Copy failed')).toBeVisible()
 })
 
-test('a copy chip uses the supplied labels', async () => {
+test('a copy chip shows the supplied success label after a copy', async () => {
   await render(
     <CopyChip value="104213" labels={{ copy: 'Kopieren', copied: 'Kopiert', failed: 'Fehler' }} />
   )

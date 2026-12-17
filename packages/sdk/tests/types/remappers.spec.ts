@@ -180,7 +180,9 @@ test.group('Types | remappers | builtinRemappers', () => {
     >()
   })
 
-  test('associate each built-in remapper with its default variant', ({ expectTypeOf }) => {
+  test('check the summary number remapper type and the allowed input boolean variants', ({
+    expectTypeOf,
+  }) => {
     expectTypeOf(builtinRemappers.summary.number).toEqualTypeOf<
       FieldRemapperEntry<'summary', 'number'>
     >()

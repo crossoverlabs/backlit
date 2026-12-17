@@ -120,7 +120,9 @@ test.group('Types | block author | fields of a block', () => {
     expectTypeOf(field[FIELD_ROW]).toEqualTypeOf<((row: Order) => void) | undefined>()
   })
 
-  test('default FIELD_ROW to unknown when no callback specifies a row type', ({ expectTypeOf }) => {
+  test('default the FIELD_ROW parameter type to unknown when no callback specifies a row type', ({
+    expectTypeOf,
+  }) => {
     expectTypeOf(fields.boolean('isPaid')[FIELD_ROW]).toEqualTypeOf<
       ((row: unknown) => void) | undefined
     >()

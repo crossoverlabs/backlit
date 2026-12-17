@@ -899,7 +899,7 @@ test.each([
   }
 )
 
-test('a bar keeps the percentage whole, and decimals changes only the count', async () => {
+test('a bar with decimals set to 2 shows 33% and a count of 1.00 / 3.00', async () => {
   const { Provider } = providerWith()
   await render(
     <FieldValue
@@ -1200,7 +1200,7 @@ test('a detail number uses the field’s fixed tone', async () => {
     .toHaveAttribute('data-tone', 'success')
 })
 
-test('a neutral number inherits the text color', async () => {
+test('a neutral number omits the data-tone attribute', async () => {
   const { Provider } = providerWith()
   await render(
     <FieldValue

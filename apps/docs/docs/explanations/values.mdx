@@ -14,11 +14,11 @@ This guide covers how Backlit normalizes the values of your records. You will le
 
 Depending on your database and driver, a boolean might arrive as `true`, `1`, `"true"` or `"t"`. A numeric column might yield a number, a `bigint` or a string. Normalizing these values on the server saves each UI component from having to recognize every storage format.
 
-Instead, the SDK normalizes each value on the server before sending the protocol JSON. The UI always receives a single, predictable protocol value for each field kind: `true`, `false`, or `null` for booleans; `string` or `null` for text; and `number` or `null` for numbers.
+The built-in remappers convert stored values to booleans, strings, numbers or `null`. The SDK sends the plain value by itself or wraps it with options for that record. If the remapper reports a defect, the SDK omits the value.
 
 ## What Backlit normalizes by default
 
-Every field kind has a built-in remapper that normalizes the stored values common for that kind. For example, the built-in boolean remapper normalizes `true`, `1`, `"true"`, and `"1"` to `true`, and the built-in number remapper normalizes finite numbers, safe bigints, and numeric strings to JavaScript numbers. Each field kind's reference page lists the exact values its built-in remapper accepts:
+Backlit includes remappers for boolean, text and number fields. Register your own remappers for custom field kinds. For example, the built-in boolean remapper normalizes `true`, `1`, `"true"`, and `"1"` to `true`, and the built-in number remapper normalizes finite numbers, safe bigints, and numeric strings to JavaScript numbers. Each field kind's reference page lists the exact values its built-in remapper accepts:
 
 - [Boolean field](/fields/boolean#values-that-backlit-normalizes)
 - [Text field](/fields/text#values-that-backlit-normalizes)
@@ -41,7 +41,7 @@ A remapper only normalizes the value. It never controls how the value looks. Pre
 
 ## Customizing a remapper across your app
 
-Call `remappers.registerRemappers` with the role name and an object keyed by field kind. For each kind you want to override, supply a new `remap` function and `defaultVariant`. This change affects only the specified role.
+Call `remappers.registerRemappers` with the role name and an object keyed by field kind. For each kind you want to override, supply a new `remap` function. Include `defaultVariant` only if that kind has variants in this role. This change affects only the specified role.
 
 You can reuse the built-in normalization rules. For example, `builtinRemappers.summary.boolean` contains the default variant and `remap` function for boolean summaries. Handle your extra values first, then pass the result and the remaining arguments to the built-in remapper. It handles standard values and reports any value it cannot normalize.
 
@@ -61,11 +61,11 @@ In the following example, your database driver returns booleans as `"t"` or `"f"
 
 A remapper is global. It applies to every field of that kind in that role across your entire app, so use it only for app-wide storage rules.
 
-Use a remapper when your database or driver represents an entire kind of value in a specific way, such as returning booleans as `"t"` and `"f"`. Because every boolean column follows that representation, registering one remapper handles every boolean field in your app.
+If your database driver returns all booleans as `"t"` and `"f"`, register a remapper for each role that displays or edits a boolean.
 
 Compute the value in your query or model when a rule belongs to a single field. For instance, suppose a customer is active when their `status` column is `"active"`. That rule applies only to `status`. If you wrote a boolean remapper that normalized `"active"` to `true`, it would apply to every boolean field in your app (such as `isPaid`), treating `"active"` as a valid boolean everywhere.
 
-In the following example, your query computes `isActive` when loading customer records and you declare a boolean field for that computed key (see [Fields](/explanations/fields) for more on computed properties):
+In the following example, you compute `isActive` for each customer after the query returns, then declare a boolean field for that key.
 
 ```ts title="src/resources/customers.ts"
 const records = rows.map((row) => ({

@@ -1,4 +1,4 @@
-/** Tells whether each path through a statement ends with a `throw`. */
+/** Look for a final `throw` in the last statement of a block or both branches of an `if`. */
 function endsWithThrow(node) {
   if (!node) {
     return false

@@ -66,7 +66,7 @@ export class ConditionValue {
     return (this.isNumber() && other.isNumber()) || (this.isText() && other.isText())
   }
 
-  /** Describe the value’s type in a condition error message. */
+  /** Describe the value’s type when reporting a condition defect. */
   describeType(): string {
     if (this.isNull()) {
       return 'null'

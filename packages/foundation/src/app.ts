@@ -37,7 +37,7 @@ const UNAUTHENTICATED_MESSAGES = {
 
 /**
  * An integration uses `App` to find and run views, zones and actions. The
- * integration resolves the address with `resolve`, builds the call context
+ * integration resolves the address with `resolve`, creates a `Context` instance
  * and runs its own middleware before invoking the appropriate entry point.
  *
  * @example
@@ -213,12 +213,42 @@ export class App {
    * ```
    */
   async resolve(kind: 'view', address: ViewAddress): Promise<Resolution>
+  /**
+   * Check whether the zone exists and is public without running it.
+   *
+   * @param kind - The handler kind (`'zone'`)
+   * @param address - The resource, zone name and arguments
+   *
+   * @example
+   * ```ts
+   * const { isFound, isPublic } = await app.resolve('zone', {
+   *   resource: 'invoices',
+   *   zone: 'totals',
+   *   args: ['7'],
+   * })
+   * ```
+   */
   async resolve(kind: 'zone', address: ZoneAddress): Promise<Resolution>
+  /**
+   * Check whether the action exists and is public without running it.
+   *
+   * @param kind - The handler kind (`'action'`)
+   * @param address - The resource, action name and arguments
+   *
+   * @example
+   * ```ts
+   * const { isFound, isPublic } = await app.resolve('action', {
+   *   resource: 'invoices',
+   *   action: 'send',
+   *   args: ['7'],
+   * })
+   * ```
+   */
   async resolve(kind: 'action', address: ActionAddress): Promise<Resolution>
   async resolve(
-    ...call: ['view', ViewAddress] | ['zone', ZoneAddress] | ['action', ActionAddress]
+    ...kindAndAddress: ['view', ViewAddress] | ['zone', ZoneAddress] | ['action', ActionAddress]
   ): Promise<Resolution> {
-    const callAddress = this.#callAddressOf(...call)
+    const callAddress = this.#normalizeAddress(...kindAndAddress)
     const handler = await this.#findMatchingHandler(callAddress)
 
     /**
@@ -241,7 +271,7 @@ export class App {
    * Return 401 if the view is private and `ctx.user` is missing. Otherwise,
    * set `ctx.args` and `ctx.params` and return the handler’s response or stream.
    *
-   * @param ctx - The context of the call
+   * @param ctx - The `Context` passed to the view handler
    * @param address - The address of the view
    *
    * @example
@@ -250,7 +280,7 @@ export class App {
    * ```
    */
   async renderView(ctx: Context, address: ViewAddress): Promise<CallResult> {
-    return this.#invokeHandler(ctx, this.#callAddressOf('view', address), undefined)
+    return this.#invokeHandler(ctx, this.#normalizeAddress('view', address), undefined)
   }
 
   /**
@@ -260,7 +290,7 @@ export class App {
    * Return 401 if the zone is private and `ctx.user` is missing. Otherwise,
    * set `ctx.args` and `ctx.params` and return the handler’s response or stream.
    *
-   * @param ctx - The context of the call
+   * @param ctx - The `Context` passed to the zone handler
    * @param address - The address of the zone
    *
    * @example
@@ -269,7 +299,7 @@ export class App {
    * ```
    */
   async renderZone(ctx: Context, address: ZoneAddress): Promise<CallResult> {
-    return this.#invokeHandler(ctx, this.#callAddressOf('zone', address), undefined)
+    return this.#invokeHandler(ctx, this.#normalizeAddress('zone', address), undefined)
   }
 
   /**
@@ -280,7 +310,7 @@ export class App {
    * Return 401 if the action is private and `ctx.user` is missing. Otherwise,
    * set `ctx.args` and `ctx.params` and return the handler’s response or stream.
    *
-   * @param ctx - The context of the call
+   * @param ctx - The `Context` passed to the action handler
    * @param address - The address of the action
    * @param input - The input of the action, such as the body of an HTTP request
    *
@@ -294,14 +324,14 @@ export class App {
    * ```
    */
   async invokeAction(ctx: Context, address: ActionAddress, input: unknown): Promise<CallResult> {
-    return this.#invokeHandler(ctx, this.#callAddressOf('action', address), input)
+    return this.#invokeHandler(ctx, this.#normalizeAddress('action', address), input)
   }
 
   /**
    * Normalize view, zone and action addresses for handler lookup. Treat
    * missing arguments as an empty list, as the Context constructor does.
    */
-  #callAddressOf(
+  #normalizeAddress(
     ...[kind, address]: ['view', ViewAddress] | ['zone', ZoneAddress] | ['action', ActionAddress]
   ): CallAddress {
     const args = Array.isArray(address.args) ? address.args : []
@@ -356,7 +386,7 @@ export class App {
   }
 
   /**
-   * Asks the resolver for the handler of a call address, by its kind.
+   * Ask the resolver for the view, zone or action handler at this address.
    */
   async #resolveHandlerByKind(callAddress: CallAddress): Promise<Handler | null> {
     if (callAddress.kind === 'view') {
@@ -381,8 +411,9 @@ export class App {
   }
 
   /**
-   * Return 404 for an unknown address or 401 for a private call without a
-   * user. Otherwise, populate `ctx.args` and `ctx.params` and run the handler.
+   * Return 404 for an unknown address or 401 if a private handler requires
+   * a signed-in user and `ctx.user` is missing. Otherwise, set `ctx.args` and
+   * `ctx.params` and run the handler.
    */
   async #invokeHandler(
     ctx: Context,
@@ -395,7 +426,12 @@ export class App {
      * Return the same error for an unknown handler and a wrong argument count.
      */
     if (handler === null) {
-      debug('%s "%s.%s" returned 404', callAddress.kind, callAddress.resource, callAddress.name)
+      debug(
+        'no matching handler for %s "%s.%s" (404)',
+        callAddress.kind,
+        callAddress.resource,
+        callAddress.name
+      )
       return this.#createErrorResponse(
         404,
         `Unknown ${callAddress.kind} "${callAddress.resource}.${callAddress.name}"`
@@ -403,7 +439,7 @@ export class App {
     }
 
     /**
-     * A private view, zone or action runs only for a call with a user
+     * Private handlers require a signed-in user.
      */
     const isPrivateCallWithoutUser = handler.isPublic !== true && ctx.user === undefined
     if (isPrivateCallWithoutUser) {

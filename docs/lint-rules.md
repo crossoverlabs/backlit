@@ -1,6 +1,6 @@
 # Lint rules
 
-`packages/oxlint-config` holds the rules of the old ESLint config, ported to native oxlint rules. Its README lists the rules with no native port, and the rules whose native port gives different results. Each package passes its name to its `server` or `client` preset, for example `serverPreset('sdk')`. The preset then adds the rules below for that package. `packages/oxlint-config/packages.js` holds them, and `packages/oxlint-config/rules/` holds each `backlit/*` rule.
+Each package selects a preset in `oxlint.config.ts`, for example `serverPreset('sdk')`. The preset loads the package’s rules from `packages/oxlint-config/packages.js`. The `rules/` directory in that package contains the implementations of the `backlit/*` rules. See the [preset README](../packages/oxlint-config/README.md) for differences from the old ESLint configuration.
 
 ## `backlit/protocol-json-only`
 
@@ -22,13 +22,13 @@
 ## `backlit/catch-rethrows`
 
 - Applies to: `packages/*/src/**`
-- Reports: a `catch` block whose final statement can finish without throwing. For example, `if (error instanceof E_X) { ... }` with no `throw error` after it.
+- Reports: a `catch` block that does not end in a `throw`. The rule checks the last statement of each block and both branches of a final `if` statement.
 - Message: "Handle the errors you expect and rethrow all others."
 
 ## `no-restricted-imports` (built-in)
 
 - Applies to: each package, with its own list
-- Reports: an import of a package that `docs/packages.md` does not allow. Type imports count.
+- Reports: imports from the banned packages in the table below, including type imports.
 
 | Package         | Banned imports                                                                                                                                                                                                                                    |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -39,7 +39,7 @@
 | `ui-core`       | `@usebacklit/foundation`, `@usebacklit/sdk`, `@usebacklit/design-system`, `@usebacklit/ui`, and their subpaths. The router libraries `react-router`, `react-router-dom`, `@tanstack/react-router`, `next/router`, `next/navigation` and `wouter`. |
 | `ui`            | `@usebacklit/foundation`, `@usebacklit/sdk`, and their subpaths                                                                                                                                                                                   |
 
-- Message: "`<package>` can import only <the allowed packages>. See `docs/packages.md`."
+- The diagnostic lists the allowed imports for the package. In `ui-core`, access the router through a provider.
 
 ## `backlit/protocol-types-only`
 
@@ -49,13 +49,13 @@
   - an `enum`, because TypeScript turns an `enum` into runtime code
   - an `import` or an `export … from` that is not `import type` or `export type`
 - Allows: `interface`, `type`, `import type`, `export type`
-- Message: "`protocol` holds only types. Move runtime code to the package that uses it."
+- Message: "Use only type declarations and type-only imports and exports in `protocol`. Move runtime code to the package that uses it."
 
 ## `backlit/types-in-types-folder`
 
 - Applies to: `packages/sdk/src/**`, except `packages/sdk/src/types/**`
 - Reports: an `interface` or a `type` declaration, exported or not
-- Message: "`src/types/` is the one place that holds the types of `sdk`. Move this type to `src/types/<block>.ts`, or to `src/types/common.ts` when more than one block uses it."
+- Message: "Move this SDK type to `src/types/<block>.ts`. Use `src/types/common.ts` if several blocks share it."
 
 ## `backlit/throw-typed-errors`
 
@@ -63,7 +63,7 @@
 - Reports:
   - `throw new Error(...)` and `throw Error(...)`
   - a `throw` of a literal: a string, a number or a template string
-- Message: "Throw a typed error. Do not throw a string or a plain `Error`."
+- Message: "Throw a typed error. Do not throw a string, a number or a plain `Error`."
 
 ## `backlit/no-markup`
 
@@ -77,19 +77,19 @@
 ## `backlit/no-callback-in-render`
 
 - Applies to: `packages/ui/src/**`
-- Reports: a call to a callback, a function whose name is `on` and a capital letter, such as `onDefect(…)` or `props.onChange(…)`, in the body of a component. A call inside a nested function, such as an event handler or the function of `useEffect`, is not reported.
-- Message: "Do not call `<name>` while the component renders. Call it in an event handler or in an effect. See the `component-design` skill."
+- Reports: direct calls to callbacks such as `onDefect(…)` or `props.onChange(…)` in a component body. The rule recognizes names that start with `on` followed by a capital letter. It skips nested functions, including event handlers and effects.
+- Message: "Do not call `<name>` while the component renders. Call it in an event handler or in an effect. See the `ui-component-design` skill."
 
 ## `backlit/no-helper-functions`
 
 - Applies to: `packages/ui/src/**`
 - Reports: a function at the top level of a module that is not a component (a capital letter first), a hook (`use…`) or a factory (`create…`, `make…`), exported or not.
-- Message: "Only a component, a hook (`use…`) or a factory (`create…`, `make…`) can be a top-level function. Put this step in the component that uses it, or in a domain object. See the `component-design` skill."
+- Message: "Only a component, a hook (`use…`) or a factory (`create…`, `make…`) can be a top-level function. Put this step in the component that uses it, or in a domain object. See the `ui-component-design` skill."
 
 ## `react/no-multi-comp` (built-in)
 
 - Applies to: `packages/ui/src/**`
-- Reports: a second component in a file. Each component has its own file, as the `component-design` skill gives.
+- Reports: a second component in the same file. The `ui-component-design` skill specifies one component per file.
 
 ## `@shadcn/lint` (external plugin)
 
@@ -133,21 +133,21 @@
 ## `backlit/no-top-level-functions`
 
 - Applies to: `packages/foundation/src/**` and `packages/sdk/src/**`
-- Reports: a function at the top level of a module: a `function` declaration, or a `const` that holds an arrow function or a function expression, exported or not
+- Reports: top-level function declarations, arrow functions and function expressions assigned to variables, including exports.
 - Allows:
   - an exported function whose name starts with `create` or `make` followed by a capital letter, such as `createTable`
   - in `packages/sdk/src/<block>/`, an exported function whose name is the name of the block folder in camelCase, such as `table` in `src/table/` or `recordList` in `src/record_list/`
-- Message: "Write this as a method of a class. Only a factory can be a top-level function: `create…`, `make…`, or the builder of a block, named after its folder."
+- Message: "Use a class method. Top-level factories must be exported and start with `create` or `make` followed by a capital letter. The SDK also allows exported block builders named after their folder in camelCase."
 
 ## `backlit/no-utility-modules`
 
 - Applies to: `packages/foundation/src/**` and `packages/sdk/src/**`
 - Reports: a file whose name is `utils`, `util`, `helpers` or `helper`, or a file inside a folder with one of those names
-- Message: "Put this code in the class that needs it, or in a domain object. See the `code-placement` skill."
+- Message: "Put this code in the class that needs it, or in a domain object. See the `server-code-placement` skill."
 
 ## `typescript/no-extraneous-class` (built-in)
 
-- Applies to: `packages/foundation/src/**` and `packages/sdk/src/**`
+- Applies to: `packages/foundation/src/**`, `packages/sdk/src/**` and all files the client preset checks
 - Options: the defaults. `allowStaticOnly: false` reports a class with only static members.
 - Also reports, by default: an empty class, and a class with only a constructor
 
@@ -160,7 +160,7 @@
 
 - Applies to: `packages/*/tests/**`
 - Reports: `sinon`, `jest-mock`, `@jest/globals`, `@testing-library/react`, `@testing-library/user-event`
-- Message: "Use the tools that the `testing.md` of the package names, in `.beacon/docs/`."
+- Message: "Use the test tools listed in your package’s `.beacon/docs/server/testing.md` or `.beacon/docs/ui/testing.md`."
 
 ## `no-restricted-globals` in tests (built-in)
 
@@ -170,7 +170,7 @@
 
 ## `backlit/test-file-top-level`
 
-- Applies to: `packages/*/tests/**/*.spec.ts`, `packages/*/tests/**/*.test.ts` and `packages/*/tests/**/*.test.tsx`. Files in `tests/helpers/` and `tests/setup.ts` are not test files, so the rule skips them.
+- Applies to: `packages/*/tests/**/*.spec.ts`, `packages/*/tests/**/*.test.ts` and `packages/*/tests/**/*.test.tsx`. The file suffix determines which files the rule checks, including files in `tests/helpers/`.
 - Allows at the top level:
   - `import` declarations
   - a statement whose call chain starts with `test` or `describe`, such as `test(…)`, `test.group(…)`, `test.each(rows)(…)`, or `test(…).with(rows).run(…)` and `.throws(…)` in Japa

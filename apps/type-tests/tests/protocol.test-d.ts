@@ -32,7 +32,7 @@ test('refuses a node of a kind that no block declares', () => {
   void slot
 })
 
-test('holds a zone node in the slot of a block', () => {
+test('a block slot accepts a zone node', () => {
   const note: NoteBlock = {
     kind: 'note',
     title: 'Totals',
@@ -56,7 +56,7 @@ test('keeps a zone node apart from Block', () => {
   expectTypeOf<ZoneNode>().not.toExtend<Block>()
 })
 
-test('gives the type of ZoneNode', () => {
+test('ZoneNode requires a zone kind, ID, address and content slot', () => {
   expectTypeOf<ZoneNode>().toEqualTypeOf<{
     kind: 'zone'
     id: string
@@ -65,7 +65,7 @@ test('gives the type of ZoneNode', () => {
   }>()
 })
 
-test('gives the type of a zone address', () => {
+test('a zone address requires resource and zone names and accepts optional string arguments', () => {
   expectTypeOf<ZoneTargetAddress>().toEqualTypeOf<{
     resource: string
     zone: string
@@ -73,7 +73,7 @@ test('gives the type of a zone address', () => {
   }>()
 })
 
-test('takes a zone node with no args', () => {
+test('a zone address can omit args', () => {
   const zone: ZoneNode = {
     kind: 'zone',
     id: 'invoices.summary',
@@ -89,7 +89,7 @@ test('refuses zone args that are not strings', () => {
   void address
 })
 
-test('takes any block and a zone node as a BlockShape', () => {
+test('BlockShape accepts blocks and zones and requires only a kind', () => {
   expectTypeOf<NoteBlock>().toExtend<BlockShape>()
   expectTypeOf<ZoneNode>().toExtend<BlockShape>()
   expectTypeOf<{ kind: 'chart' }>().toExtend<BlockShape>()
@@ -102,7 +102,7 @@ test('refuses a BlockShape with no kind', () => {
   void shape
 })
 
-test('gives the type of Manifest', () => {
+test('Manifest requires backlit, title, home and navigation', () => {
   expectTypeOf<Manifest>().toEqualTypeOf<{
     backlit: string
     title: string
@@ -111,7 +111,7 @@ test('gives the type of Manifest', () => {
   }>()
 })
 
-test('gives the type of a view entry address', () => {
+test('ViewEntryAddress contains only the resource and view names', () => {
   expectTypeOf<ViewEntryAddress>().toEqualTypeOf<{ resource: string; view: string }>()
 })
 
@@ -125,7 +125,7 @@ test('refuses args in a view entry address', () => {
   void entry
 })
 
-test('gives the args of a view address', () => {
+test('ViewTargetAddress.args is an optional array of strings', () => {
   expectTypeOf<ViewTargetAddress['args']>().toEqualTypeOf<string[] | undefined>()
 
   const address: ViewTargetAddress = { resource: 'invoices', view: 'show', args: ['42'] }
@@ -138,14 +138,14 @@ test('refuses args that are not strings', () => {
   void address
 })
 
-test('gives the content of a success response', () => {
+test('SuccessResponse.content is an optional Slot', () => {
   expectTypeOf<SuccessResponse['content']>().toEqualTypeOf<Slot | undefined>()
 })
 
-test('gives the zones of a refresh response', () => {
+test('RefreshResponse.zones is an optional array of zone IDs', () => {
   expectTypeOf<RefreshResponse['zones']>().toEqualTypeOf<string[] | undefined>()
 })
 
-test('gives the fields of an error response', () => {
+test('ErrorResponse.fields maps field names to arrays of messages and is optional', () => {
   expectTypeOf<ErrorResponse['fields']>().toEqualTypeOf<Record<string, string[]> | undefined>()
 })

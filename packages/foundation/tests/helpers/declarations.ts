@@ -11,7 +11,7 @@
  * Use declaration merging to test extensions through both entry points.
  * Extend `User` and `Protocols` through `./types` and `Context` and `HttpData`
  * through the main entry point. Declare `can` and `accepts` as methods
- * and `locale` and `requestId` as getters.
+ * and `locale`, `methodAndPath` and `requestId` as getters.
  */
 declare module '../../src/types.ts' {
   interface User {
@@ -32,6 +32,7 @@ declare module '../../src/main.ts' {
 
   interface HttpData {
     accepts(type: string): boolean
+    methodAndPath: string
     requestId: string
   }
 }

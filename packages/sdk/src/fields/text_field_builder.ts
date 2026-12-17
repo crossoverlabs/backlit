@@ -48,12 +48,22 @@ export class TextFieldBuilder<Name extends string = string, Row = unknown>
   /**
    * Type of the normalized field value. This member exists only for type
    * checking.
+   *
+   * @example
+   * ```ts
+   * type Value = Exclude<TextFieldBuilder[typeof FIELD_VALUE], undefined>
+   * ```
    */
   declare readonly [FIELD_VALUE]?: string
 
   /**
    * Type of the record this field reads. This member exists only for type
    * checking.
+   *
+   * @example
+   * ```ts
+   * type Row = Parameters<NonNullable<TextFieldBuilder[typeof FIELD_ROW]>>[0]
+   * ```
    */
   declare readonly [FIELD_ROW]?: (row: Row) => void
 
@@ -79,7 +89,7 @@ export class TextFieldBuilder<Name extends string = string, Row = unknown>
   }
 
   /**
-   * Field name used for resource lookups.
+   * The record key for this field’s value.
    *
    * @example
    * ```ts
@@ -99,7 +109,7 @@ export class TextFieldBuilder<Name extends string = string, Row = unknown>
    *
    * @example
    * ```ts
-   * const status = fields.text('status').configure((order: Order) => ({
+   * const status = fields.text('status', { summaryVariant: 'badge' }).configure((order: Order) => ({
    *   tone: order.isLate ? 'danger' : 'neutral',
    * }))
    * ```

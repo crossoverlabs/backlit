@@ -2,7 +2,8 @@ import { onTestFinished } from 'vitest'
 
 /**
  * Replaces `console.warn` with a function that keeps each message in memory,
- * and restores it when the test finishes. Gives the array of messages.
+ * and restores it when the test finishes. Returns one array of arguments
+ * per call to `console.warn`.
  */
 export function captureWarnings(): unknown[][] {
   const warnings: unknown[][] = []

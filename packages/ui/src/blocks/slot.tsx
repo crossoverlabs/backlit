@@ -30,7 +30,7 @@ export function Slot({ nodes }: { nodes: SlotNodes }): React.ReactElement {
     <>
       {nodes.map((node, index) =>
         node.kind === 'zone' ? (
-          // A stable zone ID preserves neighboring blocks during refresh.
+          // The zone ID keeps the same zone mounted if its position changes.
           // Prefix it to avoid collisions with numeric block keys.
           <Zone key={`zone:${node.id}`} node={node} />
         ) : (

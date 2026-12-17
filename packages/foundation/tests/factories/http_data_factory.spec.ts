@@ -23,7 +23,9 @@ test.group('HttpDataFactory | defaults', () => {
     assert.equal(http.url.href, 'https://example.com/')
   })
 
-  test('omit headers, the client IP address and the raw request by default', ({ assert }) => {
+  test('default to empty headers and leave the client IP address and raw request undefined', ({
+    assert,
+  }) => {
     const http = new HttpDataFactory().create()
 
     assert.deepEqual([...http.headers.entries()], [])

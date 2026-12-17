@@ -75,25 +75,25 @@ test.group('HttpData | macros', () => {
     assert.isFalse(http.accepts('text/html'))
   })
 
-  test('read the request ID from a custom getter', ({ assert, cleanup }) => {
-    HttpData.getter('requestId', function (this: HttpData) {
+  test('read the request method and path from a custom getter', ({ assert, cleanup }) => {
+    HttpData.getter('methodAndPath', function (this: HttpData) {
       return `${this.method} ${this.url.pathname}`
     })
     cleanup(() => {
-      Reflect.deleteProperty(HttpData.prototype, 'requestId')
+      Reflect.deleteProperty(HttpData.prototype, 'methodAndPath')
     })
 
     const http = new HttpDataFactory().merge({ method: 'POST' }).create()
 
-    assert.equal(http.requestId, 'POST /')
+    assert.equal(http.methodAndPath, 'POST /')
   })
 
   test('compute a singleton getter once per request', ({ assert, cleanup }) => {
-    const stack: string[] = []
+    const requestedMethods: string[] = []
     HttpData.getter(
       'requestId',
       function (this: HttpData) {
-        stack.push(this.method)
+        requestedMethods.push(this.method)
         return 'request-1'
       },
       true
@@ -108,6 +108,6 @@ test.group('HttpData | macros', () => {
     void post.requestId
     void get.requestId
 
-    assert.deepEqual(stack, ['POST', 'GET'])
+    assert.deepEqual(requestedMethods, ['POST', 'GET'])
   })
 })

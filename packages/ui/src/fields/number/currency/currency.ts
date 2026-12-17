@@ -16,7 +16,7 @@ import { SameUnitScale } from '../same_unit_scale.ts'
 import { MinorUnitScale } from './minor_unit_scale.ts'
 
 /** A currency code: three letters. */
-const CURRENCY_CODE = /^[A-Za-z]{3}$/
+const CURRENCY_CODE_PATTERN = /^[A-Za-z]{3}$/
 
 /**
  * Use a three-letter currency code to look up the localized symbol and default
@@ -31,7 +31,7 @@ export class Currency {
 
   /** Return `undefined` if the field lacks a three-letter currency code. */
   static fromField(field: Extract<NumberField, { format: 'currency' }>): Currency | undefined {
-    if (field.currency === undefined || !CURRENCY_CODE.test(field.currency)) {
+    if (field.currency === undefined || !CURRENCY_CODE_PATTERN.test(field.currency)) {
       return undefined
     }
     return new Currency(field.currency)

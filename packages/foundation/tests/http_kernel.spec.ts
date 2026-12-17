@@ -506,7 +506,7 @@ test.group('HttpKernel | replies', () => {
 test.group('HttpKernel | errors', () => {
   test('report errors from {source} to onError and return 500')
     .with([
-      { source: 'a middleware', failIn: 'middleware' as const },
+      { source: 'a middleware function', failIn: 'middleware' as const },
       { source: 'a view', failIn: 'view' as const },
       { source: 'an action', failIn: 'action' as const },
     ])
@@ -577,7 +577,7 @@ test.group('HttpKernel | errors', () => {
     ])
   })
 
-  test('pass stream errors and the call context to onError', async ({ assert }) => {
+  test('pass stream errors and the request context to onError', async ({ assert }) => {
     const failure = new TypeError('Lost the connection to the database')
     const reported: { error: unknown; ctx: Context }[] = []
     const resolver = new FakeResolver().addAction(
@@ -729,7 +729,9 @@ test.group('HttpKernel | errors', () => {
     })
   })
 
-  test('pass unexpected body parser errors and the call context to onError', async ({ assert }) => {
+  test('pass unexpected body parser errors and the request context to onError', async ({
+    assert,
+  }) => {
     const failure = new RangeError('The body is larger than the limit of the framework')
     const reported: { error: unknown; ctx: Context }[] = []
     const resolver = new FakeResolver().addAction(
@@ -882,7 +884,7 @@ test.group('HttpKernel | tracing', (group) => {
     .with([
       { source: 'the resolver', failIn: 'resolver' as const },
       { source: 'the body', failIn: 'body' as const },
-      { source: 'a middleware', failIn: 'middleware' as const },
+      { source: 'a middleware function', failIn: 'middleware' as const },
       { source: 'a view', failIn: 'view' as const },
       { source: 'an action', failIn: 'action' as const },
     ])

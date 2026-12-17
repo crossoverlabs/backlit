@@ -61,7 +61,7 @@ FieldsFactory.macro('rating', function (name, options) {
   return new RatingFieldBuilder(name, options)
 })
 
-/** Normalizes a whole number from 0 to the highest rating, and reports any other value as a defect. */
+/** Map nullish values to null. Convert strings to numbers and accept integers from 0 to max. */
 function normalizeRating(
   value: unknown,
   field: RatingField,

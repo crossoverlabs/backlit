@@ -117,7 +117,7 @@ export default invoices
 
 ## Returning content from views
 
-A view handler can return a single block or zone node, an array of nodes (`Slot`), or any Backlit response created with a helper on `ctx` (such as `ctx.notFound()` or `ctx.redirect()`). When your handler returns a node or an array of nodes, the SDK wraps it automatically in a `success` response (`{ backlit, type: 'success', status: 200, content: [...] }`). When your handler returns a Backlit response from `ctx`, the SDK returns that response directly.
+A view handler can return a single block or zone node, an array of nodes (`Slot`), or any Backlit response created with a helper on `ctx` (such as `ctx.notFound()` or `ctx.redirect({ url: '/login' })`). When your handler returns a node or an array of nodes, the SDK wraps it automatically in a `success` response (`{ backlit, type: 'success', status: 200, content: [...] }`). When your handler returns a Backlit response from `ctx`, the SDK returns that response directly.
 
 In the following example, `show` returns a `notFound` error response when no invoice exists, and otherwise returns a list of block nodes that the SDK wraps in `success`:
 

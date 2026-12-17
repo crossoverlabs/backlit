@@ -22,7 +22,7 @@ export type SuccessResponse = {
   /** The release version of the Backlit packages. It marks the object as a Backlit response. */
   backlit: string
   type: 'success'
-  /** The HTTP status of the call. */
+  /** The HTTP status code for this response. */
   status: number
   /** Content returned by a view or zone. Actions omit this property. */
   content?: Slot
@@ -40,7 +40,7 @@ export type RefreshResponse = {
   /** The release version of the Backlit packages. It marks the object as a Backlit response. */
   backlit: string
   type: 'refresh'
-  /** The HTTP status of the call. */
+  /** The HTTP status code for this response. */
   status: number
   /** Zone IDs to refresh. If omitted, refresh the whole view. */
   zones?: string[]
@@ -58,7 +58,7 @@ export type RedirectResponse = {
   /** The release version of the Backlit packages. It marks the object as a Backlit response. */
   backlit: string
   type: 'redirect'
-  /** The HTTP status of the call. */
+  /** The HTTP status code for this response. */
   status: number
   /** The address of a Backlit view, or a URL. */
   to: ViewTargetAddress | { url: string }
@@ -76,7 +76,7 @@ export type ErrorResponse = {
   /** The release version of the Backlit packages. It marks the object as a Backlit response. */
   backlit: string
   type: 'error'
-  /** The HTTP status of the call. */
+  /** The HTTP status code for this response. */
   status: number
   /**
    * Failure message. If a proxy returns a non-Backlit response such as a 502,
@@ -88,7 +88,7 @@ export type ErrorResponse = {
 }
 
 /**
- * A call returns one response or a stream of responses. Use `type` to
- * distinguish them.
+ * A handler can return one response or stream several responses. For each
+ * response, check `type` for `success`, `refresh`, `redirect` or `error`.
  */
 export type BacklitResponse = SuccessResponse | RefreshResponse | RedirectResponse | ErrorResponse

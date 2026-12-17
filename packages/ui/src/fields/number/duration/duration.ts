@@ -15,11 +15,11 @@ import type { NumberDurationOptions } from '@usebacklit/protocol'
  * expects.
  */
 export class Duration {
-  #total: number
+  #totalInStoredUnits: number
   #isMilliseconds: boolean
 
-  constructor(value: number, field: Pick<NumberDurationOptions, 'storedUnit'>) {
-    this.#total = Math.round(value)
+  constructor(durationInStoredUnits: number, field: Pick<NumberDurationOptions, 'storedUnit'>) {
+    this.#totalInStoredUnits = Math.round(durationInStoredUnits)
     this.#isMilliseconds = field.storedUnit === 'millisecond'
   }
 
@@ -28,19 +28,21 @@ export class Duration {
    * a negative duration, each nonzero part is negative.
    */
   toParts(): Partial<Record<Intl.DurationFormatUnit, number>> {
-    const seconds = this.#isMilliseconds ? Math.trunc(this.#total / 1000) : this.#total
+    const seconds = this.#isMilliseconds
+      ? Math.trunc(this.#totalInStoredUnits / 1000)
+      : this.#totalInStoredUnits
 
     return {
       days: Math.trunc(seconds / 86_400),
       hours: Math.trunc((seconds % 86_400) / 3600),
       minutes: Math.trunc((seconds % 3600) / 60),
       seconds: seconds % 60,
-      ...(this.#isMilliseconds && { milliseconds: this.#total % 1000 }),
+      ...(this.#isMilliseconds && { milliseconds: this.#totalInStoredUnits % 1000 }),
     }
   }
 
   /** Use narrow labels and omit zero units. Show zero seconds for a total of zero. */
   toFormat(): Intl.DurationFormatOptions {
-    return { style: 'narrow', ...(this.#total === 0 && { secondsDisplay: 'always' }) }
+    return { style: 'narrow', ...(this.#totalInStoredUnits === 0 && { secondsDisplay: 'always' }) }
   }
 }

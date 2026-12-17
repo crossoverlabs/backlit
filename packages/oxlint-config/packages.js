@@ -4,7 +4,7 @@
  * the package, because oxlint reads them relative to its config file.
  */
 
-/** The test files of a package. Files in `tests/helpers/` and `tests/setup.ts` are not test files. */
+/** Match test file suffixes in every subdirectory of `tests/`. */
 const TEST_FILES = ['tests/**/*.spec.ts', 'tests/**/*.test.ts', 'tests/**/*.test.tsx']
 
 /** The imports that a test cannot make, for each package. */
@@ -16,7 +16,8 @@ const TEST_BANNED_PATHS = [
   '@testing-library/user-event',
 ].map((name) => ({
   name,
-  message: 'Use the tools that the `testing.md` of the package names, in `.beacon/docs/`.',
+  message:
+    'Use the test tools listed in your package’s `.beacon/docs/server/testing.md` or `.beacon/docs/ui/testing.md`.',
 }))
 
 /** The router libraries that `ui-core` gets through a provider. */
@@ -34,28 +35,29 @@ const backlitPackages = (names) =>
   names.flatMap((name) => [`@usebacklit/${name}`, `@usebacklit/${name}/*`])
 
 /**
- * The imports that each package cannot make, from the package table of
- * `docs/packages.md`. Type imports count.
+ * The import restrictions come from `docs/packages.md` in backlit-hub.
+ * They also apply to type imports.
  */
 const IMPORTS = {
   'protocol': {
-    allowed: 'relative files and `@poppinss/types`',
+    message: 'Use relative imports or import from `@poppinss/types`.',
     patterns: [{ group: ['**', '!./**', '!../**', '!@poppinss/types'] }],
   },
   'foundation': {
-    allowed: '`protocol`',
+    message: 'Import only `protocol` from Backlit packages.',
     patterns: [{ group: backlitPackages(['sdk', 'design-system', 'ui-core', 'ui']) }],
   },
   'sdk': {
-    allowed: '`protocol` and `foundation`',
+    message: 'Limit Backlit imports in `sdk` to `protocol` and `foundation`.',
     patterns: [{ group: backlitPackages(['design-system', 'ui-core', 'ui']) }],
   },
   'design-system': {
-    allowed: 'no Backlit package',
+    message: 'Do not import other Backlit packages in `design-system`.',
     patterns: [{ group: ['@usebacklit/*'] }],
   },
   'ui-core': {
-    allowed: '`protocol`',
+    message:
+      'Limit Backlit imports in `ui-core` to `protocol`. Access the router through a provider.',
     patterns: [
       {
         group: [
@@ -66,15 +68,14 @@ const IMPORTS = {
     ],
   },
   'ui': {
-    allowed: '`protocol`, `ui-core` and `design-system`',
+    message: 'Limit Backlit imports in `ui` to `protocol`, `ui-core` and `design-system`.',
     patterns: [{ group: backlitPackages(['foundation', 'sdk']) }],
   },
 }
 
 /** The `no-restricted-imports` options of a package, with the test bans when `forTests` is true. */
 function restrictedImports(name, forTests) {
-  const { allowed, patterns } = IMPORTS[name]
-  const message = `\`${name}\` can import only ${allowed}. See \`docs/packages.md\`.`
+  const { message, patterns } = IMPORTS[name]
   return [
     'error',
     {
@@ -84,7 +85,7 @@ function restrictedImports(name, forTests) {
   ]
 }
 
-/** The rules of each package that runs on the server, or that has no side. */
+/** Source rules shared by foundation and sdk. */
 const SERVER_CODE = {
   'backlit/no-top-level-functions': 'error',
   'backlit/no-utility-modules': 'error',

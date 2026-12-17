@@ -32,7 +32,7 @@ Expose a factory function that accepts your framework's router or server instanc
 
 ## Building an HTTP framework adapter
 
-`HttpKernel` implements the shared HTTP call lifecycle so every HTTP framework adapter behaves identically:
+For a manifest request, use only step 1. For a view, zone or action request, start at step 2.
 
 1. **Manifest (`kernel.manifest()`):** returns an `HttpReply` with status `200` and the manifest JSON (`application/vnd.backlit+json`), or status `404` (`No manifest`) when the `App` has no manifest. It runs no middleware, calls no resolver, and does not trace.
 2. **Resolve:** calls `app.resolve(kind, address)`. Unknown addresses and parameter count mismatches return a `404` JSON `error` response without running middleware.
@@ -49,7 +49,7 @@ To call `kernel.handle(http, address)`, construct an `HttpData` instance with yo
 
 ### Wiring routes and writing `HttpReply`
 
-Your HTTP adapter should register four routes under its configured `prefix`:
+Register four route groups under the configured `prefix`. The example uses seven paths because views, zones and actions each have a path with arguments and a path without arguments.
 
 - `GET <prefix>/manifest` -> `kernel.manifest()`
 - `GET <prefix>/views/:resource/:view/*` (plus zero-arg path) -> `kernel.handle(http, { kind: 'view', resource, name, args })`
@@ -205,8 +205,7 @@ In the following example, an MCP integration resolves an action address, runs it
 
 ```ts title="src/mcp_bridge.ts"
 import { type App, Context, isStream, MiddlewareRunner } from '@usebacklit/foundation'
-import type { ActionAddress, Middleware } from '@usebacklit/foundation/types'
-import type { BacklitResponse } from '@usebacklit/protocol'
+import type { ActionAddress, BacklitResponse, Middleware } from '@usebacklit/foundation/types'
 
 export async function runMcpAction(
   app: App,

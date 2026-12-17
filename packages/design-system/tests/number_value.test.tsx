@@ -44,7 +44,7 @@ test('a number value with a tone writes the tone', async () => {
   await expect.element(page.getByText('8', { exact: true })).toHaveAttribute('data-tone', 'warning')
 })
 
-test('a neutral number omits data-tone and inherits the text color', async () => {
+test('a neutral number omits data-tone', async () => {
   await render(<NumberValue value={1240} tone="neutral" />)
 
   await expect.element(page.getByText('1,240', { exact: true })).not.toHaveAttribute('data-tone')

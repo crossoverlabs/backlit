@@ -162,7 +162,7 @@ In the following example, your `BooleanSummary` component renders a green dot fo
 You add a field kind for a value that no built-in kind describes, such as a rating from 0 to 5 stars. A field kind changes each step of the path:
 
 1. **Protocol types:** declare the field type, and the variants of each role that the kind supports. Merge the field into `Fields`, under the same key as its `kind`. Merge the kind into the registry of each role that it supports, such as `SummaryRoleVariants`.
-2. In the **SDK**, extend `FieldBuilder` and implement `FieldBuilderContract`. Import `NODE_FOR`, `VALUE_FOR`, `FIELD_NAME`, `FIELD_VALUE` and `FIELD_ROW` from `@usebacklit/sdk/symbols`.
+2. In the **SDK**, extend `FieldBuilder` and implement `FieldBuilderContract`. Import `NODE_FOR`, `VALUE_FOR` and `FIELD_NAME` from `@usebacklit/sdk/symbols`.
 
    - Combine `FieldLabelOptions` for the label and description with `GetFieldRoleOptionsFor<'rating'>` and your custom options. The SDK re-exports field types such as `Field`, `FieldBase`, `FieldRole`, `Tone`, `NumberFormat`, `NumberFormats` and `NumberPlainOptions` from both `@usebacklit/sdk` and `@usebacklit/sdk/types`.
 
@@ -172,12 +172,12 @@ You add a field kind for a value that no built-in kind describes, such as a rati
 
    - Register the builder on `fields` with `FieldsFactory.macro` and declare the method’s type on `FieldsFactory`.
 
-3. **Remappers:** register a remapper and a default variant for each role the kind supports with `remappers.registerRemappers`. To inspect the registry in custom builders or blocks, call `remappers.get(role, kind)` (which returns `null` when a kind has no remapper in that role) or `remappers.getOrFail(role, kind, fieldName)` (which throws `RuntimeException`).
+3. **Remappers:** call `remappers.registerRemappers` for each role the kind supports. Include `defaultVariant` only if the kind has variants in that role. To inspect the registry in custom builders or blocks, call `remappers.get(role, kind)` (which returns `null` when a kind has no remapper in that role) or `remappers.getOrFail(role, kind, fieldName)` (which throws `RuntimeException`).
 4. **UI:** write a component for each role the kind supports and register them under their kind-and-role keys, such as `ratingSummary` and `ratingDetail`.
 
-A custom field kind supports only the roles you register it with. Because your remapper validates and normalizes the value on the server, every UI component can rely on receiving a valid value or `null`.
+Register each role that your field kind supports. Your component should handle the normalized value, `null` for an empty value and `undefined` if the SDK omitted the value after a defect.
 
-In the following example, the `rating` kind supports the `summary` and `detail` roles, and has no `inputVariant` option because it does not support `input`. Its remapper normalizes whole numbers from `0` to `max` and reports any other stored value as a defect so the SDK omits it.
+In the following example, the `rating` kind supports the `summary` and `detail` roles. It has no `inputVariant` option. The remapper returns `null` for `null` or `undefined` and converts trimmed strings to numbers. It accepts whole numbers from `0` to `max` and reports a defect for other results.
 
 <FieldVariation
   case="extending/rating_kind/field"
@@ -196,7 +196,7 @@ Add a role when you need to render fields for a purpose the built-in roles do no
 
 1. **Protocol types:** declare a variant map for the role with one key for each field kind it supports, and merge it into `FieldRoleRegistry`. Each kind in the role gets a variant option named after the role (such as `printVariant`), unless its variant type is `never`.
 2. **SDK:** existing field builders need no changes. They already normalize values for any registered role through `remappers`.
-3. **Remappers:** register the role with `remappers.registerRole`, with a remapper and a default variant for each kind in it. A remapper can reuse a built-in one, such as `builtinRemappers.summary.boolean.remap`.
+3. **Remappers:** call `remappers.registerRole` with a remapper for each field kind the role supports. Include `defaultVariant` only for kinds with variants in this role. A remapper can reuse a built-in one, such as `builtinRemappers.summary.boolean.remap`.
 4. **UI:** write a component for each kind in the role and register them under their kind-and-role keys, such as `booleanPrint`.
 
 To use a custom role, request it when your block builds a field node. Built-in blocks only request built-in roles. If your block can also render another role, specify it as the fallback. The SDK uses that fallback when the field kind has no remapper for your custom role. `FieldValue` reads the selected role from the node and renders the corresponding component.
@@ -284,13 +284,13 @@ export type BooleanSummaryVariant = BooleanSummaryVariants[keyof BooleanSummaryV
 
 ### Adding a custom number format
 
-For number formats, `NumberFormats` in `@usebacklit/protocol` maps each format name directly to its options type (`NumberPlainOptions`, `NumberIntegerOptions`, `NumberIdentifierOptions`, `NumberPercentOptions`, `NumberCurrencyOptions`, `NumberUnitOptions`, `NumberFileSizeOptions`, and `NumberDurationOptions`). Merging a new format into `NumberFormats` adds that format to `fields.number`, `NumberField`, and `NumberRecordValue`. You can leave out unsupported plain-number options with `Omit` and add format-specific options of your own. TypeScript then rejects omitted options on your format, rejects your custom options on other formats, and narrows `NumberField` when you check `field.format` in a custom UI component.
+`NumberFormats` in `@usebacklit/protocol` maps each named format to its options type. When you omit `format`, the field uses `NumberPlainOptions`. Merging a new format into `NumberFormats` adds that format to `fields.number`, `NumberField`, and `NumberRecordValue`. You can leave out unsupported plain-number options with `Omit` and add format-specific options of your own. TypeScript then rejects omitted options on your format, rejects your custom options on other formats, and narrows `NumberField` when you check `field.format` in a custom UI component.
 
 The SDK cannot check the options for a custom number format at runtime, so it copies all the options you pass to `fields.number` onto the field node. These include `label`, `description`, custom options, variant settings such as `summaryVariant` and even `tone` in the Input role. Built-in formats include only supported options and omit `tone` for inputs.
 
 You can also return custom options from a `configure` callback. The SDK sends those options with each record’s value.
 
-In the following example, you declare a whole-number `rank` format that omits `decimals` and adds an `ordinal` option, then declare a `rank` field on the server whose emitted node carries `format: 'rank'` and `ordinal: true`:
+In the following example, you declare the types for a `rank` format that omits `decimals` and adds an `ordinal` option. The SDK emits a field node with `format: 'rank'` and `ordinal: true`.
 
 ```ts title="src/types/backlit.ts"
 import type { NumberPlainOptions } from '@usebacklit/protocol'

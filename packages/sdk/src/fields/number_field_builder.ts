@@ -127,12 +127,22 @@ export class NumberFieldBuilder<
   /**
    * Type of the normalized field value. This member exists only for type
    * checking.
+   *
+   * @example
+   * ```ts
+   * type Value = Exclude<NumberFieldBuilder[typeof FIELD_VALUE], undefined>
+   * ```
    */
   declare readonly [FIELD_VALUE]?: number
 
   /**
    * Type of the record this field reads. This member exists only for type
    * checking.
+   *
+   * @example
+   * ```ts
+   * type Row = Parameters<NonNullable<NumberFieldBuilder[typeof FIELD_ROW]>>[0]
+   * ```
    */
   declare readonly [FIELD_ROW]?: (row: Row) => void
 
@@ -158,7 +168,7 @@ export class NumberFieldBuilder<
   }
 
   /**
-   * Field name used for resource lookups.
+   * The record key for this field’s value.
    *
    * @example
    * ```ts
@@ -298,9 +308,10 @@ export class NumberFieldBuilder<
    * Normalize the record’s value with the remapper registered for this role.
    * Validate the options for the selected format and omit tone for inputs.
    *
-   * Bars require `max`. Sliders require both `min` and `max`. The field or a
-   * `configure` callback can supply each limit. A missing required limit
-   * causes an `InvalidArgumentsException`.
+   * Bars require `max`. Sliders require both `min` and `max`. For percentages,
+   * bars default to a maximum of 1 and sliders default to a range of 0 to 1.
+   * Supply any other required limits on the field or in a `configure` callback
+   * to avoid an `InvalidArgumentsException`.
    *
    * @param row - The record to read the value from
    * @param node - Field node returned by `NODE_FOR`

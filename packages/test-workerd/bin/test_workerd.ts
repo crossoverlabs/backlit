@@ -12,8 +12,7 @@ import { parseArgs } from 'node:util'
 import { WorkerdSuite } from '../src/workerd_suite.ts'
 
 /**
- * `--exclude <glob>` leaves out the test files that match the glob. A
- * package repeats it for each glob.
+ * Repeat `--exclude <glob>` to skip tests that match any of the patterns.
  */
 const { values } = parseArgs({
   options: { exclude: { type: 'string', multiple: true } },

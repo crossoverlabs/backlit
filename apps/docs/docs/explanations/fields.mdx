@@ -38,7 +38,7 @@ Because the SDK only reads that key from each record, a field can represent more
 
 Your query or model computes the aggregate or computed property and includes it on the record under that key. Backlit then handles it the same way as a database column.
 
-In the following example, your query computes `hasOverdueInvoices` on each customer record, and you declare a boolean field for it in the same way as `isPaid`:
+In the following example, the query has already added `hasOverdueInvoices` to each customer record. Declare a boolean field for that key.
 
 ```ts title="src/resources/customers.ts"
 fields.boolean('hasOverdueInvoices', { label: 'Overdue invoices' })
@@ -48,7 +48,7 @@ fields.boolean('hasOverdueInvoices', { label: 'Overdue invoices' })
 
 You can reuse a field declaration across blocks, including tables, datalists and forms.
 
-Because every block accepts the same connector, you can move a field from one block to another without changing its declaration. You can also pass the same fields to a table and a form instead of writing a separate table cell and form input.
+For example, pass the same fields to a table and a form. Each block chooses how to display or edit each field.
 
 ## One field, many roles
 
@@ -106,7 +106,7 @@ Inside a role, Backlit can support more than one presentation for a field kind. 
 
 Set `summaryVariant`, `detailVariant` and `inputVariant` independently. TypeScript checks each choice against the field kind and role. For example, a boolean field supports `badge` in the Summary and Detail roles, so TypeScript rejects `inputVariant: 'badge'`.
 
-If you omit an option, the SDK uses that role’s default variant. The field node includes the selected `role` and `variant`, so the UI doesn’t need the settings for the other roles.
+The field node includes the selected `role`. If the field kind has variants in that role, the node also includes `variant`. The SDK uses the default variant for that role when you don’t specify one.
 
 In the following example, you configure `isPaid` to render as a badge in tables and as a toggle in forms. Because you omit `detailVariant`, the SDK uses `check` on an order's show page, which is the default Detail role variant of a boolean field:
 
@@ -120,7 +120,7 @@ fields.boolean('isPaid', {
 
 ## Configuring options per record
 
-Static options passed to a field builder (such as `tone` on a text or number field, or `currency`, `unit`, `decimals`, and `suffix` on a number field) travel on the field node and apply to every record. When an option varies from one record to the next, such as a status tone, a multi-currency invoice's currency, or a record-specific progress `max`, call `configure` on the field builder with a callback `(row) => ({ ... })`.
+Options such as `currency`, `unit`, `decimals` and `suffix` apply to every record unless a callback overrides them. The SDK omits `tone` for plain text and built-in input controls. When an option varies by record, pass a callback to `configure` on the field builder.
 
 The SDK runs your callback on the server for each record. When the callback returns options for a non-null value, the SDK wraps that record's protocol value as `{ value, ...options }`, and those per-record options take precedence over the field's static options. Structural options like `format` on a number field stay fixed on the field declaration and cannot be returned from a `configure` callback.
 

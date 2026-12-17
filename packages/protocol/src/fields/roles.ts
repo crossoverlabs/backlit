@@ -71,7 +71,7 @@ export interface InputRoleVariants {
  *
  * The role variant maps are open too. An extension that adds a field kind can
  * add that kind to the built-in roles it supports. Declare the variants of a
- * role as an exported interface, and derive the union from its keys, so that
+ * role as an exported interface, and derive the union from its values, so that
  * other packages can add to them.
  */
 export interface FieldRoleRegistry {
@@ -97,7 +97,7 @@ export type FieldRole = Extract<keyof FieldRoleRegistry, string>
  * @example
  * ```ts
  * type SummaryFieldKinds = GetFieldKindsForRole<'summary'>
- * // 'boolean'
+ * // 'boolean' | 'text' | 'number'
  * ```
  */
 export type GetFieldKindsForRole<Role extends FieldRole> = Extract<
@@ -125,7 +125,7 @@ export type GetFieldRolesForKind<Kind extends PropertyKey> = {
  *
  * @example
  * ```ts
- * type BooleanSummaryVariants = GetFieldVariantsFor<'summary', 'boolean'>
+ * type SummaryVariantForBoolean = GetFieldVariantsFor<'summary', 'boolean'>
  * // 'check' | 'badge'
  * ```
  */

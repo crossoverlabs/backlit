@@ -111,7 +111,7 @@ export class MiddlewareRunner {
     const errorMessage = error instanceof Error ? error.message : ''
 
     /**
-     * The stream status is only available when the consumer reads the events.
+     * Each Backlit response in the stream has its own status.
      */
     if (isStream(result)) {
       debug(

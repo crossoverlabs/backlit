@@ -60,8 +60,8 @@ function CopyChip({
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   /**
-   * Show the result for `STATUS_DURATION_MS` milliseconds. Each click restarts
-   * the timer.
+   * Show the result for `STATUS_DURATION_MS` milliseconds. Restart the
+   * timer when the next copy succeeds or fails.
    */
   function showStatus(next: Exclude<CopyStatus, 'idle'>) {
     setStatus(next)

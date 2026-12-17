@@ -21,7 +21,7 @@ test('adds the merged fields to User', () => {
   expectTypeOf<User>().toEqualTypeOf<{ id: number; email: string }>()
 })
 
-test('gives ctx.user in a middleware the type of the app', () => {
+test('ctx.user in middleware has the app’s User type or is undefined', () => {
   const auth: Middleware = async (ctx, next) => {
     expectTypeOf(ctx.user).toEqualTypeOf<{ id: number; email: string } | undefined>()
     expectTypeOf(ctx.user?.email).toEqualTypeOf<string | undefined>()
@@ -86,11 +86,11 @@ test('narrows the result of next with isStream', () => {
   void checkResponseType
 })
 
-test('gives the types of sdk from their subpath', () => {
+test('@usebacklit/sdk and @usebacklit/sdk/types export the same NumberFieldOptions type', () => {
   expectTypeOf<SubpathNumberFieldOptions>().toEqualTypeOf<NumberFieldOptions>()
 })
 
-test('gives the symbols of sdk only from their subpath', () => {
+test('@usebacklit/sdk/symbols exports NODE_FOR and the package root omits it', () => {
   expectTypeOf(NODE_FOR).toBeSymbol()
   expectTypeOf(sdk).not.toHaveProperty('NODE_FOR')
 })

@@ -1,7 +1,7 @@
 /**
  * Format a number in the browser locale. The full value uses the supplied
- * precision. The compact value uses at most one decimal place, so 12,480
- * becomes "12.5K" in en-US.
+ * precision. By default, the compact value uses at most one decimal place.
+ * For example, 12,480 becomes "12.5K" in en-US.
  */
 export class FormattedNumber {
   #value: number
@@ -18,8 +18,8 @@ export class FormattedNumber {
   }
 
   /**
-   * Return the compact text. If the locale has no abbreviation for the
-   * value, this still rounds to at most one decimal place.
+   * Return the compact text. Significant digit options can override the
+   * default limit of one decimal place.
    */
   toCompactText(): string {
     return this.#toCompactParts()

@@ -36,8 +36,7 @@
 .dark {
   --background: #1a1a1a;
   --foreground: #f1f1f1;
-  /* A raised surface is lighter than the page, and the muted fill is darker,
-     as in the light mode. */
+  /* In dark mode, raised surfaces are lighter than the page and muted fills are darker. */
   --card: #1f1f1f;
   --card-foreground: #f1f1f1;
   --popover: #242424;
@@ -99,8 +98,7 @@
   --tone-foreground: var(--color-rose-600);
 }
 
-/* In the dark mode, the text is one step lighter, so it reads on the dark
-   fill. The fill does not change. */
+/* Dark mode uses shade 400 for tone text instead of 600. The fill stays the same. */
 
 .dark [data-tone='info'] {
   --tone-foreground: var(--color-blue-400);

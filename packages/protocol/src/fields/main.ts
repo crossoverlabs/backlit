@@ -31,10 +31,10 @@ export type * from './number.ts'
  * }
  * ```
  *
- * Each member's value must be a `FieldBase & { kind: '<key>' }` whose `kind`
- * literal equals its key, or it will not slot into the discriminated union.
- * It also carries `GetFieldRoleAndVariantFor<'<key>'>`, the role and the
- * variant that the server picked for the node.
+ * Set each field’s `kind` to its registry key. The `Field` union includes
+ * every registered type, even when its `kind` differs from its key.
+ * Combine `FieldBase & { kind: '<key>' }` with `GetFieldRoleAndVariantFor<'<key>'>`
+ * to include the role and variant selected by the server.
  */
 export interface Fields {
   boolean: BooleanField

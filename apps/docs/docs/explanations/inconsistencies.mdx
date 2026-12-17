@@ -70,14 +70,14 @@ missing currency code
 expected a three-letter currency code, got "US"
 ```
 
-If protocol JSON from another server reaches the UI without a valid three-letter currency code, the UI reports a defect, displays `"—"` in value roles, and falls back to a plain number input in forms:
+If protocol JSON from another server reaches the UI without a valid three-letter currency code, the UI reports a defect, displays `"—"` in value roles, and uses the plain number format in forms:
 
 ```txt
 [backlit] field "price" requires a three-letter currency code. Showing "—".
 ```
 
 ```txt
-[backlit] field "price" requires a three-letter currency code. Using a plain number input.
+[backlit] field "price" requires a three-letter currency code. Using the plain number format.
 ```
 
 To fix this, pass a three-letter ISO 4217 code in `currency` on `fields.number` or return one for each record from `configure`.
@@ -94,14 +94,14 @@ missing measurement unit
 expected a unit supported by Intl.NumberFormat, got "kgs"
 ```
 
-If protocol JSON from another server reaches the UI without a valid `Intl.NumberFormat` unit, the UI reports a defect, displays `"—"` in value roles, and falls back to a plain number input in forms:
+If protocol JSON from another server reaches the UI without a valid `Intl.NumberFormat` unit, the UI reports a defect, displays `"—"` in value roles, and uses the plain number format in forms:
 
 ```txt
 [backlit] field "weight" requires a unit supported by Intl.NumberFormat. Showing "—".
 ```
 
 ```txt
-[backlit] field "weight" requires a unit supported by Intl.NumberFormat. Using a plain number input.
+[backlit] field "weight" requires a unit supported by Intl.NumberFormat. Using the plain number format.
 ```
 
 To fix this, pass a valid `NumberUnit` name in `unit` on `fields.number` or return one for each record from `configure`.
@@ -217,16 +217,22 @@ The SDK needs a remapper for the field kind in the requested role or the block�
 No remapper for role "summary" and field kind "rating" (field "rating"). Register one with remappers.registerRole() or remappers.registerRemappers().
 ```
 
-To fix this error, register a remapper for the field kind in every role it supports. In the following example, you register a remapper for the `rating` field kind in the `summary` and `detail` roles:
+To fix this error, register a remapper for the field kind in every role it supports. The following example registers the `rating` field for the `summary` and `detail` roles. The SDK passes the defect reporter as the fifth argument. Pass it to `normalizeRating` as the third argument.
 
 ```ts title="src/backlit/rating.ts"
 import { remappers } from '@usebacklit/sdk'
 
 remappers.registerRemappers('summary', {
-  rating: { remap: normalizeRating, defaultVariant: 'stars' },
+  rating: {
+    remap: (value, field, _record, _registry, report) => normalizeRating(value, field, report),
+    defaultVariant: 'stars',
+  },
 })
 remappers.registerRemappers('detail', {
-  rating: { remap: normalizeRating, defaultVariant: 'stars' },
+  rating: {
+    remap: (value, field, _record, _registry, report) => normalizeRating(value, field, report),
+    defaultVariant: 'stars',
+  },
 })
 ```
 
@@ -301,7 +307,7 @@ To fix this error, give each view, zone, and action in a resource a unique name 
 
 ### A view, zone, or action without a handler
 
-If you call a view, zone or action before registering its handler, the SDK throws `RuntimeException`. For HTTP calls, the kernel passes the error to `onError` and returns 500.
+If you call a view, zone or action before registering its handler, the SDK throws `RuntimeException`. For HTTP requests, the kernel passes the error to `onError` and returns 500.
 
 ```txt
 The view "invoices.show" has no handler. Register a handler with .use()
@@ -375,7 +381,7 @@ export function App({ children }: { children: React.ReactNode }) {
 
 A request can arrive without a cookie your handler needs. In that case, `ctx.http.cookies.getOrFail(name)` throws `errors.E_MISSING_COOKIE`. Import `errors` from `@usebacklit/sdk` and use `instanceof` to handle that specific error.
 
-In the following example, an authentication middleware reads a required session cookie with `getOrFail` and returns an error response when `errors.E_MISSING_COOKIE` is thrown:
+In the following example, an authentication middleware function reads a required session cookie with `getOrFail` and returns an error response when `errors.E_MISSING_COOKIE` is thrown:
 
 ```ts title="app/backlit/middleware/auth.ts"
 import { errors, type Middleware } from '@usebacklit/sdk'

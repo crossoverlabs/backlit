@@ -12,7 +12,7 @@ test('a true value has the accessible name "Yes" and exposes its slot and state 
   await expect.element(mark).toHaveClass('cn-check-mark', 'cn-check-mark-state-checked')
 })
 
-test('a false value has the accessible name "No" and shows a dash', async () => {
+test('a false value has the accessible name No and the unchecked state class', async () => {
   await render(<CheckMark checked={false} />)
   const mark = page.getByRole('img', { name: 'No' })
 

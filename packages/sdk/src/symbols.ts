@@ -17,7 +17,7 @@ export const NODE_FOR = Symbol.for('nodeFor')
  */
 export const VALUE_FOR = Symbol.for('valueFor')
 
-/** Carries a field's own name, so a resource can look the field up by it. */
+/** Identifies the record key for this field’s value. */
 export const FIELD_NAME = Symbol.for('fieldName')
 
 /**

@@ -16,8 +16,8 @@ This guide covers how Backlit represents page content as blocks and zones in `@u
 
 A Backlit screen is a tree of **blocks** and **zones** returned by a view or zone handler:
 
-- A **block** is a protocol node that shows content on a page, such as a card, a row layout, or a note. Each block has a unique `kind`. A block that holds child content puts those children in named lists under `slots`, where each slot is a `Slot` (`(Block | ZoneNode)[]`). A leaf block has no `slots`.
-- A **zone** is a named part of a page with its own address (`ZoneNode`) so the client can refresh it independently without reloading the rest of the screen. A zone is not a block, and it has no visual box of its own. Because every `Slot` holds `(Block | ZoneNode)[]`, zones can sit inside any block slot or inside another zone.
+- A **block** is a protocol node that shows content on a page, such as a card, a row layout, or a note. Each block has a `kind`, such as `note`. Blocks of the same kind use the same component. A block that holds child content puts those children in named lists under `slots`, where each slot is a `Slot` (`(Block | ZoneNode)[]`). A leaf block has no `slots`.
+- A **zone** is a named part of a page with its own address (`ZoneTargetAddress`) so the client can refresh it independently without reloading the rest of the screen. A zone is not a block, and it has no visual box of its own. Because every `Slot` holds `(Block | ZoneNode)[]`, zones can sit inside any block slot or inside another zone.
 
 `@usebacklit/protocol` keeps `Blocks` as an open, empty interface. Every block kind registers its node type through module augmentation on `Blocks`, and every client block component registers under that same `kind` key in `BacklitProvider`'s `components` prop.
 
@@ -66,7 +66,7 @@ declare module '@usebacklit/protocol' {
   - `ViewEntryAddress`: `{ resource, view }` (no `args`), used by `Manifest.home` and `Manifest.navigation[].to`.
   - `ZoneTargetAddress`: `{ resource, zone, args? }`, carried on `ZoneNode.address`.
   - `ActionTargetAddress`: `{ resource, action, args? }`, used when a block button or form targets an action.
-- **`BacklitResponse`:** every call returns one of four tagged objects carrying `backlit` (the release version) and `status`:
+- **`BacklitResponse`:** a handler returns one Backlit response or a stream of responses. Each response has one of four types and includes `backlit` (the release version) and `status`:
   - `SuccessResponse`: `{ backlit, type: 'success', status, content?: Slot }`.
   - `RefreshResponse`: `{ backlit, type: 'refresh', status, zones?: string[] }` (refreshes the whole view when `zones` is omitted, or only the named zone IDs when present).
   - `RedirectResponse`: `{ backlit, type: 'redirect', status, to: ViewTargetAddress | { url: string } }`.

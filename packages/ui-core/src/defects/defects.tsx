@@ -20,13 +20,13 @@ const DefectsContext = createContext<DefectReporter | null>(null)
  * log defects, collect them or throw an error.
  */
 export function DefectsProvider({
-  reporter,
+  reporter: onDefect,
   children,
 }: {
   reporter: DefectReporter
   children: React.ReactNode
 }): React.ReactElement {
-  return <DefectsContext value={reporter}>{children}</DefectsContext>
+  return <DefectsContext value={onDefect}>{children}</DefectsContext>
 }
 
 /**

@@ -1,7 +1,7 @@
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 
-// Storybook reads this file. The Tailwind of the app compiles the styles of Backlit.
+// Storybook loads this plugin to compile Backlit’s styles with Tailwind CSS.
 export default defineConfig({
   plugins: [tailwindcss()],
 })

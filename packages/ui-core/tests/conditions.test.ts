@@ -78,7 +78,7 @@ describe('ConditionCheck | order', () => {
     expect(form.defects).toEqual([
       {
         message:
-          'condition "gt" on "estimate" compared a number with a string. This condition is false.',
+          'condition "gt" on "estimate" expected two numbers or two strings, got a number and a string. This condition is false.',
       },
     ])
   })
@@ -104,7 +104,7 @@ describe('ConditionCheck | text', () => {
     expect(form.defects).toEqual([
       {
         message:
-          'condition "text-contains" on "estimate" compared a number with a string. This condition is false.',
+          'condition "text-contains" on "estimate" expected two strings, got a number and a string. This condition is false.',
       },
     ])
   })
@@ -170,7 +170,7 @@ describe('ConditionCheck | arrays', () => {
     expect(form.defects).toEqual([
       {
         message:
-          'condition "array-contains-all" on "title" compared a string with an array. This condition is false.',
+          'condition "array-contains-all" on "title" expected two arrays, got a string and an array. This condition is false.',
       },
     ])
   })
@@ -199,7 +199,7 @@ describe('ConditionCheck | length', () => {
     expect(form.defects).toEqual([
       {
         message:
-          'condition "length-eq" on "estimate" compared the length of a number with a number. This condition is false.',
+          'condition "length-eq" on "estimate" expected a string or array on the left and a number on the right, got a number and a number. This condition is false.',
       },
     ])
   })
@@ -230,7 +230,7 @@ describe('ConditionCheck | no value', () => {
   })
 
   test.each(rows)(
-    '$op on "$path" with $right is false when the field is $state',
+    '$op on "$path" with $right is false when at least one operand is $state',
     ({ path, op, right, value }) => {
       const form = formWith({ field: value, other: value, filled: 'x' })
       expect(new ConditionCheck(predicate(path, op, right)).evaluate(form)).toBe(false)
@@ -238,7 +238,7 @@ describe('ConditionCheck | no value', () => {
   )
 
   test.each(rows)(
-    '$op on "$path" with $right reports no defect when the field is $state',
+    '$op on "$path" with $right reports no defect when at least one operand is $state',
     ({ path, op, right, value }) => {
       const form = formWith({ field: value, other: value, filled: 'x' })
       new ConditionCheck(predicate(path, op, right)).evaluate(form)
@@ -249,13 +249,10 @@ describe('ConditionCheck | no value', () => {
   test.each<PredicateRow>([
     { path: 'off', op: 'eq', right: { value: false }, shouldMatch: true },
     { path: 'zero', op: 'lt', right: { value: 1 }, shouldMatch: true },
-  ])(
-    '$op on "$path" with $right reads false and zero as values',
-    ({ path, op, right, shouldMatch }) => {
-      const form = formWith({ off: false, zero: 0 })
-      expect(new ConditionCheck(predicate(path, op, right)).evaluate(form)).toBe(shouldMatch)
-    }
-  )
+  ])('$op on "$path" with $right returns $shouldMatch', ({ path, op, right, shouldMatch }) => {
+    const form = formWith({ off: false, zero: 0 })
+    expect(new ConditionCheck(predicate(path, op, right)).evaluate(form)).toBe(shouldMatch)
+  })
 })
 
 describe('ConditionCheck | groups', () => {
@@ -362,7 +359,7 @@ describe('ConditionCheck | quantifiers', () => {
   })
 
   test.each([{ lines: [] }, { lines: null }, { lines: undefined }])(
-    'some and every return false when the array is $lines',
+    'some and every return false when the value of lines is $lines',
     (data) => {
       const form = formWith(data)
       expect(new ConditionCheck(quantifier('lines', 'some', isGift)).evaluate(form)).toBe(false)

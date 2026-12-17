@@ -15,9 +15,10 @@ import type { Currency } from './currency.ts'
 import type { NumberFormatValueProps } from '../number_display_component.ts'
 
 /**
- * Format the amount using the locale’s currency symbol and the currency’s
- * default decimal places. With `minorUnits`, convert the stored amount first.
- * For example, 120050 US cents displays as "$1,200.50" in en-US.
+ * Use the locale’s currency symbol. The field’s `decimals` option overrides
+ * the currency’s default precision. With `minorUnits`, convert the stored
+ * amount first. For example, the input 120050 cents displays as "$1,200.50"
+ * in en-US.
  */
 export function KnownCurrencyValue({
   field,

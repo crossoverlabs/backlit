@@ -19,7 +19,7 @@ Mount your Backlit `App` on the AdonisJS router to use your existing server, mid
 
 ## Quick setup
 
-Set up Backlit in three files. Define a resource in its own module. In your app file, call `defineApp` and export the resulting `App` instance. Import that instance in `start/routes.ts` and mount it on the router. If you use a custom resolver, you can create the instance with `new App(resolver, { manifest })`.
+The setup below assumes you have a `note` block helper in `app/backlit/blocks/note.ts` and the authentication middleware shown later in `app/backlit/middleware/auth.ts`. Define a resource in its own module. In your app file, call `defineApp` and export the resulting `App` instance. Import that instance in `start/routes.ts` and mount it on the router. If you use a custom resolver, you can create the instance with `new App(resolver, { manifest })`.
 
 In the following example, you define an `invoices` resource, register it in `app/backlit/app.ts`, and mount the exported `app` instance on the AdonisJS router in `start/routes.ts`:
 
@@ -71,7 +71,7 @@ app.mount(
 
 - `prefix`: path prefix for all Backlit routes. Defaults to `'/backlit'`. The adapter normalizes the prefix by adding a leading `/` if missing and removing any trailing `/` characters (so `'admin/'` and `'/admin//'` both become `'/admin'`). Passing an empty prefix such as `''` or `'/'` throws `InvalidArgumentsException` so Backlit routes never take over the root of your app.
 - `middleware`: array of Backlit `Middleware` functions executed in order after AdonisJS's own middleware and before your view, zone, or action handler. `GET <prefix>/manifest` never runs Backlit middleware (AdonisJS server middleware such as CORS still runs), so clients can load the shell manifest before signing in.
-- `onError`: callback `(error, ctx) => void | Promise<void>` receiving every unexpected error that the kernel converts into an `error` response with status `500` (errors from the resolver, body reading, middleware chain, handlers, or streams). When omitted, the adapter logs the error with the AdonisJS request logger (`adonisContext(ctx)?.logger.error({ err: error }, 'Backlit call failed')`). Your `onError` callback must not throw.
+- `onError`: Backlit passes the error and the request’s `Context` to this callback if a resolver, body parser, middleware function, handler or response stream fails unexpectedly. If you omit `onError`, the adapter logs `Backlit request failed` with the AdonisJS request logger. The callback can return `void` or `Promise<void>` and must not throw.
 
 In the following example, you mount the adapter under `/admin` with authentication middleware and forward `500` errors to an error tracker:
 
@@ -109,7 +109,7 @@ The adapter registers two paths for each view, zone and action. For example, `<p
 
 Encode each argument separately with `encodeURIComponent`. For example, `a%2Fb` reaches the handler as a single argument, `'a/b'`. If the path has too few or too many arguments, Backlit returns 404 before running Backlit middleware or the handler.
 
-The quick setup defines only the `index` and `show` views. For the following requests, use the [invoices resource](/server/resources#defining-a-resource), which also defines the `payments` zone and the `approve` action. The client calls all four routes under `/admin`, including an encoded path argument and the `x-backlit-zone-id` header for a zone refresh:
+The quick setup defines only the `index` and `show` views. Use the [invoices resource](/server/resources#defining-a-resource) for these requests. It also defines the `payments` zone and the `approve` action. In the following example, the client calls all four routes under `/admin`. It encodes the invoice number in the view URL and sends the `x-backlit-zone-id` header when refreshing the zone.
 
 ```ts title="src/client_requests.ts"
 await fetch('/admin/manifest')
@@ -142,11 +142,11 @@ The adapter uses your AdonisJS request and response to populate `ctx.http`.
 
 ## Accessing AdonisJS `HttpContext` with `adonisContext`
 
-`ctx.http.raw` holds the underlying framework object as `unknown`. When a middleware or handler needs an AdonisJS-specific service attached to `HttpContext` (such as `@adonisjs/auth`, `ctx.session`, or `ctx.logger`), call `adonisContext(ctx)` from `@usebacklit/sdk/adonisjs`.
+`ctx.http.raw` holds the underlying framework object as `unknown`. When a middleware function or handler needs an AdonisJS-specific service attached to `HttpContext` (such as `@adonisjs/auth`, `ctx.session`, or `ctx.logger`), call `adonisContext(ctx)` from `@usebacklit/sdk/adonisjs`.
 
 `adonisContext(ctx)` returns the AdonisJS `HttpContext` when the call came through the AdonisJS adapter, and `null` for any other call (such as a direct unit test call or another transport).
 
-In the following example, an AdonisJS authentication middleware bridges `@adonisjs/auth` into `ctx.user` and redirects unauthenticated callers to the login page:
+In the following example, the Backlit middleware function `authenticateBacklit` sets `ctx.user` from `@adonisjs/auth`. It redirects unauthenticated callers to the login page when they request a private handler.
 
 ```ts title="app/backlit/middleware/auth.ts"
 import type { Middleware } from '@usebacklit/sdk'

@@ -1,6 +1,6 @@
 ---
 title: Debugging and tracing
-description: Inspect server decisions with DEBUG logs and trace HTTP calls as spans using node:diagnostics_channel.
+description: Inspect server decisions with DEBUG logs and trace HTTP requests as spans using node:diagnostics_channel.
 ---
 
 This guide covers how to observe Backlit on the server during development and in production. You will learn how to:
@@ -11,7 +11,7 @@ This guide covers how to observe Backlit on the server during development and in
 
 ## Overview
 
-Use debug logs to find out why a request failed or why a field used an unexpected role or variant. Use tracing to measure how long an HTTP call took and see where it failed.
+Use debug logs to find out why a request failed or why a field used an unexpected role or variant. Use tracing to measure how long an HTTP request took and see where it failed.
 
 - **Debug logs** use `obug`. Set `DEBUG` to select which messages to print.
 - **Tracing channels** use `node:diagnostics_channel`. Monitoring tools such as OpenTelemetry can subscribe to the HTTP channel.
@@ -38,17 +38,17 @@ Set `DEBUG=backlit:foundation` to follow a request through `App`, `HttpKernel` a
 - App initialization (whether a manifest is configured) and manifest replies (`200` or `404`).
 - Middleware runner initialization (count of deduplicated middleware) and errors converted into results by the error handler.
 - Unknown addresses and parameter count mismatches (`404`, showing expected and received argument counts without logging argument values).
-- Unauthenticated calls to private views, zones, or actions (`401`).
+- Unauthenticated requests to private views, zones, or actions (`401`).
 - Invalid JSON or form-data request bodies (`400`, showing only the error class).
 - Errors that turn into `500` responses (from the resolver, body parser, middleware chain, or stream), including the error class and message.
-- Calls that reply with an SSE stream (`200`).
+- Requests that start a server-sent event stream (`200`).
 
 ```txt
 backlit:foundation app created with a manifest
 backlit:foundation registered middleware count: 2
 backlit:foundation serving manifest (200)
 backlit:foundation view "invoices.show" argument count mismatch (expected 1, received 0)
-backlit:foundation view "invoices.show" returned 404
+backlit:foundation no matching handler for view "invoices.show" (404)
 backlit:foundation private view "invoices.index" requires authentication (401)
 backlit:foundation invalid request body for action "invoices.approve" (400): SyntaxError
 backlit:foundation error in the middleware chain for view "invoices.index" (500): TypeError "Lost the connection to the database"
@@ -80,7 +80,9 @@ backlit:sdk replying to view "invoices.show" with status 200
 
 Backlit omits request bodies, cookie values, headers, users, route arguments and record values from debug fields. For unexpected errors, Backlit logs the class and message. Other properties, such as `cause`, can contain request data. Avoid putting sensitive values in error messages. For malformed bodies (`400`), Backlit logs just the error class because a JSON parser can quote the submitted text.
 
-## Tracing HTTP calls
+<span id="tracing-http-calls" />
+
+## Tracing HTTP requests
 
 Subscribe to `backlit.foundation.http.handle` to trace HTTP requests for views, zones and actions. When there are no subscribers, `HttpKernel.handle` skips tracing.
 
@@ -96,7 +98,7 @@ Each trace event carries an `HttpHandleTracingData` object:
 
 Requests to `GET <prefix>/manifest` are not traced because they serve static startup data without running middleware or handlers.
 
-In the following example, a server startup script subscribes to `backlit.foundation.http.handle` using `node:diagnostics_channel` to record call durations and unexpected errors:
+In the following example, a server startup script subscribes to `backlit.foundation.http.handle` using `node:diagnostics_channel` to record request durations and unexpected errors:
 
 ```ts title="start/tracing.ts"
 import { tracingChannel } from 'node:diagnostics_channel'

@@ -24,7 +24,7 @@ function themeProject(theme: 'light' | 'dark') {
   }
 }
 
-// Vitest does not read `vite.config.ts` when this file exists, so it merges it for Tailwind.
+// This file imports and merges `vite.config.ts` so Vitest uses the Tailwind plugin.
 export default mergeConfig(
   viteConfig,
   defineConfig({

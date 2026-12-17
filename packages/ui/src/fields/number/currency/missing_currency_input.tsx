@@ -22,7 +22,7 @@ export function MissingCurrencyInput(
   props: FieldInputProps<Extract<NumberField, { role: 'input'; format: 'currency' }>>
 ): React.ReactElement {
   useReportDefect(
-    `field "${props.field.name}" requires a three-letter currency code. Using a plain number input.`
+    `field "${props.field.name}" requires a three-letter currency code. Using the plain number format.`
   )
 
   return <PlainNumberInput {...props} />

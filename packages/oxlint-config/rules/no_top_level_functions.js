@@ -9,11 +9,11 @@ const FUNCTION_EXPRESSIONS = new Set(['ArrowFunctionExpression', 'FunctionExpres
 /** The name of the block folder of a file in `src/<block>/`, in camelCase. */
 function blockBuilderName(filename) {
   const parts = filename.split(path.sep)
-  const src = parts.indexOf('src')
-  if (src === -1 || parts.length - src < 3) {
+  const srcFolderIndex = parts.indexOf('src')
+  if (srcFolderIndex === -1 || parts.length - srcFolderIndex < 3) {
     return undefined
   }
-  return parts[src + 1].replace(/_([a-z0-9])/g, (_, letter) => letter.toUpperCase())
+  return parts[srcFolderIndex + 1].replace(/_([a-z0-9])/g, (_, letter) => letter.toUpperCase())
 }
 
 /** List the functions declared by this statement and flag inline exports. */
@@ -62,7 +62,7 @@ export default {
     ],
     messages: {
       method:
-        'Write this as a method of a class. Only a factory can be a top-level function: `create…`, `make…`, or the builder of a block, named after its folder.',
+        'Use a class method. Top-level factories must be exported and start with `create` or `make` followed by a capital letter. The SDK also allows exported block builders named after their folder in camelCase.',
     },
   },
   create(context) {

@@ -12,7 +12,7 @@ import { CopyChip, NumberValue } from '@usebacklit/design-system'
 
 /**
  * Display an ID without grouping separators. The chip includes the prefix, as in
- * "#104213", but copies only the digits.
+ * "#104213", but copies the value without the prefix.
  */
 export function IdentifierValue({
   value,

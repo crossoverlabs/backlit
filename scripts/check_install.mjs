@@ -44,7 +44,7 @@ const OLDEST_TAILWIND = '4.0.0'
 const FIXTURE_CLASS = '[--backlit-install-check:1]'
 
 /**
- * A class that only the check mark of `design-system` uses.
+ * The design system uses this class to size the SVG in the checkbox and both marks.
  */
 const DESIGN_SYSTEM_CLASS = '[&>svg]:size-3.5'
 
@@ -119,7 +119,7 @@ function count(text, part) {
 }
 
 /**
- * Packs each package into `folder`, and gives the path of each tarball.
+ * Pack the packages into `folder` and return the tarball paths by package name.
  */
 function packPackages(folder) {
   mkdirSync(folder, { recursive: true })
@@ -141,15 +141,10 @@ function packPackages(folder) {
 }
 
 /**
- * The settings of an app. `ui` depends on the exact version of `protocol` and
- * `ui-core`. The overrides point them at the tarballs, in place of the npm
- * registry. The app sets no hoisting setting.
- *
- * pnpm does not install a peer dependency for the app, and
- * `strictPeerDependencies` fails the install when a peer dependency is missing
- * or out of range. So the app installs each peer dependency itself. The Tailwind CLI depends on `@parcel/watcher`, whose install
- * script builds a native fallback. A run with no `--watch` does not use it, so
- * the script does not run.
+ * Configure the test app to install local protocol and ui-core tarballs.
+ * Require explicit peer dependencies and reject missing or incompatible
+ * versions. Disable the install script for `@parcel/watcher` because this
+ * test runs Tailwind without `--watch`.
  */
 function workspaceFile(tarballs, overrides = {}) {
   const lines = [
@@ -167,9 +162,8 @@ function workspaceFile(tarballs, overrides = {}) {
 }
 
 /**
- * Writes a class that nothing else uses into the installed build of `ui`. The
- * built CSS holds the class only when the `@source` of `ui/styles.css` scans
- * the build of `ui`.
+ * Add a unique class to the installed UI bundle. Its selector appears in
+ * the CSS only if Tailwind scans the bundle through `@source` in `ui/styles.css`.
  */
 function writeFixture(app) {
   writeFileSync(
@@ -179,8 +173,8 @@ function writeFixture(app) {
 }
 
 /**
- * A Vite app with the latest 4.x of Tailwind. It renders a boolean field, and
- * overrides a class, a theme variable and a token.
+ * The Vite app renders a boolean field with Tailwind 4.x. It uses
+ * `inline-flex` and overrides `--font-sans` and `--primary`.
  */
 function checkViteApp(folder, tarballs, catalog, packageManager) {
   const app = join(folder, 'vite-app')
@@ -292,13 +286,13 @@ function checkViteApp(folder, tarballs, catalog, packageManager) {
     fail(`--font-sans is declared as ${JSON.stringify(fontSans)}, not once with Georgia`)
   }
 
-  const designSystemPrimary = css.indexOf('--primary:#303030')
-  const appPrimary = css.indexOf('--primary:red')
-  if (designSystemPrimary !== -1 && appPrimary > designSystemPrimary) {
+  const designSystemPrimaryOffset = css.indexOf('--primary:#303030')
+  const appPrimaryOffset = css.indexOf('--primary:red')
+  if (designSystemPrimaryOffset !== -1 && appPrimaryOffset > designSystemPrimaryOffset) {
     pass('the --primary of the app comes after the --primary of design-system')
   } else {
     fail(
-      `the --primary of the app is at ${appPrimary}, and of design-system at ${designSystemPrimary}`
+      `Expected the app’s --primary:red after the design system’s --primary:#303030. Found them at CSS offsets ${appPrimaryOffset} and ${designSystemPrimaryOffset}, respectively. An offset of -1 means the declaration is missing.`
     )
   }
 
@@ -362,8 +356,8 @@ function checkOldestTailwind(folder, tarballs, catalog, packageManager) {
 }
 
 /**
- * The CSS holds a class of `design-system`, the class of the fixture in the
- * build of `ui`, the tone classes of the badge, and the rule of a tone.
+ * Check the compiled CSS for the design system and UI fixture selectors,
+ * the badge tone classes and the default tone rule.
  */
 function checkClasses(css, label) {
   for (const [name, className] of [
@@ -371,27 +365,27 @@ function checkClasses(css, label) {
     ['ui', FIXTURE_CLASS],
   ]) {
     if (css.includes(selectorOf(className))) {
-      pass(`${label}: the CSS holds the class ${className} of ${name}`)
+      pass(`${label}: found the ${name} selector for ${className} in the compiled CSS`)
     } else {
-      fail(`${label}: the CSS does not hold the class ${className} of ${name}`)
+      fail(`${label}: missing ${name} selector for ${className} in the compiled CSS`)
     }
   }
 
   for (const className of TONE_CLASSES) {
     if (css.includes(selectorOf(className))) {
-      pass(`${label}: the CSS holds the tone class ${className}`)
+      pass(`${label}: found the selector for tone class ${className}`)
     } else {
-      fail(`${label}: the CSS does not hold the tone class ${className}`)
+      fail(`${label}: missing selector for tone class ${className}`)
     }
   }
 
   const toneRule = css.replace(/["']/g, '').includes(TONE_RULE)
   const toneColour = css.includes(TONE_COLOUR)
   if (toneRule && toneColour) {
-    pass(`${label}: the CSS holds the rule ${TONE_RULE} and declares ${TONE_COLOUR}`)
+    pass(`${label}: the compiled CSS contains the rule ${TONE_RULE} and declares ${TONE_COLOUR}`)
   } else {
     fail(
-      `${label}: the CSS holds the rule ${TONE_RULE}: ${toneRule}, declares ${TONE_COLOUR}: ${toneColour}`
+      `${label}: the compiled CSS contains the rule ${TONE_RULE}: ${toneRule}, declares ${TONE_COLOUR}: ${toneColour}`
     )
   }
 }
@@ -407,7 +401,7 @@ checkViteApp(folder, tarballs, catalog, packageManager)
 checkOldestTailwind(folder, tarballs, catalog, packageManager)
 
 if (failures.length > 0) {
-  console.error(`\n${failures.length} checks failed. The apps are in ${folder}`)
+  console.error(`\nFailed checks: ${failures.length}. The apps are in ${folder}`)
   process.exitCode = 1
 } else if (process.argv.includes('--keep')) {
   console.log(`\nEach check passed. The apps are in ${folder}`)

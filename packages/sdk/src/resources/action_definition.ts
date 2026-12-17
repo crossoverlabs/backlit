@@ -74,7 +74,7 @@ export class ActionDefinition<
    *
    * @example
    * ```ts
-   * const needsUser = !approve.isPublic
+   * const isPrivate = !approve.isPublic
    * ```
    */
   isPublic = false
@@ -153,7 +153,7 @@ export class ActionDefinition<
    * response or a success response if it returns nothing. An action without
    * a handler throws `RuntimeException`.
    *
-   * @param ctx - The context of the call
+   * @param ctx - The `Context` for this action, including its arguments and named parameters
    * @param body - The input of the action, such as the body of an HTTP
    *   request
    *

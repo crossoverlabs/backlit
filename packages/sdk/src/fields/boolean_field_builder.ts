@@ -40,12 +40,22 @@ export class BooleanFieldBuilder<Name extends string = string, Row = unknown>
   /**
    * Type of the normalized field value. This member exists only for type
    * checking.
+   *
+   * @example
+   * ```ts
+   * type Value = Exclude<BooleanFieldBuilder[typeof FIELD_VALUE], undefined>
+   * ```
    */
   declare readonly [FIELD_VALUE]?: boolean
 
   /**
    * Type of the record this field reads. This member exists only for type
    * checking.
+   *
+   * @example
+   * ```ts
+   * type Row = Parameters<NonNullable<BooleanFieldBuilder[typeof FIELD_ROW]>>[0]
+   * ```
    */
   declare readonly [FIELD_ROW]?: (row: Row) => void
 
@@ -65,7 +75,7 @@ export class BooleanFieldBuilder<Name extends string = string, Row = unknown>
   }
 
   /**
-   * Field name used for resource lookups.
+   * The record key for this field’s value.
    *
    * @example
    * ```ts

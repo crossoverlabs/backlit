@@ -15,7 +15,7 @@ import { FractionDigits } from '../fraction_digits.ts'
 const UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte', 'petabyte'] as const
 
 /**
- * Scale bytes by powers of 1000 or, in binary mode, 1024. Use three
+ * Scale bytes by powers of 1000 or, in binary mode, 1024. Use at most three
  * significant digits unless the field specifies a fixed decimal count.
  */
 export class FileSize {
@@ -54,14 +54,14 @@ export class FileSize {
    * 1000 or more. For example, 999,999 bytes displays as 1 MB.
    */
   #getUnitIndex(): number {
-    const size = Math.abs(this.#bytes)
+    const absoluteBytes = Math.abs(this.#bytes)
     const lastUnitIndex = UNITS.length - 1
     let unitIndex = 0
-    while (unitIndex < lastUnitIndex && size >= this.#base ** (unitIndex + 1)) {
+    while (unitIndex < lastUnitIndex && absoluteBytes >= this.#base ** (unitIndex + 1)) {
       unitIndex++
     }
 
-    const scaledSize = size / this.#base ** unitIndex
+    const scaledSize = absoluteBytes / this.#base ** unitIndex
     const rounded =
       this.#decimals === undefined
         ? Number(scaledSize.toPrecision(3))

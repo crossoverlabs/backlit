@@ -463,7 +463,9 @@ test.group('Types | App', () => {
     })
   })
 
-  test('pass the app to the adapter on mount', ({ expectTypeOf }) => {
+  test('App.mount accepts an adapter and AdapterContract.attach accepts an App', ({
+    expectTypeOf,
+  }) => {
     expectTypeOf<AdapterContract>().toEqualTypeOf<{ attach(app: App): void }>()
     expectTypeOf<App['mount']>().toEqualTypeOf<(adapter: AdapterContract) => void>()
   })

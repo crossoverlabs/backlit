@@ -49,7 +49,7 @@ npm create vite@latest my-admin -- --template react-ts
 
 ### Installing the packages
 
-`@usebacklit/ui` lists `@usebacklit/design-system`, `react`, `react-dom`, and `tailwindcss` as peer dependencies so your project holds a single copy of each and does not rely on package-manager hoisting. Install the same version of `@usebacklit/ui` and `@usebacklit/design-system`, because Backlit releases them together:
+`@usebacklit/ui` lists `@usebacklit/design-system`, `react`, and `react-dom` as peer dependencies. `@usebacklit/design-system` lists `tailwindcss` as a peer dependency. Install the same version of `@usebacklit/ui` and `@usebacklit/design-system`, because Backlit releases them together:
 
 ```sh
 npm install @usebacklit/ui @usebacklit/design-system react react-dom tailwindcss @tailwindcss/vite

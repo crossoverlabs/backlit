@@ -16,10 +16,11 @@ import { NumberFormatValue } from './number_format_value.tsx'
 import type { FieldValueProps } from '../../types.ts'
 
 /**
- * Show the number in a list. A bar compares the value with `max`. The
- * compact variant shows a short value such as "12.5K" and the full number
- * in a tooltip. Missing or unknown variants use the plain variant. Show a
- * dash for nonnumeric values.
+ * Show the number in a list. A bar compares the value with `max`. If the
+ * format and locale support an abbreviation for this number, the compact
+ * variant shows it and displays the full number in a tooltip.
+ * Missing or unknown variants use the plain variant. Show a dash for
+ * nonnumeric values.
  */
 export function NumberSummary({
   field,

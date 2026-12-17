@@ -72,7 +72,7 @@ export class ViewDefinition<
    *
    * @example
    * ```ts
-   * const needsUser = !show.isPublic
+   * const isPrivate = !show.isPublic
    * ```
    */
   isPublic = false
@@ -135,7 +135,7 @@ export class ViewDefinition<
    * explicit Backlit response. Throw `RuntimeException` if no handler is
    * registered.
    *
-   * @param ctx - The context of the call
+   * @param ctx - The `Context` for this view, including its arguments and named parameters
    *
    * @example
    * ```ts

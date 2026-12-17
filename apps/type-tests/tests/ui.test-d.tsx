@@ -29,7 +29,7 @@ test('adds a key for the merged kind and for the merged role', () => {
   >()
 })
 
-test('gives the components of the app to the provider', () => {
+test('BacklitProvider accepts the app’s component registry', () => {
   const element = <BacklitProvider components={components}>{null}</BacklitProvider>
 
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
@@ -56,7 +56,7 @@ test('refuses a component of the merged kind under the key of another role', () 
   expectTypeOf(registry).toEqualTypeOf<ComponentRegistry>()
 })
 
-test('renders a node of the merged kind and of the merged role', () => {
+test('checks which rating and print nodes FieldValue and FieldInput accept', () => {
   const summary = {} as Extract<RatingField, { role: 'summary' }>
   const input = {} as Extract<RatingField, { role: 'input' }>
   const printed = {} as Extract<BooleanField, { role: 'print' }>
@@ -70,7 +70,7 @@ test('renders a node of the merged kind and of the merged role', () => {
   expectTypeOf(<FieldInput field={printed} name="isPaid" />).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('carries the merged tone on a text node', () => {
+test('a text badge accepts the custom brand tone', () => {
   const node: Extract<TextField, { role: 'summary' }> = {
     kind: 'text',
     name: 'plan',

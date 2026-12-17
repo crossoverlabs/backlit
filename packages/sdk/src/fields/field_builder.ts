@@ -60,7 +60,7 @@ export abstract class FieldBuilder {
     }
 
     /**
-     * Both lookups return plain strings at runtime. The registry checks the
+     * The role is a string. The variant can be undefined. The registry checks the
      * default variant for this role and kind, and the builder checks explicit
      * variants when the field is declared.
      */

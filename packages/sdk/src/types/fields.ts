@@ -31,7 +31,7 @@ import type { FIELD_NAME, FIELD_ROW, FIELD_VALUE, NODE_FOR, VALUE_FOR } from '..
  *
  * @example
  * ```ts
- * const options: FieldNodeOptions = { role: 'print', fallbackRole: 'summary' }
+ * const options: FieldNodeOptions = { role: 'detail', fallbackRole: 'summary' }
  * ```
  */
 export type FieldNodeOptions = {
@@ -67,7 +67,7 @@ export interface FieldBuilderContract<
   in Row = unknown,
 > {
   /**
-   * Field name used for resource lookups.
+   * The record key for this field’s value.
    */
   readonly [FIELD_NAME]: Name
 
@@ -189,6 +189,8 @@ export type RegisteredFieldRemapperEntry = {
  * type SummaryRemappers = FieldRemapperMap<'summary'>
  * // {
  * //   boolean: FieldRemapperEntry<'summary', 'boolean'>
+ * //   text: FieldRemapperEntry<'summary', 'text'>
+ * //   number: FieldRemapperEntry<'summary', 'number'>
  * // }
  * ```
  */

@@ -45,7 +45,7 @@ test('an input with aria-invalid reads as invalid', async () => {
   await expect.element(page.getByRole('textbox', { name: 'Name' })).toBeInvalid()
 })
 
-test('an input inherits its Base UI field ID', async () => {
+test('the Base UI field label identifies the input', async () => {
   await render(
     <Field.Root>
       <Field.Label>Customer name</Field.Label>

@@ -94,12 +94,12 @@ test('rejects a value that is not a Hugeicons icon', () => {
   expectTypeOf(createIcon).toBeCallableWith('close')
 })
 
-test('renders an icon by name with the supplied props', () => {
+test('Icon accepts IconProps and a name and returns a React element or null', () => {
   expectTypeOf<React.ComponentProps<typeof Icon>>().toEqualTypeOf<IconProps & { name: IconName }>()
   expectTypeOf(Icon).returns.toEqualTypeOf<React.ReactElement | null>()
 })
 
-test('renders built-in and custom icons by name', () => {
+test('Icon accepts built-in and custom names', () => {
   const builtin = <Icon name="check" className="size-4" aria-hidden />
   expectTypeOf(builtin).toEqualTypeOf<React.JSX.Element>()
 

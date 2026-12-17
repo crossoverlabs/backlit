@@ -11,8 +11,8 @@ import { Context } from '../context.ts'
 import { HttpDataFactory } from './http_data_factory.ts'
 
 /**
- * Creates a fresh `Context` for each test call. By default, the call
- * targets the private `posts.index` view over HTTP with no signed-in user.
+ * Create a fresh `Context` for each test. By default, it represents an HTTP
+ * request for the private `posts.index` view without a signed-in user.
  *
  * @example
  * ```ts

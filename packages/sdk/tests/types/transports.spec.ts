@@ -217,7 +217,7 @@ test.group('Types | BacklitResponse', () => {
     void response
   })
 
-  test('require backlit and status on every response', () => {
+  test('require backlit and status on a success response', () => {
     // @ts-expect-error -- each Backlit response carries the release version in `backlit`
     const noVersion: BacklitResponse = { type: 'success', status: 200 }
     // @ts-expect-error -- each Backlit response carries an HTTP status in `status`

@@ -16,8 +16,8 @@ import { AppManifest } from './app_manifest.ts'
 import { ResourceMapResolver } from './resource_map_resolver.ts'
 
 /**
- * Create an `App` for an adapter to mount. Configure the title, resource map,
- * home view and navigation.
+ * Create an `App` with a title, resource map, home view and navigation.
+ * Use `app.mount(adapter)` to register the adapter.
  *
  * Each resource entry imports a module whose default export is the result of
  * `defineResource(name)`. Building the manifest loads no modules. The first

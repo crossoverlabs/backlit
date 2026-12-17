@@ -16,7 +16,7 @@ import { builtinRemappers, fields, FieldRemappers } from '../src/main.ts'
 import { NODE_FOR } from '../src/symbols.ts'
 
 test.group('Field remappers', () => {
-  test('replace all remappers for a role', ({ assert }) => {
+  test('use the custom boolean remapper when registering the detail role', ({ assert }) => {
     const registry = new FieldRemappers()
     const node = fields.boolean('isPaid')[NODE_FOR]({ role: 'detail' })
     const { report } = collectDefects()
@@ -30,7 +30,9 @@ test.group('Field remappers', () => {
     assert.isTrue(registry.remapField(node, { isPaid: 'Y' }, 'Y', report))
   })
 
-  test('replace one remapper without changing the others in the same role', ({ assert }) => {
+  test('replace the summary boolean remapper and keep the detail boolean remapper', ({
+    assert,
+  }) => {
     const registry = new FieldRemappers()
     const { report } = collectDefects()
 
@@ -99,7 +101,7 @@ test.group('Field remappers', () => {
 })
 
 test.group('Field remappers | lookup', () => {
-  test('look up the remapper and default variant by field kind and role', ({ assert }) => {
+  test('return checkbox as the default variant for boolean inputs', ({ assert }) => {
     const registry = new FieldRemappers()
 
     assert.equal(registry.get('input', 'boolean')?.defaultVariant, 'checkbox')

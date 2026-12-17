@@ -112,7 +112,7 @@ export class HttpData extends Macroable {
 
   /**
    * The original framework request or context. Use the adapter’s helper to
-access it with the correct type.
+   * access it with the correct type.
    *
    * @example
    * ```ts

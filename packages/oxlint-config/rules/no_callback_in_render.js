@@ -45,14 +45,14 @@ function calleeName(call) {
 
 /**
  * Reports a call to a callback, such as `onDefect(…)`, in the body of a
- * component, outside a handler or an effect. The call runs on each render.
+ * component, outside a handler or an effect. The callback can run during render.
  */
 export default {
   meta: {
     type: 'problem',
     messages: {
       render:
-        'Do not call `{{name}}` while the component renders. Call it in an event handler or in an effect. See the `component-design` skill.',
+        'Do not call `{{name}}` while the component renders. Call it in an event handler or in an effect. See the `ui-component-design` skill.',
     },
   },
   create(context) {

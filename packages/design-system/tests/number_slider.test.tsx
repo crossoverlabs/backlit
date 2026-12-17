@@ -35,7 +35,7 @@ test('a number slider shows its value text on the value row', async () => {
   await expect.element(page.getByText('12 h')).toHaveAttribute('data-slot', 'number-slider-value')
 })
 
-test('a number slider with no value puts the thumb at min', async () => {
+test('a slider with no value reports min through aria-valuenow', async () => {
   await render(<HoursSlider initial={null} min={10} max={40} />)
 
   await expect
@@ -43,7 +43,7 @@ test('a number slider with no value puts the thumb at min', async () => {
     .toHaveAttribute('aria-valuenow', '10')
 })
 
-test('a number slider with no value shows an empty value row', async () => {
+test('a slider with no value shows no hours text', async () => {
   await render(<HoursSlider initial={null} min={10} max={40} />)
 
   await expect.element(page.getByRole('slider', { name: 'Hours' })).toBeVisible()
@@ -56,7 +56,7 @@ test('an empty slider preserves null in the parent component', async () => {
   await expect.element(page.getByTestId('value')).toHaveTextContent('null')
 })
 
-test('a value of 45 places the thumb at the maximum of 40', async () => {
+test('a slider with value 45 and max 40 reports 40 through aria-valuenow', async () => {
   await render(<HoursSlider initial={45} min={0} max={40} />)
 
   await expect
@@ -64,7 +64,7 @@ test('a value of 45 places the thumb at the maximum of 40', async () => {
     .toHaveAttribute('aria-valuenow', '40')
 })
 
-test('a number slider with the value 45 above max 40 shows "45 h" on the value row', async () => {
+test('a slider with value 45 and max 40 shows "45 h"', async () => {
   await render(<HoursSlider initial={45} min={0} max={40} />)
 
   await expect.element(page.getByText('45 h')).toBeVisible()
@@ -76,7 +76,7 @@ test('a slider with max 40 preserves the original value of 45', async () => {
   await expect.element(page.getByTestId('value')).toHaveTextContent('45')
 })
 
-test('a number slider with a value below min puts the thumb at min', async () => {
+test('a slider with a value below min reports min through aria-valuenow', async () => {
   await render(<HoursSlider initial={-5} min={0} max={40} />)
 
   await expect
@@ -103,7 +103,7 @@ test('an arrow key sets an empty slider’s value', async () => {
   await expect.element(page.getByTestId('value')).toHaveTextContent('5')
 })
 
-test('Arrow Left on a number slider at min does not call onValueChange', async () => {
+test('Arrow Left keeps an empty slider’s value null', async () => {
   await render(<HoursSlider initial={null} min={0} max={40} step={5} />)
 
   await userEvent.tab()

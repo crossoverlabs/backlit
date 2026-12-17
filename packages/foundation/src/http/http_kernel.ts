@@ -52,7 +52,8 @@ import type {
  * stream fails, the last event carries the error. The adapter must ensure
  * `onError` never throws because the kernel lets that exception propagate.
  *
- * Subscribers to `backlit.foundation.http.handle` receive one span per call.
+ * Subscribers to `backlit.foundation.http.handle` receive one span for each
+ * view, zone or action request. Manifest requests skip tracing.
  * The span ends when the reply is ready or the stream finishes, fails or is
  * cancelled. Each call to `onError` produces an error event. Responses with
  * status 400, 401 or 404 set only the status.
@@ -80,7 +81,7 @@ export class HttpKernel {
   #runner: MiddlewareRunner
 
   /**
-   * Receives unexpected errors and the call context.
+   * Receives the error and the request’s `Context`.
    */
   #onError: HttpErrorReporter
 
@@ -196,7 +197,7 @@ export class HttpKernel {
    * ```
    */
   async handle(http: HttpData, address: HttpAddress): Promise<HttpReply> {
-    return this.#traceHttpCall(http, address, async () => {
+    return this.#traceHttpRequest(http, address, async () => {
       const addressResult = await this.#resolveAddressOrReply(http, address)
 
       /**
@@ -230,7 +231,7 @@ export class HttpKernel {
    * `asyncStart` and `asyncEnd` when the reply is ready. For streams,
    * `#encodeEvents` closes the span when the stream ends.
    */
-  async #traceHttpCall(
+  async #traceHttpRequest(
     http: HttpData,
     address: HttpAddress,
     handleRequest: () => Promise<HttpReply>
@@ -354,7 +355,7 @@ export class HttpKernel {
   ): Promise<{ input: unknown } | { reply: HttpReply }> {
     /**
      * Skip the body for views and zones. Like `#resolveAddress` and
-     * `#dispatchCall`, treat every other kind as an action.
+     * `#dispatchRequest`, treat every other kind as an action.
      */
     const isViewOrZone = address.kind === 'view' || address.kind === 'zone'
     if (isViewOrZone) {
@@ -394,13 +395,13 @@ export class HttpKernel {
    * `invokeAction`, and gives its result.
    */
   async #runMiddleware(ctx: Context, address: HttpAddress, input: unknown): Promise<CallResult> {
-    return this.#runner.run(ctx, () => this.#dispatchCall(ctx, address, input))
+    return this.#runner.run(ctx, () => this.#dispatchRequest(ctx, address, input))
   }
 
   /**
    * Dispatch to the app method for this handler kind.
    */
-  async #dispatchCall(ctx: Context, address: HttpAddress, input: unknown): Promise<CallResult> {
+  async #dispatchRequest(ctx: Context, address: HttpAddress, input: unknown): Promise<CallResult> {
     const { kind, resource, name, args } = address
     if (kind === 'view') {
       return this.#app.renderView(ctx, { resource, view: name, args })
@@ -556,7 +557,7 @@ export class HttpKernel {
     const tracingData = this.#tracingDataOf(ctx)
 
     /**
-     * No subscriber watched the call
+     * No trace was recorded for this request.
      */
     if (tracingData === undefined) {
       return

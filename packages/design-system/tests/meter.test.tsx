@@ -29,7 +29,7 @@ test.each([
   }
 )
 
-test('a meter exposes its slots and classes for theming', async () => {
+test('a meter exposes its root slot and class for theming', async () => {
   await render(<Meter aria-label="Raised" value={4200} max={10000} />)
 
   const meter = page.getByRole('meter', { name: 'Raised' })

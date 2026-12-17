@@ -680,7 +680,7 @@ test.group('AdonisJS adapter | errors', () => {
     assert.equal(response.status, 500)
     const line = logs
       .map((log) => JSON.parse(log) as Record<string, unknown>)
-      .find((log) => log.msg === 'Backlit call failed')
+      .find((log) => log.msg === 'Backlit request failed')
     assert.containSubset(line, { level: 50, err: { message: 'The database went away' } })
     assert.isString(line?.request_id)
   })

@@ -25,9 +25,8 @@ function ruleName(code: string) {
 }
 
 /**
- * Lints a fixture package with oxlint. Returns the findings that the
- * `expect:` comments of its files give, and the findings that oxlint reports,
- * each as `<file>:<line> <rule>`, sorted.
+ * Run oxlint on the fixture. Return two sorted lists of `<file>:<line> <rule>`
+ * entries, one from the `expect:` comments and one from oxlint’s diagnostics.
  */
 export async function lintFixture(name: string) {
   const cwd = new URL(`${name}/`, FIXTURES).pathname

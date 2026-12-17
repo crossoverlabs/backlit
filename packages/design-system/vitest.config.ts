@@ -3,7 +3,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { playwright } from '@vitest/browser-playwright'
 import { configDefaults, defineConfig } from 'vitest/config'
 
-/** The tests of a person in Germany, such as `compact_number_value.de_de.test.tsx`. */
+/** Tests that run with the `de-DE` browser locale, such as `compact_number_value.de_de.test.tsx`. */
 const germanTests = ['tests/**/*.de_de.test.tsx']
 
 export default defineConfig({

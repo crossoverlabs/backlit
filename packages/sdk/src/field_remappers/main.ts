@@ -48,7 +48,7 @@ export class FieldRemappers {
    *
    * @example
    * ```ts
-   * remappers.registerRole('print', { ...builtinRemappers.summary })
+   * remappers.registerRole('summary', builtinRemappers.summary)
    * ```
    */
   registerRole<Role extends FieldRole>(

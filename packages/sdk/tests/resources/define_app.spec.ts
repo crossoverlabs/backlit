@@ -72,7 +72,7 @@ test.group('defineApp', () => {
     assert.deepEqual(imports, ['invoices'])
   })
 
-  test('share one resource import across calls', async ({ assert }) => {
+  test('share one import across lookups for the same resource', async ({ assert }) => {
     const { resources, imports } = countedResourceMap()
     const app = defineApp({
       title: 'Acme admin',
@@ -362,7 +362,7 @@ test.group('defineApp', () => {
     assert.strictEqual(await call.catch((error: unknown) => error), unstableError)
   })
 
-  test('retry a failed resource import on the next call', async ({ assert }) => {
+  test('retry a failed resource import on the next lookup', async ({ assert }) => {
     const { unstableResources, imports } = countedResourceMap()
     const app = defineApp({
       title: 'Acme admin',

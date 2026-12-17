@@ -22,8 +22,8 @@ import type { Resource } from './resource.ts'
 
 /**
  * `defineApp` creates this resolver to load resources on demand. Concurrent
- * calls share one import. Successful imports stay cached for the lifetime
- * of the app. If an import fails, the next call retries it.
+ * lookups for the same resource share one import. The resolver caches successful
+ * imports for the lifetime of the app and retries failed imports on the next lookup.
  * The constructor throws `InvalidArgumentsException` for invalid entries.
  *
  * @example
@@ -86,7 +86,7 @@ export class ResourceMapResolver implements Resolver {
 
   /**
    * Return `null` for an unknown resource. Otherwise, reuse the cached promise
-   * or start an import. Remove rejected promises so the next call can retry.
+   * or start an import. Remove rejected promises so the next lookup can retry.
    */
   #loadResource(name: string): Promise<Resource> | null {
     /**
@@ -104,7 +104,7 @@ export class ResourceMapResolver implements Resolver {
     }
 
     const resourcePromise = this.#importResource(name, importer).catch((error: unknown) => {
-      debug('could not load resource "%s", will retry on the next call', name)
+      debug('could not load resource "%s", will retry on the next lookup', name)
       this.#resourcePromises.delete(name)
       throw error
     })

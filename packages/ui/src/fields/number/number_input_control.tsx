@@ -41,8 +41,8 @@ export function NumberInputControl({
   disabled = false,
   format,
   scale,
-  steppers,
-  monospace,
+  steppers: hasSteppers,
+  monospace: isMonospace,
   prefix,
   suffix,
 }: NumberControlProps): React.ReactElement {
@@ -61,8 +61,8 @@ export function NumberInputControl({
           max={scale.toInputLimit(field.max)}
           step={field.step}
           allowOutOfRange={field.allowOutOfRange}
-          steppers={steppers}
-          monospace={monospace}
+          steppers={hasSteppers}
+          monospace={isMonospace}
           prefix={prefix}
           suffix={suffix}
           onBlur={state.onBlur}

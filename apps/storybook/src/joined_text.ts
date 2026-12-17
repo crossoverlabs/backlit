@@ -1,7 +1,6 @@
 /**
- * A text matcher of Testing Library for text that spans child elements, such
- * as the tooltip of a bar. It matches the innermost element whose text is
- * `text`.
+ * Match the innermost element with the requested text, even when the text
+ * spans several child elements, as in a bar tooltip.
  */
 export function joinedText(text: string) {
   return (_content: string, element: Element | null): boolean =>
