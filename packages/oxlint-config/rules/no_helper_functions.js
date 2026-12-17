@@ -43,7 +43,7 @@ export default {
     type: 'suggestion',
     messages: {
       helper:
-        'Only a component, a hook (`use…`) or a factory (`create…`, `make…`) can be a top-level function. Put this step in the component that uses it, or in a domain object. See the `ui-component-design` skill.',
+        'Only a component, a hook (`use…`) or a factory (`create…`, `make…`) can be a top-level function. Put this step in the component that uses it, or in a domain object. See the `component-design` skill.',
     },
   },
   create(context) {

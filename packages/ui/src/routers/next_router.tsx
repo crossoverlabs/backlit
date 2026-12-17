@@ -15,14 +15,16 @@ import { useCallback, useEffect, useMemo, useSyncExternalStore, useTransition } 
 import type { RouterAdapterContract } from '@usebacklit/ui-core'
 
 /**
- * Track pending transitions and the navigation blocked by unsaved changes.
+ * The navigations of the adapter: the ones whose transition is pending, and
+ * the one that waits while a blocker is on. React reads it as an external
+ * store.
  */
 class NextNavigations {
   /** One entry for each navigation whose transition is pending. */
   #pending = new Set<symbol>()
-  #blockerCount = 0
-  /** Run this callback if the user confirms navigation. */
-  #blockedNavigation: (() => void) | null = null
+  #blockers = 0
+  /** The navigation that waits for `proceed` or `reset`. */
+  #held: (() => void) | null = null
   #listeners = new Set<() => void>()
 
   subscribe = (listener: () => void): (() => void) => {
@@ -34,10 +36,10 @@ class NextNavigations {
 
   isPending = (): boolean => this.#pending.size > 0
 
-  isNavigationBlocked = (): boolean => this.#blockedNavigation !== null
+  isHeld = (): boolean => this.#held !== null
 
-  /** Track a pending transition and return a function that marks it complete. */
-  trackTransition(): () => void {
+  /** Reports a pending transition. The function that it gives reports its end. */
+  start(): () => void {
     const navigation = Symbol('navigation')
     this.#pending.add(navigation)
     this.#notify()
@@ -47,37 +49,37 @@ class NextNavigations {
     }
   }
 
-  /** Navigate immediately unless a blocker requires confirmation. */
-  navigate(performNavigation: () => void): void {
-    if (this.#blockerCount > 0) {
-      this.#blockedNavigation = performNavigation
+  /** Runs the navigation `go`, or holds it while a blocker is on. */
+  go(go: () => void): void {
+    if (this.#blockers > 0) {
+      this.#held = go
       this.#notify()
     } else {
-      performNavigation()
+      go()
     }
   }
 
-  /** Register a blocker and return a function that removes it. */
-  addBlocker(): () => void {
-    this.#blockerCount += 1
+  /** Turns on a blocker. The function that it gives turns it off. */
+  block(): () => void {
+    this.#blockers += 1
     return () => {
-      this.#blockerCount -= 1
-      if (this.#blockerCount === 0) {
+      this.#blockers -= 1
+      if (this.#blockers === 0) {
         this.reset()
       }
     }
   }
 
-  /** Resume the blocked navigation. */
+  /** Lets the held navigation go. */
   proceed = (): void => {
-    const performNavigation = this.#blockedNavigation
+    const go = this.#held
     this.reset()
-    performNavigation?.()
+    go?.()
   }
 
-  /** Cancel the blocked navigation and stay on the current page. */
+  /** Drops the held navigation, and stays on the page. */
   reset = (): void => {
-    this.#blockedNavigation = null
+    this.#held = null
     this.#notify()
   }
 
@@ -91,8 +93,9 @@ class NextNavigations {
 const navigations = new NextNavigations()
 
 /**
- * Return a function that navigates in a React transition. Track the transition
- * until Next.js renders the destination page.
+ * Gives a function that goes to a path in a React transition. The transition
+ * stays pending until Next.js renders the next page, and it reports to
+ * `navigations` while it is pending.
  */
 function useNavigationInTransition(): (to: string, options?: { replace?: boolean }) => void {
   const router = useRouter()
@@ -102,12 +105,12 @@ function useNavigationInTransition(): (to: string, options?: { replace?: boolean
     if (!isPending) {
       return
     }
-    return navigations.trackTransition()
+    return navigations.start()
   }, [isPending])
 
   return useCallback(
     (to: string, options?: { replace?: boolean }) => {
-      navigations.navigate(() => {
+      navigations.go(() => {
         startTransition(() => {
           if (options?.replace === true) {
             router.replace(to)
@@ -122,12 +125,18 @@ function useNavigationInTransition(): (to: string, options?: { replace?: boolean
 }
 
 /**
- * Pass this adapter to `BacklitProvider` in a Next.js client component.
- * `usePending` tracks transitions started by the adapter’s `Link` and `navigate`.
+ * The router adapter of the Next.js App Router. Give it to `BacklitProvider`
+ * in a client component.
  *
- * A blocker intercepts these navigations and requests a browser warning
- * before the user leaves the page. The App Router cannot block the browser’s
- * Back and Forward buttons.
+ * Next.js gives no pending state for the whole app. The adapter runs each
+ * navigation of its `Link` and of `navigate` in a React transition, so
+ * `usePending` is true until Next.js renders the next page, also for a server
+ * component that waits.
+ *
+ * The App Router has no blocker. While a blocker is on, the adapter holds the
+ * navigations of its own `Link` and `navigate`, and the browser warns before a
+ * reload, a close, or a page outside the app. The Back and the Forward buttons
+ * of the browser do not wait: the App Router gives no way to hold them.
  */
 export const nextRouter: RouterAdapterContract = {
   Link({ to, ...rest }) {
@@ -160,21 +169,17 @@ export const nextRouter: RouterAdapterContract = {
       if (!when) {
         return
       }
-      const removeBlocker = navigations.addBlocker()
-      const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      const turnOff = navigations.block()
+      const warn = (event: BeforeUnloadEvent) => {
         event.preventDefault()
       }
-      window.addEventListener('beforeunload', handleBeforeUnload)
+      window.addEventListener('beforeunload', warn)
       return () => {
-        window.removeEventListener('beforeunload', handleBeforeUnload)
-        removeBlocker()
+        window.removeEventListener('beforeunload', warn)
+        turnOff()
       }
     }, [when])
-    const isNavigationBlocked = useSyncExternalStore(
-      navigations.subscribe,
-      navigations.isNavigationBlocked,
-      () => false
-    )
-    return { blocked: isNavigationBlocked, proceed: navigations.proceed, reset: navigations.reset }
+    const blocked = useSyncExternalStore(navigations.subscribe, navigations.isHeld, () => false)
+    return { blocked, proceed: navigations.proceed, reset: navigations.reset }
   },
 }

@@ -1,7 +1,7 @@
-/** Interface and type alias declarations. */
+/** The declarations that hold only types. */
 const TYPE_DECLARATIONS = new Set(['TSInterfaceDeclaration', 'TSTypeAliasDeclaration'])
 
-/** Check whether the statement declares, imports or exports only types. */
+/** Tells whether a top-level statement of `protocol` holds only types. */
 function isTypeOnly(node) {
   switch (node.type) {
     case 'TSInterfaceDeclaration':
@@ -20,13 +20,12 @@ function isTypeOnly(node) {
   }
 }
 
-/** Allow interfaces, type aliases, `import type` and `export type` in `protocol`. */
+/** Reports each top-level statement of `protocol` that makes runtime code. */
 export default {
   meta: {
     type: 'problem',
     messages: {
-      runtime:
-        'Use only type declarations and type-only imports and exports in `protocol`. Move runtime code to the package that uses it.',
+      runtime: '`protocol` holds only types. Move runtime code to the package that uses it.',
     },
   },
   create(context) {

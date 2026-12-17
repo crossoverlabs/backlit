@@ -10,8 +10,10 @@
 import { createDebug } from 'obug'
 
 /**
- * Set `DEBUG=backlit:sdk` to log adapter routes and configuration, registered
- * roles, and the role and variant selected for each field. The logger omits
- * request bodies, cookie values, headers, users and record values.
+ * The debug logger of `sdk`. A developer turns it on with
+ * `DEBUG=backlit:sdk`. A line gives the routes and the config of an adapter,
+ * the roles of the remapper registry, and the role and the variant of each
+ * field node. A line never gives the body, a cookie value, a header, the user
+ * or the value of a record.
  */
 export default createDebug('backlit:sdk')

@@ -17,7 +17,7 @@ This guide covers how to define your admin panel's endpoints on the server with 
 
 In Backlit, your server exposes three kinds of endpoints, grouped into **resources**:
 
-- A **resource** is a named group of views, zones, and actions for one kind of record, such as `invoices`. Its name is the first segment of every address in that group. `defineResource` returns a `Resource` instance. Its handlers can load data from any ORM, query builder, or external API.
+- A **resource** is a named group of views, zones, and actions for one kind of record, such as `invoices`. Its name is the first segment of every address in that group. A resource is a plain object returned by `defineResource` rather than a class tied to a database model, so you can load data from any ORM, query builder, or external API.
 - A **view** is a named screen of a resource, such as `index` or `show`. It reads data and returns the blocks that the client draws for that screen. A view does not modify data.
 - A **zone** is a named part of a page with its own address so the client can refresh it independently without reloading the surrounding screen. Use a zone for partial refreshes rather than as a way to split a large view into smaller pieces (use regular functions for code organization).
 - An **action** is a named operation of a resource that modifies data, such as `approve`. It receives input from the client, validates it when you provide a schema, and returns a Backlit response telling the client what to do next.
@@ -26,9 +26,7 @@ In Backlit, your server exposes three kinds of endpoints, grouped into **resourc
 
 Create a resource module by calling `defineResource(name)` from `@usebacklit/sdk`, defining its views, zones, and actions on the returned resource instance, and exporting that resource instance as the module's default export.
 
-Declare each view, zone or action with its name and optional parameters. Then attach the handler with `.use(handler)`. This lets definitions in the same module reference each other without manual type annotations. For example, an `approve` action can redirect to a `show` view.
-
-Names must be unique within each kind on a resource. Duplicates throw `InvalidArgumentsException`. Calling `.use()` again replaces the handler. Invoking a definition without a handler throws `RuntimeException`.
+Declare each definition with its name and optional parameter list first, then attach its handler by calling `.use(handler)`. Separating the declaration from `.use()` lets two definitions in the same module reference each other (for example, an `approve` action redirecting to a `show` view) without manual TypeScript annotations. Each view, zone, and action must have a unique name within its kind on the same resource (defining a duplicate throws `InvalidArgumentsException`), calling `.use()` a second time replaces the previous handler, and calling a definition with no handler throws `RuntimeException`.
 
 In the following example, `invoices` defines an `index` view, a `show` view, a `payments` zone, and an `approve` action in a single module (where `note` is a custom block helper returning a block node declared in `@usebacklit/protocol`; see [Blocks and zones](/explanations/blocks)):
 
@@ -69,9 +67,9 @@ export default invoices
 
 ## Route parameters
 
-Declare path parameters in order, for example `['invoiceId', 'lineId']`. Every parameter is required. Backlit returns 404 before running the handler if the path has too few or too many arguments. Put optional values such as filters and page numbers in the query string and read them with `ctx.http?.url.searchParams`.
+Views, zones, and actions declare their required path parameters as an ordered list of parameter names, such as `['id']` or `['invoiceId', 'lineId']`. Every declared parameter is required, and its value travels in the request path. When a call arrives with a different number of arguments than the definition declares, Backlit returns an `error` response with status `404` before running your handler. Put optional state, such as filters or page numbers, in the URL query string (`ctx.http?.url.searchParams`).
 
-Read arguments by name with `ctx.params` or in path order with `ctx.args`. In `HandlerContext<Params>`, each declared parameter is a read-only string and `ctx.args` is a tuple of the same length. TypeScript rejects writes to `ctx.params` and access to undeclared names.
+Before calling your handler, Backlit populates `ctx.params` by name and `ctx.args` in parameter order. TypeScript types your handler's context with `HandlerContext<Params>`, so `ctx.params` exposes only the declared parameter names as `readonly string` properties and `ctx.args` is a tuple of the same length. Accessing an undeclared parameter name or writing to `ctx.params` fails at compile time.
 
 In the following example, `showLine` declares two parameters (`invoiceId` and `lineId`), so TypeScript types `ctx.params.invoiceId` and `ctx.params.lineId` as `string` while rejecting any undeclared key:
 
@@ -95,11 +93,11 @@ export default invoices
 
 ## Access control with `.public()`
 
-Views, zones and actions are private by default. Your authentication middleware must set `ctx.user` before a private handler runs. Otherwise, Backlit returns 401 and skips the handler. The message tells the caller to sign in to see the view or zone, or to run the action.
+Every view, zone, and action is private by default. If a request arrives without `ctx.user` set (for example, by your authentication middleware), Backlit refuses the call before running your handler and returns an `error` response with status `401` (`"Sign in to see this view"`, `"Sign in to see this zone"`, or `"Sign in to run this action"`).
 
 To allow unauthenticated callers to reach a specific view, zone, or action, chain `.public()` on its definition.
 
-Guests can open the `pricing` view because its definition calls `.public()`.
+In the following example, `pricing` allows guests while `index` remains private:
 
 ```ts title="app/backlit/invoices.ts"
 import { defineResource } from '@usebacklit/sdk'
@@ -117,7 +115,7 @@ export default invoices
 
 ## Returning content from views
 
-A view handler can return a single block or zone node, an array of nodes (`Slot`), or any Backlit response created with a helper on `ctx` (such as `ctx.notFound()` or `ctx.redirect({ url: '/login' })`). When your handler returns a node or an array of nodes, the SDK wraps it automatically in a `success` response (`{ backlit, type: 'success', status: 200, content: [...] }`). When your handler returns a Backlit response from `ctx`, the SDK returns that response directly.
+A view handler can return a single block or zone node, an array of nodes (`Slot`), or any Backlit response created with a helper on `ctx` (such as `ctx.notFound()` or `ctx.redirect()`). When your handler returns a node or an array of nodes, the SDK wraps it automatically in a `success` response (`{ backlit, type: 'success', status: 200, content: [...] }`). When your handler returns a Backlit response from `ctx`, the SDK returns that response directly.
 
 In the following example, `show` returns a `notFound` error response when no invoice exists, and otherwise returns a list of block nodes that the SDK wraps in `success`:
 
@@ -161,9 +159,9 @@ A zone handler returns a single node, an array of nodes, or a Backlit response f
 
 ### Zone IDs and `ZONE_ID_HEADER`
 
-The client uses the zone ID to find the part of the page to refresh. By default, the SDK joins the resource name, zone name and arguments with underscores. For example, invoice `42` has the zone ID `invoices_payments_42`. A zone without arguments might have the ID `invoices_summary`. Use `zone.defaultIdFor(args)` to compute the ID on the server.
+The client identifies which zone on the page to update by its `id`. By default, a zone's ID joins its resource name, zone name, and argument values with underscores (`<resource>_<zone>_<args>`, such as `invoices_payments_42`, or `invoices_summary` when the zone has no parameters). You can compute the same default ID on the server with `zone.defaultIdFor(args)`.
 
-If the page uses a custom zone ID, send it in the `x-backlit-zone-id` header when you refresh the zone. Import `ZONE_ID_HEADER` from `@usebacklit/sdk` for the header name. The SDK copies the ID into `ZoneNode.id`. If the header is empty or missing, the SDK uses `zone.defaultIdFor(ctx.args)`.
+When a client refreshes a zone that has a custom ID on the page, it sends that ID in the `x-backlit-zone-id` request header (exported as the constant `ZONE_ID_HEADER` from `@usebacklit/sdk`). The SDK uses that non-empty header value as the `ZoneNode`'s `id`, and falls back to `zone.defaultIdFor(ctx.args)` if the header is absent or empty.
 
 In the following example, a client test or custom frontend sends `ZONE_ID_HEADER` when refreshing the `payments` zone for invoice `42`:
 
@@ -179,16 +177,16 @@ const response = await fetch('/backlit/zones/invoices/payments/42', {
 
 ## Actions and input validation
 
-Use `resource.action(name, params?, schema?)` to define an action. You can pass a schema from any library that implements [Standard Schema](https://standardschema.dev/), including Zod, Valibot and ArkType.
+Define an action with `resource.action(name, params?, schema?)`. The optional `schema` accepts any library implementing [Standard Schema](https://standardschema.dev/) (such as Zod, Valibot, or ArkType).
 
-If you supply a schema, the SDK validates the request body before calling your handler.
+When you pass a schema, the SDK validates the incoming request body before calling your handler:
 
-- On success, the SDK passes the parsed value to the handler as its second argument, `input`. TypeScript infers its type from the schema.
-- On failure, the SDK skips the handler and returns 422. The `fields` object lists messages by field path, such as `lines.0.amount`. Look under the empty key (`''`) for errors that apply to the entire input.
+- If validation succeeds, your handler receives the parsed, typed output of the schema as its second parameter (`input`).
+- If validation fails, your handler does not run. The SDK returns an `error` response with status `422` and a `fields` object mapping each issue's dot-joined path (such as `lines.0.amount`, or `''` for issues on the root payload) to its list of messages.
 
 When you omit the schema, `input` is typed as `unknown` and your handler receives the request body as the framework parsed it.
 
-Return a response such as `ctx.refresh()`, `ctx.refreshZone(...)`, `ctx.redirect(...)`, `ctx.fail(...)` or `ctx.success()`. If the handler returns nothing, the SDK calls `ctx.success()` for you and returns `{ backlit, type: 'success', status: 200 }`.
+An action handler returns a Backlit response from `ctx` (such as `ctx.refresh()`, `ctx.refreshZone(...)`, `ctx.redirect(...)`, `ctx.fail(...)`, or `ctx.success()`), or returns nothing (`undefined`), which the SDK converts into `ctx.success()` (`{ backlit, type: 'success', status: 200 }`).
 
 In the following example, `approve` validates its payload with a Zod schema, updates the invoice, and instructs the client to refresh only the `payments` zone:
 

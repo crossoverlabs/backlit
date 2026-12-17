@@ -16,12 +16,16 @@ import { NumberFormatValue } from '../number_format_value.tsx'
 import type { NumberScale } from '../number_scale.ts'
 
 /**
- * Convert the form value to the slider’s unit. The limits and step already
- * use that unit. Show the formatted value and its affixes alongside the slider.
+ * Edits a number in the form with the slider of `design-system`. `min` and
+ * `max` are already in the unit of the input, and `step` of the field is in
+ * that unit too. The scale converts the value.
  *
- * For an empty field, leave the label blank and place the thumb at `min`.
- * Keep the original form value, even when it is null or outside the range,
- * until the user moves the thumb.
+ * The value row shows the value in the form in the format of the field, as
+ * the detail role shows it, with the free text of the field: "15%",
+ * "$2,000.00 / month". With no value, the row is
+ * empty, the thumb sits at `min`, and the form keeps `null` until the person
+ * moves the thumb. A value outside `min` and `max` stays in the form until
+ * the person moves the thumb.
  */
 export function RangedNumberSlider({
   field,
@@ -51,7 +55,7 @@ export function RangedNumberSlider({
           <NumberSlider
             inputRef={state.ref}
             name={state.name}
-            value={scale.toDisplayValue(value)}
+            value={scale.toShown(value)}
             disabled={state.disabled}
             min={min}
             max={max}
@@ -61,14 +65,14 @@ export function RangedNumberSlider({
                 <NumberFormatValue
                   field={field}
                   value={value}
-                  numberDisplay={NumberValue}
+                  text={NumberValue}
                   prefix={prefix}
                   suffix={suffix}
                 />
               )
             }
             onBlur={state.onBlur}
-            onValueChange={(inputValue) => state.onChange(scale.toFormValue(inputValue))}
+            onValueChange={(shown) => state.onChange(scale.toValue(shown))}
           />
         )
       }}

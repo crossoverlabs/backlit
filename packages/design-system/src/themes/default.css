@@ -1,7 +1,8 @@
 /* =========================================================================
    THEME: "Default" — Tailwind zinc greys with an indigo accent.
 
-   Pages without a `data-theme` attribute use this theme by default.
+   This theme answers to a page with no `data-theme` attribute, so it is the
+   theme a host gets when it imports the stylesheet and sets nothing.
 
    The greys come from Tailwind zinc, with the extra steps 150, 850 and 925
    defined in `src/index.css`.
@@ -129,7 +130,8 @@
   --tone-foreground: var(--color-rose-600);
 }
 
-/* Dark mode uses shade 400 for tone text instead of 600. The fill stays the same. */
+/* In the dark mode, the text is one step lighter, so it reads on the dark
+   fill. The fill does not change. */
 
 .dark [data-tone='info'] {
   --tone-foreground: var(--color-blue-400);

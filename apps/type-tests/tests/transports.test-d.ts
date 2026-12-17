@@ -21,7 +21,7 @@ test('adds the merged fields to User', () => {
   expectTypeOf<User>().toEqualTypeOf<{ id: number; email: string }>()
 })
 
-test('ctx.user in middleware has the app’s User type or is undefined', () => {
+test('gives ctx.user in a middleware the type of the app', () => {
   const auth: Middleware = async (ctx, next) => {
     expectTypeOf(ctx.user).toEqualTypeOf<{ id: number; email: string } | undefined>()
     expectTypeOf(ctx.user?.email).toEqualTypeOf<string | undefined>()
@@ -49,7 +49,7 @@ test('refuses a user that does not have the merged fields', () => {
   void login
 })
 
-test('accepts a resolver whose action handler has one id parameter', () => {
+test('makes the App of the app with a resolver', () => {
   const resolver: Resolver = {
     view: async () => null,
     zone: async () => null,
@@ -74,7 +74,7 @@ test('accepts a resolver whose action handler has one id parameter', () => {
 })
 
 test('narrows the result of next with isStream', () => {
-  const checkResponseType: Middleware = async (_ctx, next) => {
+  const counter: Middleware = async (_ctx, next) => {
     const result = await next()
     if (isStream(result)) {
       expectTypeOf(result).toEqualTypeOf<AsyncIterable<BacklitResponse>>()
@@ -83,14 +83,14 @@ test('narrows the result of next with isStream', () => {
     }
     return result
   }
-  void checkResponseType
+  void counter
 })
 
-test('@usebacklit/sdk and @usebacklit/sdk/types export the same NumberFieldOptions type', () => {
+test('gives the types of sdk from their subpath', () => {
   expectTypeOf<SubpathNumberFieldOptions>().toEqualTypeOf<NumberFieldOptions>()
 })
 
-test('@usebacklit/sdk/symbols exports NODE_FOR and the package root omits it', () => {
+test('gives the symbols of sdk only from their subpath', () => {
   expectTypeOf(NODE_FOR).toBeSymbol()
   expectTypeOf(sdk).not.toHaveProperty('NODE_FOR')
 })

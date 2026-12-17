@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-import { useRefresh, useView, useViewAddress, useZoneRequestStatus } from '@usebacklit/ui-core'
+import { useRefresh, useView, useViewAddress, useZoneProblems } from '@usebacklit/ui-core'
 import type React from 'react'
 
 import { ViewBody } from './view_body.tsx'
@@ -28,16 +28,16 @@ export { useViewState, useZoneState } from './view_state.ts'
 export function BacklitView(): React.ReactElement {
   const address = useViewAddress()
   const view = useView(address)
-  const { failedZoneIds, hasSlowZone } = useZoneRequestStatus(view.content)
+  const { failed: failedZones, slow: zoneSlow } = useZoneProblems(view.content)
   const refresh = useRefresh()
 
   const hasContent = view.content.length > 0
-  const hasViewFailed = view.state === 'error' && view.error !== null
+  const viewFailed = view.state === 'error' && view.error !== null
   const retryView = () => {
     void refresh(address ?? undefined)
   }
   const retryFailedZones = () => {
-    void refresh({ zones: failedZoneIds })
+    void refresh({ zones: failedZones })
   }
 
   return (
@@ -50,13 +50,13 @@ export function BacklitView(): React.ReactElement {
           className="relative flex min-h-full flex-col"
         >
           <ViewBody
-            firstLoadError={hasViewFailed && !hasContent ? view.error : null}
-            isFirstLoadSlow={!hasContent && view.state === 'loading' && view.slow}
+            firstLoadError={viewFailed && !hasContent ? view.error : null}
+            firstLoadSlow={!hasContent && view.state === 'loading' && view.slow}
             content={view.content}
-            hasViewFailed={hasViewFailed}
-            failedZoneCount={failedZoneIds.length}
-            isViewSlow={view.slow}
-            hasSlowZone={hasSlowZone}
+            viewFailed={viewFailed}
+            failedZonesCount={failedZones.length}
+            viewSlow={view.slow}
+            zoneSlow={zoneSlow}
             onRetryView={retryView}
             onRetryZones={retryFailedZones}
           />

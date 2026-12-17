@@ -20,17 +20,19 @@ import { isStream } from '../../src/main.ts'
 import type { CallResult, ErrorHandler } from '../../src/types.ts'
 
 /**
- * Package version included in every Backlit response.
+ * The release version of the packages, which each Backlit response carries.
  */
 export const VERSION = packageJson.version
 
 /**
- * Return a 500 response for any error, as the HTTP kernel does.
+ * An error handler that turns each error into an `error` response with
+ * status `500`, as the HTTP integration does.
  */
 export const toServerError: ErrorHandler = async () => error(500, 'Server error')
 
 /**
- * Use the invoices list as the home view and the only navigation link.
+ * The manifest of an app with a title, a home view and one entry in the
+ * navigation.
  */
 export function makeManifest(): Manifest {
   return {
@@ -57,7 +59,8 @@ export function error(status: number, message: string): ErrorResponse {
 }
 
 /**
- * Stream the supplied responses in order.
+ * A stream that yields each response in its order, as a view or an action
+ * that streams does.
  */
 export async function* streamOf(...responses: BacklitResponse[]): AsyncIterable<BacklitResponse> {
   for (const response of responses) {
@@ -66,7 +69,7 @@ export async function* streamOf(...responses: BacklitResponse[]): AsyncIterable<
 }
 
 /**
- * Collect all responses in an array, even for a single response.
+ * Reads a call result to its end. One response gives a list of one.
  */
 export async function readAll(result: CallResult): Promise<BacklitResponse[]> {
   if (!isStream(result)) {

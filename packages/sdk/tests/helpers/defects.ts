@@ -9,7 +9,7 @@
 
 import type { ReportDefect } from '../../src/main.ts'
 
-/** Collect defect messages in the order they arrive. */
+/** A defect reporter that keeps each reason it receives in `reasons`. */
 export function collectDefects() {
   const reasons: string[] = []
   const report: ReportDefect = (reason) => {

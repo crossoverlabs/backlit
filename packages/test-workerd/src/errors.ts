@@ -10,17 +10,18 @@
 import { createError } from '@poppinss/exception'
 
 /**
- * Throw when no test files remain after applying the exclusion patterns.
- * Include the package folder in the error message.
+ * Thrown by `test-workerd` when the package folder has no file that matches
+ * `tests/**\/*.spec.ts`. A run with no test file would pass and prove nothing.
+ * Args fill the message: the package folder.
  */
 export const E_NO_TEST_FILES = createError<[folder: string]>(
-  'No test files matched tests/**/*.spec.ts in "%s" after applying exclusions.',
+  'No test files in "%s". test-workerd runs the files that match tests/**/*.spec.ts.',
   'E_NO_TEST_FILES'
 )
 
 /**
  * Thrown when `test-workerd` cannot start a command, such as `wrangler` or
- * `workerd`. The error message includes the command name.
+ * `workerd`. Args fill the message: the command.
  */
 export const E_COMMAND_NOT_STARTED = createError<[command: string]>(
   'Cannot start "%s".',
@@ -33,6 +34,6 @@ export const E_COMMAND_NOT_STARTED = createError<[command: string]>(
  * code.
  */
 export const E_TESTS_FAILED = createError(
-  'Japa reported a failure. See the output above for the failed test or uncaught error.',
+  'Japa reported a failure. The output above gives each failing test.',
   'E_TESTS_FAILED'
 )

@@ -16,13 +16,17 @@ import { isStream } from './is_stream.ts'
 import type { CallResult, ErrorHandler, Middleware } from './types.ts'
 
 /**
- * Each integration supplies its own middleware and error handler. The runner
- * calls middleware in registration order, then invokes the final handler.
- * If a function appears more than once, it runs only at its first position.
+ * Runs a list of middleware in its order, then the last step, such as an
+ * entry point of `App`. Each integration makes one runner with its own list
+ * and its own error handler.
  *
- * If a step throws, the preceding middleware receives the error handler’s
- * result from `next()`. Errors that occur while reading a stream happen
- * after the middleware returns, so the integration handles them separately.
+ * A middleware that is in the list twice runs once, at its first place.
+ *
+ * When a middleware or the last step throws, the error handler turns the
+ * error into a result. The middleware before the failed step gets that result
+ * from `next()`, and the chain continues to the start. An error that a stream
+ * throws while it is read comes after the chain, and the integration handles
+ * it.
  *
  * @example
  * ```ts
@@ -46,7 +50,8 @@ export class MiddlewareRunner {
 
   /**
    * @param middleware - The middleware list, in the order that it runs
-   * @param errorHandler - Converts errors from middleware or the final handler into a result
+   * @param errorHandler - Turns an error of a middleware or of the last step
+   *   into a result
    *
    * @example
    * ```ts
@@ -60,19 +65,20 @@ export class MiddlewareRunner {
     }
     this.#stack.freeze()
     this.#errorHandler = errorHandler
-    debug('registered middleware count: %d', this.#stack.all().size)
+    debug('middleware runner has %d middleware', this.#stack.all().size)
   }
 
   /**
-   * Validate middleware and the error handler at runtime for callers that
-   * bypass TypeScript. Invalid arguments throw `InvalidArgumentsException`.
+   * Checks the arguments at run time, because an integration that does not
+   * use TypeScript can pass any value. It throws `InvalidArgumentsException`
+   * for a wrong argument.
    */
   #assertArguments(middleware: Middleware[], errorHandler: ErrorHandler): void {
     const isMiddlewareValid =
       Array.isArray(middleware) && middleware.every((handler) => typeof handler === 'function')
 
     /**
-     * Every entry must be callable.
+     * The runner runs each item of the middleware list in order
      */
     if (!isMiddlewareValid) {
       throw new InvalidArgumentsException(
@@ -81,7 +87,7 @@ export class MiddlewareRunner {
     }
 
     /**
-     * Middleware and the final handler share one error handler.
+     * The runner calls the error handler when a middleware or the last step throws
      */
     if (typeof errorHandler !== 'function') {
       throw new InvalidArgumentsException(
@@ -91,27 +97,29 @@ export class MiddlewareRunner {
   }
 
   /**
-   * Let the integration turn the error into a response or stream.
+   * Gives the error to the error handler of the integration, and gives the
+   * result that the handler turns it into.
    */
   async #handleError(error: unknown, ctx: Context): Promise<CallResult> {
     const result = await this.#errorHandler(error, ctx)
 
     /**
-     * Avoid inspecting the error unless debug logging is enabled.
+     * With the debug log off, the method skips the work of the line
      */
     if (!debug.enabled) {
       return result
     }
 
     /**
-     * Log only the error class and message. Other properties may contain
-     * request data. For thrown values that are not errors, log only the type.
+     * A line gives the class and the message of the error, and never the
+     * error itself, because its other properties can hold the data of the
+     * call. A value that is not an `Error` gives only its type.
      */
     const errorClass = error instanceof Error ? error.constructor.name : `non-error ${typeof error}`
     const errorMessage = error instanceof Error ? error.message : ''
 
     /**
-     * Each Backlit response in the stream has its own status.
+     * A stream gives its status in its events, after the chain
      */
     if (isStream(result)) {
       debug(
@@ -138,28 +146,31 @@ export class MiddlewareRunner {
   }
 
   /**
-   * Return the result of the first middleware function. If the list is empty,
-   * return the result of the final handler.
+   * Runs the chain for one call, and gives the result that the first
+   * middleware returns. With no middleware, it gives the result of `last`.
    *
-   * @param ctx - Context shared by all middleware
-   * @param finalHandler - Function to run after all middleware calls `next()`
+   * @param ctx - The context of the call, which each middleware gets
+   * @param last - The step after the last middleware, such as an entry point
+   *   of `App`
    *
    * @example
    * ```ts
    * const result = await runner.run(ctx, () => app.renderView(ctx, address))
    * ```
    */
-  async run(ctx: Context, finalHandler: () => Promise<CallResult>): Promise<CallResult> {
+  async run(ctx: Context, last: () => Promise<CallResult>): Promise<CallResult> {
     /**
-     * The library types the result as `Promise<void>` or `any`, but each
-     * `next()` resolves to the result of the remaining steps.
+     * `@poppinss/middleware` returns the result of the chain, and `next()`
+     * returns the result of the rest of the chain. Its declarations type the
+     * result as `Promise<void>` and `any`, so this method gives the type.
      *
-     * Keep both callbacks async so the runner catches synchronous throws
-     * at the same step as rejected promises.
+     * The final handler and the executor are async, so that an error that a
+     * step throws before it returns a promise reaches the error handler at
+     * the level of that step.
      */
     const result: unknown = await this.#stack
       .runner()
-      .finalHandler(async () => finalHandler())
+      .finalHandler(async () => last())
       .errorHandler(async (error: unknown) => this.#handleError(error, ctx))
       .run(async (handler, next) => handler(ctx, next))
     return result as CallResult

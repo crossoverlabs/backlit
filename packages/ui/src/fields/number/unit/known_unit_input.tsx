@@ -18,9 +18,11 @@ import type { MeasurementUnit } from './measurement_unit.ts'
 import type { FieldInputProps } from '../../../types.ts'
 
 /**
- * Place the short unit label according to the locale. The label can span
- * both sides of the value. For example, Swahili places "km" before the
- * number and "/saa" after it for kilometers per hour.
+ * Edits a measurement with a unit of `Intl.NumberFormat`. It shows the short
+ * label of its unit as a fixed marker, on the side where the locale puts it:
+ * "kg" after the value in en-US, and "km" before the value and "/saa" after
+ * it for `kilometer-per-hour` in Swahili. The form holds the number. The
+ * free text of the field joins the label on its own side: "kg / day".
  */
 export function KnownUnitInput({
   unit,
@@ -33,7 +35,7 @@ export function KnownUnitInput({
       {...props}
       format={new FractionDigits(props.field.decimals).toFormat()}
       scale={new SameUnitScale()}
-      {...Affixes.fromField(props.field).wrapMarkers(unit.marker())}
+      {...Affixes.fromField(props.field).around(unit.marker())}
     />
   )
 }

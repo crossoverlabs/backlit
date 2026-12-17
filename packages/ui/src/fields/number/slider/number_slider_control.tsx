@@ -14,13 +14,15 @@ import { RangedNumberSlider } from './ranged_number_slider.tsx'
 import { RangelessNumberSlider } from './rangeless_number_slider.tsx'
 
 /**
- * Convert the limits to the input unit before rendering the slider. If
- * either limit is missing, report a defect and use a number input.
+ * Edits a number in the form with a slider between `min` and `max` of the
+ * field, in the unit of the input of the format. A field with no `min` or no
+ * `max` has no track to draw, so it edits with the number input, and reports
+ * a defect.
  */
 export function NumberSliderControl(props: NumberControlProps): React.ReactElement {
   const { field, name, disabled, scale } = props
-  const min = scale.toInputLimit(field.min)
-  const max = scale.toInputLimit(field.max)
+  const min = scale.toLimit(field.min)
+  const max = scale.toLimit(field.max)
 
   if (min === undefined || max === undefined) {
     return <RangelessNumberSlider {...props} />

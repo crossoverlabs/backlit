@@ -18,10 +18,14 @@ export type * from './text.ts'
 export type * from './number.ts'
 
 /**
- * Register field types by `kind`. Extend this interface through declaration
- * merging to add a field kind. Because `Field` uses `Fields[keyof Fields]`, each
- * addition automatically updates the union, its `kind` property and types
- * derived with `Extract`.
+ * The registry of field kinds, keyed by each kind's `kind` discriminant. `Field`
+ * is derived from it, so this interface — not a hand-written union — is the one
+ * place the set of kinds is declared.
+ *
+ * A host adds a kind by merging into this interface. Because `Field` is the
+ * indexed access `Fields[keyof Fields]` (resolved lazily against the merged
+ * interface, not frozen at declaration), the augmented member flows into `Field`,
+ * `Field['kind']`, `Extract<Field, { kind }>` and every consumer automatically:
  *
  * ```ts
  * declare module '@usebacklit/protocol' {
@@ -31,10 +35,10 @@ export type * from './number.ts'
  * }
  * ```
  *
- * Set each field’s `kind` to its registry key. The `Field` union includes
- * every registered type, even when its `kind` differs from its key.
- * Combine `FieldBase & { kind: '<key>' }` with `GetFieldRoleAndVariantFor<'<key>'>`
- * to include the role and variant selected by the server.
+ * Each member's value must be a `FieldBase & { kind: '<key>' }` whose `kind`
+ * literal equals its key, or it will not slot into the discriminated union.
+ * It also carries `GetFieldRoleAndVariantFor<'<key>'>`, the role and the
+ * variant that the server picked for the node.
  */
 export interface Fields {
   boolean: BooleanField

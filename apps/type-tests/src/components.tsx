@@ -1,6 +1,6 @@
 /*
- * Register components for the `rating` field kind, the `print` role and
- * the `dot` variant.
+ * What the client of an app registers for its merges: the components of the
+ * `rating` kind, of the `print` role and of the `dot` variant.
  */
 
 import type { BooleanField, TextField } from '@usebacklit/protocol'

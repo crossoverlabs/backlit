@@ -12,8 +12,9 @@ import type { Tone } from '@usebacklit/protocol'
 import { Indicator, TextValue } from '@usebacklit/design-system'
 
 /**
- * Align the colored dot with the first line of text. Allow wrapping and preserve
- * line breaks. Default to the neutral tone.
+ * A text after a dot of its tone. The dot stays at the start of the first
+ * line, and the text wraps and keeps its line breaks. With no tone, the
+ * indicator draws as `neutral`.
  */
 export function TextIndicatorParagraph({
   text,

@@ -13,18 +13,18 @@ import {
   rowBlock,
   totalsZone,
 } from './helpers/blocks.tsx'
-import { createFieldTestProvider } from './helpers/fields.tsx'
+import { providerWith } from './helpers/fields.tsx'
 import { elementBySlot } from './helpers/slots.ts'
 
-test('a note block uses the registered note component', async () => {
-  const { Provider } = createFieldTestProvider({ note: NoteBlock })
+test('a note block renders through the note component of the registry', async () => {
+  const { Provider } = providerWith({ note: NoteBlock })
   await render(<Slot nodes={[noteBlock('Totals')]} />, { wrapper: Provider })
 
   await expect.element(page.getByRole('heading', { name: 'Totals' })).toBeVisible()
 })
 
 test('a slot renders "First", "Second" and "Third" in their order', async () => {
-  const { Provider } = createFieldTestProvider({ note: NoteBlock })
+  const { Provider } = providerWith({ note: NoteBlock })
   await render(<Slot nodes={[noteBlock('First'), noteBlock('Second'), noteBlock('Third')]} />, {
     wrapper: Provider,
   })
@@ -35,8 +35,8 @@ test('a slot renders "First", "Second" and "Third" in their order', async () => 
   await expect.element(headings.nth(2)).toHaveTextContent('Third')
 })
 
-test('a zone sets data-zone-id to "invoices.totals:42"', async () => {
-  const { Provider } = createFieldTestProvider({ note: NoteBlock })
+test('a zone carries its ID "invoices.totals:42"', async () => {
+  const { Provider } = providerWith({ note: NoteBlock })
   await render(<Slot nodes={[totalsZone([noteBlock('Totals')])]} />, { wrapper: Provider })
 
   await expect
@@ -44,8 +44,8 @@ test('a zone sets data-zone-id to "invoices.totals:42"', async () => {
     .toHaveAttribute('data-zone-id', 'invoices.totals:42')
 })
 
-test('a zone renders the blocks in its slot', async () => {
-  const { Provider } = createFieldTestProvider({ note: NoteBlock })
+test('a zone renders the blocks of its slot inside it', async () => {
+  const { Provider } = providerWith({ note: NoteBlock })
   await render(<Slot nodes={[totalsZone([noteBlock('Totals')])]} />, { wrapper: Provider })
 
   await expect
@@ -54,7 +54,7 @@ test('a zone renders the blocks in its slot', async () => {
 })
 
 test('a row block renders the note in its content slot', async () => {
-  const { Provider } = createFieldTestProvider({ note: NoteBlock, row: RowBlock })
+  const { Provider } = providerWith({ note: NoteBlock, row: RowBlock })
   await render(<Slot nodes={[rowBlock([noteBlock('Totals')])]} />, { wrapper: Provider })
 
   await expect
@@ -62,15 +62,15 @@ test('a row block renders the note in its content slot', async () => {
     .toBeVisible()
 })
 
-test('an unregistered chart renders nothing without a block fallback', async () => {
-  const { Provider } = createFieldTestProvider({ row: RowBlock })
+test('a block of the kind "chart" with no component and no fallback block renders nothing', async () => {
+  const { Provider } = providerWith({ row: RowBlock })
   await render(<Slot nodes={[rowBlock([chartBlock()])]} />, { wrapper: Provider })
 
   await expect.element(page.getByRole('group', { name: 'Row' })).toBeEmptyDOMElement()
 })
 
-test('an unregistered chart passes its node to the fallback block', async () => {
-  const { Provider } = createFieldTestProvider({ fallbackBlock: KindFallback })
+test('a block of the kind "chart" with no component renders the fallback block with its node', async () => {
+  const { Provider } = providerWith({ fallbackBlock: KindFallback })
   await render(<Slot nodes={[chartBlock()]} />, { wrapper: Provider })
 
   await expect.element(page.getByText('Unknown block: chart', { exact: true })).toBeVisible()
@@ -82,7 +82,7 @@ test.each([
 ])(
   'a block of the kind "chart" with no component and $fallback reports a defect that names "chart"',
   async ({ components }) => {
-    const { Provider, defects } = createFieldTestProvider(components)
+    const { Provider, defects } = providerWith(components)
     await render(<Slot nodes={[noteBlock('Totals'), chartBlock()]} />, { wrapper: Provider })
     await expect.element(page.getByRole('heading', { name: 'Totals' })).toBeVisible()
 
@@ -90,8 +90,8 @@ test.each([
   }
 )
 
-test('a block named "constructor" uses the fallback and reports a missing component', async () => {
-  const { Provider, defects } = createFieldTestProvider({ fallbackBlock: KindFallback })
+test('a block of the kind "constructor" renders the fallback block, and reports that no component draws it', async () => {
+  const { Provider, defects } = providerWith({ fallbackBlock: KindFallback })
   await render(<Slot nodes={[constructorBlock()]} />, { wrapper: Provider })
 
   await expect.element(page.getByText('Unknown block: constructor', { exact: true })).toBeVisible()
@@ -101,7 +101,7 @@ test('a block named "constructor" uses the fallback and reports a missing compon
 })
 
 test('a registered block reports no defect', async () => {
-  const { Provider, defects } = createFieldTestProvider({ note: NoteBlock })
+  const { Provider, defects } = providerWith({ note: NoteBlock })
   await render(<Slot nodes={[noteBlock('Totals')]} />, { wrapper: Provider })
   await expect.element(page.getByRole('heading', { name: 'Totals' })).toBeVisible()
 

@@ -4,9 +4,12 @@ import { CheckedMark } from './checked_mark.tsx'
 import { UncheckedMark } from './unchecked_mark.tsx'
 
 /**
- * Show a check for true and a muted dash for false. The dash distinguishes false
- * from a missing value. Screen reader labels default to "Yes" and "No". Pass
- * translated labels when needed.
+ * A true or false value, read at a glance. True draws the check icon in the
+ * text colour. False draws a muted dash, and not an empty space, because an
+ * empty space reads as "no value", which is a different state.
+ *
+ * The labels name the value for a screen reader, and default to "Yes" and
+ * "No". The caller passes translated labels.
  */
 function CheckMark({
   checked,

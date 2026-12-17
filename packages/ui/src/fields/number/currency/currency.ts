@@ -16,11 +16,11 @@ import { SameUnitScale } from '../same_unit_scale.ts'
 import { MinorUnitScale } from './minor_unit_scale.ts'
 
 /** A currency code: three letters. */
-const CURRENCY_CODE_PATTERN = /^[A-Za-z]{3}$/
+const CURRENCY_CODE = /^[A-Za-z]{3}$/
 
 /**
- * Use a three-letter currency code to look up the localized symbol and default
- * decimal places.
+ * The currency of an amount of money, by its code of three letters. `Intl`
+ * gives its fraction digits and its symbol in the locale of the browser.
  */
 export class Currency {
   #code: string
@@ -29,9 +29,9 @@ export class Currency {
     this.#code = code
   }
 
-  /** Return `undefined` if the field lacks a three-letter currency code. */
+  /** The currency of a field, or `undefined` when the field has no code of three letters. */
   static fromField(field: Extract<NumberField, { format: 'currency' }>): Currency | undefined {
-    if (field.currency === undefined || !CURRENCY_CODE_PATTERN.test(field.currency)) {
+    if (field.currency === undefined || !CURRENCY_CODE.test(field.currency)) {
       return undefined
     }
     return new Currency(field.currency)
@@ -42,7 +42,7 @@ export class Currency {
     return this.#code
   }
 
-  /** Default decimal places for this currency, such as 2 for USD or 0 for JPY. */
+  /** The fraction digits of the currency: 2 for USD, 0 for JPY and 3 for KWD. */
   fractionDigits(): number {
     return (
       new Intl.NumberFormat(undefined, {
@@ -53,33 +53,29 @@ export class Currency {
   }
 
   /**
-   * Place the symbol before or after the amount according to the locale. If
-   * `Intl` has no symbol for a code such as "USX", it displays the code.
+   * The symbol of the currency in the locale, on the side where the locale
+   * puts it: `{ prefix: '$' }` for USD in en-US, and `{ suffix: '€' }` for EUR
+   * in de-DE. A code that `Intl` does not know gives the code, such as "USX".
    */
   marker(): NumberMarkers {
     return new FormatMarker({ style: 'currency', currency: this.#code }, 'currency').toMarkers()
   }
 
   /**
-   * With `minorUnits`, convert between the stored integer and the displayed
-   * amount. Otherwise, use the amount directly.
+   * The scale between the stored value and the amount. With `minorUnits`,
+   * the value is a whole number of the smallest unit, and the amount is
+   * 120050 USD cents as 1200.5. Without it, the value is the amount.
    */
-  scale(usingMinorUnits: boolean | undefined): NumberScale {
-    return usingMinorUnits === true ? new MinorUnitScale(this) : new SameUnitScale()
+  scale(minorUnits: boolean | undefined): NumberScale {
+    return minorUnits === true ? new MinorUnitScale(this) : new SameUnitScale()
   }
 
-  /**
-   * Convert minor units to an amount. For example, 120050 cents becomes 1200.5
-   * USD.
-   */
-  toMajorUnits(minorUnits: number): number {
+  /** A whole number of the smallest unit as an amount: 120050 USD cents is 1200.5. */
+  toAmount(minorUnits: number): number {
     return minorUnits / 10 ** this.fractionDigits()
   }
 
-  /**
-   * Convert the amount to whole minor units. For example, 1200.5 USD becomes
-   * 120050 cents.
-   */
+  /** An amount as a whole number of the smallest unit: 1200.5 USD is 120050 cents. */
   toMinorUnits(amount: number): number {
     return Math.round(amount * 10 ** this.fractionDigits())
   }

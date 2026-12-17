@@ -15,8 +15,9 @@ import { FormControl } from '../form_control.tsx'
 import type { NumberScale } from './number_scale.ts'
 
 /**
- * Each number format supplies a scale, formatting options and any fixed
- * labels for its control.
+ * The props that the input component of each format gives to
+ * `NumberControl`: its `Intl.NumberFormat` options, its scale and its fixed
+ * markers.
  */
 export type NumberControlProps = {
   field: Extract<NumberField, { role: 'input' }>
@@ -31,9 +32,11 @@ export type NumberControlProps = {
 }
 
 /**
- * Convert the form value and limits to the input unit. The step already
- * uses that unit. Convert edits back to the stored unit and keep `null`
- * when the user clears the input.
+ * Edits a number in the form with the number input of `design-system`. Each
+ * format gives its `Intl.NumberFormat` options, its scale and its fixed
+ * markers. `min`, `max`, `step` and `allowOutOfRange` of the field go to the
+ * input. The scale converts the value and the limits, and not `step`. The
+ * form holds a number, or `null` when the person clears the input.
  */
 export function NumberInputControl({
   field,
@@ -41,8 +44,8 @@ export function NumberInputControl({
   disabled = false,
   format,
   scale,
-  steppers: hasSteppers,
-  monospace: isMonospace,
+  steppers,
+  monospace,
   prefix,
   suffix,
 }: NumberControlProps): React.ReactElement {
@@ -54,19 +57,19 @@ export function NumberInputControl({
         <NumberInput
           inputRef={state.ref}
           name={state.name}
-          value={scale.toDisplayValue(typeof state.value === 'number' ? state.value : null)}
+          value={scale.toShown(typeof state.value === 'number' ? state.value : null)}
           disabled={state.disabled}
           format={format}
-          min={scale.toInputLimit(field.min)}
-          max={scale.toInputLimit(field.max)}
+          min={scale.toLimit(field.min)}
+          max={scale.toLimit(field.max)}
           step={field.step}
           allowOutOfRange={field.allowOutOfRange}
-          steppers={hasSteppers}
-          monospace={isMonospace}
+          steppers={steppers}
+          monospace={monospace}
           prefix={prefix}
           suffix={suffix}
           onBlur={state.onBlur}
-          onValueChange={(value) => state.onChange(scale.toFormValue(value))}
+          onValueChange={(value) => state.onChange(scale.toValue(value))}
         />
       )}
     />

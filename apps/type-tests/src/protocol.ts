@@ -1,6 +1,6 @@
 /*
  * The declarations that an app merges into `@usebacklit/protocol`: a kind, a
- * role, a variant, a tone, a number format and a block.
+ * role, a variant, a tone and a block.
  */
 
 import type {

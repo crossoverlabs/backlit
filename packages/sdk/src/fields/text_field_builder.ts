@@ -31,46 +31,34 @@ export class TextFieldBuilder<Name extends string = string, Row = unknown>
   implements FieldBuilderContract<Name, string, Row>
 {
   /**
-   * Record key that holds the field value.
+   * The name of the field, which is the key of its value in a record
    */
   #name: Name
 
   /**
-   * Field label, variants and tone.
+   * The options of the field, such as its label, its variants and its tone
    */
   #options: TextFieldOptions
 
   /**
-   * Callbacks that compute options for each record.
+   * The `configure` callbacks that give options for each record
    */
   #recordOptions: RecordOptions<Row, TextFieldRecordOptions>
 
   /**
-   * Type of the normalized field value. This member exists only for type
-   * checking.
-   *
-   * @example
-   * ```ts
-   * type Value = Exclude<TextFieldBuilder[typeof FIELD_VALUE], undefined>
-   * ```
+   * The value that the field sends, at the type level only
    */
   declare readonly [FIELD_VALUE]?: string
 
   /**
-   * Type of the record this field reads. This member exists only for type
-   * checking.
-   *
-   * @example
-   * ```ts
-   * type Row = Parameters<NonNullable<TextFieldBuilder[typeof FIELD_ROW]>>[0]
-   * ```
+   * The row that the field reads, at the type level only
    */
   declare readonly [FIELD_ROW]?: (row: Row) => void
 
   /**
-   * @param name - Record key that holds the field value
+   * @param name - The name of the field, which is the key of its value in a record
    * @param options - The options of the field
-   * @param recordOptions - Callbacks that compute options for each record
+   * @param recordOptions - The `configure` callbacks that give options for each record
    *
    * @example
    * ```ts
@@ -89,7 +77,7 @@ export class TextFieldBuilder<Name extends string = string, Row = unknown>
   }
 
   /**
-   * The record key for this field’s value.
+   * The name of the field, so a resource can look the field up by it.
    *
    * @example
    * ```ts
@@ -101,15 +89,15 @@ export class TextFieldBuilder<Name extends string = string, Row = unknown>
   }
 
   /**
-   * Return a copy with the callback appended. The callback can return only keys
-   * from `TextFieldRecordOptions`. TypeScript assigns other keys the type
-   * `never`.
+   * Returns a configured copy with a per-record callback appended, leaving
+   * this field unchanged. The callback returns only the options of
+   * `TextFieldRecordOptions`: each other key is `never`.
    *
-   * @param callback - Returns options for one record
+   * @param callback - Gives the options of one record
    *
    * @example
    * ```ts
-   * const status = fields.text('status', { summaryVariant: 'badge' }).configure((order: Order) => ({
+   * const status = fields.text('status').configure((order: Order) => ({
    *   tone: order.isLate ? 'danger' : 'neutral',
    * }))
    * ```
@@ -122,19 +110,19 @@ export class TextFieldBuilder<Name extends string = string, Row = unknown>
   /**
    * Returns a configured copy with updated options, leaving this field unchanged.
    *
-   * @param options - Options that override the current field settings
+   * @param options - The options to merge over the options of the field
    *
    * @example
    * ```ts
    * const status = fields.text('status').configure({ summaryVariant: 'badge' })
    * ```
    */
-  configure<NextRow = Row>(options: TextFieldOptions): TextFieldBuilder<Name, NextRow>
+  configure<R = Row>(options: TextFieldOptions): TextFieldBuilder<Name, R>
   configure<NextRow = Row>(
     optionsOrCallback: TextFieldOptions | TextFieldConfigureCallback<NextRow>
   ): TextFieldBuilder<Name, Row & NextRow> {
     /**
-     * Register the callback for later evaluation on each record.
+     * A callback adds the options of each record
      */
     if (typeof optionsOrCallback === 'function') {
       return new TextFieldBuilder<Name, Row & NextRow>(
@@ -164,10 +152,11 @@ export class TextFieldBuilder<Name extends string = string, Row = unknown>
   }
 
   /**
-   * Build the node for the requested role or its fallback. Include tone only
-   * for badges and indicators.
+   * Builds the node in the role that the block asks for, or in its fallback
+   * role. The node carries `tone` only when its variant is `badge` or
+   * `indicator`.
    *
-   * @param options - Requested role and optional fallback role
+   * @param options - The role that the block asks for, and its fallback role
    *
    * @example
    * ```ts
@@ -190,12 +179,13 @@ export class TextFieldBuilder<Name extends string = string, Row = unknown>
   }
 
   /**
-   * Normalize the field value using the remapper for the node’s role. For
-   * badges and indicators, include the tone returned by a `configure` callback
-   * as `{ value, tone }`.
+   * Builds the value for one record: the raw value normalized through the
+   * remapper registry for the role of the node, then wrapped as `{ value, tone }`
+   * when a `configure` callback returns a tone and the node's variant is `badge`
+   * or `indicator`.
    *
    * @param row - The record to read the value from
-   * @param node - Field node returned by `NODE_FOR`
+   * @param node - The node that `NODE_FOR` gave
    * @param report - Receives the defect when the value cannot be converted
    *
    * @example
@@ -209,13 +199,12 @@ export class TextFieldBuilder<Name extends string = string, Row = unknown>
 
     const { tone } = this.#recordOptions.forRow(row)
     const canHaveTone = this.#canHaveTone(node.role, 'variant' in node ? node.variant : undefined)
-    const shouldIncludeRecordTone =
-      typeof remapped === 'string' && canHaveTone && tone !== undefined
+    const hasRecordTone = typeof remapped === 'string' && canHaveTone && tone !== undefined
 
     /**
-     * Include the record’s tone alongside its value.
+     * A tone of the record goes with the value, as `{ value, tone }`
      */
-    if (shouldIncludeRecordTone) {
+    if (hasRecordTone) {
       return { value: remapped, tone }
     }
 
@@ -223,7 +212,8 @@ export class TextFieldBuilder<Name extends string = string, Row = unknown>
   }
 
   /**
-   * Only badges and indicators outside the Input role support tone.
+   * Tells if a node carries a tone. A tone goes out only with the `badge`
+   * and `indicator` variants, outside the input role.
    */
   #canHaveTone(role: FieldRole, variant: string | undefined): boolean {
     const isTonedVariant = variant === 'badge' || variant === 'indicator'

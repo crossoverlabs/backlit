@@ -1,6 +1,8 @@
 /**
- * Divide the value by the maximum and clamp the result to the range 0–1. A
- * nonpositive maximum leaves the meter empty.
+ * The share of a meter: a value against a total, such as emails sent of
+ * recipients. The fill is `value / max`, kept between 0 and 1: a value above
+ * `max` fills the track and stops, and a negative value leaves it empty. A
+ * `max` of 0 or less has no share, so the fill is 0.
  */
 export class MeterShare {
   #value: number

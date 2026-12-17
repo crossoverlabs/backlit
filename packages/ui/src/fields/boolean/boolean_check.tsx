@@ -10,7 +10,7 @@
 import type React from 'react'
 import { CheckMark } from '@usebacklit/design-system'
 
-/** Show a check mark for true and a dash for false. */
+/** A boolean as a check mark for `true`, and a dash for `false`. */
 export function BooleanCheck({ checked }: { checked: boolean }): React.ReactElement {
   return <CheckMark checked={checked} />
 }

@@ -13,25 +13,25 @@ import { FakeCookiesAdapter } from './helpers/fake_cookies_adapter.ts'
 import { CookieJar, errors } from '../src/main.ts'
 
 test.group('CookieJar', () => {
-  test('return the cookie value supplied by the adapter', ({ assert }) => {
+  test('give the value of a cookie as the adapter reads it', ({ assert }) => {
     const jar = new CookieJar(new FakeCookiesAdapter({ session: 'abc' }))
 
     assert.equal(jar.get('session'), 'abc')
   })
 
-  test('return null for a missing cookie', ({ assert }) => {
+  test('give null for a cookie that is not set', ({ assert }) => {
     const jar = new CookieJar(new FakeCookiesAdapter({ session: 'abc' }))
 
     assert.isNull(jar.get('theme'))
   })
 
-  test('return the stored cookie value from getOrFail', ({ assert }) => {
+  test('give the value of a cookie from getOrFail', ({ assert }) => {
     const jar = new CookieJar(new FakeCookiesAdapter({ session: 'abc' }))
 
     assert.equal(jar.getOrFail('session'), 'abc')
   })
 
-  test('throw E_MISSING_COOKIE when getOrFail cannot find the cookie', ({ assert }) => {
+  test('throw E_MISSING_COOKIE from getOrFail for a cookie that is not set', ({ assert }) => {
     assert.plan(3)
     const jar = new CookieJar(new FakeCookiesAdapter({ session: 'abc' }))
 
@@ -44,7 +44,7 @@ test.group('CookieJar', () => {
     }
   })
 
-  test('forward only the options supplied to set', ({ assert }) => {
+  test('pass only the options that the author gives to set', ({ assert }) => {
     const cookies = new FakeCookiesAdapter()
     const jar = new CookieJar(cookies)
 
@@ -58,7 +58,7 @@ test.group('CookieJar', () => {
     assert.deepEqual(cookies.cookies.get('locale'), { value: 'en', options: {} })
   })
 
-  test('forward all seven cookie options to the adapter', ({ assert }) => {
+  test('pass each of the seven options to set', ({ assert }) => {
     const cookies = new FakeCookiesAdapter()
     const jar = new CookieJar(cookies)
     const options = {
@@ -76,7 +76,7 @@ test.group('CookieJar', () => {
     assert.deepEqual(cookies.cookies.get('theme'), { value: 'dark', options })
   })
 
-  test('forward the path and domain when deleting a cookie', ({ assert }) => {
+  test('pass the path and the domain to delete', ({ assert }) => {
     const cookies = new FakeCookiesAdapter({ session: 'abc' })
     const jar = new CookieJar(cookies)
 
@@ -86,7 +86,7 @@ test.group('CookieJar', () => {
     assert.deepEqual(cookies.deleted.get('session'), { path: '/admin', domain: 'example.com' })
   })
 
-  test('pass an empty options object when delete receives only a cookie name', ({ assert }) => {
+  test('pass empty options to delete when the author gives none', ({ assert }) => {
     const cookies = new FakeCookiesAdapter({ session: 'abc' })
     const jar = new CookieJar(cookies)
 

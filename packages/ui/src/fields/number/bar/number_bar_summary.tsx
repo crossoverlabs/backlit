@@ -16,8 +16,10 @@ import { PercentBarSummary } from './percent_bar_summary.tsx'
 import type { FieldValueProps } from '../../../types.ts'
 
 /**
- * Show a bar in the list and put its percentage and count in a tooltip. Omit the
- * count for percentages. Show a dash for nonnumeric values.
+ * A number against `max` in a list-style view: only the bar. A tooltip shows
+ * the percentage and the count, such as "42% · $4,200.00 / $10,000.00". A
+ * percentage shows the percentage alone. A value that is not a number draws
+ * as "—".
  */
 export function NumberBarSummary({ field, value }: FieldValueProps<NumberField>): React.ReactNode {
   if (typeof value !== 'number') {

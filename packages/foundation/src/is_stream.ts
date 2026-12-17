@@ -12,10 +12,10 @@ import type { BacklitResponse } from '@usebacklit/protocol'
 import type { CallResult } from './types.ts'
 
 /**
- * Check whether the result is a stream. In middleware, use this guard to
- * narrow the result of `await next()` before iterating over responses.
+ * Tells a stream from one response, and narrows the type. A middleware uses it
+ * to read the result of `next()`.
  *
- * @param result - A Backlit response or a stream of responses
+ * @param result - The result of a call, such as the result of `next()`
  *
  * @example
  * ```ts
@@ -25,8 +25,8 @@ import type { CallResult } from './types.ts'
  * }
  * ```
  */
-// beacon-allow server-code-placement: the rule allows only a factory as a top-level function. A middleware function imports `isStream(result)` as a function, and a class with only this static method breaks `typescript/no-extraneous-class`.
-/* oxlint-disable-next-line backlit/no-top-level-functions -- a middleware function imports `isStream(result)` as a function. A class that holds only this method breaks `typescript/no-extraneous-class`. */
+// beacon-allow server-code-placement: the rule allows only a factory as a top-level function. A middleware imports `isStream(result)` as a function, and a class with only this static method breaks `typescript/no-extraneous-class`.
+/* oxlint-disable-next-line backlit/no-top-level-functions -- a middleware imports `isStream(result)` as a function. A class that holds only this method breaks `typescript/no-extraneous-class`. */
 export function isStream(result: CallResult): result is AsyncIterable<BacklitResponse> {
   return Symbol.asyncIterator in result
 }

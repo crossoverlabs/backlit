@@ -16,36 +16,37 @@ import { E_MISSING_DEFECTS_PROVIDER } from '../errors.ts'
 const DefectsContext = createContext<DefectReporter | null>(null)
 
 /**
- * Provide a defect reporter to descendant components. The application can
- * log defects, collect them or throw an error.
+ * Gives the components below it the reporter of defects. The app chooses
+ * the reporter: warn, collect the defects, or throw an error.
  */
 export function DefectsProvider({
-  reporter: onDefect,
+  reporter,
   children,
 }: {
   reporter: DefectReporter
   children: React.ReactNode
 }): React.ReactElement {
-  return <DefectsContext value={onDefect}>{children}</DefectsContext>
+  return <DefectsContext value={reporter}>{children}</DefectsContext>
 }
 
 /**
- * After render, report the message through the nearest `DefectsProvider`
- * if it differs from the last message this hook reported. Changing the
- * reporter or passing `undefined` does not reset the last message.
- *
- * Throws `E_MISSING_DEFECTS_PROVIDER` during render outside a provider.
+ * Reports a defect through the reporter of the nearest `DefectsProvider`, once
+ * for each message. A render with the same message reports nothing again, and
+ * a new message reports again. A new reporter, such as an inline function of
+ * the app, does not report the same message again. `undefined` reports
+ * nothing, so a component passes a message only when it found a defect.
+ * Outside a provider, it throws `E_MISSING_DEFECTS_PROVIDER`.
  */
-export function useReportDefect(message: string | undefined): void {
+export function useDefect(message: string | undefined): void {
   const reporter = use(DefectsContext)
-  const lastReportedMessageRef = useRef<string | undefined>(undefined)
+  const reportedRef = useRef<string | undefined>(undefined)
   if (!reporter) {
     throw new E_MISSING_DEFECTS_PROVIDER()
   }
 
   useEffect(() => {
-    if (message !== undefined && message !== lastReportedMessageRef.current) {
-      lastReportedMessageRef.current = message
+    if (message !== undefined && message !== reportedRef.current) {
+      reportedRef.current = message
       reporter({ message })
     }
   }, [message, reporter])

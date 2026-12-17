@@ -9,12 +9,13 @@
 
 import type { Condition, ConditionPredicate, ConditionQuantifier } from '@usebacklit/protocol'
 import type { DefectReporter } from '../defects/defect_reporters.ts'
-import type { ConditionCheckOptions, ReportPredicateDefect, ValueStatePredicate } from '../types.ts'
+import type { ConditionCheckOptions, ReportDetail, ValueState } from '../types.ts'
 import { ConditionValue } from './condition_value.ts'
 
 /**
- * Evaluates a condition against form values. Use `pathsToWatch()` to find the fields
- * to watch. Run `evaluate()` again when any of their values change.
+ * One condition, and the check of the condition against the form values.
+ * A gate makes one check for each condition, and evaluates it on each change
+ * of the paths that the condition reads.
  */
 export class ConditionCheck {
   #condition: Condition
@@ -24,10 +25,11 @@ export class ConditionCheck {
   }
 
   /**
-   * Returns the paths a subscriber needs to watch. For `some` and `every`,
-   * watching the array covers changes to any of its items.
+   * Gives each path that the condition reads, so a subscriber can watch
+   * exactly those. A quantifier gives its array path only: a change to an
+   * item is a change to the array.
    */
-  pathsToWatch(): string[] {
+  paths(): string[] {
     const paths = new Set<string>()
 
     const visit = (member: Condition) => {
@@ -51,15 +53,16 @@ export class ConditionCheck {
   }
 
   /**
-   * Evaluates the condition against the form values. Inside `some` or `every`,
-   * paths are relative to the current item. Groups stop as soon as the
-   * result is known.
+   * Gives whether the condition holds for the form values. The check reads
+   * each path with `get`: inside the form values at the top level, and inside
+   * one array item for a quantifier. A group stops at the first member that
+   * decides it.
    */
   evaluate(options: ConditionCheckOptions): boolean {
     return this.#testCondition(this.#condition, options.values, options)
   }
 
-  /** Evaluate one condition relative to `source`. */
+  /** Tests one condition of the tree, with each path read inside `source`. */
   #testCondition(condition: Condition, source: unknown, options: ConditionCheckOptions): boolean {
     switch (condition.kind) {
       case 'condition-predicate':
@@ -83,12 +86,17 @@ export class ConditionCheck {
   }
 
   /**
-   * State checks only read the left operand. Comparisons also read a literal
-   * or another field and never coerce types.
+   * Tests one predicate. The value-state operations read only the left path,
+   * and have exact meanings. Each other operation reads its right operand, a
+   * literal or another path, and compares with no coercion.
    *
-   * An unfilled field is normal while the user edits a form. If either side
-   * is unfilled, even `eq` and `neq` return false. If both sides are filled
-   * but their types do not match the operator, report a defect.
+   * A comparison with no value on either side is false, `eq` and `neq`
+   * included, and it is not a defect: an unfilled control is a normal state,
+   * and it must not trigger a condition. No value is the same as `unfilled`:
+   * `undefined`, `null`, `''` or `[]`. A comparison whose sides have the wrong
+   * shape for the operation is false and is reported, because the SDK typed
+   * the literal against the field, and a mismatch means that a control wrote
+   * the wrong shape.
    */
   #testPredicate(
     predicate: ConditionPredicate,
@@ -109,8 +117,7 @@ export class ConditionCheck {
       return false
     }
 
-    const report: ReportPredicateDefect = (detail) =>
-      this.#reportDefect(options.onDefect, predicate, detail)
+    const report: ReportDetail = (detail) => this.#reportDefect(options.onDefect, predicate, detail)
 
     switch (predicate.op) {
       case 'eq':
@@ -146,7 +153,7 @@ export class ConditionCheck {
   }
 
   /** Tests the state of the left value: missing, null, empty or filled. */
-  #testValueState(op: ValueStatePredicate['op'], left: ConditionValue): boolean {
+  #testValueState(op: ValueState['op'], left: ConditionValue): boolean {
     switch (op) {
       case 'missing':
         return left.isMissing()
@@ -168,18 +175,17 @@ export class ConditionCheck {
   }
 
   /**
-   * Only two numbers or two strings support `<`, `<=`, `>` and `>=`.
+   * Tests the order of two numbers or two strings. A mixed pair, or a pair of
+   * another type, has no order, and is a defect.
    */
   #testOrder(
     op: 'gt' | 'gte' | 'lt' | 'lte',
     left: ConditionValue,
     right: ConditionValue,
-    report: ReportPredicateDefect
+    report: ReportDetail
   ): boolean {
-    if (!left.canBeComparedWith(right)) {
-      report(
-        `expected two numbers or two strings, got ${left.describeType()} and ${right.describeType()}`
-      )
+    if (!left.isOrderedWith(right)) {
+      report(`compared a ${left.toShape()} with a ${right.toShape()}`)
       return false
     }
     const order = left.compareTo(right)
@@ -195,15 +201,15 @@ export class ConditionCheck {
     }
   }
 
-  /** Report a defect unless both operands are strings. */
+  /** Tests a text operation. Each side must be a string, or it is a defect. */
   #testText(
     op: 'text-contains' | 'text-starts-with' | 'text-ends-with',
     left: ConditionValue,
     right: ConditionValue,
-    report: ReportPredicateDefect
+    report: ReportDetail
   ): boolean {
     if (!left.isText() || !right.isText()) {
-      report(`expected two strings, got ${left.describeType()} and ${right.describeType()}`)
+      report(`compared a ${left.toShape()} with a ${right.toShape()}`)
       return false
     }
     switch (op) {
@@ -217,20 +223,22 @@ export class ConditionCheck {
   }
 
   /**
-   * `in` and `not-in` require an array on the right. `array-contains` requires
-   * one on the left. The other array operators require arrays on both sides.
+   * Tests an array operation. `in` and `not-in` need an array on the right,
+   * `array-contains` needs an array on the left, and `array-overlaps` and
+   * `array-contains-all` need an array on each side. Another shape is a
+   * defect.
    */
   #testArray(
     op: 'in' | 'not-in' | 'array-contains' | 'array-overlaps' | 'array-contains-all',
     left: ConditionValue,
     right: ConditionValue,
-    report: ReportPredicateDefect
+    report: ReportDetail
   ): boolean {
     switch (op) {
       case 'in':
       case 'not-in': {
         if (!right.isList()) {
-          report(`expected an array on the right, got ${right.describeType()}`)
+          report(`expected an array on the right, got a ${right.toShape()}`)
           return false
         }
         return op === 'in' ? left.isIn(right) : !left.isIn(right)
@@ -238,7 +246,7 @@ export class ConditionCheck {
 
       case 'array-contains': {
         if (!left.isList()) {
-          report(`expected an array on the left, got ${left.describeType()}`)
+          report(`expected an array on the left, got a ${left.toShape()}`)
           return false
         }
         return left.includes(right)
@@ -247,7 +255,7 @@ export class ConditionCheck {
       case 'array-overlaps':
       case 'array-contains-all': {
         if (!left.isList() || !right.isList()) {
-          report(`expected two arrays, got ${left.describeType()} and ${right.describeType()}`)
+          report(`compared a ${left.toShape()} with a ${right.toShape()}`)
           return false
         }
         return op === 'array-overlaps' ? left.overlaps(right) : left.includesAll(right)
@@ -256,18 +264,17 @@ export class ConditionCheck {
   }
 
   /**
-   * Compares the length of a string or array with a number.
+   * Tests the length of a string or an array against a number. Another shape
+   * on either side is a defect.
    */
   #testLength(
     op: 'length-eq' | 'length-gt' | 'length-gte' | 'length-lt' | 'length-lte',
     left: ConditionValue,
     right: ConditionValue,
-    report: ReportPredicateDefect
+    report: ReportDetail
   ): boolean {
     if (!left.hasLength() || !right.isNumber()) {
-      report(
-        `expected a string or array on the left and a number on the right, got ${left.describeType()} and ${right.describeType()}`
-      )
+      report(`compared the length of a ${left.toShape()} with a ${right.toShape()}`)
       return false
     }
     const order = left.compareLengthTo(right)
@@ -286,47 +293,50 @@ export class ConditionCheck {
   }
 
   /**
-   * Evaluate the condition relative to each item. Unlike Array.every, both
-   * `some` and `every` return false for an empty array. Missing and null values
-   * also return false. Report any other non-array value as a defect.
+   * Tests a quantifier over the items of the array at its path. Each item is
+   * the root of the child condition, so the check reads each path of the
+   * child inside the item alone. An array with no value (`undefined`, `null`
+   * or `[]`) makes `some` and `every` false, like a comparison with no value.
+   * Another value that is not an array is a defect, and makes the quantifier
+   * false.
    */
   #testQuantifier(
     quantifier: ConditionQuantifier,
     source: unknown,
     options: ConditionCheckOptions
   ): boolean {
-    const arrayValue = new ConditionValue(options.get(source, quantifier.path))
+    const items = new ConditionValue(options.get(source, quantifier.path))
 
-    if (arrayValue.isMissing() || arrayValue.isNull()) {
+    if (items.isMissing() || items.isNull()) {
       return false
     }
 
-    const items = arrayValue.asArray()
-    if (items === undefined) {
+    const list = items.toItems()
+    if (list === undefined) {
       this.#reportDefect(
         options.onDefect,
         quantifier,
-        `expected an array, got ${arrayValue.describeType()}`
+        `expected an array, got a ${items.toShape()}`
       )
       return false
     }
 
-    if (items.length === 0) {
+    if (list.length === 0) {
       return false
     }
 
     const test = (item: unknown) => this.#testCondition(quantifier.condition, item, options)
-    return quantifier.op === 'some' ? items.some(test) : items.every(test)
+    return quantifier.op === 'some' ? list.some(test) : list.every(test)
   }
 
-  /** Include the operator and field path in the defect message. */
+  /** Reports a predicate or a quantifier whose values do not fit its operation. */
   #reportDefect(
     onDefect: DefectReporter,
     member: { path: string; op: string },
     detail: string
   ): void {
     onDefect({
-      message: `condition "${member.op}" on "${member.path}" ${detail}. This condition is false.`,
+      message: `condition "${member.op}" on "${member.path}" ${detail}; the predicate is false.`,
     })
   }
 }

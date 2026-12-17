@@ -21,8 +21,10 @@ import { UnitInput } from './unit/unit_input.tsx'
 import type { FieldInputProps } from '../../types.ts'
 
 /**
- * Choose an input for the field format. If the format is missing or
- * unknown, use a plain number input.
+ * Edits a number with the input component of the format of the field. `input`
+ * is the default variant, and a variant that this component does not know
+ * draws as `input`. A number with no format, or with a format that `ui` does
+ * not know, edits as a plain number.
  */
 export function NumberInput(
   props: FieldInputProps<Extract<NumberField, { role: 'input' }>>

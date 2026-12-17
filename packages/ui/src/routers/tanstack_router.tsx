@@ -17,15 +17,16 @@ import {
 import { useCallback, useEffect, useMemo } from 'react'
 import type { RouterAdapterContract } from '@usebacklit/ui-core'
 
-/** No navigation is currently blocked. */
-const INACTIVE_BLOCKER = { blocked: false, proceed: () => {}, reset: () => {} }
+/** A blocker that holds nothing. */
+const NOTHING_HELD = { blocked: false, proceed: () => {}, reset: () => {} }
 
 /**
  * The router adapter of TanStack Router. Give it to `BacklitProvider` inside
  * the `RouterProvider` of TanStack Router.
  *
- * The blocker intercepts links, programmatic navigation and browser history
- * changes. It also requests a browser warning before the user leaves the page.
+ * While a blocker is on, TanStack Router holds a link, `navigate`, and the
+ * Back and the Forward buttons of the browser, and the browser warns before
+ * a reload, a close, or a page outside the app.
  */
 export const tanstackRouter: RouterAdapterContract = {
   Link({ to, ...rest }) {
@@ -58,18 +59,20 @@ export const tanstackRouter: RouterAdapterContract = {
       withResolver: true,
     })
     /**
-     * TanStack Router keeps a navigation blocked even after the blocker
-     * turns off. Cancel it when the user saves to stay on the current page.
+     * TanStack Router keeps a held navigation when its blocker turns off. The
+     * hold lasts only while `when` is true: when the changes are saved while a
+     * navigation waits, the cleanup drops it with `reset`, and the person
+     * stays.
      */
-    const cancelBlockedNavigation = blocker.status === 'blocked' ? blocker.reset : undefined
+    const dropHeld = blocker.status === 'blocked' ? blocker.reset : undefined
     useEffect(() => {
-      if (!when || cancelBlockedNavigation === undefined) {
+      if (!when || dropHeld === undefined) {
         return
       }
-      return cancelBlockedNavigation
-    }, [when, cancelBlockedNavigation])
+      return dropHeld
+    }, [when, dropHeld])
     return blocker.status === 'blocked'
       ? { blocked: true, proceed: blocker.proceed, reset: blocker.reset }
-      : INACTIVE_BLOCKER
+      : NOTHING_HELD
   },
 }

@@ -21,21 +21,24 @@ import type { ViewDefinition } from './view_definition.ts'
 import type { ZoneDefinition } from './zone_definition.ts'
 
 /**
- * Importing `@usebacklit/sdk` adds response helpers to the Foundation `Context`
- * through macros. Views, zones, actions and middleware can call them to create
- * responses that include the package version.
+ * The helpers of `ctx` that make a Backlit response with the release version
+ * of the packages. A view, a zone, an action and a middleware use them. `sdk`
+ * adds them to the `Context` of `foundation` as macros, when an app imports
+ * `@usebacklit/sdk`.
  *
- * Declare the helpers on `@usebacklit/sdk` alongside application extensions to
- * `Context` (decision 0070). TypeScript may keep declarations separate when
- * they target different modules. The SDK path in `tsconfig.json` resolves to
- * `src/main.ts`.
+ * They are declared on `@usebacklit/sdk`, the module on which an app declares
+ * its own members of `Context` (decision 0070). Two declarations of one class
+ * through two modules, `@usebacklit/foundation` and `@usebacklit/sdk`, do not
+ * always merge into one type. The `paths` of `tsconfig.json` point
+ * `@usebacklit/sdk` at `src/main.ts`.
  */
 declare module '@usebacklit/sdk' {
   // oxlint-disable-next-line backlit/types-in-types-folder -- this declares the six macros of the `Context` of `foundation`, and is not a type of `sdk`; T-069 keeps it next to the macros, so that each macro and its declaration change together
   interface Context {
     /**
-     * Return success without navigating away. Views and zones can include a
-     * single node or a list of nodes.
+     * Gives a `success` response: the call worked, and the person stays
+     * where they are. A view or a zone gives its content in it, one node or
+     * a list of nodes.
      *
      * @param content - The content of a view or a zone
      *
@@ -47,10 +50,11 @@ declare module '@usebacklit/sdk' {
     success(content?: ContentResult): SuccessResponse
 
     /**
-     * Redirect the client to a view with the supplied arguments or to a URL.
+     * Gives a `redirect` response to a view of a resource, with the values
+     * of its args, or to a URL.
      *
      * @param view - The view to go to
-     * @param args - View arguments in parameter order
+     * @param args - The values of the args of the view, one for each param
      *
      * @example
      * ```ts
@@ -65,7 +69,7 @@ declare module '@usebacklit/sdk' {
     redirect(target: RedirectUrl): RedirectResponse
 
     /**
-     * Return a 404 error response.
+     * Gives an `error` response with status `404`.
      *
      * @param message - The message of the failure. It is `Not found` by
      *   default
@@ -78,8 +82,7 @@ declare module '@usebacklit/sdk' {
     notFound(message?: string): ErrorResponse
 
     /**
-     * Return an error with the supplied message and HTTP status. The status
-     * defaults to 400.
+     * Gives an `error` response with a message, and status `400` by default.
      *
      * @param message - The message of the failure
      * @param status - The HTTP status of the failure
@@ -92,7 +95,7 @@ declare module '@usebacklit/sdk' {
     fail(message: string, status?: number): ErrorResponse
 
     /**
-     * Ask the client to reload the current page.
+     * Gives a `refresh` response: the client reloads the page.
      *
      * @example
      * ```ts
@@ -102,11 +105,12 @@ declare module '@usebacklit/sdk' {
     refresh(): RefreshResponse
 
     /**
-     * Refresh only the specified zone. Use its arguments to compute the default
-     * zone ID.
+     * Gives a `refresh` response that names one zone: the client reloads
+     * only that zone. The zone is named by its default ID for the values of
+     * its args.
      *
      * @param zone - The zone to reload
-     * @param args - Zone arguments in parameter order
+     * @param args - The values of the args of the zone, one for each param
      *
      * @example
      * ```ts
@@ -121,19 +125,19 @@ declare module '@usebacklit/sdk' {
 }
 
 /**
- * Package version included in every Backlit response.
+ * The release version of the packages, which each Backlit response carries
  */
 const backlit = packageJson.version
 
 /**
- * Return the view or zone content as a list of nodes. Actions can return
- * success without content.
+ * Gives a `success` response, with the content of a view or a zone as a list
+ * of nodes, or with no content for an action.
  *
  * @param content - The content of a view or a zone
  */
 Context.macro('success', function (content?: ContentResult): SuccessResponse {
   /**
-   * Return success without a content payload.
+   * An action gives no content
    */
   if (content === undefined) {
     return { backlit, type: 'success', status: 200 }
@@ -148,10 +152,11 @@ Context.macro('success', function (content?: ContentResult): SuccessResponse {
 })
 
 /**
- * Redirect the client to a view with the supplied arguments or to a URL.
+ * Gives a `redirect` response to a view of a resource with the values of its
+ * args, or to a URL.
  *
  * @param target - The view to go to, or the URL
- * @param args - View arguments in parameter order
+ * @param args - The values of the args of the view, one for each param
  */
 Context.macro(
   'redirect',
@@ -176,7 +181,7 @@ Context.macro(
 )
 
 /**
- * Return a 404 error response.
+ * Gives an `error` response with status `404`.
  *
  * @param message - The message of the failure
  */
@@ -185,8 +190,7 @@ Context.macro('notFound', function (message: string = 'Not found'): ErrorRespons
 })
 
 /**
- * Return an error with the supplied message and HTTP status. The status
- * defaults to 400.
+ * Gives an `error` response with a message, and status `400` by default.
  *
  * @param message - The message of the failure
  * @param status - The HTTP status of the failure
@@ -196,18 +200,18 @@ Context.macro('fail', function (message: string, status: number = 400): ErrorRes
 })
 
 /**
- * Ask the client to reload the current page.
+ * Gives a `refresh` response: the client reloads the page.
  */
 Context.macro('refresh', function (): RefreshResponse {
   return { backlit, type: 'refresh', status: 200 }
 })
 
 /**
- * Refresh only the specified zone. Use its arguments to compute the default
- * zone ID.
+ * Gives a `refresh` response that names one zone by its default ID for the
+ * values of its args.
  *
  * @param zone - The zone to reload
- * @param args - Zone arguments in parameter order
+ * @param args - The values of the args of the zone, one for each param
  */
 Context.macro(
   'refreshZone',

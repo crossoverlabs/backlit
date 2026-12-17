@@ -11,8 +11,10 @@ import type React from 'react'
 import { CopyChip, NumberValue } from '@usebacklit/design-system'
 
 /**
- * Display an ID without grouping separators. The chip includes the prefix, as in
- * "#104213", but copies the value without the prefix.
+ * A number that names a record. It draws as a chip that shows and copies the
+ * raw value, such as "104213", with no group separators. `prefix` sits tight
+ * before the value inside the chip, such as "#104213", and the copy holds
+ * only the value.
  */
 export function IdentifierValue({
   value,

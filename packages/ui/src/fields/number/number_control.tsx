@@ -13,8 +13,10 @@ import { NumberInputControl, type NumberControlProps } from './number_input_cont
 import { NumberSliderControl } from './slider/number_slider_control.tsx'
 
 /**
- * Choose a slider for the `slider` variant and a number input otherwise.
- * Both controls use the scale supplied by the format.
+ * Edits a number in the form in the variant of the field: a slider for
+ * `slider`, and a number input for `input` and for a variant that `ui` does
+ * not know. Each format gives its `Intl.NumberFormat` options, its scale and
+ * its fixed markers. The slider uses only the scale.
  */
 export function NumberControl(props: NumberControlProps): React.ReactElement {
   if (props.field.variant === 'slider') {

@@ -8,9 +8,11 @@
  */
 
 /**
- * Browser errors extend `Error` because `@poppinss/exception` depends on Node’s
- * `util` module. Callers can check the error code or import the class by that
- * code, as in `new E_MISSING_BACKLIT_PROVIDER()`.
+ * The base of every error this package throws. It runs in the browser, so it
+ * is a plain `Error` with a code, and not a `@poppinss/exception` error,
+ * which formats its message with `node:util`. The code is what a host matches
+ * on, and each error is exported under its code as well, so a call site reads
+ * `new E_MISSING_BACKLIT_PROVIDER()` the way the server-side packages do.
  */
 class BacklitError extends Error {
   readonly code: string

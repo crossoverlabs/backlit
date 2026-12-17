@@ -5,21 +5,29 @@ import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
 
 /*
- * Match the number input’s border and shadow. Show the focus ring during
- * keyboard navigation and dragging. Animate only the ring.
+ * The thumb: a 16px circle with a 1px border and `shadow-xs`, as the number
+ * input draws its box. It is white in light mode, and takes the background in
+ * dark mode. It draws the focus ring of the input when the
+ * keyboard or a drag gives it the focus. Only the ring transitions.
  */
 const thumbClasses =
   'block size-4 shrink-0 rounded-full border border-input border-b-[color-mix(in_oklab,var(--input)_80%,var(--foreground))] bg-white shadow-xs transition-[box-shadow] outline-none select-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring/25 data-dragging:ring-2 data-dragging:ring-ring/25 dark:border-b-input dark:bg-background'
 
 /**
- * Drag the thumb or use the arrow keys to change the value by `step`.
- * The enclosing Base UI `Field` supplies the label. The row above the track
- * shows `valueText` on the right and keeps its height when empty.
+ * A number between `min` and `max`, picked by dragging a thumb along a track,
+ * on Base UI `Slider`. The arrow keys step the value by `step`. It draws the
+ * value and the track, and not the label: inside a Base UI `Field`, it takes
+ * the label of the field.
  *
- * For `null`, place the thumb at `min`. For an out-of-range value, place it
- * at the nearest endpoint. Keep the original value until the thumb moves.
- * Pressing the left arrow at `min`, for example, leaves the thumb in place
- * and does not call `onValueChange`.
+ * `valueText` is the value as the caller formats it, such as "15%". It shows
+ * on a row above the track, at the right. With no `valueText`, the row is
+ * empty, and it keeps its height.
+ *
+ * A `value` of `null` puts the thumb at `min`. A `value` outside `min` and
+ * `max` puts the thumb at the nearer end. In both cases `onValueChange` is
+ * not called until the person moves the thumb, so the caller keeps its value.
+ * A key that leaves the thumb where it is, such as Arrow Left at `min`, does
+ * not call it.
  */
 function NumberSlider({
   value,
@@ -46,7 +54,7 @@ function NumberSlider({
   inputRef?: React.Ref<HTMLInputElement> | undefined
   className?: string | undefined
 }) {
-  const thumbPosition = value === null ? min : Math.min(Math.max(value, min), max)
+  const position = value === null ? min : Math.min(Math.max(value, min), max)
 
   return (
     <SliderPrimitive.Root
@@ -56,7 +64,7 @@ function NumberSlider({
         className,
         getVariantClasses('cn-number-slider', {})
       )}
-      value={thumbPosition}
+      value={position}
       min={min}
       max={max}
       step={step}

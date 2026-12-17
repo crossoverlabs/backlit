@@ -3,7 +3,7 @@ import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { DurationValue } from '../src/main.ts'
 
-test('a duration value exposes its slot and classes for theming', async () => {
+test('a duration value gives a theme its slot and its classes', async () => {
   await render(<DurationValue value={{ minutes: 5 }} />)
   const value = page.getByText('5 min', { exact: true })
 
@@ -29,13 +29,13 @@ test.each([
   await expect.element(page.getByText(text, { exact: true })).toBeVisible()
 })
 
-test('a duration value shows a dash for null', async () => {
+test('a duration value draws a dash for null', async () => {
   await render(<DurationValue value={null} />)
 
   await expect.element(page.getByText('—', { exact: true })).toBeVisible()
 })
 
-test('a duration value uses the empty state class for null', async () => {
+test('a duration value of null gives a theme the class of the empty state', async () => {
   await render(<DurationValue value={null} />)
 
   await expect
@@ -70,7 +70,7 @@ test('a duration value joins a prefix and a suffix to the formatted duration wit
   await expect.element(page.getByText('about 1h 30m per week', { exact: true })).toBeVisible()
 })
 
-test('a duration value shows only a dash for null, even with a prefix and suffix', async () => {
+test('a duration value draws a dash alone for null, with no prefix and no suffix', async () => {
   await render(<DurationValue value={null} prefix="about" suffix="per week" />)
 
   await expect.element(page.getByText('—', { exact: true })).toBeVisible()

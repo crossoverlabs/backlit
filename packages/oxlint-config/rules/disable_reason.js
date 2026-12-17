@@ -1,7 +1,7 @@
 /** A comment that turns off a lint rule. */
 const DISABLE_COMMENT = /^\s*(?:oxlint|eslint)-disable(?:-next-line|-line)?(?:\s|$)/
 
-/** Require whitespace before and after `--`, then a non-whitespace character. */
+/** The reason after ` -- `, with at least one word. */
 const REASON = /\s--\s+\S/
 
 /** Reports a comment that turns off a lint rule and gives no reason. */

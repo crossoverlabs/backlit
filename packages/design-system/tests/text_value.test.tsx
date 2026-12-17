@@ -3,7 +3,7 @@ import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { TextValue } from '../src/main.ts'
 
-test('a text value exposes its slot and class for theming', async () => {
+test('a text value gives a theme its slot and its class', async () => {
   await render(<TextValue>Waiting on the supplier</TextValue>)
   const value = page.getByText('Waiting on the supplier')
 
@@ -11,7 +11,7 @@ test('a text value exposes its slot and class for theming', async () => {
   await expect.element(value).toHaveClass('cn-text-value')
 })
 
-test('a text value uses the full class by default', async () => {
+test('a text value shows the text in full by default', async () => {
   await render(<TextValue>Waiting on the supplier</TextValue>)
 
   await expect

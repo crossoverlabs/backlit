@@ -10,20 +10,18 @@
 import type React from 'react'
 import type { NumberField } from '@usebacklit/protocol'
 
-import type { NumberFormatValueProps } from '../number_display_component.ts'
+import type { NumberFormatValueProps } from '../number_text.ts'
 
-/**
- * Round to a whole number regardless of `decimals`. For example, 3.7 displays as 4.
- */
+/** A whole number. It shows no fraction digits, and ignores `decimals`: 3.7 shows as "4". */
 export function IntegerValue({
   field,
   value,
-  numberDisplay: NumberDisplay,
+  text: Text,
   prefix,
   suffix,
 }: NumberFormatValueProps<Extract<NumberField, { format: 'integer' }>>): React.ReactNode {
   return (
-    <NumberDisplay
+    <Text
       value={typeof value === 'number' ? value : null}
       format={{ maximumFractionDigits: 0 }}
       tone={field.tone}

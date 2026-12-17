@@ -31,7 +31,7 @@ interface Props {
   record: Record<string, unknown>
 }
 
-const fieldBuilderFactories = import.meta.glob<
+const builders = import.meta.glob<
   () => FieldBuilderContract<string, unknown, Record<string, unknown>>
 >('../docs/_cases/**/*.case.ts', {
   eager: true,
@@ -45,13 +45,13 @@ const sources = import.meta.glob<string>(
 const { case: casePath, role, variant, isDefault = false, record } = Astro.props
 const key = `../docs/_cases/${casePath}.case.ts`
 const folder = key.slice(0, key.lastIndexOf('/'))
-const createFieldBuilder = fieldBuilderFactories[key]
+const builder = builders[key]
 const source = sources[key]
-if (createFieldBuilder === undefined || source === undefined) {
+if (builder === undefined || source === undefined) {
   throw new Error(`No case file at docs/_cases/${casePath}.case.ts`)
 }
 
-const json = fieldJson(createFieldBuilder(), record, role as FieldRole)
+const json = fieldJson(builder(), record, role as FieldRole)
 const roleName = `${role.charAt(0).toUpperCase()}${role.slice(1)} role`
 
 /*
@@ -64,7 +64,7 @@ if (returned === null) {
   throw new Error(`The case docs/_cases/${casePath}.case.ts must return the field from its default export`)
 }
 const indent = new RegExp(`^${returned[1]}`, 'gm')
-const sdkExpression = returned[2].replace(indent, '').trim()
+const declaration = returned[2].replace(indent, '').trim()
 
 const protocolSource = sources[`${folder}/protocol.ts`]
 const sdkSource = sources[`${folder}/sdk.ts`]
@@ -73,13 +73,13 @@ const componentsSource = sources[`${folder}/components.tsx`]
 const tabs = [
   protocolSource && { title: 'Protocol types', html: await highlightCode(protocolSource.trim(), 'ts') },
   sdkSource && { title: 'SDK setup', html: await highlightCode(sdkSource.trim(), 'ts') },
-  { title: 'SDK', html: await highlightCode(sdkExpression, 'ts') },
+  { title: 'SDK', html: await highlightCode(declaration, 'ts') },
   componentsSource && { title: 'UI components', html: await highlightCode(componentsSource.trim(), 'tsx') },
   { title: 'Protocol JSON', html: await highlightCode(JSON.stringify(json, null, 2), 'json') },
 ].filter((tab) => typeof tab === 'object')
 
-/* Pass the example path only when the preview needs custom components. */
-const examplePath = componentsSource === undefined ? undefined : folder.replace('../docs/_cases/', '')
+/* The preview names the folder only when the folder gives components. */
+const example = componentsSource === undefined ? undefined : folder.replace('../docs/_cases/', '')
 ---
 
 <figure
@@ -103,7 +103,7 @@ const examplePath = componentsSource === undefined ? undefined : folder.replace(
       <slot />
     </div>
   </figcaption>
-  <FieldPreview client:visible json={json} examplePath={examplePath} />
+  <FieldPreview client:visible json={json} example={example} />
   <div class="border-t border-border [&>blume-tabs]:my-0! [&>blume-tabs]:rounded-none! [&>blume-tabs]:border-0!">
     <Tabs hash={false} syncKey="field-variation">
       {

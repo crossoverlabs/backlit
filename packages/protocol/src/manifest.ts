@@ -10,7 +10,9 @@
 import type { ViewEntryAddress } from './targets.ts'
 
 /**
- * Configuration the client loads before rendering its first view.
+ * The startup data that the client gets one time, before its first render.
+ * It tells the client how to build its shell. The server builds it with no
+ * view.
  *
  * ```json
  * {

@@ -9,17 +9,17 @@
 
 import type { NumberScale } from './number_scale.ts'
 
-/** No conversion is needed when the form and input use the same unit. */
+/** The scale of a format that edits in the unit that it stores: each number stays as it is. */
 export class SameUnitScale implements NumberScale {
-  toDisplayValue(value: number | null): number | null {
+  toShown(value: number | null): number | null {
     return value
   }
 
-  toFormValue(inputValue: number | null): number | null {
-    return inputValue
+  toValue(shown: number | null): number | null {
+    return shown
   }
 
-  toInputLimit(limit: number | undefined): number | undefined {
+  toLimit(limit: number | undefined): number | undefined {
     return limit
   }
 }

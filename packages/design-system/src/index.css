@@ -3,11 +3,11 @@
 
    This file holds what every theme shares: the Tailwind import, the variant
    for dark mode, the map from Tailwind utilities to design tokens, and the
-   base layer. The last import loads the default theme.
+   base layer. It ends with the default theme.
 
-   The default theme defines tokens on `:root` and overrides them in `.dark`.
-   To add a theme, import its stylesheet and override the default tokens
-   under a `data-theme` selector on the `html` element.
+   A theme file gives values to the tokens. It scopes them to a `data-theme`
+   attribute on the `html` element, so a page can change theme at run time.
+   To add a theme, import its file and set `data-theme` to its name.
    ========================================================================= */
 
 @import 'tailwindcss';

@@ -3,28 +3,28 @@ import { expect, test } from 'vitest'
 import { RecordValue } from '../../src/main.ts'
 import { numberField } from '../helpers/fields.ts'
 
-test('merges record-specific options into the field', () => {
+test('merges the options of a wrapped record value onto the field', () => {
   const node = numberField({ decimals: 0 })
 
-  const resolvedFieldValue = new RecordValue(node, { value: 3, decimals: 2, max: 5 })
+  const record = new RecordValue(node, { value: 3, decimals: 2, max: 5 })
 
-  expect(resolvedFieldValue.field).toEqual({ ...node, decimals: 2, max: 5 })
+  expect(record.field).toEqual({ ...node, decimals: 2, max: 5 })
 })
 
-test('extracts the plain value from a wrapped record value', () => {
+test('reads the plain value out of a wrapped record value', () => {
   const node = numberField({ decimals: 0 })
 
-  const resolvedFieldValue = new RecordValue(node, { value: 3, decimals: 2, max: 5 })
+  const record = new RecordValue(node, { value: 3, decimals: 2, max: 5 })
 
-  expect(resolvedFieldValue.value).toBe(3)
+  expect(record.value).toBe(3)
 })
 
-test('preserves null when unwrapping a record value', () => {
+test('unwraps a wrapped record value whose plain value is null', () => {
   const node = numberField()
 
-  const resolvedFieldValue = new RecordValue(node, { value: null, max: 5 })
+  const record = new RecordValue(node, { value: null, max: 5 })
 
-  expect(resolvedFieldValue.value).toBeNull()
+  expect(record.value).toBeNull()
 })
 
 test.each([
@@ -35,9 +35,9 @@ test.each([
 ])('leaves the field unchanged when the value is $label', ({ value }) => {
   const node = numberField()
 
-  const resolvedFieldValue = new RecordValue(node, value)
+  const record = new RecordValue(node, value)
 
-  expect(resolvedFieldValue.field).toBe(node)
+  expect(record.field).toBe(node)
 })
 
 test.each([
@@ -48,7 +48,7 @@ test.each([
 ])('keeps the value as it is when the value is $label', ({ value }) => {
   const node = numberField()
 
-  const resolvedFieldValue = new RecordValue(node, value)
+  const record = new RecordValue(node, value)
 
-  expect(resolvedFieldValue.value).toBe(value)
+  expect(record.value).toBe(value)
 })

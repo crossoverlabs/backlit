@@ -10,19 +10,22 @@
 import type { CookieOptions, CookiesContract, DeleteCookieOptions } from '../types.ts'
 
 /**
- * Stores cookie values in memory for one test request. To test cookie
- * options, pass a custom adapter to `HttpDataFactory.merge({ cookies })`.
+ * The cookies of a test, in memory. `HttpDataFactory` gives them to each
+ * `HttpData` that it makes, so that `get` reads back what `set` wrote, and
+ * gives `null` after `delete`. It keeps only the value of a cookie. A test
+ * that checks the options of a cookie gives its own `cookies` through
+ * `merge`.
  */
-export class InMemoryCookies implements CookiesContract {
+export class CookiesFactory implements CookiesContract {
   /**
-   * Cookie values keyed by name.
+   * The value of each cookie, by its name
    */
   #values: Map<string, string> = new Map()
 
   /**
-   * Returns the cookie value or `null` if the cookie is absent.
+   * Gives the value of a cookie, or `null` when the cookie is not set.
    *
-   * @param name - Cookie name
+   * @param name - The name of the cookie
    *
    * @example
    * ```ts
@@ -34,11 +37,11 @@ export class InMemoryCookies implements CookiesContract {
   }
 
   /**
-   * Stores the value, replacing any previous value for this name.
+   * Keeps the value of a cookie. The options do not change what `get` gives.
    *
-   * @param name - Cookie name
-   * @param value - Cookie value
-   * @param _options - Ignored by the in-memory store
+   * @param name - The name of the cookie
+   * @param value - The value of the cookie
+   * @param _options - The options of the author
    *
    * @example
    * ```ts
@@ -52,8 +55,8 @@ export class InMemoryCookies implements CookiesContract {
   /**
    * Removes a cookie.
    *
-   * @param name - Cookie name
-   * @param _options - Ignored by the in-memory store
+   * @param name - The name of the cookie
+   * @param _options - The `path` and the `domain` that set the cookie
    *
    * @example
    * ```ts

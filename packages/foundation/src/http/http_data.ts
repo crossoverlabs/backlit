@@ -13,10 +13,12 @@ import { CookieJar } from './cookie_jar.ts'
 import type { BodyparserContract, CookiesContract } from '../types.ts'
 
 /**
- * HTTP adapters expose request data through `ctx.http`. In this example,
- * `ctx` is the AdonisJS HTTP context and `toHeaders` copies its headers into
- * a standard `Headers` instance. AdonisJS parses the body before the route
- * runs, so the adapter returns `request.body()` directly.
+ * The data of a call that came over HTTP: `ctx.http`. Each HTTP adapter maps
+ * the request of its framework to it. In the example, `ctx` is the
+ * `HttpContext` of AdonisJS, and `toHeaders` is the code of the adapter that
+ * copies the headers of AdonisJS to a standard `Headers`. The body parser of
+ * AdonisJS reads the body before the route runs, so `body` gives
+ * `request.body()` as it is.
  *
  * @example
  * ```ts
@@ -26,15 +28,15 @@ import type { BodyparserContract, CookiesContract } from '../types.ts'
  *   url: new URL(request.completeUrl(true)),
  *   headers: toHeaders(request.headers()),
  *   ip: request.ip(),
- *   cookies: { get, set, delete: remove },
+ *   cookies: { get, set, delete },
  *   bodyparser: { body: async () => request.body() },
  *   raw: ctx,
  * })
  * ```
  *
- * Use `HttpData.macro` to add a method and `HttpData.getter` to add a getter.
- * Declare their types with `declare module`. A singleton getter computes its
- * value once per request.
+ * A package or an app adds a method with `HttpData.macro`, and a getter with
+ * `HttpData.getter`. It types each one with `declare module`. A singleton
+ * getter computes its value one time for each call:
  *
  * ```ts
  * import { HttpData } from '@usebacklit/sdk'
@@ -81,7 +83,7 @@ export class HttpData extends Macroable {
   url: URL
 
   /**
-   * Request headers. Header names are case-insensitive.
+   * The headers of the request. A name of a header ignores case.
    *
    * @example
    * ```ts
@@ -91,7 +93,8 @@ export class HttpData extends Macroable {
   headers: Headers
 
   /**
-   * The framework determines the client IP address using its trusted proxy settings.
+   * The IP address of the client. The framework gives it, because it knows
+   * the trusted proxies.
    *
    * @example
    * ```ts
@@ -101,7 +104,7 @@ export class HttpData extends Macroable {
   ip: string | undefined
 
   /**
-   * Request cookies. The framework handles signing.
+   * The cookies of the request. The framework signs them.
    *
    * @example
    * ```ts
@@ -111,28 +114,29 @@ export class HttpData extends Macroable {
   cookies: CookieJar
 
   /**
-   * The original framework request or context. Use the adapter’s helper to
-   * access it with the correct type.
+   * The request object of the framework, as an escape hatch for advanced use.
+   * Each adapter gives a function that types it as its own object.
    *
    * @example
    * ```ts
-   * const request = adonisContext(ctx)?.request
+   * const honoCtx = honoContext(ctx)
    * ```
    */
   raw: unknown
 
   /**
-   * Adapter that reads the parsed request body.
+   * Reads the body of the framework
    */
   #bodyparser: BodyparserContract
 
   /**
-   * Cache the promise so concurrent callers share a single read.
+   * The first read of the body. Each later call of `body()` gives the same
+   * promise.
    */
-  #bodyPromise: Promise<unknown> | undefined
+  #body: Promise<unknown> | undefined
 
   /**
-   * @param values - Request data supplied by the HTTP adapter
+   * @param values - The request of the framework, as the adapter maps it
    *
    * @example
    * ```ts
@@ -167,11 +171,13 @@ export class HttpData extends Macroable {
   }
 
   /**
-   * Ask the framework for the parsed body on the first call and reuse that
-   * promise on later calls. The result is `unknown` until you validate it.
+   * Reads the body as the framework parsed it, for JSON and for form data. It
+   * reads the body only when called, and gives the same promise on each call.
+   * Its type is `unknown`: Backlit does not check the shape of the body.
    *
-   * Invalid JSON rejects with a `SyntaxError`. Invalid form data rejects with
-   * a `TypeError`, following the Fetch API.
+   * As the Fetch API does, it rejects with a `SyntaxError` when the body is
+   * not valid JSON, and with a `TypeError` when the body is not valid form
+   * data.
    *
    * @example
    * ```ts
@@ -179,7 +185,7 @@ export class HttpData extends Macroable {
    * ```
    */
   body(): Promise<unknown> {
-    this.#bodyPromise ??= this.#bodyparser.body()
-    return this.#bodyPromise
+    this.#body ??= this.#bodyparser.body()
+    return this.#body
   }
 }

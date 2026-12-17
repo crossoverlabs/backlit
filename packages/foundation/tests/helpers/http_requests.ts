@@ -10,7 +10,8 @@
 import type { BacklitResponse } from '@usebacklit/protocol'
 
 /**
- * Read the entire response stream and collect the server-sent events.
+ * Each SSE event of the body of a reply, as the adapter writes it. It reads
+ * the stream to its end.
  */
 export async function readEvents(body: string | AsyncIterable<string>): Promise<string[]> {
   if (typeof body === 'string') {
@@ -24,7 +25,7 @@ export async function readEvents(body: string | AsyncIterable<string>): Promise<
 }
 
 /**
- * Encode a Backlit response as a single server-sent event.
+ * One SSE event that holds a Backlit response.
  */
 export function sseEvent(response: BacklitResponse): string {
   return `data: ${JSON.stringify(response)}\n\n`

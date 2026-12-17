@@ -5,7 +5,7 @@ import { Indicator } from '../src/main.ts'
 import { computedColour } from './helpers/colours.ts'
 import { elementBySlot } from './helpers/slots.ts'
 
-test('an indicator shows its text and exposes its slot for theming', async () => {
+test('an indicator shows its text and gives a theme its slot', async () => {
   await render(<Indicator>Active</Indicator>)
   const indicator = page.getByText('Active')
 
@@ -26,22 +26,22 @@ test('an indicator with no tone writes the neutral tone', async () => {
 test('an indicator hides its dot from assistive technology', async () => {
   await render(<Indicator tone="success">Active</Indicator>)
   // beacon-allow ui-design-tests: the dot has no role and no text, and `data-slot` is its stable name (docs/packages.md)
-  const indicatorDot = page.elementLocator(elementBySlot('indicator-dot'))
+  const part = page.elementLocator(elementBySlot('indicator-dot'))
 
-  await expect.element(indicatorDot).toHaveAttribute('aria-hidden', 'true')
+  await expect.element(part).toHaveAttribute('aria-hidden', 'true')
 })
 
-test('an indicator uses a neutral dot for a tone without a CSS rule', async () => {
+test('an indicator with a tone that has no rule draws its dot as neutral', async () => {
   const neutral = computedColour('var(--muted-foreground)')
   await render(<Indicator tone="nope">Unknown</Indicator>)
   // beacon-allow ui-design-tests: breaks the no-querySelector rule because the dot has no role and no text, and `data-slot` is its stable name (docs/packages.md)
-  const indicatorDot = page.elementLocator(elementBySlot('indicator-dot'))
+  const part = page.elementLocator(elementBySlot('indicator-dot'))
 
   // beacon-allow ui-design-tests: breaks the no-colour-assertions rule because the dot colour is the only observable result of the neutral tone fallback (decision 0019)
-  await expect.element(indicatorDot).toHaveStyle({ backgroundColor: neutral })
+  await expect.element(part).toHaveStyle({ backgroundColor: neutral })
 })
 
-test('an indicator colors its dot with the custom tone', async () => {
+test('an indicator with a tone that the app adds draws its dot in the colour of the rule', async () => {
   await render(
     <>
       <style>{`[data-tone='brand'] { --tone: rgb(124, 58, 237); --tone-foreground: rgb(109, 40, 217); }`}</style>
@@ -49,7 +49,7 @@ test('an indicator colors its dot with the custom tone', async () => {
     </>
   )
   // beacon-allow ui-design-tests: the dot has no role and no text, and `data-slot` is its stable name (docs/packages.md); the colour is the only result of a tone rule (decision 0019)
-  const indicatorDot = page.elementLocator(elementBySlot('indicator-dot'))
+  const part = page.elementLocator(elementBySlot('indicator-dot'))
 
-  await expect.element(indicatorDot).toHaveStyle({ backgroundColor: 'rgb(124, 58, 237)' })
+  await expect.element(part).toHaveStyle({ backgroundColor: 'rgb(124, 58, 237)' })
 })

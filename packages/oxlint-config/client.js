@@ -2,9 +2,10 @@ import { CLIENT_RULES, SERVER_RULES } from './rules.js'
 import { CATEGORIES_OFF, CLIENT_JS_PLUGINS, IGNORE_PATTERNS, build } from './shared.js'
 
 /**
- * Apply the React rules and the rules for the named package to TypeScript
- * and TSX files. Type-aware rules require `oxlint-tsgolint` and a
- * `tsconfig.json` that includes each file.
+ * The oxlint preset for a React package. It lints `.ts` and `.tsx` files, with
+ * type information, as the old ESLint config did. Type-aware rules need the
+ * `oxlint-tsgolint` package and a `tsconfig.json` that includes each file. It
+ * adds the rules of the package that `name` gives.
  *
  * @example
  * ```ts

@@ -4,7 +4,7 @@ import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
 import { Icon } from '../../icons/icon.tsx'
 
-/** Show a check in the text color. Screen readers announce `label`. */
+/** A true value: the check icon in the text colour. `label` names it for a screen reader. */
 function CheckedMark({
   label,
   className,

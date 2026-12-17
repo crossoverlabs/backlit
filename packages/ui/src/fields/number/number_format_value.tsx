@@ -17,20 +17,24 @@ import { IntegerValue } from './integer/integer_value.tsx'
 import { PercentValue } from './percent/percent_value.tsx'
 import { PlainNumberValue } from './plain/plain_number_value.tsx'
 import { UnitValue } from './unit/unit_value.tsx'
-import type { NumberFormatValueProps } from './number_display_component.ts'
+import type { NumberFormatValueProps } from './number_text.ts'
 
 /**
- * Choose a component based on the field format. Missing and unknown formats
- * fall back to plain numbers. Identifiers, file sizes and durations always
- * use their own display because they have no compact variant.
+ * Shows a number with the component of the format of the field. A number
+ * with no format, or with a format that `ui` does not know, shows as a plain
+ * number. `text` draws the formatted number, such as `CompactNumberValue` for
+ * the short form. An identifier, a file size and a duration have no short
+ * form, so they ignore `text`.
  *
- * A bar shows the prefix before the current value and the suffix after the
- * maximum. Identifiers use only the prefix, inside the chip.
+ * `prefix` and `suffix` are the free text around the value. The caller
+ * chooses them: a value gives `field.prefix` and `field.suffix`, and the
+ * count of a bar gives the prefix to the value and the suffix to `max`. An
+ * identifier takes only the prefix, inside its chip.
  */
 export function NumberFormatValue({
   field,
   value,
-  numberDisplay: NumberDisplay,
+  text,
   prefix,
   suffix,
 }: NumberFormatValueProps): React.ReactNode {
@@ -38,24 +42,20 @@ export function NumberFormatValue({
 
   switch (field.format) {
     case 'integer':
-      return <IntegerValue field={field} value={value} numberDisplay={NumberDisplay} {...affixes} />
+      return <IntegerValue field={field} value={value} text={text} {...affixes} />
     case 'identifier':
       return <IdentifierValue value={value} prefix={prefix} />
     case 'percent':
-      return <PercentValue field={field} value={value} numberDisplay={NumberDisplay} {...affixes} />
+      return <PercentValue field={field} value={value} text={text} {...affixes} />
     case 'currency':
-      return (
-        <CurrencyValue field={field} value={value} numberDisplay={NumberDisplay} {...affixes} />
-      )
+      return <CurrencyValue field={field} value={value} text={text} {...affixes} />
     case 'unit':
-      return <UnitValue field={field} value={value} numberDisplay={NumberDisplay} {...affixes} />
+      return <UnitValue field={field} value={value} text={text} {...affixes} />
     case 'fileSize':
       return <FileSizeValue field={field} value={value} {...affixes} />
     case 'duration':
       return <DurationValue field={field} value={value} {...affixes} />
     default:
-      return (
-        <PlainNumberValue field={field} value={value} numberDisplay={NumberDisplay} {...affixes} />
-      )
+      return <PlainNumberValue field={field} value={value} text={text} {...affixes} />
   }
 }

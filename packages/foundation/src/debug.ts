@@ -10,13 +10,14 @@
 import { createDebug } from 'obug'
 
 /**
- * Set `DEBUG=backlit:foundation` to log handler names, HTTP status codes and
- * errors. Avoid logging request data. Parser errors can include body
- * fragments, so log only their class for invalid requests.
+ * The debug logger of `foundation`. A developer turns it on with
+ * `DEBUG=backlit:foundation`. A line gives the address and the status of a
+ * call, and for an error, its class and its message. A line never gives the
+ * body, a cookie value, a header or the user.
  *
  * @example
  * ```ts
- * debug('unknown view "%s.%s" (404)', address.resource, address.view)
+ * debug('view "%s.%s" is not known, status 404', address.resource, address.view)
  * ```
  */
 export default createDebug('backlit:foundation')

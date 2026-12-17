@@ -11,62 +11,57 @@ import type { NumberFileSizeOptions } from '@usebacklit/protocol'
 
 import { FractionDigits } from '../fraction_digits.ts'
 
-/** File size units supported by `Intl.NumberFormat`, smallest first. */
+/** The units of `Intl.NumberFormat` that a file size shows, from the smallest. */
 const UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte', 'petabyte'] as const
 
 /**
- * Scale bytes by powers of 1000 or, in binary mode, 1024. Use at most three
- * significant digits unless the field specifies a fixed decimal count.
+ * A size in bytes. It shows in the largest unit that keeps the number at 1
+ * or more, by 1000, or by 1024 with `binary`, with 3 significant digits or
+ * the fraction digits of `decimals`. `Intl.NumberFormat` gives the label of
+ * the unit in the locale of the browser: "2.45 MB" in en, "318 ko" in fr.
  */
 export class FileSize {
   #bytes: number
   #base: number
-  #precisionOptions: Intl.NumberFormatOptions
+  #digits: Intl.NumberFormatOptions
   #decimals: number | undefined
 
   constructor(bytes: number, field: Pick<NumberFileSizeOptions, 'binary' | 'decimals'>) {
     this.#bytes = bytes
     this.#base = field.binary === true ? 1024 : 1000
     this.#decimals = field.decimals
-    this.#precisionOptions = new FractionDigits(field.decimals).toFormat({
-      maximumSignificantDigits: 3,
-    })
+    this.#digits = new FractionDigits(field.decimals).toFormat({ maximumSignificantDigits: 3 })
   }
 
-  /** Convert bytes to the display unit. For example, 2,450,000 bytes becomes 2.45 MB. */
-  toScaledSize(): number {
-    return this.#bytes / this.#base ** this.#getUnitIndex()
+  /** The number in the unit that shows: 2,450,000 bytes is 2.45 megabytes. */
+  toShown(): number {
+    return this.#bytes / this.#base ** this.#power()
   }
 
-  /** Format the scaled size with a short, localized unit label. */
+  /** The options of `Intl.NumberFormat` that show `toShown()` with the short label of its unit. */
   toFormat(): Intl.NumberFormatOptions {
-    return {
-      style: 'unit',
-      unit: UNITS[this.#getUnitIndex()],
-      unitDisplay: 'short',
-      ...this.#precisionOptions,
-    }
+    return { style: 'unit', unit: UNITS[this.#power()], unitDisplay: 'short', ...this.#digits }
   }
 
   /**
-   * Pick the largest unit that keeps the absolute value at least 1, or
-   * use bytes for smaller sizes. Advance one unit if rounding produces
-   * 1000 or more. For example, 999,999 bytes displays as 1 MB.
+   * The power of the base of the unit that shows. It is the largest unit
+   * that keeps the number at 1 or more. When the rounded number reaches 1000,
+   * it is the next unit: 999,999 bytes is "1 MB", not "1,000 kB".
    */
-  #getUnitIndex(): number {
-    const absoluteBytes = Math.abs(this.#bytes)
-    const lastUnitIndex = UNITS.length - 1
-    let unitIndex = 0
-    while (unitIndex < lastUnitIndex && absoluteBytes >= this.#base ** (unitIndex + 1)) {
-      unitIndex++
+  #power(): number {
+    const size = Math.abs(this.#bytes)
+    const last = UNITS.length - 1
+    let power = 0
+    while (power < last && size >= this.#base ** (power + 1)) {
+      power++
     }
 
-    const scaledSize = absoluteBytes / this.#base ** unitIndex
+    const shown = size / this.#base ** power
     const rounded =
       this.#decimals === undefined
-        ? Number(scaledSize.toPrecision(3))
-        : Number(scaledSize.toFixed(this.#decimals))
+        ? Number(shown.toPrecision(3))
+        : Number(shown.toFixed(this.#decimals))
 
-    return unitIndex < lastUnitIndex && rounded >= 1000 ? unitIndex + 1 : unitIndex
+    return power < last && rounded >= 1000 ? power + 1 : power
   }
 }

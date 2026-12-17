@@ -3,14 +3,14 @@ import { FormProvider, useForm } from 'react-hook-form'
 import type { Field } from '@usebacklit/protocol'
 import { FieldInput, FieldValue } from '@usebacklit/ui'
 
-/** The field and value to render in a story. */
+/** The props of one story: a field node as the server sends it, and its value. */
 export type FieldStoryProps = {
   field: Field
   value: unknown
   disabled?: boolean
 }
 
-/** Provide form state for a single input. */
+/** A form that holds the value of one field, as a form block holds it. */
 function StoryForm({
   name,
   value,
@@ -25,8 +25,8 @@ function StoryForm({
 }
 
 /**
- * Render `FieldInput` inside a form for the input role. Use `FieldValue`
- * for the summary and detail roles.
+ * Renders a field as an app renders it: `FieldInput` inside a form for the
+ * input role, and `FieldValue` for each other role.
  */
 export function FieldStory({
   field,

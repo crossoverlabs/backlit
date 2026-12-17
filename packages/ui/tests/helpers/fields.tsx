@@ -10,31 +10,32 @@ import type { Defect } from '@usebacklit/ui-core'
 import { BacklitProvider, type ComponentRegistry, type IconRegistry } from '../../src/main.ts'
 import { createMemoryRouter } from '../../src/routers/memory_router.ts'
 
-/** Build `isPaid` as a boolean field. */
-export function booleanField<const FieldOptions extends GetFieldRoleAndVariantFor<'boolean'>>(
-  fieldOptions: FieldOptions
+/** A boolean field named `isPaid`, as the server sends it in one role and variant. */
+export function booleanField<const RoleAndVariant extends GetFieldRoleAndVariantFor<'boolean'>>(
+  roleAndVariant: RoleAndVariant
 ) {
-  return { kind: 'boolean' as const, name: 'isPaid', label: 'Paid', ...fieldOptions }
+  return { kind: 'boolean' as const, name: 'isPaid', label: 'Paid', ...roleAndVariant }
 }
 
-/** Build `status` as a text field with an optional tone. */
-export function textField<const FieldOptions extends GetFieldRoleAndVariantFor<'text'>>(
-  fieldOptions: FieldOptions & { tone?: Tone }
+/** A text field named `status`, as the server sends it in one role and variant. */
+export function textField<const RoleAndVariant extends GetFieldRoleAndVariantFor<'text'>>(
+  roleAndVariant: RoleAndVariant & { tone?: Tone }
 ) {
-  return { kind: 'text' as const, name: 'status', label: 'Status', ...fieldOptions }
+  return { kind: 'text' as const, name: 'status', label: 'Status', ...roleAndVariant }
 }
 
-/** Build `stock` as a number field with format-specific options. */
-export function numberField<const FieldOptions extends GetFieldRoleAndVariantFor<'number'>>(
-  fieldOptions: FieldOptions & NumberFormatAndOptions
+/** A number field named `stock`, as the server sends it in one role and variant. */
+export function numberField<const RoleAndVariant extends GetFieldRoleAndVariantFor<'number'>>(
+  roleAndVariant: RoleAndVariant & NumberFormatAndOptions
 ) {
-  return { kind: 'number' as const, name: 'stock', label: 'Stock', ...fieldOptions }
+  return { kind: 'number' as const, name: 'stock', label: 'Stock', ...roleAndVariant }
 }
 
 /**
- * Simulate a newer server sending an unknown field kind in the summary role.
+ * A field named `stars` of the kind `rating` in the summary role. `ui` does
+ * not know the kind, as when a server on a newer protocol sends it.
  */
-export function ratingSummaryField() {
+export function ratingField() {
   return {
     kind: 'rating',
     name: 'stars',
@@ -44,7 +45,8 @@ export function ratingSummaryField() {
 }
 
 /**
- * Simulate a newer server sending an unknown field kind in the input role.
+ * A field named `stars` of the kind `rating` in the input role. `ui` does
+ * not know the kind, as when a server on a newer protocol sends it.
  */
 export function ratingInputField() {
   return {
@@ -60,7 +62,7 @@ export function ratingInputField() {
  * `defects`, layers `components` over the built-in components, and layers
  * `icons` over the default icons.
  */
-export function createFieldTestProvider(components?: ComponentRegistry, icons?: IconRegistry) {
+export function providerWith(components?: ComponentRegistry, icons?: IconRegistry) {
   const defects: Defect[] = []
   const router = createMemoryRouter('/')
   function Provider({ children }: { children: React.ReactNode }) {

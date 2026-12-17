@@ -20,7 +20,7 @@ import { TextInput } from './text/text_input.tsx'
 import { TextSummary } from './text/text_summary.tsx'
 import type { ComponentRegistry } from '../types.ts'
 
-/** Built-in field components by kind and role, including fallbacks. */
+/** The built-in component of each kind and role, with the fallbacks. */
 export const builtinComponents = {
   booleanSummary: BooleanSummary,
   booleanDetail: BooleanDetail,

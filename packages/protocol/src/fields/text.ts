@@ -48,8 +48,10 @@ export interface TextFormats {}
 export type TextFormat = TextFormats[keyof TextFormats]
 
 /**
- * A text value with a record-specific tone for a badge or indicator. Without an
- * override, send the string directly.
+ * The value of a text field when a `configure` callback gives options for
+ * one record: the string and its tone. Used only with the `badge` and
+ * `indicator` variants. With no options for the record, the value is a plain
+ * string.
  */
 export type TextRecordValue = {
   value: string

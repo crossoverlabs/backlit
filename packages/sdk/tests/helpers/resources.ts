@@ -15,8 +15,8 @@ import { App, type Resource } from '../../src/main.ts'
 import { ResourcesResolver } from './resources_resolver.ts'
 
 /**
- * Declare a `note` block so tests can render content without relying on
- * a built-in block kind.
+ * The tests render a `note` block, as an app renders the blocks that it
+ * declares. `protocol` names no block, so the tests declare one.
  */
 declare module '@usebacklit/protocol' {
   interface Blocks {
@@ -25,7 +25,7 @@ declare module '@usebacklit/protocol' {
 }
 
 /**
- * Package version included in each Backlit response.
+ * The release version of the packages, which each Backlit response carries.
  */
 export const VERSION = packageJson.version
 
@@ -37,7 +37,8 @@ export function note(title: string): Block {
 }
 
 /**
- * Return the supplied validation issues for every input, following Standard Schema.
+ * A Standard Schema that refuses each input with the issues that the test
+ * gives, as a library such as valibot gives them.
  */
 export function schemaWithIssues(issues: StandardSchemaV1.Issue[]): StandardSchemaV1 {
   return {
@@ -50,8 +51,8 @@ export function schemaWithIssues(issues: StandardSchemaV1.Issue[]): StandardSche
 }
 
 /**
- * Create an app that resolves the resources supplied by the test.
+ * The `App` of the core over the resources of a test.
  */
-export function createAppWithResources(...resources: Resource[]): App {
+export function appOf(...resources: Resource[]): App {
   return new App(new ResourcesResolver(resources))
 }

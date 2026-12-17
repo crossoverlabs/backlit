@@ -10,11 +10,11 @@
 import type { NumberPlainOptions } from '@usebacklit/protocol'
 
 /**
- * Add a custom rank format. Ranks are integers, so this format omits
- * `decimals` and adds an `isOrdinal` option.
+ * A number format that the tests add, as an app adds one. A rank is a whole
+ * number, so it leaves out `decimals`, and `ordinal` is its own option.
  */
 export type RankFormatOptions = Omit<NumberPlainOptions, 'decimals'> & {
-  isOrdinal?: boolean
+  ordinal?: boolean
 }
 
 declare module '@usebacklit/protocol' {

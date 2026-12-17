@@ -11,7 +11,8 @@ import { defineResource } from '../../../src/main.ts'
 import { note } from '../../helpers/resources.ts'
 
 /**
- * Export a resource with a view, a zone and an action as the default export.
+ * A resource module as an app writes it: its default export is its
+ * resource, with a view, a zone and an action.
  */
 const invoices = defineResource('invoices')
 

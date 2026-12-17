@@ -16,18 +16,22 @@ import { AppManifest } from './app_manifest.ts'
 import { ResourceMapResolver } from './resource_map_resolver.ts'
 
 /**
- * Create an `App` with a title, resource map, home view and navigation.
- * Use `app.mount(adapter)` to register the adapter.
+ * Defines the app: its title, its resources, the view at its root and its
+ * navigation. It gives the `App` that an adapter mounts.
  *
- * Each resource entry imports a module whose default export is the result of
- * `defineResource(name)`. Building the manifest loads no modules. The first
- * request loads the resource and subsequent requests reuse it.
+ * Each resource is a lazy import of its module, whose default export is its
+ * `defineResource(name)`. The app imports a module the first time that a call
+ * needs it, and one time only. It builds the manifest with no module loaded.
  *
- * Invalid options throw `InvalidArgumentsException` with the key path. Examples
- * include an empty title, a resource entry that is not a function or an unknown
- * `home.resource`. A missing view returns 404 when requested.
+ * It checks the definition at run time, because an app that does not use
+ * TypeScript can pass it. It throws `InvalidArgumentsException` with the key
+ * path of a wrong value, such as an empty `title`, a value of `resources`
+ * that is not a function, or a `home.resource` that is not a key of
+ * `resources`. It does not check that a view exists: a wrong view gives a
+ * `404`.
  *
- * @param definition - Application title, resources, home view and navigation
+ * @param definition - The title, the resources, the home view and the
+ *   navigation of the app
  *
  * @example
  * ```ts
@@ -44,7 +48,7 @@ export function defineApp<const Resources extends ResourceMap>(
   definition: AppDefinition<Resources>
 ): App {
   /**
-   * Validate the definition before reading its properties.
+   * The definition is one object
    */
   const isObject =
     typeof definition === 'object' && definition !== null && !Array.isArray(definition)

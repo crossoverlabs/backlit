@@ -3,7 +3,7 @@ import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { NumberValue } from '../src/main.ts'
 
-test('a number value exposes its slot and class for theming', async () => {
+test('a number value gives a theme its slot and its class', async () => {
   await render(<NumberValue value={12} />)
   const value = page.getByText('12', { exact: true })
 
@@ -24,13 +24,13 @@ test.each([
   await expect.element(page.getByText(text, { exact: true })).toBeVisible()
 })
 
-test('a number value shows a dash for null', async () => {
+test('a number value draws a dash for null', async () => {
   await render(<NumberValue value={null} />)
 
   await expect.element(page.getByText('—', { exact: true })).toBeVisible()
 })
 
-test('a number value uses the empty state class for null', async () => {
+test('a number value of null gives a theme the class of the empty state', async () => {
   await render(<NumberValue value={null} />)
 
   await expect
@@ -44,19 +44,19 @@ test('a number value with a tone writes the tone', async () => {
   await expect.element(page.getByText('8', { exact: true })).toHaveAttribute('data-tone', 'warning')
 })
 
-test('a neutral number omits data-tone', async () => {
+test('a number value with the neutral tone writes no tone, so it draws as normal text', async () => {
   await render(<NumberValue value={1240} tone="neutral" />)
 
   await expect.element(page.getByText('1,240', { exact: true })).not.toHaveAttribute('data-tone')
 })
 
-test('a null number displays a dash without applying the supplied tone', async () => {
+test('a number value with a tone draws a dash for null with no tone', async () => {
   await render(<NumberValue value={null} tone="warning" />)
 
   await expect.element(page.getByText('—', { exact: true })).not.toHaveAttribute('data-tone')
 })
 
-test('a number with the suffix "sets" displays 12 as "12 sets"', async () => {
+test('a number value with the suffix "sets" draws 12 as "12 sets"', async () => {
   await render(<NumberValue value={12} suffix="sets" />)
 
   await expect.element(page.getByText('12 sets', { exact: true })).toBeVisible()
@@ -75,13 +75,13 @@ test('a number value joins a prefix and a suffix to the formatted value with a s
   await expect.element(page.getByText('approx. -$89.99 / month', { exact: true })).toBeVisible()
 })
 
-test('a number value shows only a dash for null, even with a prefix and suffix', async () => {
+test('a number value draws a dash alone for null, with no prefix and no suffix', async () => {
   await render(<NumberValue value={null} prefix="approx." suffix="sets" />)
 
   await expect.element(page.getByText('—', { exact: true })).toBeVisible()
 })
 
-test('a number’s prefix and suffix inherit its tone', async () => {
+test('a number value with a tone draws the prefix and the suffix in the tone of the value', async () => {
   await render(<NumberValue value={12} tone="warning" prefix="approx." suffix="sets" />)
 
   await expect

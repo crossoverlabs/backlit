@@ -50,9 +50,9 @@ const resolve = (specifier) => fileURLToPath(import.meta.resolve(specifier))
 export const BACKLIT_JS_PLUGIN = { name: 'backlit', specifier: resolve('./backlit_plugin.js') }
 
 /**
- * Load `@eslint-react` through `eslint_react_plugin.js` for rules that
- * oxlint lacks or implements differently. The plugin requires the `eslint`
- * package, but oxlint runs the rules.
+ * The React rules that oxlint has no native port of come from the original
+ * `@eslint-react` plugin, through `eslint_react_plugin.js`. The plugin needs
+ * the `eslint` package installed, but ESLint never runs.
  */
 export const CLIENT_JS_PLUGINS = [
   BACKLIT_JS_PLUGIN,

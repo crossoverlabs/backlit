@@ -10,8 +10,8 @@
 import type { ActionAddress, Handler, Resolver, ViewAddress, ZoneAddress } from '../../src/types.ts'
 
 /**
- * Reject every lookup with the supplied error to simulate a resource
- * that failed to load.
+ * A resolver whose store fails, such as a resource that fails to load. Each
+ * lookup rejects with the error that the test gives.
  */
 export class FailingResolver implements Resolver {
   #failure: unknown

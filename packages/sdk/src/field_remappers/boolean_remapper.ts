@@ -12,73 +12,71 @@ import type { Field } from '@usebacklit/protocol'
 import type { ReportDefect } from '../types/main.ts'
 
 /**
- * Normalize stored boolean values for the protocol. All built-in roles share
- * one `BooleanRemapper`.
+ * Converts the stored value of a boolean field into the boolean of the
+ * protocol. `builtinRemappers` holds one instance for each role.
  */
 export class BooleanRemapper {
   /**
-   * Normalize a boolean for the Summary or Detail role. Report a defect if the
-   * record lacks the field.
+   * Converts a boolean for a role that shows the value: `summary` and
+   * `detail`. A key missing from the record is a defect.
    *
    * @param value - The raw value of the field in the record
-   * @param field - Field node
-   * @param record - Full record to distinguish a missing key from a null value
+   * @param field - The node of the field
+   * @param record - The whole record, to tell a missing key from a `null`
    * @param report - Receives the defect when the value cannot be converted
    *
    * @example
    * ```ts
-   * const isPaid = new BooleanRemapper().remapForDisplay(record.isPaid, node, record, report)
+   * const isPaid = new BooleanRemapper().remapShown(record.isPaid, node, record, report)
    * ```
    */
-  remapForDisplay(
+  remapShown(
     value: unknown,
     field: Field,
     record: Record<string, unknown>,
     report: ReportDefect
   ): boolean | null | undefined {
     /**
-     * A missing key indicates incomplete data, even when the field allows null.
+     * A key missing from the record is a defect of the data
      */
     if (!Object.hasOwn(record, field.name)) {
       return report('the field is missing from the record')
     }
 
-    return this.normalizeValue(value, report)
+    return this.read(value, report)
   }
 
   /**
-   * Accept booleans, the numbers 1 and 0, and their string equivalents. Ignore
-   * case and surrounding spaces in strings. Map `null` and `undefined` to
-   * `null` and report other values as defects.
-   *
-   * The Input role calls this method directly because a new form may have no
-   * record.
+   * Reads a raw value as a boolean: `true`, `false`, `1`, `0`, and the strings
+   * `"true"`, `"false"`, `"1"` and `"0"` in any case. A missing value is
+   * `null`. Each other value is a defect. The `input` role uses it alone,
+   * because a new form has no record.
    *
    * @param value - The raw value to read
-   * @param report - Receives a defect if the remapper cannot normalize the value
+   * @param report - Receives the defect when the value is not a boolean
    *
    * @example
    * ```ts
-   * const isPaid = new BooleanRemapper().normalizeValue('TRUE', report)
+   * const isPaid = new BooleanRemapper().read('TRUE', report)
    * ```
    */
-  normalizeValue(value: unknown, report: ReportDefect): boolean | null | undefined {
+  read(value: unknown, report: ReportDefect): boolean | null | undefined {
     /**
-     * Treat null and undefined as missing values.
+     * A missing value has no boolean
      */
     if (value === null || value === undefined) {
       return null
     }
 
     /**
-     * Return the value without conversion.
+     * A boolean stays as it is
      */
     if (typeof value === 'boolean') {
       return value
     }
 
     /**
-     * Some databases store booleans as 1 and 0.
+     * `1` and `0` are the booleans of a numeric column
      */
     const isBinaryNumber = value === 0 || value === 1
     if (isBinaryNumber) {
@@ -86,7 +84,7 @@ export class BooleanRemapper {
     }
 
     /**
-     * Reject other types before parsing strings.
+     * Each other value that is not a string is a defect
      */
     if (typeof value !== 'string') {
       return report(`expected a boolean, got ${JSON.stringify(value)}`)
@@ -96,7 +94,9 @@ export class BooleanRemapper {
   }
 
   /**
-   * Trim whitespace and ignore case. Accept only "true", "false", "1" and "0".
+   * Reads a string as a boolean: `"true"` and `"1"` are true, and `"false"`
+   * and `"0"` are false, in any case and with spaces around. Each other
+   * string is a defect.
    */
   #readText(value: string, report: ReportDefect): boolean | undefined {
     const normalized = value.trim().toLowerCase()
@@ -104,14 +104,14 @@ export class BooleanRemapper {
     const isFalseText = normalized === 'false' || normalized === '0'
 
     /**
-     * Accept "true" and "1".
+     * A text of true
      */
     if (isTrueText) {
       return true
     }
 
     /**
-     * Accept "false" and "0".
+     * A text of false
      */
     if (isFalseText) {
       return false

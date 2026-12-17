@@ -12,10 +12,10 @@ import { test } from '@japa/runner'
 
 import { defineResource } from '../../src/main.ts'
 import { ContextFactory } from '../../src/factories/main.ts'
-import { createAppWithResources, note, VERSION } from '../helpers/resources.ts'
+import { appOf, note, VERSION } from '../helpers/resources.ts'
 
 test.group('Resource | definitions', () => {
-  test('create a named resource with no views, zones or actions', ({ assert }) => {
+  test('give a resource with its name and no definition', ({ assert }) => {
     const invoices = defineResource('invoices')
 
     assert.equal(invoices.name, 'invoices')
@@ -35,7 +35,7 @@ test.group('Resource | definitions', () => {
     assert.strictEqual(invoices.findAction('approve'), approve)
   })
 
-  test('look up views, zones and actions by name with the OrFail methods', ({ assert }) => {
+  test('find each view, zone and action by its name, or fail', ({ assert }) => {
     const invoices = defineResource('invoices')
     const show = invoices.view('show', ['id'])
     const totals = invoices.zone('totals')
@@ -46,7 +46,9 @@ test.group('Resource | definitions', () => {
     assert.strictEqual(invoices.findActionOrFail('approve'), approve)
   })
 
-  test('throw InvalidArgumentsException for an unknown view, zone or action', ({ assert }) => {
+  test('throw InvalidArgumentsException for a view, a zone or an action that the resource does not define', ({
+    assert,
+  }) => {
     const invoices = defineResource('invoices')
 
     assert.throws(
@@ -66,7 +68,7 @@ test.group('Resource | definitions', () => {
     )
   })
 
-  test('allow a view, a zone and an action to share a name', ({ assert }) => {
+  test('give the same name to a view, a zone and an action of one resource', ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.view('payments')
     invoices.zone('payments')
@@ -77,46 +79,46 @@ test.group('Resource | definitions', () => {
     assert.isNotNull(invoices.findAction('payments'))
   })
 
-  test('reject duplicate view names', ({ assert }) => {
+  test('refuse a second view with the same name', ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.view('show', ['id'])
 
     assert.throws(
       () => invoices.view('show'),
       InvalidArgumentsException,
-      'Cannot define the view "show" twice in the resource "invoices". Choose a unique name for each view in this resource'
+      'Cannot define the view "show" twice in the resource "invoices". Give each view of a resource its own name'
     )
   })
 
-  test('reject duplicate zone names', ({ assert }) => {
+  test('refuse a second zone with the same name', ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.zone('totals')
 
     assert.throws(
       () => invoices.zone('totals'),
       InvalidArgumentsException,
-      'Cannot define the zone "totals" twice in the resource "invoices". Choose a unique name for each zone in this resource'
+      'Cannot define the zone "totals" twice in the resource "invoices". Give each zone of a resource its own name'
     )
   })
 
-  test('reject duplicate action names', ({ assert }) => {
+  test('refuse a second action with the same name', ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.action('approve')
 
     assert.throws(
       () => invoices.action('approve'),
       InvalidArgumentsException,
-      'Cannot define the action "approve" twice in the resource "invoices". Choose a unique name for each action in this resource'
+      'Cannot define the action "approve" twice in the resource "invoices". Give each action of a resource its own name'
     )
   })
 })
 
 test.group('Resource | access', () => {
-  test('deny guests access to a private view', async ({ assert }) => {
+  test('refuse a guest on a view that is not public', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.view('index').use(() => note('Invoices'))
 
-    const response = await createAppWithResources(invoices).renderView(
+    const response = await appOf(invoices).renderView(
       new ContextFactory().merge({ kind: 'view' }).create(),
       {
         resource: 'invoices',
@@ -133,7 +135,7 @@ test.group('Resource | access', () => {
     })
   })
 
-  test('allow guests to run public views, zones and actions', async ({ assert }) => {
+  test('run a public view, zone and action for a guest', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices
       .view('pricing')
@@ -147,7 +149,7 @@ test.group('Resource | access', () => {
       .action('subscribe')
       .public()
       .use(() => undefined)
-    const app = createAppWithResources(invoices)
+    const app = appOf(invoices)
 
     const view = await app.renderView(new ContextFactory().merge({ kind: 'view' }).create(), {
       resource: 'invoices',
@@ -170,13 +172,13 @@ test.group('Resource | access', () => {
     assert.equal((action as { type: string }).type, 'success')
   })
 
-  test('return 404 when the argument count differs from the parameter count', async ({
+  test('give a 404 for an address whose count of args differs from the params', async ({
     assert,
   }) => {
     const invoices = defineResource('invoices')
     invoices.view('show', ['id']).use((ctx) => note(ctx.params.id))
 
-    const response = await createAppWithResources(invoices).renderView(
+    const response = await appOf(invoices).renderView(
       new ContextFactory().merge({ kind: 'view', user: {} }).create(),
       {
         resource: 'invoices',

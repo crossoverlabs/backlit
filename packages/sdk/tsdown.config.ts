@@ -10,12 +10,15 @@
 import { defineConfig } from 'tsdown'
 
 /**
- * The build emits platform-neutral ES modules. Use only APIs available
- * in all supported server runtimes.
+ * The SDK runs wherever the producer's server runs, so the build is ESM-only and
+ * platform-neutral: nothing in the authoring layer may reach for a Node API, or
+ * it would stop working in the runtimes that are not Node.
  *
- * Keep protocol and foundation external so the SDK sees field kinds and roles
- * an app adds to the registries. The app and foundation also need to share
- * the same declarations for `User` and `Context`.
+ * The protocol and `foundation` are external. Bundled, their declarations are
+ * copied into this package's own, and a copy cannot be merged into, so an app
+ * that adds a field kind or a role would widen the real registry while the SDK
+ * read a frozen copy, and an app that adds to `User` or `Context` would change
+ * a copy that `foundation` does not read.
  *
  * Each subpath has its own entry: `./types`, `./symbols`, `./factories` and
  * `./adonisjs`. `./factories` re-exports the test factories of `foundation`,

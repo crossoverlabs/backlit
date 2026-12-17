@@ -13,7 +13,10 @@ import { Meter, MeterText } from '@usebacklit/design-system'
 
 import { Share } from './share.ts'
 
-/** Show the percentage beside the bar. Only the fill uses the field tone. */
+/**
+ * The bar of a percentage, and the percentage alone: "42%". The fill of the
+ * bar takes the tone of the field, and the percentage keeps its own colour.
+ */
 export function PercentBarDetail({
   field,
   value,

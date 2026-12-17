@@ -5,8 +5,8 @@ import { render } from 'vitest-browser-react'
 import { BacklitView, Slot } from '../src/main.ts'
 import { axeViolations } from './helpers/axe.ts'
 import {
-  createBacklitTestProvider,
-  createTestServer,
+  backlitAt,
+  fakeServer,
   moveClock,
   RefreshButton,
   startFakeClock,
@@ -20,7 +20,7 @@ import {
   editorBlock,
   HOME_VIEW_URL,
   INVOICE_VIEW_URL,
-  createInvoiceViewTestServer,
+  invoiceViewServer,
   invoiceZone,
   navLinkBlock,
   NOTES_ZONE_ID,
@@ -32,8 +32,8 @@ import {
 } from './helpers/view_blocks.tsx'
 
 test('BacklitView renders the blocks and nested zones of the current location', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -46,8 +46,8 @@ test('BacklitView renders the blocks and nested zones of the current location', 
 })
 
 test('BacklitView renders no page title heading of its own', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -59,8 +59,8 @@ test('BacklitView renders no page title heading of its own', async () => {
 })
 
 test('BacklitView renders the manifest home view at "/"', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -71,9 +71,9 @@ test('BacklitView renders the manifest home view at "/"', async () => {
 })
 
 test('BacklitView shows an empty content area with data-state="loading" and no skeleton during first load', async () => {
-  const server = createInvoiceViewTestServer()
-  server.delayResponses(INVOICE_VIEW_URL)
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  server.hold(INVOICE_VIEW_URL)
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -88,8 +88,8 @@ test('BacklitView shows an empty content area with data-state="loading" and no s
 })
 
 test('BacklitView sets data-state="ready" and omits aria-busy once loaded', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -103,8 +103,8 @@ test('BacklitView sets data-state="ready" and omits aria-busy once loaded', asyn
 })
 
 test('BacklitView sets data-state="refreshing" and aria-busy="true" while refreshing', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -116,7 +116,7 @@ test('BacklitView sets data-state="refreshing" and aria-busy="true" while refres
     { wrapper: Provider }
   )
   await expect.element(page.getByRole('heading', { name: 'Invoice 42' })).toBeVisible()
-  server.delayResponses(INVOICE_VIEW_URL)
+  server.hold(INVOICE_VIEW_URL)
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh view' }))
 
@@ -126,8 +126,8 @@ test('BacklitView sets data-state="refreshing" and aria-busy="true" while refres
 })
 
 test('BacklitView keeps the old content visible while refreshing', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -139,7 +139,7 @@ test('BacklitView keeps the old content visible while refreshing', async () => {
     { wrapper: Provider }
   )
   await expect.element(page.getByRole('heading', { name: 'Invoice 42' })).toBeVisible()
-  server.delayResponses(INVOICE_VIEW_URL)
+  server.hold(INVOICE_VIEW_URL)
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh view' }))
 
@@ -150,8 +150,8 @@ test('BacklitView keeps the old content visible while refreshing', async () => {
 })
 
 test('a refreshing zone sets its own data-state="refreshing" and aria-busy="true" while the view stays ready', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -163,7 +163,7 @@ test('a refreshing zone sets its own data-state="refreshing" and aria-busy="true
     { wrapper: Provider }
   )
   await expect.element(page.getByRole('heading', { name: 'Paid $0' })).toBeVisible()
-  server.delayResponses(PAYMENTS_ZONE_URL)
+  server.hold(PAYMENTS_ZONE_URL)
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh payments' }))
 
@@ -176,8 +176,8 @@ test('a refreshing zone sets its own data-state="refreshing" and aria-busy="true
 })
 
 test('a refreshing zone keeps its old content visible while reloading', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -189,7 +189,7 @@ test('a refreshing zone keeps its old content visible while reloading', async ()
     { wrapper: Provider }
   )
   await expect.element(page.getByRole('heading', { name: 'Paid $0' })).toBeVisible()
-  server.delayResponses(PAYMENTS_ZONE_URL)
+  server.hold(PAYMENTS_ZONE_URL)
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh payments' }))
 
@@ -200,8 +200,8 @@ test('a refreshing zone keeps its old content visible while reloading', async ()
 })
 
 test('a nested zone keeps its own data-state="ready" and omits aria-busy while its parent zone is refreshing', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -213,7 +213,7 @@ test('a nested zone keeps its own data-state="ready" and omits aria-busy while i
     { wrapper: Provider }
   )
   await expect.element(page.getByRole('heading', { name: 'Activity v1' })).toBeVisible()
-  server.delayResponses(PAYMENTS_ZONE_URL)
+  server.hold(PAYMENTS_ZONE_URL)
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh payments' }))
 
@@ -226,8 +226,8 @@ test('a nested zone keeps its own data-state="ready" and omits aria-busy while i
 })
 
 test('first-load 404 shows "Page not found", default description, code 404, and "Go to home" link', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/999', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/999', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -247,8 +247,8 @@ test('first-load 404 shows "Page not found", default description, code 404, and 
 })
 
 test('clicking "Go to home" on a first-load 404 opens the home view of the manifest', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/999', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/999', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -263,8 +263,8 @@ test('clicking "Go to home" on a first-load 404 opens the home view of the manif
 test.each([{ basePath: '/admin' }, { basePath: '/admin/' }])(
   'first-load 404 under basePath "$basePath" opens the home view when clicking "Go to home"',
   async ({ basePath }) => {
-    const server = createInvoiceViewTestServer()
-    const { Provider } = createBacklitTestProvider('/admin/invoices/show/999', {
+    const server = invoiceViewServer()
+    const { Provider } = backlitAt('/admin/invoices/show/999', {
       fetch: server.fetch,
       basePath,
       components: viewTestComponents,
@@ -285,9 +285,9 @@ test.each([
 ])(
   'first-load 404 falls back to "$expectedHref" when the manifest has not loaded yet',
   async ({ basePath, path, expectedHref }) => {
-    const server = createInvoiceViewTestServer()
-    server.delayResponses('/backlit/manifest')
-    const { Provider } = createBacklitTestProvider(path, {
+    const server = invoiceViewServer()
+    server.hold('/backlit/manifest')
+    const { Provider } = backlitAt(path, {
       fetch: server.fetch,
       ...(basePath !== undefined && { basePath }),
       components: viewTestComponents,
@@ -302,9 +302,9 @@ test.each([
 )
 
 test('first-load 404 uses the server message in place of the default description', async () => {
-  const server = createInvoiceViewTestServer()
-  server.setErrorResponse('/backlit/views/invoices/show/999', 404, 'Invoice 999 does not exist.')
-  const { Provider } = createBacklitTestProvider('/invoices/show/999', {
+  const server = invoiceViewServer()
+  server.fail('/backlit/views/invoices/show/999', 404, 'Invoice 999 does not exist.')
+  const { Provider } = backlitAt('/invoices/show/999', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -319,9 +319,9 @@ test('first-load 404 uses the server message in place of the default description
 })
 
 test('first-load 404 falls back to the default description when the server message is empty', async () => {
-  const server = createInvoiceViewTestServer()
-  server.setErrorResponse('/backlit/views/invoices/show/999', 404, '')
-  const { Provider } = createBacklitTestProvider('/invoices/show/999', {
+  const server = invoiceViewServer()
+  server.fail('/backlit/views/invoices/show/999', 404, '')
+  const { Provider } = backlitAt('/invoices/show/999', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -334,9 +334,9 @@ test('first-load 404 falls back to the default description when the server messa
 })
 
 test('first-load network failure shows "Cannot reach the server", "No response", and "Try again"', async () => {
-  const server = createInvoiceViewTestServer()
-  server.simulateNetworkError(INVOICE_VIEW_URL)
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  server.offline(INVOICE_VIEW_URL)
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -355,16 +355,16 @@ test('first-load network failure shows "Cannot reach the server", "No response",
 })
 
 test('clicking "Try again" on a first-load network failure reloads the view', async () => {
-  const server = createInvoiceViewTestServer()
-  server.simulateNetworkError(INVOICE_VIEW_URL)
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  server.offline(INVOICE_VIEW_URL)
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
   await render(<BacklitView />, { wrapper: Provider })
   await expect.element(page.getByRole('heading', { name: 'Cannot reach the server' })).toBeVisible()
 
-  server.setResponse(INVOICE_VIEW_URL, success([noteBlock('Invoice 42 restored')]))
+  server.set(INVOICE_VIEW_URL, success([noteBlock('Invoice 42 restored')]))
   await userEvent.click(page.getByRole('button', { name: 'Try again' }))
 
   await expect.element(page.getByRole('heading', { name: 'Invoice 42 restored' })).toBeVisible()
@@ -372,9 +372,9 @@ test('clicking "Try again" on a first-load network failure reloads the view', as
 })
 
 test('first-load 500 shows "This page did not load", default description, code 500, and "Try again"', async () => {
-  const server = createInvoiceViewTestServer()
-  server.setErrorResponse(INVOICE_VIEW_URL, 500)
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  server.fail(INVOICE_VIEW_URL, 500)
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -391,25 +391,25 @@ test('first-load 500 shows "This page did not load", default description, code 5
 })
 
 test('clicking "Try again" on a first-load 500 error reloads the view', async () => {
-  const server = createInvoiceViewTestServer()
-  server.setErrorResponse(INVOICE_VIEW_URL, 500)
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  server.fail(INVOICE_VIEW_URL, 500)
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
   await render(<BacklitView />, { wrapper: Provider })
   await expect.element(page.getByRole('heading', { name: 'This page did not load' })).toBeVisible()
 
-  server.setResponse(INVOICE_VIEW_URL, success([noteBlock('Invoice 42 loaded')]))
+  server.set(INVOICE_VIEW_URL, success([noteBlock('Invoice 42 loaded')]))
   await userEvent.click(page.getByRole('button', { name: 'Try again' }))
 
   await expect.element(page.getByRole('heading', { name: 'Invoice 42 loaded' })).toBeVisible()
 })
 
 test('first-load 403 uses the server message in place of the default description', async () => {
-  const server = createInvoiceViewTestServer()
-  server.setErrorResponse(INVOICE_VIEW_URL, 403, 'You cannot view this invoice.')
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  server.fail(INVOICE_VIEW_URL, 403, 'You cannot view this invoice.')
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -424,9 +424,9 @@ test('first-load 403 uses the server message in place of the default description
 })
 
 test('first-load 500 falls back to the default description when the server message is empty', async () => {
-  const server = createInvoiceViewTestServer()
-  server.setErrorResponse(INVOICE_VIEW_URL, 500, '')
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  server.fail(INVOICE_VIEW_URL, 500, '')
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -439,13 +439,13 @@ test('first-load 500 falls back to the default description when the server messa
 })
 
 test('navigating from a loaded view to a 404 view shows the full-area "Page not found" error', async () => {
-  const server = createTestServer({
+  const server = fakeServer({
     [HOME_VIEW_URL]: success([
       noteBlock('All invoices'),
       navLinkBlock('Missing invoice', '/invoices/show/999'),
     ]),
   })
-  const { Provider } = createBacklitTestProvider('/invoices/index', {
+  const { Provider } = backlitAt('/invoices/index', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -459,8 +459,8 @@ test('navigating from a loaded view to a 404 view shows the full-area "Page not 
 })
 
 test('a failed view refresh keeps old content, sets data-state="error", and shows one alert with no HTTP status', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -472,7 +472,7 @@ test('a failed view refresh keeps old content, sets data-state="error", and show
     { wrapper: Provider }
   )
   await expect.element(page.getByRole('heading', { name: 'Invoice 42' })).toBeVisible()
-  server.setErrorResponse(INVOICE_VIEW_URL, 502)
+  server.fail(INVOICE_VIEW_URL, 502)
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh view' }))
 
@@ -490,8 +490,8 @@ test('a failed view refresh keeps old content, sets data-state="error", and show
 })
 
 test('clicking "Try again" on a failed view refresh alert reloads the view and clears the alert', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -503,11 +503,11 @@ test('clicking "Try again" on a failed view refresh alert reloads the view and c
     { wrapper: Provider }
   )
   await expect.element(page.getByRole('heading', { name: 'Invoice 42' })).toBeVisible()
-  server.setErrorResponse(INVOICE_VIEW_URL, 502)
+  server.fail(INVOICE_VIEW_URL, 502)
   await userEvent.click(page.getByRole('button', { name: 'Refresh view' }))
   await expect.element(page.getByRole('alert')).toBeVisible()
 
-  server.setResponse(INVOICE_VIEW_URL, success([noteBlock('Invoice 42 refreshed')]))
+  server.set(INVOICE_VIEW_URL, success([noteBlock('Invoice 42 refreshed')]))
   await userEvent.click(page.getByRole('button', { name: 'Try again' }))
 
   await expect.element(page.getByRole('heading', { name: 'Invoice 42 refreshed' })).toBeVisible()
@@ -515,8 +515,8 @@ test('clicking "Try again" on a failed view refresh alert reloads the view and c
 })
 
 test('a failed nested zone keeps its old content and data-state="error" and shows one singular alert with no HTTP status', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -528,7 +528,7 @@ test('a failed nested zone keeps its old content and data-state="error" and show
     { wrapper: Provider }
   )
   await expect.element(page.getByRole('heading', { name: 'Activity v1' })).toBeVisible()
-  server.setErrorResponse(ACTIVITY_ZONE_URL, 500)
+  server.fail(ACTIVITY_ZONE_URL, 500)
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh activity' }))
 
@@ -548,8 +548,8 @@ test('a failed nested zone keeps its old content and data-state="error" and show
 })
 
 test('clicking "Try again" on a single failed zone alert reloads only that zone', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -561,25 +561,25 @@ test('clicking "Try again" on a single failed zone alert reloads only that zone'
     { wrapper: Provider }
   )
   await expect.element(page.getByRole('heading', { name: 'Activity v1' })).toBeVisible()
-  server.setErrorResponse(ACTIVITY_ZONE_URL, 500)
+  server.fail(ACTIVITY_ZONE_URL, 500)
   await userEvent.click(page.getByRole('button', { name: 'Refresh activity' }))
   await expect.element(page.getByRole('alert')).toBeVisible()
 
-  server.setResponse(
+  server.set(
     ACTIVITY_ZONE_URL,
     success([invoiceZone('activity', [noteBlock('Activity recovered')])])
   )
-  const requestCountBeforeRetry = server.requestedUrls.length
+  const callsBefore = server.calls.length
   await userEvent.click(page.getByRole('button', { name: 'Try again' }))
 
   await expect.element(page.getByRole('heading', { name: 'Activity recovered' })).toBeVisible()
   await expect.element(page.getByRole('alert')).not.toBeInTheDocument()
-  expect(server.requestedUrls.slice(requestCountBeforeRetry)).toEqual([ACTIVITY_ZONE_URL])
+  expect(server.calls.slice(callsBefore)).toEqual([ACTIVITY_ZONE_URL])
 })
 
 test('two failed zones show one alert with their count and keep data-state="error"', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -592,8 +592,8 @@ test('two failed zones show one alert with their count and keep data-state="erro
     { wrapper: Provider }
   )
   await expect.element(page.getByRole('heading', { name: 'Activity v1' })).toBeVisible()
-  server.setErrorResponse(ACTIVITY_ZONE_URL, 500)
-  server.setErrorResponse(NOTES_ZONE_URL, 503)
+  server.fail(ACTIVITY_ZONE_URL, 500)
+  server.fail(NOTES_ZONE_URL, 503)
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh activity' }))
   await userEvent.click(page.getByRole('button', { name: 'Refresh notes' }))
@@ -615,8 +615,8 @@ test('two failed zones show one alert with their count and keep data-state="erro
 })
 
 test('clicking "Try again" with two failed zones reloads only those two failed zones', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -629,8 +629,8 @@ test('clicking "Try again" with two failed zones reloads only those two failed z
     { wrapper: Provider }
   )
   await expect.element(page.getByRole('heading', { name: 'Activity v1' })).toBeVisible()
-  server.setErrorResponse(ACTIVITY_ZONE_URL, 500)
-  server.setErrorResponse(NOTES_ZONE_URL, 503)
+  server.fail(ACTIVITY_ZONE_URL, 500)
+  server.fail(NOTES_ZONE_URL, 503)
   await userEvent.click(page.getByRole('button', { name: 'Refresh activity' }))
   await userEvent.click(page.getByRole('button', { name: 'Refresh notes' }))
   await expect
@@ -639,25 +639,22 @@ test('clicking "Try again" with two failed zones reloads only those two failed z
     )
     .toBeVisible()
 
-  server.setResponse(
-    ACTIVITY_ZONE_URL,
-    success([invoiceZone('activity', [noteBlock('Activity v2')])])
-  )
-  server.setResponse(NOTES_ZONE_URL, success([invoiceZone('notes', [noteBlock('Notes v2')])]))
-  const requestCountBeforeRetry = server.requestedUrls.length
+  server.set(ACTIVITY_ZONE_URL, success([invoiceZone('activity', [noteBlock('Activity v2')])]))
+  server.set(NOTES_ZONE_URL, success([invoiceZone('notes', [noteBlock('Notes v2')])]))
+  const callsBefore = server.calls.length
   await userEvent.click(page.getByRole('button', { name: 'Try again' }))
 
   await expect.element(page.getByRole('heading', { name: 'Activity v2' })).toBeVisible()
   await expect.element(page.getByRole('heading', { name: 'Notes v2' })).toBeVisible()
   await expect.element(page.getByRole('alert')).not.toBeInTheDocument()
-  expect(server.requestedUrls.slice(requestCountBeforeRetry).toSorted()).toEqual(
+  expect(server.calls.slice(callsBefore).toSorted()).toEqual(
     [ACTIVITY_ZONE_URL, NOTES_ZONE_URL].toSorted()
   )
 })
 
 test('a failed view refresh replaces a failed zone alert with "This page did not refresh."', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -670,7 +667,7 @@ test('a failed view refresh replaces a failed zone alert with "This page did not
     { wrapper: Provider }
   )
   await expect.element(page.getByRole('heading', { name: 'Notes v1' })).toBeVisible()
-  server.setErrorResponse(NOTES_ZONE_URL, 500)
+  server.fail(NOTES_ZONE_URL, 500)
   await userEvent.click(page.getByRole('button', { name: 'Refresh notes' }))
   await expect
     .element(
@@ -678,7 +675,7 @@ test('a failed view refresh replaces a failed zone alert with "This page did not
     )
     .toBeVisible()
 
-  server.setErrorResponse(INVOICE_VIEW_URL, 500)
+  server.fail(INVOICE_VIEW_URL, 500)
   await userEvent.click(page.getByRole('button', { name: 'Refresh view' }))
 
   const alert = page.getByRole('alert')
@@ -690,8 +687,8 @@ test('a failed view refresh replaces a failed zone alert with "This page did not
 })
 
 test('clicking "Try again" when both a zone and the view failed reloads only the view', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -704,30 +701,30 @@ test('clicking "Try again" when both a zone and the view failed reloads only the
     { wrapper: Provider }
   )
   await expect.element(page.getByRole('heading', { name: 'Notes v1' })).toBeVisible()
-  server.setErrorResponse(NOTES_ZONE_URL, 500)
+  server.fail(NOTES_ZONE_URL, 500)
   await userEvent.click(page.getByRole('button', { name: 'Refresh notes' }))
   await expect
     .element(
       page.getByRole('alert').getByText('Part of this page did not refresh.', { exact: true })
     )
     .toBeVisible()
-  server.setErrorResponse(INVOICE_VIEW_URL, 500)
+  server.fail(INVOICE_VIEW_URL, 500)
   await userEvent.click(page.getByRole('button', { name: 'Refresh view' }))
   const alert = page.getByRole('alert')
   await expect.element(alert).toBeVisible()
   await expect.element(alert.getByText('This page did not refresh.', { exact: true })).toBeVisible()
 
-  server.setResponse(INVOICE_VIEW_URL, success([noteBlock('Invoice 42 restored')]))
-  const requestCountBeforeRetry = server.requestedUrls.length
+  server.set(INVOICE_VIEW_URL, success([noteBlock('Invoice 42 restored')]))
+  const callsBefore = server.calls.length
   await userEvent.click(alert.getByRole('button', { name: 'Try again' }))
 
   await expect.element(page.getByRole('heading', { name: 'Invoice 42 restored' })).toBeVisible()
-  expect(server.requestedUrls.slice(requestCountBeforeRetry)).toEqual([INVOICE_VIEW_URL])
+  expect(server.calls.slice(callsBefore)).toEqual([INVOICE_VIEW_URL])
 })
 
 test('blocks and zones keep their DOM nodes and unsaved text when the alert appears', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -747,8 +744,8 @@ test('blocks and zones keep their DOM nodes and unsaved text when the alert appe
   const activityNodeBefore = elementByZoneId(ACTIVITY_ZONE_ID)
   const notesNodeBefore = elementByZoneId(NOTES_ZONE_ID)
 
-  server.setErrorResponse(ACTIVITY_ZONE_URL, 500)
-  server.setErrorResponse(NOTES_ZONE_URL, 500)
+  server.fail(ACTIVITY_ZONE_URL, 500)
+  server.fail(NOTES_ZONE_URL, 500)
   await userEvent.click(page.getByRole('button', { name: 'Refresh activity' }))
   await userEvent.click(page.getByRole('button', { name: 'Refresh notes' }))
   await expect
@@ -764,8 +761,8 @@ test('blocks and zones keep their DOM nodes and unsaved text when the alert appe
 })
 
 test('blocks and zones keep their DOM nodes, unsaved text, and focus when the alert disappears', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -785,8 +782,8 @@ test('blocks and zones keep their DOM nodes, unsaved text, and focus when the al
   const activityNodeBefore = elementByZoneId(ACTIVITY_ZONE_ID)
   const notesNodeBefore = elementByZoneId(NOTES_ZONE_ID)
 
-  server.setErrorResponse(ACTIVITY_ZONE_URL, 500)
-  server.setErrorResponse(NOTES_ZONE_URL, 500)
+  server.fail(ACTIVITY_ZONE_URL, 500)
+  server.fail(NOTES_ZONE_URL, 500)
   await userEvent.click(page.getByRole('button', { name: 'Refresh activity' }))
   await userEvent.click(page.getByRole('button', { name: 'Refresh notes' }))
   await expect
@@ -795,19 +792,16 @@ test('blocks and zones keep their DOM nodes, unsaved text, and focus when the al
     )
     .toBeVisible()
 
-  server.setResponse(
-    ACTIVITY_ZONE_URL,
-    success([invoiceZone('activity', [noteBlock('Activity v2')])])
-  )
-  server.setResponse(NOTES_ZONE_URL, success([invoiceZone('notes', [noteBlock('Notes v2')])]))
-  server.delayResponses(ACTIVITY_ZONE_URL)
-  server.delayResponses(NOTES_ZONE_URL)
+  server.set(ACTIVITY_ZONE_URL, success([invoiceZone('activity', [noteBlock('Activity v2')])]))
+  server.set(NOTES_ZONE_URL, success([invoiceZone('notes', [noteBlock('Notes v2')])]))
+  server.hold(ACTIVITY_ZONE_URL)
+  server.hold(NOTES_ZONE_URL)
   await userEvent.click(page.getByRole('button', { name: 'Try again' }))
   await userEvent.click(customer)
   await expect.element(customer).toHaveFocus()
 
-  server.resumeResponses(ACTIVITY_ZONE_URL)
-  server.resumeResponses(NOTES_ZONE_URL)
+  server.unhold(ACTIVITY_ZONE_URL)
+  server.unhold(NOTES_ZONE_URL)
   await expect.element(page.getByRole('heading', { name: 'Activity v2' })).toBeVisible()
   await expect.element(page.getByRole('alert')).not.toBeInTheDocument()
 
@@ -819,10 +813,10 @@ test('blocks and zones keep their DOM nodes, unsaved text, and focus when the al
 })
 
 test('BacklitView does not remount blocks when the view content refreshes', async () => {
-  const server = createTestServer({
+  const server = fakeServer({
     [INVOICE_VIEW_URL]: success([noteBlock('Version 1'), editorBlock('Customer', 'Northwind')]),
   })
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -839,7 +833,7 @@ test('BacklitView does not remount blocks when the view content refreshes', asyn
   await userEvent.type(customer, 'Unsaved draft')
   const inputNodeBefore = customer.element()
 
-  server.setResponse(
+  server.set(
     INVOICE_VIEW_URL,
     success([noteBlock('Version 2'), editorBlock('Customer', 'Server value')])
   )
@@ -850,21 +844,20 @@ test('BacklitView does not remount blocks when the view content refreshes', asyn
   await expect.element(customer).toHaveValue('Unsaved draft')
 })
 
-test('the initial load shows "This page is taking longer than usual" with role="status" at the configured threshold', async () => {
+test('first-load slow status shows "This page is taking longer than usual" with role="status" at slowAfter', async () => {
   startFakeClock()
-  const server = createInvoiceViewTestServer()
-  server.delayResponses(INVOICE_VIEW_URL)
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  server.hold(INVOICE_VIEW_URL)
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
-    slowAfterMilliseconds: 1000,
+    slowAfter: 1000,
     components: viewTestComponents,
   })
   await render(<BacklitView />, { wrapper: Provider })
-  await expect.poll(() => server.requestsForUrl(INVOICE_VIEW_URL).length).toBe(1)
-  const startedAtMilliseconds =
-    server.requestsForUrl(INVOICE_VIEW_URL).at(-1)?.startedAtMilliseconds ?? 0
+  await expect.poll(() => server.callsOf(INVOICE_VIEW_URL).length).toBe(1)
+  const startedAt = server.callsOf(INVOICE_VIEW_URL).at(-1)?.at ?? 0
 
-  await moveClock(startedAtMilliseconds + 1000 - Date.now() - 1)
+  await moveClock(startedAt + 1000 - Date.now() - 1)
   await expect.element(page.getByRole('status')).not.toBeInTheDocument()
   vi.advanceTimersByTime(1)
   vi.useRealTimers()
@@ -875,10 +868,10 @@ test('the initial load shows "This page is taking longer than usual" with role="
 })
 
 test('a slow view refresh shows "This page is taking longer than usual" over the kept content', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
-    slowAfterMilliseconds: 1000,
+    slowAfter: 1000,
     components: viewTestComponents,
   })
   await render(
@@ -889,15 +882,14 @@ test('a slow view refresh shows "This page is taking longer than usual" over the
     { wrapper: Provider }
   )
   await expect.element(page.getByRole('heading', { name: 'Invoice 42' })).toBeVisible()
-  server.delayResponses(INVOICE_VIEW_URL)
+  server.hold(INVOICE_VIEW_URL)
   startFakeClock()
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh view' }))
   await vi.advanceTimersByTimeAsync(0)
-  const startedAtMilliseconds =
-    server.requestsForUrl(INVOICE_VIEW_URL).at(-1)?.startedAtMilliseconds ?? 0
+  const startedAt = server.callsOf(INVOICE_VIEW_URL).at(-1)?.at ?? 0
 
-  await moveClock(startedAtMilliseconds + 1000 - Date.now() - 1)
+  await moveClock(startedAt + 1000 - Date.now() - 1)
   await expect.element(page.getByRole('status')).not.toBeInTheDocument()
   vi.advanceTimersByTime(1)
   vi.useRealTimers()
@@ -909,10 +901,10 @@ test('a slow view refresh shows "This page is taking longer than usual" over the
 })
 
 test('a slow nested zone refresh shows "Part of this page is taking longer than usual" with role="status"', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
-    slowAfterMilliseconds: 1000,
+    slowAfter: 1000,
     components: viewTestComponents,
   })
   await render(
@@ -923,15 +915,14 @@ test('a slow nested zone refresh shows "Part of this page is taking longer than 
     { wrapper: Provider }
   )
   await expect.element(page.getByRole('heading', { name: 'Activity v1' })).toBeVisible()
-  server.delayResponses(ACTIVITY_ZONE_URL)
+  server.hold(ACTIVITY_ZONE_URL)
   startFakeClock()
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh activity' }))
   await vi.advanceTimersByTimeAsync(0)
-  const startedAtMilliseconds =
-    server.requestsForUrl(ACTIVITY_ZONE_URL).at(-1)?.startedAtMilliseconds ?? 0
+  const startedAt = server.callsOf(ACTIVITY_ZONE_URL).at(-1)?.at ?? 0
 
-  await moveClock(startedAtMilliseconds + 1000 - Date.now() - 1)
+  await moveClock(startedAt + 1000 - Date.now() - 1)
   await expect.element(page.getByRole('status')).not.toBeInTheDocument()
   vi.advanceTimersByTime(1)
   vi.useRealTimers()
@@ -942,10 +933,10 @@ test('a slow nested zone refresh shows "Part of this page is taking longer than 
 })
 
 test('a slow view status takes precedence over a slow zone status', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
-    slowAfterMilliseconds: 1000,
+    slowAfter: 1000,
     components: viewTestComponents,
   })
   await render(
@@ -957,8 +948,8 @@ test('a slow view status takes precedence over a slow zone status', async () => 
     { wrapper: Provider }
   )
   await expect.element(page.getByRole('heading', { name: 'Activity v1' })).toBeVisible()
-  server.delayResponses(INVOICE_VIEW_URL)
-  server.delayResponses(ACTIVITY_ZONE_URL)
+  server.hold(INVOICE_VIEW_URL)
+  server.hold(ACTIVITY_ZONE_URL)
   startFakeClock()
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh view' }))
@@ -974,10 +965,10 @@ test('a slow view status takes precedence over a slow zone status', async () => 
 })
 
 test('a zone refresh alert wins over a slow zone status', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
-    slowAfterMilliseconds: 1000,
+    slowAfter: 1000,
     components: viewTestComponents,
   })
   await render(
@@ -989,7 +980,7 @@ test('a zone refresh alert wins over a slow zone status', async () => {
     { wrapper: Provider }
   )
   await expect.element(page.getByRole('heading', { name: 'Activity v1' })).toBeVisible()
-  server.setErrorResponse(NOTES_ZONE_URL, 500)
+  server.fail(NOTES_ZONE_URL, 500)
   await userEvent.click(page.getByRole('button', { name: 'Refresh notes' }))
   await expect
     .element(
@@ -997,7 +988,7 @@ test('a zone refresh alert wins over a slow zone status', async () => {
     )
     .toBeVisible()
 
-  server.delayResponses(ACTIVITY_ZONE_URL)
+  server.hold(ACTIVITY_ZONE_URL)
   startFakeClock()
   await userEvent.click(page.getByRole('button', { name: 'Refresh activity' }))
   await vi.advanceTimersByTimeAsync(0)
@@ -1013,10 +1004,10 @@ test('a zone refresh alert wins over a slow zone status', async () => {
 })
 
 test('a zone refresh alert wins over a slow view refresh status', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
-    slowAfterMilliseconds: 1000,
+    slowAfter: 1000,
     components: viewTestComponents,
   })
   await render(
@@ -1028,7 +1019,7 @@ test('a zone refresh alert wins over a slow view refresh status', async () => {
     { wrapper: Provider }
   )
   await expect.element(page.getByRole('heading', { name: 'Notes v1' })).toBeVisible()
-  server.setErrorResponse(NOTES_ZONE_URL, 500)
+  server.fail(NOTES_ZONE_URL, 500)
   await userEvent.click(page.getByRole('button', { name: 'Refresh notes' }))
   await expect
     .element(
@@ -1036,7 +1027,7 @@ test('a zone refresh alert wins over a slow view refresh status', async () => {
     )
     .toBeVisible()
 
-  server.delayResponses(INVOICE_VIEW_URL)
+  server.hold(INVOICE_VIEW_URL)
   startFakeClock()
   await userEvent.click(page.getByRole('button', { name: 'Refresh view' }))
   await vi.advanceTimersByTimeAsync(0)
@@ -1052,8 +1043,8 @@ test('a zone refresh alert wins over a slow view refresh status', async () => {
 })
 
 test('a block outside any zone reads useViewState() and receives null from useZoneState()', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -1067,7 +1058,7 @@ test('a block outside any zone reads useViewState() and receives null from useZo
   await expect.element(page.getByText('page view: ready', { exact: true })).toBeVisible()
   await expect.element(page.getByText('page zone: none', { exact: true })).toBeVisible()
 
-  server.delayResponses(INVOICE_VIEW_URL)
+  server.hold(INVOICE_VIEW_URL)
   await userEvent.click(page.getByRole('button', { name: 'Refresh view' }))
 
   await expect.element(page.getByText('page view: refreshing', { exact: true })).toBeVisible()
@@ -1075,8 +1066,8 @@ test('a block outside any zone reads useViewState() and receives null from useZo
 })
 
 test('useZoneState gives "refreshing" to a nested zone when its parent zone is refreshing', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -1090,7 +1081,7 @@ test('useZoneState gives "refreshing" to a nested zone when its parent zone is r
   await expect.element(page.getByText('payments zone: ready', { exact: true })).toBeVisible()
   await expect.element(page.getByText('activity zone: ready', { exact: true })).toBeVisible()
 
-  server.delayResponses(PAYMENTS_ZONE_URL)
+  server.hold(PAYMENTS_ZONE_URL)
   await userEvent.click(page.getByRole('button', { name: 'Refresh payments' }))
 
   await expect.element(page.getByText('payments zone: refreshing', { exact: true })).toBeVisible()
@@ -1099,8 +1090,8 @@ test('useZoneState gives "refreshing" to a nested zone when its parent zone is r
 })
 
 test('useZoneState gives "refreshing" to zones when the parent view is refreshing', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -1113,7 +1104,7 @@ test('useZoneState gives "refreshing" to zones when the parent view is refreshin
   )
   await expect.element(page.getByText('activity zone: ready', { exact: true })).toBeVisible()
 
-  server.delayResponses(INVOICE_VIEW_URL)
+  server.hold(INVOICE_VIEW_URL)
   await userEvent.click(page.getByRole('button', { name: 'Refresh view' }))
 
   await expect.element(page.getByText('payments zone: refreshing', { exact: true })).toBeVisible()
@@ -1121,8 +1112,8 @@ test('useZoneState gives "refreshing" to zones when the parent view is refreshin
 })
 
 test('useZoneState gives "refreshing" only to the nested zone when only the nested zone refreshes', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -1135,7 +1126,7 @@ test('useZoneState gives "refreshing" only to the nested zone when only the nest
   )
   await expect.element(page.getByText('activity zone: ready', { exact: true })).toBeVisible()
 
-  server.delayResponses(ACTIVITY_ZONE_URL)
+  server.hold(ACTIVITY_ZONE_URL)
   await userEvent.click(page.getByRole('button', { name: 'Refresh activity' }))
 
   await expect.element(page.getByText('payments zone: ready', { exact: true })).toBeVisible()
@@ -1143,8 +1134,8 @@ test('useZoneState gives "refreshing" only to the nested zone when only the nest
 })
 
 test('useZoneState gives "error" only to the failed zone while its parent stays "ready"', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -1156,7 +1147,7 @@ test('useZoneState gives "error" only to the failed zone while its parent stays 
     { wrapper: Provider }
   )
   await expect.element(page.getByText('activity zone: ready', { exact: true })).toBeVisible()
-  server.setErrorResponse(ACTIVITY_ZONE_URL, 500)
+  server.fail(ACTIVITY_ZONE_URL, 500)
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh activity' }))
 
@@ -1165,8 +1156,8 @@ test('useZoneState gives "error" only to the failed zone while its parent stays 
 })
 
 test('useZoneState does not propagate "error" from a failed parent zone to a healthy nested zone', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -1178,7 +1169,7 @@ test('useZoneState does not propagate "error" from a failed parent zone to a hea
     { wrapper: Provider }
   )
   await expect.element(page.getByText('activity zone: ready', { exact: true })).toBeVisible()
-  server.setErrorResponse(PAYMENTS_ZONE_URL, 500)
+  server.fail(PAYMENTS_ZONE_URL, 500)
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh payments' }))
 
@@ -1187,8 +1178,8 @@ test('useZoneState does not propagate "error" from a failed parent zone to a hea
 })
 
 test('useZoneState does not propagate "error" from a failed view refresh to healthy zones', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -1200,7 +1191,7 @@ test('useZoneState does not propagate "error" from a failed view refresh to heal
     { wrapper: Provider }
   )
   await expect.element(page.getByText('activity zone: ready', { exact: true })).toBeVisible()
-  server.setErrorResponse(INVOICE_VIEW_URL, 500)
+  server.fail(INVOICE_VIEW_URL, 500)
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh view' }))
 
@@ -1210,8 +1201,8 @@ test('useZoneState does not propagate "error" from a failed view refresh to heal
 })
 
 test('useViewState defaults to "ready" and useZoneState defaults to null outside BacklitView', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -1223,8 +1214,8 @@ test('useViewState defaults to "ready" and useZoneState defaults to null outside
 })
 
 test('ready BacklitView has no axe-core violations', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -1237,23 +1228,20 @@ test('ready BacklitView has no axe-core violations', async () => {
 test.each([
   {
     label: '404',
-    setup: (server: ReturnType<typeof createInvoiceViewTestServer>) =>
-      server.setErrorResponse(INVOICE_VIEW_URL, 404),
+    setup: (server: ReturnType<typeof invoiceViewServer>) => server.fail(INVOICE_VIEW_URL, 404),
   },
   {
     label: '500',
-    setup: (server: ReturnType<typeof createInvoiceViewTestServer>) =>
-      server.setErrorResponse(INVOICE_VIEW_URL, 500),
+    setup: (server: ReturnType<typeof invoiceViewServer>) => server.fail(INVOICE_VIEW_URL, 500),
   },
   {
     label: 'offline',
-    setup: (server: ReturnType<typeof createInvoiceViewTestServer>) =>
-      server.simulateNetworkError(INVOICE_VIEW_URL),
+    setup: (server: ReturnType<typeof invoiceViewServer>) => server.offline(INVOICE_VIEW_URL),
   },
 ])('first-load $label error state has no axe-core violations', async ({ setup }) => {
-  const server = createInvoiceViewTestServer()
+  const server = invoiceViewServer()
   setup(server)
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -1264,8 +1252,8 @@ test.each([
 })
 
 test('floating refresh alert over server content has no axe-core violations', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
   })
@@ -1277,7 +1265,7 @@ test('floating refresh alert over server content has no axe-core violations', as
     { wrapper: Provider }
   )
   await expect.element(page.getByRole('heading', { name: 'Activity v1' })).toBeVisible()
-  server.setErrorResponse(ACTIVITY_ZONE_URL, 500)
+  server.fail(ACTIVITY_ZONE_URL, 500)
   await userEvent.click(page.getByRole('button', { name: 'Refresh activity' }))
   await expect.element(page.getByRole('alert')).toBeVisible()
 
@@ -1286,15 +1274,15 @@ test('floating refresh alert over server content has no axe-core violations', as
 
 test('first-load slow status has no axe-core violations', async () => {
   startFakeClock()
-  const server = createInvoiceViewTestServer()
-  server.delayResponses(INVOICE_VIEW_URL)
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  server.hold(INVOICE_VIEW_URL)
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
-    slowAfterMilliseconds: 1000,
+    slowAfter: 1000,
     components: viewTestComponents,
   })
   await render(<BacklitView />, { wrapper: Provider })
-  await expect.poll(() => server.requestsForUrl(INVOICE_VIEW_URL).length).toBe(1)
+  await expect.poll(() => server.callsOf(INVOICE_VIEW_URL).length).toBe(1)
   vi.advanceTimersByTime(1000)
   vi.useRealTimers()
   await expect.element(page.getByRole('status')).toBeVisible()
@@ -1303,10 +1291,10 @@ test('first-load slow status has no axe-core violations', async () => {
 })
 
 test('floating slow status over server content has no axe-core violations', async () => {
-  const server = createInvoiceViewTestServer()
-  const { Provider } = createBacklitTestProvider('/invoices/show/42', {
+  const server = invoiceViewServer()
+  const { Provider } = backlitAt('/invoices/show/42', {
     fetch: server.fetch,
-    slowAfterMilliseconds: 1000,
+    slowAfter: 1000,
     components: viewTestComponents,
   })
   await render(
@@ -1317,7 +1305,7 @@ test('floating slow status over server content has no axe-core violations', asyn
     { wrapper: Provider }
   )
   await expect.element(page.getByRole('heading', { name: 'Activity v1' })).toBeVisible()
-  server.delayResponses(ACTIVITY_ZONE_URL)
+  server.hold(ACTIVITY_ZONE_URL)
   startFakeClock()
   await userEvent.click(page.getByRole('button', { name: 'Refresh activity' }))
   await vi.advanceTimersByTimeAsync(0)

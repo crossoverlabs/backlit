@@ -61,7 +61,7 @@ FieldsFactory.macro('rating', function (name, options) {
   return new RatingFieldBuilder(name, options)
 })
 
-/** Map nullish values to null. Convert strings to numbers and accept integers from 0 to max. */
+/** Normalizes a whole number from 0 to the highest rating, and reports any other value as a defect. */
 function normalizeRating(
   value: unknown,
   field: RatingField,
@@ -80,14 +80,14 @@ function normalizeRating(
 
 remappers.registerRemappers('summary', {
   rating: {
-    remap: (value, field, _record, _registry, report) => normalizeRating(value, field, report),
+    remap: (value, field, _record, _parent, report) => normalizeRating(value, field, report),
     defaultVariant: 'stars',
   },
 })
 
 remappers.registerRemappers('detail', {
   rating: {
-    remap: (value, field, _record, _registry, report) => normalizeRating(value, field, report),
+    remap: (value, field, _record, _parent, report) => normalizeRating(value, field, report),
     defaultVariant: 'stars',
   },
 })

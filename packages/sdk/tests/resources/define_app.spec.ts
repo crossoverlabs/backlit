@@ -10,14 +10,14 @@
 import { test } from '@japa/runner'
 
 import { ContextFactory } from '../../src/factories/main.ts'
-import { assertInvalidAppDefinition, createAppDefinition } from '../helpers/app_definition.ts'
+import { assertRefused, definitionWith } from '../helpers/app_definition.ts'
 import { VERSION } from '../helpers/resources.ts'
-import { createResourceMapsWithImportLog } from '../helpers/resource_map.ts'
+import { countedResourceMap } from '../helpers/resource_map.ts'
 import { App, defineApp } from '../../src/main.ts'
 
 test.group('defineApp', () => {
-  test('return a Foundation App instance', ({ assert }) => {
-    const { resources } = createResourceMapsWithImportLog()
+  test('give the App of foundation', ({ assert }) => {
+    const { resources } = countedResourceMap()
 
     const app = defineApp({
       title: 'Acme admin',
@@ -29,8 +29,8 @@ test.group('defineApp', () => {
     assert.instanceOf(app, App)
   })
 
-  test('return the manifest without importing any resources', ({ assert }) => {
-    const { resources, importAttempts } = createResourceMapsWithImportLog()
+  test('give the manifest with no resource module loaded', ({ assert }) => {
+    const { resources, imports } = countedResourceMap()
 
     const app = defineApp({
       title: 'Acme admin',
@@ -51,11 +51,11 @@ test.group('defineApp', () => {
         { label: 'Customers', to: { resource: 'customers', view: 'index' } },
       ],
     })
-    assert.deepEqual(importAttempts, [])
+    assert.deepEqual(imports, [])
   })
 
-  test('import only the requested resource', async ({ assert }) => {
-    const { resources, importAttempts } = createResourceMapsWithImportLog()
+  test('load only the resource module that a call needs', async ({ assert }) => {
+    const { resources, imports } = countedResourceMap()
     const app = defineApp({
       title: 'Acme admin',
       resources,
@@ -69,11 +69,11 @@ test.group('defineApp', () => {
       args: [],
     })
 
-    assert.deepEqual(importAttempts, ['invoices'])
+    assert.deepEqual(imports, ['invoices'])
   })
 
-  test('share one import across lookups for the same resource', async ({ assert }) => {
-    const { resources, importAttempts } = createResourceMapsWithImportLog()
+  test('load a resource module once for all the calls that need it', async ({ assert }) => {
+    const { resources, imports } = countedResourceMap()
     const app = defineApp({
       title: 'Acme admin',
       resources,
@@ -104,11 +104,11 @@ test.group('defineApp', () => {
       undefined
     )
 
-    assert.deepEqual(importAttempts, ['invoices'])
+    assert.deepEqual(imports, ['invoices'])
   })
 
-  test('render a registered view', async ({ assert }) => {
-    const { resources } = createResourceMapsWithImportLog()
+  test('render a view of a resource', async ({ assert }) => {
+    const { resources } = countedResourceMap()
     const app = defineApp({
       title: 'Acme admin',
       resources,
@@ -133,8 +133,8 @@ test.group('defineApp', () => {
     })
   })
 
-  test('render a registered zone', async ({ assert }) => {
-    const { resources } = createResourceMapsWithImportLog()
+  test('render a zone of a resource', async ({ assert }) => {
+    const { resources } = countedResourceMap()
     const app = defineApp({
       title: 'Acme admin',
       resources,
@@ -166,8 +166,8 @@ test.group('defineApp', () => {
     })
   })
 
-  test('invoke a registered action', async ({ assert }) => {
-    const { resources } = createResourceMapsWithImportLog()
+  test('invoke an action of a resource', async ({ assert }) => {
+    const { resources } = countedResourceMap()
     const app = defineApp({
       title: 'Acme admin',
       resources,
@@ -184,10 +184,10 @@ test.group('defineApp', () => {
     assert.deepEqual(result, { backlit: VERSION, type: 'refresh', status: 200 })
   })
 
-  test('return 404 for a view on the unregistered resource "{resource}"')
+  test('give a 404 for the resource "{resource}" that the map does not have')
     .with([{ resource: 'payments' }, { resource: 'constructor' }, { resource: '__proto__' }])
     .run(async ({ assert }, { resource }) => {
-      const { resources, importAttempts } = createResourceMapsWithImportLog()
+      const { resources, imports } = countedResourceMap()
       const app = defineApp({
         title: 'Acme admin',
         resources,
@@ -206,13 +206,13 @@ test.group('defineApp', () => {
         status: 404,
         message: `Unknown view "${resource}.index"`,
       })
-      assert.deepEqual(importAttempts, [])
+      assert.deepEqual(imports, [])
     })
 
-  test('return 404 for a zone on the unregistered resource "{resource}"')
+  test('give a 404 for a zone of the resource "{resource}" that the map does not have')
     .with([{ resource: 'payments' }, { resource: 'constructor' }, { resource: '__proto__' }])
     .run(async ({ assert }, { resource }) => {
-      const { resources, importAttempts } = createResourceMapsWithImportLog()
+      const { resources, imports } = countedResourceMap()
       const app = defineApp({
         title: 'Acme admin',
         resources,
@@ -235,13 +235,13 @@ test.group('defineApp', () => {
         status: 404,
         message: `Unknown zone "${resource}.payments"`,
       })
-      assert.deepEqual(importAttempts, [])
+      assert.deepEqual(imports, [])
     })
 
-  test('return 404 for an action on the unregistered resource "{resource}"')
+  test('give a 404 for an action of the resource "{resource}" that the map does not have')
     .with([{ resource: 'payments' }, { resource: 'constructor' }, { resource: '__proto__' }])
     .run(async ({ assert }, { resource }) => {
-      const { resources, importAttempts } = createResourceMapsWithImportLog()
+      const { resources, imports } = countedResourceMap()
       const app = defineApp({
         title: 'Acme admin',
         resources,
@@ -261,13 +261,13 @@ test.group('defineApp', () => {
         status: 404,
         message: `Unknown action "${resource}.approve"`,
       })
-      assert.deepEqual(importAttempts, [])
+      assert.deepEqual(imports, [])
     })
 
-  test('return 404 for unknown views, zones and actions on a registered resource', async ({
+  test('give a 404 for a view, a zone and an action that the resource does not define', async ({
     assert,
   }) => {
-    const { resources } = createResourceMapsWithImportLog()
+    const { resources } = countedResourceMap()
     const app = defineApp({
       title: 'Acme admin',
       resources,
@@ -289,11 +289,11 @@ test.group('defineApp', () => {
     )
   })
 
-  test('throw RuntimeException on first access if the resource name differs from its map key', async ({
+  test('throw RuntimeException at the first call when the name of the module differs from its key', async ({
     assert,
   }) => {
     assert.plan(2)
-    const { misnamedResources } = createResourceMapsWithImportLog()
+    const { misnamedResources } = countedResourceMap()
     const app = defineApp({
       title: 'Acme admin',
       resources: misnamedResources,
@@ -311,16 +311,16 @@ test.group('defineApp', () => {
       assert.equal((error as Error).name, 'RuntimeException')
       assert.equal(
         (error as Error).message,
-        'The module registered as "customers" defines the resource "clients". Use the same name in the resource map and defineResource()'
+        'The resource module under "customers" defines the resource "clients". Make the key and the name the same'
       )
     }
   })
 
-  test('throw RuntimeException on first access if the module lacks a default export', async ({
+  test('throw RuntimeException at the first call when the module has no default export', async ({
     assert,
   }) => {
     assert.plan(2)
-    const { noDefaultResources } = createResourceMapsWithImportLog()
+    const { noDefaultResources } = countedResourceMap()
     const app = defineApp({
       title: 'Acme admin',
       resources: noDefaultResources,
@@ -338,38 +338,35 @@ test.group('defineApp', () => {
       assert.equal((error as Error).name, 'RuntimeException')
       assert.equal(
         (error as Error).message,
-        `The module registered as "invoices" has no default export. Set the default export to defineResource('invoices')`
+        `The resource module under "invoices" has no default export. Export its "defineResource('invoices')" as default`
       )
     }
   })
 
-  test('propagate the original resource import error', async ({ assert }) => {
-    const { resourcesThatFailFirstImport, firstImportError } = createResourceMapsWithImportLog()
+  test('give the original error of a load that fails', async ({ assert }) => {
+    const { unstableResources, unstableError } = countedResourceMap()
     const app = defineApp({
       title: 'Acme admin',
-      resources: resourcesThatFailFirstImport,
+      resources: unstableResources,
       home: { resource: 'invoices', view: 'index' },
       navigation: [],
     })
 
-    const renderPromise = app.renderView(
-      new ContextFactory().merge({ kind: 'view', user: {} }).create(),
-      {
-        resource: 'invoices',
-        view: 'index',
-        args: [],
-      }
-    )
+    const call = app.renderView(new ContextFactory().merge({ kind: 'view', user: {} }).create(), {
+      resource: 'invoices',
+      view: 'index',
+      args: [],
+    })
 
-    await assert.rejects(() => renderPromise, 'The disk is busy')
-    assert.strictEqual(await renderPromise.catch((error: unknown) => error), firstImportError)
+    await assert.rejects(() => call, 'The disk is busy')
+    assert.strictEqual(await call.catch((error: unknown) => error), unstableError)
   })
 
-  test('retry a failed resource import on the next lookup', async ({ assert }) => {
-    const { resourcesThatFailFirstImport, importAttempts } = createResourceMapsWithImportLog()
+  test('import the module again at the next call after a load that fails', async ({ assert }) => {
+    const { unstableResources, imports } = countedResourceMap()
     const app = defineApp({
       title: 'Acme admin',
-      resources: resourcesThatFailFirstImport,
+      resources: unstableResources,
       home: { resource: 'invoices', view: 'index' },
       navigation: [],
     })
@@ -396,19 +393,23 @@ test.group('defineApp', () => {
       status: 200,
       content: [{ kind: 'note', title: 'Invoices' }],
     })
-    assert.deepEqual(importAttempts, ['invoices', 'invoices'])
+    assert.deepEqual(imports, ['invoices', 'invoices'])
   })
 
-  test('throw InvalidArgumentsException for a non-function resource entry', ({ assert }) => {
-    assertInvalidAppDefinition(
+  test('throw InvalidArgumentsException when a value of resources is not a function', ({
+    assert,
+  }) => {
+    assertRefused(
       assert,
-      createAppDefinition({ resources: { invoices: '#backlit/invoices' } }),
+      definitionWith({ resources: { invoices: '#backlit/invoices' } }),
       `Invalid defineApp options. The "resources.invoices" option must be a function that imports the resource module, such as "() => import('#backlit/invoices')"`
     )
   })
 
-  test('accept an unknown view name without loading the resource', ({ assert }) => {
-    const { resources, importAttempts } = createResourceMapsWithImportLog()
+  test('accept a view that the resource does not define, with no resource module loaded', ({
+    assert,
+  }) => {
+    const { resources, imports } = countedResourceMap()
 
     const app = defineApp({
       title: 'Acme admin',
@@ -418,7 +419,7 @@ test.group('defineApp', () => {
     })
 
     assert.deepEqual(app.getManifest()?.home, { resource: 'invoices', view: 'archive' })
-    assert.deepEqual(importAttempts, [])
+    assert.deepEqual(imports, [])
   })
 
   test('throw InvalidArgumentsException when the options are {label}')
@@ -429,11 +430,7 @@ test.group('defineApp', () => {
       { label: 'a string', definition: 'Acme admin' },
     ])
     .run(({ assert }, { definition }) => {
-      assertInvalidAppDefinition(
-        assert,
-        definition,
-        'Invalid defineApp options. The options must be an object'
-      )
+      assertRefused(assert, definition, 'Invalid defineApp options. The options must be an object')
     })
 
   test('throw InvalidArgumentsException when resources is {label}')
@@ -443,9 +440,9 @@ test.group('defineApp', () => {
       { label: 'a string', resources: '#backlit' },
     ])
     .run(({ assert }, { resources }) => {
-      assertInvalidAppDefinition(
+      assertRefused(
         assert,
-        createAppDefinition({ resources }),
+        definitionWith({ resources }),
         'Invalid defineApp options. The "resources" option must be an object'
       )
     })
@@ -457,9 +454,9 @@ test.group('defineApp', () => {
       { label: 'a number', title: 42 },
     ])
     .run(({ assert }, { title }) => {
-      assertInvalidAppDefinition(
+      assertRefused(
         assert,
-        createAppDefinition({ title }),
+        definitionWith({ title }),
         'Invalid defineApp options. The "title" option must be a non-empty string'
       )
     })
@@ -474,9 +471,9 @@ test.group('defineApp', () => {
       { label: 'in a home that is missing', home: undefined },
     ])
     .run(({ assert }, { home }) => {
-      assertInvalidAppDefinition(
+      assertRefused(
         assert,
-        createAppDefinition({ home }),
+        definitionWith({ home }),
         'Invalid defineApp options. The "home.resource" option must be a key of "resources"'
       )
     })
@@ -488,9 +485,9 @@ test.group('defineApp', () => {
       { label: 'a number', view: 1 },
     ])
     .run(({ assert }, { view }) => {
-      assertInvalidAppDefinition(
+      assertRefused(
         assert,
-        createAppDefinition({ home: { resource: 'invoices', view } }),
+        definitionWith({ home: { resource: 'invoices', view } }),
         'Invalid defineApp options. The "home.view" option must be a non-empty string'
       )
     })
@@ -502,9 +499,9 @@ test.group('defineApp', () => {
       { label: 'a string', navigation: 'Invoices' },
     ])
     .run(({ assert }, { navigation }) => {
-      assertInvalidAppDefinition(
+      assertRefused(
         assert,
-        createAppDefinition({ navigation }),
+        definitionWith({ navigation }),
         'Invalid defineApp options. The "navigation" option must be an array'
       )
     })
@@ -517,9 +514,9 @@ test.group('defineApp', () => {
       { label: 'in an entry that is null', entry: null },
     ])
     .run(({ assert }, { entry }) => {
-      assertInvalidAppDefinition(
+      assertRefused(
         assert,
-        createAppDefinition({
+        definitionWith({
           navigation: [{ label: 'Invoices', to: { resource: 'invoices', view: 'index' } }, entry],
         }),
         'Invalid defineApp options. The "navigation[1].label" option must be a non-empty string'
@@ -535,9 +532,9 @@ test.group('defineApp', () => {
       { label: 'in a "to" that is missing', to: undefined },
     ])
     .run(({ assert }, { to }) => {
-      assertInvalidAppDefinition(
+      assertRefused(
         assert,
-        createAppDefinition({
+        definitionWith({
           navigation: [
             { label: 'Invoices', to: { resource: 'invoices', view: 'index' } },
             { label: 'Customers', to },
@@ -554,9 +551,9 @@ test.group('defineApp', () => {
       { label: 'a number', view: 1 },
     ])
     .run(({ assert }, { view }) => {
-      assertInvalidAppDefinition(
+      assertRefused(
         assert,
-        createAppDefinition({
+        definitionWith({
           navigation: [
             { label: 'Invoices', to: { resource: 'invoices', view: 'index' } },
             { label: 'Customers', to: { resource: 'customers', view } },

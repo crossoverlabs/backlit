@@ -15,7 +15,7 @@ import { fields, FieldsFactory } from '../../src/main.ts'
 import { NODE_FOR, VALUE_FOR } from '../../src/symbols.ts'
 
 test.group('Field | macros', () => {
-  test('register a custom field kind with a factory macro', ({ assert, cleanup }) => {
+  test('add a field kind to the factory with macro', ({ assert, cleanup }) => {
     FieldsFactory.macro('rating', function (name, options) {
       return new RatingFieldBuilder(name, options)
     })

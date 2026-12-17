@@ -8,8 +8,9 @@
  */
 
 /**
- * Return an empty string for null or undefined. Preserve strings, convert
- * numbers, booleans and bigints with `String`, and use JSON for other values.
+ * A value of any kind as plain text: a string stays, a number, a boolean or a
+ * bigint becomes its string, `null` and `undefined` become empty, and each
+ * other value becomes its JSON.
  */
 export class PlainText {
   #value: unknown

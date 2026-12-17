@@ -39,12 +39,12 @@ import type * as sdkTypes from '../../src/types/main.ts'
 import * as symbols from '../../src/symbols.ts'
 
 test.group('Types | root entry | errors', () => {
-  test('re-export Foundation errors under errors', ({ expectTypeOf }) => {
+  test('give the errors of foundation as errors', ({ expectTypeOf }) => {
     expectTypeOf(sdk.errors).toEqualTypeOf(foundationErrors)
     expectTypeOf(sdk.errors.E_MISSING_COOKIE).toBeConstructibleWith(['session'])
   })
 
-  test('exclude field remapper and range errors from the SDK root', ({ expectTypeOf }) => {
+  test('give no error of its own', ({ expectTypeOf }) => {
     expectTypeOf(sdk).not.toHaveProperty('E_MISSING_FIELD_REMAPPER')
     expectTypeOf(sdk).not.toHaveProperty('E_UNKNOWN_FIELD_REMAPPER_ROLE')
     expectTypeOf(sdk).not.toHaveProperty('E_MISSING_BAR_MAX')
@@ -53,7 +53,7 @@ test.group('Types | root entry | errors', () => {
 })
 
 test.group('Types | root entry | symbols', () => {
-  test('export symbols through the symbols subpath', ({ expectTypeOf }) => {
+  test('give the symbols from the symbols subpath', ({ expectTypeOf }) => {
     expectTypeOf(symbols.NODE_FOR).toBeSymbol()
     expectTypeOf(symbols.VALUE_FOR).toBeSymbol()
     expectTypeOf(symbols.FIELD_NAME).toBeSymbol()
@@ -61,7 +61,7 @@ test.group('Types | root entry | symbols', () => {
     expectTypeOf(symbols.FIELD_ROW).toBeSymbol()
   })
 
-  test('exclude symbols from the SDK root', ({ expectTypeOf }) => {
+  test('refuse the symbols from the root', ({ expectTypeOf }) => {
     expectTypeOf(sdk).not.toHaveProperty('NODE_FOR')
     expectTypeOf(sdk).not.toHaveProperty('VALUE_FOR')
     expectTypeOf(sdk).not.toHaveProperty('FIELD_NAME')
@@ -71,18 +71,18 @@ test.group('Types | root entry | symbols', () => {
 })
 
 test.group('Types | root entry | constants', () => {
-  test('export the zone ID header name as a constant', ({ expectTypeOf }) => {
+  test('give the header of the zone ID as a constant', ({ expectTypeOf }) => {
     expectTypeOf<typeof sdk.ZONE_ID_HEADER>().toEqualTypeOf<'x-backlit-zone-id'>()
   })
 })
 
 test.group('Types | root entry | types of foundation and protocol', () => {
-  test('re-export HttpErrorReporter from Foundation', ({ expectTypeOf }) => {
+  test('give HttpErrorReporter of foundation', ({ expectTypeOf }) => {
     expectTypeOf<HttpErrorReporter>().toEqualTypeOf<FoundationHttpErrorReporter>()
     expectTypeOf<sdkTypes.HttpErrorReporter>().toEqualTypeOf<FoundationHttpErrorReporter>()
   })
 
-  test('re-export protocol field types', ({ expectTypeOf }) => {
+  test('give the field types of protocol', ({ expectTypeOf }) => {
     expectTypeOf<Field>().toEqualTypeOf<protocol.Field>()
     expectTypeOf<FieldBase>().toEqualTypeOf<protocol.FieldBase>()
     expectTypeOf<FieldRole>().toEqualTypeOf<protocol.FieldRole>()
@@ -100,14 +100,14 @@ test.group('Types | root entry | types of foundation and protocol', () => {
     >()
   })
 
-  test('re-export protocol number and tone types', ({ expectTypeOf }) => {
+  test('give the number and tone types of protocol', ({ expectTypeOf }) => {
     expectTypeOf<NumberFormat>().toEqualTypeOf<protocol.NumberFormat>()
     expectTypeOf<NumberFormats>().toEqualTypeOf<protocol.NumberFormats>()
     expectTypeOf<NumberPlainOptions>().toEqualTypeOf<protocol.NumberPlainOptions>()
     expectTypeOf<Tone>().toEqualTypeOf<protocol.Tone>()
   })
 
-  test('re-export protocol block and response types', ({ expectTypeOf }) => {
+  test('give the block and response types of protocol', ({ expectTypeOf }) => {
     expectTypeOf<Block>().toEqualTypeOf<protocol.Block>()
     expectTypeOf<Slot>().toEqualTypeOf<protocol.Slot>()
     expectTypeOf<ZoneNode>().toEqualTypeOf<protocol.ZoneNode>()
@@ -118,7 +118,7 @@ test.group('Types | root entry | types of foundation and protocol', () => {
     expectTypeOf<ErrorResponse>().toEqualTypeOf<protocol.ErrorResponse>()
   })
 
-  test('export block and response types through the types subpath', ({ expectTypeOf }) => {
+  test('give the block and response types from the types subpath', ({ expectTypeOf }) => {
     expectTypeOf<sdkTypes.Block>().toEqualTypeOf<protocol.Block>()
     expectTypeOf<sdkTypes.Slot>().toEqualTypeOf<protocol.Slot>()
     expectTypeOf<sdkTypes.ZoneNode>().toEqualTypeOf<protocol.ZoneNode>()
@@ -129,7 +129,7 @@ test.group('Types | root entry | types of foundation and protocol', () => {
     expectTypeOf<sdkTypes.ErrorResponse>().toEqualTypeOf<protocol.ErrorResponse>()
   })
 
-  test('match the corresponding exports from the types subpath', ({ expectTypeOf }) => {
+  test('give the same types from the types subpath', ({ expectTypeOf }) => {
     expectTypeOf<sdkTypes.Field>().toEqualTypeOf<protocol.Field>()
     expectTypeOf<sdkTypes.FieldRole>().toEqualTypeOf<protocol.FieldRole>()
     expectTypeOf<sdkTypes.NumberFormats>().toEqualTypeOf<protocol.NumberFormats>()

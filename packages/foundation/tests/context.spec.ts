@@ -13,7 +13,10 @@ import { ContextFactory } from '../src/factories/main.ts'
 import { Context } from '../src/main.ts'
 
 test.group('Context | macros', () => {
-  test('bind a macro to the current context', ({ assert, cleanup }) => {
+  test('call a method that a package adds with macro, with the context as this', ({
+    assert,
+    cleanup,
+  }) => {
     Context.macro('can', function (this: Context, ability: string) {
       return `${this.resource}.${ability}` === 'invoices.view'
     })
@@ -27,7 +30,7 @@ test.group('Context | macros', () => {
     assert.isFalse(ctx.can('delete'))
   })
 
-  test('read the locale from a custom getter', ({ assert, cleanup }) => {
+  test('give the value of a getter that a package adds', ({ assert, cleanup }) => {
     Context.getter('locale', function (this: Context) {
       return this.protocol === 'backlit' ? 'en' : 'fr'
     })
@@ -40,7 +43,7 @@ test.group('Context | macros', () => {
     assert.equal(ctx.locale, 'en')
   })
 
-  test('compute a singleton getter once per context', ({ assert, cleanup }) => {
+  test('compute a singleton getter one time for each context', ({ assert, cleanup }) => {
     const stack: string[] = []
     Context.getter(
       'locale',
@@ -65,19 +68,19 @@ test.group('Context | macros', () => {
 })
 
 test.group('Context | args and params', () => {
-  test('preserve the arguments supplied by the integration', ({ assert }) => {
+  test('give the args of the integration', ({ assert }) => {
     const ctx = new ContextFactory().merge({ kind: 'zone', name: 'payments', args: ['7'] }).create()
 
     assert.deepEqual(ctx.args, ['7'])
   })
 
-  test('default to an empty argument list', ({ assert }) => {
+  test('give no args when the integration gives none', ({ assert }) => {
     const ctx = new ContextFactory().create()
 
     assert.deepEqual(ctx.args, [])
   })
 
-  test('initialize ctx.params as an empty object with a null prototype', ({ assert }) => {
+  test('give empty params with no prototype before the handler runs', ({ assert }) => {
     const ctx = new ContextFactory().merge({ args: ['7'] }).create()
 
     assert.deepEqual(Object.keys(ctx.params), [])

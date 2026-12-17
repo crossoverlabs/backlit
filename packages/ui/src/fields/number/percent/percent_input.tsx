@@ -17,8 +17,10 @@ import { PercentScale } from './percent_scale.ts'
 import type { FieldInputProps } from '../../../types.ts'
 
 /**
- * Display a ratio of 0.42 as 42%. The limits are ratios and the step is
- * in percentage points. A suffix follows the percent sign, as in "% of budget".
+ * Edits a share of a whole in percent units, with a fixed "%" after the
+ * value: the form holds `0.42`, and the input shows 42. `min` and `max` are
+ * ratios, as the value is, and `step` is in percent units. The suffix of the
+ * field follows the "%": "% of budget".
  */
 export function PercentInput(
   props: FieldInputProps<Extract<NumberField, { role: 'input'; format: 'percent' }>>
@@ -28,7 +30,7 @@ export function PercentInput(
       {...props}
       format={new FractionDigits(props.field.decimals).toFormat()}
       scale={new PercentScale(props.field.decimals)}
-      {...Affixes.fromField(props.field).wrapMarkers({ suffix: '%' })}
+      {...Affixes.fromField(props.field).around({ suffix: '%' })}
     />
   )
 }

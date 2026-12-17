@@ -10,12 +10,15 @@ const linesClasses = {
 }
 
 /**
- * Use `lines="full"` to wrap text and preserve line breaks. This is the default.
- * With `lines="line"`, truncate long text with an ellipsis while keeping the
- * full value in the DOM.
+ * A text value. `lines` gives how much of the text shows:
  *
- * The `min-w-0` class lets the text shrink in a flex row so the ellipsis appears
- * beside an indicator dot.
+ * - `full`, the default, shows the text in full. It wraps, and keeps its
+ *   line breaks.
+ * - `line` shows the text on one line, with an ellipsis where it is cut.
+ *   The full text stays in the DOM.
+ *
+ * `min-w-0` lets the text shrink in a flex row, such as next to the dot of
+ * an indicator, so the ellipsis shows.
  */
 function TextValue({
   lines = 'full',

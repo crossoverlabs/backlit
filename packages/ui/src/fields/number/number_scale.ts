@@ -8,14 +8,15 @@
  */
 
 /**
- * Convert between the units used by the form and the input. Preserve
- * `null` for an empty value and `undefined` for a missing limit.
+ * Converts the value in the form to the number that the input shows, and
+ * back, for a format that edits in another unit than it stores. A missing
+ * value or limit stays missing.
  */
 export interface NumberScale {
-  /** Convert the stored value to the unit displayed in the input. */
-  toDisplayValue(value: number | null): number | null
-  /** Convert the edited value back to the stored unit. */
-  toFormValue(inputValue: number | null): number | null
-  /** Convert a minimum or maximum to the input unit. */
-  toInputLimit(limit: number | undefined): number | undefined
+  /** The value in the form as the number that the input shows. */
+  toShown(value: number | null): number | null
+  /** The number that the person typed as the value for the form. */
+  toValue(shown: number | null): number | null
+  /** A limit of the field, in the unit of the value, in the unit of the input. */
+  toLimit(limit: number | undefined): number | undefined
 }

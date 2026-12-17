@@ -1,6 +1,6 @@
 /*
  * The declarations that an app merges into `@usebacklit/sdk`: the fields of
- * `User`, and a value that a middleware function sets on `Context`.
+ * `User`, and a value that a middleware sets on `Context`.
  */
 
 declare module '@usebacklit/sdk' {

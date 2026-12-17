@@ -12,17 +12,17 @@ This guide covers how to assemble your resources and client startup manifest wit
 
 ## Overview
 
-Before the client opens a view, it needs the app title, home screen and navigation links. Backlit sends these settings in a **manifest**.
+A Backlit admin panel needs two things on startup: a way to locate and load your resource modules when requests arrive, and a **manifest** that tells the client how to render its shell (the app title, home screen, and navigation links) before loading any view.
 
-Use `defineApp` to declare the manifest and register your resources in one file, such as `app/backlit/app.ts`. It returns an `App` instance. The server can send the manifest immediately because it only imports a resource when a request needs it.
+`defineApp` declares both in one file (for example, `app/backlit/app.ts`) and returns an `App` instance. Because `defineApp` accepts lazy dynamic imports for each resource, the server serves the manifest immediately without importing a single resource module, and loads each resource only when a call needs it.
 
-Register middleware when you mount the app, for example with `adonisjs(router, { middleware })`. Each integration can then run its own middleware. An HTTP request and a CLI command can use different authentication methods.
+`defineApp` does not accept middleware. Middleware belongs to each integration when you mount the app (such as `adonisjs(router, { middleware })`), so an HTTP route and a background or CLI integration can run the middleware appropriate for their transport.
 
 ## Declaring your app
 
 Call `defineApp({ title, resources, home, navigation })` from `@usebacklit/sdk` and export the returned `App` instance so your router or server entry point can mount it.
 
-Each key in `resources` names a resource. Its value is a function that imports the module, such as `() => import('#backlit/invoices')`. Export the result of `defineResource(name)` as the module’s default export. For `home` and each navigation link’s `to` address, choose a view without parameters and supply `{ resource, view }`.
+Each entry in `resources` maps a resource name to a lazy import function (such as `() => import('#backlit/invoices')`) whose module default-exports a resource created with `defineResource(name)`. Both `home` and each `navigation` entry's `to` address point to a view with no parameters (`{ resource, view }`).
 
 In the following example, `app/backlit/app.ts` defines the `Acme admin` app with two lazy-loaded resources, sets `invoices.index` as the home view, and lists both resources in the navigation:
 
@@ -45,25 +45,25 @@ export default defineApp({
 
 ### Type safety on `home` and `navigation`
 
-TypeScript checks `home.resource` and each navigation link’s `to.resource` against the keys in `resources`. A typo such as `'invoicse'` fails at compile time.
+TypeScript infers the valid resource names from the keys of your `resources` object. If you write a typo in `home.resource` or in any `navigation` entry's `to.resource` (such as `'invoicse'`), TypeScript rejects it at compile time.
 
-TypeScript accepts any string for the view name. The SDK builds the manifest before importing your resources, so it checks the view when the client requests it. The client receives a 404 if the view is missing or requires parameters.
+View names in `home` and `navigation` are typed as `string` rather than checked against the resource module's exports, because resource modules are lazily imported and the manifest is built without loading them. If a navigation entry points to a view that the resource does not define (or a view that requires parameters), requesting that view returns a `404` `error` response.
 
 ## How lazy resource loading works
 
-The first request for a view, zone or action loads its resource. Later requests reuse it.
+When a request arrives for a view, zone, or action in a resource:
 
-1. Backlit checks the keys you declared in `resources`. An unknown name returns 404 without importing a module.
-2. Backlit calls the import function and caches the promise. Concurrent requests for the same resource share that promise.
-3. Backlit checks that the module exports a default resource and that its name matches the key in `resources`. A successful import stays cached for the lifetime of the app.
-4. If the import or validation fails, Backlit removes the promise so the next request can retry. For HTTP requests, the kernel passes the original error to `onError` and returns 500.
+1. Backlit checks whether `resources` has an own property matching the requested resource name. If the name is not in `resources`, Backlit returns a `404` `error` response without importing anything.
+2. On the first call to a registered resource, Backlit invokes its lazy import function once and caches the resulting promise for the lifetime of the app. Concurrent calls to the same resource share that single import.
+3. Backlit verifies that the imported module has a default export and that the exported resource's `name` matches its key in `resources`.
+4. If the import throws or fails validation, Backlit removes the failed load from its cache so the next call retries the import. Through an HTTP adapter, the failing request receives a `500` `error` response and reports the original error to `onError`.
 
-`defineApp` checks the map itself at startup. It throws `InvalidArgumentsException` if `resources` is not an object or if any entry is not a function.
+Passing a non-object for `resources` or a non-function value for any entry throws `InvalidArgumentsException` immediately when `defineApp` runs.
 
 :::warning
-If the module lacks a default export or the name passed to `defineResource` differs from the map key, the resolver throws `RuntimeException` on the first request.
+The key in `defineApp`'s `resources` map must match the name passed to `defineResource` inside the module, and the module must export the resource as its default export. If they differ or the default export is missing, the first call to that resource throws `RuntimeException`.
 
-Use the same resource name in both files.
+Match the key and resource name in both files:
 
 ```ts title="app/backlit/invoices.ts"
 import { defineResource } from '@usebacklit/sdk'
@@ -89,7 +89,7 @@ export default defineApp({
 
 ## The client manifest
 
-`defineApp` sets the manifest’s `backlit` property to the package version. On the server, `app.getManifest()` returns `Manifest | null` without calling the resolver. A client can fetch the manifest with `GET <prefix>/manifest`. The server responds with status `200` and content type `application/vnd.backlit+json` without importing any resources.
+`defineApp` builds the `Manifest` object passed to `App` and stamps `backlit` with the release version of the Backlit packages. You can read the manifest directly on the server with `app.getManifest()`, which returns `Manifest | null` without invoking the resolver. When the client requests `GET <prefix>/manifest`, the server returns the manifest with status `200`, content type `application/vnd.backlit+json`, and zero resource modules loaded:
 
 ```json
 {

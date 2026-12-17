@@ -9,25 +9,24 @@
 
 import type React from 'react'
 import type { BlockShape } from '@usebacklit/protocol'
-import { useReportDefect } from '@usebacklit/ui-core'
+import { useDefect } from '@usebacklit/ui-core'
 
 import { useBacklit } from '../context.ts'
 import type { BlockProps } from '../types.ts'
 
 /**
- * Render the component registered for this block kind. If none is registered,
- * report a defect and render the fallback block if the app supplies one.
+ * Renders one block through the component of its kind in `components`. A
+ * kind with no component renders `fallbackBlock` of `components`, or nothing
+ * when the app gives none, and reports a defect once.
  */
 export function BlockNode({ node }: { node: BlockShape }): React.ReactElement | null {
   const { components } = useBacklit()
   const registry = components as Record<string, React.ComponentType<BlockProps> | undefined>
-  // Ignore inherited registry keys such as `constructor`.
+  // `Object.hasOwn` keeps a kind such as `constructor` off the prototype of the registry.
   const Component = Object.hasOwn(registry, node.kind) ? registry[node.kind] : undefined
 
-  useReportDefect(
-    Component === undefined ? `no component for block kind "${node.kind}".` : undefined
-  )
+  useDefect(Component === undefined ? `no component for block kind "${node.kind}".` : undefined)
 
-  const BlockComponent = Component ?? components.fallbackBlock
-  return BlockComponent === undefined ? null : <BlockComponent node={node} />
+  const Shown = Component ?? components.fallbackBlock
+  return Shown === undefined ? null : <Shown node={node} />
 }

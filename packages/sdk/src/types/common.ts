@@ -10,8 +10,9 @@
 import type { FieldBase } from '@usebacklit/protocol'
 
 /**
- * Optional field label and description inherited from the protocol’s
- * `FieldBase`.
+ * The label and the description of a field, as options of a field
+ * declaration. Each one is optional. The types and their docblocks come
+ * from `FieldBase` of `protocol`.
  *
  * @example
  * ```ts
@@ -21,9 +22,9 @@ import type { FieldBase } from '@usebacklit/protocol'
 export type FieldLabelOptions = Partial<Pick<FieldBase, 'label' | 'description'>>
 
 /**
- * Report a value that could not be sent. A reporter can throw, warn or collect
- * the defect. Returning `undefined` lets a remapper write `return
- * report(reason)`.
+ * Reports a value that could not be sent, and returns `undefined` so the
+ * caller can return it in the same statement. Where the defect goes, and
+ * what to do about it — throw, warn, or collect — are the reporter's.
  *
  * @example
  * ```ts

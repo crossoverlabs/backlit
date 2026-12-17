@@ -8,12 +8,12 @@ import {
   FieldInput,
   FieldValue,
   useNavigation,
-  useIsBacklitBusy,
+  useProgress,
   type ComponentRegistry,
   type FieldInputProps,
   type FieldValueProps,
   type NavigationEntry,
-  type ShellNavigationEntry,
+  type ShellEntry,
 } from '@usebacklit/ui'
 import { createMemoryRouter } from '@usebacklit/ui/memory-router'
 
@@ -35,7 +35,7 @@ test('adds a key for the merged kind and for the merged role', () => {
   >()
 })
 
-test('BacklitProvider accepts the app’s component registry', () => {
+test('gives the components of the app to the provider', () => {
   const element = (
     <BacklitProvider router={createMemoryRouter('/')} endpoint="/backlit" components={components}>
       {null}
@@ -45,7 +45,7 @@ test('BacklitProvider accepts the app’s component registry', () => {
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('includes dot, check and badge in the props of the built-in boolean summary component', () => {
+test('hands the built-in variants to the built-in component from a component of the merged variant', () => {
   expectTypeOf(builtinComponents.booleanSummary)
     .parameter(0)
     .toEqualTypeOf<FieldValueProps<Extract<BooleanField, { role: 'summary' }>>>()
@@ -66,7 +66,7 @@ test('refuses a component of the merged kind under the key of another role', () 
   expectTypeOf(registry).toEqualTypeOf<ComponentRegistry>()
 })
 
-test('checks which rating and print nodes FieldValue and FieldInput accept', () => {
+test('renders a node of the merged kind and of the merged role', () => {
   const summary = {} as Extract<RatingField, { role: 'summary' }>
   const input = {} as Extract<RatingField, { role: 'input' }>
   const printed = {} as Extract<BooleanField, { role: 'print' }>
@@ -80,7 +80,7 @@ test('checks which rating and print nodes FieldValue and FieldInput accept', () 
   expectTypeOf(<FieldInput field={printed} name="isPaid" />).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('a text badge accepts the custom brand tone', () => {
+test('carries the merged tone on a text node', () => {
   const node: Extract<TextField, { role: 'summary' }> = {
     kind: 'text',
     name: 'plan',
@@ -93,20 +93,17 @@ test('a text badge accepts the custom brand tone', () => {
   expectTypeOf(<FieldValue field={node} value="Pro" />).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('renders DefaultShell and its navigation and busy state hooks from the built ui package', () => {
+test('renders DefaultShell and its navigation and progress hooks from the built ui package', () => {
   function AppShell({ children }: { children: React.ReactNode }) {
     const entries = useNavigation((items) => [...items, { label: 'Reports', to: '/reports' }])
-    const isBusy = useIsBacklitBusy()
+    const busy = useProgress()
 
-    expectTypeOf(entries).toEqualTypeOf<ShellNavigationEntry[]>()
-    expectTypeOf(isBusy).toEqualTypeOf<boolean>()
+    expectTypeOf(entries).toEqualTypeOf<ShellEntry[]>()
+    expectTypeOf(busy).toEqualTypeOf<boolean>()
 
     return (
       <DefaultShell
-        transformNavigation={(items: NavigationEntry[]) => [
-          ...items,
-          { label: 'Reports', to: '/reports' },
-        ]}
+        navigation={(items: NavigationEntry[]) => [...items, { label: 'Reports', to: '/reports' }]}
         sidebarOpen
         onSidebarOpenChange={(_open: boolean) => {}}
       >

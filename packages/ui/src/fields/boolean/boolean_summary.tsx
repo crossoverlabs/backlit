@@ -15,8 +15,9 @@ import { BooleanCheck } from './boolean_check.tsx'
 import type { FieldValueProps } from '../../types.ts'
 
 /**
- * Show a boolean in a list. Use a check mark for the default and unknown
- * variants. Render nothing for missing values.
+ * A boolean in a list-style view. `check` is the default, and a variant that
+ * this component does not know draws as `check`. A value that is not set
+ * draws nothing.
  */
 export function BooleanSummary({
   field,

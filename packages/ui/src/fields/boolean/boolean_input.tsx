@@ -14,7 +14,10 @@ import { BooleanCheckboxInput } from './boolean_checkbox_input.tsx'
 import { BooleanToggleInput } from './boolean_toggle_input.tsx'
 import type { FieldInputProps } from '../../types.ts'
 
-/** Use a checkbox unless the field requests a toggle. */
+/**
+ * Edits a boolean. `checkbox` is the default, and a variant that this
+ * component does not know draws as `checkbox`.
+ */
 export function BooleanInput({
   field,
   name,

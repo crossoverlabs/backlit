@@ -1,22 +1,22 @@
 import type { GetFieldRoleAndVariantFor, NumberFormatAndOptions, Tone } from '@usebacklit/protocol'
 
-/** Build `isPaid` as a boolean field. */
-export function booleanField<const FieldOptions extends GetFieldRoleAndVariantFor<'boolean'>>(
-  fieldOptions: FieldOptions
+/** A boolean field named `isPaid`, as the server sends it in one role and variant. */
+export function booleanField<const RoleAndVariant extends GetFieldRoleAndVariantFor<'boolean'>>(
+  roleAndVariant: RoleAndVariant
 ) {
-  return { kind: 'boolean' as const, name: 'isPaid', label: 'Paid', ...fieldOptions }
+  return { kind: 'boolean' as const, name: 'isPaid', label: 'Paid', ...roleAndVariant }
 }
 
-/** Build `status` as a text field with an optional tone. */
-export function textField<const FieldOptions extends GetFieldRoleAndVariantFor<'text'>>(
-  fieldOptions: FieldOptions & { tone?: Tone }
+/** A text field named `status`, as the server sends it in one role and variant. */
+export function textField<const RoleAndVariant extends GetFieldRoleAndVariantFor<'text'>>(
+  roleAndVariant: RoleAndVariant & { tone?: Tone }
 ) {
-  return { kind: 'text' as const, name: 'status', label: 'Status', ...fieldOptions }
+  return { kind: 'text' as const, name: 'status', label: 'Status', ...roleAndVariant }
 }
 
-/** Build `stock` as a number field with format-specific options. */
-export function numberField<const FieldOptions extends GetFieldRoleAndVariantFor<'number'>>(
-  fieldOptions: FieldOptions & NumberFormatAndOptions
+/** A number field named `stock`, as the server sends it in one role and variant. */
+export function numberField<const RoleAndVariant extends GetFieldRoleAndVariantFor<'number'>>(
+  roleAndVariant: RoleAndVariant & NumberFormatAndOptions
 ) {
-  return { kind: 'number' as const, name: 'stock', label: 'Stock', ...fieldOptions }
+  return { kind: 'number' as const, name: 'stock', label: 'Stock', ...roleAndVariant }
 }

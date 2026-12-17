@@ -8,38 +8,55 @@ import { NumberInputKeys } from '../../number/number_input_keys.ts'
 import { Icon } from '../../icons/icon.tsx'
 
 /*
- * Draw the border, shadow and focus ring around the whole group so the prefix
- * and suffix sit inside the input. Follow the input’s focus, validation and
- * disabled states. Reserve space on the right for the step buttons.
+ * The box of the input, drawn by the group, so a prefix and a suffix sit
+ * inside the box beside the editable text: 40px high, 8px corners, a 1px `--input` border
+ * with a darker bottom edge in light mode, `shadow-xs`, and a quiet focus
+ * ring. The group leaves room on the right for the step buttons. The focus,
+ * the invalid and the disabled styles follow the state of the input.
  */
 const groupClasses =
   'relative flex h-10 w-full min-w-0 rounded-md border border-input border-b-[color-mix(in_oklab,var(--input)_80%,var(--foreground))] bg-background pr-8 shadow-xs transition-[color,border-color,box-shadow] has-[[data-slot=number-input-input]:focus-visible]:border-ring has-[[data-slot=number-input-input]:focus-visible]:ring-2 has-[[data-slot=number-input-input]:focus-visible]:ring-ring/25 has-[[data-slot=number-input-input]:disabled]:cursor-not-allowed has-[[data-slot=number-input-input]:disabled]:opacity-50 has-[[data-slot=number-input-input]:disabled]:shadow-none has-[[data-slot=number-input-input][aria-invalid=true]]:border-destructive has-[[data-slot=number-input-input][aria-invalid=true]]:border-b-destructive has-[[data-slot=number-input-input][aria-invalid=true]]:ring-0 dark:border-b-input dark:bg-input/30 dark:shadow-none'
 
-/* Use left-aligned tabular digits. The surrounding group supplies the border. */
+/*
+ * The editable text, with tabular figures, 14px text and no box of its own.
+ * The value stays at the left edge, as in the text input.
+ */
 const inputClasses =
   'h-full min-w-0 flex-1 bg-transparent py-2 pr-1 pl-3 text-sm text-foreground tabular-nums outline-none selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground disabled:cursor-not-allowed'
 
-/* Keep the prefix outside the editable text. Clicking it focuses the input. */
+/*
+ * The fixed text before the value, in the muted colour. The person cannot
+ * select or edit it. A press on it puts the focus in the input. The editable
+ * text then starts 4px after it.
+ */
 const prefixClasses =
   'flex shrink-0 cursor-text items-center pr-1 pl-3 text-sm whitespace-nowrap text-muted-foreground select-none'
 
-/* Keep the suffix outside the editable text. Clicking it focuses the input. */
+/*
+ * The fixed text after the value, in the muted colour. The person cannot
+ * select or edit it. A press on it puts the focus in the input.
+ */
 const suffixClasses =
   'flex shrink-0 cursor-text items-center pr-2 pl-1 text-sm whitespace-nowrap text-muted-foreground select-none'
 
 /*
- * Stack the step buttons 4px inside the right edge. Reduce their corner radius
- * by the same amount. Base UI disables each button at its limit.
+ * One step button. The two buttons stack inside the input on the right, 4px
+ * from its edges, so their corners are the corners of the input less 4px.
+ * A button at a limit is disabled by Base UI, and draws at 40%.
  */
 const stepClasses =
   'flex flex-1 items-center justify-center text-muted-foreground transition-[color,background-color] hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40 [&>svg]:size-3'
 
-/** Let users adjust the value with the two step buttons or the arrow keys. */
+/**
+ * A number input with an up button and a down button stacked inside it on
+ * the right. The arrow keys step the value too. `NumberInput` draws it when
+ * `steppers` is on.
+ */
 function SteppedNumberInput({
   className,
   format,
   locale,
-  monospace: isMonospace = false,
+  monospace = false,
   prefix,
   suffix,
   ...props
@@ -50,7 +67,7 @@ function SteppedNumberInput({
 }) {
   const variantClasses = getVariantClasses('cn-number-input', {
     steppers: 'on',
-    font: isMonospace ? 'mono' : 'sans',
+    font: monospace ? 'mono' : 'sans',
   })
   const keys = new NumberInputKeys(format, locale)
   const prefixId = useId()
@@ -63,7 +80,7 @@ function SteppedNumberInput({
     .flat()
     .join(' ')
 
-  function handlePointerDown(event: React.PointerEvent<HTMLSpanElement>) {
+  function focusInput(event: React.PointerEvent<HTMLSpanElement>) {
     event.preventDefault()
     inputRef.current?.focus()
   }
@@ -85,7 +102,7 @@ function SteppedNumberInput({
             id={prefixId}
             data-slot="number-input-prefix"
             className={cn(prefixClasses, getVariantClasses('cn-number-input-prefix', {}))}
-            onPointerDown={handlePointerDown}
+            onPointerDown={focusInput}
           >
             {prefix}
           </span>
@@ -97,7 +114,7 @@ function SteppedNumberInput({
           className={cn(
             inputClasses,
             prefix !== undefined && 'pl-0',
-            isMonospace && 'font-mono',
+            monospace && 'font-mono',
             getVariantClasses('cn-number-input-input', {})
           )}
           onKeyDown={(event) => {
@@ -111,7 +128,7 @@ function SteppedNumberInput({
             id={suffixId}
             data-slot="number-input-suffix"
             className={cn(suffixClasses, getVariantClasses('cn-number-input-suffix', {}))}
-            onPointerDown={handlePointerDown}
+            onPointerDown={focusInput}
           >
             {suffix}
           </span>

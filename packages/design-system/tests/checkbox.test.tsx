@@ -12,7 +12,7 @@ test('clicking the checkbox checks it', async () => {
   await expect.element(control).toBeChecked()
 })
 
-test('clicking the checkbox calls onCheckedChange with true', async () => {
+test('clicking the checkbox gives true to onCheckedChange', async () => {
   const onCheckedChange = vi.fn()
   await render(<Checkbox aria-label="Paid" onCheckedChange={onCheckedChange} />)
 
@@ -37,7 +37,7 @@ test('an indeterminate checkbox reads as mixed', async () => {
     .toHaveAttribute('aria-checked', 'mixed')
 })
 
-test('the checkbox exposes its slot and class for theming', async () => {
+test('the checkbox gives a theme its slot and its class', async () => {
   await render(<Checkbox aria-label="Paid" />)
   const checkbox = page.getByRole('checkbox', { name: 'Paid' })
 

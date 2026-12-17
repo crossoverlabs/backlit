@@ -10,7 +10,7 @@
 import type React from 'react'
 import { Controller, useFormContext } from 'react-hook-form'
 
-/** The current field value and the props needed to edit it. */
+/** The state of one value of the form, as plain props for the component that draws it. */
 export interface FormControlState {
   value: unknown
   name: string
@@ -21,8 +21,9 @@ export interface FormControlState {
 }
 
 /**
- * Connect a field to the form library. Pass its state and callbacks to `render`
- * so input components can use plain props.
+ * Connects one value of the form to the component that draws it. It is the
+ * one component of `ui` that reads the form library. `render` gets the value
+ * and the callbacks of the form as plain props.
  */
 export function FormControl({
   name,

@@ -16,9 +16,10 @@ import { TextLine } from './text_line.tsx'
 import type { FieldValueProps } from '../../types.ts'
 
 /**
- * Show text in a list. Use the plain variant by default and for unknown
- * variants. `FieldValue` has already applied any record-specific tone to
- * `field.tone`. Render nothing for missing values.
+ * A text value in a list-style view. `plain` is the default, and a variant
+ * that this component does not know draws as `plain`. The tone of a record
+ * reaches it on `field.tone`, because `FieldValue` resolves the field first.
+ * A value that is not set draws nothing.
  */
 export function TextSummary({
   field,

@@ -12,10 +12,10 @@ import * as z from 'zod'
 
 import { defineResource } from '../../src/main.ts'
 import { ContextFactory } from '../../src/factories/main.ts'
-import { createAppWithResources, schemaWithIssues, VERSION } from '../helpers/resources.ts'
+import { appOf, schemaWithIssues, VERSION } from '../helpers/resources.ts'
 
 test.group('ActionDefinition', () => {
-  test('pass the validated input to the handler', async ({ assert }) => {
+  test('give the handler the output of its schema as the input', async ({ assert }) => {
     const inputs: unknown[] = []
     const invoices = defineResource('invoices')
     invoices.action('approve', ['id'], z.object({ note: z.string().trim() })).use((_ctx, input) => {
@@ -23,7 +23,7 @@ test.group('ActionDefinition', () => {
       return undefined
     })
 
-    await createAppWithResources(invoices).invokeAction(
+    await appOf(invoices).invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'approve', args: ['7'] },
       { note: '  Paid  ', ignored: true }
@@ -32,8 +32,10 @@ test.group('ActionDefinition', () => {
     assert.deepEqual(inputs, [{ note: 'Paid' }])
   })
 
-  test('return 422 with validation messages grouped by field', async ({ assert }) => {
-    const handlerCalls: string[] = []
+  test('give a 422 with the messages of each field when the input fails its schema', async ({
+    assert,
+  }) => {
+    const ran: string[] = []
     const invoices = defineResource('invoices')
     invoices
       .action(
@@ -45,11 +47,11 @@ test.group('ActionDefinition', () => {
         })
       )
       .use(() => {
-        handlerCalls.push('handler')
+        ran.push('handler')
         return undefined
       })
 
-    const response = await createAppWithResources(invoices).invokeAction(
+    const response = await appOf(invoices).invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'approve', args: ['7'] },
       { note: 'ok', lines: [{ amount: 10 }, { amount: 'ten' }] }
@@ -64,10 +66,10 @@ test.group('ActionDefinition', () => {
         'lines.1.amount': ['Give a number'],
       },
     })
-    assert.deepEqual(handlerCalls, [])
+    assert.deepEqual(ran, [])
   })
 
-  test('use each object segment’s key to build the field path', async ({ assert }) => {
+  test('key an issue by the key of each object segment of its path', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices
       .action(
@@ -79,7 +81,7 @@ test.group('ActionDefinition', () => {
       )
       .use(() => undefined)
 
-    const response = await createAppWithResources(invoices).invokeAction(
+    const response = await appOf(invoices).invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'approve', args: [] },
       { lines: [] }
@@ -93,7 +95,7 @@ test.group('ActionDefinition', () => {
     })
   })
 
-  test('preserve the order of validation messages for each field', async ({ assert }) => {
+  test('give each message of one field in the order of its issues', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices
       .action(
@@ -106,7 +108,7 @@ test.group('ActionDefinition', () => {
       )
       .use(() => undefined)
 
-    const response = await createAppWithResources(invoices).invokeAction(
+    const response = await appOf(invoices).invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'approve', args: [] },
       { note: 'ok' }
@@ -120,13 +122,13 @@ test.group('ActionDefinition', () => {
     })
   })
 
-  test('use an empty path for errors that apply to the entire input', async ({ assert }) => {
+  test('key an issue of the whole input with an empty path', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices
       .action('approve', [], z.object({ note: z.string() }, 'Send an object'))
       .use(() => undefined)
 
-    const response = await createAppWithResources(invoices).invokeAction(
+    const response = await appOf(invoices).invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'approve', args: [] },
       'not an object'
@@ -140,7 +142,7 @@ test.group('ActionDefinition', () => {
     })
   })
 
-  test('pass the input unchanged when the action has no schema', async ({ assert }) => {
+  test('give the handler the input as the client sent it with no schema', async ({ assert }) => {
     const inputs: unknown[] = []
     const invoices = defineResource('invoices')
     invoices.action('archive', ['id']).use((_ctx, input) => {
@@ -148,7 +150,7 @@ test.group('ActionDefinition', () => {
       return undefined
     })
 
-    await createAppWithResources(invoices).invokeAction(
+    await appOf(invoices).invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'archive', args: ['7'] },
       { reason: 'duplicate' }
@@ -157,11 +159,11 @@ test.group('ActionDefinition', () => {
     assert.deepEqual(inputs, [{ reason: 'duplicate' }])
   })
 
-  test('return success when the handler returns nothing', async ({ assert }) => {
+  test('give success when the handler returns nothing', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.action('archive', ['id']).use(async () => undefined)
 
-    const response = await createAppWithResources(invoices).invokeAction(
+    const response = await appOf(invoices).invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'archive', args: ['7'] },
       undefined
@@ -170,12 +172,12 @@ test.group('ActionDefinition', () => {
     assert.deepEqual(response, { backlit: VERSION, type: 'success', status: 200 })
   })
 
-  test('preserve the response returned by the handler', async ({ assert }) => {
+  test('give the Backlit response that the handler returns', async ({ assert }) => {
     const invoices = defineResource('invoices')
     const show = invoices.view('show', ['id'])
     invoices.action('approve', ['id']).use((ctx) => ctx.redirect(show, [ctx.params.id]))
 
-    const response = await createAppWithResources(invoices).invokeAction(
+    const response = await appOf(invoices).invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'approve', args: ['7'] },
       undefined
@@ -195,12 +197,12 @@ test.group('ActionDefinition', () => {
 
     await assert.rejects(
       () =>
-        createAppWithResources(invoices).invokeAction(
+        appOf(invoices).invokeAction(
           new ContextFactory().merge({ kind: 'action', user: {} }).create(),
           { resource: 'invoices', action: 'approve', args: [] },
           undefined
         ),
-      'The action "invoices.approve" has no handler. Register a handler with .use()'
+      'The action "invoices.approve" has no handler. Give it one with ".use()"'
     )
   })
 })

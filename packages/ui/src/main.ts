@@ -13,11 +13,11 @@ export {
   E_MISSING_DATA_PROVIDER,
   E_MISSING_DEFECTS_PROVIDER,
   RecordValue,
-  useReportDefect,
+  useDefect,
   useLeaveWarning,
   useManifest,
   useNavigation,
-  useIsBacklitBusy,
+  useProgress,
   useRefresh,
   useRouter,
   useView,
@@ -34,7 +34,7 @@ export {
   type RequestError,
   type RequestState,
   type RouterAdapterContract,
-  type ShellNavigationEntry,
+  type ShellEntry,
 } from '@usebacklit/ui-core'
 export {
   createIcon,

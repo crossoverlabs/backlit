@@ -13,13 +13,14 @@ import { useRouter } from '../router/router.tsx'
 import { useData } from './data_provider.tsx'
 
 /**
- * Return true while a query, mutation or navigation is in progress.
+ * True while a Backlit request or a navigation of the router adapter is
+ * pending, for the one progress bar of the shell.
  */
-export function useIsBacklitBusy(): boolean {
+export function useProgress(): boolean {
   const { client } = useData()
-  const fetchingQueryCount = useIsFetching(undefined, client)
-  const pendingMutationCount = useIsMutating(undefined, client)
-  const isNavigationPending = useRouter().usePending()
+  const fetching = useIsFetching(undefined, client)
+  const mutating = useIsMutating(undefined, client)
+  const pending = useRouter().usePending()
 
-  return fetchingQueryCount + pendingMutationCount > 0 || isNavigationPending
+  return fetching + mutating > 0 || pending
 }

@@ -15,34 +15,35 @@ import { ViewRefreshAlert } from './view_refresh_alert.tsx'
 import { ZonesRefreshAlert } from './zones_refresh_alert.tsx'
 
 /**
- * Show refresh failures before slow requests. For each, check the view
- * before its zones.
+ * Chooses the floating status overlay anchored over server content. Refresh
+ * alerts win over slow status indicators, and a view problem takes precedence
+ * over zone problems.
  */
 export function ViewOverlay({
-  hasViewFailed,
-  failedZoneCount,
-  isViewSlow,
-  hasSlowZone,
+  viewFailed,
+  failedZonesCount,
+  viewSlow,
+  zoneSlow,
   onRetryView,
   onRetryZones,
 }: {
-  hasViewFailed: boolean
-  failedZoneCount: number
-  isViewSlow: boolean
-  hasSlowZone: boolean
+  viewFailed: boolean
+  failedZonesCount: number
+  viewSlow: boolean
+  zoneSlow: boolean
   onRetryView: () => void
   onRetryZones: () => void
 }): React.ReactElement | null {
-  if (hasViewFailed) {
+  if (viewFailed) {
     return <ViewRefreshAlert onRetry={onRetryView} />
   }
-  if (failedZoneCount > 0) {
-    return <ZonesRefreshAlert count={failedZoneCount} onRetry={onRetryZones} />
+  if (failedZonesCount > 0) {
+    return <ZonesRefreshAlert count={failedZonesCount} onRetry={onRetryZones} />
   }
-  if (isViewSlow) {
+  if (viewSlow) {
     return <SlowViewOverlay />
   }
-  if (hasSlowZone) {
+  if (zoneSlow) {
     return <SlowZoneOverlay />
   }
   return null

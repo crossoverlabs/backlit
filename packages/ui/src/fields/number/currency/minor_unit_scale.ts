@@ -11,8 +11,8 @@ import type { NumberScale } from '../number_scale.ts'
 import type { Currency } from './currency.ts'
 
 /**
- * Convert between a whole number of minor units in the form and the amount in
- * the input, such as 120050 cents and 1200.50 USD.
+ * The scale of money with `minorUnits`: the form holds a whole number of the
+ * smallest unit, such as `120050` cents, and the input shows the amount, 1200.50.
  */
 export class MinorUnitScale implements NumberScale {
   #currency: Currency
@@ -21,15 +21,15 @@ export class MinorUnitScale implements NumberScale {
     this.#currency = currency
   }
 
-  toDisplayValue(minorUnits: number | null): number | null {
-    return minorUnits === null ? null : this.#currency.toMajorUnits(minorUnits)
+  toShown(minorUnits: number | null): number | null {
+    return minorUnits === null ? null : this.#currency.toAmount(minorUnits)
   }
 
-  toFormValue(amount: number | null): number | null {
+  toValue(amount: number | null): number | null {
     return amount === null ? null : this.#currency.toMinorUnits(amount)
   }
 
-  toInputLimit(minorUnits: number | undefined): number | undefined {
-    return minorUnits === undefined ? undefined : this.#currency.toMajorUnits(minorUnits)
+  toLimit(minorUnits: number | undefined): number | undefined {
+    return minorUnits === undefined ? undefined : this.#currency.toAmount(minorUnits)
   }
 }

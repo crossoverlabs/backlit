@@ -39,11 +39,11 @@ import { NODE_FOR, VALUE_FOR, FIELD_NAME, type FIELD_VALUE } from '../../src/sym
 import type {} from '../helpers/rank_format.ts'
 
 test.group('Types | fields', () => {
-  test('expose the built-in field factory as fields', ({ expectTypeOf }) => {
+  test('give the factory of the built-in kinds as fields', ({ expectTypeOf }) => {
     expectTypeOf(fields).toEqualTypeOf<FieldsFactory>()
   })
 
-  test('derive variant options from the roles that support the field kind', ({ expectTypeOf }) => {
+  test('make the variant options of a kind from its roles', ({ expectTypeOf }) => {
     expectTypeOf<GetFieldRoleOptionsFor<'boolean'>>().toEqualTypeOf<{
       summaryVariant?: 'check' | 'badge'
       detailVariant?: 'check' | 'badge'
@@ -61,7 +61,7 @@ test.group('Types | fields', () => {
     }>()
   })
 
-  test('omit variant options for a field kind with no supported roles', ({ expectTypeOf }) => {
+  test('make no variant options for a kind that no role supports', ({ expectTypeOf }) => {
     expectTypeOf<GetFieldRoleOptionsFor<'rating'>>().toEqualTypeOf<{}>()
   })
 
@@ -75,7 +75,7 @@ test.group('Types | fields', () => {
     expectTypeOf(options).toEqualTypeOf<FieldLabelOptions>()
   })
 
-  test('reject options other than label and description', () => {
+  test('refuse a key other than the label and the description', () => {
     // @ts-expect-error name is not an option of the label
     const options: FieldLabelOptions = { name: 'isPaid' }
     void options
@@ -90,7 +90,7 @@ test.group('Types | fields | boolean', () => {
     expectTypeOf(field[FIELD_NAME]).toEqualTypeOf<'active'>()
   })
 
-  test('use boolean as the field value type', ({ expectTypeOf }) => {
+  test('declare a boolean as the value of the kind', ({ expectTypeOf }) => {
     expectTypeOf<BooleanFieldBuilder[typeof FIELD_VALUE]>().toEqualTypeOf<boolean | undefined>()
   })
 
@@ -112,7 +112,7 @@ test.group('Types | fields | boolean', () => {
     })
   })
 
-  test('accept all supported variants for each role', () => {
+  test('accept each variant of each role', () => {
     fields.boolean('active', { summaryVariant: 'check' })
     fields.boolean('active', { summaryVariant: 'badge' })
     fields.boolean('active', { detailVariant: 'check' })
@@ -121,7 +121,7 @@ test.group('Types | fields | boolean', () => {
     fields.boolean('active', { inputVariant: 'toggle' })
   })
 
-  test('reject variants unsupported by the selected role', () => {
+  test('refuse a variant outside the variants of its role', () => {
     // @ts-expect-error 'bogus' is not a Summary role variant of a boolean
     fields.boolean('active', { summaryVariant: 'bogus' })
     // @ts-expect-error 'toggle' is not a Detail role variant of a boolean
@@ -130,15 +130,15 @@ test.group('Types | fields | boolean', () => {
     fields.boolean('active', { inputVariant: 'badge' })
   })
 
-  test('reject options for other field kinds', () => {
+  test('refuse an option of another kind', () => {
     // @ts-expect-error a boolean has no tone
     fields.boolean('active', { tone: 'success' })
     // @ts-expect-error a boolean has no format
     fields.boolean('active', { format: 'integer' })
   })
 
-  test('require a string field name', () => {
-    // @ts-expect-error field names must be strings
+  test('refuse a name that is not a string', () => {
+    // @ts-expect-error the name of a field is the key of its value, a string
     fields.boolean(1)
   })
 
@@ -148,13 +148,13 @@ test.group('Types | fields | boolean', () => {
     ).toEqualTypeOf<BooleanField>()
   })
 
-  test('return unknown for a record value', ({ expectTypeOf }) => {
+  test('return an unknown value for one record', ({ expectTypeOf }) => {
     const field = fields.boolean('active')
 
     expectTypeOf(field[VALUE_FOR]).returns.toEqualTypeOf<unknown>()
   })
 
-  test('preserve the field name when configuring or cloning a field', ({ expectTypeOf }) => {
+  test('return a copy with the same name from configure and clone', ({ expectTypeOf }) => {
     const field = fields.boolean('active')
 
     expectTypeOf(field.configure({ summaryVariant: 'badge' })).toEqualTypeOf<
@@ -163,7 +163,7 @@ test.group('Types | fields | boolean', () => {
     expectTypeOf(field.clone()).toEqualTypeOf<BooleanFieldBuilder<'active'>>()
   })
 
-  test('reject variants unsupported by the selected role in configure', () => {
+  test('refuse a variant outside the variants of its role in configure', () => {
     // @ts-expect-error 'toggle' is not a Summary role variant of a boolean
     fields.boolean('active').configure({ summaryVariant: 'toggle' })
   })
@@ -177,7 +177,7 @@ test.group('Types | fields | text', () => {
     expectTypeOf(field[FIELD_NAME]).toEqualTypeOf<'name'>()
   })
 
-  test('use string as the field value type', ({ expectTypeOf }) => {
+  test('declare a string as the value of the kind', ({ expectTypeOf }) => {
     expectTypeOf<TextFieldBuilder[typeof FIELD_VALUE]>().toEqualTypeOf<string | undefined>()
   })
 
@@ -201,7 +201,7 @@ test.group('Types | fields | text', () => {
     })
   })
 
-  test('accept all supported variants for each role', () => {
+  test('accept each variant of each role', () => {
     fields.text('status', { summaryVariant: 'plain' })
     fields.text('status', { summaryVariant: 'badge' })
     fields.text('status', { summaryVariant: 'indicator' })
@@ -220,7 +220,7 @@ test.group('Types | fields | text', () => {
     fields.text('status', { tone: 'danger' })
   })
 
-  test('reject variants unsupported by the selected role', () => {
+  test('refuse a variant outside the variants of its role', () => {
     // @ts-expect-error 'bogus' is not a Summary role variant of a text field
     fields.text('status', { summaryVariant: 'bogus' })
     // @ts-expect-error 'textarea' is not a Detail role variant of a text field
@@ -229,12 +229,12 @@ test.group('Types | fields | text', () => {
     fields.text('status', { inputVariant: 'badge' })
   })
 
-  test('reject unregistered tones', () => {
+  test('refuse a tone that is not registered', () => {
     // @ts-expect-error 'brand' is not a tone until an app merges it into Tones
     fields.text('status', { tone: 'brand' })
   })
 
-  test('reject options for other field kinds', () => {
+  test('refuse an option of another kind', () => {
     // @ts-expect-error a text field has no decimals
     fields.text('status', { decimals: 2 })
   })
@@ -243,25 +243,25 @@ test.group('Types | fields | text', () => {
     expectTypeOf(fields.text('name')[NODE_FOR]({ role: 'summary' })).toEqualTypeOf<TextField>()
   })
 
-  test('return unknown for a record value', ({ expectTypeOf }) => {
+  test('return an unknown value for one record', ({ expectTypeOf }) => {
     expectTypeOf(fields.text('name')[VALUE_FOR]).returns.toEqualTypeOf<unknown>()
   })
 
-  test('preserve the field name when configuring or cloning a field', ({ expectTypeOf }) => {
+  test('return a copy with the same name from configure and clone', ({ expectTypeOf }) => {
     const field = fields.text('status')
 
     expectTypeOf(field.configure({ tone: 'danger' })).toEqualTypeOf<TextFieldBuilder<'status'>>()
     expectTypeOf(field.clone()).toEqualTypeOf<TextFieldBuilder<'status'>>()
   })
 
-  test('reject unregistered tones in configure', () => {
+  test('refuse a tone that is not registered in configure', () => {
     // @ts-expect-error 'brand' is not a tone until an app merges it into Tones
     fields.text('status').configure({ tone: 'brand' })
   })
 })
 
 test.group('Types | fields | number', () => {
-  test('preserve the field name as a literal when no format is specified', ({ expectTypeOf }) => {
+  test('preserve the field name as a literal, with no format', ({ expectTypeOf }) => {
     const field = fields.number('stock')
 
     expectTypeOf(field).toEqualTypeOf<NumberFieldBuilder<'stock'>>()
@@ -269,11 +269,11 @@ test.group('Types | fields | number', () => {
     expectTypeOf(field[FIELD_NAME]).toEqualTypeOf<'stock'>()
   })
 
-  test('use number as the field value type', ({ expectTypeOf }) => {
+  test('declare a number as the value of the kind', ({ expectTypeOf }) => {
     expectTypeOf<NumberFieldBuilder[typeof FIELD_VALUE]>().toEqualTypeOf<number | undefined>()
   })
 
-  test('preserve the format in the builder type', ({ expectTypeOf }) => {
+  test('carry the format at the type level', ({ expectTypeOf }) => {
     expectTypeOf(fields.number('n', { format: 'integer' })).toEqualTypeOf<
       NumberFieldBuilder<'n', unknown, 'integer'>
     >()
@@ -297,7 +297,7 @@ test.group('Types | fields | number', () => {
     >()
   })
 
-  test('expose the supported number formats', ({ expectTypeOf }) => {
+  test('give the formats of a number field', ({ expectTypeOf }) => {
     expectTypeOf<NumberFieldFormat>().toEqualTypeOf<
       | 'integer'
       | 'identifier'
@@ -311,7 +311,7 @@ test.group('Types | fields | number', () => {
     >()
   })
 
-  test('reject unregistered formats', () => {
+  test('refuse a format that is not registered', () => {
     // @ts-expect-error 'distance' is not a format of a number
     fields.number('route', { format: 'distance' })
   })
@@ -343,7 +343,7 @@ test.group('Types | fields | number', () => {
     })
   })
 
-  test('exclude decimals from integer options', ({ expectTypeOf }) => {
+  test('leave decimals out of the integer format', ({ expectTypeOf }) => {
     expectTypeOf<NumberOptionsFor<'integer'>>().toEqualTypeOf<NumberIntegerOptions>()
     expectTypeOf<NumberOptionsFor<'integer'>>().toEqualTypeOf<{
       min?: number
@@ -360,13 +360,13 @@ test.group('Types | fields | number', () => {
     fields.number('seats', { format: 'integer', decimals: 2 })
   })
 
-  test('accept plain number options for percentages', ({ expectTypeOf }) => {
+  test('accept each option of a plain number with percent', ({ expectTypeOf }) => {
     expectTypeOf<NumberOptionsFor<'percent'>>().toEqualTypeOf<NumberOptionsFor<undefined>>()
 
     fields.number('discount', { format: 'percent', decimals: 1, min: 0, max: 1, step: 5 })
   })
 
-  test('exclude tone and suffix from identifier options', ({ expectTypeOf }) => {
+  test('leave tone and suffix out of the identifier format', ({ expectTypeOf }) => {
     expectTypeOf<NumberOptionsFor<'identifier'>>().toEqualTypeOf<NumberIdentifierOptions>()
     expectTypeOf<NumberOptionsFor<'identifier'>>().toEqualTypeOf<{
       decimals?: number
@@ -380,16 +380,16 @@ test.group('Types | fields | number', () => {
     fields.number('orderNumber', { format: 'identifier', min: 1, prefix: '#' })
   })
 
-  test('reject a suffix on an identifier', () => {
-    // @ts-expect-error identifier fields support a prefix but no suffix
+  test('refuse suffix with the identifier format', () => {
+    // @ts-expect-error the chip of an identifier shows only the prefix and the raw value
     fields.number('orderNumber', { format: 'identifier', suffix: 'th' })
-    // @ts-expect-error identifier fields support a prefix but no suffix
+    // @ts-expect-error the chip of an identifier shows only the prefix and the raw value
     fields.number('orderNumber', { format: 'identifier' }).configure({ suffix: 'th' })
-    // @ts-expect-error identifier fields support a prefix but no suffix
+    // @ts-expect-error the chip of an identifier shows only the prefix and the raw value
     fields.number('orderNumber', { format: 'identifier' }).configure(() => ({ suffix: 'th' }))
   })
 
-  test('accept a fixed tone for every format except identifier', () => {
+  test('accept a fixed tone with each format but identifier', () => {
     fields.number('stock', { tone: 'warning' })
     fields.number('seats', { format: 'integer', tone: 'info' })
     fields.number('discount', { format: 'percent', tone: 'success' })
@@ -400,10 +400,10 @@ test.group('Types | fields | number', () => {
     fields.number('stock').configure({ tone: 'warning' })
   })
 
-  test('reject a tone on an identifier', () => {
-    // @ts-expect-error identifier fields do not support tones
+  test('refuse tone with the identifier format', () => {
+    // @ts-expect-error a code that names a record has no good or bad meaning
     fields.number('orderNumber', { format: 'identifier', tone: 'warning' })
-    // @ts-expect-error identifier fields do not support tones
+    // @ts-expect-error a code that names a record has no good or bad meaning
     fields.number('orderNumber', { format: 'identifier' }).configure({ tone: 'warning' })
   })
 
@@ -424,7 +424,7 @@ test.group('Types | fields | number', () => {
     fields.number('price', { format: 'currency', currency: 'USD', minorUnits: true, decimals: 0 })
   })
 
-  test('reject currency and minorUnits on other formats', () => {
+  test('refuse currency and minorUnits with another format', () => {
     // @ts-expect-error currency applies only to the currency format
     fields.number('price', { currency: 'USD' })
     // @ts-expect-error minorUnits applies only to the currency format
@@ -437,15 +437,15 @@ test.group('Types | fields | number', () => {
     fields.number('price', { format: 'identifier', currency: 'USD' })
   })
 
-  test('reject currency on percentages', () => {
+  test('refuse currency with the percent format', () => {
     // @ts-expect-error currency applies only to the currency format
     fields.number('discount', { format: 'percent', currency: 'USD' })
     // @ts-expect-error currency applies only to the currency format
     fields.number('discount', { format: 'percent' }).configure({ currency: 'USD' })
   })
 
-  test('allow prefixes and suffixes where the format supports them', () => {
-    fields.number('setCount', { suffix: 'sets' })
+  test('accept prefix and suffix on the field with each format', () => {
+    fields.number('reps', { suffix: 'sets' })
     fields.number('price', {
       format: 'currency',
       currency: 'USD',
@@ -455,7 +455,7 @@ test.group('Types | fields | number', () => {
     fields.number('orderId', { format: 'identifier', prefix: '#' })
     fields.number('callLength', { format: 'duration', suffix: 'per week' })
     // @ts-expect-error a prefix is text
-    fields.number('setCount', { prefix: 3 })
+    fields.number('reps', { prefix: 3 })
   })
 
   test('add unit to the unit format', ({ expectTypeOf }) => {
@@ -475,7 +475,9 @@ test.group('Types | fields | number', () => {
     fields.number('speed', { format: 'unit', unit: 'kilometer-per-hour' })
   })
 
-  test('accept simple Intl.NumberFormat units and pairs joined by -per-', ({ expectTypeOf }) => {
+  test('give the 45 units of Intl.NumberFormat, and two of them joined with -per-', ({
+    expectTypeOf,
+  }) => {
     expectTypeOf<'kilogram'>().toExtend<NumberSimpleUnit>()
     expectTypeOf<'fluid-ounce'>().toExtend<NumberSimpleUnit>()
     expectTypeOf<'kilometer-per-hour'>().toExtend<NumberUnit>()
@@ -483,7 +485,7 @@ test.group('Types | fields | number', () => {
     expectTypeOf<'kilometer-per-hour-per-second'>().not.toExtend<NumberUnit>()
   })
 
-  test('reject units unsupported by Intl.NumberFormat', () => {
+  test('refuse a name that is not a unit of Intl.NumberFormat', () => {
     // @ts-expect-error 'kgs' is not a unit of Intl.NumberFormat
     fields.number('weight', { format: 'unit', unit: 'kgs' })
     // @ts-expect-error 'kgs' is not a unit of Intl.NumberFormat
@@ -492,7 +494,7 @@ test.group('Types | fields | number', () => {
     fields.number('speed', { format: 'unit', unit: 'kilometer-per-hour-per-second' })
   })
 
-  test('reject unit on other formats', () => {
+  test('refuse unit with another format', () => {
     // @ts-expect-error unit applies only to the unit format
     fields.number('weight', { unit: 'kilogram' })
     // @ts-expect-error unit applies only to the unit format
@@ -518,16 +520,16 @@ test.group('Types | fields | number', () => {
     fields.number('size', { format: 'fileSize', binary: true, inputUnit: 'gigabyte', max: 5e9 })
   })
 
-  test('reject unsupported file size input units', () => {
-    // @ts-expect-error file size inputs support kilobytes, megabytes, gigabytes and terabytes
+  test('refuse an inputUnit that is not a unit of a file size', () => {
+    // @ts-expect-error a file size edits in kilobyte, megabyte, gigabyte or terabyte
     fields.number('size', { format: 'fileSize', inputUnit: 'byte' })
-    // @ts-expect-error file size inputs support kilobytes, megabytes, gigabytes and terabytes
+    // @ts-expect-error a file size edits in kilobyte, megabyte, gigabyte or terabyte
     fields.number('size', { format: 'fileSize', inputUnit: 'MB' })
-    // @ts-expect-error file size inputs support kilobytes, megabytes, gigabytes and terabytes
+    // @ts-expect-error a file size edits in kilobyte, megabyte, gigabyte or terabyte
     fields.number('size', { format: 'fileSize', inputUnit: 'hour' })
   })
 
-  test('reject file size options on other formats', () => {
+  test('refuse binary and inputUnit with another format', () => {
     // @ts-expect-error binary applies only to the fileSize format
     fields.number('size', { binary: true })
     // @ts-expect-error inputUnit applies only to the fileSize and duration formats
@@ -540,7 +542,7 @@ test.group('Types | fields | number', () => {
     fields.number('size', { format: 'percent', binary: true })
   })
 
-  test('include storedUnit and inputUnit in duration options and exclude decimals', ({
+  test('add storedUnit and inputUnit to the duration format, and leave decimals out', ({
     expectTypeOf,
   }) => {
     expectTypeOf<NumberOptionsFor<'duration'>>().toEqualTypeOf<{
@@ -563,20 +565,20 @@ test.group('Types | fields | number', () => {
       max: 86_400_000,
       step: 0.5,
     })
-    // @ts-expect-error durations use whole stored units and do not accept decimals
+    // @ts-expect-error a duration rounds to a whole unit, so it has no fraction digits
     fields.number('callLength', { format: 'duration', decimals: 2 })
   })
 
-  test('reject unsupported duration units', () => {
-    // @ts-expect-error duration inputs support seconds, minutes, hours and days
+  test('refuse a unit that a duration does not take', () => {
+    // @ts-expect-error a duration edits in second, minute, hour or day
     fields.number('callLength', { format: 'duration', inputUnit: 'megabyte' })
-    // @ts-expect-error duration inputs support seconds, minutes, hours and days
+    // @ts-expect-error a duration edits in second, minute, hour or day
     fields.number('callLength', { format: 'duration', inputUnit: 'millisecond' })
-    // @ts-expect-error durations use seconds or milliseconds for storage
+    // @ts-expect-error a duration is stored in second or millisecond
     fields.number('callLength', { format: 'duration', storedUnit: 'minute' })
   })
 
-  test('reject duration options on other formats', () => {
+  test('refuse storedUnit and inputUnit with another format', () => {
     // @ts-expect-error storedUnit applies only to the duration format
     fields.number('callLength', { storedUnit: 'second' })
     // @ts-expect-error inputUnit applies only to the fileSize and duration formats
@@ -589,13 +591,13 @@ test.group('Types | fields | number', () => {
     fields.number('callLength', { format: 'percent', storedUnit: 'second' })
   })
 
-  test('include format-specific options in the NumberFieldOptions union', ({ expectTypeOf }) => {
+  test('give one member of the options for each format', ({ expectTypeOf }) => {
     expectTypeOf<NumberFieldOptions<'currency'>>().toExtend<NumberFieldOptions>()
     expectTypeOf<NumberFieldOptions<'integer'>>().toExtend<NumberFieldOptions>()
     expectTypeOf<NumberFieldOptions<'currency'>['format']>().toEqualTypeOf<'currency' | undefined>()
   })
 
-  test('reject variants unsupported by the selected role', () => {
+  test('refuse a variant outside the variants of its role', () => {
     // @ts-expect-error 'badge' is not a Summary role variant of a number field
     fields.number('stock', { summaryVariant: 'badge' })
     // @ts-expect-error 'compact' is not a Detail role variant of a number field
@@ -604,7 +606,7 @@ test.group('Types | fields | number', () => {
     fields.number('stock', { inputVariant: 'textarea' })
   })
 
-  test('accept a bar with a maximum in summary and detail roles', () => {
+  test('accept bar with max in each role', () => {
     fields.number('sent', { summaryVariant: 'bar', max: 500 })
     fields.number('sent', { detailVariant: 'bar', max: 500 })
     fields.number('raised', {
@@ -633,7 +635,7 @@ test.group('Types | fields | number', () => {
     fields.number('sent', { summaryVariant: 'plain', detailVariant: 'bar', max: 500 })
   })
 
-  test('allow bar declarations to omit max', () => {
+  test('accept bar with no max, as a variant does not change the options', () => {
     fields.number('sent', { summaryVariant: 'bar' })
     fields.number('sent', { detailVariant: 'bar' })
     fields.number('raised', { format: 'currency', currency: 'USD', summaryVariant: 'bar' })
@@ -643,12 +645,12 @@ test.group('Types | fields | number', () => {
     fields.number('sent', { max: 500 }).configure({ summaryVariant: 'bar' })
   })
 
-  test('allow percentage bars to omit max', () => {
+  test('accept a percentage in bar with no max', () => {
     fields.number('done', { format: 'percent', summaryVariant: 'bar' })
     fields.number('done', { format: 'percent', detailVariant: 'bar' })
   })
 
-  test('reject the bar variant for identifiers', ({ expectTypeOf }) => {
+  test('refuse bar with the identifier format', ({ expectTypeOf }) => {
     expectTypeOf<NumberVariantOptions<'identifier'>>().toEqualTypeOf<{
       summaryVariant?: 'plain'
       detailVariant?: 'plain'
@@ -656,13 +658,13 @@ test.group('Types | fields | number', () => {
     }>()
 
     fields.number('orderId', { format: 'identifier', summaryVariant: 'plain' })
-    // @ts-expect-error identifier fields do not support bars
+    // @ts-expect-error an identifier has no total to show a bar against
     fields.number('orderId', { format: 'identifier', summaryVariant: 'bar', max: 500 })
-    // @ts-expect-error identifier fields do not support bars
+    // @ts-expect-error an identifier has no total to show a bar against
     fields.number('orderId', { format: 'identifier', detailVariant: 'bar', max: 500 })
   })
 
-  test('accept sliders with both limits', () => {
+  test('accept slider with min and max', () => {
     fields.number('hours', { inputVariant: 'slider', min: 0, max: 40 })
     fields.number('seats', { format: 'integer', inputVariant: 'slider', min: 1, max: 50 })
     fields.number('budget', {
@@ -684,7 +686,7 @@ test.group('Types | fields | number', () => {
     fields.number('hours', { max: 40 }).configure({ inputVariant: 'slider', min: 0, max: 40 })
   })
 
-  test('allow slider declarations to omit either limit', () => {
+  test('accept slider with no min or no max, as a variant does not change the options', () => {
     fields.number('hours', { inputVariant: 'slider' })
     fields.number('hours', { inputVariant: 'slider', min: 0 })
     fields.number('hours', { inputVariant: 'slider', max: 40 })
@@ -693,14 +695,14 @@ test.group('Types | fields | number', () => {
     fields.number('hours', { max: 40 }).configure({ inputVariant: 'slider' })
   })
 
-  test('allow percentage sliders to omit both limits', () => {
+  test('accept a percentage in slider with no min and no max', () => {
     fields.number('discount', { format: 'percent', inputVariant: 'slider' })
     fields.number('discount', { format: 'percent' }).configure({ inputVariant: 'slider' })
   })
 
-  test('reject the slider variant for identifiers', () => {
+  test('refuse slider with the identifier format', () => {
     fields.number('orderId', { format: 'identifier', inputVariant: 'input' })
-    // @ts-expect-error identifier fields do not support sliders
+    // @ts-expect-error an identifier has no range to pick from
     fields.number('orderId', { format: 'identifier', inputVariant: 'slider', min: 0, max: 9 })
   })
 
@@ -715,7 +717,7 @@ test.group('Types | fields | number', () => {
     })
   })
 
-  test('reject compact summaries for identifiers, file sizes and durations', () => {
+  test('refuse the compact summary variant with identifier, fileSize and duration', () => {
     // @ts-expect-error an identifier has no short form
     fields.number('orderNumber', { format: 'identifier', summaryVariant: 'compact' })
     // @ts-expect-error a file size has no short form
@@ -728,7 +730,7 @@ test.group('Types | fields | number', () => {
     fields.number('visits').configure({ format: 'fileSize', summaryVariant: 'compact' })
   })
 
-  test('accept supported summary variants for identifiers, file sizes and durations', () => {
+  test('accept the other summary variants with identifier, fileSize and duration', () => {
     fields.number('orderNumber', { format: 'identifier', summaryVariant: 'plain' })
     fields.number('upload', {
       format: 'fileSize',
@@ -745,7 +747,7 @@ test.group('Types | fields | number', () => {
     })
   })
 
-  test('allow a compact summary and a detail bar on the same field', ({ expectTypeOf }) => {
+  test('accept compact in the summary role with bar in the detail role', ({ expectTypeOf }) => {
     expectTypeOf<NumberVariantOptions<'fileSize'>>().toEqualTypeOf<{
       summaryVariant?: 'plain' | 'bar'
       detailVariant?: 'plain' | 'bar'
@@ -759,7 +761,7 @@ test.group('Types | fields | number', () => {
     expectTypeOf(fields.number('stock')[NODE_FOR]({ role: 'summary' })).toEqualTypeOf<NumberField>()
   })
 
-  test('restrict number node options to the selected format', () => {
+  test('give a number node only the options of its format', () => {
     const share: NumberField = {
       kind: 'number',
       name: 'discount',
@@ -795,7 +797,7 @@ test.group('Types | fields | number', () => {
       role: 'input',
       variant: 'input',
       format: 'fileSize',
-      // @ts-expect-error file size inputs support kilobytes, megabytes, gigabytes and terabytes
+      // @ts-expect-error a file size edits in kilobyte, megabyte, gigabyte or terabyte
       inputUnit: 'hour',
     }
     void share
@@ -804,11 +806,11 @@ test.group('Types | fields | number', () => {
     void fileSizeInHours
   })
 
-  test('return unknown for a record value', ({ expectTypeOf }) => {
+  test('return an unknown value for one record', ({ expectTypeOf }) => {
     expectTypeOf(fields.number('stock')[VALUE_FOR]).returns.toEqualTypeOf<unknown>()
   })
 
-  test('preserve the format when cloning a field', ({ expectTypeOf }) => {
+  test('keep the format in clone', ({ expectTypeOf }) => {
     expectTypeOf(fields.number('price', { format: 'currency' }).clone()).toEqualTypeOf<
       NumberFieldBuilder<'price', unknown, 'currency'>
     >()

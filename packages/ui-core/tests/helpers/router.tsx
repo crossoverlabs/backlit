@@ -3,12 +3,13 @@ import type React from 'react'
 import { createMemoryRouter, RouterProvider, useLeaveWarning, useRouter } from '../../src/main.ts'
 
 /**
- * Wrap test components in a memory router that starts at `initialPath`.
+ * The memory router of `ui-core` at `path`, and a provider that hands it to
+ * the tree.
  */
-export function createMemoryRouterProvider(initialPath: string): {
+export function routerAt(path: string): {
   Provider: (props: { children: React.ReactNode }) => React.ReactElement
 } {
-  const router = createMemoryRouter(initialPath)
+  const router = createMemoryRouter(path)
 
   function Provider({ children }: { children: React.ReactNode }) {
     return <RouterProvider router={router}>{children}</RouterProvider>
@@ -20,17 +21,13 @@ export function createMemoryRouterProvider(initialPath: string): {
 /**
  * A page of the app. It renders a link and a button from the adapter of
  * `useRouter`, shows the location, and shows a dialog while
- * `useLeaveWarning(hasUnsavedChanges)` blocks navigation.
+ * `useLeaveWarning(unsaved)` holds a navigation.
  */
-export function PageProbe({
-  hasUnsavedChanges,
-}: {
-  hasUnsavedChanges: boolean
-}): React.ReactElement {
+export function PageProbe({ unsaved }: { unsaved: boolean }): React.ReactElement {
   const { Link, useLocation, useNavigate } = useRouter()
   const location = useLocation()
   const navigate = useNavigate()
-  const navigationBlocker = useLeaveWarning(hasUnsavedChanges)
+  const warning = useLeaveWarning(unsaved)
 
   return (
     <>
@@ -46,12 +43,12 @@ export function PageProbe({
           ? `${location.pathname}?${location.search.toString()}`
           : location.pathname}
       </output>
-      {navigationBlocker.blocked && (
+      {warning.blocked && (
         <div role="alertdialog" aria-label="Leave this page?">
-          <button type="button" onClick={navigationBlocker.proceed}>
+          <button type="button" onClick={warning.proceed}>
             Leave
           </button>
-          <button type="button" onClick={navigationBlocker.reset}>
+          <button type="button" onClick={warning.reset}>
             Stay
           </button>
         </div>
@@ -64,7 +61,7 @@ export function PageProbe({
  * A second form of the page, with a leave warning of its own and no
  * elements.
  */
-export function SecondForm({ hasUnsavedChanges }: { hasUnsavedChanges: boolean }): null {
-  useLeaveWarning(hasUnsavedChanges)
+export function SecondForm({ unsaved }: { unsaved: boolean }): null {
+  useLeaveWarning(unsaved)
   return null
 }

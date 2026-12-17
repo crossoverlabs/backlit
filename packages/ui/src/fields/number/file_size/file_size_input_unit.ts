@@ -13,7 +13,7 @@ import type { NumberMarkers } from '../affixes.ts'
 import { FormatMarker } from '../format_marker.ts'
 import type { NumberScale } from '../number_scale.ts'
 
-/** Exponent for each file size unit. Use base 1000 in decimal mode and base 1024 in binary mode. */
+/** The power of 1000, or of 1024 with `binary`, of each unit that a file size edits in. */
 const POWERS: Record<NumberFileSizeInputUnit, number> = {
   kilobyte: 1,
   megabyte: 2,
@@ -22,22 +22,25 @@ const POWERS: Record<NumberFileSizeInputUnit, number> = {
 }
 
 /**
- * Convert the file size and its limits from bytes to the input unit.
- * For example, entering 25 MB stores 25,000,000 bytes by default or
- * 26,214,400 bytes in binary mode. The step is already in the input unit.
+ * The unit that the input of a file size edits in, such as `megabyte`. The
+ * form holds bytes, and the input shows the number in this unit: 25,000,000
+ * bytes is 25 in a `megabyte` input, and 26,214,400 bytes with `binary`. The
+ * value and the limits convert, and `step` stays in this unit.
  */
 export class FileSizeInputUnit implements NumberScale {
   #name: NumberFileSizeInputUnit
-  #bytesPerInputUnit: number
+  #bytes: number
 
-  private constructor(name: NumberFileSizeInputUnit, isBinary: boolean | undefined) {
+  private constructor(name: NumberFileSizeInputUnit, binary: boolean | undefined) {
     this.#name = name
-    this.#bytesPerInputUnit = (isBinary === true ? 1024 : 1000) ** POWERS[name]
+    this.#bytes = (binary === true ? 1024 : 1000) ** POWERS[name]
   }
 
   /**
-   * Default to megabytes if the server omits the unit. Return `undefined`
-   * for an unsupported input unit, such as bytes.
+   * The input unit of a field, `megabyte` when the field has none, or
+   * `undefined` when the field names a unit that a file size does not edit
+   * in, such as `byte`. The type of the field allows only the units of a
+   * file size, and the check guards the data that the server sends.
    */
   static fromField(
     field: Pick<NumberFileSizeOptions, 'inputUnit' | 'binary'>
@@ -54,19 +57,19 @@ export class FileSizeInputUnit implements NumberScale {
     return new FileSizeInputUnit('megabyte', field.binary)
   }
 
-  /** Convert bytes to the input unit. */
-  toDisplayValue(bytes: number | null): number | null {
-    return bytes === null ? null : bytes / this.#bytesPerInputUnit
+  /** The bytes in the form as the number that the input shows. */
+  toShown(bytes: number | null): number | null {
+    return bytes === null ? null : bytes / this.#bytes
   }
 
-  /** Round the edited size to the nearest byte. */
-  toFormValue(inputValue: number | null): number | null {
-    return inputValue === null ? null : Math.round(inputValue * this.#bytesPerInputUnit)
+  /** The number that the person typed as whole bytes for the form. */
+  toValue(shown: number | null): number | null {
+    return shown === null ? null : Math.round(shown * this.#bytes)
   }
 
-  /** Convert a size limit from bytes to the input unit. */
-  toInputLimit(bytes: number | undefined): number | undefined {
-    return bytes === undefined ? undefined : bytes / this.#bytesPerInputUnit
+  /** A limit of the field, in bytes, in this unit. */
+  toLimit(bytes: number | undefined): number | undefined {
+    return bytes === undefined ? undefined : bytes / this.#bytes
   }
 
   /**

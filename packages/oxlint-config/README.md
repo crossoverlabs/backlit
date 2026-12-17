@@ -1,6 +1,6 @@
 # @usebacklit/oxlint-config
 
-Backlit’s oxlint presets combine shared rules with package-specific rules. In `oxlint.config.ts`, pass the package name to `serverPreset` or `clientPreset`.
+The rules of the old ESLint config, ported to oxlint, and the rules of each Backlit package. Each package passes its name to the `server` or the `client` preset in its `oxlint.config.ts`:
 
 ```ts
 import { serverPreset } from '@usebacklit/oxlint-config/server'
@@ -12,15 +12,15 @@ export default serverPreset('sdk')
 
 ## Tests
 
-Run `node bin/test.ts` to lint each fixture with its package’s configuration. Mark each expected violation with an `expect: <rule>` comment on the same line. The test fails if oxlint misses a marked violation or reports an unexpected one. oxfmt skips `fixtures/` to keep the comments on the correct lines.
+`node bin/test.ts` lints each folder in `fixtures/` with the config of one package. Each line that must give a finding ends with an `expect: <rule>` comment. A test fails when oxlint reports a finding that no comment expects, or misses one that a comment expects. oxfmt skips `fixtures/`, so the comments stay on their lines.
 
 ## Where the rules come from
 
 - Native oxlint rules, for most rules.
 - The `backlit/*` rules in `rules/`. oxlint loads them as a JS plugin through `backlit_plugin.js`.
 - `@shadcn/lint`, for `ui` only.
-- `@eslint-react` supplies rules that oxlint lacks or implements differently. Oxlint loads the plugin through `eslint_react_plugin.js`. The plugin requires the `eslint` package, but oxlint runs the rules.
-  - `no-leaked-conditional-rendering` and `no-unused-props` require type information. Oxlint does not provide it to JavaScript plugins, so the wrapper uses typescript-estree to parse the file again.
+- The original `@eslint-react` plugin, for the React rules that oxlint has no native port of, or whose native port reports differently. oxlint loads it as a JS plugin through `eslint_react_plugin.js`. The plugin needs the `eslint` package installed, but ESLint never runs.
+  - `no-leaked-conditional-rendering` and `no-unused-props` need type information, and oxlint gives none to a JS plugin. `eslint_react_plugin.js` gives them type information from typescript-estree, which parses the file a second time.
 
 ## Rules of the old config that are not here
 

@@ -2,11 +2,11 @@ import { expectTypeOf, test } from 'vitest'
 
 import { createDefectReporter, type Defect, type DefectReporter } from '../../src/main.ts'
 
-test('exposes a message on each defect', () => {
+test('gives a defect with a message', () => {
   expectTypeOf<Defect>().toEqualTypeOf<{ message: string }>()
 })
 
-test('accepts a defect and returns void', () => {
+test('takes a defect, and returns nothing', () => {
   expectTypeOf<DefectReporter>().toEqualTypeOf<(defect: Defect) => void>()
 })
 
@@ -15,7 +15,7 @@ test('creates a reporter', () => {
   expectTypeOf(createDefectReporter()).toEqualTypeOf<DefectReporter>()
 })
 
-test('accepts a custom reporter that collects defects', () => {
+test('accepts a reporter of the app that collects the defects', () => {
   const defects: Defect[] = []
   const collect: DefectReporter = (defect) => {
     defects.push(defect)
@@ -24,7 +24,7 @@ test('accepts a custom reporter that collects defects', () => {
   expectTypeOf(collect).toBeCallableWith({ message: 'no component for role "print"' })
 })
 
-test('rejects a defect that is not an object with a message', () => {
+test('refuses a defect that is not an object with a message', () => {
   const report = createDefectReporter()
 
   // @ts-expect-error a defect is an object with a message, not a string

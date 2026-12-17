@@ -16,9 +16,11 @@ import type { DurationInputUnit } from './duration_input_unit.ts'
 import type { FieldInputProps } from '../../../types.ts'
 
 /**
- * Show the duration in the input unit. For example, 5,400 seconds appears
- * as 90 min. The limits use the stored unit and the step uses the input
- * unit. A suffix can extend the label, as in "min per week".
+ * Edits a length of time in a known input unit, with the label of the unit
+ * as a fixed marker: the form holds 5400 seconds, and a `minute` input
+ * shows 90 and "min". The form holds a whole stored unit. `step` is in the
+ * input unit, and `min` and `max` are in the stored unit. The free text of
+ * the field joins the label on its own side: "min per week".
  */
 export function KnownDurationInput({
   unit,
@@ -31,7 +33,7 @@ export function KnownDurationInput({
       {...props}
       format={{}}
       scale={unit}
-      {...Affixes.fromField(props.field).wrapMarkers(unit.marker())}
+      {...Affixes.fromField(props.field).around(unit.marker())}
     />
   )
 }

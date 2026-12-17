@@ -1,25 +1,33 @@
 import type * as React from 'react'
 import type { NumberField as NumberFieldPrimitive } from '@base-ui/react/number-field'
 
-import { NumberInputWithoutSteppers } from './number_input_without_steppers.tsx'
+import { PlainNumberInput } from './plain_number_input.tsx'
 import { SteppedNumberInput } from './stepped_number_input.tsx'
 
 /**
- * Use the step buttons or arrow keys to adjust the value. Set `steppers`
- * to false for identifiers such as order numbers to disable both controls.
- * Use `monospace` for fixed-width digits.
+ * A number input on Base UI `NumberField`, with an up button and a down
+ * button stacked inside it on the right. The arrow keys step the value too.
  *
- * The input accepts Base UI `NumberField` options and uses the label from
- * the enclosing `Field`. Clearing the input calls `onValueChange` with `null`.
+ * It takes the props of the Base UI root, such as `value`, `onValueChange`,
+ * `format`, `locale`, `min`, `max`, `step`, `allowOutOfRange` and `disabled`.
+ * A cleared input gives `null` to `onValueChange`. Inside a Base UI `Field`,
+ * it takes the label of the field.
  *
- * Set `format.maximumFractionDigits` to zero for whole numbers. The input
- * blocks the locale’s decimal separator and rounds pasted fractions.
+ * With `format.maximumFractionDigits` at 0, the input takes only whole
+ * numbers: it refuses the key of the decimal mark of the locale, such as "."
+ * in en-US and "," in de-DE. A pasted fraction is rounded by Base UI.
  *
- * Prefixes and suffixes appear in muted text outside the editable value.
- * They also form part of the input’s accessible description.
+ * With `steppers={false}`, the input has no step buttons, and the arrow keys
+ * do not step the value. Use it for a number that is not a quantity, such as
+ * an order number. `monospace` draws the value in the monospace font.
+ *
+ * `prefix` is a fixed text before the value, such as "$", and `suffix` is a
+ * fixed text after the value, such as "%" or "kg". Each one shows in the
+ * muted colour. It is outside the text that the person edits, so the value
+ * does not hold it. The input names it as its description.
  */
 function NumberInput({
-  steppers: hasSteppers = true,
+  steppers = true,
   ...props
 }: Omit<React.ComponentProps<typeof NumberFieldPrimitive.Root>, 'children' | 'render'> & {
   steppers?: boolean | undefined
@@ -27,11 +35,11 @@ function NumberInput({
   prefix?: string | undefined
   suffix?: string | undefined
 }) {
-  if (hasSteppers) {
+  if (steppers) {
     return <SteppedNumberInput data-slot="number-input" {...props} />
   }
 
-  return <NumberInputWithoutSteppers data-slot="number-input" {...props} />
+  return <PlainNumberInput data-slot="number-input" {...props} />
 }
 
 export { NumberInput }

@@ -70,13 +70,13 @@ test('a compact number applies a fixed count of fraction digits only to the full
   await expect.element(page.getByText('12,480.00', { exact: true })).toBeVisible()
 })
 
-test('a compact number shows a dash for null', async () => {
+test('a compact number draws a dash for null', async () => {
   await render(<CompactNumberValue value={null} />)
 
   await expect.element(page.getByText('—', { exact: true })).toBeVisible()
 })
 
-test('a compact number uses the empty state class for null', async () => {
+test('a compact number of null gives a theme the class of the empty state', async () => {
   await render(<CompactNumberValue value={null} />)
 
   await expect
@@ -84,7 +84,7 @@ test('a compact number uses the empty state class for null', async () => {
     .toHaveClass('cn-number-value-state-empty')
 })
 
-test('a compact number exposes its slot and class for theming', async () => {
+test('a compact number gives a theme its slot and its class', async () => {
   await render(<CompactNumberValue value={12480} />)
   const value = page.getByText('12.5K', { exact: true })
 
@@ -140,7 +140,7 @@ test('a compact number with the prefix "approx." shows "approx. 12,480" in its t
   await expect.element(page.getByText('approx. 12,480', { exact: true })).toBeVisible()
 })
 
-test('a compact number shows only a dash for null, even with a prefix and suffix', async () => {
+test('a compact number draws a dash alone for null, with no prefix and no suffix', async () => {
   await render(<CompactNumberValue value={null} prefix="approx." suffix="views" />)
 
   await expect.element(page.getByText('—', { exact: true })).toBeVisible()
@@ -152,7 +152,7 @@ test('a compact number that Intl does not shorten joins its suffix to the full v
   await expect.element(page.getByText('12 views', { exact: true })).toBeVisible()
 })
 
-test('a compact number’s suffix inherits the tone of the abbreviated value', async () => {
+test('a compact number with a tone draws the suffix in the tone of the short text', async () => {
   await render(<CompactNumberValue value={12480} tone="danger" suffix="views" />)
 
   await expect

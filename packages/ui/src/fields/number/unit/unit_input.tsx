@@ -12,12 +12,14 @@ import type { NumberField } from '@usebacklit/protocol'
 
 import { KnownUnitInput } from './known_unit_input.tsx'
 import { MeasurementUnit } from './measurement_unit.ts'
-import { UnitInputFallback } from './unit_input_fallback.tsx'
+import { MissingUnitInput } from './missing_unit_input.tsx'
 import type { FieldInputProps } from '../../../types.ts'
 
 /**
- * Show the unit label if `Intl.NumberFormat` supports the unit. Otherwise,
- * report a defect and use the plain number format.
+ * Edits a measurement. It chooses by the unit of the field. A measurement
+ * with no unit of `Intl.NumberFormat` edits as a plain number, and reports
+ * a defect once. Each other measurement edits with the label of its unit as
+ * a fixed marker.
  */
 export function UnitInput(
   props: FieldInputProps<Extract<NumberField, { role: 'input'; format: 'unit' }>>
@@ -25,7 +27,7 @@ export function UnitInput(
   const unit = MeasurementUnit.fromField(props.field)
 
   if (unit === undefined) {
-    return <UnitInputFallback {...props} />
+    return <MissingUnitInput {...props} />
   }
   return <KnownUnitInput {...props} unit={unit} />
 }

@@ -15,9 +15,10 @@ import { useViewState, useZoneState, ZoneStateContext } from '../view/view_state
 import { Slot } from './slot.tsx'
 
 /**
- * Mark the zone with its ID and request state so the client can refresh it independently. With
- * `display: contents`, its children participate directly in the parent’s flex or
- * grid layout.
+ * Renders a zone around its own slot, marked with the ID and request state of
+ * the zone. The zone makes no box of its own (`display: contents`), so its
+ * blocks lay out in the flex or the grid of the parent as the other blocks do.
+ * A zone is a unit of refresh, not a visual.
  */
 export function Zone({ node }: { node: ZoneNode }): React.ReactElement {
   const zone = useZone(node)

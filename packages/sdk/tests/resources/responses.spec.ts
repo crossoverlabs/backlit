@@ -14,7 +14,7 @@ import { ContextFactory } from '../../src/factories/main.ts'
 import { note, VERSION } from '../helpers/resources.ts'
 
 test.group('Context helpers | success', () => {
-  test('return a success response without content', ({ assert }) => {
+  test('give a success response with no content', ({ assert }) => {
     assert.deepEqual(new ContextFactory().merge({ kind: 'action' }).create().success(), {
       backlit: VERSION,
       type: 'success',
@@ -22,7 +22,7 @@ test.group('Context helpers | success', () => {
     })
   })
 
-  test('return a single node in a success response', ({ assert }) => {
+  test('give one node as the content of a success response', ({ assert }) => {
     assert.deepEqual(new ContextFactory().merge({ kind: 'view' }).create().success(note('Paid')), {
       backlit: VERSION,
       type: 'success',
@@ -31,7 +31,7 @@ test.group('Context helpers | success', () => {
     })
   })
 
-  test('return a list of nodes in a success response', ({ assert }) => {
+  test('give a list of nodes as the content of a success response', ({ assert }) => {
     assert.deepEqual(
       new ContextFactory()
         .merge({ kind: 'view' })
@@ -51,7 +51,7 @@ test.group('Context helpers | success', () => {
 })
 
 test.group('Context helpers | redirect', () => {
-  test('redirect to a view with the supplied arguments', ({ assert }) => {
+  test('give a redirect to a view with the values of its args', ({ assert }) => {
     const show = defineResource('invoices').view('show', ['id'])
 
     assert.deepEqual(
@@ -65,7 +65,7 @@ test.group('Context helpers | redirect', () => {
     )
   })
 
-  test('redirect to a parameterless view without arguments', ({ assert }) => {
+  test('give a redirect to a view with no params and no args', ({ assert }) => {
     const index = defineResource('invoices').view('index')
 
     assert.deepEqual(new ContextFactory().merge({ kind: 'action' }).create().redirect(index), {
@@ -76,7 +76,7 @@ test.group('Context helpers | redirect', () => {
     })
   })
 
-  test('redirect to a URL', ({ assert }) => {
+  test('give a redirect to a URL', ({ assert }) => {
     assert.deepEqual(
       new ContextFactory()
         .merge({ kind: 'action' })
@@ -93,7 +93,7 @@ test.group('Context helpers | redirect', () => {
 })
 
 test.group('Context helpers | errors', () => {
-  test('return 404 with the default message "Not found"', ({ assert }) => {
+  test('give a 404 with the message Not found by default', ({ assert }) => {
     assert.deepEqual(new ContextFactory().merge({ kind: 'view' }).create().notFound(), {
       backlit: VERSION,
       type: 'error',
@@ -102,7 +102,7 @@ test.group('Context helpers | errors', () => {
     })
   })
 
-  test('return 404 with a custom message', ({ assert }) => {
+  test('give a 404 with the message of the call', ({ assert }) => {
     assert.deepEqual(
       new ContextFactory().merge({ kind: 'view' }).create().notFound('Invoice not found'),
       {
@@ -114,7 +114,7 @@ test.group('Context helpers | errors', () => {
     )
   })
 
-  test('default to status 400 for an error', ({ assert }) => {
+  test('give an error with status 400 by default', ({ assert }) => {
     assert.deepEqual(
       new ContextFactory().merge({ kind: 'action' }).create().fail('The invoice is locked'),
       {
@@ -126,7 +126,7 @@ test.group('Context helpers | errors', () => {
     )
   })
 
-  test('return an error with the supplied status', ({ assert }) => {
+  test('give an error with the status of the call', ({ assert }) => {
     assert.deepEqual(
       new ContextFactory()
         .merge({ kind: 'action' })
@@ -143,7 +143,7 @@ test.group('Context helpers | errors', () => {
 })
 
 test.group('Context helpers | refresh', () => {
-  test('request a page refresh', ({ assert }) => {
+  test('give a refresh of the page', ({ assert }) => {
     assert.deepEqual(new ContextFactory().merge({ kind: 'action' }).create().refresh(), {
       backlit: VERSION,
       type: 'refresh',
@@ -151,7 +151,7 @@ test.group('Context helpers | refresh', () => {
     })
   })
 
-  test('request a zone refresh using the default zone ID', ({ assert }) => {
+  test('give a refresh of one zone by its default ID', ({ assert }) => {
     const payments = defineResource('invoices').zone('payments', ['id'])
 
     assert.deepEqual(
@@ -165,7 +165,7 @@ test.group('Context helpers | refresh', () => {
     )
   })
 
-  test('request a refresh for a parameterless zone', ({ assert }) => {
+  test('give a refresh of a zone with no params', ({ assert }) => {
     const totals = defineResource('invoices').zone('totals')
 
     assert.deepEqual(new ContextFactory().merge({ kind: 'action' }).create().refreshZone(totals), {

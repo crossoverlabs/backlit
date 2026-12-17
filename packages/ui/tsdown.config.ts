@@ -13,9 +13,11 @@ import { defineConfig } from 'tsdown'
  * React is external: the host application owns the React instance, and a second
  * copy bundled in here would break hooks.
  *
- * Keep protocol external so the renderer sees new field kinds that an app
- * adds to the registry. With a bundled copy, TypeScript would reject
- * components registered for those kinds.
+ * The protocol is external for the same reason one level up in the types. Bundled,
+ * its declarations are copied into this package's own, and a copy cannot be
+ * merged into, so an extension adding a field kind would widen the real registry
+ * while the renderer went on reading a frozen snapshot of it, and registering a
+ * component for that kind would not compile.
  *
  * Each router adapter is its own entry, so that `@usebacklit/ui` imports no
  * router library. TanStack Router and Next.js are optional peer dependencies:

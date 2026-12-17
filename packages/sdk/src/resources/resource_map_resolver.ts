@@ -21,10 +21,11 @@ import type { ResourceMap } from '../types/resources.ts'
 import type { Resource } from './resource.ts'
 
 /**
- * `defineApp` creates this resolver to load resources on demand. Concurrent
- * lookups for the same resource share one import. The resolver caches successful
- * imports for the lifetime of the app and retries failed imports on the next lookup.
- * The constructor throws `InvalidArgumentsException` for invalid entries.
+ * The resolver of an app over its resources map. It imports the module of a
+ * resource the first time that a call needs it, and keeps the resource for
+ * the life of the app. A load that fails is not kept, so the next call
+ * imports the module again. `defineApp` makes it. It throws
+ * `InvalidArgumentsException` when a value of the map is not a function.
  *
  * @example
  * ```ts
@@ -34,17 +35,19 @@ import type { Resource } from './resource.ts'
  */
 export class ResourceMapResolver implements Resolver {
   /**
-   * Resource import functions keyed by resource name.
+   * The lazy import of the module of each resource, by its name
    */
   #resources: ResourceMap
 
   /**
-   * Cache pending and successful imports by resource name.
+   * The load of each resource that a call needed, by its name. A load that
+   * runs is kept, so that calls at the same time share one import
    */
-  #resourcePromises = new Map<string, Promise<Resource>>()
+  #loads = new Map<string, Promise<Resource>>()
 
   /**
-   * @param resources - Import functions keyed by resource name
+   * @param resources - The lazy import of the module of each resource, by
+   *   its name
    *
    * @example
    * ```ts
@@ -57,8 +60,9 @@ export class ResourceMapResolver implements Resolver {
   }
 
   /**
-   * Validate the resource map at runtime for callers that bypass TypeScript.
-   * Each entry must be a function that imports a resource module.
+   * Checks the resources map at run time, because an app that does not use
+   * TypeScript can pass it. It throws `InvalidArgumentsException` when the
+   * map is not an object, or when a value of it is not a function.
    */
   #assertResources(resources: ResourceMap): void {
     /**
@@ -85,59 +89,62 @@ export class ResourceMapResolver implements Resolver {
   }
 
   /**
-   * Return `null` for an unknown resource. Otherwise, reuse the cached promise
-   * or start an import. Remove rejected promises so the next lookup can retry.
+   * Gives the load of a resource, or `null` when the map has no resource
+   * with the name. It starts the import the first time, and keeps it until
+   * it fails.
    */
-  #loadResource(name: string): Promise<Resource> | null {
+  #load(name: string): Promise<Resource> | null {
     /**
-     * Ignore inherited properties such as `constructor`.
+     * Only an own key of the map is a resource, so a name such as
+     * `constructor` is not known
      */
     const importer = Object.hasOwn(this.#resources, name) ? this.#resources[name] : undefined
     if (importer === undefined) {
       return null
     }
 
-    const cachedPromise = this.#resourcePromises.get(name)
-    if (cachedPromise !== undefined) {
-      debug('reusing the cached import for resource "%s"', name)
-      return cachedPromise
+    const running = this.#loads.get(name)
+    if (running !== undefined) {
+      debug('resource "%s" reuses its load', name)
+      return running
     }
 
-    const resourcePromise = this.#importResource(name, importer).catch((error: unknown) => {
-      debug('could not load resource "%s", will retry on the next lookup', name)
-      this.#resourcePromises.delete(name)
+    const load = this.#import(name, importer).catch((error: unknown) => {
+      debug('resource "%s" failed to load, the next call imports it again', name)
+      this.#loads.delete(name)
       throw error
     })
-    this.#resourcePromises.set(name, resourcePromise)
-    return resourcePromise
+    this.#loads.set(name, load)
+    return load
   }
 
   /**
-   * Return the resource exported by the module. Throw `RuntimeException`
-   * if the default export is missing or the resource name differs from
-   * its key in the map.
+   * Imports the module of a resource, and gives its default export. It
+   * throws `RuntimeException` when the module has no default export, or when
+   * the name of its resource differs from its key in the map.
    */
-  async #importResource(name: string, importer: ResourceMap[string]): Promise<Resource> {
-    debug('importing resource "%s"', name)
+  async #import(name: string, importer: ResourceMap[string]): Promise<Resource> {
+    debug('resource "%s" loads its module', name)
     const resourceModule = await importer()
 
     /**
      * The module does not export its resource as default
      */
     const resource: Resource | undefined = resourceModule?.default
-    const isResourceMissing = resource === undefined || resource === null
-    if (isResourceMissing) {
+    const hasNoDefaultExport = resource === undefined || resource === null
+    if (hasNoDefaultExport) {
       throw new RuntimeException(
-        `The module registered as "${name}" has no default export. Set the default export to defineResource('${name}')`
+        `The resource module under "${name}" has no default export. Export its "defineResource('${name}')" as default`
       )
     }
 
     /**
-     * The resource name starts every address and must match the map key.
+     * The name of the resource is the first part of each address, so it
+     * must be its key in the map
      */
     if (resource.name !== name) {
       throw new RuntimeException(
-        `The module registered as "${name}" defines the resource "${resource.name}". Use the same name in the resource map and defineResource()`
+        `The resource module under "${name}" defines the resource "${resource.name}". Make the key and the name the same`
       )
     }
 
@@ -146,7 +153,8 @@ export class ResourceMapResolver implements Resolver {
   }
 
   /**
-   * Return the view handler or `null` if the resource or view is missing.
+   * Gives the view of the address, or `null` when the map has no such
+   * resource, or the resource has no such view.
    *
    * @param address - The address of the view
    *
@@ -156,17 +164,18 @@ export class ResourceMapResolver implements Resolver {
    * ```
    */
   async view(address: ViewAddress): Promise<Handler | null> {
-    const resourcePromise = this.#loadResource(address.resource)
-    if (resourcePromise === null) {
+    const load = this.#load(address.resource)
+    if (load === null) {
       return null
     }
 
-    const resource = await resourcePromise
+    const resource = await load
     return resource.findView(address.view)
   }
 
   /**
-   * Return the zone handler or `null` if the resource or zone is missing.
+   * Gives the zone of the address, or `null` when the map has no such
+   * resource, or the resource has no such zone.
    *
    * @param address - The address of the zone
    *
@@ -176,17 +185,18 @@ export class ResourceMapResolver implements Resolver {
    * ```
    */
   async zone(address: ZoneAddress): Promise<Handler | null> {
-    const resourcePromise = this.#loadResource(address.resource)
-    if (resourcePromise === null) {
+    const load = this.#load(address.resource)
+    if (load === null) {
       return null
     }
 
-    const resource = await resourcePromise
+    const resource = await load
     return resource.findZone(address.zone)
   }
 
   /**
-   * Return the action handler or `null` if the resource or action is missing.
+   * Gives the action of the address, or `null` when the map has no such
+   * resource, or the resource has no such action.
    *
    * @param address - The address of the action
    *
@@ -196,12 +206,12 @@ export class ResourceMapResolver implements Resolver {
    * ```
    */
   async action(address: ActionAddress): Promise<Handler | null> {
-    const resourcePromise = this.#loadResource(address.resource)
-    if (resourcePromise === null) {
+    const load = this.#load(address.resource)
+    if (load === null) {
       return null
     }
 
-    const resource = await resourcePromise
+    const resource = await load
     return resource.findAction(address.action)
   }
 }

@@ -10,6 +10,7 @@
 import { defineResource } from '../../../src/main.ts'
 
 /**
- * Export the resource by name only to test a missing default export.
+ * A resource module that exports its resource by name, and has no default
+ * export.
  */
 export const invoices = defineResource('invoices')

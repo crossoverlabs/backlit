@@ -8,17 +8,19 @@
  */
 
 import type React from 'react'
-import { useReportDefect } from '@usebacklit/ui-core'
+import { useDefect } from '@usebacklit/ui-core'
 
 import { NumberInputControl, type NumberControlProps } from '../number_input_control.tsx'
 
 /**
- * The SDK rejects sliders with missing limits, but another server may
- * send one. Report the defect and let the user edit the number directly.
+ * A slider with no `min` or no `max` has no track to draw. It edits the
+ * number with the number input of its format, and reports a defect once. The
+ * SDK throws for such a field, so only a node that another server sends
+ * reaches it.
  */
 export function RangelessNumberSlider(props: NumberControlProps): React.ReactElement {
-  useReportDefect(
-    `the slider for "${props.field.name}" requires both min and max. Using a number input.`
+  useDefect(
+    `the slider of field "${props.field.name}" has no min or no max; using a number input as fallback.`
   )
 
   return <NumberInputControl {...props} />

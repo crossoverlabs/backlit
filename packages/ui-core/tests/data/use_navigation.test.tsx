@@ -3,21 +3,16 @@ import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 
 import { E_MISSING_DATA_PROVIDER } from '../../src/main.ts'
-import {
-  createDataTestProvider,
-  createTestServer,
-  createManifestResponse,
-  NavigationProbe,
-} from '../helpers/data.tsx'
+import { dataAt, fakeServer, manifestWith, NavigationProbe } from '../helpers/data.tsx'
 
 test('useNavigation gives the entries of the manifest and marks the matching path active', async () => {
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse([
+  const server = fakeServer({
+    '/backlit/manifest': manifestWith([
       { label: 'Invoices', to: { resource: 'invoices', view: 'index' } },
       { label: 'Customers', to: { resource: 'customers', view: 'index' } },
     ]),
   })
-  const { Provider } = createDataTestProvider('/invoices/index', server)
+  const { Provider } = dataAt('/invoices/index', server)
 
   await render(<NavigationProbe />, { wrapper: Provider })
 
@@ -30,8 +25,8 @@ test('useNavigation gives the entries of the manifest and marks the matching pat
 })
 
 test('at the root path, useNavigation marks only the home view entry active even when another entry shares its resource', async () => {
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse(
+  const server = fakeServer({
+    '/backlit/manifest': manifestWith(
       [
         { label: 'All invoices', to: { resource: 'invoices', view: 'index' } },
         { label: 'Overdue', to: { resource: 'invoices', view: 'overdue' } },
@@ -40,7 +35,7 @@ test('at the root path, useNavigation marks only the home view entry active even
       { resource: 'invoices', view: 'overdue' }
     ),
   })
-  const { Provider } = createDataTestProvider('/', server)
+  const { Provider } = dataAt('/', server)
 
   await render(<NavigationProbe />, { wrapper: Provider })
 
@@ -54,13 +49,13 @@ test('at the root path, useNavigation marks only the home view entry active even
 })
 
 test('useNavigation marks a manifest entry active on another view of its resource', async () => {
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse([
+  const server = fakeServer({
+    '/backlit/manifest': manifestWith([
       { label: 'Credit notes', to: { resource: 'credit notes', view: 'index' } },
       { label: 'Customers', to: { resource: 'customers', view: 'index' } },
     ]),
   })
-  const { Provider } = createDataTestProvider('/credit%20notes/show/42', server)
+  const { Provider } = dataAt('/credit%20notes/show/42', server)
 
   await render(<NavigationProbe />, { wrapper: Provider })
 
@@ -73,15 +68,13 @@ test('useNavigation marks a manifest entry active on another view of its resourc
 })
 
 test('useNavigation prefixes manifest paths with basePath and matches resource views under it', async () => {
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse([
+  const server = fakeServer({
+    '/backlit/manifest': manifestWith([
       { label: 'Invoices', to: { resource: 'invoices', view: 'index' } },
       { label: 'Customers', to: { resource: 'customers', view: 'index' } },
     ]),
   })
-  const { Provider } = createDataTestProvider('/admin/invoices/show/42', server, {
-    basePath: '/admin',
-  })
+  const { Provider } = dataAt('/admin/invoices/show/42', server, { basePath: '/admin' })
 
   await render(<NavigationProbe />, { wrapper: Provider })
 
@@ -94,13 +87,13 @@ test('useNavigation prefixes manifest paths with basePath and matches resource v
 })
 
 test('when two manifest entries share a resource, useNavigation marks only the exact view active', async () => {
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse([
+  const server = fakeServer({
+    '/backlit/manifest': manifestWith([
       { label: 'All invoices', to: { resource: 'invoices', view: 'index' } },
       { label: 'Overdue', to: { resource: 'invoices', view: 'overdue' } },
     ]),
   })
-  const { Provider } = createDataTestProvider('/invoices/overdue', server)
+  const { Provider } = dataAt('/invoices/overdue', server)
 
   await render(<NavigationProbe />, { wrapper: Provider })
 
@@ -112,17 +105,17 @@ test('when two manifest entries share a resource, useNavigation marks only the e
   )
 })
 
-test('useNavigation passes manifest entries through transformNavigation so a custom page can be added', async () => {
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse([
+test('useNavigation passes manifest entries through the navigation function so a custom page can be added', async () => {
+  const server = fakeServer({
+    '/backlit/manifest': manifestWith([
       { label: 'Invoices', to: { resource: 'invoices', view: 'index' } },
     ]),
   })
-  const { Provider } = createDataTestProvider('/reports', server)
+  const { Provider } = dataAt('/reports', server)
 
   await render(
     <NavigationProbe
-      transformNavigation={(entries) => [...entries, { label: 'Reports', to: '/reports' }]}
+      navigation={(entries) => [...entries, { label: 'Reports', to: '/reports' }]}
     />,
     { wrapper: Provider }
   )
@@ -136,16 +129,16 @@ test('useNavigation passes manifest entries through transformNavigation so a cus
 })
 
 test('a custom entry is active only on its own path, not on another path with the same first segment', async () => {
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse([
+  const server = fakeServer({
+    '/backlit/manifest': manifestWith([
       { label: 'Invoices', to: { resource: 'invoices', view: 'index' } },
     ]),
   })
-  const { Provider } = createDataTestProvider('/reports/yearly', server)
+  const { Provider } = dataAt('/reports/yearly', server)
 
   await render(
     <NavigationProbe
-      transformNavigation={(entries) => [...entries, { label: 'Monthly', to: '/reports/monthly' }]}
+      navigation={(entries) => [...entries, { label: 'Monthly', to: '/reports/monthly' }]}
     />,
     { wrapper: Provider }
   )
@@ -159,17 +152,15 @@ test('a custom entry is active only on its own path, not on another path with th
 })
 
 test('when a custom entry links to the root path, only that custom entry is active at "/"', async () => {
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse([
+  const server = fakeServer({
+    '/backlit/manifest': manifestWith([
       { label: 'Invoices', to: { resource: 'invoices', view: 'index' } },
     ]),
   })
-  const { Provider } = createDataTestProvider('/', server)
+  const { Provider } = dataAt('/', server)
 
   await render(
-    <NavigationProbe
-      transformNavigation={(entries) => [{ label: 'Overview', to: '/' }, ...entries]}
-    />,
+    <NavigationProbe navigation={(entries) => [{ label: 'Overview', to: '/' }, ...entries]} />,
     { wrapper: Provider }
   )
 
@@ -182,13 +173,13 @@ test('when a custom entry links to the root path, only that custom entry is acti
 })
 
 test('useNavigation updates the active entry when the person navigates to another page', async () => {
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse([
+  const server = fakeServer({
+    '/backlit/manifest': manifestWith([
       { label: 'Invoices', to: { resource: 'invoices', view: 'index' } },
       { label: 'Customers', to: { resource: 'customers', view: 'index' } },
     ]),
   })
-  const { Provider } = createDataTestProvider('/invoices/index', server)
+  const { Provider } = dataAt('/invoices/index', server)
 
   await render(<NavigationProbe />, { wrapper: Provider })
   await expect
@@ -205,32 +196,32 @@ test('useNavigation updates the active entry when the person navigates to anothe
     .not.toHaveAttribute('aria-current')
 })
 
-test('useNavigation gives an empty list while the manifest loads without transformNavigation', async () => {
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse([
+test('useNavigation gives an empty list while the manifest loads with no navigation function', async () => {
+  const server = fakeServer({
+    '/backlit/manifest': manifestWith([
       { label: 'Invoices', to: { resource: 'invoices', view: 'index' } },
     ]),
   })
-  server.delayResponses('/backlit/manifest')
-  const { Provider } = createDataTestProvider('/invoices/index', server)
+  server.hold('/backlit/manifest')
+  const { Provider } = dataAt('/invoices/index', server)
 
   await render(<NavigationProbe />, { wrapper: Provider })
 
   await expect.element(page.getByTestId('entries')).toHaveTextContent('[]')
 })
 
-test('useNavigation passes an empty list to transformNavigation while the manifest loads', async () => {
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse([
+test('useNavigation passes an empty list to the navigation function while the manifest loads', async () => {
+  const server = fakeServer({
+    '/backlit/manifest': manifestWith([
       { label: 'Invoices', to: { resource: 'invoices', view: 'index' } },
     ]),
   })
-  server.delayResponses('/backlit/manifest')
-  const { Provider } = createDataTestProvider('/reports', server)
+  server.hold('/backlit/manifest')
+  const { Provider } = dataAt('/reports', server)
 
   await render(
     <NavigationProbe
-      transformNavigation={(entries) => [...entries, { label: 'Reports', to: '/reports' }]}
+      navigation={(entries) => [...entries, { label: 'Reports', to: '/reports' }]}
     />,
     { wrapper: Provider }
   )
@@ -241,16 +232,16 @@ test('useNavigation passes an empty list to transformNavigation while the manife
 })
 
 test('useNavigation marks no entry active on an unmatched non-view path', async () => {
-  const server = createTestServer({
-    '/backlit/manifest': createManifestResponse([
+  const server = fakeServer({
+    '/backlit/manifest': manifestWith([
       { label: 'Invoices', to: { resource: 'invoices', view: 'index' } },
     ]),
   })
-  const { Provider } = createDataTestProvider('/settings', server)
+  const { Provider } = dataAt('/settings', server)
 
   await render(
     <NavigationProbe
-      transformNavigation={(entries) => [...entries, { label: 'Reports', to: '/reports' }]}
+      navigation={(entries) => [...entries, { label: 'Reports', to: '/reports' }]}
     />,
     { wrapper: Provider }
   )

@@ -10,8 +10,8 @@
 import type { ActionAddress, Handler, Resolver, ViewAddress, ZoneAddress } from '../../src/types.ts'
 
 /**
- * Infer `ctx.params` and `ctx.args` from the declared parameter names.
- * Omit `params` for handlers that take no arguments.
+ * A handler as a test adds it. With no `params`, it takes no args. Its
+ * `ctx.params` and `ctx.args` are typed from `params`, as for a `Handler`.
  */
 export type FakeHandler<ParamNames extends readonly string[]> = Omit<
   Handler<ParamNames>,
@@ -19,9 +19,12 @@ export type FakeHandler<ParamNames extends readonly string[]> = Omit<
 > & { params?: ParamNames }
 
 /**
- * Look up handlers by resource and name. Return `null` for an unknown
- * handler and let `App` check the argument count. `lookupCount` tracks
- * the total number of view, zone and action lookups.
+ * A resolver that keeps its views, zones and actions in memory. A test adds
+ * the handlers that it needs, by the resource and the name. It gives the
+ * handler for each count of args, as a resolver finds a handler by its name
+ * only, and the core checks the count. It gives `null` for a name that it
+ * does not know. `lookupCount` counts the calls to `view`, `zone` and
+ * `action`.
  */
 export class FakeResolver implements Resolver {
   lookupCount = 0

@@ -13,20 +13,15 @@ import type { BacklitResponse, ZoneNode } from '@usebacklit/protocol'
 
 import { ZONE_ID_HEADER } from '../constants.ts'
 import debug from '../debug.ts'
-import type {
-  ArgValues,
-  ContentHandler,
-  HandlerContext,
-  ContentHandlerResult,
-} from '../types/resources.ts'
+import type { ArgValues, ContentHandler, HandlerContext, ViewResult } from '../types/resources.ts'
 
 /**
- * Define a section of a page that the client can refresh independently. Create
- * the zone with `Resource.zone` and register its handler with `.use()`.
+ * A named part of a page with its own address, so that the client refreshes
+ * it alone. `Resource.zone` makes it, and `.use()` gives it its handler.
  *
- * When a refresh returns content, wrap it in a zone node. Use the ID in
- * `x-backlit-zone-id` if present and nonempty, or derive the ID from the zone’s
- * arguments.
+ * On its own request, the zone gives a `success` response that holds its zone
+ * node. The ID of the node is the header `x-backlit-zone-id` when the client
+ * sends it, or the default ID of the zone for its args.
  *
  * @example
  * ```ts
@@ -42,7 +37,7 @@ export class ZoneDefinition<
   Params extends readonly string[] = readonly string[],
 > implements Handler<Params> {
   /**
-   * Resource name.
+   * The name of the resource of the zone.
    *
    * @example
    * ```ts
@@ -62,7 +57,8 @@ export class ZoneDefinition<
   readonly name: string
 
   /**
-   * Required path parameters in declaration order.
+   * The names of the params of the zone, in their order. Each param is
+   * required.
    *
    * @example
    * ```ts
@@ -72,24 +68,24 @@ export class ZoneDefinition<
   readonly params: Params
 
   /**
-   * Whether guests can access the zone. Call `.public()` to allow guests.
+   * Whether the zone runs with no user. A zone is private until `.public()`.
    *
    * @example
    * ```ts
-   * const isPrivate = !payments.isPublic
+   * const needsUser = !payments.isPublic
    * ```
    */
   isPublic = false
 
   /**
-   * Handler registered with `.use()`.
+   * The handler of the zone, which `.use()` gives
    */
   #handler: ContentHandler<Params> | undefined
 
   /**
-   * @param resource - Resource name
+   * @param resource - The name of the resource of the zone
    * @param name - The name of the zone in its resource
-   * @param params - Required path parameters in declaration order
+   * @param params - The names of the params of the zone, in their order
    *
    * @example
    * ```ts
@@ -103,9 +99,9 @@ export class ZoneDefinition<
   }
 
   /**
-   * Register the zone handler, replacing any previous handler.
+   * Gives the zone its handler. A second call replaces the handler.
    *
-   * @param handler - Returns zone content or a Backlit response
+   * @param handler - Reads data, and gives the content of the zone
    *
    * @example
    * ```ts
@@ -121,7 +117,7 @@ export class ZoneDefinition<
   }
 
   /**
-   * Allow guests to access the zone.
+   * Marks the zone public, so that it runs with no user.
    *
    * @example
    * ```ts
@@ -135,10 +131,11 @@ export class ZoneDefinition<
   }
 
   /**
-   * Build the default zone ID by joining the resource name, zone name and
-   * arguments with underscores.
+   * Gives the default ID of the zone node for the values of its args: the
+   * resource, the name and the args, joined with `_`.
    *
-   * @param args - Zone arguments in parameter order
+   * @param args - The values of the args of the zone, in the order of its
+   *   params
    *
    * @example
    * ```ts
@@ -150,11 +147,11 @@ export class ZoneDefinition<
   }
 
   /**
-   * Run the zone handler. Wrap content in a zone node and return it in a
-   * success response. Pass through explicit Backlit responses unchanged. Throw
-   * `RuntimeException` if no handler is registered.
+   * Runs the handler, and gives a `success` response that holds the zone
+   * node, or the Backlit response that the handler returns. The core calls
+   * it. It throws `RuntimeException` when the zone has no handler.
    *
-   * @param ctx - The `Context` for this zone, including its arguments and named parameters
+   * @param ctx - The context of the call
    *
    * @example
    * ```ts
@@ -165,29 +162,29 @@ export class ZoneDefinition<
     const handler = this.#handler
 
     /**
-     * A zone needs a handler before it can run.
+     * A zone with no handler is a mistake of the developer
      */
     if (handler === undefined) {
       throw new RuntimeException(
-        `The zone "${this.resource}.${this.name}" has no handler. Register a handler with .use()`
+        `The zone "${this.resource}.${this.name}" has no handler. Give it one with ".use()"`
       )
     }
 
-    const result: ContentHandlerResult = await handler(ctx)
+    const result: ViewResult = await handler(ctx)
 
     /**
-     * Forward explicit Backlit responses unchanged.
+     * The handler returned a Backlit response of `ctx`
      */
     const isResponse = typeof result === 'object' && !Array.isArray(result) && 'backlit' in result
     if (isResponse) {
-      debug('zone "%s.%s" returned the handler’s response unchanged', this.resource, this.name)
+      debug('zone "%s.%s" gives the Backlit response of its handler', this.resource, this.name)
       return result
     }
 
-    debug('zone "%s.%s" wrapped the zone node in a success response', this.resource, this.name)
+    debug('zone "%s.%s" gives its zone node in a success response', this.resource, this.name)
     const zoneNode: ZoneNode = {
       kind: 'zone',
-      id: this.#resolveZoneId(ctx),
+      id: this.#idOf(ctx),
       address: { resource: this.resource, zone: this.name, args: [...ctx.args] },
       slots: { content: Array.isArray(result) ? result : [result] },
     }
@@ -195,20 +192,20 @@ export class ZoneDefinition<
   }
 
   /**
-   * Use the zone ID from the request header. If the header is missing or
-   * empty, derive the ID from the arguments.
+   * The ID of the zone node of a call: the ID that the client sends, or the
+   * default ID for the args of the call. An empty header finds no zone on
+   * the page, so it gives the default ID too.
    */
-  #resolveZoneId(ctx: HandlerContext<Params>): string {
-    const requestedZoneId = ctx.http?.headers.get(ZONE_ID_HEADER)
-    const hasRequestedZoneId =
-      requestedZoneId !== undefined && requestedZoneId !== null && requestedZoneId !== ''
+  #idOf(ctx: HandlerContext<Params>): string {
+    const clientId = ctx.http?.headers.get(ZONE_ID_HEADER)
+    const hasClientId = clientId !== undefined && clientId !== null && clientId !== ''
 
     /**
-     * Keep the same node ID when the client refreshes a zone.
+     * The client names the node that it refreshes
      */
-    if (hasRequestedZoneId) {
-      debug('zone "%s.%s" uses the requested zone ID', this.resource, this.name)
-      return requestedZoneId
+    if (hasClientId) {
+      debug('zone "%s.%s" uses the ID that the client sends', this.resource, this.name)
+      return clientId
     }
 
     debug('zone "%s.%s" uses its default ID', this.resource, this.name)

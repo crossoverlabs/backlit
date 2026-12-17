@@ -13,7 +13,7 @@ This guide covers tones in Backlit. You will learn how to:
 
 ## Overview
 
-A **tone** describes what a colour means. For example, use `success` for a paid invoice and `danger` for a failed payment. The SDK sends the tone name in the protocol JSON. The UI sets `data-tone` on the element, and your theme supplies the colours through CSS variables. This lets you switch themes or enable dark mode without changing server code.
+A **tone** names the meaning of a colour, such as `success` or `danger`, instead of naming a raw colour value like `#10b981`. On the server, the SDK sends only the tone name in the protocol JSON. On the client, the UI writes that name to a `data-tone` attribute, and the active theme supplies the colours through CSS variables. Because the server never hard-codes visual colours, switching themes or dark mode updates every toned element automatically.
 
 The UI applies tones across three field kinds:
 
@@ -55,11 +55,9 @@ In the following example, you declare a `plan` text field with the `badge` Summa
 
 ## Setting a tone for each record
 
-To choose a tone for each record, pass a callback to `configure` on a text or number field builder. The SDK runs the callback on the server for each record. If the selected role and variant support colour, the SDK sends the returned tone with the normalized value as `{ value, tone }`. A `null` value stays `null`.
+When the tone depends on the data of each record, call the `configure` method on a text or number field builder with a callback. The SDK runs your callback on the server for each record. When the normalized value is present (not `null`), the selected role and variant draw colour, and your callback returns a `tone`, the SDK wraps that record's protocol value as `{ value, tone }` (typed as `TextRecordValue` in `@usebacklit/protocol` for text fields, or `NumberRecordValue` for number fields alongside any other per-record options). When the normalized value is `null`, the SDK leaves it as `null` without wrapping it.
 
-The corresponding protocol types are `TextRecordValue` and `NumberRecordValue` in `@usebacklit/protocol`. Number fields can include other options alongside the tone.
-
-A tone returned by a callback overrides the field’s fixed tone. If you chain callbacks, the SDK runs them in order and uses the last tone they specify. The SDK still runs the callbacks for plain text and inputs, but omits the tone because these controls do not use it.
+If a field has both a fixed `tone` option and a `configure` callback, the tone returned for the record takes precedence over the fixed tone on the node. If you chain more than one `configure` callback on the same field builder, the SDK runs them in order and the tone returned by a later callback wins. When the selected role or variant does not draw colour (such as `plain` on a text field, or the `input` role), the SDK still runs your callbacks for each record and strips `tone` from the output.
 
 In the UI, `FieldValue` merges per-record options onto `field` before rendering components, so custom field components read `field.tone` directly without unwrapping `{ value, tone }`.
 

@@ -24,26 +24,34 @@ import { builtinComponents } from './fields/registry.ts'
 import type { BacklitContextValue, ComponentRegistry } from './types.ts'
 
 /**
- * Provide the component registry, icons and defect reporter to descendants.
- * Entries in `components` and `icons` override the corresponding defaults.
- * `Slot` looks up each block by kind.
+ * Gives the components below it the Backlit context.
  *
- * Pass `onDefect` to handle reports from `DefectsProvider`. The default reporter
- * warns once per distinct message.
+ * `router` is the router adapter of the app, such as `tanstackRouter` of
+ * `@usebacklit/ui/tanstack-router` or `nextRouter` of `@usebacklit/ui/next`.
+ * Backlit learns the location and changes it only through it, and
+ * `useRouter()` gives it to a block or a custom page.
+ * `components` is the app's field and block components. They are layered
+ * over the built-in ones, so the app replaces only the entries it gives.
+ * `Slot` renders each block through the component of its kind in
+ * `components`. `icons` is layered over the default icons in the same way as
+ * `components`, so the app adds or replaces only the icons it gives.
+ * `onDefect` receives each defect that a component finds, through the
+ * `DefectsProvider` of `ui-core`. Without it, each defect is written once to
+ * the console.
  *
- * The router adapter handles navigation. Pass `tanstackRouter` or `nextRouter`
- * for the corresponding framework. Descendants can access it with `useRouter()`.
- *
- * Set `endpoint` to the server route prefix and `basePath` to the path where
- * the app displays Backlit (default `''`). The provider uses the platform’s
- * `fetch` unless you supply one. Set `slowAfterMilliseconds` to change the
- * default threshold of 3000 ms. Each provider owns a query client.
+ * `endpoint` is the prefix of the routes of the Backlit server, such as
+ * `'/backlit'`. `fetch` sends each request to it, and it is the `fetch` of
+ * the platform by default. A request is slow after `slowAfter` milliseconds,
+ * 3000 by default. `basePath` is the path under which the app shows Backlit,
+ * such as `'/admin'`, and `''` by default. `useManifest`, `useView`,
+ * `useZone`, `useViewAddress` and `useRefresh` read them. The provider holds one query
+ * client, and the app does not see it.
  */
 export function BacklitProvider({
   router,
   endpoint,
   fetch = globalThis.fetch,
-  slowAfterMilliseconds,
+  slowAfter,
   basePath,
   components,
   icons,
@@ -53,7 +61,7 @@ export function BacklitProvider({
   router: RouterAdapterContract
   endpoint: string
   fetch?: typeof globalThis.fetch
-  slowAfterMilliseconds?: number
+  slowAfter?: number
   basePath?: string
   components?: ComponentRegistry
   icons?: IconRegistry
@@ -77,7 +85,7 @@ export function BacklitProvider({
           <DataProvider
             endpoint={endpoint}
             fetch={fetch}
-            {...(slowAfterMilliseconds !== undefined && { slowAfterMilliseconds })}
+            {...(slowAfter !== undefined && { slowAfter })}
             {...(basePath !== undefined && { basePath })}
           >
             <DefectsProvider reporter={reporter}>

@@ -33,15 +33,15 @@ import type {
 } from '../types/main.ts'
 
 /**
- * Check for three letters before passing the currency code to
- * `Intl.NumberFormat`, which throws `RangeError` for malformed codes.
+ * The form of an ISO 4217 currency code: three letters. `Intl.NumberFormat`
+ * throws a `RangeError` for a code of any other form.
  */
 const CURRENCY_CODE = /^[A-Za-z]{3}$/
 
 /**
- * Simple units supported by `Intl.NumberFormat` under ECMA-402. The protocol
- * package exports only types, so the SDK needs this list to validate units at
- * runtime.
+ * The 45 units of `Intl.NumberFormat`, as ECMA-402 fixes them. `protocol`
+ * holds no values, so the check of a unit at run time reads this list.
+ * `Intl.NumberFormat` throws a `RangeError` for another name.
  */
 const SIMPLE_UNITS: ReadonlySet<string> = new Set<NumberSimpleUnit>([
   'acre',
@@ -92,14 +92,17 @@ const SIMPLE_UNITS: ReadonlySet<string> = new Set<NumberSimpleUnit>([
 ])
 
 /**
- * Build a number field such as stock or score. Field options appear on the
- * node. Options returned by a `configure` callback apply to one record and
- * travel with its value as `{ value, ...options }`.
+ * Builds a number field, such as the stock of a product or a score. An option
+ * set on the field goes on the node. An option that a `configure` callback
+ * sets for one record goes with the value of that record, as
+ * `{ value, ...options }`.
  *
- * The format determines which options the field and its callbacks accept. For
- * example, integer fields reject `decimals`, and only durations accept
- * `storedUnit`. File sizes and durations each have their own `inputUnit`
- * choices. Plain numbers use `undefined` for `Format`.
+ * `Format` is the format of the field, or `undefined` for a plain number. The
+ * options and the `configure` callbacks accept only the options of that
+ * format, such as no `decimals` with `integer`, `currency` only with
+ * `currency`, `unit` only with `unit`, `binary` only with `fileSize`, and
+ * `storedUnit` only with `duration`. `inputUnit` takes the units of its
+ * format: `fileSize` or `duration`.
  */
 export class NumberFieldBuilder<
   Name extends string = string,
@@ -110,46 +113,35 @@ export class NumberFieldBuilder<
   implements FieldBuilderContract<Name, number, Row>
 {
   /**
-   * Record key that holds the field value.
+   * The name of the field, which is the key of its value in a record
    */
   #name: Name
 
   /**
-   * Field format, formatting options, variants and tone.
+   * The options of the field: its format, the options of the format, its
+   * variants and its tone
    */
   #options: NumberFieldOptions
 
   /**
-   * Callbacks that compute options for each record.
+   * The `configure` callbacks that give options for each record
    */
   #recordOptions: RecordOptions<Row, NumberFieldRecordOptions>
 
   /**
-   * Type of the normalized field value. This member exists only for type
-   * checking.
-   *
-   * @example
-   * ```ts
-   * type Value = Exclude<NumberFieldBuilder[typeof FIELD_VALUE], undefined>
-   * ```
+   * The value that the field sends, at the type level only
    */
   declare readonly [FIELD_VALUE]?: number
 
   /**
-   * Type of the record this field reads. This member exists only for type
-   * checking.
-   *
-   * @example
-   * ```ts
-   * type Row = Parameters<NonNullable<NumberFieldBuilder[typeof FIELD_ROW]>>[0]
-   * ```
+   * The row that the field reads, at the type level only
    */
   declare readonly [FIELD_ROW]?: (row: Row) => void
 
   /**
-   * @param name - Record key that holds the field value
-   * @param options - Number format and its options
-   * @param recordOptions - Callbacks that compute options for each record
+   * @param name - The name of the field, which is the key of its value in a record
+   * @param options - The format of the field, and the options of that format
+   * @param recordOptions - The `configure` callbacks that give options for each record
    *
    * @example
    * ```ts
@@ -168,7 +160,7 @@ export class NumberFieldBuilder<
   }
 
   /**
-   * The record key for this field’s value.
+   * The name of the field, so a resource can look the field up by it.
    *
    * @example
    * ```ts
@@ -180,11 +172,11 @@ export class NumberFieldBuilder<
   }
 
   /**
-   * Return a copy with the callback appended. The callback can return only
-   * record options supported by the current format. TypeScript rejects other
-   * keys by assigning them the type `never`.
+   * Returns a configured copy with a per-record callback appended, leaving
+   * this field unchanged. The callback returns only the record options of the
+   * format: each other key is `never`.
    *
-   * @param callback - Returns options for one record
+   * @param callback - Gives the options of one record
    *
    * @example
    * ```ts
@@ -204,26 +196,28 @@ export class NumberFieldBuilder<
     }
   ): NumberFieldBuilder<Name, Row & NextRow, Format>
   /**
-   * Return a copy with the updated options. Keep the current format unless the
-   * caller specifies another one. TypeScript checks the options against the
-   * resulting format and infers `NextFormat` from `format`, since it cannot
-   * infer it from the conditional type `NumberFieldOptions`.
+   * Returns a configured copy with updated options, leaving this field
+   * unchanged. The options keep the format of the field unless they give a
+   * new `format`, and they take only the options of that format. `format` is
+   * also the place where TypeScript infers `NextFormat`, because it does not
+   * infer it through `NumberFieldOptions`, a conditional type.
    *
-   * @param options - Overrides for the current format or options for a new format
+   * @param options - The options to merge over the options of the field, or
+   * the options of a new format
    *
    * @example
    * ```ts
    * const score = fields.number('score').configure({ format: 'percent', decimals: 1 })
    * ```
    */
-  configure<NextRow = Row, NextFormat extends NumberFieldFormat = Format>(
+  configure<R = Row, NextFormat extends NumberFieldFormat = Format>(
     options: { format?: NextFormat } & NumberFieldOptions<NoInfer<NextFormat>>
-  ): NumberFieldBuilder<Name, NextRow, NextFormat>
+  ): NumberFieldBuilder<Name, R, NextFormat>
   configure<NextRow = Row>(
     optionsOrCallback: NumberFieldOptions | NumberFieldConfigureCallback<NextRow>
   ): NumberFieldBuilder<Name, Row & NextRow, NumberFieldFormat> {
     /**
-     * Register the callback for later evaluation on each record.
+     * A callback adds the options of each record
      */
     if (typeof optionsOrCallback === 'function') {
       return new NumberFieldBuilder<Name, Row & NextRow, NumberFieldFormat>(
@@ -237,24 +231,27 @@ export class NumberFieldBuilder<
       this.#name,
       this.#isSameFormat(optionsOrCallback)
         ? { ...this.#options, ...optionsOrCallback }
-        : { ...this.#getLabelOptions(), ...optionsOrCallback },
+        : { ...this.#baseOptions(), ...optionsOrCallback },
       this.#recordOptions.clone()
     )
   }
 
   /**
-   * If the caller omits `format` or keeps the current format, the `configure`
-   * overloads restrict the options to those supported by `Format`.
+   * Tells if the options of a `configure` call keep the format of the field:
+   * they give no `format`, or they give the same one. The overloads of
+   * `configure` type the options for the format that they give, so options
+   * that keep the format take only the options of `Format`.
    */
   #isSameFormat(options: NumberFieldOptions): options is NumberFieldOptions<Format> {
     return !('format' in options) || options.format === this.#options.format
   }
 
   /**
-   * Keep the label and description when the format changes. Other options,
-   * including variants, may only apply to the previous format.
+   * Gives `label` and `description` of the field, when it sets them. A new
+   * format keeps only these options, because each other option, also each
+   * variant option, can belong only to the old format.
    */
-  #getLabelOptions(): FieldLabelOptions {
+  #baseOptions(): FieldLabelOptions {
     const { label, description } = this.#options
     return {
       ...(label !== undefined && { label }),
@@ -279,11 +276,12 @@ export class NumberFieldBuilder<
   }
 
   /**
-   * Build the field node for the requested role or its fallback. Include the
-   * format and its options. Built-in formats omit tone for inputs. Custom
-   * formats retain all options, including variant settings.
+   * Builds the node in the role that the block asks for, or in its fallback
+   * role. The node carries the format and each option that the field sets.
+   * A built-in format leaves out `tone` in the input role. A format that an
+   * app adds sends each option, also its variant options.
    *
-   * @param options - Requested role and optional fallback role
+   * @param options - The role that the block asks for, and its fallback role
    *
    * @example
    * ```ts
@@ -299,22 +297,24 @@ export class NumberFieldBuilder<
       name: this.#name,
       label: label ?? '',
       ...(description !== undefined && { description }),
-      ...this.#getFormatOptions(roleAndVariant.role, roleAndVariant.variant),
+      ...this.#formatAndOptions(roleAndVariant.role, roleAndVariant.variant),
       ...roleAndVariant,
     }
   }
 
   /**
-   * Normalize the record’s value with the remapper registered for this role.
-   * Validate the options for the selected format and omit tone for inputs.
+   * Builds the value for one record: the raw value normalized through the
+   * remapper registry for the role of the node. The method of the format of
+   * the node checks the options of that format and builds the value. The
+   * input role leaves out the tone of the record.
    *
-   * Bars require `max`. Sliders require both `min` and `max`. For percentages,
-   * bars default to a maximum of 1 and sliders default to a range of 0 to 1.
-   * Supply any other required limits on the field or in a `configure` callback
-   * to avoid an `InvalidArgumentsException`.
+   * A bar needs `max`, from the field or from the record. It throws
+   * `InvalidArgumentsException` when neither gives one. A slider needs `min`
+   * and `max`, each from the field or from the record. It throws
+   * `InvalidArgumentsException` when one of them is missing.
    *
    * @param row - The record to read the value from
-   * @param node - Field node returned by `NODE_FOR`
+   * @param node - The node that `NODE_FOR` gave
    * @param report - Receives the defect when the value cannot be converted
    *
    * @example
@@ -333,36 +333,36 @@ export class NumberFieldBuilder<
     const isSliderWithoutRange = variant === 'slider' && (!hasMin || !hasMax)
 
     /**
-     * Inputs ignore the tone supplied by the record.
+     * The input role edits the number, so the tone of the record stays out
      */
     if (shouldDropTone) {
       delete recordOptions.tone
     }
 
     /**
-     * The bar needs a maximum to calculate its fill.
+     * A bar fills against `max`, so it cannot show with no `max`
      */
     if (isBarWithoutMax) {
       throw new InvalidArgumentsException(
-        `The bar for "${this.#name}" requires max. Set it on the field ` +
+        `The number field "${this.#name}" shows a bar, but it has no max. Set max on the field, ` +
           'or return it from a configure callback.'
       )
     }
 
     /**
-     * The slider requires both endpoints.
+     * A slider picks between `min` and `max`, so it cannot show with no range
      */
     if (isSliderWithoutRange) {
       throw new InvalidArgumentsException(
-        `The slider for "${this.#name}" requires min and max. Supply each limit ` +
-          'on the field or in a configure callback.'
+        `The number field "${this.#name}" shows a slider, but it has no min or no max. Set min ` +
+          'and max on the field, or return them from a configure callback.'
       )
     }
 
     const remapped = remappers.remapField(node, record, record[this.#name], report)
 
     /**
-     * Return nonnumeric values such as `null` without record options.
+     * A value that is not a number, such as `null`, has no options
      */
     if (typeof remapped !== 'number') {
       return remapped
@@ -370,41 +370,45 @@ export class NumberFieldBuilder<
 
     switch (node.format) {
       case 'currency':
-        return this.#buildCurrencyValue(remapped, recordOptions, node, report)
+        return this.#currencyValue(remapped, recordOptions, node, report)
       case 'unit':
-        return this.#buildMeasurementValue(remapped, recordOptions, node, report)
+        return this.#unitValue(remapped, recordOptions, node, report)
       default:
-        return this.#applyRecordOptions(remapped, recordOptions)
+        return this.#numberValue(remapped, recordOptions)
     }
   }
 
   /**
-   * Only display roles support tone. Inputs omit it.
+   * Tells if a node in `role` carries a tone. The input role edits the
+   * number, so it has no tone. Each other role shows the number in the colour
+   * of its tone.
    */
   #canHaveTone(role: FieldRole): boolean {
     return role !== 'input'
   }
 
   /**
-   * Select the node options for the current format. For custom formats, pass
-   * through all options except label and description, which `NODE_FOR` adds.
+   * Gives the format of the field and the options of that format that go on
+   * the node. The SDK does not know the options of a format that an app
+   * adds, so such a format gives each option of the field, with no filter.
+   * `NODE_FOR` writes the label and the description.
    */
-  #getFormatOptions(role: FieldRole, variant: string | undefined): NumberFormatAndOptions {
+  #formatAndOptions(role: FieldRole, variant: string | undefined): NumberFormatAndOptions {
     const fieldOptions = this.#options
-    const sharedOptions = this.#getSharedNumberOptions(role, variant)
+    const plain = this.#plainNodeOptions(role, variant)
 
     switch (fieldOptions.format) {
       case undefined:
-        return sharedOptions
+        return plain
       case 'integer':
       case 'identifier':
       case 'percent':
-        return { format: fieldOptions.format, ...sharedOptions }
+        return { format: fieldOptions.format, ...plain }
       case 'currency': {
         const { currency, minorUnits } = fieldOptions
         return {
           format: fieldOptions.format,
-          ...sharedOptions,
+          ...plain,
           ...(currency !== undefined && { currency }),
           ...(minorUnits !== undefined && { minorUnits }),
         }
@@ -413,7 +417,7 @@ export class NumberFieldBuilder<
         const { unit } = fieldOptions
         return {
           format: fieldOptions.format,
-          ...sharedOptions,
+          ...plain,
           ...(unit !== undefined && { unit }),
         }
       }
@@ -421,7 +425,7 @@ export class NumberFieldBuilder<
         const { binary, inputUnit } = fieldOptions
         return {
           format: fieldOptions.format,
-          ...sharedOptions,
+          ...plain,
           ...(binary !== undefined && { binary }),
           ...(inputUnit !== undefined && { inputUnit }),
         }
@@ -430,7 +434,7 @@ export class NumberFieldBuilder<
         const { storedUnit, inputUnit } = fieldOptions
         return {
           format: fieldOptions.format,
-          ...sharedOptions,
+          ...plain,
           ...(storedUnit !== undefined && { storedUnit }),
           ...(inputUnit !== undefined && { inputUnit }),
         }
@@ -443,11 +447,12 @@ export class NumberFieldBuilder<
   }
 
   /**
-   * Collect options shared by the built-in number formats. Inputs omit tone.
-   * Percentages are stored as ratios, so percent sliders default to 0–1 and
-   * percent bars default to a maximum of 1.
+   * Gives the options of a plain number that the field sets, for the node.
+   * The input role has no tone. A percentage is already a share of 1: a bar
+   * of a percentage fills against 1, and a slider of a percentage picks
+   * between 0 and 1, when the field sets no `max` or no `min`.
    */
-  #getSharedNumberOptions(role: FieldRole, variant: string | undefined): NumberPlainOptions {
+  #plainNodeOptions(role: FieldRole, variant: string | undefined): NumberPlainOptions {
     const fieldOptions: NumberPlainOptions & { format?: NumberFieldFormat } = this.#options
     const { decimals, step, allowOutOfRange, tone, prefix, suffix } = fieldOptions
     const isPercent = fieldOptions.format === 'percent'
@@ -470,12 +475,12 @@ export class NumberFieldBuilder<
   }
 
   /**
-   * Return the number directly unless a `configure` callback supplied options
-   * for this record. In that case return `{ value, ...recordOptions }`.
+   * Builds the value of a number: the number, or `{ value, ...options }` when
+   * the `configure` callbacks return an option for the record, in each role.
    */
-  #applyRecordOptions(value: number, recordOptions: Partial<NumberFieldRecordOptions>): unknown {
+  #numberValue(value: number, recordOptions: Partial<NumberFieldRecordOptions>): unknown {
     /**
-     * Include overrides only when a callback supplied them.
+     * An option of the record goes with the value
      */
     if (Object.keys(recordOptions).length > 0) {
       return { value, ...recordOptions }
@@ -485,10 +490,11 @@ export class NumberFieldBuilder<
   }
 
   /**
-   * Use the record’s currency code or fall back to the field’s code. Report
-   * a defect and return `null` if the code is missing or invalid.
+   * Builds the value of money. Money needs a currency of three letters, from
+   * the record or from the field. With no currency, or with a code of another
+   * form, the value is `null`, and a defect is reported.
    */
-  #buildCurrencyValue(
+  #currencyValue(
     value: number,
     recordOptions: Partial<NumberFieldRecordOptions>,
     node: Extract<NumberField, { format: 'currency' }>,
@@ -500,30 +506,31 @@ export class NumberFieldBuilder<
     const isCurrencyCode = typeof currency === 'string' && CURRENCY_CODE.test(currency)
 
     /**
-     * Report a missing currency separately from an invalid code.
+     * Money with no currency
      */
     if (currency === undefined) {
-      report('missing currency code')
+      report('money has no currency')
       return null
     }
 
     /**
-     * A currency code must contain three letters.
+     * A currency that is not a code of three letters
      */
     if (!isCurrencyCode) {
-      report(`expected a three-letter currency code, got ${JSON.stringify(currency)}`)
+      report(`expected a currency code of three letters, got ${JSON.stringify(currency)}`)
       return null
     }
 
-    return this.#applyRecordOptions(value, recordOptions)
+    return this.#numberValue(value, recordOptions)
   }
 
   /**
-   * Use the record’s unit or fall back to the field’s unit. Accept a unit
-   * supported by `Intl.NumberFormat` or a pair joined by `-per-`. Report a
-   * defect and return `null` for missing or invalid units.
+   * Builds the value of a measurement. A measurement needs a unit of
+   * `Intl.NumberFormat`, or two of them joined with `-per-`, from the record
+   * or from the field. With no unit, or with another name, the value is
+   * `null`, and a defect is reported.
    */
-  #buildMeasurementValue(
+  #unitValue(
     value: number,
     recordOptions: Partial<NumberFieldRecordOptions>,
     node: Extract<NumberField, { format: 'unit' }>,
@@ -532,27 +539,27 @@ export class NumberFieldBuilder<
     const unit = ('unit' in recordOptions ? recordOptions.unit : undefined) ?? node.unit
 
     /**
-     * Neither the record nor the field specifies a unit.
+     * A measurement with no unit
      */
     if (unit === undefined) {
-      report('missing measurement unit')
+      report('a measurement has no unit')
       return null
     }
 
     /**
-     * Reject units that `Intl.NumberFormat` cannot format.
+     * A unit that `Intl.NumberFormat` does not know
      */
     if (!this.#isUnit(unit)) {
-      report(`expected a unit supported by Intl.NumberFormat, got ${JSON.stringify(unit)}`)
+      report(`expected a unit of Intl.NumberFormat, got ${JSON.stringify(unit)}`)
       return null
     }
 
-    return this.#applyRecordOptions(value, recordOptions)
+    return this.#numberValue(value, recordOptions)
   }
 
   /**
-   * Accept a simple unit or two simple units joined by `-per-`, such as
-   * `kilometer-per-hour`.
+   * Tells if a name is a unit of `Intl.NumberFormat`: one of the 45 units, or
+   * two of them joined with `-per-`, such as `kilometer-per-hour`.
    */
   #isUnit(name: unknown): boolean {
     /**

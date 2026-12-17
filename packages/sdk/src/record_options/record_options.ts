@@ -8,17 +8,19 @@
  */
 
 /**
- * Apply `configure` callbacks to each record in registration order. If multiple
- * callbacks set an option, the last defined value wins.
+ * The options that `configure((row) => ({ ... }))` gives each record of a
+ * field, as the decision "Options for each record" gives. It keeps the
+ * callbacks in the order of the `configure` calls, and an option that a later
+ * callback returns wins.
  */
 export class RecordOptions<Row, Options extends object> {
   /**
-   * Callbacks in registration order.
+   * The `configure` callbacks, in the order of the calls
    */
   #callbacks: ((row: Row) => Options)[]
 
   /**
-   * @param callbacks - Callbacks in registration order
+   * @param callbacks - The `configure` callbacks, in the order of the calls
    *
    * @example
    * ```ts
@@ -30,10 +32,9 @@ export class RecordOptions<Row, Options extends object> {
   }
 
   /**
-   * Return a copy with the new callback appended. Rows must also satisfy the
-   * new callback’s `NextRow` requirements.
+   * A copy with one more callback, which reads the rows of `NextRow` too.
    *
-   * @param callback - Returns options for one record
+   * @param callback - Gives the options of one record
    *
    * @example
    * ```ts
@@ -57,10 +58,11 @@ export class RecordOptions<Row, Options extends object> {
   }
 
   /**
-   * Merge the options returned for this row in registration order, skipping
-   * `undefined` values.
+   * The options of one record: each option that a callback returns for the
+   * row, merged in order. An option that a callback returns as `undefined` is
+   * left out.
    *
-   * @param row - Record to compute options for
+   * @param row - The record to give the options of
    *
    * @example
    * ```ts
@@ -72,7 +74,8 @@ export class RecordOptions<Row, Options extends object> {
     this.#callbacks.forEach((callback) => {
       Object.entries(callback(row)).forEach(([option, value]) => {
         /**
-         * An undefined option leaves any earlier value intact.
+         * An option that the callback leaves undefined keeps the value of an
+         * earlier callback
          */
         if (value === undefined) {
           return

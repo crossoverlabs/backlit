@@ -10,14 +10,15 @@
 import type { Assert } from '@japa/assert'
 import { InvalidArgumentsException } from '@poppinss/exception'
 
-import { createResourceMapsWithImportLog } from './resource_map.ts'
+import { countedResourceMap } from './resource_map.ts'
 import { defineApp, type AppDefinition, type ResourceMap } from '../../src/main.ts'
 
 /**
- * Start with a valid app definition and apply the supplied overrides.
+ * Gives the definition of an app with a valid value for each option, and
+ * the values that the test gives in their place.
  */
-export function createAppDefinition(options: Record<string, unknown>): AppDefinition<ResourceMap> {
-  const { resources } = createResourceMapsWithImportLog()
+export function definitionWith(options: Record<string, unknown>): AppDefinition<ResourceMap> {
+  const { resources } = countedResourceMap()
   return {
     title: 'Acme admin',
     resources,
@@ -28,9 +29,10 @@ export function createAppDefinition(options: Record<string, unknown>): AppDefini
 }
 
 /**
- * Check that `defineApp` throws `InvalidArgumentsException` with the expected message.
+ * Asserts that `defineApp` refuses the definition with
+ * `InvalidArgumentsException` and the full message.
  */
-export function assertInvalidAppDefinition(assert: Assert, definition: unknown, message: string) {
+export function assertRefused(assert: Assert, definition: unknown, message: string) {
   assert.plan(2)
   try {
     defineApp(definition as AppDefinition<ResourceMap>)

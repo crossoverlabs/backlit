@@ -12,17 +12,17 @@ This guide covers how Backlit handles problems in your data and mistakes in your
 
 ## Overview
 
-Backlit reports defects it can recover from and throws errors when it cannot continue.
+Backlit separates two kinds of problems, because each kind needs a different response.
 
-A **defect** can affect a single value. For example, if a row contains a price without a currency code, the SDK reports the problem and sends `null` for that price. Users can still see the rest of the row and the other records on the page.
+When Backlit encounters a recoverable problem, such as bad data in a row, a missing currency code or unit, or a missing component for a custom role, it reports a **defect** and keeps the admin panel running. Your data comes from a database that other code writes to as well, so a bad row can arrive at any time. If one bad value crashed the page, a single broken row would hide every valid row from your users. Instead, the SDK omits the unusable value (or sends `null`), the UI renders every other field and row as usual, and Backlit reports the defect.
 
-A configuration mistake can affect every record. If a field has no remapper, for example, the SDK cannot normalize any of its values. Backlit throws an error as soon as your code tries to use the field.
+When your setup has an unrecoverable mistake, Backlit throws an error. That kind of mistake breaks the page for every record, not just one row. Backlit throws as soon as that code path runs, so you catch the mistake during development rather than in production.
 
 ## Problems that Backlit reports
 
 ### A stored value that a remapper cannot normalize
 
-Backlit provides remappers for its built-in field kinds. For a custom field kind, register a remapper for each role it supports. When a record stores a value that the remapper cannot normalize, such as `"maybe"` in a boolean column or `NaN` in a number column, the SDK omits the value from the protocol JSON. The UI renders every other field of the record as usual:
+Every field kind has a built-in remapper that normalizes the stored values common for that kind. When a record stores a value that the remapper cannot normalize, such as `"maybe"` in a boolean column or `NaN` in a number column, the SDK omits the value from the protocol JSON. The UI renders every other field of the record as usual:
 
 - For a missing boolean value, the `summary` and `detail` components render nothing, and the `input` component renders an unchecked checkbox or an off toggle.
 - For a missing text value, the `summary` and `detail` components render nothing, and the `input` component renders an empty input or text area.
@@ -38,21 +38,21 @@ When your database or driver represents a value in a custom way, such as `"t"` f
 
 ### A string of digits that a number cannot hold exactly
 
-Converting an integer string to a JavaScript number can drop leading zeros, turn `"-0"` into `0` or lose precision. The number remapper checks that converting the number back to text preserves the original digits and sign. It also rejects integers outside the safe range from `Number.MIN_SAFE_INTEGER` to `Number.MAX_SAFE_INTEGER`, even when they round-trip exactly. In either case, it reports a defect and omits the value.
+JavaScript numbers drop leading zeros (turning `"000123"` into `123`) and round whole numbers outside the safe integer range (`Number.MIN_SAFE_INTEGER` to `Number.MAX_SAFE_INTEGER`, `9,007,199,254,740,991`). Whenever the built-in number remapper receives a digit-only string that would lose leading zeros, lose a negative zero, or lose precision, it reports a defect and omits the value in every format:
 
 ```txt
-converting "000123" to a number changes it to 123. Use fields.text for this value
+cannot hold "000123" exactly as a number, because the number is 123. Use fields.text for this value
 ```
 
 ```txt
-"1234567890123456789" is outside the safe integer range (±9007199254740991). Use fields.text for this value
+cannot hold "1234567890123456789" exactly as a number, because its size is above 9007199254740991. Use fields.text for this value
 ```
 
 To fix this, declare the field with `fields.text` instead of `fields.number` so the exact string travels without numeric conversion.
 
 ### A record with no key for the field
 
-If a field’s key is missing in the Summary or Detail role, the SDK reports a defect and omits the value. Check that your query selected the column or that your model computed the property. In the Input role, the built-in remappers normalize a missing key to `null` without reporting a defect. This lets a new form start empty.
+A field reads one key of each record. When a record is missing that key in the `summary` or `detail` role, the SDK omits the value and reports the missing key as a defect. This usually means your query did not select the column or your model did not compute the property. In the `input` role, every built-in field kind (`boolean`, `text`, and `number`) normalizes a missing key to `null` with no defect so a new form can start empty. The SDK reports this defect message:
 
 ```txt
 the field is missing from the record
@@ -60,77 +60,77 @@ the field is missing from the record
 
 ### Money with a missing or invalid currency code
 
-For `format: 'currency'`, supply a three-letter currency code such as `'USD'` or `'EUR'` on the field or through `configure`. The SDK checks for three ASCII letters. If a numeric amount has a missing or malformed code, the SDK reports a defect and sends `null`. The UI displays a dash or an empty input.
+A number field with `format: 'currency'` requires a three-letter ISO 4217 currency code (such as `'USD'` or `'EUR'`), provided either on the field or per record via `configure`. When a record has a numeric value and the currency code is missing or does not consist of three ASCII letters, the SDK reports a defect and sends `null`, so the UI displays `"—"` (or an empty input):
 
 ```txt
-missing currency code
+money has no currency
 ```
 
 ```txt
-expected a three-letter currency code, got "US"
+expected a currency code of three letters, got "US"
 ```
 
-If protocol JSON from another server reaches the UI without a valid three-letter currency code, the UI reports a defect, displays `"—"` in value roles, and uses the plain number format in forms:
+If protocol JSON from another server reaches the UI without a valid three-letter currency code, the UI reports a defect, displays `"—"` in value roles, and falls back to a plain number input in forms:
 
 ```txt
-[backlit] field "price" requires a three-letter currency code. Showing "—".
+[backlit] money in field "price" has no currency code of three letters; showing "—".
 ```
 
 ```txt
-[backlit] field "price" requires a three-letter currency code. Using the plain number format.
+[backlit] money in field "price" has no currency code of three letters; using a plain number as fallback.
 ```
 
 To fix this, pass a three-letter ISO 4217 code in `currency` on `fields.number` or return one for each record from `configure`.
 
 ### A measurement with a missing or invalid unit
 
-For `format: 'unit'`, choose a unit supported by `Intl.NumberFormat` or combine two with `-per-`, as in `kilometer-per-hour`. TypeScript checks the name, but an untyped caller can still pass an invalid unit. If a numeric measurement has a missing or invalid unit, the SDK reports a defect and sends `null`. The UI displays a dash or an empty input.
+A number field with `format: 'unit'` requires one of the 45 ECMA-402 units supported by `Intl.NumberFormat` (or two joined with `-per-`), provided either on the field or per record via `configure`. TypeScript checks unit names at compile time, but untyped JavaScript or a `string`-typed variable can still pass a missing or invalid name at runtime. When a record has a numeric value and the unit is missing or invalid, the SDK reports a defect and sends `null`, so the UI displays `"—"` (or an empty input):
 
 ```txt
-missing measurement unit
+a measurement has no unit
 ```
 
 ```txt
-expected a unit supported by Intl.NumberFormat, got "kgs"
+expected a unit of Intl.NumberFormat, got "kgs"
 ```
 
-If protocol JSON from another server reaches the UI without a valid `Intl.NumberFormat` unit, the UI reports a defect, displays `"—"` in value roles, and uses the plain number format in forms:
+If protocol JSON from another server reaches the UI without a valid `Intl.NumberFormat` unit, the UI reports a defect, displays `"—"` in value roles, and falls back to a plain number input in forms:
 
 ```txt
-[backlit] field "weight" requires a unit supported by Intl.NumberFormat. Showing "—".
+[backlit] a measurement in field "weight" has no unit of Intl.NumberFormat; showing "—".
 ```
 
 ```txt
-[backlit] field "weight" requires a unit supported by Intl.NumberFormat. Using the plain number format.
+[backlit] a measurement in field "weight" has no unit of Intl.NumberFormat; using a plain number as fallback.
 ```
 
 To fix this, pass a valid `NumberUnit` name in `unit` on `fields.number` or return one for each record from `configure`.
 
 ### A file size, duration, or slider with invalid protocol options in the UI
 
-If another server sends an unsupported input unit or omits a slider limit, the UI reports the problem and keeps the field editable.
+When protocol JSON from another server reaches the UI with an `inputUnit` that a format does not edit in, or with a `slider` node missing `min` or `max`, the UI recovers with a safe fallback and reports a defect:
 
 - When `format: 'fileSize'` receives an unknown `inputUnit`, the UI falls back to editing in `megabyte`:
 
 ```txt
-[backlit] field "size" does not support the input unit "byte". Using megabytes.
+[backlit] a file size in field "size" has the input unit "byte"; using megabyte as fallback.
 ```
 
 - When `format: 'duration'` receives an unknown `inputUnit`, the UI falls back to editing in `minute`:
 
 ```txt
-[backlit] field "callLength" does not support the input unit "millisecond". Using minutes.
+[backlit] a duration in field "callLength" has the input unit "millisecond"; using minute as fallback.
 ```
 
 - When a `slider` node is missing `min` or `max`, the UI falls back to a standard number input:
 
 ```txt
-[backlit] the slider for "hours" requires both min and max. Using a number input.
+[backlit] the slider of field "hours" has no min or no max; using a number input as fallback.
 ```
 
 ### A field kind with no component for the role
 
-The UI looks up a component by field kind and role, such as `booleanDetail`. If the component is missing, the UI reports a defect and uses a fallback. A component for another role might expect a different value format.
+The UI renders each field using the component registered for its kind and role, such as `booleanDetail`. When no component is registered under that key, the UI shows the value as plain text and reports a defect. The UI does not use the component of another role, because the SDK normalized the value for the field's role only:
 
 - `FieldValue` uses `fallbackValue`, which renders the value as plain text.
 - `FieldInput` uses `fallbackInput`, which renders the current value of the form as plain text. The user cannot edit it.
@@ -138,12 +138,12 @@ The UI looks up a component by field kind and role, such as `booleanDetail`. If 
 With the default console reporter, the warning looks like this:
 
 ```txt
-[backlit] no component for role "print" and field kind "boolean". Using the fallback value component.
+[backlit] no component for role "print" and field kind "boolean"; showing the value as plain text.
 ```
 
 ### A block kind with no component
 
-`Slot` looks up each block by `node.kind` in the components registered with `BacklitProvider`. If the component is missing, `Slot` reports a defect and renders `fallbackBlock`. If you did not register a fallback, the block stays empty.
+`Slot` renders each block using the component registered for `node.kind` in `BacklitProvider`'s `components` prop. When no component is registered for that kind, `Slot` renders `fallbackBlock` (if you pass one in `components`) or nothing, and reports a defect once through `useDefect`. With the default console reporter, the warning looks like this:
 
 ```txt
 [backlit] no component for block kind "chart".
@@ -155,9 +155,9 @@ See [Blocks and zones](/explanations/blocks#missing-block-components) to registe
 
 ### UI defects
 
-`BacklitProvider` supplies a `DefectsProvider` to its children. Unless you pass `onDefect`, the default reporter logs each distinct message once per provider with `console.warn` and the prefix `[backlit] `.
+`BacklitProvider` renders a `DefectsProvider` for your component tree, and every UI component that detects a defect reports it through the `useDefect` hook. When you omit `onDefect` on `BacklitProvider`, the default reporter (`createDefectReporter()`) logs each unique message once per provider to `console.warn` with the prefix `[backlit] `.
 
-Pass `onDefect` to forward UI defects to your error tracker. After render, `useReportDefect` reports a message if it differs from the last one that hook reported. Replacing the callback or passing `undefined` does not reset the last message.
+In production, pass an `onDefect` callback to `BacklitProvider` to forward UI defects (such as missing components, invalid currencies or units, or condition mismatches) to your error tracker. `useDefect` tracks the last message each mounted component reported, so re-rendering a component with the same defect does not report it again, even if you pass a new `onDefect` callback on each render. If the defect message changes, `useDefect` reports the new message.
 
 In the following example, your `onDefect` callback forwards each defect to Sentry:
 
@@ -174,9 +174,9 @@ export function App({ children }: { children: React.ReactNode }) {
 }
 ```
 
-In a custom field component, call `useReportDefect(message)` on every render. Pass `undefined` when there is no defect. If your frontend does not use `BacklitProvider`, wrap your components in `DefectsProvider` and supply a reporter. You can import `useReportDefect`, `DefectsProvider` and `createDefectReporter` from `@usebacklit/ui`.
+When you write a custom field component inside `BacklitProvider`, import `useDefect` from `@usebacklit/ui` and call `useDefect(message)` to report defects to `BacklitProvider`'s `onDefect` callback. Pass `undefined` when there is no defect so the hook stays unconditional while reporting nothing. If you are building a custom frontend without `BacklitProvider`, import `createDefectReporter` and `DefectsProvider` from `@usebacklit/ui`, wrap your component tree in `DefectsProvider`, and pass your `reporter` callback.
 
-In the following example, a custom frontend wraps its tree in `DefectsProvider`, and a custom component reports a negative rating with `useReportDefect`:
+In the following example, a custom frontend wraps its tree in `DefectsProvider`, and a custom component reports a negative rating with `useDefect`:
 
 ```tsx title="src/app.tsx"
 import type React from 'react'
@@ -190,12 +190,12 @@ export function App({ children }: { children: React.ReactNode }) {
 ```
 
 ```tsx title="src/components/rating_summary.tsx"
-import { useReportDefect, type FieldValueProps } from '@usebacklit/ui'
+import { useDefect, type FieldValueProps } from '@usebacklit/ui'
 import type { RatingField } from '../types/rating.ts'
 
 export function RatingSummary({ field, value }: FieldValueProps<RatingField>) {
   const isInvalid = typeof value === 'number' && value < 0
-  useReportDefect(isInvalid ? `rating in field "${field.name}" is negative` : undefined) // [!code highlight]
+  useDefect(isInvalid ? `rating in field "${field.name}" is negative` : undefined) // [!code highlight]
 
   return isInvalid ? <span>—</span> : <span>{String(value ?? '')}</span>
 }
@@ -211,28 +211,22 @@ Developer setup mistakes on the server throw `InvalidArgumentsException` or `Run
 
 ### A field kind with no remapper for the role
 
-The SDK needs a remapper for the field kind in the requested role or the block’s fallback role. If neither role has one, the SDK throws `RuntimeException`. Direct calls to `remappers.getOrFail` and `remappers.remapField` also throw for unregistered combinations.
+The SDK throws `RuntimeException` when a block emits a field whose kind has no remapper in the role that the block asks for, nor in the block's fallback role when it names one, or when you call `remappers.getOrFail(role, kind, name)` or `remappers.remapField` for an unregistered pair. Without a remapper, the SDK has no way to normalize the value. This happens when you add a field kind without registering a remapper for it, or add a role without registering a remapper for each kind in it:
 
 ```txt
 No remapper for role "summary" and field kind "rating" (field "rating"). Register one with remappers.registerRole() or remappers.registerRemappers().
 ```
 
-To fix this error, register a remapper for the field kind in every role it supports. The following example registers the `rating` field for the `summary` and `detail` roles. The SDK passes the defect reporter as the fifth argument. Pass it to `normalizeRating` as the third argument.
+To fix this error, register a remapper for the field kind in every role it supports. In the following example, you register a remapper for the `rating` field kind in the `summary` and `detail` roles:
 
 ```ts title="src/backlit/rating.ts"
 import { remappers } from '@usebacklit/sdk'
 
 remappers.registerRemappers('summary', {
-  rating: {
-    remap: (value, field, _record, _registry, report) => normalizeRating(value, field, report),
-    defaultVariant: 'stars',
-  },
+  rating: { remap: normalizeRating, defaultVariant: 'stars' },
 })
 remappers.registerRemappers('detail', {
-  rating: {
-    remap: (value, field, _record, _registry, report) => normalizeRating(value, field, report),
-    defaultVariant: 'stars',
-  },
+  rating: { remap: normalizeRating, defaultVariant: 'stars' },
 })
 ```
 
@@ -256,10 +250,10 @@ remappers.registerRole('print', {
 
 ### A progress bar without `max`
 
-A bar needs a maximum to calculate how much of the track to fill. If the SDK cannot determine `max` when it builds the record, it throws `InvalidArgumentsException`, even when the value is `null`. Percentage bars default to a maximum of `1`.
+The SDK throws `InvalidArgumentsException` when a block evaluates a record for a number field with `bar` in any role and neither the field nor the record's `configure` callbacks provide `max` (even if the record's value is `null`, because a missing `max` is a configuration mistake rather than bad data):
 
 ```txt
-The bar for "sent" requires max. Set it on the field or return it from a configure callback.
+The number field "sent" shows a bar, but it has no max. Set max on the field, or return it from a configure callback.
 ```
 
 To fix this error, set `max` on `fields.number` or return `max` for every record from a `configure` callback. In the following example, `sent` declares `max` on the field:
@@ -276,10 +270,10 @@ fields.number('sent', {
 
 ### A slider without `min` and `max`
 
-A slider needs both endpoints. If either limit is missing after the SDK applies field defaults and record options, it throws `InvalidArgumentsException`.
+The SDK throws `InvalidArgumentsException` when a block evaluates a record for a number field using the `slider` Input role variant and neither the field nor the record's `configure` callbacks provide both `min` and `max`:
 
 ```txt
-The slider for "hours" requires min and max. Supply each limit on the field or in a configure callback.
+The number field "hours" shows a slider, but it has no min or no max. Set min and max on the field, or return them from a configure callback.
 ```
 
 To fix this error, set both `min` and `max` on `fields.number` or return them for every record from a `configure` callback (unless `format: 'percent'` is set, which defaults `min` to `0` and `max` to `1`). In the following example, `hours` declares both bounds:
@@ -300,31 +294,31 @@ fields.number('hours', {
 The SDK throws `InvalidArgumentsException` when you define two views, two zones, or two actions with the same name on the same resource instance:
 
 ```txt
-Cannot define the view "show" twice in the resource "invoices". Choose a unique name for each view in this resource
+Cannot define the view "show" twice in the resource "invoices". Give each view of a resource its own name
 ```
 
 To fix this error, give each view, zone, and action in a resource a unique name within its kind. You can reuse a name across different kinds (for example, a view named `payments` and a zone named `payments` on the same resource).
 
 ### A view, zone, or action without a handler
 
-If you call a view, zone or action before registering its handler, the SDK throws `RuntimeException`. For HTTP requests, the kernel passes the error to `onError` and returns 500.
+The SDK throws `RuntimeException` when a call reaches a view, zone, or action that has no handler attached via `.use()`. Through an HTTP adapter, the kernel catches this exception, returns an `error` response with status `500`, and passes the exception to `onError`:
 
 ```txt
-The view "invoices.show" has no handler. Register a handler with .use()
+The view "invoices.show" has no handler. Give it one with ".use()"
 ```
 
 To fix this error, attach a handler with `.use()` before exporting the resource. See [Resources, views, zones, and actions](/server/resources).
 
 ### An invalid resource module or `resources` map in `defineApp`
 
-`defineApp` checks that `resources` is an object and each entry is an import function. Invalid entries cause an immediate `InvalidArgumentsException`. On the first request, the SDK imports the module and checks its default export. A missing export or a resource name that differs from the map key causes a `RuntimeException`.
+`defineApp` throws `InvalidArgumentsException` immediately if `resources` is not an object or if any entry in `resources` is not a lazy import function. When a resource module loads for the first time, the SDK throws `RuntimeException` if the module does not export its resource as the default export or if the resource's name does not match its key in `resources`:
 
 ```txt
-The module registered as "invoices" has no default export. Set the default export to defineResource('invoices')
+The resource module under "invoices" has no default export. Export its "defineResource('invoices')" as default
 ```
 
 ```txt
-The module registered as "invoices" defines the resource "bills". Use the same name in the resource map and defineResource()
+The resource module under "invoices" defines the resource "bills". Make the key and the name the same
 ```
 
 To fix this error, export the resource instance returned by `defineResource` as the module's default export and match its name to the key in `defineApp`'s `resources` map. See [Defining your app](/server/app).
@@ -359,10 +353,10 @@ export function App({ children }: { children: React.ReactNode }) {
 
 ### `E_MISSING_DEFECTS_PROVIDER`
 
-`useReportDefect` throws `E_MISSING_DEFECTS_PROVIDER` outside a `DefectsProvider`. If you use `BacklitProvider`, it supplies the provider for you. Otherwise, wrap your components in `DefectsProvider` yourself.
+Backlit throws this error (exported as `E_MISSING_DEFECTS_PROVIDER` from `@usebacklit/ui`) when a component calls `useDefect` outside `DefectsProvider`. `BacklitProvider` renders `DefectsProvider` for you automatically; if you build a custom frontend without `BacklitProvider`, you must render `DefectsProvider` yourself:
 
 ```txt
-No defect reporter. Wrap the tree in <DefectsProvider>.
+No defects reporter. Wrap the tree in <DefectsProvider>.
 ```
 
 To fix this error, wrap your component tree in `DefectsProvider` (or `BacklitProvider`). In the following example, `App` wraps its children in `DefectsProvider`:
@@ -379,9 +373,9 @@ export function App({ children }: { children: React.ReactNode }) {
 
 ## Runtime errors you can catch
 
-A request can arrive without a cookie your handler needs. In that case, `ctx.http.cookies.getOrFail(name)` throws `errors.E_MISSING_COOKIE`. Import `errors` from `@usebacklit/sdk` and use `instanceof` to handle that specific error.
+Unlike setup mistakes, a missing cookie on an incoming HTTP request is a normal runtime condition that your middleware or handler can catch and recover from. Calling `ctx.http.cookies.getOrFail(name)` throws `errors.E_MISSING_COOKIE` when the request does not contain that cookie. Import `errors` from `@usebacklit/sdk` and check it with `instanceof`.
 
-In the following example, an authentication middleware function reads a required session cookie with `getOrFail` and returns an error response when `errors.E_MISSING_COOKIE` is thrown:
+In the following example, an authentication middleware reads a required session cookie with `getOrFail` and returns an error response when `errors.E_MISSING_COOKIE` is thrown:
 
 ```ts title="app/backlit/middleware/auth.ts"
 import { errors, type Middleware } from '@usebacklit/sdk'

@@ -17,9 +17,10 @@ import type { FileSizeInputUnit } from './file_size_input_unit.ts'
 import type { FieldInputProps } from '../../../types.ts'
 
 /**
- * Show a fixed unit label beside the input. For example, 25,000,000 bytes
- * appears as 25 MB in decimal mode. The limits use bytes and the step uses
- * the input unit.
+ * Edits a size in bytes in a known input unit, with the label of the unit as
+ * a fixed marker: the form holds 25000000, and a `megabyte` input shows 25
+ * and "MB". `step` is in the input unit, and `min` and `max` are bytes.
+ * The free text of the field joins the label on its own side.
  */
 export function KnownFileSizeInput({
   unit,
@@ -32,7 +33,7 @@ export function KnownFileSizeInput({
       {...props}
       format={new FractionDigits(props.field.decimals).toFormat()}
       scale={unit}
-      {...Affixes.fromField(props.field).wrapMarkers(unit.marker())}
+      {...Affixes.fromField(props.field).around(unit.marker())}
     />
   )
 }

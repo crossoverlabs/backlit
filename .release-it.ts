@@ -62,9 +62,9 @@ export default {
   npm: false,
   hooks: {
     /**
-     * `pnpm pack` replaces `workspace:*` with the workspace package version
-     * and resolves `catalog:` from `pnpm-workspace.yaml`. npm publishes
-     * each tarball before the release commit and tag.
+     * `pnpm pack` writes the exact version of the release in place of
+     * `workspace:*` and `catalog:`. npm publishes each tarball before the
+     * commit and the tag.
      *
      * A release that fails after some packages are published leaves no tag,
      * so the next run gives the same version. `npm view` prints the version

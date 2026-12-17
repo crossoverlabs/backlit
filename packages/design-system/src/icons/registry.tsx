@@ -11,9 +11,12 @@ import {
 } from '@hugeicons/core-free-icons'
 
 /**
- * Limit icon props to those the components actually pass. Icon libraries
- * disagree on some SVG prop types, so requiring every SVG prop would prevent
- * otherwise compatible libraries from sharing a registry.
+ * What an icon component receives.
+ *
+ * It is the few props a component of this package gives an icon, and not the
+ * full set of an `svg`. A wide type would tie the registry to one family: each
+ * family types its own props its own way, and a prop that one of them declares
+ * differently would refuse the other.
  */
 export type IconProps = {
   'className'?: string | undefined
@@ -26,12 +29,16 @@ export type IconProps = {
 export type IconComponent = React.ComponentType<IconProps>
 
 /**
- * Map each icon name to itself. Use names that describe the action, such as
- * `close` and `sort-ascending`, so applications can switch icon libraries
- * without changing the names.
+ * The names of the interface icons: the icons that a component draws by its
+ * name. Each key is a name, and its value is the same name.
  *
- * Add names through module augmentation in the package that exports this
- * interface.
+ * A name says what the icon is for and not what it looks like: `close`, not
+ * `x`, and `sort-ascending`, not `arrow-up`. A name that says the job can be
+ * answered by any icon family, which is what lets an application replace the
+ * whole set with another one.
+ *
+ * The interface is open. An application adds a name by module augmentation of
+ * the package that it imports the interface from:
  *
  * ```ts
  * declare module '@usebacklit/design-system' {
@@ -51,21 +58,26 @@ export interface IconNames {
   'sidebar': 'sidebar'
 }
 
-/** A name declared in `IconNames`. */
+/** The name of an interface icon. A name that `IconNames` does not declare is refused. */
 export type IconName = keyof IconNames
 
-/** Map some or all registered icon names to their components. */
+/**
+ * The icons a component can ask for, keyed by the name it asks with. A
+ * registry gives an icon for some of the names, or for each of them.
+ */
 export type IconRegistry = { [Name in IconName]?: IconComponent }
 
 /**
- * Set the stroke width on the 24-unit Hugeicons grid so a 16px icon has a 1px
- * stroke, matching regular text.
+ * The width of the line of an icon, on the 24 unit grid of Hugeicons. At the
+ * usual 16px size the line is 1px. This is the weight of the regular text
+ * next to the icon.
  */
 const ICON_STROKE_WIDTH = 1.5
 
 /**
- * Wrap a Hugeicons icon with the design system’s stroke width before adding it
- * to the registry.
+ * Makes an icon component from a Hugeicons icon, with the stroke width of the
+ * design system. An application uses it to add the icons of its own
+ * navigation to the registry.
  */
 function createIcon(icon: IconSvgElement): IconComponent {
   function HugeIcon(props: IconProps): React.ReactElement {
@@ -76,9 +88,13 @@ function createIcon(icon: IconSvgElement): IconComponent {
 }
 
 /**
- * Include only the Hugeicons used by the design system and renderer.
- * Applications register their own navigation icons so unused icons stay out of
- * the bundle. Every built-in name in `IconNames` has a default icon.
+ * The icons the design system and the renderer draw, from Hugeicons.
+ *
+ * It holds the icons these two packages need and nothing else. An icon an
+ * application draws — one for each entry of its navigation — is added by the
+ * application, which keeps every icon out of the bundle except the ones that
+ * are used. It gives an icon for each name that this package declares in
+ * `IconNames`.
  */
 export const defaultIcons = {
   'check': createIcon(Tick02Icon),
@@ -90,15 +106,18 @@ export const defaultIcons = {
   'sidebar': createIcon(PanelLeftIcon),
 } satisfies { [Name in IconName]: IconComponent }
 
-/** Internal context shared by `IconsProvider` and `useIcons`. */
+/**
+ * The icons in force for the components below it. `IconsProvider` sets it,
+ * and `useIcons` reads it. `src/main.ts` does not export it.
+ */
 const IconRegistryContext = React.createContext<IconRegistry>(defaultIcons)
 
-/** Return the nearest provider’s registry or the default icons. */
+/** Every icon in force here: the default set, or what a provider above put in its place. */
 function useIcons(): IconRegistry {
   return React.use(IconRegistryContext)
 }
 
-/** Look up an icon component by name in the current registry. */
+/** The component that draws one name, or nothing when no icon answers to it. */
 function useIcon(name: IconName): IconComponent | undefined {
   return useIcons()[name]
 }

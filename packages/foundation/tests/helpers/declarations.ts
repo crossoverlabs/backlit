@@ -8,10 +8,11 @@
  */
 
 /**
- * Use declaration merging to test extensions through both entry points.
- * Extend `User` and `Protocols` through `./types` and `Context` and `HttpData`
- * through the main entry point. Declare `can` and `accepts` as methods
- * and `locale`, `methodAndPath` and `requestId` as getters.
+ * The tests add to `User`, `Context`, `HttpData` and `Protocols` as an app
+ * and an integration do, by declaration merging. `User` and `Protocols` come
+ * from the subpath `./types`, and the classes `Context` and `HttpData` from
+ * the main entry. `can` and `accepts` type a macro, and `locale` and
+ * `requestId` type a getter.
  */
 declare module '../../src/types.ts' {
   interface User {
@@ -32,7 +33,6 @@ declare module '../../src/main.ts' {
 
   interface HttpData {
     accepts(type: string): boolean
-    methodAndPath: string
     requestId: string
   }
 }

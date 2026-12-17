@@ -15,8 +15,10 @@ import { Duration } from './duration.ts'
 import type { FieldValueProps } from '../../../types.ts'
 
 /**
- * Display the nonzero units of a duration with narrow labels. For example,
- * 187,450 seconds becomes "2d 4h 4m 10s" in English. Show "0s" for zero.
+ * A length of time in seconds, or in milliseconds with
+ * `storedUnit: 'millisecond'`. It shows each unit that is not zero, in the
+ * narrow style of `Intl.DurationFormat`: 187,450 shows as "2d 4h 4m 10s",
+ * and 0 as "0s".
  */
 export function DurationValue({
   field,

@@ -20,7 +20,7 @@ function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
   return (
     <CheckboxPrimitive.Root data-slot="checkbox" className={classes} {...props}>
       <CheckboxPrimitive.Indicator data-slot="checkbox-indicator" className={indicatorClasses}>
-        {/* Show a dash for a mixed state, such as a partially selected group. */}
+        {/* A mixed state, as in a select-all box, draws a dash in place of the check. */}
         <Icon name="check" className="in-data-indeterminate:hidden" />
         <span className="hidden h-0.5 w-2 rounded-full bg-current in-data-indeterminate:block" />
       </CheckboxPrimitive.Indicator>

@@ -3,7 +3,7 @@ export default {
   meta: {
     type: 'problem',
     messages: {
-      move: 'Move this SDK type to `src/types/<block>.ts`. Use `src/types/common.ts` if several blocks share it.',
+      move: '`src/types/` is the one place that holds the types of `sdk`. Move this type to `src/types/<block>.ts`, or to `src/types/common.ts` when more than one block uses it.',
     },
   },
   create(context) {

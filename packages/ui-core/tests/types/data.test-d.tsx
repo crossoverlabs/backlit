@@ -7,12 +7,12 @@ import {
   type E_MISSING_DATA_PROVIDER,
   useManifest,
   useNavigation,
-  useIsBacklitBusy,
+  useProgress,
   useRefresh,
   useView,
   useViewAddress,
   useZone,
-  useZoneRequestStatus,
+  useZoneProblems,
   type ContentResult,
   type DataProviderProps,
   type ManifestResult,
@@ -20,8 +20,8 @@ import {
   type RefreshTarget,
   type RequestError,
   type RequestState,
-  type ShellNavigationEntry,
-  type ZoneRequestStatus,
+  type ShellEntry,
+  type ZoneProblems,
 } from '../../src/main.ts'
 
 test('a request state is "loading", "refreshing", "ready" or "error"', () => {
@@ -32,11 +32,11 @@ test('a request error has a status and an optional message', () => {
   expectTypeOf<RequestError>().toEqualTypeOf<{ status: number; message?: string }>()
 })
 
-test('DataProvider requires endpoint and fetch and accepts optional slowAfterMilliseconds and basePath props', () => {
+test('DataProvider takes endpoint and fetch, and an optional slowAfter and basePath', () => {
   expectTypeOf<DataProviderProps>().toEqualTypeOf<{
     endpoint: string
     fetch: typeof globalThis.fetch
-    slowAfterMilliseconds?: number
+    slowAfter?: number
     basePath?: string
     children: React.ReactNode
   }>()
@@ -53,9 +53,9 @@ test('DataProvider refuses no fetch', () => {
   ;<DataProvider endpoint="/backlit">{null}</DataProvider>
 })
 
-test('DataProvider rejects a string for slowAfterMilliseconds', () => {
-  // @ts-expect-error slowAfterMilliseconds is a number of milliseconds
-  ;<DataProvider endpoint="/backlit" fetch={globalThis.fetch} slowAfterMilliseconds="3s">
+test('DataProvider refuses slowAfter as a string', () => {
+  // @ts-expect-error slowAfter is a number of milliseconds
+  ;<DataProvider endpoint="/backlit" fetch={globalThis.fetch} slowAfter="3s">
     {null}
   </DataProvider>
 })
@@ -149,40 +149,31 @@ test('useRefresh refuses a wrapped view key', () => {
   void refresh({ view: { resource: 'customers', view: 'index' } })
 })
 
-test('useZoneRequestStatus returns failed zone IDs and a slow request flag for a slot', () => {
-  expectTypeOf(useZoneRequestStatus).parameters.toEqualTypeOf<[content: Slot]>()
-  expectTypeOf(useZoneRequestStatus).returns.toEqualTypeOf<ZoneRequestStatus>()
-  expectTypeOf<ZoneRequestStatus>().toEqualTypeOf<{
-    failedZoneIds: string[]
-    hasSlowZone: boolean
-  }>()
+test('useZoneProblems takes a slot and gives failed zone IDs and slow', () => {
+  expectTypeOf(useZoneProblems).parameters.toEqualTypeOf<[content: Slot]>()
+  expectTypeOf(useZoneProblems).returns.toEqualTypeOf<ZoneProblems>()
+  expectTypeOf<ZoneProblems>().toEqualTypeOf<{ failed: string[]; slow: boolean }>()
 })
 
-test('useZoneRequestStatus refuses a single zone node in place of a slot', () => {
+test('useZoneProblems refuses a single zone node in place of a slot', () => {
   const node = {} as ZoneNode
-  // @ts-expect-error useZoneRequestStatus takes a Slot array, not one ZoneNode
-  useZoneRequestStatus(node)
+  // @ts-expect-error useZoneProblems takes a Slot array, not one ZoneNode
+  useZoneProblems(node)
 })
 
-test('NavigationEntry has label and to, and ShellNavigationEntry adds active', () => {
+test('NavigationEntry has label and to, and ShellEntry adds active', () => {
   expectTypeOf<NavigationEntry>().toEqualTypeOf<{ label: string; to: string }>()
-  expectTypeOf<ShellNavigationEntry>().toEqualTypeOf<{
-    label: string
-    to: string
-    active: boolean
-  }>()
+  expectTypeOf<ShellEntry>().toEqualTypeOf<{ label: string; to: string; active: boolean }>()
 })
 
-test('useNavigation takes an optional transform of NavigationEntry[] and returns ShellNavigationEntry[]', () => {
+test('useNavigation takes an optional transform of NavigationEntry[] and returns ShellEntry[]', () => {
   expectTypeOf(useNavigation).toEqualTypeOf<
-    (
-      transformNavigation?: (entries: NavigationEntry[]) => NavigationEntry[]
-    ) => ShellNavigationEntry[]
+    (navigation?: (entries: NavigationEntry[]) => NavigationEntry[]) => ShellEntry[]
   >()
-  expectTypeOf(useNavigation()).toEqualTypeOf<ShellNavigationEntry[]>()
+  expectTypeOf(useNavigation()).toEqualTypeOf<ShellEntry[]>()
   expectTypeOf(
     useNavigation((entries) => [...entries, { label: 'Reports', to: '/reports' }])
-  ).toEqualTypeOf<ShellNavigationEntry[]>()
+  ).toEqualTypeOf<ShellEntry[]>()
 })
 
 test('useNavigation refuses a static array in place of a function', () => {
@@ -195,12 +186,12 @@ test('useNavigation refuses a function that returns entries missing to', () => {
   useNavigation((entries) => [...entries, { label: 'Reports' }])
 })
 
-test('useIsBacklitBusy takes no arguments and returns a boolean', () => {
-  expectTypeOf(useIsBacklitBusy).parameters.toEqualTypeOf<[]>()
-  expectTypeOf(useIsBacklitBusy).returns.toEqualTypeOf<boolean>()
+test('useProgress takes no arguments and returns a boolean', () => {
+  expectTypeOf(useProgress).parameters.toEqualTypeOf<[]>()
+  expectTypeOf(useProgress).returns.toEqualTypeOf<boolean>()
 })
 
-test('useIsBacklitBusy refuses arguments', () => {
-  // @ts-expect-error useIsBacklitBusy takes no arguments
-  useIsBacklitBusy('manifest')
+test('useProgress refuses arguments', () => {
+  // @ts-expect-error useProgress takes no arguments
+  useProgress('manifest')
 })

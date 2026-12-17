@@ -10,24 +10,26 @@ import { TooltipContent } from './tooltip_content.tsx'
 import { TooltipTrigger } from './tooltip_trigger.tsx'
 
 /*
- * Make the tooltip trigger focusable so keyboard users can read the full value.
+ * The short text is the trigger of the tooltip. It gets the keyboard focus,
+ * so a person who does not use a pointer can read the full value too.
  */
 const triggerClasses =
   'rounded-sm tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring/50'
 
 /**
- * Show the compact value and reveal the full value in a tooltip. Both
- * include the prefix and suffix. Only the compact value uses the tone.
+ * A number that the locale shortens, in its short text with its tone, its
+ * prefix and its suffix. A tooltip shows the full text, with the prefix and
+ * the suffix and with no tone.
  */
-function CompactNumberWithTooltip({
-  formattedNumber,
+function CompactFormNumberValue({
+  number,
   tone,
   prefix,
   suffix,
   className,
   ...props
 }: Omit<React.ComponentProps<'span'>, 'children' | 'prefix'> & {
-  formattedNumber: FormattedNumber
+  number: FormattedNumber
   tone?: string | undefined
   prefix?: string | undefined
   suffix?: string | undefined
@@ -52,13 +54,13 @@ function CompactNumberWithTooltip({
           />
         }
       >
-        {joinAffixes(formattedNumber.toCompactText(), prefix, suffix)}
+        {joinAffixes(number.toCompactText(), prefix, suffix)}
       </TooltipTrigger>
       <TooltipContent className="tabular-nums">
-        {joinAffixes(formattedNumber.toText(), prefix, suffix)}
+        {joinAffixes(number.toText(), prefix, suffix)}
       </TooltipContent>
     </Tooltip>
   )
 }
 
-export { CompactNumberWithTooltip }
+export { CompactFormNumberValue }

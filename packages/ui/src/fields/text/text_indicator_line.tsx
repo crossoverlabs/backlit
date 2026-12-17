@@ -12,8 +12,8 @@ import type { Tone } from '@usebacklit/protocol'
 import { Indicator, TextValue } from '@usebacklit/design-system'
 
 /**
- * Place a colored dot before the text and truncate long lines with an ellipsis.
- * Default to the neutral tone.
+ * A text after a dot of its tone, on one line with an ellipsis. With no tone,
+ * the indicator draws as `neutral`.
  */
 export function TextIndicatorLine({
   text,

@@ -1,9 +1,10 @@
 /**
  * The `@eslint-react` plugin for oxlint. oxlint loads it as a JS plugin.
  *
- * Oxlint does not provide TypeScript types to JavaScript plugins.
- * For rules that need types, typescript-estree parses the file again
- * using the package’s TypeScript project.
+ * Each rule passes through unchanged, except the rules that need type
+ * information. oxlint gives no type information to a JS plugin, so those rules
+ * get it from typescript-estree, which parses the file again with the
+ * TypeScript project of the package.
  */
 
 import fs from 'node:fs'
@@ -22,11 +23,11 @@ function nearestTsconfigDir(file) {
     if (fs.existsSync(path.join(dir, 'tsconfig.json'))) {
       return dir
     }
-    const parentDir = path.dirname(dir)
-    if (parentDir === dir) {
+    const up = path.dirname(dir)
+    if (up === dir) {
       return process.cwd()
     }
-    dir = parentDir
+    dir = up
   }
 }
 
@@ -59,8 +60,9 @@ function indexByRange(ast) {
 const servicesCache = new Map()
 
 /**
- * Match oxlint nodes to typescript-estree nodes by type and source range
- * so type-aware rules can query the TypeScript compiler.
+ * Parses the file with the TypeScript project, and joins the nodes of
+ * typescript-estree to the nodes that oxlint gives the rule, by their type and
+ * range.
  */
 function typeServicesFor(context) {
   const file = context.filename
@@ -80,20 +82,20 @@ function typeServicesFor(context) {
   })
   const estreeIndex = indexByRange(ast)
   const oxlintIndex = indexByRange(context.sourceCode.ast)
-  const toEstreeNode = (node) =>
+  const own = (node) =>
     node && typeof node.type === 'string' ? (estreeIndex.get(keyOf(node)) ?? node) : node
 
-  const mappedServices = { ...services }
+  const mapped = { ...services }
   for (const [name, value] of Object.entries(services)) {
     if (typeof value === 'function') {
-      mappedServices[name] = (node, ...rest) => value(toEstreeNode(node), ...rest)
+      mapped[name] = (node, ...rest) => value(own(node), ...rest)
     }
   }
-  mappedServices.esTreeNodeToTSNodeMap = {
-    get: (node) => services.esTreeNodeToTSNodeMap.get(toEstreeNode(node)),
-    has: (node) => services.esTreeNodeToTSNodeMap.has(toEstreeNode(node)),
+  mapped.esTreeNodeToTSNodeMap = {
+    get: (node) => services.esTreeNodeToTSNodeMap.get(own(node)),
+    has: (node) => services.esTreeNodeToTSNodeMap.has(own(node)),
   }
-  mappedServices.tsNodeToESTreeNodeMap = {
+  mapped.tsNodeToESTreeNodeMap = {
     get: (tsNode) => {
       const node = services.tsNodeToESTreeNodeMap.get(tsNode)
       return node && (oxlintIndex.get(keyOf(node)) ?? node)
@@ -101,8 +103,8 @@ function typeServicesFor(context) {
     has: (tsNode) => services.tsNodeToESTreeNodeMap.has(tsNode),
   }
 
-  servicesCache.set(file, { text, services: mappedServices })
-  return mappedServices
+  servicesCache.set(file, { text, services: mapped })
+  return mapped
 }
 
 function withTypes(rule) {

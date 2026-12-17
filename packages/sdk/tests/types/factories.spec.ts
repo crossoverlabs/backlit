@@ -15,16 +15,16 @@ import { ContextFactory, HttpDataFactory } from '../../src/factories/main.ts'
 import type { Context, HttpData } from '../../src/main.ts'
 
 test.group('Types | factories entry', () => {
-  test('re-export ContextFactory and HttpDataFactory from Foundation', ({ expectTypeOf }) => {
+  test('give the factories of foundation', ({ expectTypeOf }) => {
     expectTypeOf(factories.ContextFactory).toEqualTypeOf(foundationFactories.ContextFactory)
     expectTypeOf(factories.HttpDataFactory).toEqualTypeOf(foundationFactories.HttpDataFactory)
   })
 
-  test('match the exports of the Foundation factories subpath', ({ expectTypeOf }) => {
+  test('give only the two factories', ({ expectTypeOf }) => {
     expectTypeOf(factories).toEqualTypeOf<typeof foundationFactories>()
   })
 
-  test('return the same Context and HttpData types exported by the SDK', ({ expectTypeOf }) => {
+  test('give the Context and the HttpData of the root entry from create', ({ expectTypeOf }) => {
     expectTypeOf(new ContextFactory().create()).toEqualTypeOf<Context>()
     expectTypeOf(new HttpDataFactory().create()).toEqualTypeOf<HttpData>()
   })

@@ -1,6 +1,11 @@
 /**
- * Reject the locale’s decimal separator for whole numbers. Base UI’s default
- * filter allows it even when the format has no decimal places.
+ * The keys that a number input refuses on top of the key filter of Base UI
+ * `NumberField`.
+ *
+ * Base UI refuses each key that is not part of a number. It lets the decimal
+ * mark of the locale through, such as "." in en-US and "," in de-DE, also when
+ * the format allows no fraction digits. The number input then refuses the
+ * decimal mark, so that it takes only whole numbers.
  */
 export class NumberInputKeys {
   #decimalMark: string | undefined
@@ -16,7 +21,10 @@ export class NumberInputKeys {
         : undefined
   }
 
-  /** Return true if Base UI should handle this key. */
+  /**
+   * If the input lets Base UI handle `key`, the `key` of a keyboard event.
+   * It gives `false` for a key that the input refuses.
+   */
   allows(key: string): boolean {
     return this.#decimalMark === undefined || key !== this.#decimalMark
   }

@@ -1,7 +1,11 @@
 /**
- * Apply the theme’s `--tone-foreground` to text with a non-neutral tone. Omit
- * `data-tone` for neutral or missing tones so ordinary text keeps its inherited
- * color. The theme reserves muted text for empty values.
+ * The tone of a text, such as the number of a stock count in `warning`. The
+ * text draws in `--tone-foreground`, which the rule `[data-tone='<name>']` of
+ * the theme sets.
+ *
+ * A `neutral` tone draws as normal text. The theme gives `neutral` the muted
+ * colour, and the muted colour means an empty value. So a text writes no
+ * `data-tone` for `neutral`, and for no tone.
  */
 export class TextTone {
   #tone: string | undefined
@@ -10,12 +14,12 @@ export class TextTone {
     this.#tone = tone === 'neutral' ? undefined : tone
   }
 
-  /** Return the `data-tone` value or `undefined` for ordinary text. */
+  /** The value of `data-tone`, or `undefined` when the text draws as normal text. */
   toAttribute(): string | undefined {
     return this.#tone
   }
 
-  /** Return the foreground color class for a non-neutral tone. */
+  /** The class that draws the text in `--tone-foreground`, or `undefined` with no tone. */
   toClassName(): string | undefined {
     return this.#tone === undefined ? undefined : 'text-(--tone-foreground)'
   }

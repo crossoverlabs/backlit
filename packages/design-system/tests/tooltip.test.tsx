@@ -19,7 +19,7 @@ test('a tooltip opens when the pointer rests on its trigger', async () => {
   await expect.element(page.getByText('Save the record')).toBeVisible()
 })
 
-test('a tooltip exposes its slot and class for theming', async () => {
+test('a tooltip gives a theme its slot and its class', async () => {
   await render(
     <TooltipProvider>
       <Tooltip>
@@ -37,10 +37,14 @@ test('a tooltip exposes its slot and class for theming', async () => {
 })
 
 /*
- * Switch back to real timers before waiting for the tooltip to appear.
- * Otherwise retries can advance the fake clock past the configured delay.
+ * `expect.element` moves a fake clock forward each time it retries, so a
+ * tooltip that waits longer than the test says would still open. Each test of
+ * the delay moves the clock itself, then goes back to real timers before it
+ * waits for the tooltip. A timer that is still on the fake clock then never
+ * runs, and the tooltip opens only when its delay is the one that the test
+ * gives.
  */
-test('a tooltip opens immediately on hover when the provider sets no delay', async () => {
+test('a tooltip under a provider with no delay opens on hover before the clock moves', async () => {
   vi.useFakeTimers()
   onTestFinished(() => {
     vi.useRealTimers()
@@ -60,7 +64,7 @@ test('a tooltip opens immediately on hover when the provider sets no delay', asy
   await expect.element(page.getByText('Save the record')).toBeVisible()
 })
 
-test('a tooltip with a 500 ms delay stays hidden immediately after hover', async () => {
+test('a tooltip under a provider with delay={500} is absent after the hover', async () => {
   vi.useFakeTimers()
   onTestFinished(() => {
     vi.useRealTimers()
@@ -79,7 +83,7 @@ test('a tooltip with a 500 ms delay stays hidden immediately after hover', async
   await expect.element(page.getByText('Save the record')).not.toBeInTheDocument()
 })
 
-test('a tooltip with a 500 ms delay is visible by 500 ms after hover', async () => {
+test('a tooltip under a provider with delay={500} opens 500 ms after the hover', async () => {
   vi.useFakeTimers()
   onTestFinished(() => {
     vi.useRealTimers()

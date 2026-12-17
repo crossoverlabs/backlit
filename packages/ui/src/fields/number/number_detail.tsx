@@ -16,9 +16,10 @@ import { NumberFormatValue } from './number_format_value.tsx'
 import type { FieldValueProps } from '../../types.ts'
 
 /**
- * Show a number on a record’s detail page. A bar compares the value with
- * `max`. Missing or unknown variants use the plain variant. Show a dash
- * for nonnumeric values.
+ * A number on the page of one record. It chooses by the variant, and the component of
+ * the variant chooses by the format. `bar` draws the value against `max`.
+ * `plain` is the default, and a variant that this component does not know
+ * draws as `plain`. A value that is not a number draws as "—".
  */
 export function NumberDetail({
   field,
@@ -34,7 +35,7 @@ export function NumberDetail({
         <NumberFormatValue
           field={field}
           value={value}
-          numberDisplay={NumberValue}
+          text={NumberValue}
           prefix={prefix}
           suffix={suffix}
         />

@@ -3,8 +3,9 @@ import type { Blocks, Slot as SlotNodes, ZoneNode } from '@usebacklit/protocol'
 import { Slot, type BlockProps } from '../../src/main.ts'
 
 /**
- * Register two custom blocks. A note shows a title. A row arranges the
- * nodes in its content slot horizontally.
+ * Two block kinds that the tests add, as a block from outside Backlit adds
+ * its kind. A `note` shows a title. A `row` lays out the nodes of its
+ * `content` slot in a flex row.
  */
 declare module '@usebacklit/protocol' {
   interface Blocks {
@@ -23,7 +24,7 @@ export function rowBlock(content: SlotNodes): Blocks['row'] {
   return { kind: 'row', slots: { content } }
 }
 
-/** The `totals` zone for invoice 42 with `content` in its slot. */
+/** A zone of the `totals` zone of invoice 42, with the ID `invoices.totals:42`, that holds `content`. */
 export function totalsZone(content: SlotNodes): ZoneNode {
   return {
     kind: 'zone',
@@ -34,15 +35,16 @@ export function totalsZone(content: SlotNodes): ZoneNode {
 }
 
 /**
- * Simulate a server sending a chart before the client has registered it.
+ * A block of the kind `chart`, which no test registers, as when a server on a
+ * newer protocol sends it.
  */
 export function chartBlock(): Blocks['note'] {
   return { kind: 'chart', title: 'Revenue' } as unknown as Blocks['note']
 }
 
 /**
- * Use the inherited name `constructor` to check that the registry ignores
- * prototype properties.
+ * A block of the kind `constructor`, a name that each object takes from its
+ * prototype, so a lookup in the registry must not find a component for it.
  */
 export function constructorBlock(): Blocks['note'] {
   return { kind: 'constructor', title: 'Revenue' } as unknown as Blocks['note']

@@ -9,20 +9,20 @@
 
 import type React from 'react'
 import type { NumberField } from '@usebacklit/protocol'
-import { useReportDefect } from '@usebacklit/ui-core'
+import { useDefect } from '@usebacklit/ui-core'
 
 import { PlainNumberInput } from '../plain/plain_number_input.tsx'
 import type { FieldInputProps } from '../../../types.ts'
 
 /**
- * Report the missing or invalid currency code and let the user edit the
- * amount as a plain number.
+ * Money with no currency code of three letters. It edits as a plain number,
+ * and reports a defect once.
  */
-export function CurrencyInputFallback(
+export function MissingCurrencyInput(
   props: FieldInputProps<Extract<NumberField, { role: 'input'; format: 'currency' }>>
 ): React.ReactElement {
-  useReportDefect(
-    `field "${props.field.name}" requires a three-letter currency code. Using the plain number format.`
+  useDefect(
+    `money in field "${props.field.name}" has no currency code of three letters; using a plain number as fallback.`
   )
 
   return <PlainNumberInput {...props} />

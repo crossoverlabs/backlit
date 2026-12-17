@@ -11,7 +11,7 @@ import { Icon, ProgressBar, Skeleton } from '@usebacklit/design-system'
 import {
   useManifest,
   useNavigation,
-  useIsBacklitBusy,
+  useProgress,
   useRouter,
   type NavigationEntry,
 } from '@usebacklit/ui'
@@ -31,36 +31,36 @@ const SIDEBAR_SKELETON_WIDTHS = ['72%', '56%', '84%', '64%', '48%'] as const
  * with no extra imports.
  */
 export function DefaultShell({
-  transformNavigation,
+  navigation,
   sidebarOpen,
   onSidebarOpenChange,
   children,
 }: {
-  transformNavigation?: (entries: NavigationEntry[]) => NavigationEntry[]
+  navigation?: (entries: NavigationEntry[]) => NavigationEntry[]
   sidebarOpen?: boolean
   onSidebarOpenChange?: (open: boolean) => void
   children: React.ReactNode
 }): React.ReactElement {
-  const [isInternalSidebarOpen, setIsInternalSidebarOpen] = useState(true)
-  const isSidebarOpen = sidebarOpen ?? isInternalSidebarOpen
+  const [internalSidebarOpen, setInternalSidebarOpen] = useState(true)
+  const isSidebarOpen = sidebarOpen ?? internalSidebarOpen
 
   const { Link } = useRouter()
   const { manifest, state: manifestState } = useManifest()
-  const entries = useNavigation(transformNavigation)
-  const isBusy = useIsBacklitBusy()
+  const entries = useNavigation(navigation)
+  const busy = useProgress()
 
-  const isManifestLoading = manifest === null && manifestState === 'loading'
+  const manifestLoading = manifest === null && manifestState === 'loading'
   const activeEntry = entries.find((entry) => entry.active)
   const crumbs = activeEntry === undefined ? [] : [activeEntry.label]
   const appTitle = manifest?.title ?? ''
   const appInitial = appTitle.at(0) ?? ''
 
   const toggleSidebar = () => {
-    const shouldOpenSidebar = !isSidebarOpen
+    const next = !isSidebarOpen
     if (sidebarOpen === undefined) {
-      setIsInternalSidebarOpen(shouldOpenSidebar)
+      setInternalSidebarOpen(next)
     }
-    onSidebarOpenChange?.(shouldOpenSidebar)
+    onSidebarOpenChange?.(next)
   }
 
   return (
@@ -69,7 +69,7 @@ export function DefaultShell({
       data-sidebar-open={isSidebarOpen}
       className="group flex min-h-screen flex-col bg-shell-body text-shell-panel-foreground"
     >
-      <ProgressBar active={isBusy} />
+      <ProgressBar active={busy} />
       <header
         data-slot="shell-header"
         className="flex h-14 shrink-0 items-center border-b border-shell-header-border bg-shell-header px-4 text-shell-header-foreground"
@@ -135,7 +135,7 @@ export function DefaultShell({
       <div data-slot="shell-body" className="flex flex-1">
         {isSidebarOpen ? (
           // beacon-allow ui-component-design: A component that chooses only chooses — default_shell.tsx ships as one self-contained file that an app copies with no local imports, so the loading and loaded sidebar states cannot live in separate component files
-          isManifestLoading ? (
+          manifestLoading ? (
             <nav
               aria-label="Main"
               data-slot="shell-sidebar"
@@ -179,7 +179,7 @@ export function DefaultShell({
         ) : null}
         <main
           data-slot="shell-panel"
-          aria-busy={isBusy || undefined}
+          aria-busy={busy || undefined}
           className="m-2 min-w-0 flex-1 rounded-2xl bg-shell-panel px-12 pt-8 pb-12 text-shell-panel-foreground shadow-shell-panel group-data-[sidebar-open=true]:ml-0"
         >
           {children}

@@ -30,12 +30,12 @@ import { createMemoryRouter } from '../../src/routers/memory_router.ts'
 
 const router = createMemoryRouter('/')
 
-test('accepts a router, an endpoint, components, icons, a defect reporter and children', () => {
+test('takes the router, the server, the components, the icons and the reporter of the app, and its children', () => {
   expectTypeOf<React.ComponentProps<typeof BacklitProvider>>().toEqualTypeOf<{
     router: RouterAdapterContract
     endpoint: string
     fetch?: typeof globalThis.fetch
-    slowAfterMilliseconds?: number
+    slowAfter?: number
     basePath?: string
     components?: ComponentRegistry
     icons?: IconRegistry
@@ -54,7 +54,7 @@ test('accepts the router, the endpoint and the children alone', () => {
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('accepts each provider prop', () => {
+test('accepts each prop of the app', () => {
   function PaidBadge({ value }: FieldValueProps<Extract<BooleanField, { role: 'summary' }>>) {
     return value === true ? 'Paid' : null
   }
@@ -68,7 +68,7 @@ test('accepts each provider prop', () => {
       router={router}
       endpoint="/backlit"
       fetch={async (input, init) => globalThis.fetch(input, init)}
-      slowAfterMilliseconds={500}
+      slowAfter={500}
       basePath="/admin"
       components={{ booleanSummary: PaidBadge }}
       icons={icons}
@@ -106,10 +106,10 @@ test('refuses a fetch that takes a number', () => {
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('rejects a string for slowAfterMilliseconds', () => {
+test('refuses slowAfter as a string', () => {
   const element = (
-    // @ts-expect-error slowAfterMilliseconds is a number of milliseconds
-    <BacklitProvider router={router} endpoint="/backlit" slowAfterMilliseconds="3s">
+    // @ts-expect-error slowAfter is a number of milliseconds
+    <BacklitProvider router={router} endpoint="/backlit" slowAfter="3s">
       {null}
     </BacklitProvider>
   )
@@ -178,13 +178,13 @@ test('refuses a router with no blocker', () => {
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('requires children', () => {
+test('refuses a provider with no children', () => {
   // @ts-expect-error the provider wraps the tree of the app
   const element = <BacklitProvider router={router} endpoint="/backlit" />
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('rejects the misspelled registry key booleanSumary', () => {
+test('refuses a key that is not a field component', () => {
   function PaidBadge(_props: FieldValueProps<Extract<BooleanField, { role: 'summary' }>>) {
     return null
   }
@@ -202,7 +202,7 @@ test('rejects the misspelled registry key booleanSumary', () => {
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('rejects a component for a different field kind', () => {
+test('refuses a component of another kind', () => {
   function TextBadge(_props: FieldValueProps<Extract<TextField, { role: 'summary' }>>) {
     return null
   }
@@ -222,7 +222,7 @@ test('rejects a component for a different field kind', () => {
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('rejects a component for a different role', () => {
+test('refuses a component of another role', () => {
   function PaidToggle(_props: FieldInputProps<Extract<BooleanField, { role: 'input' }>>) {
     return null
   }
@@ -242,7 +242,7 @@ test('rejects a component for a different role', () => {
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('rejects a reporter that takes a string', () => {
+test('refuses a reporter that takes a string', () => {
   const report = (message: string) => {
     console.warn(message)
   }
@@ -260,14 +260,14 @@ test('rejects a reporter that takes a string', () => {
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('exposes the registered components through useBacklit', () => {
+test('gives the components through useBacklit', () => {
   expectTypeOf(useBacklit).returns.toEqualTypeOf<BacklitContextValue>()
   expectTypeOf<BacklitContextValue>().toEqualTypeOf<{
     components: ComponentRegistry
   }>()
 })
 
-test('E_MISSING_BACKLIT_PROVIDER extends Error and has a string code', () => {
+test('throws E_MISSING_BACKLIT_PROVIDER with a code', () => {
   expectTypeOf(new E_MISSING_BACKLIT_PROVIDER()).toExtend<Error>()
   expectTypeOf(new E_MISSING_BACKLIT_PROVIDER().code).toEqualTypeOf<string>()
 })

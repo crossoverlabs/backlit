@@ -12,31 +12,26 @@ import type { NumberField } from '@usebacklit/protocol'
 
 import { Currency } from './currency.ts'
 import { KnownCurrencyValue } from './known_currency_value.tsx'
-import { CurrencyValueFallback } from './currency_value_fallback.tsx'
-import type { NumberFormatValueProps } from '../number_display_component.ts'
+import { MissingCurrencyValue } from './missing_currency_value.tsx'
+import type { NumberFormatValueProps } from '../number_text.ts'
 
 /**
- * Show a dash for a missing or nonnumeric value. If the amount is numeric
- * but the currency code is missing or invalid, also report a defect.
+ * An amount of money. It chooses by the value and the currency of the field.
+ * A value that is not a number draws as "—". An amount with no currency code
+ * of three letters draws as "—", and reports a defect once. Each other
+ * amount shows with the symbol of its currency.
  */
 export function CurrencyValue({
-  numberDisplay: NumberDisplay,
+  text: Text,
   ...props
 }: NumberFormatValueProps<Extract<NumberField, { format: 'currency' }>>): React.ReactNode {
   const currency = Currency.fromField(props.field)
 
   if (typeof props.value !== 'number') {
-    return <NumberDisplay value={null} />
+    return <Text value={null} />
   }
   if (currency === undefined) {
-    return <CurrencyValueFallback fieldName={props.field.name} numberDisplay={NumberDisplay} />
+    return <MissingCurrencyValue fieldName={props.field.name} text={Text} />
   }
-  return (
-    <KnownCurrencyValue
-      {...props}
-      numberDisplay={NumberDisplay}
-      value={props.value}
-      currency={currency}
-    />
-  )
+  return <KnownCurrencyValue {...props} text={Text} value={props.value} currency={currency} />
 }

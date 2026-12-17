@@ -15,7 +15,7 @@ A boolean field represents a true-or-false value, such as whether an order is pa
 
 ## Defining a boolean field
 
-Call `fields.boolean` with the record key to use as the field name. You can pass an options object as the second argument.
+You define a boolean field by calling `fields.boolean` with the field name and an optional options object. The name is the key the SDK reads from each record.
 
 The UI renders a boolean field differently depending on its role. You choose the variant for each role with the `summaryVariant`, `detailVariant`, and `inputVariant` options. When you omit an option, the SDK uses that role's default variant (`check` for `summary` and `detail`, and `checkbox` for `input`). See [Fields](/explanations/fields) to learn how blocks pick roles.
 
@@ -96,7 +96,7 @@ For string values, the built-in boolean remapper trims surrounding whitespace an
 
 When the protocol value is `null` (or omitted after a defect), the `summary` and `detail` components render nothing in tables and on a record's show page, while the `input` component renders an unchecked checkbox or an off toggle in forms.
 
-For an unsupported value such as `"yes"` or `2`, the remapper reports a defect and the SDK omits the value from the protocol JSON. A missing key has the same effect in the Summary and Detail roles. In the Input role, the remapper normalizes a missing key to `null` without reporting a defect. This lets a new form start with an unchecked checkbox or a toggle switched off.
+When a stored value is not in this table, such as `"yes"` or `2`, the remapper reports a defect and the SDK omits the value from the protocol JSON. When a record is missing the field's key, the `summary` and `detail` remappers report a defect and the SDK omits the value. In the `input` role, the remapper normalizes a missing key to `null` with no defect, so a form for a new record renders an unchecked checkbox or an off toggle.
 
 ## Next steps
 

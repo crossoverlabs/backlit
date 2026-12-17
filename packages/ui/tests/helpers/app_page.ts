@@ -9,7 +9,7 @@ declare module 'vitest/browser' {
     goForwardInAppPage: () => Promise<void>
     appPageShowsText: (text: string) => Promise<boolean>
     appPageShowsRole: (role: 'alertdialog', name: string) => Promise<boolean>
-    attemptToLeaveAppPage: () => Promise<string>
+    leaveAppPage: () => Promise<string>
     closeAppPage: () => Promise<void>
   }
 }
@@ -41,7 +41,7 @@ export const appPage = {
     return commands.appPageShowsRole('alertdialog', name)
   },
   /** Gives the type of the dialog of the browser, such as `beforeunload`, or `none`. */
-  attemptToLeave(): Promise<string> {
-    return commands.attemptToLeaveAppPage()
+  leave(): Promise<string> {
+    return commands.leaveAppPage()
   },
 }

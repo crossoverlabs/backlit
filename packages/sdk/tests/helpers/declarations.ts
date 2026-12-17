@@ -10,11 +10,13 @@
 import type { RatingFieldBuilder, RatingFieldOptions } from './rating_field_builder.ts'
 
 /**
- * Declare test macros and getters on `Context` and `HttpData`. TypeScript
- * maps `@usebacklit/sdk` to `src/main.ts`, so these declarations extend
- * the same module as `src/resources/responses.ts`.
+ * The tests add a macro and a getter to `Context` and to `HttpData`, as an
+ * app does with `declare module '@usebacklit/sdk'`. The `paths` of
+ * `tsconfig.json` point `@usebacklit/sdk` at `src/main.ts`, so the tests
+ * augment the same module as an app and as `src/resources/responses.ts`.
  *
- * Extend `FieldsFactory` with a builder for the custom `rating` field.
+ * The tests also add the field kind `rating` to `FieldsFactory`, as an app
+ * adds a builder for its own kind.
  */
 declare module '@usebacklit/sdk' {
   interface Context {

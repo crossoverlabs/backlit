@@ -13,7 +13,10 @@ import type { NumberField, NumberPlainOptions } from '@usebacklit/protocol'
 import { BarTooltip } from './bar_tooltip.tsx'
 import { Share } from './share.ts'
 
-/** Show the percentage in a tooltip. The field tone colors the fill. */
+/**
+ * The bar of a percentage, with its fill in the tone of the field. Its
+ * tooltip shows the percentage alone: "42%".
+ */
 export function PercentBarSummary({
   field,
   value,

@@ -13,8 +13,9 @@ import type { NumberMarkers } from '../affixes.ts'
 import { FormatMarker } from '../format_marker.ts'
 
 /**
- * Use `Intl.NumberFormat` to look up the localized label for a unit such as
- * `kilogram` or `kilometer-per-hour`.
+ * The unit of a measurement, as `Intl.NumberFormat` names it, such as
+ * `kilogram` or `kilometer-per-hour`. `Intl` gives its short label in the
+ * locale of the browser.
  */
 export class MeasurementUnit {
   #name: string
@@ -23,7 +24,10 @@ export class MeasurementUnit {
     this.#name = name
   }
 
-  /** Return `undefined` for a missing or unsupported unit such as `kgs`. */
+  /**
+   * The unit of a field, or `undefined` when the field has no unit, or a name
+   * that `Intl.NumberFormat` does not know, such as `kgs`.
+   */
   static fromField(field: Extract<NumberField, { format: 'unit' }>): MeasurementUnit | undefined {
     if (field.unit === undefined) {
       return undefined
@@ -41,14 +45,19 @@ export class MeasurementUnit {
     return new MeasurementUnit(field.unit)
   }
 
-  /** Use a short unit label, as in "2.4 kg". */
+  /**
+   * The options of `Intl.NumberFormat` that show a number with the short form
+   * of the unit: 2.4 `kilogram` shows as "2.4 kg".
+   */
   toFormat(): Intl.NumberFormatOptions {
     return { style: 'unit', unit: this.#name, unitDisplay: 'short' }
   }
 
   /**
-   * Place the unit label according to the locale. A label can span both sides of
-   * the number, as in "km 88/saa" for kilometers per hour in Swahili.
+   * The short label of the unit, on the side where the locale puts it:
+   * `{ suffix: 'kg' }` for `kilogram` in en-US. A locale can split the label
+   * around the number: `kilometer-per-hour` in Swahili gives
+   * `{ prefix: 'km', suffix: '/saa' }`, for "km 88/saa".
    */
   marker(): NumberMarkers {
     return new FormatMarker(this.toFormat(), 'unit').toMarkers()

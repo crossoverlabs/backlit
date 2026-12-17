@@ -14,7 +14,10 @@ import { TextAreaInput } from './text_area_input.tsx'
 import { TextLineInput } from './text_line_input.tsx'
 import type { FieldInputProps } from '../../types.ts'
 
-/** Use a single-line input unless the field requests a textarea. */
+/**
+ * Edits a text value. `input` is the default, and a variant that this
+ * component does not know draws as `input`.
+ */
 export function TextInput({
   field,
   name,

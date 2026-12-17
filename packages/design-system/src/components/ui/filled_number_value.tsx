@@ -7,7 +7,8 @@ import { FormattedNumber } from '../../number/formatted_number.ts'
 import { TextTone } from '../../tone/text_tone.ts'
 
 /**
- * Render the full number with its tone and any prefix or suffix.
+ * A number with a value, in its full text, with its tone, its prefix and its
+ * suffix.
  */
 function FilledNumberValue({
   value,
@@ -25,7 +26,7 @@ function FilledNumberValue({
   suffix?: string | undefined
 }) {
   const textTone = new TextTone(tone)
-  const formattedNumber = new FormattedNumber(value, format)
+  const number = new FormattedNumber(value, format)
 
   return (
     <span
@@ -39,7 +40,7 @@ function FilledNumberValue({
       )}
       {...props}
     >
-      {joinAffixes(formattedNumber.toText(), prefix, suffix)}
+      {joinAffixes(number.toText(), prefix, suffix)}
     </span>
   )
 }

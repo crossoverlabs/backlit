@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import { appPage } from './helpers/app_page.ts'
 import { TANSTACK_APP_PAGE } from './helpers/tanstack_app.tsx'
 
-test('with unsaved changes, TanStack Router blocks browser Back navigation, and the location stays "/invoices"', async () => {
+test('with unsaved changes, TanStack Router holds the Back button of the browser, and the location stays "/invoices"', async () => {
   await appPage.open(TANSTACK_APP_PAGE)
   await appPage.click('link', 'Invoices')
   await expect.poll(() => appPage.showsText('/invoices')).toBe(true)
@@ -15,7 +15,7 @@ test('with unsaved changes, TanStack Router blocks browser Back navigation, and 
   await expect.poll(() => appPage.showsText('/invoices')).toBe(true)
 })
 
-test('proceed resumes browser Back navigation to "/"', async () => {
+test('proceed of TanStack Router lets the held Back go to "/"', async () => {
   await appPage.open(TANSTACK_APP_PAGE)
   await appPage.click('link', 'Invoices')
   await expect.poll(() => appPage.showsText('/invoices')).toBe(true)
@@ -28,7 +28,7 @@ test('proceed resumes browser Back navigation to "/"', async () => {
   await expect.poll(() => appPage.showsText('/')).toBe(true)
 })
 
-test('with unsaved changes, TanStack Router blocks browser Forward navigation, and the location stays "/"', async () => {
+test('with unsaved changes, TanStack Router holds the Forward button of the browser, and the location stays "/"', async () => {
   await appPage.open(TANSTACK_APP_PAGE)
   await appPage.click('link', 'Invoices')
   await expect.poll(() => appPage.showsText('/invoices')).toBe(true)
@@ -58,12 +58,12 @@ test('with unsaved changes, the browser warns before it leaves an app on TanStac
   await appPage.open(TANSTACK_APP_PAGE)
   await appPage.click('checkbox', 'Unsaved changes')
 
-  expect(await appPage.attemptToLeave()).toBe('beforeunload')
+  expect(await appPage.leave()).toBe('beforeunload')
 })
 
 test('with no unsaved changes, the browser leaves an app on TanStack Router with no warning', async () => {
   await appPage.open(TANSTACK_APP_PAGE)
   await appPage.click('link', 'Invoices')
 
-  expect(await appPage.attemptToLeave()).toBe('none')
+  expect(await appPage.leave()).toBe('none')
 })

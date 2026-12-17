@@ -11,22 +11,20 @@ import type React from 'react'
 import type { NumberPlainOptions } from '@usebacklit/protocol'
 
 import { FractionDigits } from '../fraction_digits.ts'
-import type { NumberFormatValueProps } from '../number_display_component.ts'
+import type { NumberFormatValueProps } from '../number_text.ts'
 
-/**
- * Show up to three decimal places unless the field specifies `decimals`.
- */
+/** A number with no format. With no `decimals`, it shows up to 3 fraction digits. */
 export function PlainNumberValue({
   field,
   value,
-  numberDisplay: NumberDisplay,
+  text: Text,
   prefix,
   suffix,
 }: NumberFormatValueProps): React.ReactNode {
   const { decimals, tone }: NumberPlainOptions = field
 
   return (
-    <NumberDisplay
+    <Text
       value={typeof value === 'number' ? value : null}
       format={new FractionDigits(decimals).toFormat()}
       tone={tone}

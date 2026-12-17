@@ -4,15 +4,15 @@ import { render } from 'vitest-browser-react'
 
 import { FieldInput, RecordValue } from '../src/main.ts'
 import { TestForm } from './helpers/form.tsx'
-import { numberField, createFieldTestProvider } from './helpers/fields.tsx'
+import { numberField, providerWith } from './helpers/fields.tsx'
 
-test('de-DE places the record’s euro symbol after the amount', async () => {
-  const { Provider } = createFieldTestProvider()
+test('money shows the "€" of its record after the value in de-DE', async () => {
+  const { Provider } = providerWith()
   const node = numberField({ role: 'input', variant: 'input', format: 'currency' })
-  const resolvedFieldValue = new RecordValue(node, { value: 1200, currency: 'EUR' })
+  const record = new RecordValue(node, { value: 1200, currency: 'EUR' })
   await render(
-    <TestForm defaultValues={{ stock: resolvedFieldValue.value }}>
-      <FieldInput field={resolvedFieldValue.field} name="stock" />
+    <TestForm values={{ stock: record.value }}>
+      <FieldInput field={record.field} name="stock" />
     </TestForm>,
     { wrapper: Provider }
   )
@@ -24,9 +24,9 @@ test('de-DE places the record’s euro symbol after the amount', async () => {
 })
 
 test('money in EUR with the suffix "/ Monat" shows one suffix marker "€ / Monat" in de-DE', async () => {
-  const { Provider } = createFieldTestProvider()
+  const { Provider } = providerWith()
   await render(
-    <TestForm defaultValues={{ stock: 49 }}>
+    <TestForm values={{ stock: 49 }}>
       <FieldInput
         field={numberField({
           role: 'input',

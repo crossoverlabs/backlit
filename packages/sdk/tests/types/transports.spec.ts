@@ -24,7 +24,9 @@ import {
 } from '../../src/main.ts'
 
 test.group('Types | macros on the context', () => {
-  test('expose methods and getters declared through the SDK', ({ expectTypeOf }) => {
+  test('give the methods and the getters that an app adds and declares through sdk', ({
+    expectTypeOf,
+  }) => {
     expectTypeOf<Context['can']>().toEqualTypeOf<(ability: string) => boolean>()
     expectTypeOf<Context['locale']>().toEqualTypeOf<string>()
     expectTypeOf<NonNullable<Context['http']>['accepts']>().toEqualTypeOf<
@@ -33,7 +35,7 @@ test.group('Types | macros on the context', () => {
     expectTypeOf<NonNullable<Context['http']>['requestId']>().toEqualTypeOf<string>()
   })
 
-  test('expose macro and getter on Context and HttpData through the SDK', ({ expectTypeOf }) => {
+  test('give macro and getter on Context and on HttpData from sdk', ({ expectTypeOf }) => {
     expectTypeOf(Context.macro<typeof Context, 'can'>)
       .parameter(1)
       .toEqualTypeOf<(ability: string) => boolean>()
@@ -48,15 +50,15 @@ test.group('Types | macros on the context', () => {
       .toEqualTypeOf<() => string>()
   })
 
-  test('reject undeclared methods and getters', () => {
-    const checkUndeclaredMethods = (ctx: Context) => {
-      // @ts-expect-error -- Context does not declare `impersonate`
+  test('refuse a method or a getter with no declaration', () => {
+    const readContext = (ctx: Context) => {
+      // @ts-expect-error -- the context has no method with no declaration
       ctx.impersonate()
-      // @ts-expect-error -- HttpData does not declare `negotiate`
+      // @ts-expect-error -- ctx.http has no method with no declaration
       ctx.http?.negotiate()
     }
-    void checkUndeclaredMethods
-    /** Type-check these calls without running them. */
+    void readContext
+    /** The calls only prove the types, so the test does not run them. */
     void (() => {
       // @ts-expect-error -- an app declares each method in `interface Context`
       Context.macro('impersonate', () => true)
@@ -69,14 +71,14 @@ test.group('Types | macros on the context', () => {
 })
 
 test.group('Types | the server API of the transports', () => {
-  test('export Context, User and HttpData types', ({ expectTypeOf }) => {
+  test('give the types of the context, the user and the HTTP data', ({ expectTypeOf }) => {
     expectTypeOf<Context['user']>().toEqualTypeOf<User | undefined>()
     expectTypeOf<Context['http']>().toEqualTypeOf<HttpData | undefined>()
     expectTypeOf<HttpData['cookies']['get']>().toEqualTypeOf<(name: string) => string | null>()
     expectTypeOf<HttpData['body']>().toEqualTypeOf<() => Promise<unknown>>()
   })
 
-  test('pass ctx and next to middleware and require a call result', ({ expectTypeOf }) => {
+  test('give a middleware the context and next, and take a call result', ({ expectTypeOf }) => {
     expectTypeOf<Next>().toEqualTypeOf<
       () => Promise<BacklitResponse | AsyncIterable<BacklitResponse>>
     >()
@@ -85,7 +87,7 @@ test.group('Types | the server API of the transports', () => {
     >()
   })
 
-  test('construct an App with a handler resolver', ({ expectTypeOf }) => {
+  test('make an App with a resolver of handlers', ({ expectTypeOf }) => {
     expectTypeOf<Resolver['view']>().returns.toEqualTypeOf<Promise<Handler | null>>()
     expectTypeOf<Resolver['zone']>().returns.toEqualTypeOf<Promise<Handler | null>>()
     expectTypeOf<Resolver['action']>().returns.toEqualTypeOf<Promise<Handler | null>>()
@@ -100,7 +102,7 @@ test.group('Types | the server API of the transports', () => {
     expectTypeOf(new App(resolver)).toEqualTypeOf<App>()
   })
 
-  test('infer ctx.params and ctx.args from the handler’s parameter names', ({ expectTypeOf }) => {
+  test('give a handler ctx.params and ctx.args typed from its params', ({ expectTypeOf }) => {
     const showLine: Handler<['id', 'line']> = {
       isPublic: true,
       params: ['id', 'line'],
@@ -119,7 +121,7 @@ test.group('Types | the server API of the transports', () => {
     void resolver
   })
 
-  test('reject undeclared parameter names and argument indexes', () => {
+  test('refuse a param name or an arg that the handler does not declare', () => {
     const showInvoice: Handler<['id']> = {
       isPublic: true,
       params: ['id'],
@@ -134,11 +136,11 @@ test.group('Types | the server API of the transports', () => {
     void showInvoice
   })
 
-  test('allow undefined when middleware reads a named parameter', ({ expectTypeOf }) => {
+  test('give each param as string or undefined to a middleware', ({ expectTypeOf }) => {
     expectTypeOf<Context['params']>().toEqualTypeOf<Record<string, string | undefined>>()
   })
 
-  test('return a call result when rendering a zone by address', ({ expectTypeOf }) => {
+  test('render a zone at its address, and give the call result', ({ expectTypeOf }) => {
     expectTypeOf<App['renderZone']>().parameters.toEqualTypeOf<
       [Context, { resource: string; zone: string; args: string[] }]
     >()
@@ -147,33 +149,33 @@ test.group('Types | the server API of the transports', () => {
     >()
   })
 
-  test('reject zone addresses with a view key or missing args', () => {
+  test('refuse a zone address with view in place of zone, or with no args', () => {
     const app = new App({
       view: async () => null,
       zone: async () => null,
       action: async () => null,
     })
     const ctx = {} as Context
-    /** Type-check these calls without running them. */
+    /** The calls only prove the types, so the test does not run them. */
     void (() => {
       // @ts-expect-error -- the address of a zone names the zone in `zone`
       void app.renderZone(ctx, { resource: 'invoices', view: 'payments', args: [] })
-      // @ts-expect-error -- zone addresses require `args`
+      // @ts-expect-error -- the address of a zone gives its args
       void app.renderZone(ctx, { resource: 'invoices', zone: 'payments' })
     })
   })
 
-  test('return the app manifest or null', ({ expectTypeOf }) => {
+  test('give the manifest of the app, or null', ({ expectTypeOf }) => {
     expectTypeOf<App['getManifest']>().parameters.toEqualTypeOf<[]>()
     expectTypeOf<App['getManifest']>().returns.toEqualTypeOf<Manifest | null>()
   })
 
-  test('reject a manifest without a title', () => {
+  test('refuse a manifest with no title', () => {
     const resolver = {} as Resolver
-    /** Type-check this call without running it. */
+    /** The call only proves the type, so the test does not run it. */
     void (() => {
       new App(resolver, {
-        // @ts-expect-error -- a manifest requires the app title
+        // @ts-expect-error -- a manifest gives the title of the app
         manifest: {
           backlit: '0.3.0',
           home: { resource: 'invoices', view: 'index' },
@@ -194,14 +196,14 @@ test.group('Types | the server API of the transports', () => {
 })
 
 test.group('Types | BacklitResponse', () => {
-  test('re-export the protocol’s BacklitResponse type', ({ expectTypeOf }) => {
+  test('give the Backlit response of the protocol', ({ expectTypeOf }) => {
     expectTypeOf<BacklitResponse>().toEqualTypeOf<ProtocolBacklitResponse>()
     expectTypeOf<BacklitResponse['type']>().toEqualTypeOf<
       'success' | 'refresh' | 'redirect' | 'error'
     >()
   })
 
-  test('accept all four response types', () => {
+  test('take a response of each of the four types', () => {
     const responses: BacklitResponse[] = [
       { backlit: '0.3.0', type: 'success', status: 200 },
       { backlit: '0.3.0', type: 'refresh', status: 200 },
@@ -211,13 +213,13 @@ test.group('Types | BacklitResponse', () => {
     void responses
   })
 
-  test('reject unknown response types', () => {
+  test('refuse a type that is not one of the four', () => {
     // @ts-expect-error -- the type is `success`, `refresh`, `redirect` or `error`
     const response: BacklitResponse = { backlit: '0.3.0', type: 'done', status: 200 }
     void response
   })
 
-  test('require backlit and status on a success response', () => {
+  test('refuse a response with no backlit or no status', () => {
     // @ts-expect-error -- each Backlit response carries the release version in `backlit`
     const noVersion: BacklitResponse = { type: 'success', status: 200 }
     // @ts-expect-error -- each Backlit response carries an HTTP status in `status`
@@ -226,8 +228,8 @@ test.group('Types | BacklitResponse', () => {
     void noStatus
   })
 
-  test('require a redirect destination in to', () => {
-    // @ts-expect-error -- redirects require a destination in `to`
+  test('refuse a redirect with no to', () => {
+    // @ts-expect-error -- a redirect gives the view or the URL in `to`
     const response: BacklitResponse = { backlit: '0.3.0', type: 'redirect', status: 200 }
     void response
   })

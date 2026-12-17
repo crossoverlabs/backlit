@@ -13,10 +13,7 @@ import { FormControl } from '../form_control.tsx'
 import { PlainText } from './plain_text.ts'
 import type { FieldInputProps } from '../../types.ts'
 
-/**
- * Show the current form value as plain text when no input is registered for this
- * field kind.
- */
+/** Shows the current value of a field that no input component edits, as plain text. */
 export function FallbackInput({ name, disabled = false }: FieldInputProps): React.ReactNode {
   return (
     <FormControl

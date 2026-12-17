@@ -13,7 +13,7 @@ import type { ManifestResult } from '../types.ts'
 import { useData } from './data_provider.tsx'
 import { RequestStatus } from './request_status.ts'
 import { ResponseReader } from './response_reader.ts'
-import { useIsRequestSlow } from './use_is_request_slow.ts'
+import { useSlow } from './use_slow.ts'
 
 /** The query key of the manifest. */
 const MANIFEST_KEY = ['manifest']
@@ -38,7 +38,7 @@ export function useManifest(): ManifestResult {
   return {
     manifest: query.data ?? null,
     state: status.state(),
-    slow: useIsRequestSlow(query.isFetching ? 'manifest' : null),
+    slow: useSlow(query.isFetching ? 'manifest' : null),
     error: status.error(),
   }
 }

@@ -6,9 +6,6 @@ lenses:
   - ref: .beacon/lenses/ui/review-code-placement.md
     globs: ['src/**']
     severity: nit
-  - ref: .beacon/lenses/ui/review-code-style.md
-    globs: ['src/**', 'tests/**']
-    severity: nit
   - ref: .beacon/lenses/ui/review-tests.md
     globs: ['src/**', 'tests/**']
 accepted:

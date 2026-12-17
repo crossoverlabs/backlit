@@ -10,8 +10,8 @@
 import { defineConfig } from 'tsdown'
 
 /**
- * Keep `@usebacklit/protocol` external so `ui-core` uses the same registry
- * declarations as the app, including any types the app adds.
+ * The protocol is external, so an app that adds to its registries is read by
+ * this package too, and not a frozen copy of it.
  */
 export default defineConfig({
   entry: ['src/main.ts'],

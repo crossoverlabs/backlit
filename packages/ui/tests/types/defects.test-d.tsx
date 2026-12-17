@@ -5,19 +5,19 @@ import {
   createDefectReporter,
   DefectsProvider,
   E_MISSING_DEFECTS_PROVIDER,
-  useReportDefect,
+  useDefect,
   type Defect,
   type DefectReporter,
 } from '../../src/main.ts'
 
-test('accepts a defect message or undefined and returns void', () => {
-  expectTypeOf(useReportDefect).parameters.toEqualTypeOf<[message: string | undefined]>()
-  expectTypeOf(useReportDefect).returns.toBeVoid()
+test('takes the message of a defect or undefined, and returns nothing', () => {
+  expectTypeOf(useDefect).parameters.toEqualTypeOf<[message: string | undefined]>()
+  expectTypeOf(useDefect).returns.toBeVoid()
 })
 
-test('rejects a defect object in place of its message', () => {
+test('refuses a defect object in place of its message', () => {
   // @ts-expect-error the hook takes the message, and builds the defect itself
-  expectTypeOf(useReportDefect).toBeCallableWith({ message: 'a measurement has no unit' })
+  expectTypeOf(useDefect).toBeCallableWith({ message: 'a measurement has no unit' })
 })
 
 test('creates a reporter that the app passes to a provider', () => {
@@ -25,14 +25,14 @@ test('creates a reporter that the app passes to a provider', () => {
   expectTypeOf(createDefectReporter()).toEqualTypeOf<DefectReporter>()
 })
 
-test('rejects a defect that is not an object with a message', () => {
+test('refuses a defect that is not an object with a message', () => {
   const report = createDefectReporter()
 
   // @ts-expect-error a defect is an object with a message, not a string
   expectTypeOf(report).toBeCallableWith('no component for role "print"')
 })
 
-test('accepts a defect reporter and children', () => {
+test('takes the reporter of the app and its children', () => {
   expectTypeOf<React.ComponentProps<typeof DefectsProvider>>().toEqualTypeOf<{
     reporter: DefectReporter
     children: React.ReactNode
@@ -40,7 +40,7 @@ test('accepts a defect reporter and children', () => {
   expectTypeOf(DefectsProvider).returns.toEqualTypeOf<React.ReactElement>()
 })
 
-test('accepts a custom reporter that collects defects', () => {
+test('accepts a reporter of the app that collects the defects', () => {
   const defects: Defect[] = []
   const element = (
     <DefectsProvider
@@ -54,13 +54,13 @@ test('accepts a custom reporter that collects defects', () => {
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('requires a reporter on the provider', () => {
+test('refuses a provider with no reporter', () => {
   // @ts-expect-error the provider hands the reporter of the app to the tree
   const element = <DefectsProvider>{null}</DefectsProvider>
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('rejects a reporter that takes a string', () => {
+test('refuses a reporter that takes a string', () => {
   const report = (message: string) => {
     console.warn(message)
   }
@@ -76,12 +76,12 @@ test('rejects a reporter that takes a string', () => {
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('E_MISSING_DEFECTS_PROVIDER extends Error and has a string code', () => {
+test('throws E_MISSING_DEFECTS_PROVIDER with a code', () => {
   expectTypeOf(new E_MISSING_DEFECTS_PROVIDER()).toExtend<Error>()
   expectTypeOf(new E_MISSING_DEFECTS_PROVIDER().code).toEqualTypeOf<string>()
 })
 
-test('rejects a message for E_MISSING_DEFECTS_PROVIDER', () => {
+test('refuses a message for E_MISSING_DEFECTS_PROVIDER', () => {
   // @ts-expect-error the error writes its own message
   expectTypeOf(new E_MISSING_DEFECTS_PROVIDER('no provider')).toExtend<Error>()
 })

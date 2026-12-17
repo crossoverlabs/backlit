@@ -13,10 +13,13 @@ import type { NumberField } from '@usebacklit/protocol'
 import type { FieldValueProps } from '../../types.ts'
 
 /**
- * Choose `NumberValue` for the full number or `CompactNumberValue` for the
- * short form. Both accept the same formatting options, tone and affixes.
+ * The component of `design-system` that draws a formatted number:
+ * `NumberValue` for the full value, or `CompactNumberValue` for the short
+ * form. A format component gives it the value, the options of
+ * `Intl.NumberFormat` of its format, the tone of the field, and the free
+ * text around the value.
  */
-export type NumberDisplayComponent = React.ComponentType<{
+export type NumberText = React.ComponentType<{
   value: number | null
   format?: Intl.NumberFormatOptions | undefined
   tone?: string | undefined
@@ -25,11 +28,12 @@ export type NumberDisplayComponent = React.ComponentType<{
 }>
 
 /**
- * Each format receives the field, its value, a display component and any
- * prefix or suffix the caller wants to show.
+ * The props of the value component of a format, such as `UnitValue`: the
+ * field and its value, the component that draws the formatted number, and
+ * the free text around the value.
  */
 export type NumberFormatValueProps<F extends NumberField = NumberField> = FieldValueProps<F> & {
-  numberDisplay: NumberDisplayComponent
+  text: NumberText
   prefix?: string | undefined
   suffix?: string | undefined
 }

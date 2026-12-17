@@ -11,27 +11,25 @@ import type React from 'react'
 import type { NumberField } from '@usebacklit/protocol'
 
 import { FractionDigits } from '../fraction_digits.ts'
-import type { NumberFormatValueProps } from '../number_display_component.ts'
+import type { NumberFormatValueProps } from '../number_text.ts'
 
 /**
- * Format the ratio as a percentage. By default, show at most one decimal
- * place, so 0.0342 displays as "3.4%" in en-US.
+ * A share of a whole. It shows the ratio with the sign of the locale: 0.0342
+ * shows as "3.4%". With no `decimals`, it shows at most 1 fraction digit.
  */
 export function PercentValue({
   field,
   value,
-  numberDisplay: NumberDisplay,
+  text: Text,
   prefix,
   suffix,
 }: NumberFormatValueProps<Extract<NumberField, { format: 'percent' }>>): React.ReactNode {
-  const fractionDigitOptions = new FractionDigits(field.decimals).toFormat({
-    maximumFractionDigits: 1,
-  })
+  const digits = new FractionDigits(field.decimals).toFormat({ maximumFractionDigits: 1 })
 
   return (
-    <NumberDisplay
+    <Text
       value={typeof value === 'number' ? value : null}
-      format={{ style: 'percent', ...fractionDigitOptions }}
+      format={{ style: 'percent', ...digits }}
       tone={field.tone}
       prefix={prefix}
       suffix={suffix}

@@ -9,19 +9,20 @@
 
 import type React from 'react'
 import type { NumberField } from '@usebacklit/protocol'
-import { useReportDefect } from '@usebacklit/ui-core'
+import { useDefect } from '@usebacklit/ui-core'
 
 import { PlainNumberInput } from '../plain/plain_number_input.tsx'
 import type { FieldInputProps } from '../../../types.ts'
 
 /**
- * Report the missing or unsupported unit and fall back to a plain number.
+ * A measurement with no unit of `Intl.NumberFormat`. It edits as a plain
+ * number, and reports a defect once.
  */
-export function UnitInputFallback(
+export function MissingUnitInput(
   props: FieldInputProps<Extract<NumberField, { role: 'input'; format: 'unit' }>>
 ): React.ReactElement {
-  useReportDefect(
-    `field "${props.field.name}" requires a unit supported by Intl.NumberFormat. Using the plain number format.`
+  useDefect(
+    `a measurement in field "${props.field.name}" has no unit of Intl.NumberFormat; using a plain number as fallback.`
   )
 
   return <PlainNumberInput {...props} />

@@ -7,31 +7,46 @@ import { cn } from '../../lib/utils.ts'
 import { NumberInputKeys } from '../../number/number_input_keys.ts'
 
 /*
- * Draw the border, shadow and focus ring around the whole group so the prefix
- * and suffix sit inside the input. Follow the input’s focus, validation and
- * disabled states. Leave 8px on the right when there are no step buttons.
+ * The box of the input, drawn by the group, so a prefix and a suffix sit
+ * inside the box beside the editable text: 40px high, 8px corners, a 1px `--input` border
+ * with a darker bottom edge in light mode, `shadow-xs`, and a quiet focus
+ * ring. The group has no step buttons, so it leaves 8px on the right. The
+ * focus, the invalid and the disabled styles follow the state of the input.
  */
 const groupClasses =
   'relative flex h-10 w-full min-w-0 rounded-md border border-input border-b-[color-mix(in_oklab,var(--input)_80%,var(--foreground))] bg-background pr-2 shadow-xs transition-[color,border-color,box-shadow] has-[[data-slot=number-input-input]:focus-visible]:border-ring has-[[data-slot=number-input-input]:focus-visible]:ring-2 has-[[data-slot=number-input-input]:focus-visible]:ring-ring/25 has-[[data-slot=number-input-input]:disabled]:cursor-not-allowed has-[[data-slot=number-input-input]:disabled]:opacity-50 has-[[data-slot=number-input-input]:disabled]:shadow-none has-[[data-slot=number-input-input][aria-invalid=true]]:border-destructive has-[[data-slot=number-input-input][aria-invalid=true]]:border-b-destructive has-[[data-slot=number-input-input][aria-invalid=true]]:ring-0 dark:border-b-input dark:bg-input/30 dark:shadow-none'
 
-/* Use left-aligned tabular digits. The surrounding group supplies the border. */
+/*
+ * The editable text, with tabular figures, 14px text and no box of its own.
+ * The value stays at the left edge, as in the text input.
+ */
 const inputClasses =
   'h-full min-w-0 flex-1 bg-transparent py-2 pr-1 pl-3 text-sm text-foreground tabular-nums outline-none selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground disabled:cursor-not-allowed'
 
-/* Keep the prefix outside the editable text. Clicking it focuses the input. */
+/*
+ * The fixed text before the value, in the muted colour. The person cannot
+ * select or edit it. A press on it puts the focus in the input. The editable
+ * text then starts 4px after it.
+ */
 const prefixClasses =
   'flex shrink-0 cursor-text items-center pr-1 pl-3 text-sm whitespace-nowrap text-muted-foreground select-none'
 
-/* Keep the suffix outside the editable text. Clicking it focuses the input. */
+/*
+ * The fixed text after the value, in the muted colour. The person cannot
+ * select or edit it. A press on it puts the focus in the input.
+ */
 const suffixClasses =
   'flex shrink-0 cursor-text items-center pr-2 pl-1 text-sm whitespace-nowrap text-muted-foreground select-none'
 
-/** Disable step buttons and arrow-key stepping when `steppers` is false. */
-function NumberInputWithoutSteppers({
+/**
+ * A number input with no step buttons. The arrow keys do not step the value.
+ * `NumberInput` draws it when `steppers` is off.
+ */
+function PlainNumberInput({
   className,
   format,
   locale,
-  monospace: isMonospace = false,
+  monospace = false,
   prefix,
   suffix,
   ...props
@@ -42,7 +57,7 @@ function NumberInputWithoutSteppers({
 }) {
   const variantClasses = getVariantClasses('cn-number-input', {
     steppers: 'off',
-    font: isMonospace ? 'mono' : 'sans',
+    font: monospace ? 'mono' : 'sans',
   })
   const keys = new NumberInputKeys(format, locale)
   const prefixId = useId()
@@ -55,7 +70,7 @@ function NumberInputWithoutSteppers({
     .flat()
     .join(' ')
 
-  function handlePointerDown(event: React.PointerEvent<HTMLSpanElement>) {
+  function focusInput(event: React.PointerEvent<HTMLSpanElement>) {
     event.preventDefault()
     inputRef.current?.focus()
   }
@@ -77,7 +92,7 @@ function NumberInputWithoutSteppers({
             id={prefixId}
             data-slot="number-input-prefix"
             className={cn(prefixClasses, getVariantClasses('cn-number-input-prefix', {}))}
-            onPointerDown={handlePointerDown}
+            onPointerDown={focusInput}
           >
             {prefix}
           </span>
@@ -89,7 +104,7 @@ function NumberInputWithoutSteppers({
           className={cn(
             inputClasses,
             prefix !== undefined && 'pl-0',
-            isMonospace && 'font-mono',
+            monospace && 'font-mono',
             getVariantClasses('cn-number-input-input', {})
           )}
           onKeyDown={(event) => {
@@ -97,8 +112,8 @@ function NumberInputWithoutSteppers({
               event.preventDefault()
             }
             /*
-             * Prevent Base UI from handling the up and down arrow keys when
-             * stepping is disabled.
+             * Base UI steps the value on Arrow Up and Arrow Down, and skips a
+             * key event that is already prevented.
              */
             if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
               event.preventDefault()
@@ -110,7 +125,7 @@ function NumberInputWithoutSteppers({
             id={suffixId}
             data-slot="number-input-suffix"
             className={cn(suffixClasses, getVariantClasses('cn-number-input-suffix', {}))}
-            onPointerDown={handlePointerDown}
+            onPointerDown={focusInput}
           >
             {suffix}
           </span>
@@ -120,4 +135,4 @@ function NumberInputWithoutSteppers({
   )
 }
 
-export { NumberInputWithoutSteppers }
+export { PlainNumberInput }

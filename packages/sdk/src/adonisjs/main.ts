@@ -17,8 +17,8 @@ export { AdonisJsAdapter } from './adonisjs_adapter.ts'
 export type { AdonisJsOptions } from '../types/adonisjs.ts'
 
 /**
- * Create an AdonisJS adapter. Call `app.mount` with the adapter to register
- * Backlit routes on the supplied router.
+ * The AdonisJS adapter. `app.mount` gives it the `App`, and it adds the routes
+ * of Backlit to the router of the AdonisJS app.
  *
  * @param router - The router of the AdonisJS app
  * @param options - The options of the adapter, such as its prefix and its middleware

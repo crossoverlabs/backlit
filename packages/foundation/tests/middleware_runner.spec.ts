@@ -18,7 +18,7 @@ import { App, isStream, MiddlewareRunner } from '../src/main.ts'
 import type { ErrorHandler, Middleware } from '../src/types.ts'
 
 test.group('MiddlewareRunner', () => {
-  test('run middleware in registration order before the handler', async ({ assert }) => {
+  test('run the list in its order, then the last step', async ({ assert }) => {
     const steps: string[] = []
     const first: Middleware = async (_ctx, next) => {
       steps.push('first')
@@ -40,29 +40,31 @@ test.group('MiddlewareRunner', () => {
     assert.deepEqual(steps, ['first', 'second', 'last'])
   })
 
-  test('run repeated middleware only at its first position in the chain', async ({ assert }) => {
+  test('run a middleware that is in the list twice once, at its first place', async ({
+    assert,
+  }) => {
     const stack: string[] = []
-    const repeatedMiddleware: Middleware = async (_ctx, next) => {
-      stack.push('repeated')
+    const a: Middleware = async (_ctx, next) => {
+      stack.push('a')
       return next()
     }
-    const otherMiddleware: Middleware = async (_ctx, next) => {
-      stack.push('other')
+    const b: Middleware = async (_ctx, next) => {
+      stack.push('b')
       return next()
     }
 
-    await new MiddlewareRunner(
-      [repeatedMiddleware, otherMiddleware, repeatedMiddleware],
-      toServerError
-    ).run(new ContextFactory().create(), async () => {
-      stack.push('last')
-      return success()
-    })
+    await new MiddlewareRunner([a, b, a], toServerError).run(
+      new ContextFactory().create(),
+      async () => {
+        stack.push('last')
+        return success()
+      }
+    )
 
-    assert.deepEqual(stack, ['repeated', 'other', 'last'])
+    assert.deepEqual(stack, ['a', 'b', 'last'])
   })
 
-  test('return the handler result when no middleware is registered', async ({ assert }) => {
+  test('give the result of the last step when the list is empty', async ({ assert }) => {
     const result = await new MiddlewareRunner([], toServerError).run(
       new ContextFactory().create(),
       async () => refresh()
@@ -71,7 +73,9 @@ test.group('MiddlewareRunner', () => {
     assert.deepEqual(result, refresh())
   })
 
-  test('pass context changes from middleware to the handler', async ({ assert }) => {
+  test('give the value that a middleware adds to the context to the entry point', async ({
+    assert,
+  }) => {
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
       { isPublic: false, call: async () => success() }
@@ -90,23 +94,25 @@ test.group('MiddlewareRunner', () => {
     assert.deepEqual(result, success())
   })
 
-  test('skip the handler when middleware returns without calling next', async ({ assert }) => {
-    let hasHandlerRun = false
+  test('give the response of a middleware that does not call next', async ({ assert }) => {
+    let lastRan = false
     const guard: Middleware = async () => error(403, 'Forbidden')
 
     const result = await new MiddlewareRunner([guard], toServerError).run(
       new ContextFactory().create(),
       async () => {
-        hasHandlerRun = true
+        lastRan = true
         return success()
       }
     )
 
     assert.deepEqual(result, error(403, 'Forbidden'))
-    assert.isFalse(hasHandlerRun)
+    assert.isFalse(lastRan)
   })
 
-  test('let middleware replace the result of next', async ({ assert }) => {
+  test('give the result that a middleware returns in place of the result of next', async ({
+    assert,
+  }) => {
     const guestsToLogin: Middleware = async (_ctx, next) => {
       const result = await next()
       if (!isStream(result) && result.status === 401) {
@@ -133,8 +139,8 @@ test.group('MiddlewareRunner', () => {
     })
   })
 
-  test('return the stream wrapped by middleware', async ({ assert }) => {
-    let responseCount = 0
+  test('give the stream that a middleware wraps', async ({ assert }) => {
+    let counted = 0
     const countResponses: Middleware = async (_ctx, next) => {
       const result = await next()
       if (!isStream(result)) {
@@ -142,7 +148,7 @@ test.group('MiddlewareRunner', () => {
       }
       return (async function* (): AsyncIterable<BacklitResponse> {
         for await (const response of result) {
-          responseCount++
+          counted++
           yield response
         }
       })()
@@ -155,73 +161,77 @@ test.group('MiddlewareRunner', () => {
 
     assert.isTrue(isStream(result))
     assert.deepEqual(await readAll(result), [success(), refresh()])
-    assert.equal(responseCount, 2)
+    assert.equal(counted, 2)
   })
 
-  test('return undefined on a second call to next without repeating the remaining steps', async ({
+  test('return undefined from a second call to next, and run the rest of the chain once', async ({
     assert,
   }) => {
-    let handlerCallCount = 0
+    let lastRuns = 0
     let secondResult: unknown = 'not called'
-    const callNextTwice: Middleware = async (_ctx, next) => {
+    const twice: Middleware = async (_ctx, next) => {
       const result = await next()
       secondResult = next()
       return result
     }
 
-    const result = await new MiddlewareRunner([callNextTwice], toServerError).run(
+    const result = await new MiddlewareRunner([twice], toServerError).run(
       new ContextFactory().create(),
       async () => {
-        handlerCallCount++
+        lastRuns++
         return success()
       }
     )
 
     assert.deepEqual(result, success())
     assert.isUndefined(secondResult)
-    assert.equal(handlerCallCount, 1)
+    assert.equal(lastRuns, 1)
   })
 
-  test('pass the error response back to the middleware that called next', async ({ assert }) => {
-    let nextResult: unknown = 'not called'
-    const captureNextResult: Middleware = async (_ctx, next) => {
-      nextResult = await next()
+  test('give the result of the error handler to the middleware before a middleware that throws', async ({
+    assert,
+  }) => {
+    let received: unknown = 'not called'
+    const reader: Middleware = async (_ctx, next) => {
+      received = await next()
       return success()
     }
     const failing: Middleware = async () => {
       throw new Error('Database down')
     }
 
-    const result = await new MiddlewareRunner([captureNextResult, failing], toServerError).run(
+    const result = await new MiddlewareRunner([reader, failing], toServerError).run(
       new ContextFactory().create(),
       async () => refresh()
     )
 
-    assert.deepEqual(nextResult, error(500, 'Server error'))
+    assert.deepEqual(received, error(500, 'Server error'))
     assert.deepEqual(result, success())
   })
 
-  test('return the error response to the last middleware when the handler throws', async ({
+  test('give the result of the error handler to the last middleware when the last step throws', async ({
     assert,
   }) => {
-    let nextResult: unknown = 'not called'
-    const captureNextResult: Middleware = async (_ctx, next) => {
-      nextResult = await next()
+    let received: unknown = 'not called'
+    const reader: Middleware = async (_ctx, next) => {
+      received = await next()
       return success()
     }
 
-    const result = await new MiddlewareRunner([captureNextResult], toServerError).run(
+    const result = await new MiddlewareRunner([reader], toServerError).run(
       new ContextFactory().create(),
       async () => {
         throw new Error('Database down')
       }
     )
 
-    assert.deepEqual(nextResult, error(500, 'Server error'))
+    assert.deepEqual(received, error(500, 'Server error'))
     assert.deepEqual(result, success())
   })
 
-  test('return the error response when the first middleware throws', async ({ assert }) => {
+  test('give the result of the error handler when the first middleware throws', async ({
+    assert,
+  }) => {
     const failing: Middleware = async () => {
       throw new Error('Database down')
     }
@@ -234,20 +244,20 @@ test.group('MiddlewareRunner', () => {
     assert.deepEqual(result, error(500, 'Server error'))
   })
 
-  test('pass the error and context to the error handler', async ({ assert }) => {
+  test('give the error and the context to the error handler', async ({ assert }) => {
     const failure = new Error('Database down')
     const ctx = new ContextFactory().create()
-    let errorHandlerArgs: { error: unknown; ctx: unknown } | undefined
+    let received: { error: unknown; ctx: unknown } | undefined
 
     await new MiddlewareRunner([], async (handlerError, handlerCtx) => {
-      errorHandlerArgs = { error: handlerError, ctx: handlerCtx }
+      received = { error: handlerError, ctx: handlerCtx }
       return error(500, 'Server error')
     }).run(ctx, async () => {
       throw failure
     })
 
-    assert.strictEqual(errorHandlerArgs?.error, failure)
-    assert.strictEqual(errorHandlerArgs?.ctx, ctx)
+    assert.strictEqual(received?.error, failure)
+    assert.strictEqual(received?.ctx, ctx)
   })
 })
 
@@ -278,7 +288,7 @@ test.group('MiddlewareRunner | arguments', () => {
     }
   })
 
-  test('throw when a middleware entry is not a function', ({ assert }) => {
+  test('throw when an item of middleware is not a function', ({ assert }) => {
     assert.plan(2)
     try {
       new MiddlewareRunner(

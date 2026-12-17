@@ -10,8 +10,9 @@
 import type { CookieOptions, CookiesContract, DeleteCookieOptions } from '../../src/types.ts'
 
 /**
- * Store cookies in memory. Keep the options passed to `set` and `delete`
- * so tests can check which options the cookie jar forwards.
+ * The cookies of a framework, in memory. `get` gives `null` for a cookie that
+ * is not set. `set` keeps the value and the options as the jar gives them,
+ * and `delete` removes the cookie.
  */
 export class FakeCookiesAdapter implements CookiesContract {
   cookies = new Map<string, { value: string; options: CookieOptions }>()

@@ -3,7 +3,10 @@ import type * as React from 'react'
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
 
-/** Show a muted dash for a missing number so it looks distinct from zero. */
+/**
+ * A number with no value. It draws "—" alone in the muted colour, with no
+ * prefix, no suffix and no tone, so an empty value reads apart from zero.
+ */
 function EmptyNumberValue({
   className,
   ...props

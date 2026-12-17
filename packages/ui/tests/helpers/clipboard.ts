@@ -6,7 +6,7 @@ import { onTestFinished } from 'vitest'
  * of the prototype of `navigator`, so the helper adds an own property in its
  * place, and deletes it when the test finishes to bring back the real one.
  */
-export function captureClipboardWrites() {
+export function fakeClipboard() {
   const written: string[] = []
   Object.defineProperty(navigator, 'clipboard', {
     configurable: true,

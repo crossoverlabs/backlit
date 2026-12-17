@@ -4,10 +4,10 @@ import { render } from 'vitest-browser-react'
 
 import { FieldValue, Icon } from '../src/main.ts'
 import './helpers/app_icons.ts'
-import { booleanField, createFieldTestProvider } from './helpers/fields.tsx'
+import { booleanField, providerWith } from './helpers/fields.tsx'
 
 test('an app replaces an icon through the provider', async () => {
-  const { Provider } = createFieldTestProvider(undefined, {
+  const { Provider } = providerWith(undefined, {
     check: (props) => <svg data-testid="app-check" {...props} />,
   })
   await render(
@@ -18,7 +18,7 @@ test('an app replaces an icon through the provider', async () => {
 })
 
 test('an app that adds an icon keeps the default icons', async () => {
-  const { Provider } = createFieldTestProvider(undefined, {
+  const { Provider } = providerWith(undefined, {
     close: (props) => <svg data-testid="app-close" {...props} />,
   })
   await render(
@@ -28,8 +28,8 @@ test('an app that adds an icon keeps the default icons', async () => {
   await expect.element(page.getByRole('img', { name: 'Yes' })).not.toBeEmptyDOMElement()
 })
 
-test('an app component renders a custom icon by name', async () => {
-  const { Provider } = createFieldTestProvider(undefined, {
+test('a component of the app draws an icon of the app by its name', async () => {
+  const { Provider } = providerWith(undefined, {
     logo: (props) => <svg data-testid="app-logo" {...props} />,
   })
   function Brand() {

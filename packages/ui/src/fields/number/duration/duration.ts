@@ -10,39 +10,43 @@
 import type { NumberDurationOptions } from '@usebacklit/protocol'
 
 /**
- * Round the duration to the nearest second or millisecond, depending on
- * `storedUnit`. Split the result into the units that `Intl.DurationFormat`
- * expects.
+ * A length of time in seconds, or in milliseconds with
+ * `storedUnit: 'millisecond'`. It rounds to a whole stored unit, and splits
+ * into days, hours, minutes and seconds, and milliseconds with
+ * `storedUnit: 'millisecond'`, because `Intl.DurationFormat` takes units, not
+ * a total. 187,450 seconds shows as "2d 4h 4m 10s".
  */
 export class Duration {
-  #totalInStoredUnits: number
+  #total: number
   #isMilliseconds: boolean
 
-  constructor(durationInStoredUnits: number, field: Pick<NumberDurationOptions, 'storedUnit'>) {
-    this.#totalInStoredUnits = Math.round(durationInStoredUnits)
+  constructor(value: number, field: Pick<NumberDurationOptions, 'storedUnit'>) {
+    this.#total = Math.round(value)
     this.#isMilliseconds = field.storedUnit === 'millisecond'
   }
 
   /**
-   * Split the total into days, hours, minutes, seconds and any milliseconds. For
-   * a negative duration, each nonzero part is negative.
+   * The amount of each unit, for `Intl.DurationFormat`: 187,450 seconds is
+   * `{ days: 2, hours: 4, minutes: 4, seconds: 10 }`. A negative duration
+   * gives a negative amount in each unit.
    */
   toParts(): Partial<Record<Intl.DurationFormatUnit, number>> {
-    const seconds = this.#isMilliseconds
-      ? Math.trunc(this.#totalInStoredUnits / 1000)
-      : this.#totalInStoredUnits
+    const seconds = this.#isMilliseconds ? Math.trunc(this.#total / 1000) : this.#total
 
     return {
       days: Math.trunc(seconds / 86_400),
       hours: Math.trunc((seconds % 86_400) / 3600),
       minutes: Math.trunc((seconds % 3600) / 60),
       seconds: seconds % 60,
-      ...(this.#isMilliseconds && { milliseconds: this.#totalInStoredUnits % 1000 }),
+      ...(this.#isMilliseconds && { milliseconds: this.#total % 1000 }),
     }
   }
 
-  /** Use narrow labels and omit zero units. Show zero seconds for a total of zero. */
+  /**
+   * The options of `Intl.DurationFormat`: the narrow style, which shows each
+   * unit that is not zero. A total of zero shows its seconds, as "0s".
+   */
   toFormat(): Intl.DurationFormatOptions {
-    return { style: 'narrow', ...(this.#totalInStoredUnits === 0 && { secondsDisplay: 'always' }) }
+    return { style: 'narrow', ...(this.#total === 0 && { secondsDisplay: 'always' }) }
   }
 }

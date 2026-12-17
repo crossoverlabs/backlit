@@ -10,7 +10,8 @@
 import type { Resolver, Resource } from '../../src/main.ts'
 
 /**
- * Find a view, zone or action by name in the supplied resources.
+ * A resolver over the resources of a test, as the resolver of an app finds a
+ * view, a zone or an action of a resource by its name.
  */
 export class ResourcesResolver implements Resolver {
   #resources: Map<string, Resource>

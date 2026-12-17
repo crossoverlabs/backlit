@@ -12,7 +12,7 @@ import {
 } from '../../src/main.ts'
 import '../helpers/app_icons.ts'
 
-test('exposes the props that Backlit passes to icons', () => {
+test('gives an icon the props that Backlit passes', () => {
   expectTypeOf<IconProps>().toEqualTypeOf<{
     'className'?: string | undefined
     'style'?: React.CSSProperties | undefined
@@ -23,7 +23,7 @@ test('exposes the props that Backlit passes to icons', () => {
   expectTypeOf<IconRegistry>().toEqualTypeOf<{ [Name in IconName]?: IconComponent }>()
 })
 
-test('includes built-in and custom icon names', () => {
+test('names each built-in icon and each icon that the app adds', () => {
   expectTypeOf<IconNames>().toEqualTypeOf<{
     'check': 'check'
     'chevron-up': 'chevron-up'
@@ -38,7 +38,7 @@ test('includes built-in and custom icon names', () => {
   expectTypeOf<IconName>().toEqualTypeOf<keyof IconNames>()
 })
 
-test('accepts built-in and custom names in the icon registry', () => {
+test('accepts a built-in name and a name that the app adds in the icons', () => {
   function LogoIcon(props: IconProps) {
     return <svg {...props} />
   }
@@ -47,7 +47,7 @@ test('accepts built-in and custom names in the icon registry', () => {
   expectTypeOf(icons).toEqualTypeOf<IconRegistry>()
 })
 
-test('rejects misspelled icon names in the registry', () => {
+test('refuses a name with a typo in the icons', () => {
   function CheckIcon(props: IconProps) {
     return <svg {...props} />
   }
@@ -59,7 +59,7 @@ test('rejects misspelled icon names in the registry', () => {
   expectTypeOf(icons).toEqualTypeOf<IconRegistry>()
 })
 
-test('accepts custom icons that use IconProps', () => {
+test('accepts an icon that the app writes with IconProps', () => {
   function CloseIcon(props: IconProps) {
     return <svg {...props} />
   }
@@ -69,7 +69,7 @@ test('accepts custom icons that use IconProps', () => {
   expectTypeOf(icons).toEqualTypeOf<IconRegistry>()
 })
 
-test('rejects an icon that requires an unsupported prop', () => {
+test('refuses an icon that needs a prop that Backlit does not pass', () => {
   function SizedIcon(props: IconProps & { size: number }) {
     return <svg width={props.size} {...props} />
   }
@@ -87,7 +87,7 @@ test('creates an icon component from a Hugeicons icon', () => {
   expectTypeOf(icons).toEqualTypeOf<IconRegistry>()
 })
 
-test('rejects a value that is not a Hugeicons icon', () => {
+test('refuses a value that is not a Hugeicons icon', () => {
   function CloseIcon(props: IconProps) {
     return <svg {...props} />
   }
@@ -98,12 +98,12 @@ test('rejects a value that is not a Hugeicons icon', () => {
   expectTypeOf(createIcon).toBeCallableWith('close')
 })
 
-test('Icon accepts IconProps and a name and returns a React element or null', () => {
+test('draws an icon by its name, with the props of an icon', () => {
   expectTypeOf<React.ComponentProps<typeof Icon>>().toEqualTypeOf<IconProps & { name: IconName }>()
   expectTypeOf(Icon).returns.toEqualTypeOf<React.ReactElement | null>()
 })
 
-test('Icon accepts built-in and custom names', () => {
+test('draws a built-in icon and an icon that the app adds by name', () => {
   const builtin = <Icon name="check" className="size-4" aria-hidden />
   expectTypeOf(builtin).toEqualTypeOf<React.JSX.Element>()
 
@@ -111,19 +111,19 @@ test('Icon accepts built-in and custom names', () => {
   expectTypeOf(added).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('rejects misspelled names in Icon', () => {
+test('refuses a name with a typo in Icon', () => {
   // @ts-expect-error IconNames declares no icon named "chek"
   const element = <Icon name="chek" />
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('requires an icon name', () => {
+test('refuses an icon with no name', () => {
   // @ts-expect-error Icon looks up the icon by its name in the registry
   const element = <Icon className="size-4" />
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('rejects an icon component in place of its name', () => {
+test('refuses an icon component in place of its name', () => {
   function LogoIcon(props: IconProps) {
     return <svg {...props} />
   }

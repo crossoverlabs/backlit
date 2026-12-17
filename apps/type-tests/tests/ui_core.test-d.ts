@@ -4,7 +4,7 @@ import { RecordValue } from '@usebacklit/ui-core'
 
 import type { RatingField } from '../src/protocol.ts'
 
-test('RecordValue infers the rating field type in the summary role', () => {
+test('resolves a node of the merged kind', () => {
   const rating = {} as Extract<RatingField, { role: 'summary' }>
 
   expectTypeOf(new RecordValue(rating, { value: 4, max: 10 })).toEqualTypeOf<
@@ -12,7 +12,7 @@ test('RecordValue infers the rating field type in the summary role', () => {
   >()
 })
 
-test('preserves the boolean print role on RecordValue.field', () => {
+test('resolves a node in the merged role', () => {
   const printed = {} as Extract<BooleanField, { role: 'print' }>
 
   expectTypeOf(new RecordValue(printed, true).field).toEqualTypeOf<

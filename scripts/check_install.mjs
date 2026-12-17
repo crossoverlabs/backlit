@@ -44,7 +44,7 @@ const OLDEST_TAILWIND = '4.0.0'
 const FIXTURE_CLASS = '[--backlit-install-check:1]'
 
 /**
- * The design system uses this class to size the SVG in the checkbox and both marks.
+ * A class that only the check mark of `design-system` uses.
  */
 const DESIGN_SYSTEM_CLASS = '[&>svg]:size-3.5'
 
@@ -59,8 +59,8 @@ const TONE_CLASSES = ['bg-(--tone)/10', 'text-(--tone-foreground)']
  * palette that it reads. The colour must be declared, or the tone has no
  * colour.
  */
-const SUCCESS_TONE_SELECTOR = '[data-tone=success]'
-const EMERALD_600_DECLARATION_PREFIX = '--color-emerald-600:'
+const TONE_RULE = '[data-tone=success]'
+const TONE_COLOUR = '--color-emerald-600:'
 
 const failures = []
 
@@ -93,13 +93,13 @@ function writeFiles(folder, files) {
 function readCatalog() {
   const lines = readFileSync(join(ROOT, 'pnpm-workspace.yaml'), 'utf8').split('\n')
   const catalog = {}
-  let isInCatalog = false
+  let inCatalog = false
   for (const line of lines) {
     if (/^\S/.test(line)) {
-      isInCatalog = line.trim() === 'catalog:'
+      inCatalog = line.trim() === 'catalog:'
       continue
     }
-    const entry = isInCatalog ? line.match(/^\s+'?([^':#\s]+)'?:\s*(\S+)/) : null
+    const entry = inCatalog ? line.match(/^\s+'?([^':#\s]+)'?:\s*(\S+)/) : null
     if (entry) {
       catalog[entry[1]] = entry[2]
     }
@@ -119,7 +119,7 @@ function count(text, part) {
 }
 
 /**
- * Pack the packages into `folder` and return the tarball paths by package name.
+ * Packs each package into `folder`, and gives the path of each tarball.
  */
 function packPackages(folder) {
   mkdirSync(folder, { recursive: true })
@@ -131,20 +131,25 @@ function packPackages(folder) {
       )
     }
     run('pnpm', ['--dir', join('packages', name), 'pack', '--pack-destination', folder], ROOT)
-    const tarballName = readdirSync(folder).find((entry) => entry.startsWith(`usebacklit-${name}-`))
-    if (tarballName === undefined) {
+    const file = readdirSync(folder).find((entry) => entry.startsWith(`usebacklit-${name}-`))
+    if (file === undefined) {
       throw new Error(`pnpm pack wrote no tarball for packages/${name}`)
     }
-    tarballs[name] = join(folder, tarballName)
+    tarballs[name] = join(folder, file)
   }
   return tarballs
 }
 
 /**
- * Configure the test app to install local protocol and ui-core tarballs.
- * Require explicit peer dependencies and reject missing or incompatible
- * versions. Disable the install script for `@parcel/watcher` because this
- * test runs Tailwind without `--watch`.
+ * The settings of an app. `ui` depends on the exact version of `protocol` and
+ * `ui-core`. The overrides point them at the tarballs, in place of the npm
+ * registry. The app sets no hoisting setting.
+ *
+ * pnpm does not install a peer dependency for the app, and
+ * `strictPeerDependencies` fails the install when a peer dependency is missing
+ * or out of range. So the app installs each peer dependency itself. The Tailwind CLI depends on `@parcel/watcher`, whose install
+ * script builds a native fallback. A run with no `--watch` does not use it, so
+ * the script does not run.
  */
 function workspaceFile(tarballs, overrides = {}) {
   const lines = [
@@ -162,23 +167,24 @@ function workspaceFile(tarballs, overrides = {}) {
 }
 
 /**
- * Add a unique class to the installed UI bundle. Its selector appears in
- * the CSS only if Tailwind scans the bundle through `@source` in `ui/styles.css`.
+ * Writes a class that nothing else uses into the installed build of `ui`. The
+ * built CSS holds the class only when the `@source` of `ui/styles.css` scans
+ * the build of `ui`.
  */
-function writeFixture(appFolder) {
+function writeFixture(app) {
   writeFileSync(
-    join(appFolder, 'node_modules', '@usebacklit', 'ui', 'dist', '__install_check.js'),
+    join(app, 'node_modules', '@usebacklit', 'ui', 'dist', '__install_check.js'),
     `export const installCheck = '${FIXTURE_CLASS}'\n`
   )
 }
 
 /**
- * The Vite app renders a boolean field with Tailwind 4.x. It uses
- * `inline-flex` and overrides `--font-sans` and `--primary`.
+ * A Vite app with the latest 4.x of Tailwind. It renders a boolean field, and
+ * overrides a class, a theme variable and a token.
  */
 function checkViteApp(folder, tarballs, catalog, packageManager) {
-  const appFolder = join(folder, 'vite-app')
-  writeFiles(appFolder, {
+  const app = join(folder, 'vite-app')
+  writeFiles(app, {
     'package.json': JSON.stringify(
       {
         name: 'backlit-install-check',
@@ -254,64 +260,62 @@ function checkViteApp(folder, tarballs, catalog, packageManager) {
     ].join('\n'),
   })
 
-  run('pnpm', ['install'], appFolder)
-  writeFixture(appFolder)
-  run('pnpm', ['exec', 'vite', 'build'], appFolder)
+  run('pnpm', ['install'], app)
+  writeFixture(app)
+  run('pnpm', ['exec', 'vite', 'build'], app)
 
-  const assetsFolder = join(appFolder, 'dist', 'assets')
-  const cssFile = readdirSync(assetsFolder).find((entry) => entry.endsWith('.css'))
+  const assets = join(app, 'dist', 'assets')
+  const cssFile = readdirSync(assets).find((entry) => entry.endsWith('.css'))
   if (cssFile === undefined) {
     fail('vite build wrote no CSS file')
     return
   }
-  const css = readFileSync(join(assetsFolder, cssFile), 'utf8')
-  const tailwindVersion = JSON.parse(
-    readFileSync(join(appFolder, 'node_modules', 'tailwindcss', 'package.json'), 'utf8')
+  const css = readFileSync(join(assets, cssFile), 'utf8')
+  const tailwind = JSON.parse(
+    readFileSync(join(app, 'node_modules', 'tailwindcss', 'package.json'), 'utf8')
   ).version
-  console.log(`\nThe Vite app built with tailwindcss ${tailwindVersion}.`)
+  console.log(`\nThe Vite app built with tailwindcss ${tailwind}.`)
 
-  checkClasses(css, `vite build (tailwindcss ${tailwindVersion})`)
+  checkClasses(css, `vite build (tailwindcss ${tailwind})`)
 
-  const inlineFlexRuleCount = count(css, `${selectorOf('inline-flex')}{`)
-  if (inlineFlexRuleCount === 1) {
+  const inlineFlex = count(css, `${selectorOf('inline-flex')}{`)
+  if (inlineFlex === 1) {
     pass('the rule of .inline-flex, which the app and design-system use, appears once')
   } else {
-    fail(`the rule of .inline-flex appears ${inlineFlexRuleCount} times, not once`)
+    fail(`the rule of .inline-flex appears ${inlineFlex} times, not once`)
   }
 
-  const fontSansDeclarations = css.match(/--font-sans:[^;}]*/g) ?? []
-  if (fontSansDeclarations.length === 1 && fontSansDeclarations[0].includes('Georgia')) {
+  const fontSans = css.match(/--font-sans:[^;}]*/g) ?? []
+  if (fontSans.length === 1 && fontSans[0].includes('Georgia')) {
     pass('--font-sans is declared once, with the value of the app')
   } else {
-    fail(
-      `--font-sans is declared as ${JSON.stringify(fontSansDeclarations)}, not once with Georgia`
-    )
+    fail(`--font-sans is declared as ${JSON.stringify(fontSans)}, not once with Georgia`)
   }
 
-  const designSystemPrimaryOffset = css.indexOf('--primary:var(--color-zinc-900)')
-  const appPrimaryOffset = css.indexOf('--primary:red')
-  if (designSystemPrimaryOffset !== -1 && appPrimaryOffset > designSystemPrimaryOffset) {
+  const designSystemPrimary = css.indexOf('--primary:var(--color-zinc-900)')
+  const appPrimary = css.indexOf('--primary:red')
+  if (designSystemPrimary !== -1 && appPrimary > designSystemPrimary) {
     pass('the --primary of the app comes after the --primary of design-system')
   } else {
     fail(
-      `Expected the app’s --primary:red after the design system’s --primary:var(--color-zinc-900). Found them at CSS offsets ${appPrimaryOffset} and ${designSystemPrimaryOffset}, respectively. An offset of -1 means the declaration is missing.`
+      `the --primary of the app is at ${appPrimary}, and of design-system at ${designSystemPrimary}`
     )
   }
 
   for (const layer of ['base', 'utilities']) {
-    const layerDeclarationCount = count(css, `@layer ${layer}{`)
-    if (layerDeclarationCount === 1) {
+    const layers = count(css, `@layer ${layer}{`)
+    if (layers === 1) {
       pass(`the ${layer} layer appears once`)
     } else {
-      fail(`the ${layer} layer appears ${layerDeclarationCount} times, not once`)
+      fail(`the ${layer} layer appears ${layers} times, not once`)
     }
   }
 
-  const preflightRuleCount = count(css, '*,:after,:before,::backdrop{box-sizing:border-box')
-  if (preflightRuleCount === 1) {
+  const preflight = count(css, '*,:after,:before,::backdrop{box-sizing:border-box')
+  if (preflight === 1) {
     pass('the preflight rule of Tailwind appears once')
   } else {
-    fail(`the preflight rule of Tailwind appears ${preflightRuleCount} times, not once`)
+    fail(`the preflight rule of Tailwind appears ${preflight} times, not once`)
   }
 }
 
@@ -320,8 +324,8 @@ function checkViteApp(folder, tarballs, catalog, packageManager) {
  * the Tailwind CLI.
  */
 function checkOldestTailwind(folder, tarballs, catalog, packageManager) {
-  const appFolder = join(folder, 'tailwind-cli')
-  writeFiles(appFolder, {
+  const app = join(folder, 'tailwind-cli')
+  writeFiles(app, {
     'package.json': JSON.stringify(
       {
         name: 'backlit-install-check-tailwind-cli',
@@ -349,17 +353,17 @@ function checkOldestTailwind(folder, tarballs, catalog, packageManager) {
     'src/app.css': `@import 'tailwindcss';\n@import '@usebacklit/ui/styles.css';\n`,
   })
 
-  run('pnpm', ['install'], appFolder)
-  writeFixture(appFolder)
-  run('pnpm', ['exec', 'tailwindcss', '-i', 'src/app.css', '-o', 'dist/app.css'], appFolder)
+  run('pnpm', ['install'], app)
+  writeFixture(app)
+  run('pnpm', ['exec', 'tailwindcss', '-i', 'src/app.css', '-o', 'dist/app.css'], app)
 
-  const css = readFileSync(join(appFolder, 'dist', 'app.css'), 'utf8')
+  const css = readFileSync(join(app, 'dist', 'app.css'), 'utf8')
   checkClasses(css, `the Tailwind CLI (tailwindcss ${OLDEST_TAILWIND})`)
 }
 
 /**
- * Check the compiled CSS for the design system and UI fixture selectors,
- * the badge tone classes and the default tone rule.
+ * The CSS holds a class of `design-system`, the class of the fixture in the
+ * build of `ui`, the tone classes of the badge, and the rule of a tone.
  */
 function checkClasses(css, label) {
   for (const [name, className] of [
@@ -367,29 +371,27 @@ function checkClasses(css, label) {
     ['ui', FIXTURE_CLASS],
   ]) {
     if (css.includes(selectorOf(className))) {
-      pass(`${label}: found the ${name} selector for ${className} in the compiled CSS`)
+      pass(`${label}: the CSS holds the class ${className} of ${name}`)
     } else {
-      fail(`${label}: missing ${name} selector for ${className} in the compiled CSS`)
+      fail(`${label}: the CSS does not hold the class ${className} of ${name}`)
     }
   }
 
   for (const className of TONE_CLASSES) {
     if (css.includes(selectorOf(className))) {
-      pass(`${label}: found the selector for tone class ${className}`)
+      pass(`${label}: the CSS holds the tone class ${className}`)
     } else {
-      fail(`${label}: missing selector for tone class ${className}`)
+      fail(`${label}: the CSS does not hold the tone class ${className}`)
     }
   }
 
-  const hasSuccessToneSelector = css.replace(/["']/g, '').includes(SUCCESS_TONE_SELECTOR)
-  const declaresEmerald600 = css.includes(EMERALD_600_DECLARATION_PREFIX)
-  if (hasSuccessToneSelector && declaresEmerald600) {
-    pass(
-      `${label}: the compiled CSS contains the rule ${SUCCESS_TONE_SELECTOR} and declares ${EMERALD_600_DECLARATION_PREFIX}`
-    )
+  const toneRule = css.replace(/["']/g, '').includes(TONE_RULE)
+  const toneColour = css.includes(TONE_COLOUR)
+  if (toneRule && toneColour) {
+    pass(`${label}: the CSS holds the rule ${TONE_RULE} and declares ${TONE_COLOUR}`)
   } else {
     fail(
-      `${label}: the compiled CSS contains the rule ${SUCCESS_TONE_SELECTOR}: ${hasSuccessToneSelector}, declares ${EMERALD_600_DECLARATION_PREFIX}: ${declaresEmerald600}`
+      `${label}: the CSS holds the rule ${TONE_RULE}: ${toneRule}, declares ${TONE_COLOUR}: ${toneColour}`
     )
   }
 }
@@ -405,7 +407,7 @@ checkViteApp(folder, tarballs, catalog, packageManager)
 checkOldestTailwind(folder, tarballs, catalog, packageManager)
 
 if (failures.length > 0) {
-  console.error(`\nFailed checks: ${failures.length}. The apps are in ${folder}`)
+  console.error(`\n${failures.length} checks failed. The apps are in ${folder}`)
   process.exitCode = 1
 } else if (process.argv.includes('--keep')) {
   console.log(`\nEach check passed. The apps are in ${folder}`)

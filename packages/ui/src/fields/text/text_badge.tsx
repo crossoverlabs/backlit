@@ -11,7 +11,10 @@ import type React from 'react'
 import type { Tone } from '@usebacklit/protocol'
 import { Badge } from '@usebacklit/design-system'
 
-/** Show the text on one line in a badge. Default to the neutral tone. */
+/**
+ * A text in a badge of its tone. A badge never wraps. With no tone, the badge
+ * draws as `neutral`.
+ */
 export function TextBadge({
   text,
   tone,
