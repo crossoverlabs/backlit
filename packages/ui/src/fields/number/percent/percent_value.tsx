@@ -24,12 +24,14 @@ export function PercentValue({
   prefix,
   suffix,
 }: NumberFormatValueProps<Extract<NumberField, { format: 'percent' }>>): React.ReactNode {
-  const digits = new FractionDigits(field.decimals).toFormat({ maximumFractionDigits: 1 })
+  const fractionDigitOptions = new FractionDigits(field.decimals).toFormat({
+    maximumFractionDigits: 1,
+  })
 
   return (
     <NumberDisplay
       value={typeof value === 'number' ? value : null}
-      format={{ style: 'percent', ...digits }}
+      format={{ style: 'percent', ...fractionDigitOptions }}
       tone={field.tone}
       prefix={prefix}
       suffix={suffix}

@@ -20,18 +20,18 @@ import { ViewOverlay } from './view_overlay.tsx'
  */
 export function ViewContent({
   content,
-  viewFailed,
-  failedZonesCount,
-  viewSlow,
-  zoneSlow,
+  hasViewFailed,
+  failedZoneCount,
+  isViewSlow,
+  hasSlowZone,
   onRetryView,
   onRetryZones,
 }: {
   content: SlotNodes
-  viewFailed: boolean
-  failedZonesCount: number
-  viewSlow: boolean
-  zoneSlow: boolean
+  hasViewFailed: boolean
+  failedZoneCount: number
+  isViewSlow: boolean
+  hasSlowZone: boolean
   onRetryView: () => void
   onRetryZones: () => void
 }): React.ReactElement {
@@ -41,10 +41,10 @@ export function ViewContent({
         <Slot nodes={content} />
       </div>
       <ViewOverlay
-        viewFailed={viewFailed}
-        failedZonesCount={failedZonesCount}
-        viewSlow={viewSlow}
-        zoneSlow={zoneSlow}
+        hasViewFailed={hasViewFailed}
+        failedZoneCount={failedZoneCount}
+        isViewSlow={isViewSlow}
+        hasSlowZone={hasSlowZone}
         onRetryView={onRetryView}
         onRetryZones={onRetryZones}
       />

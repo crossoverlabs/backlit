@@ -143,12 +143,13 @@ export type DataProviderProps = {
 export type RefreshTarget = ViewTargetAddress | { zones: string[] }
 
 /**
- * The zones inside a content tree, at any depth, whose refresh failed, and
- * whether any zone inside the tree has a slow request.
+ * Request status for all zones in a slot, including nested zones.
  */
-export type ZoneProblems = {
-  failed: string[]
-  slow: boolean
+export type ZoneRequestStatus = {
+  /** IDs of failed zones, excluding those currently retrying. */
+  failedZoneIds: string[]
+  /** True while at least one zone request has reached the slow request threshold. */
+  hasSlowZone: boolean
 }
 
 /** One entry of the navigation, with its label and the path it links to. */

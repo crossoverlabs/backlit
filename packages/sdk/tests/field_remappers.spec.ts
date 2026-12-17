@@ -70,13 +70,13 @@ test.group('Field remappers', () => {
     registry.registerRemappers('summary', {
       boolean: {
         ...builtin,
-        remap: (value, field, record, fieldRegistry, defect) =>
+        remap: (value, field, record, fieldRegistry, reportDefect) =>
           builtin.remap(
             typeof value === 'string' ? (stored[value] ?? value) : value,
             field,
             record,
             fieldRegistry,
-            defect
+            reportDefect
           ),
       },
     })

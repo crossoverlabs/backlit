@@ -15,16 +15,14 @@ import { tanstackRouter } from '../../src/routers/tanstack_router.tsx'
 import { RouterProbe } from './router_probe.tsx'
 
 /**
- * An app on TanStack Router with the pages `/`, `/invoices`, `/customers`
- * and `/slow`. `BacklitProvider` gets the TanStack adapter, and each page
- * shows `RouterProbe`. The loader of `/slow` waits until the server answers
- * with `answerSlowPage`.
+ * Render the router probe with TanStack Router. The loader for `/slow`
+ * waits until the test calls `finishSlowRouteLoad()`.
  */
 function tanstackApp(history: RouterHistory): {
   App: () => React.ReactElement
-  answerSlowPage: () => void
+  finishSlowRouteLoad: () => void
 } {
-  const slowPage = Promise.withResolvers<undefined>()
+  const { promise: slowRouteReady, resolve: resolveSlowRoute } = Promise.withResolvers<undefined>()
   const rootRoute = createRootRoute({
     component: () => (
       <BacklitProvider router={tanstackRouter} endpoint="/backlit">
@@ -36,17 +34,17 @@ function tanstackApp(history: RouterHistory): {
   const pages = ['/', '/invoices', '/customers'].map((path) =>
     createRoute({ getParentRoute: () => rootRoute, path })
   )
-  const slow = createRoute({
+  const slowRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/slow',
-    loader: () => slowPage.promise,
+    loader: () => slowRouteReady,
   })
-  const router = createRouter({ routeTree: rootRoute.addChildren([...pages, slow]), history })
+  const router = createRouter({ routeTree: rootRoute.addChildren([...pages, slowRoute]), history })
 
   return {
     App: () => <RouterProvider router={router} />,
-    answerSlowPage: () => {
-      slowPage.resolve(undefined)
+    finishSlowRouteLoad: () => {
+      resolveSlowRoute(undefined)
     },
   }
 }

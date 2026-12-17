@@ -243,14 +243,14 @@ test.group('HttpKernel | entry points', () => {
     const kernel = new HttpKernel(new App(resolver), { middleware: [auth], onError: () => {} })
     const address: HttpAddress = { kind: 'view', resource: 'invoices', name: 'index', args: [] }
 
-    const signedIn = await kernel.handle(
+    const signedInReply = await kernel.handle(
       new HttpDataFactory().merge({ cookies: new FakeCookiesAdapter({ session: 'abc' }) }).create(),
       address
     )
-    const guest = await kernel.handle(new HttpDataFactory().create(), address)
+    const guestReply = await kernel.handle(new HttpDataFactory().create(), address)
 
-    assert.equal(signedIn.status, 200)
-    assert.equal(guest.status, 401)
+    assert.equal(signedInReply.status, 200)
+    assert.equal(guestReply.status, 401)
   })
 })
 

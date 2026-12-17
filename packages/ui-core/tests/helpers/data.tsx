@@ -17,12 +17,12 @@ import {
   useView,
   useViewAddress,
   useZone,
-  useZoneProblems,
+  useZoneRequestStatus,
   type ContentResult,
   type NavigationEntry,
   type RefreshTarget,
   type RouterAdapterContract,
-  type ZoneProblems,
+  type ZoneRequestStatus,
 } from '../../src/main.ts'
 
 /** What the fake server answers to one path. */
@@ -37,19 +37,22 @@ export type FetchCall = {
   url: string
   signal: AbortSignal | null
   zoneId: string | null
-  at: number
+  startedAtMilliseconds: number
 }
 
-const BACKLIT = 'application/vnd.backlit+json'
+const BACKLIT_MEDIA_TYPE = 'application/vnd.backlit+json'
 
 /** A `success` response with `content`. */
 export function success(content: Slot): Answer {
-  return { contentType: BACKLIT, body: { backlit: '0.4.0', type: 'success', status: 200, content } }
+  return {
+    contentType: BACKLIT_MEDIA_TYPE,
+    body: { backlit: '0.4.0', type: 'success', status: 200, content },
+  }
 }
 
 /** The manifest of the fake app. Its home view is `invoices.index`. */
 export const MANIFEST: Answer = {
-  contentType: BACKLIT,
+  contentType: BACKLIT_MEDIA_TYPE,
   body: {
     backlit: '0.4.0',
     title: 'Acme admin',
@@ -64,7 +67,7 @@ export function manifestWith(
   home: ViewEntryAddress = { resource: 'invoices', view: 'index' }
 ): Answer {
   return {
-    contentType: BACKLIT,
+    contentType: BACKLIT_MEDIA_TYPE,
     body: {
       backlit: '0.4.0',
       title: 'Acme admin',
@@ -99,7 +102,7 @@ export function zone(name: string, content: Slot, args: string[] = ['42']): Zone
  */
 export function fakeServer(answers: Record<string, Answer>) {
   const table = new Map(Object.entries(answers))
-  const held = new Map<string, (() => void)[]>()
+  const pendingResponsesByUrl = new Map<string, (() => void)[]>()
   const calls: FetchCall[] = []
 
   const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -109,7 +112,7 @@ export function fakeServer(answers: Record<string, Answer>) {
       url,
       signal,
       zoneId: new Headers(init?.headers).get('x-backlit-zone-id'),
-      at: Date.now(),
+      startedAtMilliseconds: Date.now(),
     })
     const answer = table.get(url)
     if (answer === undefined) {
@@ -121,22 +124,22 @@ export function fakeServer(answers: Record<string, Answer>) {
         resolve(
           new Response(JSON.stringify(answer.body), {
             status: answer.status ?? 200,
-            headers: { 'content-type': answer.contentType ?? BACKLIT },
+            headers: { 'content-type': answer.contentType ?? BACKLIT_MEDIA_TYPE },
           })
         )
       }
-      const queue = held.get(url)
+      const queue = pendingResponsesByUrl.get(url)
       if (queue === undefined) {
         respond()
         return
       }
       queue.push(respond)
       signal?.addEventListener('abort', () => {
-        const at = queue.indexOf(respond)
-        if (at === -1) {
+        const responseIndex = queue.indexOf(respond)
+        if (responseIndex === -1) {
           return
         }
-        queue.splice(at, 1)
+        queue.splice(responseIndex, 1)
         reject(new DOMException('The request was aborted', 'AbortError'))
       })
     })
@@ -151,11 +154,11 @@ export function fakeServer(answers: Record<string, Answer>) {
     },
     /** Holds each next request of `url` until `release`. */
     hold(url: string) {
-      held.set(url, held.get(url) ?? [])
+      pendingResponsesByUrl.set(url, pendingResponsesByUrl.get(url) ?? [])
     },
     /** Answers the oldest held request of `url` that is not aborted. */
     release(url: string) {
-      held.get(url)?.shift()?.()
+      pendingResponsesByUrl.get(url)?.shift()?.()
     },
     /** The calls of `url`. */
     callsOf(url: string) {
@@ -193,15 +196,14 @@ export function dataAt(
 }
 
 /**
- * A memory router whose navigations can be held in a pending state, as a
- * router that loads a route does. While held, clicking a link or calling
- * `navigate` keeps the old location and sets `usePending()` to `true` until
- * `release()` completes the pending navigation.
+ * Call `delayNavigation` to simulate a router that loads the next page.
+ * The current location stays visible and `usePending` returns true until
+ * the test calls `completeNextNavigation`.
  */
-export function holdableRouter(path: string) {
+export function createTestRouter(path: string) {
   const base = createMemoryRouter(path)
-  let holding = false
-  const pending: (() => void)[] = []
+  let shouldDelayNavigation = false
+  const queuedNavigations: (() => void)[] = []
   const listeners = new Set<() => void>()
 
   const notify = () => {
@@ -215,7 +217,7 @@ export function holdableRouter(path: string) {
       listeners.delete(listener)
     }
   }
-  const isPending = () => pending.length > 0
+  const isPending = () => queuedNavigations.length > 0
 
   const router: RouterAdapterContract = {
     Link({ to, children, ...rest }) {
@@ -226,11 +228,11 @@ export function holdableRouter(path: string) {
           {...rest}
           onClick={(event) => {
             event.preventDefault()
-            if (!holding) {
+            if (!shouldDelayNavigation) {
               navigate(to)
               return
             }
-            pending.push(() => {
+            queuedNavigations.push(() => {
               navigate(to)
             })
             notify()
@@ -245,11 +247,11 @@ export function holdableRouter(path: string) {
       const navigate = base.useNavigate()
       return useCallback(
         (to: string, options?: { replace?: boolean }) => {
-          if (!holding) {
+          if (!shouldDelayNavigation) {
             navigate(to, options)
             return
           }
-          pending.push(() => {
+          queuedNavigations.push(() => {
             navigate(to, options)
           })
           notify()
@@ -266,13 +268,13 @@ export function holdableRouter(path: string) {
   return {
     router,
     /** Holds each next navigation in a pending state until `release`. */
-    hold() {
-      holding = true
+    delayNavigation() {
+      shouldDelayNavigation = true
     },
     /** Completes the oldest pending navigation. */
-    release() {
-      const finish = pending.shift()
-      finish?.()
+    completeNextNavigation() {
+      const navigate = queuedNavigations.shift()
+      navigate?.()
       notify()
     },
   }
@@ -415,25 +417,26 @@ export function RefreshButton({
   target?: RefreshTarget
 }): React.ReactElement {
   const refresh = useRefresh()
-  const [pending, setPending] = useState(0)
-  const [resolved, setResolved] = useState(0)
+  const [pendingRefreshCount, setPendingRefreshCount] = useState(0)
+  const [completedRefreshCount, setCompletedRefreshCount] = useState(0)
 
   return (
     <div>
       <button
         type="button"
         onClick={() => {
-          setPending((count) => count + 1)
+          setPendingRefreshCount((count) => count + 1)
           void refresh(target).then(() => {
-            setPending((count) => count - 1)
-            setResolved((count) => count + 1)
+            setPendingRefreshCount((count) => count - 1)
+            setCompletedRefreshCount((count) => count + 1)
           })
         }}
       >
         {label}
       </button>
       <p>
-        {label} status: {pending > 0 ? 'pending' : resolved > 0 ? 'done' : 'idle'}
+        {label} status:{' '}
+        {pendingRefreshCount > 0 ? 'pending' : completedRefreshCount > 0 ? 'done' : 'idle'}
       </p>
     </div>
   )
@@ -486,27 +489,35 @@ export async function refreshZone(id: string): Promise<void> {
 }
 
 /**
- * Renders the current view alongside the output of `useZoneProblems`, records
- * each render count, `ZoneProblems` object and `failed` array into `records`,
- * and gives links plus a button that forces a caller re-render.
+ * Render the view and its zone request status. Record the status and
+ * failed zone IDs on each render so tests can compare object references.
+ * Count clicks on the rerender button separately.
  */
-export function ZoneProblemsViewProbe({
+export function ZoneRequestStatusViewProbe({
   records,
   links = NO_LINKS,
 }: {
-  records?: { renders: number; problems: ZoneProblems; failed: string[] }[]
+  records?: {
+    rerenderClickCount: number
+    zoneRequestStatus: ZoneRequestStatus
+    failedZoneIds: string[]
+  }[]
   links?: string[]
 } = {}): React.ReactElement {
   const view = useView(useViewAddress())
   const { Link } = useRouter()
-  const problems = useZoneProblems(view.content)
-  const [renders, setRenders] = useState(0)
+  const zoneRequestStatus = useZoneRequestStatus(view.content)
+  const [rerenderClickCount, setRerenderClickCount] = useState(0)
   useEffect(() => {
-    records?.push({ renders, problems, failed: problems.failed })
+    records?.push({
+      rerenderClickCount,
+      zoneRequestStatus,
+      failedZoneIds: zoneRequestStatus.failedZoneIds,
+    })
   })
 
   return (
-    <section aria-label="Zone problems">
+    <section aria-label="Zone request status">
       {links.map((to) => (
         <Link key={to} to={to}>
           Go to {to}
@@ -515,45 +526,45 @@ export function ZoneProblemsViewProbe({
       <button
         type="button"
         onClick={() => {
-          setRenders((count) => count + 1)
+          setRerenderClickCount((count) => count + 1)
         }}
       >
         Rerender probe
       </button>
-      <p>probe renders: {renders}</p>
-      <p>problems failed: {JSON.stringify(problems.failed)}</p>
-      <p>problems slow: {problems.slow ? 'yes' : 'no'}</p>
+      <p>rerender clicks: {rerenderClickCount}</p>
+      <p>failed zone IDs: {JSON.stringify(zoneRequestStatus.failedZoneIds)}</p>
+      <p>slow zone: {zoneRequestStatus.hasSlowZone ? 'yes' : 'no'}</p>
       <Content content={view.content} />
     </section>
   )
 }
 
-/** Calls `useZoneProblems` directly with an empty slot, for testing outside `DataProvider`. */
-export function BareZoneProblemsProbe(): React.ReactElement {
-  const problems = useZoneProblems([])
-  return <p>{JSON.stringify(problems)}</p>
+/** Calls `useZoneRequestStatus` directly with an empty slot, for testing outside `DataProvider`. */
+export function BareZoneRequestStatusProbe(): React.ReactElement {
+  const zoneRequestStatus = useZoneRequestStatus([])
+  return <p>{JSON.stringify(zoneRequestStatus)}</p>
 }
 
 /**
- * Renders the current view and lets the test toggle whether `useZoneProblems`
+ * Renders the current view and lets the test toggle whether `useZoneRequestStatus`
  * receives the view's content or an empty slot.
  */
-export function SwitchableZoneProblemsProbe(): React.ReactElement {
+export function SwitchableZoneRequestStatusProbe(): React.ReactElement {
   const view = useView(useViewAddress())
-  const [attached, setAttached] = useState(false)
-  const problems = useZoneProblems(attached ? view.content : [])
+  const [shouldIncludeViewContent, setShouldIncludeViewContent] = useState(false)
+  const zoneRequestStatus = useZoneRequestStatus(shouldIncludeViewContent ? view.content : [])
 
   return (
-    <section aria-label="Switchable zone problems">
+    <section aria-label="Switchable zone tracking">
       <button
         type="button"
         onClick={() => {
-          setAttached((value) => !value)
+          setShouldIncludeViewContent((included) => !included)
         }}
       >
-        Toggle problems
+        Toggle zone tracking
       </button>
-      <p>problems slow: {problems.slow ? 'yes' : 'no'}</p>
+      <p>slow zone: {zoneRequestStatus.hasSlowZone ? 'yes' : 'no'}</p>
       <Content content={view.content} />
     </section>
   )
@@ -595,6 +606,6 @@ export function NavigationProbe({
 
 /** Shows whether `useProgress` is true or false. */
 export function ProgressProbe(): React.ReactElement {
-  const busy = useProgress()
-  return <p>progress: {busy ? 'yes' : 'no'}</p>
+  const isBusy = useProgress()
+  return <p>progress: {isBusy ? 'yes' : 'no'}</p>
 }

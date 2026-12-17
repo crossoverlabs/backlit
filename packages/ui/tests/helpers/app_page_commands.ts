@@ -64,17 +64,17 @@ const appPageShowsRole: BrowserCommand<[role: 'alertdialog', name: string]> = as
  */
 const leaveAppPage: BrowserCommand = async (context) => {
   const page = appPageOf(context.sessionId)
-  const dialog = new Promise<string>((resolve) => {
-    page.once('dialog', (shown) => {
-      resolve(shown.type())
-      void shown.dismiss()
+  const dialogTypePromise = new Promise<string>((resolve) => {
+    page.once('dialog', (dialog) => {
+      resolve(dialog.type())
+      void dialog.dismiss()
     })
   })
-  const left = page.goto('about:blank').then(
+  const navigationSettledPromise = page.goto('about:blank').then(
     () => 'none',
     () => 'none'
   )
-  return Promise.race([dialog, left])
+  return Promise.race([dialogTypePromise, navigationSettledPromise])
 }
 
 const closeAppPage: BrowserCommand = async (context) => {

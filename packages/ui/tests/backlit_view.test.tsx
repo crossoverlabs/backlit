@@ -855,9 +855,9 @@ test('the initial load shows "This page is taking longer than usual" with role="
   })
   await render(<BacklitView />, { wrapper: Provider })
   await expect.poll(() => server.callsOf(INVOICE_VIEW_URL).length).toBe(1)
-  const startedAt = server.callsOf(INVOICE_VIEW_URL).at(-1)?.at ?? 0
+  const startedAtMilliseconds = server.callsOf(INVOICE_VIEW_URL).at(-1)?.startedAtMilliseconds ?? 0
 
-  await moveClock(startedAt + 1000 - Date.now() - 1)
+  await moveClock(startedAtMilliseconds + 1000 - Date.now() - 1)
   await expect.element(page.getByRole('status')).not.toBeInTheDocument()
   vi.advanceTimersByTime(1)
   vi.useRealTimers()
@@ -887,9 +887,9 @@ test('a slow view refresh shows "This page is taking longer than usual" over the
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh view' }))
   await vi.advanceTimersByTimeAsync(0)
-  const startedAt = server.callsOf(INVOICE_VIEW_URL).at(-1)?.at ?? 0
+  const startedAtMilliseconds = server.callsOf(INVOICE_VIEW_URL).at(-1)?.startedAtMilliseconds ?? 0
 
-  await moveClock(startedAt + 1000 - Date.now() - 1)
+  await moveClock(startedAtMilliseconds + 1000 - Date.now() - 1)
   await expect.element(page.getByRole('status')).not.toBeInTheDocument()
   vi.advanceTimersByTime(1)
   vi.useRealTimers()
@@ -920,9 +920,9 @@ test('a slow nested zone refresh shows "Part of this page is taking longer than 
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh activity' }))
   await vi.advanceTimersByTimeAsync(0)
-  const startedAt = server.callsOf(ACTIVITY_ZONE_URL).at(-1)?.at ?? 0
+  const startedAtMilliseconds = server.callsOf(ACTIVITY_ZONE_URL).at(-1)?.startedAtMilliseconds ?? 0
 
-  await moveClock(startedAt + 1000 - Date.now() - 1)
+  await moveClock(startedAtMilliseconds + 1000 - Date.now() - 1)
   await expect.element(page.getByRole('status')).not.toBeInTheDocument()
   vi.advanceTimersByTime(1)
   vi.useRealTimers()

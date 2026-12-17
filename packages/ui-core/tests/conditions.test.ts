@@ -284,8 +284,8 @@ describe('ConditionCheck | groups', () => {
 
   test('a none group matches an unfilled field when its comparison is false', () => {
     const form = formWith({ channel: '' })
-    const isPhone = predicate('channel', 'eq', { value: 'phone' })
-    expect(new ConditionCheck(group('none', isPhone)).evaluate(form)).toBe(true)
+    const phoneChannelPredicate = predicate('channel', 'eq', { value: 'phone' })
+    expect(new ConditionCheck(group('none', phoneChannelPredicate)).evaluate(form)).toBe(true)
   })
 
   test('stops evaluating a group as soon as the result is known', () => {
@@ -307,13 +307,13 @@ describe('ConditionCheck | groups', () => {
 })
 
 describe('ConditionCheck | quantifiers', () => {
-  const isGift = predicate('isGift', 'eq', { value: true })
-  const hasPositiveQuantity = predicate('quantity', 'gt', { value: 0 })
+  const giftPredicate = predicate('isGift', 'eq', { value: true })
+  const positiveQuantityPredicate = predicate('quantity', 'gt', { value: 0 })
 
   test.each<{ op: 'some' | 'every'; condition: Condition; shouldMatch: boolean }>([
-    { op: 'some', condition: isGift, shouldMatch: true },
-    { op: 'every', condition: isGift, shouldMatch: false },
-    { op: 'every', condition: hasPositiveQuantity, shouldMatch: true },
+    { op: 'some', condition: giftPredicate, shouldMatch: true },
+    { op: 'every', condition: giftPredicate, shouldMatch: false },
+    { op: 'every', condition: positiveQuantityPredicate, shouldMatch: true },
   ])('$op reads each item as the root, and is $shouldMatch', ({ op, condition, shouldMatch }) => {
     const form = formWith({
       lines: [
@@ -342,9 +342,13 @@ describe('ConditionCheck | quantifiers', () => {
       quantity: 5,
       isGift: true,
     })
-    const isGiftWithMultipleUnits = group('all', predicate('quantity', 'gt', { value: 1 }), isGift)
+    const multipleUnitGiftCondition = group(
+      'all',
+      predicate('quantity', 'gt', { value: 1 }),
+      giftPredicate
+    )
     expect(
-      new ConditionCheck(quantifier('lines', 'some', isGiftWithMultipleUnits)).evaluate(form)
+      new ConditionCheck(quantifier('lines', 'some', multipleUnitGiftCondition)).evaluate(form)
     ).toBe(false)
   })
 
@@ -353,29 +357,39 @@ describe('ConditionCheck | quantifiers', () => {
       orders: [{ lines: [{ isGift: false }] }, { lines: [{ isGift: true }] }],
       lines: [{ isGift: true }],
     })
-    const hasGift = quantifier('lines', 'some', isGift)
-    expect(new ConditionCheck(quantifier('orders', 'every', hasGift)).evaluate(form)).toBe(false)
-    expect(new ConditionCheck(quantifier('orders', 'some', hasGift)).evaluate(form)).toBe(true)
+    const anyGiftCondition = quantifier('lines', 'some', giftPredicate)
+    expect(new ConditionCheck(quantifier('orders', 'every', anyGiftCondition)).evaluate(form)).toBe(
+      false
+    )
+    expect(new ConditionCheck(quantifier('orders', 'some', anyGiftCondition)).evaluate(form)).toBe(
+      true
+    )
   })
 
   test.each([{ lines: [] }, { lines: null }, { lines: undefined }])(
     'some and every return false when the value of lines is $lines',
     (data) => {
       const form = formWith(data)
-      expect(new ConditionCheck(quantifier('lines', 'some', isGift)).evaluate(form)).toBe(false)
-      expect(new ConditionCheck(quantifier('lines', 'every', isGift)).evaluate(form)).toBe(false)
+      expect(new ConditionCheck(quantifier('lines', 'some', giftPredicate)).evaluate(form)).toBe(
+        false
+      )
+      expect(new ConditionCheck(quantifier('lines', 'every', giftPredicate)).evaluate(form)).toBe(
+        false
+      )
       expect(form.defects).toEqual([])
     }
   )
 
   test('a quantifier returns false for a non-array value', () => {
     const form = formWith({ lines: 'many' })
-    expect(new ConditionCheck(quantifier('lines', 'every', isGift)).evaluate(form)).toBe(false)
+    expect(new ConditionCheck(quantifier('lines', 'every', giftPredicate)).evaluate(form)).toBe(
+      false
+    )
   })
 
   test('a quantifier reports a defect for a non-array value', () => {
     const form = formWith({ lines: 'many' })
-    new ConditionCheck(quantifier('lines', 'every', isGift)).evaluate(form)
+    new ConditionCheck(quantifier('lines', 'every', giftPredicate)).evaluate(form)
     expect(form.defects).toEqual([
       {
         message:
@@ -386,7 +400,7 @@ describe('ConditionCheck | quantifiers', () => {
 
   test('a quantifier reports an object where it expects an array', () => {
     const form = formWith({ lines: { isGift: true } })
-    new ConditionCheck(quantifier('lines', 'some', isGift)).evaluate(form)
+    new ConditionCheck(quantifier('lines', 'some', giftPredicate)).evaluate(form)
     expect(form.defects).toEqual([
       {
         message:
@@ -398,7 +412,7 @@ describe('ConditionCheck | quantifiers', () => {
   test('a none group negates the result of some', () => {
     const form = formWith({ lines: [{ isGift: false }] })
     expect(
-      new ConditionCheck(group('none', quantifier('lines', 'some', isGift))).evaluate(form)
+      new ConditionCheck(group('none', quantifier('lines', 'some', giftPredicate))).evaluate(form)
     ).toBe(true)
   })
 })

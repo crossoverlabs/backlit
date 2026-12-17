@@ -209,12 +209,13 @@ export class TextFieldBuilder<Name extends string = string, Row = unknown>
 
     const { tone } = this.#recordOptions.forRow(row)
     const canHaveTone = this.#canHaveTone(node.role, 'variant' in node ? node.variant : undefined)
-    const hasRecordTone = typeof remapped === 'string' && canHaveTone && tone !== undefined
+    const shouldIncludeRecordTone =
+      typeof remapped === 'string' && canHaveTone && tone !== undefined
 
     /**
      * Include the record’s tone alongside its value.
      */
-    if (hasRecordTone) {
+    if (shouldIncludeRecordTone) {
       return { value: remapped, tone }
     }
 

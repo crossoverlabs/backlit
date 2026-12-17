@@ -6,14 +6,14 @@ import { PageProbe, routerAt, SecondForm } from './helpers/router.tsx'
 
 test('useRouter gives the location "/invoices?page=2" of a memory router at that path', async () => {
   const { Provider } = routerAt('/invoices?page=2')
-  await render(<PageProbe unsaved={false} />, { wrapper: Provider })
+  await render(<PageProbe hasUnsavedChanges={false} />, { wrapper: Provider })
 
   await expect.element(page.getByText('/invoices?page=2', { exact: true })).toBeVisible()
 })
 
 test('a click on the Link of useRouter goes to "/invoices"', async () => {
   const { Provider } = routerAt('/')
-  await render(<PageProbe unsaved={false} />, { wrapper: Provider })
+  await render(<PageProbe hasUnsavedChanges={false} />, { wrapper: Provider })
 
   await userEvent.click(page.getByRole('link', { name: 'Invoices' }))
 
@@ -22,7 +22,7 @@ test('a click on the Link of useRouter goes to "/invoices"', async () => {
 
 test('with no unsaved changes, the leave warning allows programmatic navigation to "/customers"', async () => {
   const { Provider } = routerAt('/')
-  await render(<PageProbe unsaved={false} />, { wrapper: Provider })
+  await render(<PageProbe hasUnsavedChanges={false} />, { wrapper: Provider })
 
   await userEvent.click(page.getByRole('button', { name: 'Customers' }))
 
@@ -32,7 +32,7 @@ test('with no unsaved changes, the leave warning allows programmatic navigation 
 
 test('with unsaved changes, the leave warning blocks link navigation, and the location stays "/"', async () => {
   const { Provider } = routerAt('/')
-  await render(<PageProbe unsaved />, { wrapper: Provider })
+  await render(<PageProbe hasUnsavedChanges />, { wrapper: Provider })
 
   await userEvent.click(page.getByRole('link', { name: 'Invoices' }))
 
@@ -42,7 +42,7 @@ test('with unsaved changes, the leave warning blocks link navigation, and the lo
 
 test('with unsaved changes, the leave warning blocks programmatic navigation to "/customers"', async () => {
   const { Provider } = routerAt('/')
-  await render(<PageProbe unsaved />, { wrapper: Provider })
+  await render(<PageProbe hasUnsavedChanges />, { wrapper: Provider })
 
   await userEvent.click(page.getByRole('button', { name: 'Customers' }))
 
@@ -52,7 +52,7 @@ test('with unsaved changes, the leave warning blocks programmatic navigation to 
 
 test('proceed resumes navigation to "/invoices"', async () => {
   const { Provider } = routerAt('/')
-  await render(<PageProbe unsaved />, { wrapper: Provider })
+  await render(<PageProbe hasUnsavedChanges />, { wrapper: Provider })
   await userEvent.click(page.getByRole('link', { name: 'Invoices' }))
 
   await userEvent.click(page.getByRole('button', { name: 'Leave' }))
@@ -63,8 +63,8 @@ test('proceed resumes navigation to "/invoices"', async () => {
 
 test('when the changes are saved, the leave warning allows link navigation to "/invoices"', async () => {
   const { Provider } = routerAt('/')
-  const { rerender } = await render(<PageProbe unsaved />, { wrapper: Provider })
-  await rerender(<PageProbe unsaved={false} />)
+  const { rerender } = await render(<PageProbe hasUnsavedChanges />, { wrapper: Provider })
+  await rerender(<PageProbe hasUnsavedChanges={false} />)
 
   await userEvent.click(page.getByRole('link', { name: 'Invoices' }))
 
@@ -74,7 +74,7 @@ test('when the changes are saved, the leave warning allows link navigation to "/
 
 test('reset cancels navigation, closes the warning and keeps the location at "/"', async () => {
   const { Provider } = routerAt('/')
-  await render(<PageProbe unsaved />, { wrapper: Provider })
+  await render(<PageProbe hasUnsavedChanges />, { wrapper: Provider })
   await userEvent.click(page.getByRole('link', { name: 'Invoices' }))
 
   await userEvent.click(page.getByRole('button', { name: 'Stay' }))
@@ -85,11 +85,11 @@ test('reset cancels navigation, closes the warning and keeps the location at "/"
 
 test('saving while navigation is blocked closes the warning and keeps the location at "/"', async () => {
   const { Provider } = routerAt('/')
-  const { rerender } = await render(<PageProbe unsaved />, { wrapper: Provider })
+  const { rerender } = await render(<PageProbe hasUnsavedChanges />, { wrapper: Provider })
   await userEvent.click(page.getByRole('link', { name: 'Invoices' }))
   await expect.element(page.getByRole('alertdialog', { name: 'Leave this page?' })).toBeVisible()
 
-  await rerender(<PageProbe unsaved={false} />)
+  await rerender(<PageProbe hasUnsavedChanges={false} />)
 
   await expect.element(page.getByRole('alertdialog')).not.toBeInTheDocument()
   await expect.element(page.getByText('/', { exact: true })).toBeVisible()
@@ -99,15 +99,15 @@ test('when one of two forms saves its changes, the leave warning of the other st
   const { Provider } = routerAt('/')
   const { rerender } = await render(
     <>
-      <PageProbe unsaved />
-      <SecondForm unsaved />
+      <PageProbe hasUnsavedChanges />
+      <SecondForm hasUnsavedChanges />
     </>,
     { wrapper: Provider }
   )
   await rerender(
     <>
-      <PageProbe unsaved />
-      <SecondForm unsaved={false} />
+      <PageProbe hasUnsavedChanges />
+      <SecondForm hasUnsavedChanges={false} />
     </>
   )
 
@@ -119,7 +119,7 @@ test('when one of two forms saves its changes, the leave warning of the other st
 
 test('the Link of a memory router gives aria-current="page" to its link', async () => {
   const { Provider } = routerAt('/')
-  await render(<PageProbe unsaved={false} />, { wrapper: Provider })
+  await render(<PageProbe hasUnsavedChanges={false} />, { wrapper: Provider })
 
   await expect
     .element(page.getByRole('link', { name: 'Home' }))

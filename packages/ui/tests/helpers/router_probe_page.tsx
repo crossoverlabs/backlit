@@ -1,7 +1,7 @@
 import { page } from 'vitest/browser'
 
 /** The location that `RouterProbe` shows, such as `/invoices`. */
-export function locationIs(path: string) {
+export function locationTextLocator(path: string) {
   return page.getByText(path, { exact: true })
 }
 

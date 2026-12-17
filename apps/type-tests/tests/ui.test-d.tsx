@@ -96,10 +96,10 @@ test('a text badge accepts the custom brand tone', () => {
 test('renders DefaultShell and its navigation and progress hooks from the built ui package', () => {
   function AppShell({ children }: { children: React.ReactNode }) {
     const entries = useNavigation((items) => [...items, { label: 'Reports', to: '/reports' }])
-    const busy = useProgress()
+    const isBusy = useProgress()
 
     expectTypeOf(entries).toEqualTypeOf<ShellEntry[]>()
-    expectTypeOf(busy).toEqualTypeOf<boolean>()
+    expectTypeOf(isBusy).toEqualTypeOf<boolean>()
 
     return (
       <DefaultShell

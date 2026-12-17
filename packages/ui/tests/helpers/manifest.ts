@@ -1,5 +1,5 @@
 /** The media type of a Backlit response. */
-export const BACKLIT = 'application/vnd.backlit+json'
+export const BACKLIT_MEDIA_TYPE = 'application/vnd.backlit+json'
 
 /** The manifest of the fake app, titled "Acme admin". Its home view is `invoices.index`. */
 export const MANIFEST = {

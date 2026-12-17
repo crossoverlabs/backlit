@@ -15,17 +15,17 @@ import type { FieldRemapperMap } from '../types/main.ts'
 /**
  * Shared boolean remapper for the built-in roles.
  */
-const boolean = new BooleanRemapper()
+const booleanRemapper = new BooleanRemapper()
 
 /**
  * Shared text remapper for the built-in roles.
  */
-const text = new TextRemapper()
+const textRemapper = new TextRemapper()
 
 /**
  * Shared number remapper for the built-in roles.
  */
-const number = new NumberRemapper()
+const numberRemapper = new NumberRemapper()
 
 /**
  * Built-in remappers and default variants by role and field kind. Custom
@@ -40,48 +40,48 @@ export const builtinRemappers: {
   summary: {
     boolean: {
       remap: (value, field, record, _registry, report) =>
-        boolean.remapShown(value, field, record, report),
+        booleanRemapper.remapShown(value, field, record, report),
       defaultVariant: 'check',
     },
     text: {
       remap: (value, field, record, _registry, report) =>
-        text.remapShown(value, field, record, report),
+        textRemapper.remapShown(value, field, record, report),
       defaultVariant: 'plain',
     },
     number: {
       remap: (value, field, record, _registry, report) =>
-        number.remapShown(value, field, record, report),
+        numberRemapper.remapShown(value, field, record, report),
       defaultVariant: 'plain',
     },
   },
   detail: {
     boolean: {
       remap: (value, field, record, _registry, report) =>
-        boolean.remapShown(value, field, record, report),
+        booleanRemapper.remapShown(value, field, record, report),
       defaultVariant: 'check',
     },
     text: {
       remap: (value, field, record, _registry, report) =>
-        text.remapShown(value, field, record, report),
+        textRemapper.remapShown(value, field, record, report),
       defaultVariant: 'plain',
     },
     number: {
       remap: (value, field, record, _registry, report) =>
-        number.remapShown(value, field, record, report),
+        numberRemapper.remapShown(value, field, record, report),
       defaultVariant: 'plain',
     },
   },
   input: {
     boolean: {
-      remap: (value, _field, _record, _registry, report) => boolean.read(value, report),
+      remap: (value, _field, _record, _registry, report) => booleanRemapper.read(value, report),
       defaultVariant: 'checkbox',
     },
     text: {
-      remap: (value, _field, _record, _registry, report) => text.read(value, report),
+      remap: (value, _field, _record, _registry, report) => textRemapper.read(value, report),
       defaultVariant: 'input',
     },
     number: {
-      remap: (value, _field, _record, _registry, report) => number.read(value, report),
+      remap: (value, _field, _record, _registry, report) => numberRemapper.read(value, report),
       defaultVariant: 'input',
     },
   },

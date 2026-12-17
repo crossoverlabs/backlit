@@ -10,32 +10,34 @@
 import type { Slot } from '@usebacklit/protocol'
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 
-import type { ZoneProblems } from '../types.ts'
+import type { ZoneRequestStatus } from '../types.ts'
 import { useData } from './data_provider.tsx'
 
-/** Shared empty list so `failed` keeps its reference when no zone has failed. */
-const NO_FAILED_ZONES: string[] = []
+/** Reuse the empty list so its reference stays stable between renders. */
+const NO_FAILED_ZONE_IDS: string[] = []
 
 /**
- * Gives the failed zones and slow state of the zones inside `content`, at any
- * depth. It reads the failed zones from the zone cache, and runs one timer for
- * the earliest running zone request instead of one timer per zone.
- *
- * Returns a new object only when the list of failed zone IDs or `slow` changes.
+ * Return failed zone IDs and whether any zone request is slow. Include nested
+ * zones and use one timer for the oldest active request.
  */
-export function useZoneProblems(content: Slot): ZoneProblems {
+export function useZoneRequestStatus(content: Slot): ZoneRequestStatus {
   const { zones, slowAfterMilliseconds } = useData()
 
   const subscribe = useCallback((listener: () => void) => zones.subscribe(listener), [zones])
-  const failedSnapshot = useCallback(
-    () => JSON.stringify(zones.failedIn(content)),
+  const getFailedZoneIdsSnapshot = useCallback(
+    () => JSON.stringify(zones.getFailedZoneIds(content)),
     [zones, content]
   )
-  const emptySnapshot = useCallback(() => '[]', [])
-  const failedJson = useSyncExternalStore(subscribe, failedSnapshot, emptySnapshot)
-  const failed = useMemo(
-    () => (failedJson === '[]' ? NO_FAILED_ZONES : (JSON.parse(failedJson) as string[])),
-    [failedJson]
+  const getEmptySnapshot = useCallback(() => '[]', [])
+  const failedZoneIdsJson = useSyncExternalStore(
+    subscribe,
+    getFailedZoneIdsSnapshot,
+    getEmptySnapshot
+  )
+  const failedZoneIds = useMemo(
+    () =>
+      failedZoneIdsJson === '[]' ? NO_FAILED_ZONE_IDS : (JSON.parse(failedZoneIdsJson) as string[]),
+    [failedZoneIdsJson]
   )
 
   const [hasSlowZone, setHasSlowZone] = useState(false)
@@ -43,13 +45,13 @@ export function useZoneProblems(content: Slot): ZoneProblems {
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined
 
-    const update = () => {
+    const updateSlowZoneStatus = () => {
       if (timer !== undefined) {
         clearTimeout(timer)
         timer = undefined
       }
 
-      const earliestFetchStartMilliseconds = zones.earliestFetchStartIn(content)
+      const earliestFetchStartMilliseconds = zones.getEarliestFetchStartMilliseconds(content)
       if (earliestFetchStartMilliseconds === null) {
         setHasSlowZone(false)
         return
@@ -65,12 +67,12 @@ export function useZoneProblems(content: Slot): ZoneProblems {
       setHasSlowZone(false)
       timer = setTimeout(() => {
         timer = undefined
-        update()
+        updateSlowZoneStatus()
       }, remainingMilliseconds)
     }
 
-    update()
-    const unsubscribe = zones.subscribeFetches(update)
+    updateSlowZoneStatus()
+    const unsubscribe = zones.subscribeFetches(updateSlowZoneStatus)
     return () => {
       unsubscribe()
       if (timer !== undefined) {
@@ -79,5 +81,5 @@ export function useZoneProblems(content: Slot): ZoneProblems {
     }
   }, [zones, content, slowAfterMilliseconds])
 
-  return useMemo(() => ({ failed, slow: hasSlowZone }), [failed, hasSlowZone])
+  return useMemo(() => ({ failedZoneIds, hasSlowZone }), [failedZoneIds, hasSlowZone])
 }

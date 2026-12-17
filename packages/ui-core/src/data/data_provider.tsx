@@ -31,7 +31,7 @@ const DataContext = createContext<DataConfig | null>(null)
 
 /**
  * Gives the hooks below it the server of Backlit: `useManifest`, `useView`,
- * `useZone`, `useZoneProblems`, `useViewAddress`, `useRefresh`,
+ * `useZone`, `useZoneRequestStatus`, `useViewAddress`, `useRefresh`,
  * `useNavigation` and `useProgress`. It holds one query client of TanStack
  * Query, and the app does not see it. A view, a zone or the manifest loads
  * again only when its hook asks: not when the window gets focus or goes back

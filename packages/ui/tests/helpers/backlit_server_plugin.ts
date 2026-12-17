@@ -1,6 +1,6 @@
 import type { Plugin } from 'vite'
 
-import { BACKLIT, MANIFEST } from './manifest.ts'
+import { BACKLIT_MEDIA_TYPE, MANIFEST } from './manifest.ts'
 
 /**
  * A Backlit server in the server of the tests. It answers `GET
@@ -17,7 +17,7 @@ export function backlitServer(): Plugin {
           response.end()
           return
         }
-        response.setHeader('content-type', BACKLIT)
+        response.setHeader('content-type', BACKLIT_MEDIA_TYPE)
         response.end(JSON.stringify(MANIFEST))
       })
     },

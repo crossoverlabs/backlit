@@ -19,9 +19,9 @@ export class FractionDigits {
    * Set both fraction digit limits to the same count. If no count is specified,
    * use the caller’s default formatting options.
    */
-  toFormat(otherwise: Intl.NumberFormatOptions = {}): Intl.NumberFormatOptions {
+  toFormat(defaultFormatOptions: Intl.NumberFormatOptions = {}): Intl.NumberFormatOptions {
     if (this.#count === undefined) {
-      return otherwise
+      return defaultFormatOptions
     }
 
     return { minimumFractionDigits: this.#count, maximumFractionDigits: this.#count }

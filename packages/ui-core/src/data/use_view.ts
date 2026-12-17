@@ -21,15 +21,12 @@ import { ViewPath } from './view_path.ts'
 const NO_CONTENT: Slot = []
 
 /**
- * Gives the content of the view at `address`, with the state of its
- * request. `null` loads nothing. A new address loads its view, and the old
- * content shows until the new content comes. A view that the person leaves
- * before it loads aborts its request.
+ * Return the view content and request state. Pass null to skip the request.
+ * Keep the previous content visible while the new view loads. Leaving the
+ * view cancels its pending request.
  *
- * When the request starts, it cancels the running requests of the zones in
- * the old content. When its response comes, each nested zone takes the new
- * content, unless the zone is loading or got its content after the request
- * started.
+ * The new response updates nested zones unless they are still loading or
+ * received newer data after the view request started.
  */
 export function useView(address: ViewTargetAddress | null): ContentResult {
   const { endpoint, fetch, client, zones } = useData()
@@ -43,10 +40,12 @@ export function useView(address: ViewTargetAddress | null): ContentResult {
         address === null
           ? skipToken
           : async ({ signal }) => {
-              const startedAt = await zones.cancelNested(client.getQueryData<Slot>(key))
+              const startedAtMilliseconds = await zones.cancelNestedZoneRequests(
+                client.getQueryData<Slot>(key)
+              )
               const url = new ViewPath(`${endpoint}/views`).pathOf(address)
               const content = await new ResponseReader(await fetch(url, { signal })).viewContent()
-              zones.seedNested(content, startedAt)
+              zones.cacheNestedZones(content, startedAtMilliseconds)
               return content
             },
     },

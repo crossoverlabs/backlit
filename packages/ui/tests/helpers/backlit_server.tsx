@@ -15,7 +15,7 @@ import {
 } from '../../src/main.ts'
 import { createMemoryRouter } from '../../src/routers/memory_router.ts'
 import { NoteBlock } from './blocks.tsx'
-import { BACKLIT, MANIFEST } from './manifest.ts'
+import { BACKLIT_MEDIA_TYPE, MANIFEST } from './manifest.ts'
 
 /** A `success` response with `content`. */
 export function success(content: SlotNodes): unknown {
@@ -32,7 +32,7 @@ export function errorResponse(status: number, message?: string): unknown {
 /** One recorded request to the fake server with its timestamp. */
 export type ServerCall = {
   url: string
-  at: number
+  startedAtMilliseconds: number
 }
 
 type ServerAnswer = { kind: 'body'; status: number; body: unknown } | { kind: 'offline' }
@@ -55,12 +55,12 @@ export function fakeServer(answers: Record<string, unknown> = {}, endpoint = '/b
   ])
   const calls: string[] = []
   const recorded: ServerCall[] = []
-  const held = new Map<string, (() => void)[]>()
+  const pendingResponsesByUrl = new Map<string, (() => void)[]>()
 
   const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
     calls.push(url)
-    recorded.push({ url, at: Date.now() })
+    recorded.push({ url, startedAtMilliseconds: Date.now() })
 
     return new Promise<Response>((resolve, reject) => {
       const respond = () => {
@@ -76,23 +76,23 @@ export function fakeServer(answers: Record<string, unknown> = {}, endpoint = '/b
         resolve(
           new Response(JSON.stringify(entry.body), {
             status: entry.status,
-            headers: { 'content-type': BACKLIT },
+            headers: { 'content-type': BACKLIT_MEDIA_TYPE },
           })
         )
       }
 
-      const queue = held.get(url)
+      const queue = pendingResponsesByUrl.get(url)
       if (queue === undefined) {
         respond()
         return
       }
       queue.push(respond)
       init?.signal?.addEventListener('abort', () => {
-        const at = queue.indexOf(respond)
-        if (at === -1) {
+        const responseIndex = queue.indexOf(respond)
+        if (responseIndex === -1) {
           return
         }
-        queue.splice(at, 1)
+        queue.splice(responseIndex, 1)
         reject(new DOMException('The request was aborted', 'AbortError'))
       })
     })
@@ -116,16 +116,16 @@ export function fakeServer(answers: Record<string, unknown> = {}, endpoint = '/b
     },
     /** Holds each next request of `url` until `release` or abort. */
     hold(url: string) {
-      held.set(url, held.get(url) ?? [])
+      pendingResponsesByUrl.set(url, pendingResponsesByUrl.get(url) ?? [])
     },
     /** Releases the oldest held request of `url` and stops holding if `drain` is false. */
     release(url: string) {
-      held.get(url)?.shift()?.()
+      pendingResponsesByUrl.get(url)?.shift()?.()
     },
     /** Stops holding future requests of `url` and releases any waiting ones. */
     unhold(url: string) {
-      const queue = held.get(url)
-      held.delete(url)
+      const queue = pendingResponsesByUrl.get(url)
+      pendingResponsesByUrl.delete(url)
       while (queue !== undefined && queue.length > 0) {
         queue.shift()?.()
       }

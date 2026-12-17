@@ -12,7 +12,7 @@ import {
   useView,
   useViewAddress,
   useZone,
-  useZoneProblems,
+  useZoneRequestStatus,
   type ContentResult,
   type DataProviderProps,
   type ManifestResult,
@@ -21,7 +21,7 @@ import {
   type RequestError,
   type RequestState,
   type ShellEntry,
-  type ZoneProblems,
+  type ZoneRequestStatus,
 } from '../../src/main.ts'
 
 test('a request state is "loading", "refreshing", "ready" or "error"', () => {
@@ -149,16 +149,19 @@ test('useRefresh refuses a wrapped view key', () => {
   void refresh({ view: { resource: 'customers', view: 'index' } })
 })
 
-test('useZoneProblems takes a slot and gives failed zone IDs and slow', () => {
-  expectTypeOf(useZoneProblems).parameters.toEqualTypeOf<[content: Slot]>()
-  expectTypeOf(useZoneProblems).returns.toEqualTypeOf<ZoneProblems>()
-  expectTypeOf<ZoneProblems>().toEqualTypeOf<{ failed: string[]; slow: boolean }>()
+test('useZoneRequestStatus returns failed zone IDs and a slow request flag for a slot', () => {
+  expectTypeOf(useZoneRequestStatus).parameters.toEqualTypeOf<[content: Slot]>()
+  expectTypeOf(useZoneRequestStatus).returns.toEqualTypeOf<ZoneRequestStatus>()
+  expectTypeOf<ZoneRequestStatus>().toEqualTypeOf<{
+    failedZoneIds: string[]
+    hasSlowZone: boolean
+  }>()
 })
 
-test('useZoneProblems refuses a single zone node in place of a slot', () => {
+test('useZoneRequestStatus refuses a single zone node in place of a slot', () => {
   const node = {} as ZoneNode
-  // @ts-expect-error useZoneProblems takes a Slot array, not one ZoneNode
-  useZoneProblems(node)
+  // @ts-expect-error useZoneRequestStatus takes a Slot array, not one ZoneNode
+  useZoneRequestStatus(node)
 })
 
 test('NavigationEntry has label and to, and ShellEntry adds active', () => {

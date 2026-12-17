@@ -7,7 +7,7 @@ import {
   CUSTOMERS,
   dataAt,
   fakeServer,
-  holdableRouter,
+  createTestRouter,
   INVOICE,
   invoiceServer,
   MANIFEST,
@@ -120,8 +120,8 @@ test('useProgress gives true while a zone refreshes and false after it finishes'
 
 test('useProgress gives true while a router navigation is pending and false after it completes', async () => {
   const server = fakeServer({ '/backlit/manifest': MANIFEST })
-  const pending = holdableRouter('/invoices/index')
-  const { Provider } = dataAt('/invoices/index', server, { router: pending.router })
+  const navigationController = createTestRouter('/invoices/index')
+  const { Provider } = dataAt('/invoices/index', server, { router: navigationController.router })
 
   await render(
     <>
@@ -132,20 +132,20 @@ test('useProgress gives true while a router navigation is pending and false afte
   )
   await expect.element(page.getByText('progress: no', { exact: true })).toBeVisible()
 
-  pending.hold()
+  navigationController.delayNavigation()
   await userEvent.click(page.getByRole('link', { name: 'Go to /customers/index' }))
 
   await expect.element(page.getByText('progress: yes', { exact: true })).toBeVisible()
 
-  pending.release()
+  navigationController.completeNextNavigation()
 
   await expect.element(page.getByText('progress: no', { exact: true })).toBeVisible()
 })
 
 test('useProgress stays true while a view request is still running after a router navigation completes', async () => {
   const server = invoiceServer()
-  const pending = holdableRouter('/invoices/show/42')
-  const { Provider } = dataAt('/invoices/show/42', server, { router: pending.router })
+  const navigationController = createTestRouter('/invoices/show/42')
+  const { Provider } = dataAt('/invoices/show/42', server, { router: navigationController.router })
 
   await render(
     <>
@@ -157,12 +157,12 @@ test('useProgress stays true while a view request is still running after a route
   await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
   await expect.element(page.getByText('progress: no', { exact: true })).toBeVisible()
 
-  pending.hold()
+  navigationController.delayNavigation()
   server.hold(CUSTOMERS)
   await userEvent.click(page.getByRole('link', { name: 'Go to /customers/index' }))
   await expect.element(page.getByText('progress: yes', { exact: true })).toBeVisible()
 
-  pending.release()
+  navigationController.completeNextNavigation()
   await expect.poll(() => server.callsOf(CUSTOMERS).length).toBe(1)
   await expect.element(page.getByText('progress: yes', { exact: true })).toBeVisible()
 
