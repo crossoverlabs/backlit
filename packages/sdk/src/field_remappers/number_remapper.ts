@@ -27,10 +27,10 @@ export class NumberRemapper {
    *
    * @example
    * ```ts
-   * const stock = new NumberRemapper().remapShown(record.stock, node, record, report)
+   * const stock = new NumberRemapper().remapForDisplay(record.stock, node, record, report)
    * ```
    */
-  remapShown(
+  remapForDisplay(
     value: unknown,
     field: Field,
     record: Record<string, unknown>,
@@ -43,7 +43,7 @@ export class NumberRemapper {
       return report('the field is missing from the record')
     }
 
-    return this.read(value, report)
+    return this.normalizeValue(value, report)
   }
 
   /**
@@ -62,10 +62,10 @@ export class NumberRemapper {
    *
    * @example
    * ```ts
-   * const stock = new NumberRemapper().read('42', report)
+   * const stock = new NumberRemapper().normalizeValue('42', report)
    * ```
    */
-  read(value: unknown, report: ReportDefect): number | null | undefined {
+  normalizeValue(value: unknown, report: ReportDefect): number | null | undefined {
     const isFiniteNumber = typeof value === 'number' && Number.isFinite(value)
     const isSafeBigint =
       typeof value === 'bigint' &&

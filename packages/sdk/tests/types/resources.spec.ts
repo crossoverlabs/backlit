@@ -193,7 +193,7 @@ test.group('Types | ctx helpers', () => {
     const invoices = defineResource('invoices')
     const show = invoices.view('show', ['id'])
     const totals = invoices.zone('totals')
-    const readContext = (ctx: Context) => {
+    const checkResponseTypes = (ctx: Context) => {
       expectTypeOf(ctx.success()).toEqualTypeOf<SuccessResponse>()
       expectTypeOf(ctx.success([note('Paid')])).toEqualTypeOf<SuccessResponse>()
       expectTypeOf(ctx.redirect(show, ['7'])).toEqualTypeOf<RedirectResponse>()
@@ -203,14 +203,14 @@ test.group('Types | ctx helpers', () => {
       expectTypeOf(ctx.refresh()).toEqualTypeOf<RefreshResponse>()
       expectTypeOf(ctx.refreshZone(totals)).toEqualTypeOf<RefreshResponse>()
     }
-    void readContext
+    void checkResponseTypes
   })
 
   test('reject the wrong number of arguments for a view', () => {
     const invoices = defineResource('invoices')
     const index = invoices.view('index')
     const line = invoices.view('line', ['invoiceId', 'lineId'])
-    const readContext = (ctx: Context) => {
+    const checkViewArguments = (ctx: Context) => {
       ctx.redirect(index)
       ctx.redirect(index, [])
       ctx.redirect(line, ['7', '1'])
@@ -223,27 +223,27 @@ test.group('Types | ctx helpers', () => {
       // @ts-expect-error -- each arg is a string
       ctx.redirect(line, [7, 1])
     }
-    void readContext
+    void checkViewArguments
   })
 
   test('reject the wrong number of arguments for a zone', () => {
     const invoices = defineResource('invoices')
     const payments = invoices.zone('payments', ['id'])
-    const readContext = (ctx: Context) => {
+    const checkZoneArguments = (ctx: Context) => {
       ctx.refreshZone(payments, ['7'])
       // @ts-expect-error -- the zone takes one arg
       ctx.refreshZone(payments)
       // @ts-expect-error -- the zone takes one arg
       ctx.refreshZone(payments, ['7', '8'])
     }
-    void readContext
+    void checkZoneArguments
   })
 
   test('reject redirects to zones, actions and objects without a URL', () => {
     const invoices = defineResource('invoices')
     const payments = invoices.zone('payments')
     const approve = invoices.action('approve')
-    const readContext = (ctx: Context) => {
+    const checkRedirectTargets = (ctx: Context) => {
       // @ts-expect-error -- a redirect goes to a view
       ctx.redirect(payments)
       // @ts-expect-error -- a redirect goes to a view
@@ -251,22 +251,22 @@ test.group('Types | ctx helpers', () => {
       // @ts-expect-error -- URL redirects require `url`
       ctx.redirect({ href: 'https://example.com' })
     }
-    void readContext
+    void checkRedirectTargets
   })
 
   test('reject invalid content and nonnumeric status codes', () => {
-    const readContext = (ctx: Context) => {
+    const checkResponseArguments = (ctx: Context) => {
       // @ts-expect-error -- the content is a node or a list of nodes
       ctx.success('Paid')
       // @ts-expect-error -- the status is a number
       ctx.fail('Locked', '423')
     }
-    void readContext
+    void checkResponseArguments
   })
 
   test('expose response helpers to middleware', () => {
-    const closed: Middleware = async (ctx, next) =>
+    const requireSignIn: Middleware = async (ctx, next) =>
       ctx.user === undefined ? ctx.fail('Sign in', 401) : next()
-    void closed
+    void requireSignIn
   })
 })

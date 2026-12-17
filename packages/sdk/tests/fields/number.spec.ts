@@ -755,16 +755,16 @@ test.group('Field | number | tone', () => {
     })
 
   test('return the number directly when tone is the only override for an input', ({ assert }) => {
-    let calls = 0
+    let configureCallbackCount = 0
     const field = fields.number('stock').configure(() => {
-      calls++
+      configureCallbackCount++
       return { tone: 'warning' }
     })
     const node = field[NODE_FOR]({ role: 'input' })
     const { report } = collectDefects()
 
     assert.strictEqual(field[VALUE_FOR]({ stock: 8 }, node, report), 8)
-    assert.equal(calls, 1)
+    assert.equal(configureCallbackCount, 1)
   })
 
   test('omit the record’s tone from inputs while preserving other overrides', ({ assert }) => {

@@ -13,7 +13,12 @@ import type { BacklitResponse, ZoneNode } from '@usebacklit/protocol'
 
 import { ZONE_ID_HEADER } from '../constants.ts'
 import debug from '../debug.ts'
-import type { ArgValues, ContentHandler, HandlerContext, ViewResult } from '../types/resources.ts'
+import type {
+  ArgValues,
+  ContentHandler,
+  HandlerContext,
+  ContentHandlerResult,
+} from '../types/resources.ts'
 
 /**
  * Define a section of a page that the client can refresh independently. Create
@@ -168,7 +173,7 @@ export class ZoneDefinition<
       )
     }
 
-    const result: ViewResult = await handler(ctx)
+    const result: ContentHandlerResult = await handler(ctx)
 
     /**
      * Forward explicit Backlit responses unchanged.

@@ -154,7 +154,7 @@ export class ActionDefinition<
    * a handler throws `RuntimeException`.
    *
    * @param ctx - The `Context` for this action, including its arguments and named parameters
-   * @param body - The input of the action, such as the body of an HTTP
+   * @param rawInput - The input of the action, such as the body of an HTTP
    *   request
    *
    * @example
@@ -162,7 +162,7 @@ export class ActionDefinition<
    * const response = await approve.call(ctx, { note: 'Paid' })
    * ```
    */
-  async call(ctx: HandlerContext<Params>, body: unknown): Promise<BacklitResponse> {
+  async call(ctx: HandlerContext<Params>, rawInput: unknown): Promise<BacklitResponse> {
     const handler = this.#handler
 
     /**
@@ -179,10 +179,10 @@ export class ActionDefinition<
      */
     if (this.#schema === undefined) {
       debug('passing unvalidated input to action "%s.%s" (no schema)', this.resource, this.name)
-      return this.#defaultToSuccess(await handler(ctx, body as Input), ctx)
+      return this.#defaultToSuccess(await handler(ctx, rawInput as Input), ctx)
     }
 
-    const result = await this.#schema['~standard'].validate(body)
+    const result = await this.#schema['~standard'].validate(rawInput)
 
     /**
      * Only pass validated input to the handler.

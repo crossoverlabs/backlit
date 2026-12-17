@@ -226,7 +226,7 @@ test.group('Field | text | configure callbacks', () => {
       { role: 'input', variant: 'textarea' },
     ] as const)
     .run(({ assert }, { role, variant }) => {
-      let calledWith: unknown
+      let configuredRow: unknown
       const field = fields
         .text('status', {
           summaryVariant: 'plain',
@@ -234,7 +234,7 @@ test.group('Field | text | configure callbacks', () => {
           inputVariant: variant === 'textarea' ? 'textarea' : 'input',
         })
         .configure((row: { status: string }) => {
-          calledWith = row
+          configuredRow = row
           return { tone: 'success' }
         })
       const node = field[NODE_FOR]({ role })
@@ -242,7 +242,7 @@ test.group('Field | text | configure callbacks', () => {
       const record = { status: 'paid' }
 
       assert.strictEqual(field[VALUE_FOR](record, node, report), 'paid')
-      assert.strictEqual(calledWith, record)
+      assert.strictEqual(configuredRow, record)
     })
 
   test('keep the plain string when a callback returns no tone', ({ assert }) => {

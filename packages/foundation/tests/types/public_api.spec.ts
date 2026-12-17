@@ -523,11 +523,11 @@ test.group('Types | ctx.http', () => {
   })
 
   test('reject undeclared HttpData methods and getters', () => {
-    const readHttp = (http: HttpData) => {
+    const checkUndeclaredHttpMethod = (http: HttpData) => {
       // @ts-expect-error -- HttpData does not declare `negotiate`
       http.negotiate()
     }
-    void readHttp
+    void checkUndeclaredHttpMethod
     /** Type-check these calls without running them. */
     void (() => {
       // @ts-expect-error -- a package declares each method in `interface HttpData`

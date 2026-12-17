@@ -58,14 +58,14 @@ export type ContentResult = Block | ZoneNode | Slot
  * A view or zone handler can return content for the SDK to wrap in a success
  * response, or an explicit response such as `ctx.notFound()`.
  */
-export type ViewResult = ContentResult | BacklitResponse
+export type ContentHandlerResult = ContentResult | BacklitResponse
 
 /**
  * Read data and return view or zone content or a Backlit response.
  */
 export type ContentHandler<Params extends readonly string[]> = (
   ctx: HandlerContext<Params>
-) => ViewResult | Promise<ViewResult>
+) => ContentHandlerResult | Promise<ContentHandlerResult>
 
 /**
  * Receive the action input after any schema validation. Return a Backlit

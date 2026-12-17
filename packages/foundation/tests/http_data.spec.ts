@@ -42,7 +42,7 @@ test.group('HttpData | body', () => {
 
     new HttpDataFactory().merge({ bodyparser }).create()
 
-    assert.equal(bodyparser.reads, 0)
+    assert.equal(bodyparser.parseAttemptCount, 0)
   })
 
   test('reuse the same promise for every call to body()', async ({ assert }) => {
@@ -54,7 +54,7 @@ test.group('HttpData | body', () => {
 
     assert.strictEqual(second, first)
     assert.deepEqual(await first, { id: 1 })
-    assert.equal(bodyparser.reads, 1)
+    assert.equal(bodyparser.parseAttemptCount, 1)
   })
 })
 

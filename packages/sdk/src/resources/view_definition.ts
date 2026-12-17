@@ -12,7 +12,7 @@ import type { Handler } from '@usebacklit/foundation/types'
 import type { BacklitResponse } from '@usebacklit/protocol'
 
 import debug from '../debug.ts'
-import type { ContentHandler, HandlerContext, ViewResult } from '../types/resources.ts'
+import type { ContentHandler, HandlerContext, ContentHandlerResult } from '../types/resources.ts'
 
 /**
  * Define a screen such as `index` or `show` with `Resource.view`. Register the
@@ -154,7 +154,7 @@ export class ViewDefinition<
       )
     }
 
-    const result: ViewResult = await handler(ctx)
+    const result: ContentHandlerResult = await handler(ctx)
 
     /**
      * Forward explicit Backlit responses unchanged.

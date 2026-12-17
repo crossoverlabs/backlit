@@ -27,10 +27,10 @@ export class BooleanRemapper {
    *
    * @example
    * ```ts
-   * const isPaid = new BooleanRemapper().remapShown(record.isPaid, node, record, report)
+   * const isPaid = new BooleanRemapper().remapForDisplay(record.isPaid, node, record, report)
    * ```
    */
-  remapShown(
+  remapForDisplay(
     value: unknown,
     field: Field,
     record: Record<string, unknown>,
@@ -43,7 +43,7 @@ export class BooleanRemapper {
       return report('the field is missing from the record')
     }
 
-    return this.read(value, report)
+    return this.normalizeValue(value, report)
   }
 
   /**
@@ -59,10 +59,10 @@ export class BooleanRemapper {
    *
    * @example
    * ```ts
-   * const isPaid = new BooleanRemapper().read('TRUE', report)
+   * const isPaid = new BooleanRemapper().normalizeValue('TRUE', report)
    * ```
    */
-  read(value: unknown, report: ReportDefect): boolean | null | undefined {
+  normalizeValue(value: unknown, report: ReportDefect): boolean | null | undefined {
     /**
      * Treat null and undefined as missing values.
      */

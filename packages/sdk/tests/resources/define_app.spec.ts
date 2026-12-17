@@ -12,12 +12,12 @@ import { test } from '@japa/runner'
 import { ContextFactory } from '../../src/factories/main.ts'
 import { assertRefused, definitionWith } from '../helpers/app_definition.ts'
 import { VERSION } from '../helpers/resources.ts'
-import { countedResourceMap } from '../helpers/resource_map.ts'
+import { createResourceMapsWithImportLog } from '../helpers/resource_map.ts'
 import { App, defineApp } from '../../src/main.ts'
 
 test.group('defineApp', () => {
   test('return a Foundation App instance', ({ assert }) => {
-    const { resources } = countedResourceMap()
+    const { resources } = createResourceMapsWithImportLog()
 
     const app = defineApp({
       title: 'Acme admin',
@@ -30,7 +30,7 @@ test.group('defineApp', () => {
   })
 
   test('return the manifest without importing any resources', ({ assert }) => {
-    const { resources, imports } = countedResourceMap()
+    const { resources, importAttempts } = createResourceMapsWithImportLog()
 
     const app = defineApp({
       title: 'Acme admin',
@@ -51,11 +51,11 @@ test.group('defineApp', () => {
         { label: 'Customers', to: { resource: 'customers', view: 'index' } },
       ],
     })
-    assert.deepEqual(imports, [])
+    assert.deepEqual(importAttempts, [])
   })
 
   test('import only the requested resource', async ({ assert }) => {
-    const { resources, imports } = countedResourceMap()
+    const { resources, importAttempts } = createResourceMapsWithImportLog()
     const app = defineApp({
       title: 'Acme admin',
       resources,
@@ -69,11 +69,11 @@ test.group('defineApp', () => {
       args: [],
     })
 
-    assert.deepEqual(imports, ['invoices'])
+    assert.deepEqual(importAttempts, ['invoices'])
   })
 
   test('share one import across lookups for the same resource', async ({ assert }) => {
-    const { resources, imports } = countedResourceMap()
+    const { resources, importAttempts } = createResourceMapsWithImportLog()
     const app = defineApp({
       title: 'Acme admin',
       resources,
@@ -104,11 +104,11 @@ test.group('defineApp', () => {
       undefined
     )
 
-    assert.deepEqual(imports, ['invoices'])
+    assert.deepEqual(importAttempts, ['invoices'])
   })
 
   test('render a registered view', async ({ assert }) => {
-    const { resources } = countedResourceMap()
+    const { resources } = createResourceMapsWithImportLog()
     const app = defineApp({
       title: 'Acme admin',
       resources,
@@ -134,7 +134,7 @@ test.group('defineApp', () => {
   })
 
   test('render a registered zone', async ({ assert }) => {
-    const { resources } = countedResourceMap()
+    const { resources } = createResourceMapsWithImportLog()
     const app = defineApp({
       title: 'Acme admin',
       resources,
@@ -167,7 +167,7 @@ test.group('defineApp', () => {
   })
 
   test('invoke a registered action', async ({ assert }) => {
-    const { resources } = countedResourceMap()
+    const { resources } = createResourceMapsWithImportLog()
     const app = defineApp({
       title: 'Acme admin',
       resources,
@@ -187,7 +187,7 @@ test.group('defineApp', () => {
   test('return 404 for a view on the unregistered resource "{resource}"')
     .with([{ resource: 'payments' }, { resource: 'constructor' }, { resource: '__proto__' }])
     .run(async ({ assert }, { resource }) => {
-      const { resources, imports } = countedResourceMap()
+      const { resources, importAttempts } = createResourceMapsWithImportLog()
       const app = defineApp({
         title: 'Acme admin',
         resources,
@@ -206,13 +206,13 @@ test.group('defineApp', () => {
         status: 404,
         message: `Unknown view "${resource}.index"`,
       })
-      assert.deepEqual(imports, [])
+      assert.deepEqual(importAttempts, [])
     })
 
   test('return 404 for a zone on the unregistered resource "{resource}"')
     .with([{ resource: 'payments' }, { resource: 'constructor' }, { resource: '__proto__' }])
     .run(async ({ assert }, { resource }) => {
-      const { resources, imports } = countedResourceMap()
+      const { resources, importAttempts } = createResourceMapsWithImportLog()
       const app = defineApp({
         title: 'Acme admin',
         resources,
@@ -235,13 +235,13 @@ test.group('defineApp', () => {
         status: 404,
         message: `Unknown zone "${resource}.payments"`,
       })
-      assert.deepEqual(imports, [])
+      assert.deepEqual(importAttempts, [])
     })
 
   test('return 404 for an action on the unregistered resource "{resource}"')
     .with([{ resource: 'payments' }, { resource: 'constructor' }, { resource: '__proto__' }])
     .run(async ({ assert }, { resource }) => {
-      const { resources, imports } = countedResourceMap()
+      const { resources, importAttempts } = createResourceMapsWithImportLog()
       const app = defineApp({
         title: 'Acme admin',
         resources,
@@ -261,13 +261,13 @@ test.group('defineApp', () => {
         status: 404,
         message: `Unknown action "${resource}.approve"`,
       })
-      assert.deepEqual(imports, [])
+      assert.deepEqual(importAttempts, [])
     })
 
   test('return 404 for unknown views, zones and actions on a registered resource', async ({
     assert,
   }) => {
-    const { resources } = countedResourceMap()
+    const { resources } = createResourceMapsWithImportLog()
     const app = defineApp({
       title: 'Acme admin',
       resources,
@@ -293,7 +293,7 @@ test.group('defineApp', () => {
     assert,
   }) => {
     assert.plan(2)
-    const { misnamedResources } = countedResourceMap()
+    const { misnamedResources } = createResourceMapsWithImportLog()
     const app = defineApp({
       title: 'Acme admin',
       resources: misnamedResources,
@@ -320,7 +320,7 @@ test.group('defineApp', () => {
     assert,
   }) => {
     assert.plan(2)
-    const { noDefaultResources } = countedResourceMap()
+    const { noDefaultResources } = createResourceMapsWithImportLog()
     const app = defineApp({
       title: 'Acme admin',
       resources: noDefaultResources,
@@ -344,10 +344,10 @@ test.group('defineApp', () => {
   })
 
   test('propagate the original resource import error', async ({ assert }) => {
-    const { unstableResources, unstableError } = countedResourceMap()
+    const { resourcesThatFailFirstImport, firstImportError } = createResourceMapsWithImportLog()
     const app = defineApp({
       title: 'Acme admin',
-      resources: unstableResources,
+      resources: resourcesThatFailFirstImport,
       home: { resource: 'invoices', view: 'index' },
       navigation: [],
     })
@@ -359,14 +359,14 @@ test.group('defineApp', () => {
     })
 
     await assert.rejects(() => call, 'The disk is busy')
-    assert.strictEqual(await call.catch((error: unknown) => error), unstableError)
+    assert.strictEqual(await call.catch((error: unknown) => error), firstImportError)
   })
 
   test('retry a failed resource import on the next lookup', async ({ assert }) => {
-    const { unstableResources, imports } = countedResourceMap()
+    const { resourcesThatFailFirstImport, importAttempts } = createResourceMapsWithImportLog()
     const app = defineApp({
       title: 'Acme admin',
-      resources: unstableResources,
+      resources: resourcesThatFailFirstImport,
       home: { resource: 'invoices', view: 'index' },
       navigation: [],
     })
@@ -393,7 +393,7 @@ test.group('defineApp', () => {
       status: 200,
       content: [{ kind: 'note', title: 'Invoices' }],
     })
-    assert.deepEqual(imports, ['invoices', 'invoices'])
+    assert.deepEqual(importAttempts, ['invoices', 'invoices'])
   })
 
   test('throw InvalidArgumentsException for a non-function resource entry', ({ assert }) => {
@@ -405,7 +405,7 @@ test.group('defineApp', () => {
   })
 
   test('accept an unknown view name without loading the resource', ({ assert }) => {
-    const { resources, imports } = countedResourceMap()
+    const { resources, importAttempts } = createResourceMapsWithImportLog()
 
     const app = defineApp({
       title: 'Acme admin',
@@ -415,7 +415,7 @@ test.group('defineApp', () => {
     })
 
     assert.deepEqual(app.getManifest()?.home, { resource: 'invoices', view: 'archive' })
-    assert.deepEqual(imports, [])
+    assert.deepEqual(importAttempts, [])
   })
 
   test('throw InvalidArgumentsException when the options are {label}')

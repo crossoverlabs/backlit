@@ -13,10 +13,10 @@ import type { BodyparserContract } from '../../src/types.ts'
  * Parse an in-memory body with the Fetch API. Invalid JSON throws a
  * `SyntaxError` and invalid form data throws a `TypeError`. Return form
  * fields as an object and other content as text. Count every parse attempt,
- * including failures, in `reads`.
+ * including failures, in `parseAttemptCount`.
  */
 export class FakeBodyparserAdapter implements BodyparserContract {
-  reads = 0
+  parseAttemptCount = 0
   #body: string
   #contentType: string
 
@@ -26,7 +26,7 @@ export class FakeBodyparserAdapter implements BodyparserContract {
   }
 
   async body() {
-    this.reads++
+    this.parseAttemptCount++
     const response = new Response(this.#body, { headers: { 'content-type': this.#contentType } })
     if (this.#contentType.includes('json')) {
       return response.json()

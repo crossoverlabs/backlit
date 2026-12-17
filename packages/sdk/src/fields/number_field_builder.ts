@@ -216,9 +216,9 @@ export class NumberFieldBuilder<
    * const score = fields.number('score').configure({ format: 'percent', decimals: 1 })
    * ```
    */
-  configure<R = Row, NextFormat extends NumberFieldFormat = Format>(
+  configure<NextRow = Row, NextFormat extends NumberFieldFormat = Format>(
     options: { format?: NextFormat } & NumberFieldOptions<NoInfer<NextFormat>>
-  ): NumberFieldBuilder<Name, R, NextFormat>
+  ): NumberFieldBuilder<Name, NextRow, NextFormat>
   configure<NextRow = Row>(
     optionsOrCallback: NumberFieldOptions | NumberFieldConfigureCallback<NextRow>
   ): NumberFieldBuilder<Name, Row & NextRow, NumberFieldFormat> {

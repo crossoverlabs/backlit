@@ -40,48 +40,51 @@ export const builtinRemappers: {
   summary: {
     boolean: {
       remap: (value, field, record, _registry, report) =>
-        booleanRemapper.remapShown(value, field, record, report),
+        booleanRemapper.remapForDisplay(value, field, record, report),
       defaultVariant: 'check',
     },
     text: {
       remap: (value, field, record, _registry, report) =>
-        textRemapper.remapShown(value, field, record, report),
+        textRemapper.remapForDisplay(value, field, record, report),
       defaultVariant: 'plain',
     },
     number: {
       remap: (value, field, record, _registry, report) =>
-        numberRemapper.remapShown(value, field, record, report),
+        numberRemapper.remapForDisplay(value, field, record, report),
       defaultVariant: 'plain',
     },
   },
   detail: {
     boolean: {
       remap: (value, field, record, _registry, report) =>
-        booleanRemapper.remapShown(value, field, record, report),
+        booleanRemapper.remapForDisplay(value, field, record, report),
       defaultVariant: 'check',
     },
     text: {
       remap: (value, field, record, _registry, report) =>
-        textRemapper.remapShown(value, field, record, report),
+        textRemapper.remapForDisplay(value, field, record, report),
       defaultVariant: 'plain',
     },
     number: {
       remap: (value, field, record, _registry, report) =>
-        numberRemapper.remapShown(value, field, record, report),
+        numberRemapper.remapForDisplay(value, field, record, report),
       defaultVariant: 'plain',
     },
   },
   input: {
     boolean: {
-      remap: (value, _field, _record, _registry, report) => booleanRemapper.read(value, report),
+      remap: (value, _field, _record, _registry, report) =>
+        booleanRemapper.normalizeValue(value, report),
       defaultVariant: 'checkbox',
     },
     text: {
-      remap: (value, _field, _record, _registry, report) => textRemapper.read(value, report),
+      remap: (value, _field, _record, _registry, report) =>
+        textRemapper.normalizeValue(value, report),
       defaultVariant: 'input',
     },
     number: {
-      remap: (value, _field, _record, _registry, report) => numberRemapper.read(value, report),
+      remap: (value, _field, _record, _registry, report) =>
+        numberRemapper.normalizeValue(value, report),
       defaultVariant: 'input',
     },
   },

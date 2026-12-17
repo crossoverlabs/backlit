@@ -144,19 +144,19 @@ test.group('HttpKernel | entry points', () => {
     })
 
     assert.deepEqual(inputs, ['amount'])
-    assert.equal(bodyparser.reads, 1)
+    assert.equal(bodyparser.parseAttemptCount, 1)
   })
 
   test('reuse the parsed action input when the handler calls ctx.http.body()', async ({
     assert,
   }) => {
-    const reads: { input: unknown; body: unknown }[] = []
+    const handlerReads: { input: unknown; body: unknown }[] = []
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'update' },
       {
         isPublic: true,
         call: async (ctx, input) => {
-          reads.push({ input, body: await ctx.http?.body() })
+          handlerReads.push({ input, body: await ctx.http?.body() })
           return refresh()
         },
       }
@@ -171,9 +171,9 @@ test.group('HttpKernel | entry points', () => {
       args: [],
     })
 
-    assert.lengthOf(reads, 1)
-    assert.strictEqual(reads[0]?.body, reads[0]?.input)
-    assert.equal(bodyparser.reads, 1)
+    assert.lengthOf(handlerReads, 1)
+    assert.strictEqual(handlerReads[0]?.body, handlerReads[0]?.input)
+    assert.equal(bodyparser.parseAttemptCount, 1)
   })
 
   test('read no body for a view', async ({ assert }) => {
@@ -192,7 +192,7 @@ test.group('HttpKernel | entry points', () => {
     })
 
     assert.equal(reply.status, 200)
-    assert.equal(bodyparser.reads, 0)
+    assert.equal(bodyparser.parseAttemptCount, 0)
   })
 
   test('run middleware in registration order before the handler', async ({ assert }) => {
@@ -281,7 +281,7 @@ test.group('HttpKernel | zones and args', () => {
     })
 
     assert.equal(reply.status, 200)
-    assert.equal(bodyparser.reads, 0)
+    assert.equal(bodyparser.parseAttemptCount, 0)
     assert.lengthOf(zoneContexts, 1)
     assert.equal(zoneContexts[0]?.kind, 'zone')
     assert.equal(zoneContexts[0]?.name, 'payments')
@@ -462,7 +462,7 @@ test.group('HttpKernel | unknown address', () => {
     )
 
     assert.equal(reply.status, 404)
-    assert.equal(bodyparser.reads, 0)
+    assert.equal(bodyparser.parseAttemptCount, 0)
   })
 })
 

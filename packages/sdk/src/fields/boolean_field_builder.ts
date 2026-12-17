@@ -96,7 +96,7 @@ export class BooleanFieldBuilder<Name extends string = string, Row = unknown>
    * const isPaid = fields.boolean('isPaid').configure({ summaryVariant: 'badge' })
    * ```
    */
-  configure<R = Row>(options: BooleanFieldOptions): BooleanFieldBuilder<Name, R> {
+  configure<NextRow = Row>(options: BooleanFieldOptions): BooleanFieldBuilder<Name, NextRow> {
     return new BooleanFieldBuilder(this.#name, { ...this.#options, ...options })
   }
 

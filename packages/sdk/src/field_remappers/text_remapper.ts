@@ -27,10 +27,10 @@ export class TextRemapper {
    *
    * @example
    * ```ts
-   * const title = new TextRemapper().remapShown(record.title, node, record, report)
+   * const title = new TextRemapper().remapForDisplay(record.title, node, record, report)
    * ```
    */
-  remapShown(
+  remapForDisplay(
     value: unknown,
     field: Field,
     record: Record<string, unknown>,
@@ -43,7 +43,7 @@ export class TextRemapper {
       return report('the field is missing from the record')
     }
 
-    return this.read(value, report)
+    return this.normalizeValue(value, report)
   }
 
   /**
@@ -58,10 +58,10 @@ export class TextRemapper {
    *
    * @example
    * ```ts
-   * const title = new TextRemapper().read(42, report)
+   * const title = new TextRemapper().normalizeValue(42, report)
    * ```
    */
-  read(value: unknown, report: ReportDefect): string | null | undefined {
+  normalizeValue(value: unknown, report: ReportDefect): string | null | undefined {
     const isFiniteNumber = typeof value === 'number' && Number.isFinite(value)
 
     /**

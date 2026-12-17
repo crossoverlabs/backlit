@@ -10,14 +10,14 @@
 import type { Assert } from '@japa/assert'
 import { InvalidArgumentsException } from '@poppinss/exception'
 
-import { countedResourceMap } from './resource_map.ts'
+import { createResourceMapsWithImportLog } from './resource_map.ts'
 import { defineApp, type AppDefinition, type ResourceMap } from '../../src/main.ts'
 
 /**
  * Start with a valid app definition and apply the supplied overrides.
  */
 export function definitionWith(options: Record<string, unknown>): AppDefinition<ResourceMap> {
-  const { resources } = countedResourceMap()
+  const { resources } = createResourceMapsWithImportLog()
   return {
     title: 'Acme admin',
     resources,

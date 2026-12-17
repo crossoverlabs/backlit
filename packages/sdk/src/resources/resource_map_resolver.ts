@@ -125,8 +125,8 @@ export class ResourceMapResolver implements Resolver {
      * The module does not export its resource as default
      */
     const resource: Resource | undefined = resourceModule?.default
-    const hasNoDefaultExport = resource === undefined || resource === null
-    if (hasNoDefaultExport) {
+    const isResourceMissing = resource === undefined || resource === null
+    if (isResourceMissing) {
       throw new RuntimeException(
         `The module registered as "${name}" has no default export. Set the default export to defineResource('${name}')`
       )

@@ -609,13 +609,13 @@ test.group('AdonisJS adapter | body', () => {
   })
 
   test('return the action input from ctx.http.body()', async ({ assert }) => {
-    const reads: { input: unknown; body: unknown }[] = []
+    const handlerReads: { input: unknown; body: unknown }[] = []
     const resolver = new FakeResolver().addAction(
       { resource: 'orders', action: 'create' },
       {
         isPublic: true,
         call: async (ctx, input) => {
-          reads.push({ input, body: await ctx.http?.body() })
+          handlerReads.push({ input, body: await ctx.http?.body() })
           return success()
         },
       }
@@ -627,9 +627,9 @@ test.group('AdonisJS adapter | body', () => {
       body: new URLSearchParams([['email', 'a@example.com']]),
     })
 
-    assert.lengthOf(reads, 1)
-    assert.deepEqual(reads[0]?.body, { email: 'a@example.com' })
-    assert.strictEqual(reads[0]?.body, reads[0]?.input)
+    assert.lengthOf(handlerReads, 1)
+    assert.deepEqual(handlerReads[0]?.body, { email: 'a@example.com' })
+    assert.strictEqual(handlerReads[0]?.body, handlerReads[0]?.input)
   })
 })
 
