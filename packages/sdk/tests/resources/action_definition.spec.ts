@@ -12,7 +12,7 @@ import * as z from 'zod'
 
 import { defineResource } from '../../src/main.ts'
 import { ContextFactory } from '../../src/factories/main.ts'
-import { appOf, schemaWithIssues, VERSION } from '../helpers/resources.ts'
+import { createAppWithResources, schemaWithIssues, VERSION } from '../helpers/resources.ts'
 
 test.group('ActionDefinition', () => {
   test('pass the validated input to the handler', async ({ assert }) => {
@@ -23,7 +23,7 @@ test.group('ActionDefinition', () => {
       return undefined
     })
 
-    await appOf(invoices).invokeAction(
+    await createAppWithResources(invoices).invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'approve', args: ['7'] },
       { note: '  Paid  ', ignored: true }
@@ -49,7 +49,7 @@ test.group('ActionDefinition', () => {
         return undefined
       })
 
-    const response = await appOf(invoices).invokeAction(
+    const response = await createAppWithResources(invoices).invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'approve', args: ['7'] },
       { note: 'ok', lines: [{ amount: 10 }, { amount: 'ten' }] }
@@ -79,7 +79,7 @@ test.group('ActionDefinition', () => {
       )
       .use(() => undefined)
 
-    const response = await appOf(invoices).invokeAction(
+    const response = await createAppWithResources(invoices).invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'approve', args: [] },
       { lines: [] }
@@ -106,7 +106,7 @@ test.group('ActionDefinition', () => {
       )
       .use(() => undefined)
 
-    const response = await appOf(invoices).invokeAction(
+    const response = await createAppWithResources(invoices).invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'approve', args: [] },
       { note: 'ok' }
@@ -126,7 +126,7 @@ test.group('ActionDefinition', () => {
       .action('approve', [], z.object({ note: z.string() }, 'Send an object'))
       .use(() => undefined)
 
-    const response = await appOf(invoices).invokeAction(
+    const response = await createAppWithResources(invoices).invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'approve', args: [] },
       'not an object'
@@ -148,7 +148,7 @@ test.group('ActionDefinition', () => {
       return undefined
     })
 
-    await appOf(invoices).invokeAction(
+    await createAppWithResources(invoices).invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'archive', args: ['7'] },
       { reason: 'duplicate' }
@@ -161,7 +161,7 @@ test.group('ActionDefinition', () => {
     const invoices = defineResource('invoices')
     invoices.action('archive', ['id']).use(async () => undefined)
 
-    const response = await appOf(invoices).invokeAction(
+    const response = await createAppWithResources(invoices).invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'archive', args: ['7'] },
       undefined
@@ -175,7 +175,7 @@ test.group('ActionDefinition', () => {
     const show = invoices.view('show', ['id'])
     invoices.action('approve', ['id']).use((ctx) => ctx.redirect(show, [ctx.params.id]))
 
-    const response = await appOf(invoices).invokeAction(
+    const response = await createAppWithResources(invoices).invokeAction(
       new ContextFactory().merge({ kind: 'action', user: {} }).create(),
       { resource: 'invoices', action: 'approve', args: ['7'] },
       undefined
@@ -195,7 +195,7 @@ test.group('ActionDefinition', () => {
 
     await assert.rejects(
       () =>
-        appOf(invoices).invokeAction(
+        createAppWithResources(invoices).invokeAction(
           new ContextFactory().merge({ kind: 'action', user: {} }).create(),
           { resource: 'invoices', action: 'approve', args: [] },
           undefined

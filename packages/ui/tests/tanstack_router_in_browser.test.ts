@@ -58,12 +58,12 @@ test('with unsaved changes, the browser warns before it leaves an app on TanStac
   await appPage.open(TANSTACK_APP_PAGE)
   await appPage.click('checkbox', 'Unsaved changes')
 
-  expect(await appPage.leave()).toBe('beforeunload')
+  expect(await appPage.attemptToLeave()).toBe('beforeunload')
 })
 
 test('with no unsaved changes, the browser leaves an app on TanStack Router with no warning', async () => {
   await appPage.open(TANSTACK_APP_PAGE)
   await appPage.click('link', 'Invoices')
 
-  expect(await appPage.leave()).toBe('none')
+  expect(await appPage.attemptToLeave()).toBe('none')
 })

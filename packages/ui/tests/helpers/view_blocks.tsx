@@ -10,7 +10,7 @@ import {
   type ComponentRegistry,
 } from '../../src/main.ts'
 import { NoteBlock, noteBlock, RowBlock } from './blocks.tsx'
-import { fakeServer, success } from './backlit_server.tsx'
+import { createTestServer, success } from './backlit_server.tsx'
 
 /**
  * Additional block kinds registered by `BacklitView` tests:
@@ -113,7 +113,7 @@ export const NOTES_ZONE_ID = 'invoices.notes:42'
  * zone nesting an `activity` zone, and a sibling `notes` zone.
  */
 export function invoiceViewServer() {
-  return fakeServer({
+  return createTestServer({
     [HOME_VIEW_URL]: success([noteBlock('All invoices')]),
     [INVOICE_VIEW_URL]: success([
       noteBlock('Invoice 42'),

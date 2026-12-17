@@ -6,7 +6,7 @@ import type { ConditionCheckOptions, Defect } from '../../src/main.ts'
  * Read paths with `get` from React Hook Form and collect reported defects
  * in `defects`.
  */
-export function formWith(data: Record<string, unknown>) {
+export function createFormState(data: Record<string, unknown>) {
   const defects: Defect[] = []
   const options = {
     values: data,
@@ -20,7 +20,7 @@ export function formWith(data: Record<string, unknown>) {
 
 /** A form with one value in each value state: text, blank, zero, false, null, a list, and an empty list. */
 export function formWithValueStates() {
-  return formWith({
+  return createFormState({
     text: 'a',
     blank: '',
     zero: 0,
@@ -33,7 +33,7 @@ export function formWithValueStates() {
 
 /** An order form with values to compare: text, numbers, arrays, and a null. */
 export function orderForm() {
-  return formWith({
+  return createFormState({
     status: 'placed',
     fallback: 'placed',
     estimate: 120,

@@ -11,14 +11,14 @@ import { test } from '@japa/runner'
 
 import { defineResource } from '../../src/main.ts'
 import { ContextFactory } from '../../src/factories/main.ts'
-import { appOf, note, VERSION } from '../helpers/resources.ts'
+import { createAppWithResources, note, VERSION } from '../helpers/resources.ts'
 
 test.group('ViewDefinition', () => {
   test('wrap a single node from the handler in a success response', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.view('show', ['id']).use((ctx) => note(`Invoice ${ctx.params.id}`))
 
-    const response = await appOf(invoices).renderView(
+    const response = await createAppWithResources(invoices).renderView(
       new ContextFactory().merge({ kind: 'view', user: {} }).create(),
       {
         resource: 'invoices',
@@ -39,7 +39,7 @@ test.group('ViewDefinition', () => {
     const invoices = defineResource('invoices')
     invoices.view('index').use(async () => [note('Paid'), note('Due')])
 
-    const response = await appOf(invoices).renderView(
+    const response = await createAppWithResources(invoices).renderView(
       new ContextFactory().merge({ kind: 'view', user: {} }).create(),
       {
         resource: 'invoices',
@@ -63,7 +63,7 @@ test.group('ViewDefinition', () => {
     const invoices = defineResource('invoices')
     invoices.view('show', ['id']).use((ctx) => ctx.notFound(`No invoice ${ctx.params.id}`))
 
-    const response = await appOf(invoices).renderView(
+    const response = await createAppWithResources(invoices).renderView(
       new ContextFactory().merge({ kind: 'view', user: {} }).create(),
       {
         resource: 'invoices',
@@ -87,7 +87,7 @@ test.group('ViewDefinition', () => {
       .use(() => note('First'))
       .use(() => note('Second'))
 
-    const response = await appOf(invoices).renderView(
+    const response = await createAppWithResources(invoices).renderView(
       new ContextFactory().merge({ kind: 'view', user: {} }).create(),
       {
         resource: 'invoices',
@@ -110,7 +110,7 @@ test.group('ViewDefinition', () => {
 
     await assert.rejects(
       () =>
-        appOf(invoices).renderView(
+        createAppWithResources(invoices).renderView(
           new ContextFactory().merge({ kind: 'view', user: {} }).create(),
           {
             resource: 'invoices',

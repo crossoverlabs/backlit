@@ -121,7 +121,7 @@ test('DefaultShell renders only the toggle control in the header, with no search
 
 test('DefaultShell omits the brand logo and title when the manifest title is empty', async () => {
   const server = shellServer()
-  server.set('/backlit/manifest', { ...SHELL_MANIFEST, title: '' })
+  server.setResponse('/backlit/manifest', { ...SHELL_MANIFEST, title: '' })
   const { Provider } = shellProvider('/', { fetch: server.fetch })
 
   await render(
@@ -535,7 +535,7 @@ test('DefaultShell shows the sidebar when its parent sets controlled sidebarOpen
 
 test('DefaultShell shows a sidebar skeleton with loading status and stable data-slot names while the manifest loads', async () => {
   const server = shellServer()
-  server.hold('/backlit/manifest')
+  server.delayResponses('/backlit/manifest')
   const { Provider } = shellProvider('/', { fetch: server.fetch })
 
   await render(
@@ -556,7 +556,7 @@ test('DefaultShell shows a sidebar skeleton with loading status and stable data-
 
 test('DefaultShell replaces the sidebar skeleton with manifest entries once the manifest loads', async () => {
   const server = shellServer()
-  server.hold('/backlit/manifest')
+  server.delayResponses('/backlit/manifest')
   const { Provider } = shellProvider('/', { fetch: server.fetch })
 
   await render(
@@ -568,7 +568,7 @@ test('DefaultShell replaces the sidebar skeleton with manifest entries once the 
 
   await expect.element(page.getByRole('status', { name: 'Loading navigation' })).toBeVisible()
 
-  server.release('/backlit/manifest')
+  server.sendNextResponse('/backlit/manifest')
 
   const sidebar = page.getByRole('navigation', { name: 'Main' })
   await expect
@@ -581,7 +581,7 @@ test('DefaultShell replaces the sidebar skeleton with manifest entries once the 
 
 test('DefaultShell hides the sidebar skeleton when the manifest fails to load', async () => {
   const server = shellServer()
-  server.fail('/backlit/manifest', 500, 'Manifest unavailable')
+  server.setErrorResponse('/backlit/manifest', 500, 'Manifest unavailable')
   const { Provider } = shellProvider('/', { fetch: server.fetch })
 
   await render(
@@ -601,7 +601,7 @@ test('DefaultShell hides the sidebar skeleton when the manifest fails to load', 
 
 test('DefaultShell activates the progress bar while a Backlit view request is pending and clears it when settled', async () => {
   const server = shellServer()
-  server.hold('/backlit/views/invoices/index')
+  server.delayResponses('/backlit/views/invoices/index')
   const { Provider } = shellProvider('/', { fetch: server.fetch })
 
   await render(
@@ -612,11 +612,11 @@ test('DefaultShell activates the progress bar while a Backlit view request is pe
   )
 
   await expect.element(page.getByRole('link', { name: 'Invoices' })).toBeVisible()
-  await expect.poll(() => server.calls).toContain('/backlit/views/invoices/index')
+  await expect.poll(() => server.requestedUrls).toContain('/backlit/views/invoices/index')
   const progressBar = page.elementLocator(elementBySlot('progress-bar'))
   await expect.element(progressBar).toHaveAttribute('data-active', 'true')
 
-  server.release('/backlit/views/invoices/index')
+  server.sendNextResponse('/backlit/views/invoices/index')
 
   await expect.element(page.getByRole('heading', { name: 'All invoices' })).toBeVisible()
   await expect.element(progressBar).toHaveAttribute('data-active', 'false')
@@ -624,7 +624,7 @@ test('DefaultShell activates the progress bar while a Backlit view request is pe
 
 test('DefaultShell sets aria-busy="true" on the content panel while a Backlit view request is pending and clears it when settled', async () => {
   const server = shellServer()
-  server.hold('/backlit/views/invoices/index')
+  server.delayResponses('/backlit/views/invoices/index')
   const { Provider } = shellProvider('/', { fetch: server.fetch })
 
   await render(
@@ -635,11 +635,11 @@ test('DefaultShell sets aria-busy="true" on the content panel while a Backlit vi
   )
 
   await expect.element(page.getByRole('link', { name: 'Invoices' })).toBeVisible()
-  await expect.poll(() => server.calls).toContain('/backlit/views/invoices/index')
+  await expect.poll(() => server.requestedUrls).toContain('/backlit/views/invoices/index')
   const panel = page.getByRole('main')
   await expect.element(panel).toHaveAttribute('aria-busy', 'true')
 
-  server.release('/backlit/views/invoices/index')
+  server.sendNextResponse('/backlit/views/invoices/index')
 
   await expect.element(page.getByRole('heading', { name: 'All invoices' })).toBeVisible()
   await expect.element(panel).not.toHaveAttribute('aria-busy')
@@ -750,7 +750,7 @@ test('DefaultShell has no axe-core violations in dark mode when loaded', async (
 
 test('DefaultShell has no axe-core violations in light mode while the manifest loads', async () => {
   const server = shellServer()
-  server.hold('/backlit/manifest')
+  server.delayResponses('/backlit/manifest')
   const { Provider } = shellProvider('/', { fetch: server.fetch })
 
   await render(
@@ -767,7 +767,7 @@ test('DefaultShell has no axe-core violations in light mode while the manifest l
 test('DefaultShell has no axe-core violations in dark mode while the manifest loads', async () => {
   enableDarkMode()
   const server = shellServer()
-  server.hold('/backlit/manifest')
+  server.delayResponses('/backlit/manifest')
   const { Provider } = shellProvider('/', { fetch: server.fetch })
 
   await render(

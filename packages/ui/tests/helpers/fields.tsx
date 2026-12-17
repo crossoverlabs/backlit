@@ -60,7 +60,7 @@ export function ratingInputField() {
  * `defects`, layers `components` over the built-in components, and layers
  * `icons` over the default icons.
  */
-export function providerWith(components?: ComponentRegistry, icons?: IconRegistry) {
+export function createFieldTestProvider(components?: ComponentRegistry, icons?: IconRegistry) {
   const defects: Defect[] = []
   const router = createMemoryRouter('/')
   function Provider({ children }: { children: React.ReactNode }) {

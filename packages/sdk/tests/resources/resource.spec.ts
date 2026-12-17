@@ -12,7 +12,7 @@ import { test } from '@japa/runner'
 
 import { defineResource } from '../../src/main.ts'
 import { ContextFactory } from '../../src/factories/main.ts'
-import { appOf, note, VERSION } from '../helpers/resources.ts'
+import { createAppWithResources, note, VERSION } from '../helpers/resources.ts'
 
 test.group('Resource | definitions', () => {
   test('create a named resource with no views, zones or actions', ({ assert }) => {
@@ -116,7 +116,7 @@ test.group('Resource | access', () => {
     const invoices = defineResource('invoices')
     invoices.view('index').use(() => note('Invoices'))
 
-    const response = await appOf(invoices).renderView(
+    const response = await createAppWithResources(invoices).renderView(
       new ContextFactory().merge({ kind: 'view' }).create(),
       {
         resource: 'invoices',
@@ -147,7 +147,7 @@ test.group('Resource | access', () => {
       .action('subscribe')
       .public()
       .use(() => undefined)
-    const app = appOf(invoices)
+    const app = createAppWithResources(invoices)
 
     const view = await app.renderView(new ContextFactory().merge({ kind: 'view' }).create(), {
       resource: 'invoices',
@@ -176,7 +176,7 @@ test.group('Resource | access', () => {
     const invoices = defineResource('invoices')
     invoices.view('show', ['id']).use((ctx) => note(ctx.params.id))
 
-    const response = await appOf(invoices).renderView(
+    const response = await createAppWithResources(invoices).renderView(
       new ContextFactory().merge({ kind: 'view', user: {} }).create(),
       {
         resource: 'invoices',

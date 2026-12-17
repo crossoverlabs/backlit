@@ -11,7 +11,7 @@ import { test } from '@japa/runner'
 
 import { defineResource } from '../../src/main.ts'
 import { ContextFactory, HttpDataFactory } from '../../src/factories/main.ts'
-import { appOf, note, VERSION } from '../helpers/resources.ts'
+import { createAppWithResources, note, VERSION } from '../helpers/resources.ts'
 
 test.group('ZoneDefinition', () => {
   test('return the zone node with its default ID in a success response', async ({ assert }) => {
@@ -20,7 +20,7 @@ test.group('ZoneDefinition', () => {
       .zone('payments', ['id', 'year'])
       .use((ctx) => note(`Paid ${ctx.params.id} ${ctx.params.year}`))
 
-    const response = await appOf(invoices).renderZone(
+    const response = await createAppWithResources(invoices).renderZone(
       new ContextFactory().merge({ kind: 'zone', user: {} }).create(),
       {
         resource: 'invoices',
@@ -48,7 +48,7 @@ test.group('ZoneDefinition', () => {
     const invoices = defineResource('invoices')
     invoices.zone('payments', ['id']).use(() => [note('Paid'), note('Due')])
 
-    const response = await appOf(invoices).renderZone(
+    const response = await createAppWithResources(invoices).renderZone(
       new ContextFactory()
         .merge({
           kind: 'zone',
@@ -85,7 +85,7 @@ test.group('ZoneDefinition', () => {
     const invoices = defineResource('invoices')
     invoices.zone('totals').use(() => note('Total'))
 
-    const response = await appOf(invoices).renderZone(
+    const response = await createAppWithResources(invoices).renderZone(
       new ContextFactory()
         .merge({
           kind: 'zone',
@@ -105,7 +105,7 @@ test.group('ZoneDefinition', () => {
     const invoices = defineResource('invoices')
     invoices.zone('payments', ['id']).use((ctx) => ctx.fail('Payments are offline', 503))
 
-    const response = await appOf(invoices).renderZone(
+    const response = await createAppWithResources(invoices).renderZone(
       new ContextFactory().merge({ kind: 'zone', user: {} }).create(),
       {
         resource: 'invoices',
@@ -134,7 +134,7 @@ test.group('ZoneDefinition', () => {
 
     await assert.rejects(
       () =>
-        appOf(invoices).renderZone(
+        createAppWithResources(invoices).renderZone(
           new ContextFactory().merge({ kind: 'zone', user: {} }).create(),
           {
             resource: 'invoices',

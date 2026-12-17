@@ -3,10 +3,10 @@ import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 
 import { FieldValue } from '../src/main.ts'
-import { numberField, providerWith } from './helpers/fields.tsx'
+import { numberField, createFieldTestProvider } from './helpers/fields.tsx'
 
 test('a file size shows 318,000 as "318 ko" in French', async () => {
-  const { Provider } = providerWith()
+  const { Provider } = createFieldTestProvider()
   await render(
     <span data-testid="cell">
       <FieldValue

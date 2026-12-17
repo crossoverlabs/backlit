@@ -4,10 +4,10 @@ import { render } from 'vitest-browser-react'
 
 import { FieldInput } from '../src/main.ts'
 import { TestForm } from './helpers/form.tsx'
-import { numberField, providerWith } from './helpers/fields.tsx'
+import { numberField, createFieldTestProvider } from './helpers/fields.tsx'
 
 test('a measurement shows its unit before the value in Swahili', async () => {
-  const { Provider } = providerWith()
+  const { Provider } = createFieldTestProvider()
   await render(
     <TestForm values={{ stock: 2.4 }}>
       <FieldInput
@@ -23,7 +23,7 @@ test('a measurement shows its unit before the value in Swahili', async () => {
 })
 
 test('a measurement shows "km" before the value and "/saa" after it in Swahili', async () => {
-  const { Provider } = providerWith()
+  const { Provider } = createFieldTestProvider()
   await render(
     <TestForm values={{ stock: 88 }}>
       <FieldInput

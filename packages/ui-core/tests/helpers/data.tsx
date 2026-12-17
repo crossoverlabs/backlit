@@ -25,15 +25,15 @@ import {
   type ZoneRequestStatus,
 } from '../../src/main.ts'
 
-/** What the fake server answers to one path. */
-export type Answer = {
+/** The response configured for one URL. */
+export type TestResponse = {
   status?: number
   contentType?: string
   body: unknown
 }
 
 /** One call of the fake `fetch`. */
-export type FetchCall = {
+export type RecordedRequest = {
   url: string
   signal: AbortSignal | null
   zoneId: string | null
@@ -43,7 +43,7 @@ export type FetchCall = {
 const BACKLIT_MEDIA_TYPE = 'application/vnd.backlit+json'
 
 /** A `success` response with `content`. */
-export function success(content: Slot): Answer {
+export function success(content: Slot): TestResponse {
   return {
     contentType: BACKLIT_MEDIA_TYPE,
     body: { backlit: '0.4.0', type: 'success', status: 200, content },
@@ -51,7 +51,7 @@ export function success(content: Slot): Answer {
 }
 
 /** The manifest of the fake app. Its home view is `invoices.index`. */
-export const MANIFEST: Answer = {
+export const MANIFEST: TestResponse = {
   contentType: BACKLIT_MEDIA_TYPE,
   body: {
     backlit: '0.4.0',
@@ -61,11 +61,11 @@ export const MANIFEST: Answer = {
   },
 }
 
-/** Builds a manifest answer with the given navigation entries and optional home view. */
-export function manifestWith(
+/** Builds a manifest response with the given navigation entries and optional home view. */
+export function createManifestResponse(
   navigation: { label: string; to: ViewEntryAddress }[],
   home: ViewEntryAddress = { resource: 'invoices', view: 'index' }
-): Answer {
+): TestResponse {
   return {
     contentType: BACKLIT_MEDIA_TYPE,
     body: {
@@ -94,37 +94,34 @@ export function zone(name: string, content: Slot, args: string[] = ['42']): Zone
 }
 
 /**
- * A fake Backlit server behind the `fetch` that the app gives. It answers
- * each path from a table. It holds the answers of a path while the test
- * holds the path, and gives them in order on `release`. An aborted request
- * rejects with the reason of its signal, as `fetch` does. Each call goes
- * into `calls`.
+ * Record requests and return the response configured for each URL.
+ * Tests can delay responses and then send them in request order.
  */
-export function fakeServer(answers: Record<string, Answer>) {
-  const table = new Map(Object.entries(answers))
+export function createTestServer(initialResponses: Record<string, TestResponse>) {
+  const responsesByUrl = new Map(Object.entries(initialResponses))
   const pendingResponsesByUrl = new Map<string, (() => void)[]>()
-  const calls: FetchCall[] = []
+  const recordedRequests: RecordedRequest[] = []
 
   const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
     const signal = init?.signal ?? null
-    calls.push({
+    recordedRequests.push({
       url,
       signal,
       zoneId: new Headers(init?.headers).get('x-backlit-zone-id'),
       startedAtMilliseconds: Date.now(),
     })
-    const answer = table.get(url)
-    if (answer === undefined) {
-      throw new Error(`The fake server has no answer for ${url}`)
+    const response = responsesByUrl.get(url)
+    if (response === undefined) {
+      throw new Error(`The fake server has no response for ${url}`)
     }
 
     return new Promise<Response>((resolve, reject) => {
       const respond = () => {
         resolve(
-          new Response(JSON.stringify(answer.body), {
-            status: answer.status ?? 200,
-            headers: { 'content-type': answer.contentType ?? BACKLIT_MEDIA_TYPE },
+          new Response(JSON.stringify(response.body), {
+            status: response.status ?? 200,
+            headers: { 'content-type': response.contentType ?? BACKLIT_MEDIA_TYPE },
           })
         )
       }
@@ -147,40 +144,40 @@ export function fakeServer(answers: Record<string, Answer>) {
 
   return {
     fetch,
-    calls,
-    /** Changes the answer of `url` for the next requests. */
-    answer(url: string, answer: Answer) {
-      table.set(url, answer)
+    recordedRequests,
+    /** Set the response for subsequent requests to this URL. */
+    setResponse(url: string, response: TestResponse) {
+      responsesByUrl.set(url, response)
     },
-    /** Holds each next request of `url` until `release`. */
-    hold(url: string) {
+    /** Delay responses for this URL until the test sends them. */
+    delayResponses(url: string) {
       pendingResponsesByUrl.set(url, pendingResponsesByUrl.get(url) ?? [])
     },
-    /** Answers the oldest held request of `url` that is not aborted. */
-    release(url: string) {
+    /** Respond to the oldest pending request for this URL. */
+    sendNextResponse(url: string) {
       pendingResponsesByUrl.get(url)?.shift()?.()
     },
-    /** The calls of `url`. */
-    callsOf(url: string) {
-      return calls.filter((call) => call.url === url)
+    /** The requests for `url`. */
+    requestsForUrl(url: string) {
+      return recordedRequests.filter((request) => request.url === url)
     },
   }
 }
 
 /**
- * The memory router at `path`, and a `DataProvider` with the endpoint
- * `/backlit` and the `fetch` of `server`.
+ * Wrap test components in the data and router providers. The default router
+ * starts at `initialPath`. Requests go to the test server under `/backlit`.
  */
-export function dataAt(
-  path: string,
-  server: ReturnType<typeof fakeServer>,
+export function createDataTestProvider(
+  initialPath: string,
+  server: ReturnType<typeof createTestServer>,
   options: {
     slowAfterMilliseconds?: number
     basePath?: string
     router?: RouterAdapterContract
   } = {}
 ) {
-  const { router = createMemoryRouter(path), ...dataOptions } = options
+  const { router = createMemoryRouter(initialPath), ...dataOptions } = options
 
   function Provider({ children }: { children: React.ReactNode }) {
     return (
@@ -200,7 +197,7 @@ export function dataAt(
  * The current location stays visible and `usePending` returns true until
  * the test calls `completeNextNavigation`.
  */
-export function createTestRouter(path: string) {
+export function createNavigationController(path: string) {
   const base = createMemoryRouter(path)
   let shouldDelayNavigation = false
   const queuedNavigations: (() => void)[] = []
@@ -459,7 +456,7 @@ export const ACTIVITY = '/backlit/zones/invoices/activity/42'
  * "Northwind".
  */
 export function invoiceServer() {
-  return fakeServer({
+  return createTestServer({
     '/backlit/manifest': MANIFEST,
     [INVOICE]: success([
       note('Invoice 42'),
@@ -475,10 +472,10 @@ export function invoiceServer() {
 
 /** Renders the invoice view at "/invoices/show/42", and waits for its content. */
 export async function openInvoice(
-  server: ReturnType<typeof fakeServer>,
+  server: ReturnType<typeof createTestServer>,
   options: { slowAfterMilliseconds?: number } = {}
 ): Promise<void> {
-  const { Provider } = dataAt('/invoices/show/42', server, options)
+  const { Provider } = createDataTestProvider('/invoices/show/42', server, options)
   await render(<ViewProbe />, { wrapper: Provider })
   await expect.element(page.getByText('Activity v1', { exact: true })).toBeVisible()
 }

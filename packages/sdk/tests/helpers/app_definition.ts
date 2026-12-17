@@ -16,7 +16,7 @@ import { defineApp, type AppDefinition, type ResourceMap } from '../../src/main.
 /**
  * Start with a valid app definition and apply the supplied overrides.
  */
-export function definitionWith(options: Record<string, unknown>): AppDefinition<ResourceMap> {
+export function createAppDefinition(options: Record<string, unknown>): AppDefinition<ResourceMap> {
   const { resources } = createResourceMapsWithImportLog()
   return {
     title: 'Acme admin',

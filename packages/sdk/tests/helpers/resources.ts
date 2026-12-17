@@ -52,6 +52,6 @@ export function schemaWithIssues(issues: StandardSchemaV1.Issue[]): StandardSche
 /**
  * Create an app that resolves the resources supplied by the test.
  */
-export function appOf(...resources: Resource[]): App {
+export function createAppWithResources(...resources: Resource[]): App {
   return new App(new ResourcesResolver(resources))
 }

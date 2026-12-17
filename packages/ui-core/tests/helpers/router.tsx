@@ -3,13 +3,12 @@ import type React from 'react'
 import { createMemoryRouter, RouterProvider, useLeaveWarning, useRouter } from '../../src/main.ts'
 
 /**
- * The memory router of `ui-core` at `path`, and a provider that hands it to
- * the tree.
+ * Wrap test components in a memory router that starts at `initialPath`.
  */
-export function routerAt(path: string): {
+export function createMemoryRouterProvider(initialPath: string): {
   Provider: (props: { children: React.ReactNode }) => React.ReactElement
 } {
-  const router = createMemoryRouter(path)
+  const router = createMemoryRouter(initialPath)
 
   function Provider({ children }: { children: React.ReactNode }) {
     return <RouterProvider router={router}>{children}</RouterProvider>

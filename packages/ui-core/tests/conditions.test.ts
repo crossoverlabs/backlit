@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest'
 import type { Condition } from '@usebacklit/protocol'
 import { ConditionCheck } from '../src/main.ts'
 import {
-  formWith,
+  createFormState,
   formWithValueStates,
   group,
   orderForm,
@@ -232,7 +232,7 @@ describe('ConditionCheck | no value', () => {
   test.each(rows)(
     '$op on "$path" with $right is false when at least one operand is $state',
     ({ path, op, right, value }) => {
-      const form = formWith({ field: value, other: value, filled: 'x' })
+      const form = createFormState({ field: value, other: value, filled: 'x' })
       expect(new ConditionCheck(predicate(path, op, right)).evaluate(form)).toBe(false)
     }
   )
@@ -240,7 +240,7 @@ describe('ConditionCheck | no value', () => {
   test.each(rows)(
     '$op on "$path" with $right reports no defect when at least one operand is $state',
     ({ path, op, right, value }) => {
-      const form = formWith({ field: value, other: value, filled: 'x' })
+      const form = createFormState({ field: value, other: value, filled: 'x' })
       new ConditionCheck(predicate(path, op, right)).evaluate(form)
       expect(form.defects).toEqual([])
     }
@@ -250,7 +250,7 @@ describe('ConditionCheck | no value', () => {
     { path: 'off', op: 'eq', right: { value: false }, shouldMatch: true },
     { path: 'zero', op: 'lt', right: { value: 1 }, shouldMatch: true },
   ])('$op on "$path" with $right returns $shouldMatch', ({ path, op, right, shouldMatch }) => {
-    const form = formWith({ off: false, zero: 0 })
+    const form = createFormState({ off: false, zero: 0 })
     expect(new ConditionCheck(predicate(path, op, right)).evaluate(form)).toBe(shouldMatch)
   })
 })
@@ -269,12 +269,12 @@ describe('ConditionCheck | groups', () => {
     { op: 'none', members: [bIsOne], shouldMatch: true },
     { op: 'none', members: [aIsOne, bIsOne], shouldMatch: false },
   ])('$op of $members.length members is $shouldMatch', ({ op, members, shouldMatch }) => {
-    const form = formWith({ a: 1, b: 2 })
+    const form = createFormState({ a: 1, b: 2 })
     expect(new ConditionCheck(group(op, ...members)).evaluate(form)).toBe(shouldMatch)
   })
 
   test('evaluates nested groups without flattening them', () => {
-    const form = formWith({ a: 1, b: 2 })
+    const form = createFormState({ a: 1, b: 2 })
     const condition = group(
       'none',
       group('any', group('all', aIsOne, bIsOne), group('all', bIsOne))
@@ -283,13 +283,13 @@ describe('ConditionCheck | groups', () => {
   })
 
   test('a none group matches an unfilled field when its comparison is false', () => {
-    const form = formWith({ channel: '' })
+    const form = createFormState({ channel: '' })
     const phoneChannelPredicate = predicate('channel', 'eq', { value: 'phone' })
     expect(new ConditionCheck(group('none', phoneChannelPredicate)).evaluate(form)).toBe(true)
   })
 
   test('stops evaluating a group as soon as the result is known', () => {
-    const form = formWith({ a: 1, b: 1 })
+    const form = createFormState({ a: 1, b: 1 })
     const reads: string[] = []
     const options = {
       ...form,
@@ -315,7 +315,7 @@ describe('ConditionCheck | quantifiers', () => {
     { op: 'every', condition: giftPredicate, shouldMatch: false },
     { op: 'every', condition: positiveQuantityPredicate, shouldMatch: true },
   ])('$op reads each item as the root, and is $shouldMatch', ({ op, condition, shouldMatch }) => {
-    const form = formWith({
+    const form = createFormState({
       lines: [
         { quantity: 1, isGift: false },
         { quantity: 2, isGift: true },
@@ -325,7 +325,7 @@ describe('ConditionCheck | quantifiers', () => {
   })
 
   test('a quantifier resolves the right operand path against the current item', () => {
-    const form = formWith({
+    const form = createFormState({
       lines: [{ quantity: 2, minimum: 1 }],
       minimum: 5,
     })
@@ -334,7 +334,7 @@ describe('ConditionCheck | quantifiers', () => {
   })
 
   test('a group inside a quantifier resolves all paths against the same item', () => {
-    const form = formWith({
+    const form = createFormState({
       lines: [
         { quantity: 2, isGift: false },
         { quantity: 1, isGift: true },
@@ -353,7 +353,7 @@ describe('ConditionCheck | quantifiers', () => {
   })
 
   test('a nested quantifier reads its array from the current item', () => {
-    const form = formWith({
+    const form = createFormState({
       orders: [{ lines: [{ isGift: false }] }, { lines: [{ isGift: true }] }],
       lines: [{ isGift: true }],
     })
@@ -369,7 +369,7 @@ describe('ConditionCheck | quantifiers', () => {
   test.each([{ lines: [] }, { lines: null }, { lines: undefined }])(
     'some and every return false when the value of lines is $lines',
     (data) => {
-      const form = formWith(data)
+      const form = createFormState(data)
       expect(new ConditionCheck(quantifier('lines', 'some', giftPredicate)).evaluate(form)).toBe(
         false
       )
@@ -381,14 +381,14 @@ describe('ConditionCheck | quantifiers', () => {
   )
 
   test('a quantifier returns false for a non-array value', () => {
-    const form = formWith({ lines: 'many' })
+    const form = createFormState({ lines: 'many' })
     expect(new ConditionCheck(quantifier('lines', 'every', giftPredicate)).evaluate(form)).toBe(
       false
     )
   })
 
   test('a quantifier reports a defect for a non-array value', () => {
-    const form = formWith({ lines: 'many' })
+    const form = createFormState({ lines: 'many' })
     new ConditionCheck(quantifier('lines', 'every', giftPredicate)).evaluate(form)
     expect(form.defects).toEqual([
       {
@@ -399,7 +399,7 @@ describe('ConditionCheck | quantifiers', () => {
   })
 
   test('a quantifier reports an object where it expects an array', () => {
-    const form = formWith({ lines: { isGift: true } })
+    const form = createFormState({ lines: { isGift: true } })
     new ConditionCheck(quantifier('lines', 'some', giftPredicate)).evaluate(form)
     expect(form.defects).toEqual([
       {
@@ -410,7 +410,7 @@ describe('ConditionCheck | quantifiers', () => {
   })
 
   test('a none group negates the result of some', () => {
-    const form = formWith({ lines: [{ isGift: false }] })
+    const form = createFormState({ lines: [{ isGift: false }] })
     expect(
       new ConditionCheck(group('none', quantifier('lines', 'some', giftPredicate))).evaluate(form)
     ).toBe(true)

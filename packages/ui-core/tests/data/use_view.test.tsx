@@ -5,8 +5,8 @@ import { render } from 'vitest-browser-react'
 import { moveClock } from '../helpers/clock.ts'
 import {
   CUSTOMERS,
-  dataAt,
-  fakeServer,
+  createDataTestProvider,
+  createTestServer,
   INVOICE,
   invoiceServer,
   MANIFEST,
@@ -17,8 +17,8 @@ import {
 
 test('useView gives the state "loading" and no content while the first request runs', async () => {
   const server = invoiceServer()
-  server.hold(INVOICE)
-  const { Provider } = dataAt('/invoices/show/42', server)
+  server.delayResponses(INVOICE)
+  const { Provider } = createDataTestProvider('/invoices/show/42', server)
 
   await render(<ViewProbe />, { wrapper: Provider })
 
@@ -28,7 +28,7 @@ test('useView gives the state "loading" and no content while the first request r
 
 test('useView gives the content of "/backlit/views/invoices/show/42" with the state "ready"', async () => {
   const server = invoiceServer()
-  const { Provider } = dataAt('/invoices/show/42', server)
+  const { Provider } = createDataTestProvider('/invoices/show/42', server)
 
   await render(<ViewProbe />, { wrapper: Provider })
 
@@ -38,11 +38,11 @@ test('useView gives the content of "/backlit/views/invoices/show/42" with the st
 })
 
 test('useView at the base path "/admin" loads the home view of the manifest', async () => {
-  const server = fakeServer({
+  const server = createTestServer({
     '/backlit/manifest': MANIFEST,
     '/backlit/views/invoices/index': success([note('All invoices')]),
   })
-  const { Provider } = dataAt('/admin', server, { basePath: '/admin' })
+  const { Provider } = createDataTestProvider('/admin', server, { basePath: '/admin' })
 
   await render(<ViewProbe />, { wrapper: Provider })
 
@@ -50,11 +50,11 @@ test('useView at the base path "/admin" loads the home view of the manifest', as
 })
 
 test('useView percent-encodes each arg in the path of its request', async () => {
-  const server = fakeServer({
+  const server = createTestServer({
     '/backlit/manifest': MANIFEST,
     '/backlit/views/invoices/show/a%2Fb': success([note('Invoice a/b')]),
   })
-  const { Provider } = dataAt('/invoices/show/a%2Fb', server)
+  const { Provider } = createDataTestProvider('/invoices/show/a%2Fb', server)
 
   await render(<ViewProbe />, { wrapper: Provider })
 
@@ -63,10 +63,10 @@ test('useView percent-encodes each arg in the path of its request', async () => 
 
 test('a navigation gives the state "refreshing" with the old content while the new view loads', async () => {
   const server = invoiceServer()
-  const { Provider } = dataAt('/invoices/show/42', server)
+  const { Provider } = createDataTestProvider('/invoices/show/42', server)
   await render(<ViewProbe links={['/customers/index']} />, { wrapper: Provider })
   await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
-  server.hold(CUSTOMERS)
+  server.delayResponses(CUSTOMERS)
 
   await userEvent.click(page.getByRole('link', { name: 'Go to /customers/index' }))
 
@@ -76,7 +76,7 @@ test('a navigation gives the state "refreshing" with the old content while the n
 
 test('after a navigation, useView gives the content of the new view with the state "ready"', async () => {
   const server = invoiceServer()
-  const { Provider } = dataAt('/invoices/show/42', server)
+  const { Provider } = createDataTestProvider('/invoices/show/42', server)
   await render(<ViewProbe links={['/customers/index']} />, { wrapper: Provider })
   await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
 
@@ -89,26 +89,26 @@ test('after a navigation, useView gives the content of the new view with the sta
 
 test('a navigation before the view loads aborts the request of the left view', async () => {
   const server = invoiceServer()
-  server.hold(INVOICE)
-  const { Provider } = dataAt('/invoices/show/42', server)
+  server.delayResponses(INVOICE)
+  const { Provider } = createDataTestProvider('/invoices/show/42', server)
   await render(<ViewProbe links={['/customers/index']} />, { wrapper: Provider })
-  await expect.poll(() => server.callsOf(INVOICE).length).toBe(1)
+  await expect.poll(() => server.requestsForUrl(INVOICE).length).toBe(1)
 
   await userEvent.click(page.getByRole('link', { name: 'Go to /customers/index' }))
 
   await expect.element(page.getByText('Northwind', { exact: true })).toBeVisible()
-  expect(server.callsOf(INVOICE).map((call) => call.signal?.aborted)).toEqual([true])
+  expect(server.requestsForUrl(INVOICE).map((call) => call.signal?.aborted)).toEqual([true])
 })
 
 test('an error response with the status 404 and "Invoice not found" gives the state "error" with that status and message', async () => {
-  const server = fakeServer({
+  const server = createTestServer({
     '/backlit/manifest': MANIFEST,
     [INVOICE]: {
       status: 404,
       body: { backlit: '0.4.0', type: 'error', status: 404, message: 'Invoice not found' },
     },
   })
-  const { Provider } = dataAt('/invoices/show/42', server)
+  const { Provider } = createDataTestProvider('/invoices/show/42', server)
 
   await render(<ViewProbe />, { wrapper: Provider })
 
@@ -121,11 +121,11 @@ test('an error response with the status 404 and "Invoice not found" gives the st
 })
 
 test('a view response of the type "text/html" with the status 502 gives the state "error" with the status 502 and no message', async () => {
-  const server = fakeServer({
+  const server = createTestServer({
     '/backlit/manifest': MANIFEST,
     [INVOICE]: { status: 502, contentType: 'text/html', body: '<h1>Bad gateway</h1>' },
   })
-  const { Provider } = dataAt('/invoices/show/42', server)
+  const { Provider } = createDataTestProvider('/invoices/show/42', server)
 
   await render(<ViewProbe />, { wrapper: Provider })
 
@@ -135,7 +135,7 @@ test('a view response of the type "text/html" with the status 502 gives the stat
 
 test('a request that gets no response gives the state "error" with the status 0', async () => {
   const server = invoiceServer()
-  const { Provider } = dataAt('/invoices/show/42', {
+  const { Provider } = createDataTestProvider('/invoices/show/42', {
     ...server,
     fetch: () => Promise.reject(new TypeError('Failed to fetch')),
   })
@@ -146,16 +146,16 @@ test('a request that gets no response gives the state "error" with the status 0'
 })
 
 test('a failed view request is not tried again', async () => {
-  const server = fakeServer({
+  const server = createTestServer({
     '/backlit/manifest': MANIFEST,
     [INVOICE]: { status: 502, contentType: 'text/html', body: 'Bad gateway' },
   })
-  const { Provider } = dataAt('/invoices/show/42', server)
+  const { Provider } = createDataTestProvider('/invoices/show/42', server)
 
   await render(<ViewProbe />, { wrapper: Provider })
   await expect.element(page.getByText('view state: error', { exact: true })).toBeVisible()
 
-  expect(server.callsOf(INVOICE)).toHaveLength(1)
+  expect(server.requestsForUrl(INVOICE)).toHaveLength(1)
 })
 
 test('useView gives slow "yes" when its request runs for 3000ms, and "no" at 2999ms', async () => {
@@ -164,8 +164,8 @@ test('useView gives slow "yes" when its request runs for 3000ms, and "no" at 299
     vi.useRealTimers()
   })
   const server = invoiceServer()
-  server.hold(INVOICE)
-  const { Provider } = dataAt('/invoices/show/42', server)
+  server.delayResponses(INVOICE)
+  const { Provider } = createDataTestProvider('/invoices/show/42', server)
   await render(<ViewProbe />, { wrapper: Provider })
 
   await moveClock(2999)
@@ -182,14 +182,14 @@ test('useView gives slow "no" again when its slow request ends', async () => {
     vi.useRealTimers()
   })
   const server = invoiceServer()
-  server.hold(INVOICE)
-  const { Provider } = dataAt('/invoices/show/42', server)
+  server.delayResponses(INVOICE)
+  const { Provider } = createDataTestProvider('/invoices/show/42', server)
   await render(<ViewProbe />, { wrapper: Provider })
   vi.advanceTimersByTime(3000)
   vi.useRealTimers()
   await expect.element(page.getByText('view slow: yes', { exact: true })).toBeVisible()
 
-  server.release(INVOICE)
+  server.sendNextResponse(INVOICE)
 
   await expect.element(page.getByText('view state: ready', { exact: true })).toBeVisible()
   await expect.element(page.getByText('view slow: no', { exact: true })).toBeVisible()
@@ -197,22 +197,22 @@ test('useView gives slow "no" again when its slow request ends', async () => {
 
 test('useView with the address null, outside the base path, sends no request and gives the state "loading"', async () => {
   const server = invoiceServer()
-  const { Provider } = dataAt('/reports/sales/2026', server, { basePath: '/admin' })
+  const { Provider } = createDataTestProvider('/reports/sales/2026', server, { basePath: '/admin' })
 
   await render(<ViewProbe />, { wrapper: Provider })
 
   await expect.element(page.getByText('view state: loading', { exact: true })).toBeVisible()
-  expect(server.calls.map((call) => call.url)).toEqual(['/backlit/manifest'])
+  expect(server.recordedRequests.map((call) => call.url)).toEqual(['/backlit/manifest'])
 })
 
 test.each([['application/vnd.backlit+json; charset=utf-8'], ['Application/Vnd.Backlit+JSON']])(
   'a view response of the type "%s" is a Backlit response',
   async (contentType) => {
-    const server = fakeServer({
+    const server = createTestServer({
       '/backlit/manifest': MANIFEST,
       [INVOICE]: { ...success([note('Invoice 42')]), contentType },
     })
-    const { Provider } = dataAt('/invoices/show/42', server)
+    const { Provider } = createDataTestProvider('/invoices/show/42', server)
 
     await render(<ViewProbe />, { wrapper: Provider })
 
@@ -233,12 +233,12 @@ test.each([
     },
   ],
 ])('a view that gives %s is "ready" with no content', async (_, body) => {
-  const server = fakeServer({
+  const server = createTestServer({
     '/backlit/manifest': MANIFEST,
     [INVOICE]: { body },
     [CUSTOMERS]: success([note('Northwind')]),
   })
-  const { Provider } = dataAt('/customers/index', server)
+  const { Provider } = createDataTestProvider('/customers/index', server)
   await render(<ViewProbe links={['/invoices/show/42']} />, { wrapper: Provider })
   await expect.element(page.getByText('Northwind', { exact: true })).toBeVisible()
 
@@ -254,8 +254,10 @@ test('useView marks a request as slow at the configured threshold of 500 ms', as
     vi.useRealTimers()
   })
   const server = invoiceServer()
-  server.hold(INVOICE)
-  const { Provider } = dataAt('/invoices/show/42', server, { slowAfterMilliseconds: 500 })
+  server.delayResponses(INVOICE)
+  const { Provider } = createDataTestProvider('/invoices/show/42', server, {
+    slowAfterMilliseconds: 500,
+  })
   await render(<ViewProbe />, { wrapper: Provider })
 
   await moveClock(499)
@@ -272,9 +274,9 @@ test('a navigation while the request is slow starts the new request not slow', a
     vi.useRealTimers()
   })
   const server = invoiceServer()
-  server.hold(INVOICE)
-  server.hold(CUSTOMERS)
-  const { Provider } = dataAt('/invoices/show/42', server)
+  server.delayResponses(INVOICE)
+  server.delayResponses(CUSTOMERS)
+  const { Provider } = createDataTestProvider('/invoices/show/42', server)
   await render(<ViewProbe links={['/customers/index']} />, { wrapper: Provider })
   vi.advanceTimersByTime(3000)
   vi.useRealTimers()
@@ -282,6 +284,6 @@ test('a navigation while the request is slow starts the new request not slow', a
 
   await userEvent.click(page.getByRole('link', { name: 'Go to /customers/index' }))
 
-  await expect.poll(() => server.callsOf(CUSTOMERS).length).toBe(1)
+  await expect.poll(() => server.requestsForUrl(CUSTOMERS).length).toBe(1)
   await expect.element(page.getByText('view slow: no', { exact: true })).toBeVisible()
 })

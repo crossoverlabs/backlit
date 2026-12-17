@@ -10,7 +10,7 @@
 import { test } from '@japa/runner'
 
 import { ContextFactory } from '../../src/factories/main.ts'
-import { assertRefused, definitionWith } from '../helpers/app_definition.ts'
+import { assertRefused, createAppDefinition } from '../helpers/app_definition.ts'
 import { VERSION } from '../helpers/resources.ts'
 import { createResourceMapsWithImportLog } from '../helpers/resource_map.ts'
 import { App, defineApp } from '../../src/main.ts'
@@ -399,7 +399,7 @@ test.group('defineApp', () => {
   test('throw InvalidArgumentsException for a non-function resource entry', ({ assert }) => {
     assertRefused(
       assert,
-      definitionWith({ resources: { invoices: '#backlit/invoices' } }),
+      createAppDefinition({ resources: { invoices: '#backlit/invoices' } }),
       `Invalid defineApp options. The "resources.invoices" option must be a function that imports the resource module, such as "() => import('#backlit/invoices')"`
     )
   })
@@ -438,7 +438,7 @@ test.group('defineApp', () => {
     .run(({ assert }, { resources }) => {
       assertRefused(
         assert,
-        definitionWith({ resources }),
+        createAppDefinition({ resources }),
         'Invalid defineApp options. The "resources" option must be an object'
       )
     })
@@ -452,7 +452,7 @@ test.group('defineApp', () => {
     .run(({ assert }, { title }) => {
       assertRefused(
         assert,
-        definitionWith({ title }),
+        createAppDefinition({ title }),
         'Invalid defineApp options. The "title" option must be a non-empty string'
       )
     })
@@ -469,7 +469,7 @@ test.group('defineApp', () => {
     .run(({ assert }, { home }) => {
       assertRefused(
         assert,
-        definitionWith({ home }),
+        createAppDefinition({ home }),
         'Invalid defineApp options. The "home.resource" option must be a key of "resources"'
       )
     })
@@ -483,7 +483,7 @@ test.group('defineApp', () => {
     .run(({ assert }, { view }) => {
       assertRefused(
         assert,
-        definitionWith({ home: { resource: 'invoices', view } }),
+        createAppDefinition({ home: { resource: 'invoices', view } }),
         'Invalid defineApp options. The "home.view" option must be a non-empty string'
       )
     })
@@ -497,7 +497,7 @@ test.group('defineApp', () => {
     .run(({ assert }, { navigation }) => {
       assertRefused(
         assert,
-        definitionWith({ navigation }),
+        createAppDefinition({ navigation }),
         'Invalid defineApp options. The "navigation" option must be an array'
       )
     })
@@ -512,7 +512,7 @@ test.group('defineApp', () => {
     .run(({ assert }, { entry }) => {
       assertRefused(
         assert,
-        definitionWith({
+        createAppDefinition({
           navigation: [{ label: 'Invoices', to: { resource: 'invoices', view: 'index' } }, entry],
         }),
         'Invalid defineApp options. The "navigation[1].label" option must be a non-empty string'
@@ -530,7 +530,7 @@ test.group('defineApp', () => {
     .run(({ assert }, { to }) => {
       assertRefused(
         assert,
-        definitionWith({
+        createAppDefinition({
           navigation: [
             { label: 'Invoices', to: { resource: 'invoices', view: 'index' } },
             { label: 'Customers', to },
@@ -549,7 +549,7 @@ test.group('defineApp', () => {
     .run(({ assert }, { view }) => {
       assertRefused(
         assert,
-        definitionWith({
+        createAppDefinition({
           navigation: [
             { label: 'Invoices', to: { resource: 'invoices', view: 'index' } },
             { label: 'Customers', to: { resource: 'customers', view } },

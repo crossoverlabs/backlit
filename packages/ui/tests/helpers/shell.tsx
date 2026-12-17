@@ -10,7 +10,7 @@ import {
   type RouterAdapterContract,
 } from '../../src/main.ts'
 import { createMemoryRouter } from '../../src/routers/memory_router.ts'
-import { fakeServer, success } from './backlit_server.tsx'
+import { createTestServer, success } from './backlit_server.tsx'
 import { NoteBlock, noteBlock } from './blocks.tsx'
 import { MANIFEST } from './manifest.ts'
 
@@ -25,7 +25,7 @@ export const SHELL_MANIFEST = {
 
 /** A fake server preloaded with `SHELL_MANIFEST` and the two list views. */
 export function shellServer() {
-  return fakeServer({
+  return createTestServer({
     '/backlit/manifest': SHELL_MANIFEST,
     '/backlit/views/invoices/index': success([noteBlock('All invoices')]),
     '/backlit/views/customers/index': success([noteBlock('All customers')]),
