@@ -8,22 +8,23 @@
  */
 
 import type React from 'react'
-import { useDefect } from '@usebacklit/ui-core'
+import { useReportDefect } from '@usebacklit/ui-core'
 
-import type { NumberText } from '../number_text.ts'
+import type { NumberDisplayComponent } from '../number_display_component.ts'
 
 /**
- * A measurement with no unit, or with a name that `Intl.NumberFormat` does
- * not know, such as `kgs`. It draws as "—", and reports a defect once.
+ * Report the missing or unsupported unit and display a dash.
  */
 export function MissingUnitValue({
   fieldName,
-  text: Text,
+  numberDisplay: NumberDisplay,
 }: {
   fieldName: string
-  text: NumberText
+  numberDisplay: NumberDisplayComponent
 }): React.ReactNode {
-  useDefect(`a measurement in field "${fieldName}" has no unit of Intl.NumberFormat; showing "—".`)
+  useReportDefect(
+    `field "${fieldName}" requires a unit supported by Intl.NumberFormat. Showing "—".`
+  )
 
-  return <Text value={null} />
+  return <NumberDisplay value={null} />
 }

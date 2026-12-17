@@ -19,23 +19,20 @@ import type { App } from './app.ts'
 import type { Context } from './context.ts'
 
 /**
- * `ctx.http` is the class `HttpData`. The subpath `./types` gives its type
- * too, so that the context and the adapters name it from one place.
+ * Import the type of `ctx.http` from the same module as the adapter
+ * contracts.
  */
 export type { HttpData } from './http/http_data.ts'
 
 /**
- * `BacklitResponse` and `Manifest` of `protocol`. `CallResult`, `Middleware`
- * and `ErrorHandler` give a `BacklitResponse`, `AppOptions` takes the
- * `Manifest`, and `App.getManifest` gives it. So a consumer types the
- * response of a middleware or an error handler, and the manifest, with no
- * import of `protocol`.
+ * Use these protocol types for middleware results, error responses and the
+ * app manifest without importing the protocol package directly.
  */
 export type { BacklitResponse, Manifest } from '@usebacklit/protocol'
 
 /**
- * The person who makes the call. An app adds its fields by merging them into
- * this interface:
+ * The authenticated user for this call. Declare the properties your
+ * application adds to `ctx.user` through module augmentation.
  *
  * ```ts
  * declare module '@usebacklit/sdk' {
@@ -49,27 +46,27 @@ export type { BacklitResponse, Manifest } from '@usebacklit/protocol'
 export interface User {}
 
 /**
- * The options of `ctx.http.cookies.set`. Each one is optional. Backlit passes
- * only the options that the author gives, and the framework adds its own
- * defaults, signing and encryption.
+ * Options for `ctx.http.cookies.set`. Backlit forwards only the options you
+ * supply. The framework applies its own defaults and handles signing and
+ * encryption.
  */
 export type CookieOptions = {
-  /** The life of the cookie, in seconds. */
+  /** Cookie lifetime in seconds. */
   maxAge?: number
 
   /** The date when the cookie expires. */
   expires?: Date
 
-  /** The path of the URLs that get the cookie. */
+  /** Request path that scopes the cookie. */
   path?: string
 
-  /** The domain of the URLs that get the cookie. */
+  /** Domain that receives the cookie. */
   domain?: string
 
   /** Whether the browser sends the cookie only over HTTPS. */
   secure?: boolean
 
-  /** Whether the cookie is hidden from the JavaScript of the page. */
+  /** Whether to prevent JavaScript on the page from reading the cookie. */
   httpOnly?: boolean
 
   /** Whether the browser sends the cookie with a request from another site. */
@@ -77,25 +74,23 @@ export type CookieOptions = {
 }
 
 /**
- * The options of `ctx.http.cookies.delete`. A browser removes a cookie only
- * when its `path` and its `domain` match the ones that set it.
+ * To delete a cookie, use the same path and domain you used to set it.
  */
 export type DeleteCookieOptions = {
-  /** The path that set the cookie. */
+  /** Path used when setting the cookie. */
   path?: string
 
-  /** The domain that set the cookie. */
+  /** Domain used when setting the cookie. */
   domain?: string
 }
 
 /**
- * The contract with which an adapter reads and writes the cookies of its
- * framework. The framework signs and encrypts the values.
+ * Implement these methods to use your framework’s cookie storage, signing and
+ * encryption.
  */
 export interface CookiesContract {
   /**
-   * Gives the value of a cookie, as the framework reads it, or `null` when
-   * the cookie is not set.
+   * Return the cookie value or `null` if the request has no such cookie.
    *
    * @param name - The name of the cookie
    *
@@ -111,12 +106,11 @@ export interface CookiesContract {
   get(name: string): string | null
 
   /**
-   * Sets a cookie with the options of the author. The framework adds its own
-   * defaults.
+   * Set the cookie using the supplied options and the framework’s defaults.
    *
    * @param name - The name of the cookie
    * @param value - The value of the cookie
-   * @param options - The options of the author
+   * @param options - Cookie options supplied by the caller
    *
    * @example
    * ```ts
@@ -130,11 +124,10 @@ export interface CookiesContract {
   set(name: string, value: string, options: CookieOptions): void
 
   /**
-   * Deletes a cookie. The `path` and the `domain` must match the ones that
-   * set it.
+   * Delete the cookie at its original path and domain.
    *
    * @param name - The name of the cookie
-   * @param options - The `path` and the `domain` that set the cookie
+   * @param options - Original cookie path and domain
    *
    * @example
    * ```ts
@@ -149,16 +142,13 @@ export interface CookiesContract {
 }
 
 /**
- * The contract with which an adapter reads the body of its framework, as the
- * framework parsed it.
+ * Expose the request body parsed by the framework.
  */
 export interface BodyparserContract {
   /**
-   * Gives the body, as the framework parsed it. It gives the same kind of
-   * value for JSON and for form data, so the caller does not know which one
-   * the client sent. As the Fetch API does, it rejects with a `SyntaxError`
-   * when the body is not valid JSON, and with a `TypeError` when the body is
-   * not valid form data.
+   * Return the parsed body so handlers can use the same code for JSON and
+   * form data. Follow the Fetch API by rejecting invalid JSON with a
+   * `SyntaxError` and invalid form data with a `TypeError`.
    *
    * @example
    * ```ts
@@ -169,31 +159,29 @@ export interface BodyparserContract {
 }
 
 /**
- * The address of an HTTP call, as the route of the adapter gives it: `name`
- * is the `:view`, the `:zone` or the `:action` parameter of the route, and
- * `args` comes from the rest of the path. It is the `CallAddress` of `App`.
+ * An HTTP adapter reads `name` from the route’s `:view`, `:zone` or `:action`
+ * parameter. The remaining path segments become `args`.
  */
 export type HttpAddress = CallAddress
 
 /**
- * The data of the trace of one HTTP call, on the tracing channel
- * `backlit.foundation.http.handle`. It has the address of the call at the
- * start, and `status` at the end. It never has the body, a cookie, a header
- * or the user.
+ * Events on `backlit.foundation.http.handle` identify the handler by kind,
+ * resource and name. The kernel adds the status when the reply is ready. It
+ * omits arguments, request bodies, cookies, headers and user data.
  */
 export type HttpHandleTracingData = {
   /** Whether the call renders a view, renders a zone or invokes an action. */
   kind: HttpAddress['kind']
 
-  /** The resource of the address. */
+  /** Resource name. */
   resource: string
 
   /** The name of the view, the zone or the action. */
   name: string
 
   /**
-   * The HTTP status of the reply, set when the reply is final. A stream has
-   * the status `200`.
+   * Final HTTP status. Streams use 200 even if a later event reports an
+   * error.
    */
   status?: number
 
@@ -202,49 +190,41 @@ export type HttpHandleTracingData = {
 }
 
 /**
- * Gets each error that the HTTP kernel turns into an `error` response with
- * status `500`, and the context of the call.
+ * Receive the error and call context if the request or response stream fails unexpectedly.
  */
 export type HttpErrorReporter = (error: unknown, ctx: Context) => void | Promise<void>
 
 /**
- * The options of `HttpKernel`. The kernel runs the middleware in the order of
- * the list.
+ * Configure request middleware and error reporting for the HTTP kernel.
  */
 export type HttpKernelOptions = {
-  /** The middleware list, in the order that it runs. */
+  /** Middleware in execution order. */
   middleware?: Middleware[]
 
-  /** Gets each error that becomes the `error` response with status `500`. */
+  /** Called for unexpected errors, including failures after streaming starts. */
   onError: HttpErrorReporter
 }
 
 /**
- * What the adapter writes for an HTTP call. One response is a JSON string. A
- * stream is one SSE event for each Backlit response.
+ * The HTTP adapter sends a single response as JSON or a stream as server-sent
+ * events (SSE).
  *
- * The adapter sends a stream with the headers
- * `content-type: text/event-stream` and `cache-control: no-cache`. It writes
- * each event when the iterator of `body` gives it. When the client goes away,
- * the adapter stops the iterator with `return()`, so the view or the action
- * stops too.
+ * For a stream, set `Content-Type: text/event-stream` and `Cache-Control:
+ * no-cache`. Write each event as the iterator yields it. If the client
+ * disconnects, call `return()` on the iterator to stop the producer.
  */
 export type HttpReply =
   | { status: number; contentType: 'application/vnd.backlit+json'; body: string }
   | { status: 200; contentType: 'text/event-stream'; body: AsyncIterable<string> }
 
 /**
- * The data of a call that came over stdio. Its members are not settled yet.
+ * Reserved for calls over stdio. No properties are defined yet.
  */
 export interface StdioData {}
 
 /**
- * The open registry of the protocols of a call. The transport and the
- * protocol are separate facts: MCP can come over HTTP or stdio, and HTTP can
- * carry the Backlit protocol or MCP.
- *
- * An integration adds the name of its protocol by merging it into this
- * interface:
+ * Register a protocol through module augmentation. A protocol can use more
+ * than one transport. For example, MCP can run over HTTP or stdio.
  *
  * ```ts
  * declare module '@usebacklit/foundation/types' {
@@ -262,37 +242,33 @@ export interface Protocols {
 export type Protocol = keyof Protocols
 
 /**
- * What a call gives: one Backlit response, or a stream of whole Backlit
- * responses. The author of the view or the action decides which.
+ * A handler can return one Backlit response or stream a sequence of complete
+ * responses.
  */
 export type CallResult = BacklitResponse | AsyncIterable<BacklitResponse>
 
 /**
- * The address of a view: `{ resource, view, args }`. It takes its fields from
- * the view target of the protocol. The core needs each arg, so `args` is
- * required here.
+ * Identify a view by resource, view name and arguments. Pass `args: []` for a
+ * view without parameters.
  */
 export type ViewAddress = Required<Pick<ViewTargetAddress, 'resource' | 'view' | 'args'>>
 
 /**
- * The address of a zone: `{ resource, zone, args }`. It takes its fields from
- * the zone target of the protocol. The core needs each arg, so `args` is
- * required here.
+ * Identify a zone by resource, zone name and arguments. Pass `args: []` for a
+ * zone without parameters.
  */
 export type ZoneAddress = Required<Pick<ZoneTargetAddress, 'resource' | 'zone' | 'args'>>
 
 /**
- * The address of an action: `{ resource, action, args }`. It takes its fields
- * from the action target of the protocol. The core needs each arg, so `args`
- * is required here.
+ * Identify an action by resource, action name and arguments. Pass `args: []`
+ * for an action without parameters.
  */
 export type ActionAddress = Required<Pick<ActionTargetAddress, 'resource' | 'action' | 'args'>>
 
 /**
- * The address of a call of each kind, with the name of the view, the zone or
- * the action in `name`. `App` turns the address of each entry point into it,
- * so that one step finds and runs each kind. An HTTP adapter gives it to
- * `HttpKernel.handle` as `HttpAddress`.
+ * `App` uses the same address format for every handler. The `kind` selects a
+ * view, zone or action and `name` identifies it within the resource. HTTP
+ * adapters pass this address to `HttpKernel.handle`.
  *
  * @example
  * ```ts
@@ -303,55 +279,51 @@ export type CallAddress = {
   /** Whether the call renders a view, renders a zone or invokes an action. */
   kind: 'view' | 'zone' | 'action'
 
-  /** The resource of the address. */
+  /** Resource name. */
   resource: string
 
   /** The name of the view, the zone or the action in the resource. */
   name: string
 
-  /** The values of the params, in their order. */
+  /** Arguments in path order. */
   args: string[]
 }
 
 /**
- * Runs the rest of the chain, and gives its result. A second call does
- * nothing and returns `undefined`.
+ * Run the remaining middleware and return its result. A second call skips the
+ * chain and returns `undefined`.
  */
 export type NextFn = () => Promise<CallResult>
 
 /**
- * A middleware wraps a call. It can add to the context and call `next()`. It
- * can return a Backlit response and not call `next()`, and then the view or
- * the action does not run. It can read or replace the result after `next()`.
+ * Middleware can update the context before calling `next()` and inspect or
+ * replace the result afterward. Return a response without calling `next()` to
+ * skip the remaining middleware and the handler.
  *
- * When the call streams, `next()` returns the iterable before a response is
- * sent. A middleware that needs the end of the stream wraps the iterable
- * itself.
+ * For a stream, `next()` resolves to the iterable before the first response
+ * is sent. Wrap the iterable to run code when the stream ends.
  */
 export type Middleware = (ctx: Context, next: NextFn) => Promise<CallResult>
 
 /**
- * Turns an error that the middleware chain throws into a result. The
- * integration gives it to `MiddlewareRunner`, and chooses the response for
- * an error. The middleware before the failed step gets this result from
- * `next()`.
+ * The integration supplies this callback to `MiddlewareRunner`. If a step
+ * throws, the callback converts the error into the result that the preceding
+ * middleware receives from `next()`.
  */
 export type ErrorHandler = (error: unknown, ctx: Context) => Promise<CallResult>
 
 /**
- * The values of the args of a handler, in the order of the names of its
- * params. A list of known names gives a tuple of the same length, such as
- * `[string, string]` for `['invoiceId', 'lineId']`.
+ * Map parameter names to a tuple of string arguments in declaration order.
+ * For example, `['invoiceId', 'lineId']` produces `[string, string]`.
  */
 export type GetArgValuesFor<ParamNames extends readonly string[]> = {
   -readonly [Index in keyof ParamNames]: string
 }
 
 /**
- * The values of the args of a handler, by the names of its params. A list of
- * known names gives one key for each name, such as `{ id: string }` for
- * `['id']`, so that a name that the handler does not declare is refused. A
- * list of names that are not known gives each name as `string | undefined`.
+ * Map each declared parameter name to its string value. For `['id']`,
+ * TypeScript permits only `id`. If the names are unknown at compile time, a
+ * lookup returns `string | undefined`.
  */
 export type GetParamValuesFor<ParamNames extends readonly string[]> =
   string extends ParamNames[number]
@@ -359,8 +331,8 @@ export type GetParamValuesFor<ParamNames extends readonly string[]> =
     : { readonly [Name in ParamNames[number]]: string }
 
 /**
- * The context that a handler gets. It is the `Context` of the call, with
- * `args` and `params` typed from the names of the params of the handler.
+ * The handler’s declared parameters determine the types of `ctx.args` and
+ * `ctx.params`.
  *
  * @example
  * ```ts
@@ -371,35 +343,32 @@ export type HandlerContext<ParamNames extends readonly string[] = readonly strin
   Context,
   'args' | 'params'
 > & {
-  /** The values of the args, in the order of the names of the params. */
+  /** Arguments in declaration order. */
   args: GetArgValuesFor<ParamNames>
 
-  /** The values of the args, by the names of the params. */
+  /** Arguments keyed by parameter name. */
   params: GetParamValuesFor<ParamNames>
 }
 
 /**
- * One view, one zone or one action, as the core runs it. `ParamNames` gives
- * the names of its params, so that `ctx.params` and `ctx.args` are typed
- * from them.
+ * A view, zone or action that `App` can invoke. Declare the parameter names
+ * in `ParamNames` to type `ctx.args` and `ctx.params`.
  */
 export interface Handler<ParamNames extends readonly string[] = readonly string[]> {
-  /** Whether the view, the zone or the action runs with no user. */
+  /** Whether guests can call the handler. */
   isPublic: boolean
 
   /**
-   * The names of the params, in their order. Each param is required. The core
-   * gives a `404` for an address whose count of args differs.
+   * List required parameters in path order. Too few or too many arguments
+   * produce a 404 response.
    */
   params: ParamNames
 
   /**
-   * Runs the view, the zone or the action. A view and a zone get `undefined`
-   * as their input. The core fills `ctx.args` and `ctx.params` before it
-   * calls this method.
+   * `App` populates `ctx.args` and `ctx.params` before calling the handler.
+   * Only actions receive input.
    *
-   * @param ctx - The context of the call, with `args` and `params` typed from
-   *   the names of the params
+   * @param ctx - Call context with typed arguments and named parameters
    * @param input - The input of an action, or `undefined` for a view or a zone
    *
    * @example
@@ -418,13 +387,12 @@ export interface Handler<ParamNames extends readonly string[] = readonly string[
 }
 
 /**
- * Finds the handler of an address. Each method gives `null` for an address
- * that it does not know. Each method is async, so that a resource can load
- * lazily.
+ * Look up a handler by address. Asynchronous lookups let the resolver load
+ * resources on demand.
  */
 export interface Resolver {
   /**
-   * Gives the handler of a view, or `null` for a view that it does not know.
+   * Return the view handler or `null` if the view is unknown.
    *
    * @param address - The address of the view
    *
@@ -436,7 +404,7 @@ export interface Resolver {
   view(address: ViewAddress): Promise<Handler | null>
 
   /**
-   * Gives the handler of a zone, or `null` for a zone that it does not know.
+   * Return the zone handler or `null` if the zone is unknown.
    *
    * @param address - The address of the zone
    *
@@ -448,8 +416,7 @@ export interface Resolver {
   zone(address: ZoneAddress): Promise<Handler | null>
 
   /**
-   * Gives the handler of an action, or `null` for an action that it does not
-   * know.
+   * Return the action handler or `null` if the action is unknown.
    *
    * @param address - The address of the action
    *
@@ -462,17 +429,15 @@ export interface Resolver {
 }
 
 /**
- * What `App.resolve` gives for an address. `isPublic` is `false` when the
- * address is not found.
+ * The result of `App.resolve`. An unknown address is always private.
  */
 export type Resolution = {
   /**
-   * Whether the resolver knows the address, and the count of its args is the
-   * count of the params of its handler.
+   * Whether the handler exists and the argument count matches its parameters.
    */
   isFound: boolean
 
-  /** Whether the view, the zone or the action runs with no user. */
+  /** Whether guests can call the handler. */
   isPublic: boolean
 }
 
@@ -481,17 +446,16 @@ export type Resolution = {
  */
 export type AppOptions = {
   /**
-   * The startup data that the client gets one time, before its first render.
-   * `App.getManifest` gives it, with the release version of the packages in
-   * `backlit`. JSON must carry it.
+   * Client configuration for the first render. The manifest must be
+   * JSON-serializable. `App.getManifest()` includes the package version in
+   * `backlit`.
    */
   manifest?: Manifest
 }
 
 /**
- * An integration that runs an `App`, such as the HTTP adapter of a framework.
- * `App.mount` gives the `App` to `attach`, and the adapter then adds its
- * routes or starts to listen.
+ * When you call `app.mount(adapter)`, the adapter receives the app through
+ * `attach`. It can then register routes or start listening for calls.
  *
  * @example
  * ```ts
@@ -500,9 +464,9 @@ export type AppOptions = {
  */
 export interface AdapterContract {
   /**
-   * Takes the `App` that runs the calls of the adapter.
+   * Connect the integration to the Backlit app.
    *
-   * @param app - The `App` that runs the calls of the adapter
+   * @param app - App that handles incoming calls
    *
    * @example
    * ```ts

@@ -3,10 +3,7 @@ import type * as React from 'react'
 import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
 
-/**
- * A false value: a dash in the muted colour, with the shape of the dash of an
- * indeterminate checkbox. `label` names it for a screen reader.
- */
+/** Represent false with a muted dash. Screen readers announce `label`. */
 function UncheckedMark({
   label,
   className,

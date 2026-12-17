@@ -16,7 +16,7 @@ import { countedResourceMap } from '../helpers/resource_map.ts'
 import { App, defineApp } from '../../src/main.ts'
 
 test.group('defineApp', () => {
-  test('give the App of foundation', ({ assert }) => {
+  test('return a Foundation App instance', ({ assert }) => {
     const { resources } = countedResourceMap()
 
     const app = defineApp({
@@ -29,7 +29,7 @@ test.group('defineApp', () => {
     assert.instanceOf(app, App)
   })
 
-  test('give the manifest with no resource module loaded', ({ assert }) => {
+  test('return the manifest without importing any resources', ({ assert }) => {
     const { resources, imports } = countedResourceMap()
 
     const app = defineApp({
@@ -54,7 +54,7 @@ test.group('defineApp', () => {
     assert.deepEqual(imports, [])
   })
 
-  test('load only the resource module that a call needs', async ({ assert }) => {
+  test('import only the requested resource', async ({ assert }) => {
     const { resources, imports } = countedResourceMap()
     const app = defineApp({
       title: 'Acme admin',
@@ -72,7 +72,7 @@ test.group('defineApp', () => {
     assert.deepEqual(imports, ['invoices'])
   })
 
-  test('load a resource module once for all the calls that need it', async ({ assert }) => {
+  test('share one resource import across calls', async ({ assert }) => {
     const { resources, imports } = countedResourceMap()
     const app = defineApp({
       title: 'Acme admin',
@@ -107,7 +107,7 @@ test.group('defineApp', () => {
     assert.deepEqual(imports, ['invoices'])
   })
 
-  test('render a view of a resource', async ({ assert }) => {
+  test('render a registered view', async ({ assert }) => {
     const { resources } = countedResourceMap()
     const app = defineApp({
       title: 'Acme admin',
@@ -133,7 +133,7 @@ test.group('defineApp', () => {
     })
   })
 
-  test('render a zone of a resource', async ({ assert }) => {
+  test('render a registered zone', async ({ assert }) => {
     const { resources } = countedResourceMap()
     const app = defineApp({
       title: 'Acme admin',
@@ -166,7 +166,7 @@ test.group('defineApp', () => {
     })
   })
 
-  test('invoke an action of a resource', async ({ assert }) => {
+  test('invoke a registered action', async ({ assert }) => {
     const { resources } = countedResourceMap()
     const app = defineApp({
       title: 'Acme admin',
@@ -184,7 +184,7 @@ test.group('defineApp', () => {
     assert.deepEqual(result, { backlit: VERSION, type: 'refresh', status: 200 })
   })
 
-  test('give a 404 for the resource "{resource}" that the map does not have')
+  test('return 404 for a view on the unregistered resource "{resource}"')
     .with([{ resource: 'payments' }, { resource: 'constructor' }, { resource: '__proto__' }])
     .run(async ({ assert }, { resource }) => {
       const { resources, imports } = countedResourceMap()
@@ -209,7 +209,7 @@ test.group('defineApp', () => {
       assert.deepEqual(imports, [])
     })
 
-  test('give a 404 for a zone of the resource "{resource}" that the map does not have')
+  test('return 404 for a zone on the unregistered resource "{resource}"')
     .with([{ resource: 'payments' }, { resource: 'constructor' }, { resource: '__proto__' }])
     .run(async ({ assert }, { resource }) => {
       const { resources, imports } = countedResourceMap()
@@ -238,7 +238,7 @@ test.group('defineApp', () => {
       assert.deepEqual(imports, [])
     })
 
-  test('give a 404 for an action of the resource "{resource}" that the map does not have')
+  test('return 404 for an action on the unregistered resource "{resource}"')
     .with([{ resource: 'payments' }, { resource: 'constructor' }, { resource: '__proto__' }])
     .run(async ({ assert }, { resource }) => {
       const { resources, imports } = countedResourceMap()
@@ -264,7 +264,7 @@ test.group('defineApp', () => {
       assert.deepEqual(imports, [])
     })
 
-  test('give a 404 for a view, a zone and an action that the resource does not define', async ({
+  test('return 404 for unknown views, zones and actions on a registered resource', async ({
     assert,
   }) => {
     const { resources } = countedResourceMap()
@@ -289,7 +289,7 @@ test.group('defineApp', () => {
     )
   })
 
-  test('throw RuntimeException at the first call when the name of the module differs from its key', async ({
+  test('throw RuntimeException on first access if the resource name differs from its map key', async ({
     assert,
   }) => {
     assert.plan(2)
@@ -311,12 +311,12 @@ test.group('defineApp', () => {
       assert.equal((error as Error).name, 'RuntimeException')
       assert.equal(
         (error as Error).message,
-        'The resource module under "customers" defines the resource "clients". Make the key and the name the same'
+        'The module registered as "customers" defines the resource "clients". Use the same name in the resource map and defineResource()'
       )
     }
   })
 
-  test('throw RuntimeException at the first call when the module has no default export', async ({
+  test('throw RuntimeException on first access if the module lacks a default export', async ({
     assert,
   }) => {
     assert.plan(2)
@@ -338,12 +338,12 @@ test.group('defineApp', () => {
       assert.equal((error as Error).name, 'RuntimeException')
       assert.equal(
         (error as Error).message,
-        `The resource module under "invoices" has no default export. Export its "defineResource('invoices')" as default`
+        `The module registered as "invoices" has no default export. Set the default export to defineResource('invoices')`
       )
     }
   })
 
-  test('give the original error of a load that fails', async ({ assert }) => {
+  test('propagate the original resource import error', async ({ assert }) => {
     const { unstableResources, unstableError } = countedResourceMap()
     const app = defineApp({
       title: 'Acme admin',
@@ -362,7 +362,7 @@ test.group('defineApp', () => {
     assert.strictEqual(await call.catch((error: unknown) => error), unstableError)
   })
 
-  test('import the module again at the next call after a load that fails', async ({ assert }) => {
+  test('retry a failed resource import on the next call', async ({ assert }) => {
     const { unstableResources, imports } = countedResourceMap()
     const app = defineApp({
       title: 'Acme admin',
@@ -396,9 +396,7 @@ test.group('defineApp', () => {
     assert.deepEqual(imports, ['invoices', 'invoices'])
   })
 
-  test('throw InvalidArgumentsException when a value of resources is not a function', ({
-    assert,
-  }) => {
+  test('throw InvalidArgumentsException for a non-function resource entry', ({ assert }) => {
     assertRefused(
       assert,
       definitionWith({ resources: { invoices: '#backlit/invoices' } }),
@@ -406,9 +404,7 @@ test.group('defineApp', () => {
     )
   })
 
-  test('accept a view that the resource does not define, with no resource module loaded', ({
-    assert,
-  }) => {
+  test('accept an unknown view name without loading the resource', ({ assert }) => {
     const { resources, imports } = countedResourceMap()
 
     const app = defineApp({

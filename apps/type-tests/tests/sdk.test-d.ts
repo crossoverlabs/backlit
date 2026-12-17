@@ -37,7 +37,7 @@ test('adds the merged kind, role, variant and tone to the protocol', () => {
   >()
 })
 
-test('gives a node of the merged kind the role and the variant of each role', () => {
+test('infers the allowed variants for each rating and boolean role and omits variant for printed text', () => {
   expectTypeOf<GetFieldRoleAndVariantFor<'rating'>>().toEqualTypeOf<
     | { role: 'summary'; variant: 'stars' | 'number' }
     | { role: 'detail'; variant: 'stars' | 'number' }
@@ -145,7 +145,7 @@ test('refuses a default variant of another role when it reuses a built-in remapp
   })
 })
 
-test('accepts bar in the merged role with or with no max, as a variant does not change the options', () => {
+test('allows the bar variant in the print role with or without max', () => {
   fields.number('pages', { printVariant: 'bar', max: 300 })
   fields.number('pages', { summaryVariant: 'plain', printVariant: 'bar', max: 300 })
   fields.number('done', { format: 'percent', printVariant: 'bar' })

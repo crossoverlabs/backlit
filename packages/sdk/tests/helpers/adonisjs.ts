@@ -27,7 +27,7 @@ import { App, type Resolver } from '../../src/main.ts'
 import { adonisjs, type AdonisJsOptions } from '../../src/adonisjs/main.ts'
 
 /**
- * The release version of the packages, which each Backlit response carries.
+ * Package version included in each Backlit response.
  */
 export const VERSION = packageJson.version
 
@@ -47,8 +47,7 @@ export function error(status: number, message: string): ErrorResponse {
 }
 
 /**
- * The route of a view, a zone and an action, with the path segment of its
- * kind and the options of its request
+ * Route segments and request options for views, zones and actions.
  */
 export const CALL_ROUTES = [
   { kind: 'view' as const, segment: 'views', init: {} },
@@ -57,8 +56,7 @@ export const CALL_ROUTES = [
 ]
 
 /**
- * A stream that yields each response in its order, as a view or an action
- * that streams does.
+ * Stream the supplied responses in order.
  */
 export async function* streamOf(...responses: BacklitResponse[]): AsyncIterable<BacklitResponse> {
   for (const response of responses) {
@@ -67,12 +65,11 @@ export async function* streamOf(...responses: BacklitResponse[]): AsyncIterable<
 }
 
 /**
- * An AdonisJS app on a free port of Node.js, with the body parser middleware
- * of AdonisJS and a logger that keeps each line in `logs`. Each request gets
- * an id, and the logger of the request writes it as `request_id`. The app mounts
- * the Backlit `App` that the test gives, or an `App` with the resolver and the
- * manifest that the test gives, with the adapter options of the test. The
- * server closes when the test ends.
+ * Start AdonisJS on an available port with its body parser enabled.
+ * Mount the supplied Backlit app or construct one from the resolver and
+ * manifest. Apply the test’s adapter options and collect log lines in
+ * `logs`, including the `request_id` for each request. Close the server
+ * when the test finishes.
  */
 export async function startAdonisJsApp(
   options: ({ resolver: Resolver; manifest?: Manifest } | { app: App }) & {
@@ -129,9 +126,9 @@ export async function startAdonisJsApp(
 }
 
 /**
- * The value of a cookie in the `Set-Cookie` headers of a response, with its
- * attributes, or `undefined`.
+ * Find the full `Set-Cookie` header for a cookie, including its attributes.
+ * Return `undefined` if the response did not set that cookie.
  */
-export function setCookie(response: Response, name: string): string | undefined {
+export function findSetCookieHeader(response: Response, name: string): string | undefined {
   return response.headers.getSetCookie().find((cookie) => cookie.startsWith(`${name}=`))
 }

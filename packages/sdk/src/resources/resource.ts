@@ -18,9 +18,9 @@ import { ViewDefinition } from './view_definition.ts'
 import { ZoneDefinition } from './zone_definition.ts'
 
 /**
- * A named group of the views, the zones and the actions for one kind of
- * record, such as `invoices`. Its name is the first part of each address. It
- * is not tied to a model of a database. `defineResource` makes it.
+ * Use `defineResource` to group related views, zones and actions under a name
+ * such as `invoices`. Each address starts with that name. A resource does not
+ * require a database model.
  *
  * @example
  * ```ts
@@ -37,7 +37,7 @@ import { ZoneDefinition } from './zone_definition.ts'
  */
 export class Resource<Name extends string = string> {
   /**
-   * The name of the resource, the first part of each address.
+   * Resource name used at the start of each address.
    *
    * @example
    * ```ts
@@ -47,17 +47,17 @@ export class Resource<Name extends string = string> {
   readonly name: Name
 
   /**
-   * The views of the resource, by name
+   * Views indexed by name.
    */
   #views = new Map<string, Handler>()
 
   /**
-   * The zones of the resource, by name
+   * Zones indexed by name.
    */
   #zones = new Map<string, Handler>()
 
   /**
-   * The actions of the resource, by name
+   * Actions indexed by name.
    */
   #actions = new Map<string, Handler>()
 
@@ -74,24 +74,23 @@ export class Resource<Name extends string = string> {
   }
 
   /**
-   * Throws `InvalidArgumentsException` when the resource already defines a
-   * view, a zone or an action with the name.
+   * Throw `InvalidArgumentsException` for a duplicate name within the same kind
+   * of definition.
    */
   #assertNewName(kind: DefinitionKind, definitions: Map<string, unknown>, name: string): void {
     if (definitions.has(name)) {
       throw new InvalidArgumentsException(
-        `Cannot define the ${kind} "${name}" twice in the resource "${this.name}". Give each ${kind} of a resource its own name`
+        `Cannot define the ${kind} "${name}" twice in the resource "${this.name}". Choose a unique name for each ${kind} in this resource`
       )
     }
   }
 
   /**
-   * Defines a view of the resource, with the names of its params in their
-   * order. Each param is required. It throws `InvalidArgumentsException`
-   * when the resource already defines a view with the name.
+   * Define a view with required path parameters in declaration order. A
+   * duplicate view name throws `InvalidArgumentsException`.
    *
    * @param name - The name of the view in the resource
-   * @param params - The names of the params of the view, in their order
+   * @param params - Required path parameters in declaration order
    *
    * @example
    * ```ts
@@ -110,12 +109,11 @@ export class Resource<Name extends string = string> {
   }
 
   /**
-   * Defines a zone of the resource, with the names of its params in their
-   * order. Each param is required. It throws `InvalidArgumentsException`
-   * when the resource already defines a zone with the name.
+   * Define a zone with required path parameters in declaration order. A
+   * duplicate zone name throws `InvalidArgumentsException`.
    *
    * @param name - The name of the zone in the resource
-   * @param params - The names of the params of the zone, in their order
+   * @param params - Required path parameters in declaration order
    *
    * @example
    * ```ts
@@ -134,13 +132,12 @@ export class Resource<Name extends string = string> {
   }
 
   /**
-   * Defines an action of the resource, with the names of its params in
-   * their order, and the Standard Schema that checks its input. Each param
-   * is required. It throws `InvalidArgumentsException` when the resource
-   * already defines an action with the name.
+   * Define an action with required path parameters in declaration order and an
+   * optional Standard Schema for its input. A duplicate action name throws
+   * `InvalidArgumentsException`.
    *
    * @param name - The name of the action in the resource
-   * @param params - The names of the params of the action, in their order
+   * @param params - Required path parameters in declaration order
    * @param schema - The Standard Schema that checks the input, such as a
    *   schema of zod or valibot
    *
@@ -175,9 +172,7 @@ export class Resource<Name extends string = string> {
   }
 
   /**
-   * Gives the view with the name, or `null` when the resource has no such
-   * view. The resolver of the app calls it, and the core runs the view as its
-   * handler.
+   * Return the named view handler, or `null` if the view is missing.
    *
    * @param name - The name of the view in the resource
    *
@@ -192,8 +187,8 @@ export class Resource<Name extends string = string> {
   }
 
   /**
-   * Gives the view with the name. It throws `InvalidArgumentsException` when
-   * the resource has no such view.
+   * Return the named view or throw `InvalidArgumentsException` if it is
+   * missing.
    *
    * @param name - The name of the view in the resource
    *
@@ -214,9 +209,7 @@ export class Resource<Name extends string = string> {
   }
 
   /**
-   * Gives the zone with the name, or `null` when the resource has no such
-   * zone. The resolver of the app calls it, and the core runs the zone as its
-   * handler.
+   * Return the named zone handler, or `null` if the zone is missing.
    *
    * @param name - The name of the zone in the resource
    *
@@ -231,8 +224,8 @@ export class Resource<Name extends string = string> {
   }
 
   /**
-   * Gives the zone with the name. It throws `InvalidArgumentsException` when
-   * the resource has no such zone.
+   * Return the named zone or throw `InvalidArgumentsException` if it is
+   * missing.
    *
    * @param name - The name of the zone in the resource
    *
@@ -253,9 +246,7 @@ export class Resource<Name extends string = string> {
   }
 
   /**
-   * Gives the action with the name, or `null` when the resource has no such
-   * action. The resolver of the app calls it, and the core runs the action as its
-   * handler.
+   * Return the named action handler, or `null` if the action is missing.
    *
    * @param name - The name of the action in the resource
    *
@@ -270,8 +261,8 @@ export class Resource<Name extends string = string> {
   }
 
   /**
-   * Gives the action with the name. It throws `InvalidArgumentsException` when
-   * the resource has no such action.
+   * Return the named action or throw `InvalidArgumentsException` if it is
+   * missing.
    *
    * @param name - The name of the action in the resource
    *
@@ -293,8 +284,8 @@ export class Resource<Name extends string = string> {
 }
 
 /**
- * Defines a resource. The default export of a resource module is its
- * resource. A resource is not tied to a model of a database.
+ * Create a resource and export it as the module’s default export. A resource
+ * does not require a database model.
  *
  * @param name - The name of the resource, the first part of each address
  *

@@ -22,7 +22,7 @@ import {
 import { FIELD_NAME, FIELD_ROW, NODE_FOR, VALUE_FOR } from '../../src/symbols.ts'
 
 test.group('Types | block author | NODE_FOR', () => {
-  test('ask for a role, and name a fallback role', ({ expectTypeOf }) => {
+  test('specify a requested role and a fallback role', ({ expectTypeOf }) => {
     expectTypeOf<FieldNodeOptions>().toEqualTypeOf<{
       role: FieldRole
       fallbackRole?: FieldRole | undefined
@@ -30,7 +30,7 @@ test.group('Types | block author | NODE_FOR', () => {
     expectTypeOf<FieldRole>().toEqualTypeOf<'summary' | 'detail' | 'input'>()
   })
 
-  test('refuse a role that is not registered', ({ expectTypeOf }) => {
+  test('reject unregistered roles', ({ expectTypeOf }) => {
     const emit = fields.boolean('isPaid')[NODE_FOR]
 
     expectTypeOf(emit).toBeCallableWith({ role: 'summary', fallbackRole: 'detail' })
@@ -50,7 +50,7 @@ test.group('Types | block author | NODE_FOR', () => {
     ).toEqualTypeOf<Field>()
   })
 
-  test('read the name of a field as a literal', ({ expectTypeOf }) => {
+  test('preserve the field name as a string literal', ({ expectTypeOf }) => {
     const field: FieldBuilderContract<'isPaid'> = fields.boolean('isPaid')
 
     expectTypeOf(field[FIELD_NAME]).toEqualTypeOf<'isPaid'>()
@@ -58,16 +58,14 @@ test.group('Types | block author | NODE_FOR', () => {
 })
 
 test.group('Types | block author | VALUE_FOR', () => {
-  test('take a record, the node and the reporter, and return an unknown value', ({
-    expectTypeOf,
-  }) => {
+  test('accept a record, node and defect reporter and return unknown', ({ expectTypeOf }) => {
     expectTypeOf<
       FieldBuilderContract<string, unknown, { isPaid: boolean }>[typeof VALUE_FOR]
     >().toEqualTypeOf<(record: { isPaid: boolean }, node: Field, report: ReportDefect) => unknown>()
     expectTypeOf<ReportDefect>().toEqualTypeOf<(reason: string) => undefined>()
   })
 
-  test('accept the rows of the field, and refuse other rows', () => {
+  test('restrict the builder to compatible records', () => {
     type Order = { status: string }
     const field: FieldBuilderContract<'status', string, Order> = fields
       .text('status', { summaryVariant: 'badge' })
@@ -80,23 +78,23 @@ test.group('Types | block author | VALUE_FOR', () => {
     field[VALUE_FOR]({ name: 'Ada' }, node, report)
   })
 
-  test('refuse a reporter that does not return undefined', () => {
+  test('require the reporter to return undefined', () => {
     const field = fields.boolean('isPaid')
     const node = field[NODE_FOR]({ role: 'summary' })
 
-    // @ts-expect-error a reporter returns undefined, so a remapper can return what it gives back
+    // @ts-expect-error remappers rely on the reporter returning undefined
     field[VALUE_FOR]({ isPaid: true }, node, (reason: string) => reason)
   })
 })
 
 test.group('Types | block author | fields of a block', () => {
-  test('take each built-in field as any field builder', ({ expectTypeOf }) => {
+  test('accept all built-in builders through FieldBuilderContract', ({ expectTypeOf }) => {
     expectTypeOf(fields.boolean('isPaid')).toExtend<FieldBuilderContract<string, unknown, never>>()
     expectTypeOf(fields.text('status')).toExtend<FieldBuilderContract<string, unknown, never>>()
     expectTypeOf(fields.number('total')).toExtend<FieldBuilderContract<string, unknown, never>>()
   })
 
-  test('accept a field that reads a part of the row of the block', ({ expectTypeOf }) => {
+  test('accept a field that reads a subset of the block’s row', ({ expectTypeOf }) => {
     type Order = { status: string; total: number }
     const field = fields.text('status').configure((row: { status: string }) => ({
       tone: row.status === 'paid' ? 'success' : undefined,
@@ -105,7 +103,7 @@ test.group('Types | block author | fields of a block', () => {
     expectTypeOf(field).toExtend<FieldBuilderContract<string, unknown, Order>>()
   })
 
-  test('refuse a field built for other rows', ({ expectTypeOf }) => {
+  test('reject builders for incompatible rows', ({ expectTypeOf }) => {
     type Order = { status: string }
     type Customer = { plan: number }
     const field = fields.number('plan').configure((row: Customer) => ({ max: row.plan }))
@@ -113,7 +111,7 @@ test.group('Types | block author | fields of a block', () => {
     expectTypeOf(field).not.toExtend<FieldBuilderContract<string, unknown, Order>>()
   })
 
-  test('carry the row type of the configure callback in FIELD_ROW', ({ expectTypeOf }) => {
+  test('infer FIELD_ROW from the configure callback', ({ expectTypeOf }) => {
     type Order = { status: string }
     const field = fields
       .text('status')
@@ -122,13 +120,13 @@ test.group('Types | block author | fields of a block', () => {
     expectTypeOf(field[FIELD_ROW]).toEqualTypeOf<((row: Order) => void) | undefined>()
   })
 
-  test('carry an unknown row in FIELD_ROW when no callback names the row', ({ expectTypeOf }) => {
+  test('default FIELD_ROW to unknown when no callback specifies a row type', ({ expectTypeOf }) => {
     expectTypeOf(fields.boolean('isPaid')[FIELD_ROW]).toEqualTypeOf<
       ((row: unknown) => void) | undefined
     >()
   })
 
-  test('refuse to read FIELD_ROW as the row of other records', () => {
+  test('reject an incompatible row type for FIELD_ROW', () => {
     type Order = { status: string }
     type Customer = { plan: number }
     const field = fields.number('plan').configure((row: Customer) => ({ max: row.plan }))
@@ -138,16 +136,14 @@ test.group('Types | block author | fields of a block', () => {
     void readOrder
   })
 
-  test('carry the value of the kind', ({ expectTypeOf }) => {
+  test('preserve the field kind’s value type in FieldBuilderContract', ({ expectTypeOf }) => {
     expectTypeOf(fields.boolean('isPaid')).toExtend<FieldBuilderContract<'isPaid', boolean>>()
     expectTypeOf(fields.text('status')).not.toExtend<FieldBuilderContract<'status', number>>()
   })
 })
 
 test.group('Types | block author | FieldBuilder', () => {
-  test('give a field builder of an app the role and the variant of its node', ({
-    expectTypeOf,
-  }) => {
+  test('allow custom builders to resolve the node’s role and variant', ({ expectTypeOf }) => {
     class PaidFieldBuilder extends FieldBuilder {
       roleAndVariant(options: FieldNodeOptions) {
         return this.resolveRoleAndVariant('boolean', 'isPaid', options, {})
@@ -159,7 +155,7 @@ test.group('Types | block author | FieldBuilder', () => {
     >()
   })
 
-  test('refuse a kind that is not in the registry of fields', () => {
+  test('reject unregistered field kinds', () => {
     class RatingFieldBuilder extends FieldBuilder {
       roleAndVariant(options: FieldNodeOptions) {
         // @ts-expect-error rating is not merged into Fields in this program
@@ -170,7 +166,7 @@ test.group('Types | block author | FieldBuilder', () => {
     void RatingFieldBuilder
   })
 
-  test('hide the role and the variant from a caller of the builder', ({ expectTypeOf }) => {
+  test('keep role and variant resolution private to the builder', ({ expectTypeOf }) => {
     class RatingFieldBuilder extends FieldBuilder {}
 
     // @ts-expect-error resolveRoleAndVariant is for the builder itself

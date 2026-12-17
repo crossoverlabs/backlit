@@ -10,7 +10,7 @@
 import type React from 'react'
 import { TextValue } from '@usebacklit/design-system'
 
-/** A text in full, which wraps and keeps its line breaks. */
+/** Wrap the full text and preserve line breaks. */
 export function TextParagraph({ text }: { text: string }): React.ReactElement {
   return <TextValue lines="full">{text}</TextValue>
 }

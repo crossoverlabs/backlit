@@ -8,8 +8,8 @@
  */
 
 /**
- * The header in which the client sends the ID of the zone node that it
- * refreshes. A zone gives its node this ID, in place of its default ID.
+ * Request header that tells the server which zone ID to use when refreshing a
+ * zone. A nonempty ID overrides the default.
  *
  * @example
  * ```ts

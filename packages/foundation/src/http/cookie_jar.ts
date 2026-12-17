@@ -11,12 +11,9 @@ import { E_MISSING_COOKIE } from '../errors.ts'
 import type { CookieOptions, CookiesContract, DeleteCookieOptions } from '../types.ts'
 
 /**
- * The cookies of one HTTP call: `ctx.http.cookies`. The framework owns the
- * cookies. The jar passes the options of the author to the adapter of the
- * framework, and adds no defaults of its own.
- *
- * The adapter decides what `set` and `delete` do after its framework sent the
- * headers.
+ * Read and write cookies through `ctx.http.cookies`. The jar forwards your
+ * options to the framework without adding defaults. The adapter determines
+ * how `set` and `delete` behave once the response headers have been sent.
  *
  * @example
  * ```ts
@@ -28,12 +25,12 @@ import type { CookieOptions, CookiesContract, DeleteCookieOptions } from '../typ
  */
 export class CookieJar implements CookiesContract {
   /**
-   * The cookies of the framework, as the adapter maps them
+   * Framework adapter for reading and writing cookies
    */
   #adapter: CookiesContract
 
   /**
-   * @param adapter - The cookies of the framework, as the adapter maps them
+   * @param adapter - Framework adapter for reading and writing cookies
    *
    * @example
    * ```ts
@@ -45,8 +42,7 @@ export class CookieJar implements CookiesContract {
   }
 
   /**
-   * The value of a cookie, as the framework reads it, or `null` when the
-   * cookie is not set.
+   * Return the cookie value or `null` if the cookie is missing.
    *
    * @param name - The name of the cookie
    *
@@ -60,8 +56,8 @@ export class CookieJar implements CookiesContract {
   }
 
   /**
-   * The value of a cookie, as the framework reads it. It throws
-   * `E_MISSING_COOKIE` when the cookie is not set.
+   * Return the cookie value or throw `E_MISSING_COOKIE` if the cookie is
+   * missing.
    *
    * @param name - The name of the cookie
    *
@@ -84,12 +80,11 @@ export class CookieJar implements CookiesContract {
   }
 
   /**
-   * Sets a cookie with the options of the author.
+   * Set a cookie using the framework’s defaults and any supplied options.
    *
    * @param name - The name of the cookie
    * @param value - The value of the cookie
-   * @param options - The options of the author. The framework adds its own
-   *   defaults
+   * @param options - Options that override the framework’s defaults
    *
    * @example
    * ```ts
@@ -101,11 +96,10 @@ export class CookieJar implements CookiesContract {
   }
 
   /**
-   * Deletes a cookie. The `path` and the `domain` must match the ones that
-   * set it.
+   * Delete the cookie using its original path and domain.
    *
    * @param name - The name of the cookie
-   * @param options - The `path` and the `domain` that set the cookie
+   * @param options - Original cookie path and domain
    *
    * @example
    * ```ts

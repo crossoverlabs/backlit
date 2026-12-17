@@ -15,7 +15,7 @@ import { ContextFactory } from '../../src/factories/main.ts'
 import { appOf, schemaWithIssues, VERSION } from '../helpers/resources.ts'
 
 test.group('ActionDefinition', () => {
-  test('give the handler the output of its schema as the input', async ({ assert }) => {
+  test('pass the validated input to the handler', async ({ assert }) => {
     const inputs: unknown[] = []
     const invoices = defineResource('invoices')
     invoices.action('approve', ['id'], z.object({ note: z.string().trim() })).use((_ctx, input) => {
@@ -32,10 +32,8 @@ test.group('ActionDefinition', () => {
     assert.deepEqual(inputs, [{ note: 'Paid' }])
   })
 
-  test('give a 422 with the messages of each field when the input fails its schema', async ({
-    assert,
-  }) => {
-    const ran: string[] = []
+  test('return 422 with validation messages grouped by field', async ({ assert }) => {
+    const handlerCalls: string[] = []
     const invoices = defineResource('invoices')
     invoices
       .action(
@@ -47,7 +45,7 @@ test.group('ActionDefinition', () => {
         })
       )
       .use(() => {
-        ran.push('handler')
+        handlerCalls.push('handler')
         return undefined
       })
 
@@ -66,10 +64,10 @@ test.group('ActionDefinition', () => {
         'lines.1.amount': ['Give a number'],
       },
     })
-    assert.deepEqual(ran, [])
+    assert.deepEqual(handlerCalls, [])
   })
 
-  test('key an issue by the key of each object segment of its path', async ({ assert }) => {
+  test('use each object segment’s key to build the field path', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices
       .action(
@@ -95,7 +93,7 @@ test.group('ActionDefinition', () => {
     })
   })
 
-  test('give each message of one field in the order of its issues', async ({ assert }) => {
+  test('preserve the order of validation messages for each field', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices
       .action(
@@ -122,7 +120,7 @@ test.group('ActionDefinition', () => {
     })
   })
 
-  test('key an issue of the whole input with an empty path', async ({ assert }) => {
+  test('use an empty path for errors that apply to the entire input', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices
       .action('approve', [], z.object({ note: z.string() }, 'Send an object'))
@@ -142,7 +140,7 @@ test.group('ActionDefinition', () => {
     })
   })
 
-  test('give the handler the input as the client sent it with no schema', async ({ assert }) => {
+  test('pass the input unchanged when the action has no schema', async ({ assert }) => {
     const inputs: unknown[] = []
     const invoices = defineResource('invoices')
     invoices.action('archive', ['id']).use((_ctx, input) => {
@@ -159,7 +157,7 @@ test.group('ActionDefinition', () => {
     assert.deepEqual(inputs, [{ reason: 'duplicate' }])
   })
 
-  test('give success when the handler returns nothing', async ({ assert }) => {
+  test('return success when the handler returns nothing', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices.action('archive', ['id']).use(async () => undefined)
 
@@ -172,7 +170,7 @@ test.group('ActionDefinition', () => {
     assert.deepEqual(response, { backlit: VERSION, type: 'success', status: 200 })
   })
 
-  test('give the Backlit response that the handler returns', async ({ assert }) => {
+  test('preserve the response returned by the handler', async ({ assert }) => {
     const invoices = defineResource('invoices')
     const show = invoices.view('show', ['id'])
     invoices.action('approve', ['id']).use((ctx) => ctx.redirect(show, [ctx.params.id]))
@@ -202,7 +200,7 @@ test.group('ActionDefinition', () => {
           { resource: 'invoices', action: 'approve', args: [] },
           undefined
         ),
-      'The action "invoices.approve" has no handler. Give it one with ".use()"'
+      'The action "invoices.approve" has no handler. Register a handler with .use()'
     )
   })
 })

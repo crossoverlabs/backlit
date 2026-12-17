@@ -49,7 +49,7 @@ test('refuses a user that does not have the merged fields', () => {
   void login
 })
 
-test('makes the App of the app with a resolver', () => {
+test('accepts a resolver whose action handler has one id parameter', () => {
   const resolver: Resolver = {
     view: async () => null,
     zone: async () => null,
@@ -74,7 +74,7 @@ test('makes the App of the app with a resolver', () => {
 })
 
 test('narrows the result of next with isStream', () => {
-  const counter: Middleware = async (_ctx, next) => {
+  const checkResponseType: Middleware = async (_ctx, next) => {
     const result = await next()
     if (isStream(result)) {
       expectTypeOf(result).toEqualTypeOf<AsyncIterable<BacklitResponse>>()
@@ -83,7 +83,7 @@ test('narrows the result of next with isStream', () => {
     }
     return result
   }
-  void counter
+  void checkResponseType
 })
 
 test('gives the types of sdk from their subpath', () => {

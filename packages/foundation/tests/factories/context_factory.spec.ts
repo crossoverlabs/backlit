@@ -13,7 +13,7 @@ import { ContextFactory, HttpDataFactory } from '../../src/factories/main.ts'
 import { Context, HttpData } from '../../src/main.ts'
 
 test.group('ContextFactory | defaults', () => {
-  test('make the context of the view posts.index over the Backlit protocol', ({ assert }) => {
+  test('default to the posts.index view over the Backlit protocol', ({ assert }) => {
     const ctx = new ContextFactory().create()
 
     assert.instanceOf(ctx, Context)
@@ -24,14 +24,14 @@ test.group('ContextFactory | defaults', () => {
     assert.deepEqual(ctx.args, [])
   })
 
-  test('make a context that is not public, with no user', ({ assert }) => {
+  test('default to a private call with no signed-in user', ({ assert }) => {
     const ctx = new ContextFactory().create()
 
     assert.isFalse(ctx.isPublic)
     assert.isUndefined(ctx.user)
   })
 
-  test('give ctx.http with the defaults of HttpDataFactory, and no stdio', ({ assert }) => {
+  test('use the default HTTP request and leave stdio undefined', ({ assert }) => {
     const ctx = new ContextFactory().create()
 
     assert.instanceOf(ctx.http, HttpData)
@@ -40,7 +40,7 @@ test.group('ContextFactory | defaults', () => {
     assert.isUndefined(ctx.stdio)
   })
 
-  test('make new objects on each create', ({ assert }) => {
+  test('create independent instances on each call', ({ assert }) => {
     const factory = new ContextFactory()
 
     const first = factory.create()
@@ -52,7 +52,7 @@ test.group('ContextFactory | defaults', () => {
 })
 
 test.group('ContextFactory | merge', () => {
-  test('give the merged values in place of the defaults', ({ assert }) => {
+  test('override the defaults with the supplied values', ({ assert }) => {
     const ctx = new ContextFactory()
       .merge({ protocol: 'mcp', kind: 'action', resource: 'invoices', name: 'delete', args: ['7'] })
       .create()
@@ -64,14 +64,14 @@ test.group('ContextFactory | merge', () => {
     assert.deepEqual(ctx.args, ['7'])
   })
 
-  test('give the merged user and isPublic', ({ assert }) => {
+  test('set user and isPublic from the overrides', ({ assert }) => {
     const ctx = new ContextFactory().merge({ isPublic: true, user: { id: 1 } }).create()
 
     assert.isTrue(ctx.isPublic)
     assert.deepEqual(ctx.user, { id: 1 })
   })
 
-  test('give the merged http in place of the default', ({ assert }) => {
+  test('use the supplied HTTP request', ({ assert }) => {
     const http = new HttpDataFactory().merge({ method: 'POST' }).create()
 
     const ctx = new ContextFactory().merge({ http }).create()
@@ -79,7 +79,7 @@ test.group('ContextFactory | merge', () => {
     assert.strictEqual(ctx.http, http)
   })
 
-  test('give no default http when the test merges stdio', ({ assert }) => {
+  test('omit the default HTTP request when stdio is supplied', ({ assert }) => {
     const stdio = {}
 
     const ctx = new ContextFactory().merge({ stdio }).create()
@@ -88,7 +88,7 @@ test.group('ContextFactory | merge', () => {
     assert.isUndefined(ctx.http)
   })
 
-  test('keep the keys of an earlier merge, and replace the same keys', ({ assert }) => {
+  test('replace only the keys supplied in the latest merge', ({ assert }) => {
     const ctx = new ContextFactory()
       .merge({ resource: 'invoices', name: 'show' })
       .merge({ name: 'edit' })

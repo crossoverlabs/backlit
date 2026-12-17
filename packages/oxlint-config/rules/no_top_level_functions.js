@@ -16,11 +16,11 @@ function blockBuilderName(filename) {
   return parts[src + 1].replace(/_([a-z0-9])/g, (_, letter) => letter.toUpperCase())
 }
 
-/** The functions that a top-level statement declares, with whether the statement exports them. */
+/** List the functions declared by this statement and flag inline exports. */
 function topLevelFunctions(statement) {
-  const exported =
+  const isExportDeclaration =
     statement.type === 'ExportNamedDeclaration' || statement.type === 'ExportDefaultDeclaration'
-  const node = exported ? statement.declaration : statement
+  const node = isExportDeclaration ? statement.declaration : statement
   if (!node) {
     return []
   }
@@ -32,7 +32,7 @@ function topLevelFunctions(statement) {
       'ArrowFunctionExpression',
     ].includes(node.type)
   ) {
-    return [{ node, name: node.id?.name, exported }]
+    return [{ node, name: node.id?.name, isExportedInline: isExportDeclaration }]
   }
   if (node.type === 'VariableDeclaration') {
     return node.declarations
@@ -40,7 +40,11 @@ function topLevelFunctions(statement) {
         (declarator) =>
           declarator.id.type === 'Identifier' && FUNCTION_EXPRESSIONS.has(declarator.init?.type)
       )
-      .map((declarator) => ({ node: declarator, name: declarator.id.name, exported }))
+      .map((declarator) => ({
+        node: declarator,
+        name: declarator.id.name,
+        isExportedInline: isExportDeclaration,
+      }))
   }
   return []
 }
@@ -84,10 +88,10 @@ export default {
 
         for (const statement of program.body) {
           for (const fn of topLevelFunctions(statement)) {
-            const exported = fn.exported || exportedNames.has(fn.name)
+            const isExported = fn.isExportedInline || exportedNames.has(fn.name)
             const isFactory =
               fn.name !== undefined && (FACTORY_NAME.test(fn.name) || fn.name === builderName)
-            if (!(exported && isFactory)) {
+            if (!(isExported && isFactory)) {
               context.report({ node: fn.node, messageId: 'method' })
             }
           }

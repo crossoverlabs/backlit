@@ -6,7 +6,7 @@ import { FieldInput, RecordValue } from '../src/main.ts'
 import { TestForm } from './helpers/form.tsx'
 import { numberField, providerWith } from './helpers/fields.tsx'
 
-test('money shows the "€" of its record after the value in de-DE', async () => {
+test('de-DE places the record’s euro symbol after the amount', async () => {
   const { Provider } = providerWith()
   const node = numberField({ role: 'input', variant: 'input', format: 'currency' })
   const record = new RecordValue(node, { value: 1200, currency: 'EUR' })

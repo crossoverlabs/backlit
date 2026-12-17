@@ -10,7 +10,8 @@ export {
   DefectsProvider,
   E_MISSING_DEFECTS_PROVIDER,
   RecordValue,
-  useDefect,
+  useReportDefect,
+  useReportDefect as useDefect,
   type Defect,
   type DefectReporter,
 } from '@usebacklit/ui-core'

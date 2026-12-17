@@ -8,8 +8,8 @@
  */
 
 /**
- * The helpers of `ctx`, such as `ctx.redirect`, are macros of `sdk` on the
- * `Context` of `foundation`. The import adds them.
+ * Import the SDK macros that add response helpers such as `ctx.redirect` to the
+ * Foundation `Context`.
  */
 import './responses.ts'
 

@@ -20,19 +20,15 @@ import type {
 } from '../types/main.ts'
 
 /**
- * The factory behind the `fields` export. The built-in kinds are the methods
- * below.
- *
- * It is macroable, so a host can add a builder for its own field kind with
- * `FieldsFactory.macro('image', ...)` and declare the method's type through
- * `declare module '@usebacklit/sdk'`. Whatever it adds still has to satisfy
- * `FieldBuilderContract<Name>`.
+ * The factory behind `fields`. Register a custom builder with a macro such as
+ * `FieldsFactory.macro('image', ...)` and declare its type with `declare module
+ * '@usebacklit/sdk'`. Each builder must satisfy `FieldBuilderContract<Name>`.
  */
 export class FieldsFactory extends Macroable {
   /**
    * Defines a boolean field.
    *
-   * @param name - The name of the field, which is the key of its value in a record
+   * @param name - Record key that holds the field value
    * @param options - The options of the field
    *
    * @example
@@ -47,7 +43,7 @@ export class FieldsFactory extends Macroable {
   /**
    * Defines a text field.
    *
-   * @param name - The name of the field, which is the key of its value in a record
+   * @param name - Record key that holds the field value
    * @param options - The options of the field
    *
    * @example
@@ -60,14 +56,13 @@ export class FieldsFactory extends Macroable {
   }
 
   /**
-   * Defines a number field. `format` says what the number is, such as
-   * `integer`, `percent` or `currency`. The other options are the options of
-   * that format, and the variants that the format accepts. TypeScript does
-   * not infer `Format` through `NumberFieldOptions`, a conditional type, so
-   * `format` is also the place where it infers `Format`.
+   * Define a number field. The format, such as `integer`, `percent` or
+   * `currency`, determines which options and variants are available. TypeScript
+   * infers `Format` from `format` because it cannot infer it through the
+   * conditional type `NumberFieldOptions`.
    *
-   * @param name - The name of the field, which is the key of its value in a record
-   * @param options - The format of the field, and the options of that format
+   * @param name - Record key that holds the field value
+   * @param options - Number format and its options
    *
    * @example
    * ```ts
@@ -83,6 +78,7 @@ export class FieldsFactory extends Macroable {
 }
 
 /**
- * The field builders, and where a host's own fields are added.
+ * Built-in field builders and any custom builders registered on
+ * `FieldsFactory`.
  */
 export const fields = new FieldsFactory()

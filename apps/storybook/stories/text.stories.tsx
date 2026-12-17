@@ -39,7 +39,7 @@ export const DetailIndicator: Story = {
   args: { field: textField({ role: 'detail', variant: 'indicator' }), value: paragraph },
 }
 
-/** A tone for one record travels with the value, as `{ value, tone }`. */
+/** Override the tone for one record by passing `{ value, tone }`. */
 export const SummaryBadgeRecordTone: Story = {
   args: {
     field: textField({ role: 'summary', variant: 'badge' }),
@@ -164,14 +164,17 @@ export const DetailIndicatorDanger: Story = {
 }
 
 export const InputInput: Story = {
+  name: 'Single-line input',
   args: { field: textField({ role: 'input', variant: 'input' }), value: 'Shipped' },
 }
 
 export const InputInputEmpty: Story = {
+  name: 'Empty input',
   args: { field: textField({ role: 'input', variant: 'input' }), value: null },
 }
 
 export const InputInputDisabled: Story = {
+  name: 'Disabled input',
   args: { field: textField({ role: 'input', variant: 'input' }), value: 'Shipped', disabled: true },
 }
 

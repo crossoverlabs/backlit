@@ -15,7 +15,7 @@ import {
   type IconRegistry,
 } from '../../src/main.ts'
 
-test('takes the components, the icons and the reporter of the app, and its children', () => {
+test('accepts components, icons, a defect reporter and children', () => {
   expectTypeOf<React.ComponentProps<typeof BacklitProvider>>().toEqualTypeOf<{
     components?: ComponentRegistry
     icons?: IconRegistry
@@ -30,7 +30,7 @@ test('accepts the children alone', () => {
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('accepts each prop of the app', () => {
+test('accepts each provider prop', () => {
   function PaidBadge({ value }: FieldValueProps<Extract<BooleanField, { role: 'summary' }>>) {
     return value === true ? 'Paid' : null
   }
@@ -47,13 +47,13 @@ test('accepts each prop of the app', () => {
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('refuses a provider with no children', () => {
+test('requires children', () => {
   // @ts-expect-error the provider wraps the tree of the app
   const element = <BacklitProvider />
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('refuses a key that is not a field component', () => {
+test('rejects a key that is not a field component', () => {
   function PaidBadge(_props: FieldValueProps<Extract<BooleanField, { role: 'summary' }>>) {
     return null
   }
@@ -69,7 +69,7 @@ test('refuses a key that is not a field component', () => {
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('refuses a component of another kind', () => {
+test('rejects a component for a different field kind', () => {
   function TextBadge(_props: FieldValueProps<Extract<TextField, { role: 'summary' }>>) {
     return null
   }
@@ -87,7 +87,7 @@ test('refuses a component of another kind', () => {
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('refuses a component of another role', () => {
+test('rejects a component for a different role', () => {
   function PaidToggle(_props: FieldInputProps<Extract<BooleanField, { role: 'input' }>>) {
     return null
   }
@@ -105,7 +105,7 @@ test('refuses a component of another role', () => {
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('refuses a reporter that takes a string', () => {
+test('rejects a reporter that takes a string', () => {
   const report = (message: string) => {
     console.warn(message)
   }
@@ -121,14 +121,14 @@ test('refuses a reporter that takes a string', () => {
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('gives the components through useBacklit', () => {
+test('exposes the registered components through useBacklit', () => {
   expectTypeOf(useBacklit).returns.toEqualTypeOf<BacklitContextValue>()
   expectTypeOf<BacklitContextValue>().toEqualTypeOf<{
     components: ComponentRegistry
   }>()
 })
 
-test('throws E_MISSING_BACKLIT_PROVIDER with a code', () => {
+test('E_MISSING_BACKLIT_PROVIDER extends Error and has a string code', () => {
   expectTypeOf(new E_MISSING_BACKLIT_PROVIDER()).toExtend<Error>()
   expectTypeOf(new E_MISSING_BACKLIT_PROVIDER().code).toEqualTypeOf<string>()
 })

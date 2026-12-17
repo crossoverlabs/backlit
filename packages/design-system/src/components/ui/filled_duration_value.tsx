@@ -6,10 +6,7 @@ import { joinAffixes } from '../../lib/join_affixes.ts'
 import { cn } from '../../lib/utils.ts'
 import { TextTone } from '../../tone/text_tone.ts'
 
-/**
- * A duration with a value, in its text, with its tone, its prefix and its
- * suffix.
- */
+/** Display the formatted duration with its tone and any prefix or suffix. */
 function FilledDurationValue({
   value,
   format,

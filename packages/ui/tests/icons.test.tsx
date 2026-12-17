@@ -28,7 +28,7 @@ test('an app that adds an icon keeps the default icons', async () => {
   await expect.element(page.getByRole('img', { name: 'Yes' })).not.toBeEmptyDOMElement()
 })
 
-test('a component of the app draws an icon of the app by its name', async () => {
+test('an app component renders a custom icon by name', async () => {
   const { Provider } = providerWith(undefined, {
     logo: (props) => <svg data-testid="app-logo" {...props} />,
   })

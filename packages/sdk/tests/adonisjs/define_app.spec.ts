@@ -14,7 +14,7 @@ import { countedResourceMap } from '../helpers/resource_map.ts'
 import { defineApp, type Context } from '../../src/main.ts'
 
 test.group('AdonisJS adapter | defineApp', () => {
-  test('serve the manifest with no resource module loaded', async ({ assert }) => {
+  test('serve the manifest without importing any resources', async ({ assert }) => {
     const { resources, imports } = countedResourceMap()
     const app = defineApp({
       title: 'Acme admin',
@@ -36,9 +36,7 @@ test.group('AdonisJS adapter | defineApp', () => {
     assert.deepEqual(imports, [])
   })
 
-  test('give the error response 500 and the original error of a load that fails to onError', async ({
-    assert,
-  }) => {
+  test('return 500 and pass the original import error to onError', async ({ assert }) => {
     const reported: unknown[] = []
     const { unstableResources, unstableError } = countedResourceMap()
     const app = defineApp({
@@ -61,7 +59,7 @@ test.group('AdonisJS adapter | defineApp', () => {
     assert.deepEqual(reported, [unstableError])
   })
 
-  test('render the view at the next call after a load that fails', async ({ assert }) => {
+  test('retry a failed import and render the view on the next request', async ({ assert }) => {
     const { unstableResources, imports } = countedResourceMap()
     const app = defineApp({
       title: 'Acme admin',

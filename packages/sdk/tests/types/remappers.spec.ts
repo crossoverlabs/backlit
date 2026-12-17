@@ -24,7 +24,7 @@ import {
 } from '../../src/main.ts'
 
 test.group('Types | remappers | remapper', () => {
-  test('give a remapper the value, the field of its kind, the record, the registry and the reporter', ({
+  test('pass the value, typed field, record, registry and defect reporter to each remapper', ({
     expectTypeOf,
   }) => {
     expectTypeOf<FieldRemapper<'summary', 'boolean'>>().toEqualTypeOf<
@@ -32,21 +32,23 @@ test.group('Types | remappers | remapper', () => {
         value: unknown,
         field: BooleanField,
         record: Record<string, unknown>,
-        parent: FieldRemappers,
+        fieldRegistry: FieldRemappers,
         report: ReportDefect
       ) => unknown
     >()
     expectTypeOf<FieldRemapper<'input', 'number'>>().parameter(1).toEqualTypeOf<NumberField>()
   })
 
-  test('refuse a kind that the role does not support', () => {
+  test('reject field kinds unsupported by the role', () => {
     // @ts-expect-error no role supports the kind 'rating' until an app adds it
     type Rating = FieldRemapper<'summary', 'rating'>
     // @ts-expect-error 'print' is not a role until an app adds it
     type Print = FieldRemapper<'print', 'boolean'>
   })
 
-  test('pair a remapper with the default variant of the kind in the role', ({ expectTypeOf }) => {
+  test('pair each remapper with the default variant for its field kind and role', ({
+    expectTypeOf,
+  }) => {
     expectTypeOf<FieldRemapperEntry<'summary', 'boolean'>>().toEqualTypeOf<
       { remap: FieldRemapper<'summary', 'boolean'> } & { defaultVariant: 'check' | 'badge' }
     >()
@@ -55,7 +57,7 @@ test.group('Types | remappers | remapper', () => {
     >()
   })
 
-  test('refuse an entry with no default variant, or a variant of another role', () => {
+  test('reject missing default variants and variants from other roles', () => {
     // @ts-expect-error the boolean has variants in the summary role, so it needs a default
     const noDefault: FieldRemapperEntry<'summary', 'boolean'> = { remap: () => true }
     const inputVariant: FieldRemapperEntry<'summary', 'boolean'> = {
@@ -67,7 +69,7 @@ test.group('Types | remappers | remapper', () => {
     void inputVariant
   })
 
-  test('require an entry for each kind of the role in a role map', ({ expectTypeOf }) => {
+  test('require a remapper for every field kind supported by the role', ({ expectTypeOf }) => {
     expectTypeOf<FieldRemapperMap<'detail'>>().toEqualTypeOf<{
       boolean: FieldRemapperEntry<'detail', 'boolean'>
       text: FieldRemapperEntry<'detail', 'text'>
@@ -77,7 +79,7 @@ test.group('Types | remappers | remapper', () => {
 })
 
 test.group('Types | remappers | registry', () => {
-  test('give the process-wide registry as remappers', ({ expectTypeOf }) => {
+  test('expose the shared registry as remappers', ({ expectTypeOf }) => {
     expectTypeOf(remappers).toEqualTypeOf<FieldRemappers>()
   })
 
@@ -91,7 +93,7 @@ test.group('Types | remappers | registry', () => {
     })
   })
 
-  test('refuse a role map with a missing kind', () => {
+  test('reject incomplete role maps', () => {
     const registry = new FieldRemappers()
 
     // @ts-expect-error the number kind of the summary role has no entry
@@ -101,13 +103,13 @@ test.group('Types | remappers | registry', () => {
     })
   })
 
-  test('accept some kinds of a role in registerRemappers', () => {
+  test('allow registerRemappers to update a subset of field kinds', () => {
     const registry = new FieldRemappers()
 
     registry.registerRemappers('summary', { boolean: builtinRemappers.summary.boolean })
   })
 
-  test('refuse a kind that the role does not support in registerRemappers', () => {
+  test('reject unsupported field kinds in registerRemappers', () => {
     const registry = new FieldRemappers()
 
     registry.registerRemappers('summary', {
@@ -116,16 +118,14 @@ test.group('Types | remappers | registry', () => {
     })
   })
 
-  test('refuse a role that is not registered', () => {
+  test('reject unregistered roles', () => {
     const registry = new FieldRemappers()
 
     // @ts-expect-error 'print' is not a role until an app adds it
     registry.registerRole('print', {})
   })
 
-  test('return what the kind registered in the role, or null, for any role and kind', ({
-    expectTypeOf,
-  }) => {
+  test('return the registered entry or null for a role and field kind', ({ expectTypeOf }) => {
     expectTypeOf(
       remappers.get('summary', 'rating')
     ).toEqualTypeOf<RegisteredFieldRemapperEntry | null>()
@@ -137,21 +137,19 @@ test.group('Types | remappers | registry', () => {
         value: unknown,
         field: Field,
         record: Record<string, unknown>,
-        parent: FieldRemappers,
+        fieldRegistry: FieldRemappers,
         report: ReportDefect
       ) => unknown
     >()
   })
 
-  test('return what the kind registered in the role from getOrFail, with no null', ({
-    expectTypeOf,
-  }) => {
+  test('exclude null from the return type of getOrFail', ({ expectTypeOf }) => {
     expectTypeOf(remappers.getOrFail).toEqualTypeOf<
       (role: FieldRole, kind: string, name: string) => RegisteredFieldRemapperEntry
     >()
   })
 
-  test('refuse getOrFail with no name of the field', ({ expectTypeOf }) => {
+  test('require the field name in getOrFail', ({ expectTypeOf }) => {
     expectTypeOf(remappers.getOrFail).toBeCallableWith('summary', 'rating', 'stars')
     // @ts-expect-error the message of the error names the field
     expectTypeOf(remappers.getOrFail).toBeCallableWith('summary', 'rating')
@@ -170,7 +168,7 @@ test.group('Types | remappers | registry', () => {
 })
 
 test.group('Types | remappers | builtinRemappers', () => {
-  test('give each built-in role and kind', ({ expectTypeOf }) => {
+  test('expose built-in remappers for each supported role and field kind', ({ expectTypeOf }) => {
     expectTypeOf(builtinRemappers.summary).toEqualTypeOf<
       Pick<FieldRemapperMap<'summary'>, 'boolean' | 'text' | 'number'>
     >()
@@ -182,7 +180,7 @@ test.group('Types | remappers | builtinRemappers', () => {
     >()
   })
 
-  test('give each built-in entry with the default variant of its role', ({ expectTypeOf }) => {
+  test('associate each built-in remapper with its default variant', ({ expectTypeOf }) => {
     expectTypeOf(builtinRemappers.summary.number).toEqualTypeOf<
       FieldRemapperEntry<'summary', 'number'>
     >()
@@ -197,15 +195,15 @@ test.group('Types | remappers | builtinRemappers', () => {
     registry.registerRole('input', builtinRemappers.input)
   })
 
-  test('wrap a built-in remapper to read the stored values of an app', () => {
+  test('wrap a built-in remapper to normalize additional stored values', () => {
     const registry = new FieldRemappers()
     const builtin = builtinRemappers.summary.boolean
 
     registry.registerRemappers('summary', {
       boolean: {
         ...builtin,
-        remap: (value, field, record, parent, report) =>
-          builtin.remap(value === 't' ? true : value, field, record, parent, report),
+        remap: (value, field, record, fieldRegistry, report) =>
+          builtin.remap(value === 't' ? true : value, field, record, fieldRegistry, report),
       },
     })
   })

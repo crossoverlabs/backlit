@@ -3,7 +3,7 @@
 
    This file holds what every theme shares: the Tailwind import, the variant
    for dark mode, the map from Tailwind utilities to design tokens, and the
-   base layer. It ends with the default theme.
+   base layer. The last import loads the default theme.
 
    A theme file gives values to the tokens. It scopes them to a `data-theme`
    attribute on the `html` element, so a page can change theme at run time.

@@ -14,21 +14,18 @@ import type { FIELD_ROW, FIELD_VALUE } from '../../src/symbols.ts'
 import type { FieldBuilderContract, FieldNodeOptions, ReportDefect } from '../../src/main.ts'
 
 /**
- * The options of the `rating` field kind that the tests add
+ * Options for the custom `rating` field.
  */
 export type RatingFieldOptions = {
   label?: string
 }
 
 /**
- * The builder of the `rating` field kind, which the tests add to
- * `FieldsFactory` with `macro`, as an app adds a builder for its own kind.
- * Its value is the number of stars.
+ * Register a star rating builder through a `FieldsFactory` macro.
  *
- * `rating` is not merged into `Fields` of `protocol` in this program, because
- * the built-in remappers of `src` would then need a remapper for it. So the
- * builder makes its node and its value itself, and the node is cast to
- * `Field`.
+ * Adding `rating` to the protocol’s `Fields` interface would require the
+ * built-in remappers to support it. Instead, this test builder constructs
+ * the node and value itself and casts the node to `Field`.
  */
 export class RatingFieldBuilder<
   Name extends string = string,

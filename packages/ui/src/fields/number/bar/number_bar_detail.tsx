@@ -16,10 +16,8 @@ import { PercentBarDetail } from './percent_bar_detail.tsx'
 import type { FieldValueProps } from '../../../types.ts'
 
 /**
- * A number against `max` on the page of one record: the bar, the percentage,
- * and the count in the muted colour, such as "42% $4,200.00 / $10,000.00". A
- * percentage shows the percentage alone. A value that is not a number draws
- * as "—".
+ * Show a bar with its percentage and count on the record’s detail page. Omit the
+ * count for percentages. Show a dash for nonnumeric values.
  */
 export function NumberBarDetail({ field, value }: FieldValueProps<NumberField>): React.ReactNode {
   if (typeof value !== 'number') {

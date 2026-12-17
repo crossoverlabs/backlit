@@ -5,29 +5,21 @@ import { PlainNumberInput } from './plain_number_input.tsx'
 import { SteppedNumberInput } from './stepped_number_input.tsx'
 
 /**
- * A number input on Base UI `NumberField`, with an up button and a down
- * button stacked inside it on the right. The arrow keys step the value too.
+ * Use the step buttons or arrow keys to adjust the value. Set `steppers`
+ * to false for identifiers such as order numbers to disable both controls.
+ * Use `monospace` for fixed-width digits.
  *
- * It takes the props of the Base UI root, such as `value`, `onValueChange`,
- * `format`, `locale`, `min`, `max`, `step`, `allowOutOfRange` and `disabled`.
- * A cleared input gives `null` to `onValueChange`. Inside a Base UI `Field`,
- * it takes the label of the field.
+ * The input accepts Base UI `NumberField` options and uses the label from
+ * the enclosing `Field`. Clearing the input calls `onValueChange` with `null`.
  *
- * With `format.maximumFractionDigits` at 0, the input takes only whole
- * numbers: it refuses the key of the decimal mark of the locale, such as "."
- * in en-US and "," in de-DE. A pasted fraction is rounded by Base UI.
+ * Set `format.maximumFractionDigits` to zero for whole numbers. The input
+ * blocks the locale’s decimal separator and rounds pasted fractions.
  *
- * With `steppers={false}`, the input has no step buttons, and the arrow keys
- * do not step the value. Use it for a number that is not a quantity, such as
- * an order number. `monospace` draws the value in the monospace font.
- *
- * `prefix` is a fixed text before the value, such as "$", and `suffix` is a
- * fixed text after the value, such as "%" or "kg". Each one shows in the
- * muted colour. It is outside the text that the person edits, so the value
- * does not hold it. The input names it as its description.
+ * Prefixes and suffixes appear in muted text outside the editable value.
+ * They also form part of the input’s accessible description.
  */
 function NumberInput({
-  steppers = true,
+  steppers: hasSteppers = true,
   ...props
 }: Omit<React.ComponentProps<typeof NumberFieldPrimitive.Root>, 'children' | 'render'> & {
   steppers?: boolean | undefined
@@ -35,7 +27,7 @@ function NumberInput({
   prefix?: string | undefined
   suffix?: string | undefined
 }) {
-  if (steppers) {
+  if (hasSteppers) {
     return <SteppedNumberInput data-slot="number-input" {...props} />
   }
 

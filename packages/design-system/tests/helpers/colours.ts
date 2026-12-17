@@ -1,7 +1,7 @@
 /**
- * Gives the colour that the browser computes for a CSS colour. A colour such
- * as `color-mix(...)` computes to a different text than the text that the
- * stylesheet holds, so a test compares two computed colours.
+ * Return the colour as the browser computes it.
+ * Compare computed colours because the browser may format `color-mix(...)`
+ * differently from the stylesheet.
  */
 export function computedColour(value: string): string {
   const element = document.createElement('span')

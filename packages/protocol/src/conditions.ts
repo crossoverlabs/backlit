@@ -7,10 +7,10 @@
  * file that was distributed with this source code.
  */
 
-/** The two sources a predicate can read on its right side. */
+/** Compare against a literal value or the value at another field path. */
 export type ConditionOperand = { value: unknown } | { path: string }
 
-/** One test against a path in current form data. */
+/** Test the value at a form path, either directly or against a second value. */
 export type ConditionPredicate =
   | {
       kind: 'condition-predicate'
@@ -51,14 +51,14 @@ export type ConditionPredicate =
         | 'unfilled'
     }
 
-/** A recursive Boolean group with at least one child. */
+/** Combine one or more conditions with `all`, `any` or `none`. */
 export type ConditionGroup = {
   kind: 'condition-group'
   op: 'all' | 'any' | 'none'
   conditions: [Condition, ...Condition[]]
 }
 
-/** A test applied to members of an array, with row-relative child paths. */
+/** Test array items with `some` or `every`. Paths in the nested condition are relative to each item. */
 export type ConditionQuantifier = {
   kind: 'condition-quantifier'
   path: string
@@ -66,18 +66,18 @@ export type ConditionQuantifier = {
   condition: Condition
 }
 
-/** The complete recursive condition protocol family. */
+/** A single test, a group of conditions or a condition on array items. */
 export type Condition = ConditionPredicate | ConditionGroup | ConditionQuantifier
 
-/** The reveal condition a block or field inside a form can carry. */
+/** An optional condition that controls whether a form block or field is visible. */
 export type Revealed = {
   reveal?: Condition
 }
 
-/** The enable condition a field can carry. Only a field can be disabled. */
+/** An optional condition that controls whether a field is enabled. */
 export type Enabled = {
   enable?: Condition
 }
 
-/** Both conditions, carried by a field. */
+/** Fields can have separate conditions for visibility and editing. */
 export type Conditioned = Revealed & Enabled

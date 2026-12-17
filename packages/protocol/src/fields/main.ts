@@ -18,14 +18,10 @@ export type * from './text.ts'
 export type * from './number.ts'
 
 /**
- * The registry of field kinds, keyed by each kind's `kind` discriminant. `Field`
- * is derived from it, so this interface — not a hand-written union — is the one
- * place the set of kinds is declared.
- *
- * A host adds a kind by merging into this interface. Because `Field` is the
- * indexed access `Fields[keyof Fields]` (resolved lazily against the merged
- * interface, not frozen at declaration), the augmented member flows into `Field`,
- * `Field['kind']`, `Extract<Field, { kind }>` and every consumer automatically:
+ * Register field types by `kind`. Extend this interface through declaration
+ * merging to add a field kind. Because `Field` uses `Fields[keyof Fields]`, each
+ * addition automatically updates the union, its `kind` property and types
+ * derived with `Extract`.
  *
  * ```ts
  * declare module '@usebacklit/protocol' {

@@ -44,7 +44,7 @@ Expose a factory function that accepts your framework's router or server instanc
 
 To call `kernel.handle(http, address)`, construct an `HttpData` instance with your framework's request properties plus two contracts:
 
-- **`CookiesContract`:** `{ get(name): string | null, set(name, value, options), delete(name, options) }`. `get` must return `null` (not `undefined`) when a cookie is absent. `HttpData` wraps this contract in a `CookieJar` that adds `getOrFail(name)` (throwing `errors.E_MISSING_COOKIE`). Pass the author's options directly to your framework so the framework's own defaults and signing apply.
+- **`CookiesContract`** requires `get(name)`, `set(name, value, options)` and `delete(name, options)`. Return a string from `get` or `null` for a missing cookie. Forward options unchanged so the framework can apply its defaults and signing rules. `HttpData` wraps your implementation in a `CookieJar`, which provides `getOrFail(name)` and throws `errors.E_MISSING_COOKIE` for missing cookies.
 - **`BodyparserContract`:** `{ body(): Promise<unknown> }`. Return the parsed JSON or form-data payload. Follow Fetch API error semantics: reject with a `SyntaxError` for malformed JSON and a `TypeError` for malformed form data so `HttpKernel` turns them into `400` responses instead of `500`. `HttpData.body()` caches the first promise automatically.
 
 ### Wiring routes and writing `HttpReply`
@@ -199,6 +199,8 @@ export {}
 3. Create `new MiddlewareRunner(middleware, errorHandler)`, where `errorHandler(error, ctx)` converts thrown errors into a `CallResult` so upstream middleware still receive a typed result from `await next()`.
 4. Call `runner.run(ctx, () => ...)` with `app.renderView(ctx, address)`, `app.renderZone(ctx, address)`, or `app.invokeAction(ctx, address, input)`.
 
+Set `backlit` to the installed version of `@usebacklit/foundation` in each response you construct yourself. The examples below use `0.4.0`.
+
 In the following example, an MCP integration resolves an action address, runs its middleware chain, and invokes the action through `App`:
 
 ```ts title="src/mcp_bridge.ts"
@@ -214,7 +216,7 @@ export async function runMcpAction(
 ): Promise<BacklitResponse> {
   const resolution = await app.resolve('action', address) // [!code highlight]
   if (!resolution.isFound) {
-    return { backlit: '0.3.0', type: 'error', status: 404, message: 'Action not found' }
+    return { backlit: '0.4.0', type: 'error', status: 404, message: 'Action not found' }
   }
 
   const ctx = new Context({
@@ -228,7 +230,7 @@ export async function runMcpAction(
 
   const runner = new MiddlewareRunner(middleware, async (error) => {
     console.error(error)
-    return { backlit: '0.3.0', type: 'error', status: 500, message: 'Server error' }
+    return { backlit: '0.4.0', type: 'error', status: 500, message: 'Server error' }
   })
 
   const result = await runner.run(ctx, () => app.invokeAction(ctx, address, input)) // [!code highlight]
@@ -238,7 +240,7 @@ export async function runMcpAction(
 
   // Non-streaming carriers take the final Backlit response from the stream
   let last: BacklitResponse = {
-    backlit: '0.3.0',
+    backlit: '0.4.0',
     type: 'error',
     status: 500,
     message: 'Empty stream',
@@ -268,7 +270,7 @@ const indexInvoices: Handler<[]> = {
   isPublic: false,
   params: [],
   call: async () => ({
-    backlit: '0.3.0',
+    backlit: '0.4.0',
     type: 'success',
     status: 200,
     content: [],
@@ -282,7 +284,7 @@ const showInvoice: Handler<['id']> = {
     // ctx.params is { readonly id: string } and ctx.args is [string]
     const [id] = ctx.args
     return {
-      backlit: '0.3.0',
+      backlit: '0.4.0',
       type: 'success',
       status: 200,
       content: [],
@@ -308,7 +310,7 @@ const resolver: Resolver = {
 }
 
 const manifest: Manifest = {
-  backlit: '0.3.0',
+  backlit: '0.4.0',
   title: 'Acme admin',
   home: { resource: 'invoices', view: 'index' },
   navigation: [{ label: 'Invoices', to: { resource: 'invoices', view: 'index' } }],

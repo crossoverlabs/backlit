@@ -15,16 +15,17 @@ import { builtinRemappers } from './builtin.ts'
 import type { FieldRemapperMap, RegisteredFieldRemapperEntry, ReportDefect } from '../types/main.ts'
 
 /**
- * Owns the registered field remappers and runs them for SDK data.
+ * Register remappers by role and field kind, then use them to normalize field
+ * values.
  */
 export class FieldRemappers {
   /**
-   * The complete remapper map registered for each field role
+   * Registered field kinds and their remappers, grouped by role.
    */
   #roleRemappers = new Map<FieldRole, Partial<Record<string, RegisteredFieldRemapperEntry>>>()
 
   /**
-   * Registers the complete built-in role maps.
+   * Register remappers for the built-in roles.
    *
    * @example
    * ```ts
@@ -38,12 +39,12 @@ export class FieldRemappers {
   }
 
   /**
-   * Registers a complete role map. Calling it again for the same role replaces
-   * the complete map. Only `role` gives the role, so a built-in remapper of
-   * another role can be reused in the map.
+   * Register all remappers for a role, replacing any previous registration. The
+   * `role` argument determines where to register them, so you can reuse
+   * remappers from other roles.
    *
-   * @param role - The role that the map converts values for
-   * @param remappers - The remapper and the default variant of each kind in the role
+   * @param role - Role to register these remappers for
+   * @param remappers - Remappers and default variants by field kind
    *
    * @example
    * ```ts
@@ -55,12 +56,11 @@ export class FieldRemappers {
     remappers: FieldRemapperMap<NoInfer<Role>>
   ): void {
     /**
-     * The list of kinds takes work to build, so it is built only when the
-     * log is on
+     * Build the list of field kinds only when debug logging is enabled.
      */
     if (debug.enabled) {
       debug(
-        '%s role "%s" with the kinds %O',
+        '%s role "%s" for field kinds %O',
         this.#roleRemappers.has(role) ? 'replacing' : 'adding',
         role,
         Object.keys(remappers)
@@ -71,13 +71,12 @@ export class FieldRemappers {
   }
 
   /**
-   * Adds or replaces selected remappers on an existing role. Only `role` gives
-   * the role, so a built-in remapper of another role can be reused in the map.
-   *
-   * It throws `InvalidArgumentsException` when the role is not registered.
+   * Add or replace individual remappers for a registered role. You can reuse
+   * remappers from other roles. An unregistered role throws
+   * `InvalidArgumentsException`.
    *
    * @param role - The registered role to add the remappers to
-   * @param remappers - The remapper and the default variant of each kind to add or replace
+   * @param remappers - Entries to add or replace, keyed by field kind
    *
    * @example
    * ```ts
@@ -93,7 +92,7 @@ export class FieldRemappers {
     const registered = this.#roleRemappers.get(role)
 
     /**
-     * A role must be registered whole before it gets single remappers
+     * Register the full role before updating individual remappers.
      */
     if (registered === undefined) {
       throw new InvalidArgumentsException(
@@ -103,20 +102,18 @@ export class FieldRemappers {
     }
 
     /**
-     * The list of kinds takes work to build, so it is built only when the
-     * log is on
+     * Build the list of field kinds only when debug logging is enabled.
      */
     if (debug.enabled) {
-      debug('adding to role "%s" the kinds %O', role, Object.keys(remappers))
+      debug('registering remappers for role "%s" and field kinds %O', role, Object.keys(remappers))
     }
 
     this.#roleRemappers.set(role, { ...registered, ...remappers })
   }
 
   /**
-   * Returns what the kind registered in the role: its remapper and its
-   * default variant. Returns `null` when the kind has no remapper in the
-   * role.
+   * Return the remapper and default variant for this role and field kind, or
+   * `null` if no remapper is registered.
    *
    * @param role - The role of the field node
    * @param kind - The kind of the field
@@ -131,13 +128,12 @@ export class FieldRemappers {
   }
 
   /**
-   * Returns what the kind registered in the role, as `get` does. It throws
-   * `RuntimeException` when the kind has no remapper in the role. The message
-   * names the role, the kind and the field.
+   * Like `get`, but throw `RuntimeException` when no remapper is registered.
+   * The error identifies the role, field kind and field name.
    *
    * @param role - The role of the field node
    * @param kind - The kind of the field
-   * @param name - The name of the field, for the message of the error
+   * @param name - Field name to include in error messages
    *
    * @example
    * ```ts
@@ -148,7 +144,7 @@ export class FieldRemappers {
     const entry = this.get(role, kind)
 
     /**
-     * The kind has no remapper in the role
+     * Include the field name so the caller can locate the missing registration.
      */
     if (entry === null) {
       throw new RuntimeException(
@@ -161,12 +157,10 @@ export class FieldRemappers {
   }
 
   /**
-   * Remaps a field from its complete record and selected value, with the
-   * remapper of the kind in the role of the field node.
+   * Pass the selected value and full record to the remapper for this field’s
+   * role and kind. Throw `RuntimeException` if no remapper is registered.
    *
-   * It throws `RuntimeException` when the kind has no remapper in the role.
-   *
-   * @param field - The node of the field, which gives its role and its kind
+   * @param field - Field node that specifies the role and kind
    * @param record - The whole record
    * @param value - The raw value of the field in the record
    * @param report - Receives the defect when the value cannot be converted

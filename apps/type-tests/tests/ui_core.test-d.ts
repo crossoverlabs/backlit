@@ -12,7 +12,7 @@ test('resolves a node of the merged kind', () => {
   >()
 })
 
-test('resolves a node in the merged role', () => {
+test('preserves the boolean print role on RecordValue.field', () => {
   const printed = {} as Extract<BooleanField, { role: 'print' }>
 
   expectTypeOf(new RecordValue(printed, true).field).toEqualTypeOf<

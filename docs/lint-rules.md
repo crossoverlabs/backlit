@@ -11,7 +11,7 @@
   - `symbol` and `bigint` (`TSSymbolKeyword`, `TSBigIntKeyword`)
   - a reference to `Date`, `Map`, `Set`, `WeakMap`, `WeakSet`, `RegExp`, `Promise` or `Error` (`TSTypeReference`)
   - the explicit type `undefined`, such as `label: string | undefined`. An optional field, such as `label?: string`, is allowed.
-- Message: "`protocol` describes JSON. `<name>` cannot go over the wire. Use a JSON value, for example a string for a date."
+- Message: "JSON has no `<name>` type. Use a JSON value instead, such as a string for a date."
 
 ## `backlit/design-system-slot`
 
@@ -22,8 +22,8 @@
 ## `backlit/catch-rethrows`
 
 - Applies to: `packages/*/src/**`
-- Reports: a `catch` block that does not end with a `throw` on its last path. For example, `if (error instanceof E_X) { ... }` with no `throw error` after it.
-- Message: "A `catch` handles only the errors that it expects. Throw each other error again."
+- Reports: a `catch` block whose final statement can finish without throwing. For example, `if (error instanceof E_X) { ... }` with no `throw error` after it.
+- Message: "Handle the errors you expect and rethrow all others."
 
 ## `no-restricted-imports` (built-in)
 

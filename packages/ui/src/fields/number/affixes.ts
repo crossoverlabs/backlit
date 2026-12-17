@@ -13,9 +13,8 @@ import type { NumberPlainOptions } from '@usebacklit/protocol'
 export type NumberMarkers = { prefix?: string; suffix?: string }
 
 /**
- * The free text that a field puts around a number: `prefix`, such as
- * "approx.", and `suffix`, such as "/ month". The input shows it next to the
- * fixed markers of the format, on its own side.
+ * Combine field text such as "approx." and "/ month" with the currency
+ * symbol or unit label supplied by the format.
  */
 export class Affixes {
   #prefix: string | undefined
@@ -27,33 +26,28 @@ export class Affixes {
   }
 
   /**
-   * The free text of a field. A field with no text gives no text. A field of
-   * each format has the options of a plain number, or a part of them, so it
-   * reads them as `NumberPlainOptions`.
+   * Read the optional prefix and suffix shared by number formats.
    */
   static fromField(field: NumberPlainOptions): Affixes {
     return new Affixes(field.prefix, field.suffix)
   }
 
   /**
-   * Joins the free text with the markers of the format, with a space, on the
-   * same side. The prefix goes before the marker before the value, and the
-   * suffix goes after the marker after the value: the prefix "approx." and
-   * the marker "$" give "approx. $", and the marker "€" and the suffix
-   * "/ Monat" give "€ / Monat". A side with no text and no marker has no
-   * marker.
+   * Keep the format marker next to the number. Place the prefix before a
+   * leading marker ("approx. $") and the suffix after a trailing marker
+   * ("€ / Monat"). Omit empty parts and separate the rest with spaces.
    */
-  around(markers: NumberMarkers): NumberMarkers {
-    const prefix = [this.#prefix, markers.prefix].filter(
+  wrapMarkers(markers: NumberMarkers): NumberMarkers {
+    const prefixParts = [this.#prefix, markers.prefix].filter(
       (text) => text !== undefined && text !== ''
     )
-    const suffix = [markers.suffix, this.#suffix].filter(
+    const suffixParts = [markers.suffix, this.#suffix].filter(
       (text) => text !== undefined && text !== ''
     )
 
     return {
-      ...(prefix.length > 0 && { prefix: prefix.join(' ') }),
-      ...(suffix.length > 0 && { suffix: suffix.join(' ') }),
+      ...(prefixParts.length > 0 && { prefix: prefixParts.join(' ') }),
+      ...(suffixParts.length > 0 && { suffix: suffixParts.join(' ') }),
     }
   }
 }

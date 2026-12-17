@@ -15,7 +15,7 @@ import type {
 
 import type { NoteBlock } from '../src/protocol.ts'
 
-test('makes Block the merged block', () => {
+test('resolves Block to NoteBlock when note is the only registered block kind', () => {
   expectTypeOf<Block>().toEqualTypeOf<NoteBlock>()
   expectTypeOf<Block['kind']>().toEqualTypeOf<'note'>()
 })

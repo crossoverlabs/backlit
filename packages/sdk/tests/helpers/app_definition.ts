@@ -14,8 +14,7 @@ import { countedResourceMap } from './resource_map.ts'
 import { defineApp, type AppDefinition, type ResourceMap } from '../../src/main.ts'
 
 /**
- * Gives the definition of an app with a valid value for each option, and
- * the values that the test gives in their place.
+ * Start with a valid app definition and apply the supplied overrides.
  */
 export function definitionWith(options: Record<string, unknown>): AppDefinition<ResourceMap> {
   const { resources } = countedResourceMap()
@@ -29,8 +28,7 @@ export function definitionWith(options: Record<string, unknown>): AppDefinition<
 }
 
 /**
- * Asserts that `defineApp` refuses the definition with
- * `InvalidArgumentsException` and the full message.
+ * Check that `defineApp` throws `InvalidArgumentsException` with the expected message.
  */
 export function assertRefused(assert: Assert, definition: unknown, message: string) {
   assert.plan(2)

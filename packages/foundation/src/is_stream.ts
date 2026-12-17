@@ -12,8 +12,8 @@ import type { BacklitResponse } from '@usebacklit/protocol'
 import type { CallResult } from './types.ts'
 
 /**
- * Tells a stream from one response, and narrows the type. A middleware uses it
- * to read the result of `next()`.
+ * Check whether a call returned a stream. In middleware, use this guard to
+ * narrow the result of `await next()` before iterating over responses.
  *
  * @param result - The result of a call, such as the result of `next()`
  *

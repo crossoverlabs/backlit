@@ -15,7 +15,7 @@ import { ResourcesResolver } from '../helpers/resources_resolver.ts'
 import { defineResource, type Context, type Middleware } from '../../src/main.ts'
 
 test.group('AdonisJS adapter | resources', () => {
-  test('render a view of a resource with its content', async ({ assert }) => {
+  test('render the content returned by a resource view', async ({ assert }) => {
     const invoices = defineResource('invoices')
     invoices
       .view('index')
@@ -34,7 +34,7 @@ test.group('AdonisJS adapter | resources', () => {
     })
   })
 
-  test('give the error response 500 and the RuntimeException of a view with no handler to onError', async ({
+  test('return 500 and report a RuntimeException to onError for a view without a handler', async ({
     assert,
   }) => {
     const reported: { error: unknown; ctx: Context }[] = []
@@ -55,24 +55,24 @@ test.group('AdonisJS adapter | resources', () => {
     assert.equal((reported[0]?.error as Error).name, 'RuntimeException')
     assert.equal(
       (reported[0]?.error as Error).message,
-      'The view "invoices.index" has no handler. Give it one with ".use()"'
+      'The view "invoices.index" has no handler. Register a handler with .use()'
     )
   })
 
-  test('give the response of a ctx helper that a middleware returns', async ({ assert }) => {
-    const ran: string[] = []
-    const closedOnSunday: Middleware = async (ctx) => ctx.fail('The billing is closed', 503)
+  test('preserve the response middleware returns from a context helper', async ({ assert }) => {
+    const invokedActions: string[] = []
+    const rejectBillingRequest: Middleware = async (ctx) => ctx.fail('The billing is closed', 503)
     const invoices = defineResource('invoices')
     invoices
       .action('archive')
       .public()
       .use(() => {
-        ran.push('archive')
+        invokedActions.push('archive')
         return undefined
       })
     const { url } = await startAdonisJsApp({
       resolver: new ResourcesResolver([invoices]),
-      adapter: { middleware: [closedOnSunday] },
+      adapter: { middleware: [rejectBillingRequest] },
     })
 
     const response = await fetch(`${url}/backlit/actions/invoices/archive`, { method: 'POST' })
@@ -84,6 +84,6 @@ test.group('AdonisJS adapter | resources', () => {
       status: 503,
       message: 'The billing is closed',
     })
-    assert.deepEqual(ran, [])
+    assert.deepEqual(invokedActions, [])
   })
 })

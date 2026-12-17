@@ -11,8 +11,8 @@ import { defineResource } from '../../../src/main.ts'
 import { note } from '../../helpers/resources.ts'
 
 /**
- * A resource module whose resource is named `clients`. A map that gives it
- * under another key, such as `customers`, makes the first call throw.
+ * Register this module under another name, such as `customers`, to test
+ * how the first lookup handles a mismatched resource name.
  */
 const clients = defineResource('clients')
 

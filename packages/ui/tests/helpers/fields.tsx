@@ -9,30 +9,29 @@ import type { Defect } from '@usebacklit/ui-core'
 
 import { BacklitProvider, type ComponentRegistry, type IconRegistry } from '../../src/main.ts'
 
-/** A boolean field named `isPaid`, as the server sends it in one role and variant. */
-export function booleanField<const RoleAndVariant extends GetFieldRoleAndVariantFor<'boolean'>>(
-  roleAndVariant: RoleAndVariant
+/** Build `isPaid` as a boolean field. */
+export function booleanField<const FieldOptions extends GetFieldRoleAndVariantFor<'boolean'>>(
+  fieldOptions: FieldOptions
 ) {
-  return { kind: 'boolean' as const, name: 'isPaid', label: 'Paid', ...roleAndVariant }
+  return { kind: 'boolean' as const, name: 'isPaid', label: 'Paid', ...fieldOptions }
 }
 
-/** A text field named `status`, as the server sends it in one role and variant. */
-export function textField<const RoleAndVariant extends GetFieldRoleAndVariantFor<'text'>>(
-  roleAndVariant: RoleAndVariant & { tone?: Tone }
+/** Build `status` as a text field with an optional tone. */
+export function textField<const FieldOptions extends GetFieldRoleAndVariantFor<'text'>>(
+  fieldOptions: FieldOptions & { tone?: Tone }
 ) {
-  return { kind: 'text' as const, name: 'status', label: 'Status', ...roleAndVariant }
+  return { kind: 'text' as const, name: 'status', label: 'Status', ...fieldOptions }
 }
 
-/** A number field named `stock`, as the server sends it in one role and variant. */
-export function numberField<const RoleAndVariant extends GetFieldRoleAndVariantFor<'number'>>(
-  roleAndVariant: RoleAndVariant & NumberFormatAndOptions
+/** Build `stock` as a number field with format-specific options. */
+export function numberField<const FieldOptions extends GetFieldRoleAndVariantFor<'number'>>(
+  fieldOptions: FieldOptions & NumberFormatAndOptions
 ) {
-  return { kind: 'number' as const, name: 'stock', label: 'Stock', ...roleAndVariant }
+  return { kind: 'number' as const, name: 'stock', label: 'Stock', ...fieldOptions }
 }
 
 /**
- * A field named `stars` of the kind `rating` in the summary role. `ui` does
- * not know the kind, as when a server on a newer protocol sends it.
+ * Simulate a newer server sending an unknown field kind in the summary role.
  */
 export function ratingField() {
   return {
@@ -44,8 +43,7 @@ export function ratingField() {
 }
 
 /**
- * A field named `stars` of the kind `rating` in the input role. `ui` does
- * not know the kind, as when a server on a newer protocol sends it.
+ * Simulate a newer server sending an unknown field kind in the input role.
  */
 export function ratingInputField() {
   return {

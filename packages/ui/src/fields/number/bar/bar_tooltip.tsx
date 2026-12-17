@@ -13,9 +13,8 @@ import { Meter, Tooltip, TooltipContent, TooltipTrigger } from '@usebacklit/desi
 import type { Share } from './share.ts'
 
 /**
- * A bar with no text next to it. Its fill takes the tone of the field. Its
- * text shows in a tooltip when the pointer rests on the bar, or when the bar
- * gets the keyboard focus.
+ * Show the bar without a label. Hover or focus to read the details in a tooltip.
+ * The field tone colors the fill.
  */
 export function BarTooltip({
   share,

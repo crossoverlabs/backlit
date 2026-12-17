@@ -10,13 +10,9 @@
 import type { ZoneTargetAddress } from './targets.ts'
 
 /**
- * The node type of each block, keyed by its kind. It is empty: each block
- * adds its node type by declaration merging, and `protocol` names no block.
- * A stock block adds its node type in the same way as a block from outside
- * Backlit.
- *
- * The key of each member is the `kind` of its node. A block that holds other
- * blocks puts them in `slots`, as named lists of `Slot`.
+ * Register block node types by kind. Both built-in and third-party blocks extend
+ * this empty interface through declaration merging. Each key must match the
+ * node’s `kind`. Use named slots for nested nodes.
  *
  * ```ts
  * declare module '@usebacklit/protocol' {
@@ -36,20 +32,16 @@ export interface Blocks {}
  */
 export type Block = Blocks[keyof Blocks]
 
-/**
- * What each block has. Code that walks any block, declared or not, takes a
- * `BlockShape`, not a `Block`.
- */
+/** Common properties for traversing blocks, including unregistered kinds. */
 export type BlockShape = {
   kind: string
-  /** The named lists of the nodes that the block holds. */
+  /** Named lists of child nodes. */
   slots?: Record<string, Slot>
 }
 
 /**
- * A named part of a page with its own address, so that the client refreshes
- * it alone. It is not a block. A slot holds it next to blocks, and a zone can
- * hold other zones.
+ * A region of a page that the client can refresh independently. Zones can share
+ * a slot with blocks and contain other zones.
  *
  * ```json
  * {
@@ -62,12 +54,12 @@ export type BlockShape = {
  */
 export type ZoneNode = {
   kind: 'zone'
-  /** Finds the zone on the page, for a refresh. */
+  /** Identifies the zone to refresh on the page. */
   id: string
-  /** The address that the client calls to render the zone again. */
+  /** The address to request when refreshing the zone. */
   address: ZoneTargetAddress
   slots: { content: Slot }
 }
 
-/** A list of nodes that a block, a zone or a response holds. */
+/** An ordered list of nodes in a block, zone or response. */
 export type Slot = (Block | ZoneNode)[]

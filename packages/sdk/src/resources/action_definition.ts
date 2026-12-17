@@ -17,13 +17,13 @@ import debug from '../debug.ts'
 import type { ActionHandler, HandlerContext } from '../types/resources.ts'
 
 /**
- * A named operation of a resource that changes something, such as `approve`.
- * `Resource.action` makes it, and `.use()` gives it its handler.
+ * Declare an action with `Resource.action` and register its handler with
+ * `.use()`. For example, an invoice resource can have an `approve` action.
  *
- * With a Standard Schema, the action checks the input before its handler. An
- * input that fails gives an `error` response with status `422` and the
- * messages of each field. The handler returns a Backlit response of `ctx`, or
- * nothing for `success`.
+ * If you supply a Standard Schema, the SDK validates the input before
+ * running the handler. Invalid input returns 422 with messages grouped by
+ * field. A handler can return a Backlit response or omit the return value
+ * to signal success.
  *
  * @example
  * ```ts
@@ -40,7 +40,7 @@ export class ActionDefinition<
   Input = unknown,
 > implements Handler<Params> {
   /**
-   * The name of the resource of the action.
+   * The resource name.
    *
    * @example
    * ```ts
@@ -60,8 +60,7 @@ export class ActionDefinition<
   readonly name: string
 
   /**
-   * The names of the params of the action, in their order. Each param is
-   * required.
+   * Required path parameters in declaration order.
    *
    * @example
    * ```ts
@@ -71,8 +70,7 @@ export class ActionDefinition<
   readonly params: Params
 
   /**
-   * Whether the action runs with no user. An action is private until
-   * `.public()`.
+   * Whether guests can run the action. Call `.public()` to allow guests.
    *
    * @example
    * ```ts
@@ -82,19 +80,19 @@ export class ActionDefinition<
   isPublic = false
 
   /**
-   * The schema that checks the input, when the action declares one
+   * Optional schema for validating action input.
    */
   #schema: StandardSchemaV1<unknown, Input> | undefined
 
   /**
-   * The handler of the action, which `.use()` gives
+   * Handler registered with `.use()`.
    */
   #handler: ActionHandler<Params, Input> | undefined
 
   /**
-   * @param resource - The name of the resource of the action
+   * @param resource - The resource name
    * @param name - The name of the action in its resource
-   * @param params - The names of the params of the action, in their order
+   * @param params - Required path parameters in declaration order
    * @param schema - The Standard Schema that checks the input
    *
    * @example
@@ -115,10 +113,9 @@ export class ActionDefinition<
   }
 
   /**
-   * Gives the action its handler. A second call replaces the handler.
+   * Register the action handler, replacing any previous handler.
    *
-   * @param handler - Changes data, and gives a Backlit response of `ctx`, or
-   *   nothing for `success`
+   * @param handler - Function that performs the action and optionally returns a response
    *
    * @example
    * ```ts
@@ -137,7 +134,7 @@ export class ActionDefinition<
   }
 
   /**
-   * Marks the action public, so that it runs with no user.
+   * Allow guests to run the action.
    *
    * @example
    * ```ts
@@ -151,11 +148,10 @@ export class ActionDefinition<
   }
 
   /**
-   * Checks the input with the schema, runs the handler, and gives its
-   * Backlit response, or `success` when it returns nothing. An input that
-   * fails the schema gives an `error` response with status `422`, and the
-   * handler does not run. The core calls it. It throws `RuntimeException`
-   * when the action has no handler.
+   * Validate the input if the action has a schema. Return 422 for invalid
+   * input without calling the handler. Otherwise, return the handler’s
+   * response or a success response if it returns nothing. An action without
+   * a handler throws `RuntimeException`.
    *
    * @param ctx - The context of the call
    * @param body - The input of the action, such as the body of an HTTP
@@ -170,54 +166,52 @@ export class ActionDefinition<
     const handler = this.#handler
 
     /**
-     * An action with no handler is a mistake of the developer
+     * Reject an incomplete action definition before validating input.
      */
     if (handler === undefined) {
       throw new RuntimeException(
-        `The action "${this.resource}.${this.name}" has no handler. Give it one with ".use()"`
+        `The action "${this.resource}.${this.name}" has no handler. Register a handler with .use()`
       )
     }
 
     /**
-     * With no schema, the handler gets the input as the client sent it
+     * Without a schema, pass the original input to the handler.
      */
     if (this.#schema === undefined) {
-      debug(
-        'action "%s.%s" has no schema, its handler gets the input as the client sent it',
-        this.resource,
-        this.name
-      )
-      return this.#responseOf(await handler(ctx, body as Input), ctx)
+      debug('passing unvalidated input to action "%s.%s" (no schema)', this.resource, this.name)
+      return this.#defaultToSuccess(await handler(ctx, body as Input), ctx)
     }
 
     const result = await this.#schema['~standard'].validate(body)
 
     /**
-     * An input that fails the schema stops the action
+     * Only pass validated input to the handler.
      */
     if (result.issues !== undefined) {
       debug(
-        'action "%s.%s" refuses its input, %d issues',
+        'action "%s.%s" failed validation (issue count: %d)',
         this.resource,
         this.name,
         result.issues.length
       )
-      return this.#invalidInput(result.issues)
+      return this.#createValidationError(result.issues)
     }
 
-    return this.#responseOf(await handler(ctx, result.value), ctx)
+    return this.#defaultToSuccess(await handler(ctx, result.value), ctx)
   }
 
   /**
-   * The Backlit response that the handler returns, or `success` when it
-   * returns nothing.
+   * Use a success response when the handler returns nothing.
    */
-  #responseOf(response: BacklitResponse | undefined, ctx: HandlerContext<Params>): BacklitResponse {
+  #defaultToSuccess(
+    response: BacklitResponse | undefined,
+    ctx: HandlerContext<Params>
+  ): BacklitResponse {
     /**
-     * A handler that returns nothing gives `success`
+     * The handler completed without an explicit response.
      */
     if (response === undefined) {
-      debug('action "%s.%s" gives success, its handler returned nothing', this.resource, this.name)
+      debug('action "%s.%s" returned nothing, defaulting to success', this.resource, this.name)
       return ctx.success()
     }
 
@@ -225,20 +219,19 @@ export class ActionDefinition<
   }
 
   /**
-   * The `error` response with status `422`, with the messages of each field
-   * keyed by its path, such as `lines.0.amount`. An issue with no path is
-   * about the whole input, and its key is `''`.
+   * Group validation messages by field path, such as `lines.0.amount`. Use
+   * the empty string for errors that apply to the entire input.
    */
-  #invalidInput(issues: ReadonlyArray<StandardSchemaV1.Issue>): ErrorResponse {
+  #createValidationError(issues: ReadonlyArray<StandardSchemaV1.Issue>): ErrorResponse {
     const fields: Record<string, string[]> = {}
     issues.forEach((issue) => {
       const segments = (issue.path ?? []).map((segment) =>
         typeof segment === 'object' ? String(segment.key) : String(segment)
       )
-      const key = segments.join('.')
-      const messages = fields[key] ?? []
+      const fieldPath = segments.join('.')
+      const messages = fields[fieldPath] ?? []
       messages.push(issue.message)
-      fields[key] = messages
+      fields[fieldPath] = messages
     })
     return { backlit: packageJson.version, type: 'error', status: 422, fields }
   }

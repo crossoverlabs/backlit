@@ -10,14 +10,9 @@
 import type { Field } from '@usebacklit/protocol'
 
 /**
- * The value of one record with the options that the record sets,
- * `{ value, ...options }`. It merges the record's options onto the field
- * node, so a component reads each option from `field`, and keeps the plain
- * value on `value`.
- *
- * A value that is not `{ value, ...options }` leaves the field unchanged and
- * keeps the value as it is. A form reads a record value through this class
- * so its state holds only plain values.
+ * Separate a record’s field options from its value. For `{ value, ...options }`,
+ * merge the options into the field so the form stores only the value.
+ * For plain values, keep the original field and value unchanged.
  *
  * @example
  * ```ts
@@ -41,12 +36,12 @@ export class RecordValue<F extends Field = Field> {
       return
     }
 
-    const { value: plain, ...options } = value as { value: unknown }
-    this.#field = { ...field, ...options }
-    this.#value = plain
+    const { value: fieldValue, ...recordOptions } = value as { value: unknown }
+    this.#field = { ...field, ...recordOptions }
+    this.#value = fieldValue
   }
 
-  /** The field node, with each option that the record sets in place of the option of the node. */
+  /** The field with this record’s overrides applied. */
   get field(): F {
     return this.#field
   }

@@ -4,7 +4,7 @@ import { render } from 'vitest-browser-react'
 import { Badge, BadgeGroup } from '../src/main.ts'
 import { computedFill } from './helpers/colours.ts'
 
-test('a badge shows its text and gives a theme its slot', async () => {
+test('a badge shows its text and exposes its slot for theming', async () => {
   await render(<Badge>Paid</Badge>)
   const badge = page.getByText('Paid')
 
@@ -23,7 +23,7 @@ test('a badge with a tone writes the tone', async () => {
 })
 
 // beacon-allow ui-design-tests: the colour is the only result of a tone rule that an app adds with CSS (decision 0019)
-test('a tone that the app gives a rule draws in the colours of the rule', async () => {
+test('a custom badge tone uses the colors from its CSS rule', async () => {
   await render(
     <>
       <style>{`[data-tone='brand'] { --tone: rgb(124, 58, 237); --tone-foreground: rgb(109, 40, 217); }`}</style>
@@ -37,7 +37,7 @@ test('a tone that the app gives a rule draws in the colours of the rule', async 
 })
 
 // beacon-allow ui-design-tests: the colour is the only result of a tone rule that an app adds with CSS (decision 0019)
-test('a tone with no rule draws as neutral', async () => {
+test('a badge falls back to neutral for a tone without a CSS rule', async () => {
   await render(<Badge tone="nope">Unknown</Badge>)
   await expect.element(page.getByText('Unknown')).toHaveStyle({
     color: 'rgb(97, 97, 97)',
@@ -45,7 +45,7 @@ test('a tone with no rule draws as neutral', async () => {
   })
 })
 
-test('a badge renders as the element of its render prop', async () => {
+test('a badge uses the element supplied by the render prop', async () => {
   await render(<Badge render={<a href="/orders?paid=1" />}>Paid</Badge>)
   await expect
     .element(page.getByRole('link', { name: 'Paid' }))

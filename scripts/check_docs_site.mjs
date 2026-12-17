@@ -76,9 +76,9 @@ const sitemap = join(SITE, 'docs/sitemap.xml')
 if (!existsSync(sitemap)) {
   fail('site/docs/sitemap.xml is missing')
 } else if (readFileSync(sitemap, 'utf8').includes(`<loc>${SITEMAP_URL}`)) {
-  pass(`sitemap.xml gives ${SITEMAP_URL}`)
+  pass(`Found a sitemap URL starting with ${SITEMAP_URL}`)
 } else {
-  fail(`sitemap.xml does not give ${SITEMAP_URL}`)
+  fail(`No sitemap URL starts with ${SITEMAP_URL}`)
 }
 
 if (failures.length > 0) {

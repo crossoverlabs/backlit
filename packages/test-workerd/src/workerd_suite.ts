@@ -85,11 +85,9 @@ export class WorkerdSuite {
   }
 
   /**
-   * The test entry. Japa takes the files as a callback that gives a URL for
-   * each file, and `importer` loads the module of a URL, which Wrangler
-   * bundles. The URL of a file is its path in the package, such as
-   * `file:///tests/main.spec.ts`, so the report gives short names. The plugins
-   * are the plugins of `bin/test.ts` in `foundation` and `sdk`.
+   * Generate the test entry. The `files` callback lists the test URLs.
+   * Japa passes each URL to `importer`, which loads the matching module.
+   * Package-relative URLs keep the file names short in test reports.
    */
   entrySource(files: string[]) {
     const specs = files
@@ -142,8 +140,8 @@ const testWorker :Workerd.Worker = (
   }
 
   /**
-   * Runs the suite, and returns the exit code: 0 when each test passes, and
-   * another code when a test fails or a step cannot run.
+   * Return Wrangler’s exit code if bundling fails. Otherwise return the
+   * exit code from `workerd`. Throw if no tests match or a command cannot start.
    */
   async run() {
     const files = await this.testFiles()

@@ -5,22 +5,16 @@ import { cn } from '../../lib/utils.ts'
 import { MeterShare } from '../../meter/meter_share.ts'
 
 /**
- * A value against a total, such as emails sent of recipients, drawn as a thin
- * bar. The track fills `value / max` from the start, kept between 0 and 1: a
- * value above `max` fills the track and stops, and a negative value leaves it
- * empty. A `max` of 0 or less has no share, so the track stays empty.
+ * Show progress toward a total, such as the number of recipients emailed. Clamp
+ * the fill to 0–100%. A nonpositive maximum leaves the track empty.
  *
- * It is the meter of Base UI, with its role and `aria-valuenow`. Screen
- * readers read the fill as a percentage. The caller gives the bar a name with
- * `aria-label` or `aria-labelledby`, and draws any text next to it.
+ * Base UI exposes the meter role and percentage to screen readers. Supply an
+ * accessible name with `aria-label` or `aria-labelledby` and render any
+ * accompanying text separately.
  *
- * `tone` gives the meaning of the colour of the fill, such as `danger` for a
- * quota that is nearly used. The fill writes it as `data-tone`, and draws in
- * `--tone`. With no tone, the fill draws in the text colour at 70%.
- *
- * The track uses `--secondary`, because `--muted` is darker than the
- * background in the dark mode. A meter that gets the keyboard focus, such as
- * the trigger of a tooltip, draws the focus ring.
+ * The fill uses `--tone` when a tone is set and the text color at 70% opacity
+ * otherwise. The track uses `--secondary` so it stays visible in dark mode.
+ * Keyboard focus adds a ring when the meter acts as a tooltip trigger.
  */
 function Meter({
   value,

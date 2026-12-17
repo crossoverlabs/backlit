@@ -8,8 +8,7 @@ function Values() {
 }
 
 /**
- * A form for one test, with its initial values. It shows the current values
- * as JSON in the element with the test id `values`.
+ * Expose the current form values as JSON in the element with test ID `values`.
  */
 export function TestForm({
   values,

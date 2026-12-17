@@ -22,42 +22,41 @@ import { adonisContext } from './adonis_context.ts'
 import type { AdonisJsOptions } from '../types/adonisjs.ts'
 
 /**
- * Runs the calls of Backlit inside an AdonisJS app. `App.mount` gives it the
- * `App`, and it adds four routes to the router of the app:
+ * When you call `App.mount`, the adapter registers these Backlit routes
+ * with the AdonisJS router.
  *
- * - `GET <prefix>/manifest` gives the manifest of the app.
+ * - `GET <prefix>/manifest` returns the manifest.
  * - `GET <prefix>/views/:resource/:view/*` renders a view.
  * - `GET <prefix>/zones/:resource/:zone/*` renders a zone.
  * - `POST <prefix>/actions/:resource/:action/*` invokes an action with its
  *   body.
  *
- * The rest of the path holds the args, one path segment for each arg. A
- * client encodes each arg with `encodeURIComponent`, so an arg with a `/`
- * arrives whole. A path with no args reaches a view, a zone or an action with
- * no params. The zone gets the header `x-backlit-zone-id` in
- * `ctx.http.headers`, as each call gets each header of its request.
+ * Each path segment after the handler name supplies one argument. Encode
+ * each argument with `encodeURIComponent` to keep embedded slashes in the
+ * same segment. Handlers without parameters use the path without arguments.
+ * Zones read `x-backlit-zone-id` from `ctx.http.headers` like any other header.
  *
- * AdonisJS owns the request. The middleware of the app, such as its body
- * parser, run before a route of Backlit. `ctx.http` reads the cookies, the IP
- * address and the parsed body from AdonisJS. `ctx.http.body()` gives
- * `request.body()` as it is: nested fields are objects, a repeated field is a
- * list, and a file of a multipart body is a `MultipartFile`.
+ * AdonisJS runs its middleware, including the body parser, before the Backlit
+ * route. The adapter reads cookies, IP address and body from AdonisJS.
+ * `ctx.http.body()` returns `request.body()` unchanged. Nested fields are
+ * objects, repeated fields are arrays and uploaded files are `MultipartFile`
+ * instances.
  */
 export class AdonisJsAdapter implements AdapterContract {
   /**
-   * The router of the AdonisJS app, which gets the routes of Backlit
+   * AdonisJS router where the adapter registers Backlit routes.
    */
   #router: Router
 
   /**
-   * The full config of the adapter, made from its options in the constructor
+   * Adapter options with defaults applied.
    */
   #config: Required<AdonisJsOptions>
 
   /**
-   * Turns the options into one full config. `prefix` defaults to `/backlit`,
-   * `middleware` to no middleware, and `onError` to the logger of the
-   * request. It throws `InvalidArgumentsException` when `prefix` is empty.
+   * By default, the adapter mounts routes under `/backlit`, runs no Backlit
+   * middleware and logs errors with the request logger. An empty route prefix
+   * throws `InvalidArgumentsException`.
    *
    * @param router - The router of the AdonisJS app
    * @param options - The options of the adapter
@@ -77,9 +76,8 @@ export class AdonisJsAdapter implements AdapterContract {
   }
 
   /**
-   * Gives the prefix one `/` at the start and none at the end, so `backlit/`
-   * gives `/backlit`. It throws `InvalidArgumentsException` when nothing is
-   * left, such as for `''` or `/`.
+   * Add a leading slash if needed and remove trailing slashes. Reject an
+   * empty result to keep Backlit routes off the root path.
    */
   #normalizePrefix(prefix: string): string {
     const withLeadingSlash = prefix.startsWith('/') ? prefix : `/${prefix}`
@@ -98,19 +96,16 @@ export class AdonisJsAdapter implements AdapterContract {
   }
 
   /**
-   * Writes an error with the logger of the request. Each call of this
-   * adapter has its AdonisJS `HttpContext` in `ctx.http.raw`.
+   * Log the error with the request logger from the AdonisJS HTTP context.
    */
   #logError: HttpErrorReporter = (error, ctx) => {
     adonisContext(ctx)?.logger.error({ err: error }, 'Backlit call failed')
   }
 
   /**
-   * Makes the HTTP kernel of the `App`, and adds the routes of Backlit to the
-   * router.
+   * Create the HTTP kernel and register the Backlit routes.
    *
-   * @param app - The Backlit app whose manifest, views, zones and actions the
-   *   routes give
+   * @param app - Backlit app that handles requests for these routes
    *
    * @example
    * ```ts
@@ -124,7 +119,7 @@ export class AdonisJsAdapter implements AdapterContract {
     })
 
     debug(
-      'attaching the AdonisJS adapter with prefix "%s", %d middleware and the %s onError',
+      'mounting AdonisJS routes under "%s" (middleware count: %d, onError: %s)',
       this.#config.prefix,
       this.#config.middleware.length,
       this.#config.onError === this.#logError ? 'default' : 'app'
@@ -137,30 +132,28 @@ export class AdonisJsAdapter implements AdapterContract {
   }
 
   /**
-   * Adds `GET <prefix>/manifest`. The kernel answers it with no middleware.
+   * Register the public manifest route without Backlit middleware.
    */
   #addManifestRoute(kernel: HttpKernel): void {
     const pattern = `${this.#config.prefix}/manifest`
     debug('adding route GET %s', pattern)
     this.#router.get(pattern, ({ response }) => {
-      this.#send(response, kernel.manifest(), 'the manifest')
+      this.#sendReply(response, kernel.manifest(), 'the manifest')
     })
   }
 
   /**
-   * Adds the two routes of one kind: one with no args, and one with `/*`
-   * for the args. AdonisJS needs both, because a wildcard matches only a
-   * path with at least one segment after it. The param of the name is the
-   * kind, such as `:view`.
+   * Register both the base path and a wildcard route. AdonisJS only matches
+   * the wildcard when at least one argument follows the handler name.
    */
   #addCallRoutes(kernel: HttpKernel, method: 'get' | 'post', kind: HttpAddress['kind']): void {
     const pattern = `${this.#config.prefix}/${kind}s/:resource/:${kind}`
     const handler = (ctx: HttpContext) =>
-      this.#handle(kernel, ctx, {
+      this.#handleRequest(kernel, ctx, {
         kind,
         resource: String(ctx.params.resource),
         name: String(ctx.params[kind]),
-        args: this.#args(ctx),
+        args: this.#readPathArgs(ctx),
       })
 
     const paths = [pattern, `${pattern}/*`]
@@ -171,35 +164,33 @@ export class AdonisJsAdapter implements AdapterContract {
   }
 
   /**
-   * The args of the call, from the wildcard of the route. AdonisJS gives one
-   * decoded value for each path segment, and no wildcard for the route with
-   * no args. A debug line gives the count of the args, never their values.
+   * Read the decoded path segments after the handler name. Log only the
+   * argument count to avoid exposing argument values.
    */
-  #args(ctx: HttpContext): string[] {
+  #readPathArgs(ctx: HttpContext): string[] {
     const wildcard: unknown = ctx.params['*']
 
     /**
-     * The route with no args has no wildcard
+     * A request without arguments has no wildcard parameter.
      */
     if (!Array.isArray(wildcard)) {
-      debug('reading no args, as the path has no segment after the name')
+      debug('no path arguments')
       return []
     }
 
-    debug('reading %d args from the path', wildcard.length)
+    debug('path argument count: %d', wildcard.length)
     return wildcard.map(String)
   }
 
   /**
-   * Maps the request of AdonisJS to `ctx.http`, runs the call, and writes the
-   * reply to the response of AdonisJS.
+   * Pass the AdonisJS request to the kernel and send its reply.
    */
-  async #handle(kernel: HttpKernel, ctx: HttpContext, address: HttpAddress): Promise<void> {
+  async #handleRequest(kernel: HttpKernel, ctx: HttpContext, address: HttpAddress): Promise<void> {
     const { request, response } = ctx
     const http = new HttpData({
       method: request.method(),
       url: new URL(request.completeUrl(true)),
-      headers: this.#headers(ctx),
+      headers: this.#copyRequestHeaders(ctx),
       ip: request.ip(),
       cookies: {
         get: (name) => {
@@ -220,22 +211,21 @@ export class AdonisJsAdapter implements AdapterContract {
     })
 
     const reply = await kernel.handle(http, address)
-    this.#send(response, reply, `${address.kind} "${address.resource}.${address.name}"`)
+    this.#sendReply(response, reply, `${address.kind} "${address.resource}.${address.name}"`)
   }
 
   /**
-   * Writes a reply of the kernel to the response of AdonisJS. A stream goes
-   * out as SSE events in a web `Response`: `response.send` copies its status
-   * and its headers, and streams its body.
+   * Use a web `Response` for server-sent events so AdonisJS copies the status
+   * and headers and streams the body.
    */
-  #send(response: HttpContext['response'], reply: HttpReply, label: string): void {
+  #sendReply(response: HttpContext['response'], reply: HttpReply, label: string): void {
     /**
-     * A stream writes each event when the kernel gives it
+     * Send events as they arrive and prevent caching.
      */
     if (reply.contentType === 'text/event-stream') {
       debug('replying to %s with a stream, status %d', label, reply.status)
       response.send(
-        new Response(this.#stream(reply.body), {
+        new Response(this.#createEventStream(reply.body), {
           status: reply.status,
           headers: { 'content-type': reply.contentType, 'cache-control': 'no-cache' },
         })
@@ -250,11 +240,10 @@ export class AdonisJsAdapter implements AdapterContract {
   }
 
   /**
-   * The SSE events as a byte stream. It reads one event each time AdonisJS
-   * asks for more. When the client goes away, AdonisJS cancels the stream,
-   * and the stream stops the events, so the view or the action stops too.
+   * Encode one event per read. When the client disconnects, AdonisJS cancels
+   * the stream and we close the source iterator.
    */
-  #stream(events: AsyncIterable<string>): ReadableStream<Uint8Array> {
+  #createEventStream(events: AsyncIterable<string>): ReadableStream<Uint8Array> {
     const iterator = events[Symbol.asyncIterator]()
     const encoder = new TextEncoder()
     return new ReadableStream<Uint8Array>({
@@ -273,13 +262,13 @@ export class AdonisJsAdapter implements AdapterContract {
   }
 
   /**
-   * The headers of the request, as a standard `Headers`.
+   * Copy the AdonisJS request headers into a standard `Headers` instance.
    */
-  #headers(ctx: HttpContext): Headers {
+  #copyRequestHeaders(ctx: HttpContext): Headers {
     const headers = new Headers()
     Object.entries(ctx.request.headers()).forEach(([name, value]) => {
       /**
-       * A header that the request repeats keeps each of its values
+       * Append every value of a repeated header.
        */
       if (Array.isArray(value)) {
         value.forEach((item) => headers.append(name, item))
@@ -287,7 +276,7 @@ export class AdonisJsAdapter implements AdapterContract {
       }
 
       /**
-       * A header with no value is left out
+       * Skip headers without a value.
        */
       if (value === undefined) {
         return

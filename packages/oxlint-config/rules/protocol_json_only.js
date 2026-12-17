@@ -1,4 +1,4 @@
-/** The global types that JSON cannot carry. */
+/** JavaScript types that have no JSON equivalent. */
 const NON_JSON_TYPES = new Set([
   'Date',
   'Map',
@@ -10,13 +10,13 @@ const NON_JSON_TYPES = new Set([
   'Error',
 ])
 
-/** Reports each type in `protocol` that cannot go over the wire as JSON. */
+/** Report types that JSON cannot represent directly. */
 export default {
   meta: {
     type: 'problem',
     messages: {
       notJson:
-        '`protocol` describes JSON. `{{name}}` cannot go over the wire. Use a JSON value, for example a string for a date.',
+        'JSON has no `{{name}}` type. Use a JSON value instead, such as a string for a date.',
     },
   },
   create(context) {

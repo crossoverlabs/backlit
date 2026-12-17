@@ -15,9 +15,8 @@ import { FileSize } from './file_size.ts'
 import type { FieldValueProps } from '../../../types.ts'
 
 /**
- * A size in bytes. It shows in the largest unit that keeps the number at 1
- * or more, with 3 significant digits: 2,450,000 shows as "2.45 MB", and
- * 2.34 MB with `binary`.
+ * Display bytes in a suitable unit. By default, 2,450,000 bytes appears as "2.45
+ * MB", or "2.34 MB" with `binary` enabled.
  */
 export function FileSizeValue({
   field,
@@ -35,7 +34,7 @@ export function FileSizeValue({
   const size = new FileSize(value, field)
   return (
     <NumberValue
-      value={size.toShown()}
+      value={size.toScaledSize()}
       format={size.toFormat()}
       tone={field.tone}
       prefix={prefix}

@@ -16,8 +16,8 @@ export type ConditionCheckOptions = {
   /** The form values. They can have any shape. */
   values: unknown
   /**
-   * Gives the value at `path` inside `source`. The check reads the form
-   * values at the top level, and one array item inside a quantifier.
+   * Read `path` from the form values. Inside `some` or `every`, `source` is
+   * the current array item.
    */
   get: (source: unknown, path: string) => unknown
   /** Receives each defect. */
@@ -30,5 +30,5 @@ export type Comparison = Extract<ConditionPredicate, { right: ConditionOperand }
 /** A predicate that reads only the state of its left path. */
 export type ValueState = Exclude<ConditionPredicate, Comparison>
 
-/** Reports a defect of the predicate under test, with the detail of the problem. */
-export type ReportDetail = (detail: string) => void
+/** Report why the current predicate could not compare its operands. */
+export type ReportPredicateDefect = (detail: string) => void

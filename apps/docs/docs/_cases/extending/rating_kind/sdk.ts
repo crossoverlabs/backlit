@@ -80,14 +80,14 @@ function normalizeRating(
 
 remappers.registerRemappers('summary', {
   rating: {
-    remap: (value, field, _record, _parent, report) => normalizeRating(value, field, report),
+    remap: (value, field, _record, _registry, report) => normalizeRating(value, field, report),
     defaultVariant: 'stars',
   },
 })
 
 remappers.registerRemappers('detail', {
   rating: {
-    remap: (value, field, _record, _parent, report) => normalizeRating(value, field, report),
+    remap: (value, field, _record, _registry, report) => normalizeRating(value, field, report),
     defaultVariant: 'stars',
   },
 })

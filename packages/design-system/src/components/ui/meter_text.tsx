@@ -4,9 +4,8 @@ import { getVariantClasses } from '../../lib/get_variant_classes.ts'
 import { cn } from '../../lib/utils.ts'
 
 /**
- * The text next to a meter, on one line: the percentage in the colour of the
- * text, then the count in the muted colour, such as "42% $4,200 / $10,000".
- * Each part is optional, so a meter with no total can show the count alone.
+ * Show the percentage and a muted count on one line beside the meter. Both are
+ * optional, so a missing total can leave just the count.
  */
 function MeterText({
   percentage,

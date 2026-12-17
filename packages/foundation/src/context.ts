@@ -12,12 +12,10 @@ import Macroable from '@poppinss/macroable'
 import type { HttpData, Protocol, StdioData, User } from './types.ts'
 
 /**
- * The context of one call to a view, a zone or an action.
- *
- * The integration makes it. It calls `App.resolve` before the middleware
- * chain, and makes the context with `kind`, `resource`, `name`, `args` and
- * `isPublic`, so that a middleware knows the address. The core sets `args`
- * and `params` again before the handler runs.
+ * A view, zone or action shares one context with its middleware. Before
+ * running middleware, the integration calls `App.resolve` and sets `kind`,
+ * `resource`, `name`, `args` and `isPublic`. Before invoking the handler,
+ * Backlit sets `args` from the address and maps them to `params` by name.
  *
  * @example
  * ```ts
@@ -30,9 +28,8 @@ import type { HttpData, Protocol, StdioData, User } from './types.ts'
  * })
  * ```
  *
- * A middleware adds a typed value by merging it into this class, in the
- * module that sets the value. A value that a chain may not set is optional,
- * such as `user`, and the code checks it:
+ * Declare context properties in the middleware module that sets them. Mark a
+ * property as optional if some calls can skip that middleware.
  *
  * ```ts
  * declare module '@usebacklit/sdk' {
@@ -42,10 +39,9 @@ import type { HttpData, Protocol, StdioData, User } from './types.ts'
  * }
  * ```
  *
- * A package or an app adds a method with `Context.macro`, and a getter with
- * `Context.getter`. It types each one in the same `declare module` block. A
- * singleton getter computes its value one time for each context. In the
- * example, `policy` is the code of the app that checks an ability:
+ * Use `Context.macro` for methods and `Context.getter` for getters. Declare
+ * their types in the same module augmentation. A singleton getter runs once
+ * per context. In this example, `policy` checks the user’s permissions.
  *
  * ```ts
  * import { Context } from '@usebacklit/sdk'
@@ -92,7 +88,7 @@ export class Context extends Macroable {
   kind: 'view' | 'zone' | 'action'
 
   /**
-   * The resource of the address.
+   * Name of the resource handling the call.
    *
    * @example
    * ```ts
@@ -102,7 +98,7 @@ export class Context extends Macroable {
   resource: string
 
   /**
-   * The name of the view, the zone or the action in the resource.
+   * Name of the view, zone or action within the resource.
    *
    * @example
    * ```ts
@@ -112,8 +108,8 @@ export class Context extends Macroable {
   name: string
 
   /**
-   * The values of the params of the address, in their order. The core sets
-   * it before the handler runs.
+   * Path arguments in declaration order. Middleware can read them before the
+   * handler runs.
    *
    * @example
    * ```ts
@@ -123,12 +119,11 @@ export class Context extends Macroable {
   args: string[]
 
   /**
-   * The values of the params of the address, by the names that the handler
-   * declares. The core fills it before the handler runs. It is empty before,
-   * so a middleware reads each name as `string | undefined`. It has no
-   * prototype, so a name that the handler does not declare, such as
-   * `constructor`, gives `undefined`. A handler gets it typed from the names
-   * of its params (`HandlerContext`).
+   * Arguments keyed by parameter name. Middleware starts with an empty map.
+   * Before calling the handler, Backlit populates the map using the handler’s
+   * parameter names. The map has no prototype, so undeclared names such as
+   * `constructor` return `undefined`. In a handler, `HandlerContext`
+   * restricts access to the declared names.
    *
    * @example
    * ```ts
@@ -141,7 +136,7 @@ export class Context extends Macroable {
   >
 
   /**
-   * Whether the view, the zone or the action runs with no user.
+   * Whether guests can call the handler.
    *
    * @example
    * ```ts
@@ -173,7 +168,7 @@ export class Context extends Macroable {
   stdio?: StdioData
 
   /**
-   * The person who makes the call. A middleware sets it.
+   * The authenticated user, usually set by middleware.
    *
    * @example
    * ```ts
@@ -183,9 +178,8 @@ export class Context extends Macroable {
   user?: User
 
   /**
-   * @param values - The protocol, the address and the transport data of the
-   *   call, and the user when the integration knows it. `args` is empty when
-   *   the integration does not give it.
+   * @param values - Call address, protocol, transport data and optional user.
+   *   If omitted, `args` defaults to an empty array.
    *
    * @example
    * ```ts
@@ -218,7 +212,7 @@ export class Context extends Macroable {
     this.isPublic = values.isPublic
 
     /**
-     * An optional value stays unset when the integration does not give it
+     * Leave optional properties absent unless the integration supplied them.
      */
     if (values.http !== undefined) {
       this.http = values.http

@@ -11,10 +11,8 @@ import { Context } from '../context.ts'
 import { HttpDataFactory } from './http_data_factory.ts'
 
 /**
- * Makes a ready `Context` in a test, so that a test gives only the values
- * that it needs. With no values, it makes the context of a call to the view
- * `posts.index` over the Backlit protocol, that is not public, with no user,
- * and with `http` from `HttpDataFactory`. Each `create()` makes new objects.
+ * Creates a fresh `Context` for each test call. By default, the call
+ * targets the private `posts.index` view over HTTP with no signed-in user.
  *
  * @example
  * ```ts
@@ -27,15 +25,15 @@ import { HttpDataFactory } from './http_data_factory.ts'
  */
 export class ContextFactory {
   /**
-   * The values that the test gave, which replace the defaults
+   * Overrides to apply to each new instance.
    */
-  #values: Partial<ConstructorParameters<typeof Context>[0]> = {}
+  #overrides: Partial<ConstructorParameters<typeof Context>[0]> = {}
 
   /**
-   * Gives values of the call, in place of the defaults. A later call
-   * replaces the values of the same keys, and keeps the other keys.
+   * Overrides the defaults for subsequent calls to `create()`. If you
+   * override the same key twice, the last value wins.
    *
-   * @param values - Any part of what the constructor of `Context` takes
+   * @param values - Options to pass to the `Context` constructor
    *
    * @example
    * ```ts
@@ -43,12 +41,12 @@ export class ContextFactory {
    * ```
    */
   merge(values: Partial<ConstructorParameters<typeof Context>[0]>): this {
-    this.#values = { ...this.#values, ...values }
+    this.#overrides = { ...this.#overrides, ...values }
     return this
   }
 
   /**
-   * Makes the `Context`, with the values of `merge` over the defaults.
+   * Creates a new `Context` with the configured overrides.
    *
    * @example
    * ```ts
@@ -57,11 +55,10 @@ export class ContextFactory {
    */
   create(): Context {
     /**
-     * A call never has both `http` and `stdio`, so a context with `stdio`
-     * gets no default `http`
+     * Skip the default HTTP request for calls over stdio.
      */
-    const transport =
-      this.#values.stdio === undefined ? { http: new HttpDataFactory().create() } : {}
+    const defaultTransport =
+      this.#overrides.stdio === undefined ? { http: new HttpDataFactory().create() } : {}
 
     return new Context({
       protocol: 'backlit',
@@ -69,8 +66,8 @@ export class ContextFactory {
       resource: 'posts',
       name: 'index',
       isPublic: false,
-      ...transport,
-      ...this.#values,
+      ...defaultTransport,
+      ...this.#overrides,
     })
   }
 }

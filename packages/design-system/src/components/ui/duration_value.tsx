@@ -4,22 +4,13 @@ import { EmptyDurationValue } from './empty_duration_value.tsx'
 import { FilledDurationValue } from './filled_duration_value.tsx'
 
 /**
- * A length of time, in the sans font with tabular figures, as `NumberValue`
- * draws a number. `value` gives the amount of each unit, such as
- * `{ hours: 1, minutes: 30 }`, and `format` goes to `Intl.DurationFormat` in
- * the locale of the browser. With no `format`, the duration shows in the
- * short style: "1 hr, 30 min".
+ * Format a duration such as `{ hours: 1, minutes: 30 }` with
+ * `Intl.DurationFormat` in the browser locale. The default short style produces
+ * text such as "1 hr, 30 min". Tabular digits keep columns aligned.
  *
- * `tone` gives the meaning of the colour, as for `NumberValue`: the duration
- * writes it as `data-tone`, and draws in `--tone-foreground`. A `neutral`
- * tone draws as normal text, so the duration writes no `data-tone` for it.
- *
- * `prefix` and `suffix` are free text around the formatted duration, joined
- * with a space in the same colour, the tone too: the suffix "per week" draws
- * "1h 30m per week".
- *
- * `null` draws "—" alone in the muted colour, with no prefix and no suffix,
- * so an empty value reads apart from zero. It has no tone.
+ * A non-neutral tone sets `data-tone` and colors the value, prefix and suffix
+ * with `--tone-foreground`. Separate each part with a space. Show a muted dash
+ * alone for `null`.
  */
 function DurationValue({
   value,

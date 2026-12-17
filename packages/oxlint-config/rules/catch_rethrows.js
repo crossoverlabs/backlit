@@ -15,12 +15,12 @@ function endsWithThrow(node) {
   }
 }
 
-/** Reports a `catch` block that does not throw again on its last path. */
+/** Report a catch block unless its final statement throws on every branch. */
 export default {
   meta: {
     type: 'problem',
     messages: {
-      rethrow: 'A `catch` handles only the errors that it expects. Throw each other error again.',
+      rethrow: 'Handle the errors you expect and rethrow all others.',
     },
   },
   create(context) {

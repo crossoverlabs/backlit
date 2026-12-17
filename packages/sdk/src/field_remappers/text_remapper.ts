@@ -12,17 +12,17 @@ import type { Field } from '@usebacklit/protocol'
 import type { ReportDefect } from '../types/main.ts'
 
 /**
- * Converts the stored value of a text field into the string of the protocol.
- * `builtinRemappers` holds one instance for each role.
+ * Normalize stored text for the protocol. All built-in roles share one
+ * `TextRemapper`.
  */
 export class TextRemapper {
   /**
-   * Converts a text value for a role that shows the value: `summary` and
-   * `detail`. A key missing from the record is a defect.
+   * Normalize text for the Summary or Detail role. Report a defect if the
+   * record lacks the field.
    *
    * @param value - The raw value of the field in the record
-   * @param field - The node of the field
-   * @param record - The whole record, to tell a missing key from a `null`
+   * @param field - Field node
+   * @param record - Full record to distinguish a missing key from a null value
    * @param report - Receives the defect when the value cannot be converted
    *
    * @example
@@ -37,7 +37,7 @@ export class TextRemapper {
     report: ReportDefect
   ): string | null | undefined {
     /**
-     * A key missing from the record is a defect of the data
+     * A missing key indicates incomplete data, even when the field allows null.
      */
     if (!Object.hasOwn(record, field.name)) {
       return report('the field is missing from the record')
@@ -47,13 +47,14 @@ export class TextRemapper {
   }
 
   /**
-   * Reads a raw value as a string: a string stays, a finite number or a bigint
-   * becomes a string, and `null` or `undefined` becomes `null`. Each other
-   * value is a defect. The `input` role uses it alone, because a new form has
-   * no record.
+   * Preserve strings and convert finite numbers and bigints to strings. Map
+   * `null` and `undefined` to `null`. Report other values as defects.
+   *
+   * The Input role calls this method directly because a new form may have no
+   * record.
    *
    * @param value - The raw value to read
-   * @param report - Receives the defect when the value is not a string
+   * @param report - Receives a defect if the remapper cannot normalize the value
    *
    * @example
    * ```ts
@@ -64,28 +65,28 @@ export class TextRemapper {
     const isFiniteNumber = typeof value === 'number' && Number.isFinite(value)
 
     /**
-     * A missing value has no string
+     * Treat null and undefined as missing values.
      */
     if (value === null || value === undefined) {
       return null
     }
 
     /**
-     * A string stays as it is
+     * Return the value without conversion.
      */
     if (typeof value === 'string') {
       return value
     }
 
     /**
-     * A finite number becomes its digits
+     * Convert finite numbers to text.
      */
     if (isFiniteNumber) {
       return String(value)
     }
 
     /**
-     * A bigint becomes its digits
+     * Convert bigints directly to text to preserve every digit.
      */
     if (typeof value === 'bigint') {
       return String(value)

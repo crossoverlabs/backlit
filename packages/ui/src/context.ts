@@ -14,7 +14,7 @@ import type { BacklitContextValue } from './types.ts'
 
 export const BacklitContext = createContext<BacklitContextValue | null>(null)
 
-/** The Backlit context of the nearest provider. Outside a provider, it throws. */
+/** Return the nearest Backlit context. Throw if no provider wraps the component. */
 export function useBacklit(): BacklitContextValue {
   const value = use(BacklitContext)
   if (!value) {

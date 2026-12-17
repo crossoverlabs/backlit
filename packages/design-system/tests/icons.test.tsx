@@ -4,7 +4,7 @@ import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { createIcon, Icon, IconsProvider } from '../src/main.ts'
 
-test('Icon draws the default icon of a name', async () => {
+test('Icon renders a default icon by name', async () => {
   const Tick = createIcon(Tick02Icon)
   await render(
     <>
@@ -22,7 +22,7 @@ test('Icon draws the default icon of a name', async () => {
   )
 })
 
-test('Icon draws nothing for a name with no icon', async () => {
+test('Icon renders nothing when the registry lacks the requested icon', async () => {
   await render(
     <IconsProvider icons={{}}>
       <span data-testid="host">

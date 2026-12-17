@@ -8,11 +8,9 @@
  */
 
 /**
- * The open registry of tones. A tone names the meaning of a colour, such as
- * `success` or `danger`. The server sends only the name of the tone, and the
- * theme of the client gives its colour.
- *
- * An app adds a tone by merging it into this interface:
+ * Register tone names such as `success` and `danger`. The server sends the name
+ * and the client theme supplies the color. Add tones through declaration
+ * merging.
  *
  * ```ts
  * declare module '@usebacklit/protocol' {
@@ -22,8 +20,7 @@
  * }
  * ```
  *
- * The app then gives the colour of the tone with one CSS rule, in light mode
- * and in dark mode:
+ * Define the tone’s colors for light and dark mode in your stylesheet.
  *
  * ```css
  * [data-tone='brand'] {
@@ -36,7 +33,7 @@
  * }
  * ```
  *
- * A tone with no rule draws as `neutral`.
+ * Tones without a matching rule use neutral styling.
  */
 export interface Tones {
   neutral: 'neutral'

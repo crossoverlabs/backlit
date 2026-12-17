@@ -13,10 +13,9 @@ import type { ZoneNode } from '@usebacklit/protocol'
 import { Slot } from './slot.tsx'
 
 /**
- * Renders a zone around its own slot, marked with the ID of the zone. The
- * zone makes no box of its own (`display: contents`), so its blocks lay out in
- * the flex or the grid of the parent as the other blocks do. A zone is a unit
- * of refresh, not a visual.
+ * Mark the zone with its ID so the client can refresh it independently. With
+ * `display: contents`, its children participate directly in the parent’s flex or
+ * grid layout.
  */
 export function Zone({ node }: { node: ZoneNode }): React.ReactElement {
   return (

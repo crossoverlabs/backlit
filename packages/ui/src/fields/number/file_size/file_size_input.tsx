@@ -12,14 +12,12 @@ import type { NumberField } from '@usebacklit/protocol'
 
 import { FileSizeInputUnit } from './file_size_input_unit.ts'
 import { KnownFileSizeInput } from './known_file_size_input.tsx'
-import { MissingFileSizeInput } from './missing_file_size_input.tsx'
+import { UnsupportedFileSizeUnitInput } from './unsupported_file_size_unit_input.tsx'
 import type { FieldInputProps } from '../../../types.ts'
 
 /**
- * Edits a size in bytes. It chooses by the input unit of the field. A unit
- * that a file size does not edit in edits in `megabyte`, and reports a
- * defect once. Each other size edits in its input unit, `megabyte` by
- * default.
+ * Use the configured input unit or default to megabytes. Report unsupported
+ * units and fall back to megabytes.
  */
 export function FileSizeInput(
   props: FieldInputProps<Extract<NumberField, { role: 'input'; format: 'fileSize' }>>
@@ -27,7 +25,7 @@ export function FileSizeInput(
   const unit = FileSizeInputUnit.fromField(props.field)
 
   if (unit === undefined) {
-    return <MissingFileSizeInput {...props} />
+    return <UnsupportedFileSizeUnitInput {...props} />
   }
   return <KnownFileSizeInput {...props} unit={unit} />
 }

@@ -16,11 +16,10 @@ import { NumberFormatValue } from './number_format_value.tsx'
 import type { FieldValueProps } from '../../types.ts'
 
 /**
- * A number in a list-style view. It chooses by the variant, and the component of
- * the variant chooses by the format. `bar` draws the value against `max`.
- * `compact` draws the short form, such as "12.5K", with the full value in a
- * tooltip. `plain` is the default, and a variant that this component does not
- * know draws as `plain`. A value that is not a number draws as "—".
+ * Show the number in a list. A bar compares the value with `max`. The
+ * compact variant shows a short value such as "12.5K" and the full number
+ * in a tooltip. Missing or unknown variants use the plain variant. Show a
+ * dash for nonnumeric values.
  */
 export function NumberSummary({
   field,
@@ -36,7 +35,7 @@ export function NumberSummary({
         <NumberFormatValue
           field={field}
           value={value}
-          text={CompactNumberValue}
+          numberDisplay={CompactNumberValue}
           prefix={prefix}
           suffix={suffix}
         />
@@ -46,7 +45,7 @@ export function NumberSummary({
         <NumberFormatValue
           field={field}
           value={value}
-          text={NumberValue}
+          numberDisplay={NumberValue}
           prefix={prefix}
           suffix={suffix}
         />

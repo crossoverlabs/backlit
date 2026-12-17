@@ -12,7 +12,7 @@ test('clicking the switch turns it on', async () => {
   await expect.element(control).toBeChecked()
 })
 
-test('clicking the switch gives true to onCheckedChange', async () => {
+test('clicking the switch calls onCheckedChange with true', async () => {
   const onCheckedChange = vi.fn()
   await render(<Switch aria-label="Paid" onCheckedChange={onCheckedChange} />)
 
@@ -31,7 +31,7 @@ test('a disabled switch ignores a click', async () => {
 })
 
 test.each(['default', 'sm'] as const)(
-  'the %s switch gives a theme its slot and its size class',
+  'the %s switch exposes its slot and size class for theming',
   async (size) => {
     await render(<Switch aria-label="Paid" size={size} />)
     const control = page.getByRole('switch', { name: 'Paid' })

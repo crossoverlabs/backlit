@@ -26,7 +26,7 @@ import type {} from './helpers/print_role.ts'
 test.each([
   { value: true, name: 'Yes' },
   { value: false, name: 'No' },
-])('a boolean shows $value as a check mark by default', async ({ value, name }) => {
+])('the check variant labels $value as "$name"', async ({ value, name }) => {
   const { Provider } = providerWith()
   await render(
     <FieldValue field={booleanField({ role: 'summary', variant: 'check' })} value={value} />,
@@ -178,7 +178,7 @@ test('an app adds a variant and hands the other variants to the built-in compone
   await expect.element(page.getByText('Yes')).toHaveAttribute('data-slot', 'badge')
 })
 
-test('a role with no component shows the value as text and reports a defect', async () => {
+test('an unregistered role displays plain text and reports a defect', async () => {
   const { Provider, defects } = providerWith()
   await render(<FieldValue field={booleanField({ role: 'print' })} value={true} />, {
     wrapper: Provider,
@@ -186,11 +186,11 @@ test('a role with no component shows the value as text and reports a defect', as
   await expect.element(page.getByText('true')).toBeVisible()
   expect(defects).toContainEqual({
     message:
-      'no component for role "print" and field kind "boolean"; showing the value as plain text.',
+      'no component for role "print" and field kind "boolean". Using the fallback value component.',
   })
 })
 
-test('a kind with no component shows the value as text and reports a defect', async () => {
+test('an unregistered field kind displays plain text and reports a defect', async () => {
   const { Provider, defects } = providerWith()
   const field = {
     kind: 'rating',
@@ -202,11 +202,11 @@ test('a kind with no component shows the value as text and reports a defect', as
   await expect.element(page.getByText('4')).toBeVisible()
   expect(defects).toContainEqual({
     message:
-      'no component for role "summary" and field kind "rating"; showing the value as plain text.',
+      'no component for role "summary" and field kind "rating". Using the fallback value component.',
   })
 })
 
-test('an app draws a kind that ui does not know with its own fallbackValue', async () => {
+test('fallbackValue handles an unknown field kind', async () => {
   const { Provider } = providerWith({
     fallbackValue: ({ value }) => <span>{`app fallback for ${String(value)}`}</span>,
   })
@@ -234,7 +234,7 @@ test.each([
   }
 )
 
-test('a provider with no onDefect warns once for a kind that ui does not know, after a rerender', async () => {
+test('the default provider warns only once for an unknown field kind across renders', async () => {
   const warnings = captureWarnings()
   const { rerender } = await render(
     <BacklitProvider>
@@ -252,7 +252,7 @@ test('a provider with no onDefect warns once for a kind that ui does not know, a
   await expect.element(page.getByText('5', { exact: true })).toBeVisible()
 
   expect(warnings).toEqual([
-    '[backlit] no component for role "summary" and field kind "rating"; showing the value as plain text.',
+    '[backlit] no component for role "summary" and field kind "rating". Using the fallback value component.',
   ])
 })
 
@@ -290,7 +290,7 @@ test('a plain text field in detail keeps line breaks', async () => {
   await expect.element(element).toHaveClass('cn-text-value-lines-full')
 })
 
-test('a text badge takes the tone of the value over the tone of the node', async () => {
+test('a text badge uses the record tone over the field tone', async () => {
   const { Provider } = providerWith()
   await render(
     <FieldValue
@@ -305,7 +305,7 @@ test('a text badge takes the tone of the value over the tone of the node', async
   await expect.element(badge).toHaveAttribute('data-tone', 'danger')
 })
 
-test('a text badge falls back to the tone of the node, and draws neutral with no tone', async () => {
+test('a text badge defaults to the field tone or neutral', async () => {
   const { Provider } = providerWith()
   await render(
     <>
@@ -322,7 +322,7 @@ test('a text badge falls back to the tone of the node, and draws neutral with no
   await expect.element(page.getByText('Draft')).toHaveAttribute('data-tone', 'neutral')
 })
 
-test('a text indicator takes the tone of the value over the tone of the node', async () => {
+test('a text indicator uses the record tone over the field tone', async () => {
   const { Provider } = providerWith()
   await render(
     <FieldValue
@@ -338,7 +338,7 @@ test('a text indicator takes the tone of the value over the tone of the node', a
   await expect.element(root).toHaveAttribute('data-tone', 'danger')
 })
 
-test('a text indicator falls back to the tone of the node, and draws neutral with no tone', async () => {
+test('a text indicator defaults to the field tone or neutral', async () => {
   const { Provider } = providerWith()
   await render(
     <>
@@ -402,7 +402,7 @@ test('a number with decimals on the field fixes its fraction digits', async () =
   await expect.element(page.getByText('3.00', { exact: true })).toBeVisible()
 })
 
-test('a number takes the decimals of its record over the decimals of the field', async () => {
+test('record-specific decimals override the field setting', async () => {
   const { Provider } = providerWith()
   await render(
     <FieldValue
@@ -490,7 +490,7 @@ test.each([
   }
 )
 
-test('money with minorUnits shows 120050 USD as "$1,200.50"', async () => {
+test('a USD field with minorUnits displays 120050 cents as "$1,200.50"', async () => {
   const { Provider } = providerWith()
   await render(
     <FieldValue
@@ -509,7 +509,7 @@ test('money with minorUnits shows 120050 USD as "$1,200.50"', async () => {
   await expect.element(page.getByText('$1,200.50', { exact: true })).toBeVisible()
 })
 
-test('money takes the currency of its record over the currency of the field', async () => {
+test('the record currency overrides the field currency', async () => {
   const { Provider } = providerWith()
   await render(
     <FieldValue
@@ -565,7 +565,7 @@ test.each([{ currency: undefined }, { currency: 'US' }])(
 
     await expect.element(page.getByText('—', { exact: true })).toBeVisible()
     expect(defects).toContainEqual({
-      message: 'money in field "stock" has no currency code of three letters; showing "—".',
+      message: 'field "stock" requires a three-letter currency code. Showing "—".',
     })
   }
 )
@@ -617,7 +617,7 @@ test.each([
   }
 )
 
-test('a measurement takes the unit of its record over the unit of the field', async () => {
+test('the record unit overrides the field unit', async () => {
   const { Provider } = providerWith()
   await render(
     <FieldValue
@@ -669,7 +669,7 @@ test.each([{ unit: undefined }, { unit: 'kgs' }])(
 
     await expect.element(page.getByText('—', { exact: true })).toBeVisible()
     expect(defects).toContainEqual({
-      message: 'a measurement in field "stock" has no unit of Intl.NumberFormat; showing "—".',
+      message: 'field "stock" requires a unit supported by Intl.NumberFormat. Showing "—".',
     })
   }
 )
@@ -740,7 +740,7 @@ test.each([
   await expect.element(page.getByText(text, { exact: true })).toBeVisible()
 })
 
-test('a file size takes binary from its record', async () => {
+test('a file size uses the record’s binary setting', async () => {
   const { Provider } = providerWith()
   await render(
     <FieldValue
@@ -753,7 +753,7 @@ test('a file size takes binary from its record', async () => {
   await expect.element(page.getByText('2.34 MB', { exact: true })).toBeVisible()
 })
 
-test('a bar in the summary role draws only a meter, and its tooltip gives the percentage and the count', async () => {
+test('a summary bar shows only the meter until its tooltip reveals the percentage and count', async () => {
   const { Provider } = providerWith()
   await render(
     <FieldValue
@@ -821,7 +821,7 @@ test('a bar in the detail role shows the percentage and the count', async () => 
   await expect.element(page.getByText('$4,200.00 / $10,000.00')).toBeVisible()
 })
 
-test('a bar above its max fills the meter, and the text gives the real numbers', async () => {
+test('a value above max fills the meter without clipping the displayed numbers', async () => {
   const { Provider } = providerWith()
   await render(
     <FieldValue
@@ -838,7 +838,7 @@ test('a bar above its max fills the meter, and the text gives the real numbers',
   await expect.element(page.getByText('13,100 / 12,480')).toBeVisible()
 })
 
-test('a bar with a negative value leaves the meter empty, and the text gives the real numbers', async () => {
+test('a negative value leaves the meter empty without clipping the displayed numbers', async () => {
   const { Provider } = providerWith()
   await render(
     <FieldValue field={numberField({ role: 'detail', variant: 'bar', max: 10000 })} value={-500} />,
@@ -932,7 +932,7 @@ test.each(['summary', 'detail'] as const)(
   }
 )
 
-test('a bar takes the max of its record over the max of the field', async () => {
+test('the record maximum overrides the field maximum', async () => {
   const { Provider } = providerWith()
   await render(
     <FieldValue
@@ -946,7 +946,7 @@ test('a bar takes the max of its record over the max of the field', async () => 
   await expect.element(page.getByText('42 / 100')).toBeVisible()
 })
 
-test('a bar of a file size gives its count in the file size format', async () => {
+test('a file size bar formats the count as a file size', async () => {
   const { Provider } = providerWith()
   await render(
     <FieldValue
@@ -1031,7 +1031,7 @@ test('a duration in seconds shows no milliseconds', async () => {
   await expect.element(page.getByText('1s', { exact: true })).toBeVisible()
 })
 
-test('a duration takes storedUnit from its record', async () => {
+test('a duration uses the record’s storedUnit', async () => {
   const { Provider } = providerWith()
   await render(
     <FieldValue
@@ -1172,7 +1172,7 @@ test('a number in the detail role shows 1248930 in full', async () => {
   await expect.element(page.getByText('1,248,930', { exact: true })).toBeVisible()
 })
 
-test('a number in the summary role shows the warning tone of its record', async () => {
+test('a summary number uses the record’s warning tone', async () => {
   const { Provider } = providerWith()
   await render(
     <FieldValue
@@ -1185,7 +1185,7 @@ test('a number in the summary role shows the warning tone of its record', async 
   await expect.element(page.getByText('8', { exact: true })).toHaveAttribute('data-tone', 'warning')
 })
 
-test('a number in the detail role shows the fixed tone of its field', async () => {
+test('a detail number uses the field’s fixed tone', async () => {
   const { Provider } = providerWith()
   await render(
     <FieldValue
@@ -1200,7 +1200,7 @@ test('a number in the detail role shows the fixed tone of its field', async () =
     .toHaveAttribute('data-tone', 'success')
 })
 
-test('a number with the neutral tone draws as normal text, with no tone', async () => {
+test('a neutral number inherits the text color', async () => {
   const { Provider } = providerWith()
   await render(
     <FieldValue
@@ -1238,7 +1238,7 @@ test.each([
   }
 )
 
-test('a compact number in the summary role shows the tone of its record', async () => {
+test('a compact summary number uses the record’s tone', async () => {
   const { Provider } = providerWith()
   await render(
     <FieldValue
@@ -1251,7 +1251,7 @@ test('a compact number in the summary role shows the tone of its record', async 
   await expect.element(page.getByText('12.5K')).toHaveAttribute('data-tone', 'warning')
 })
 
-test('a bar in the detail role takes the tone on its fill, and its text keeps its own colours', async () => {
+test('a detail bar applies the tone only to its fill', async () => {
   const { Provider } = providerWith()
   await render(
     <FieldValue
@@ -1271,7 +1271,7 @@ test('a bar in the detail role takes the tone on its fill, and its text keeps it
   await expect.element(page.getByText('100', { exact: true })).not.toHaveAttribute('data-tone')
 })
 
-test('a bar in the summary role takes the tone of its field on its fill', async () => {
+test('a summary bar uses the field tone for its fill', async () => {
   const { Provider } = providerWith()
   await render(
     <FieldValue
@@ -1333,7 +1333,7 @@ test('a number with no value and a suffix shows "—" alone', async () => {
   await expect.element(page.getByText('—', { exact: true })).toBeVisible()
 })
 
-test('the suffix "set" of a record replaces the suffix "sets" of the field', async () => {
+test('the record suffix "set" overrides the field suffix "sets"', async () => {
   const { Provider } = providerWith()
   await render(
     <FieldValue
@@ -1359,7 +1359,7 @@ test('an identifier with the prefix "#" shows "#104213" in its chip', async () =
   await expect.element(page.getByRole('button', { name: '#104213' })).toBeVisible()
 })
 
-test('a click on the chip of an identifier with the prefix "#" copies only "104213"', async () => {
+test('clicking the identifier chip copies "104213" without the "#" prefix', async () => {
   const clipboard = fakeClipboard()
   const { Provider } = providerWith()
   await render(
@@ -1390,7 +1390,7 @@ test('a compact number with the suffix "views" shows "12.5K views", and "12,480 
   await expect.element(page.getByText('12,480 views', { exact: true })).toBeVisible()
 })
 
-test('a bar in the detail role wraps the count once, and the percentage takes no text', async () => {
+test('a detail bar wraps the count in affixes once and leaves the percentage unchanged', async () => {
   const { Provider } = providerWith()
   await render(
     <FieldValue
@@ -1410,7 +1410,7 @@ test('a bar in the detail role wraps the count once, and the percentage takes no
   await expect.element(page.getByText('approx. 4,200 / 10,000 sets', { exact: true })).toBeVisible()
 })
 
-test('a bar in the summary role wraps the count of its tooltip once', async () => {
+test('a summary bar tooltip wraps the count in affixes once', async () => {
   const { Provider } = providerWith()
   await render(
     <FieldValue
@@ -1431,7 +1431,7 @@ test('a bar in the summary role wraps the count of its tooltip once', async () =
   await expect.element(page.getByText('42% · approx. 4,200 / 10,000 sets')).toBeVisible()
 })
 
-test('a number with a suffix and the tone of its record draws the suffix in the tone', async () => {
+test('a number’s suffix inherits the record tone', async () => {
   const { Provider } = providerWith()
   await render(
     <FieldValue

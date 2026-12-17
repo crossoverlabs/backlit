@@ -17,7 +17,7 @@ import { fields } from '../../src/main.ts'
 import { NODE_FOR, VALUE_FOR } from '../../src/symbols.ts'
 
 test.group('Field | number | node', () => {
-  test('produce a node with each option of the field', ({ assert }) => {
+  test('include all configured field options on the node', ({ assert }) => {
     const node = fields
       .number('stock', {
         label: 'Stock',
@@ -45,7 +45,7 @@ test.group('Field | number | node', () => {
     })
   })
 
-  test('carry the {options.format} format and its options on the node in the {role} role')
+  test('include the {options.format} format and its options on the {role} node')
     .with([
       { name: 'seats', options: { label: 'Seats', format: 'integer' }, role: 'summary' },
       { name: 'orderId', options: { label: 'Order', format: 'identifier' }, role: 'detail' },
@@ -86,7 +86,7 @@ test.group('Field | number | node', () => {
       assert.containsSubset(node, { kind: 'number', name, ...options, role })
     })
 
-  test('carry the prefix and the suffix on the node in the {role} role')
+  test('include the prefix and suffix on the {role} node')
     .with(['summary', 'detail', 'input'] as const)
     .run(({ assert }, role) => {
       const node = fields
@@ -102,7 +102,7 @@ test.group('Field | number | node', () => {
       assert.propertyVal(node, 'suffix', '/ month')
     })
 
-  test('keep the format when configure gives other options', ({ assert }) => {
+  test('preserve the format when configure changes other options', ({ assert }) => {
     const node = fields
       .number('seats', { format: 'integer' })
       .configure({ max: 50 })
@@ -112,9 +112,7 @@ test.group('Field | number | node', () => {
     assert.equal(node.max, 50)
   })
 
-  test('keep only the label and the description when configure gives a new format', ({
-    assert,
-  }) => {
+  test('retain only the label and description when switching formats', ({ assert }) => {
     const node = fields
       .number('size', {
         label: 'Size',
@@ -138,7 +136,7 @@ test.group('Field | number | node', () => {
     })
   })
 
-  test('drop the options of the old format when configure gives a plain number', ({ assert }) => {
+  test('discard format-specific options when switching to a plain number', ({ assert }) => {
     const node = fields
       .number('callLength', {
         label: 'Call length',
@@ -159,7 +157,7 @@ test.group('Field | number | node', () => {
     })
   })
 
-  test('put the options of configure over the label when it gives a new format', ({ assert }) => {
+  test('override the label when switching formats', ({ assert }) => {
     const node = fields
       .number('size', { label: 'Call length', format: 'duration', inputUnit: 'hour' })
       .configure({ format: 'fileSize', label: 'Size', inputUnit: 'gigabyte' })
@@ -176,7 +174,7 @@ test.group('Field | number | node', () => {
     })
   })
 
-  test('use the default variant {variant} of the {role} role')
+  test('default to the {variant} variant in the {role} role')
     .with([
       { role: 'summary', variant: 'plain' },
       { role: 'detail', variant: 'plain' },
@@ -192,7 +190,7 @@ test.group('Field | number | node', () => {
       })
     })
 
-  test('send each option of a format that an app adds on the node in the {role} role')
+  test('include all custom format options on the {role} node')
     .with([
       { role: 'summary', variant: 'plain' },
       { role: 'detail', variant: 'plain' },
@@ -200,7 +198,7 @@ test.group('Field | number | node', () => {
     ] as const)
     .run(({ assert }, { role, variant }) => {
       const node = fields
-        .number('rank', { label: 'Rank', format: 'rank', ordinal: true, max: 10 })
+        .number('rank', { label: 'Rank', format: 'rank', isOrdinal: true, max: 10 })
         [NODE_FOR]({ role })
 
       assert.deepEqual(node, {
@@ -208,14 +206,14 @@ test.group('Field | number | node', () => {
         name: 'rank',
         label: 'Rank',
         format: 'rank',
-        ordinal: true,
+        isOrdinal: true,
         max: 10,
         role,
         variant,
       })
     })
 
-  test('send the variant options of a format that an app adds on the node', ({ assert }) => {
+  test('include custom format variants on the node', ({ assert }) => {
     const node = fields
       .number('rank', { format: 'rank', summaryVariant: 'compact', detailVariant: 'plain' })
       [NODE_FOR]({ role: 'summary' })
@@ -232,7 +230,7 @@ test.group('Field | number | node', () => {
     })
   })
 
-  test('send only the options of a plain number for the {format} format')
+  test('include only plain number options for the {format} format')
     .with(['integer', 'identifier', 'percent'] as const)
     .run(({ assert }, format) => {
       const node = fields
@@ -275,7 +273,7 @@ test.group('Field | number | value', () => {
       assert.deepEqual(reasons, [])
     })
 
-  test('report a value that is not a number: {reason}')
+  test('report a nonnumeric value with the reason "{reason}"')
     .with([
       { raw: 9007199254740993n, reason: 'expected a number, got 9007199254740993' },
       { raw: 'many', reason: 'expected a number, got "many"' },
@@ -295,55 +293,54 @@ test.group('Field | number | value', () => {
       assert.deepEqual(reasons, [reason])
     })
 
-  test('report the string of digits {raw} of the {format} format in the {role} role')
+  test(
+    'report a defect when converting "{raw}" to a number would lose information for {format} in the {role} role'
+  )
     .with([
       {
         raw: '000123',
         format: 'identifier',
         role: 'summary',
         reason:
-          'cannot hold "000123" exactly as a number, because the number is 123. ' +
-          'Use fields.text for this value',
+          'converting "000123" to a number changes it to 123. ' + 'Use fields.text for this value',
       },
       {
         raw: '000123',
         format: undefined,
         role: 'input',
         reason:
-          'cannot hold "000123" exactly as a number, because the number is 123. ' +
-          'Use fields.text for this value',
+          'converting "000123" to a number changes it to 123. ' + 'Use fields.text for this value',
       },
       {
         raw: '000123',
         format: 'percent',
         role: 'detail',
         reason:
-          'cannot hold "000123" exactly as a number, because the number is 123. ' +
-          'Use fields.text for this value',
+          'converting "000123" to a number changes it to 123. ' + 'Use fields.text for this value',
       },
       {
         raw: '1234567890123456789',
         format: 'identifier',
         role: 'detail',
         reason:
-          'cannot hold "1234567890123456789" exactly as a number, because its size is ' +
-          'above 9007199254740991. Use fields.text for this value',
+          '"1234567890123456789" is outside the safe integer range ' +
+          '(±9007199254740991). Use fields.text for this value',
       },
       {
         raw: '1234567890123456789',
         format: 'integer',
         role: 'summary',
         reason:
-          'cannot hold "1234567890123456789" exactly as a number, because its size is ' +
-          'above 9007199254740991. Use fields.text for this value',
+          '"1234567890123456789" is outside the safe integer range ' +
+          '(±9007199254740991). Use fields.text for this value',
       },
       {
         raw: '9007199254740992',
         format: 'identifier',
         role: 'input',
         reason:
-          'cannot hold "9007199254740992" exactly as a number, because its size is ' +
-          'above 9007199254740991. Use fields.text for this value',
+          '"9007199254740992" is outside the safe integer range ' +
+          '(±9007199254740991). Use fields.text for this value',
       },
     ] as const)
     .run(({ assert }, { raw, format, role, reason }) => {
@@ -354,7 +351,7 @@ test.group('Field | number | value', () => {
       assert.deepEqual(reasons, [reason])
     })
 
-  test('read the string {raw} of an identifier as {expected}')
+  test('normalize the identifier string "{raw}" to {expected}')
     .with([
       { raw: '104213', expected: 104213 },
       { raw: '1.50', expected: 1.5 },
@@ -392,39 +389,42 @@ test.group('Field | number | value', () => {
 })
 
 test.group('Field | number | configure callbacks', () => {
-  test('wrap the value with the options of the record in the {role} role')
+  test('include per-record options with the value in the {role} role')
     .with(['summary', 'detail', 'input'] as const)
     .run(({ assert }, role) => {
       const field = fields
         .number('price')
-        .configure((row: { price: number; precise: boolean }) => ({
-          decimals: row.precise ? 3 : 1,
+        .configure((row: { price: number; usingThreeDecimalPlaces: boolean }) => ({
+          decimals: row.usingThreeDecimalPlaces ? 3 : 1,
           max: 100,
         }))
       const node = field[NODE_FOR]({ role })
       const { report } = collectDefects()
 
-      assert.deepEqual(field[VALUE_FOR]({ price: 12.5, precise: true }, node, report), {
-        value: 12.5,
-        decimals: 3,
-        max: 100,
-      })
+      assert.deepEqual(
+        field[VALUE_FOR]({ price: 12.5, usingThreeDecimalPlaces: true }, node, report),
+        {
+          value: 12.5,
+          decimals: 3,
+          max: 100,
+        }
+      )
     })
 
-  test('send the suffix of the record with the value in the {role} role')
+  test('include the record’s suffix with the value in the {role} role')
     .with(['summary', 'detail', 'input'] as const)
     .run(({ assert }, role) => {
       const field = fields
-        .number('reps', { suffix: 'sets' })
-        .configure((row: { reps: number }) => ({ suffix: row.reps === 1 ? 'set' : 'sets' }))
+        .number('setCount', { suffix: 'sets' })
+        .configure((row: { setCount: number }) => ({ suffix: row.setCount === 1 ? 'set' : 'sets' }))
       const node = field[NODE_FOR]({ role })
       const { report } = collectDefects()
 
       assert.propertyVal(node, 'suffix', 'sets')
-      assert.deepEqual(field[VALUE_FOR]({ reps: 1 }, node, report), { value: 1, suffix: 'set' })
+      assert.deepEqual(field[VALUE_FOR]({ setCount: 1 }, node, report), { value: 1, suffix: 'set' })
     })
 
-  test('keep the plain number when a callback returns no option', ({ assert }) => {
+  test('return the number directly when a callback supplies no options', ({ assert }) => {
     const field = fields.number('price').configure(() => ({ decimals: undefined }))
     const node = field[NODE_FOR]({ role: 'summary' })
     const { report } = collectDefects()
@@ -432,7 +432,7 @@ test.group('Field | number | configure callbacks', () => {
     assert.strictEqual(field[VALUE_FOR]({ price: 12.5 }, node, report), 12.5)
   })
 
-  test('keep null when the value is null even if a callback returns an option', ({ assert }) => {
+  test('preserve null even when a callback supplies options', ({ assert }) => {
     const field = fields.number('price').configure(() => ({ decimals: 2 }))
     const node = field[NODE_FOR]({ role: 'summary' })
     const { report } = collectDefects()
@@ -440,7 +440,7 @@ test.group('Field | number | configure callbacks', () => {
     assert.isNull(field[VALUE_FOR]({ price: null }, node, report))
   })
 
-  test('merge the callbacks in order so a later callback wins', ({ assert }) => {
+  test('let later callbacks override earlier options', ({ assert }) => {
     const field = fields
       .number('price')
       .configure(() => ({ decimals: 1, min: 0 }))
@@ -455,7 +455,7 @@ test.group('Field | number | configure callbacks', () => {
     })
   })
 
-  test('keep the options of the field on the node, not on the value', ({ assert }) => {
+  test('keep field-level options on the node', ({ assert }) => {
     const field = fields.number('price', { decimals: 2 })
     const node = field[NODE_FOR]({ role: 'summary' })
     const { report } = collectDefects()
@@ -466,7 +466,7 @@ test.group('Field | number | configure callbacks', () => {
 })
 
 test.group('Field | number | currency', () => {
-  test('send a plain number when the currency is on the field', ({ assert }) => {
+  test('return the number directly when the field specifies the currency', ({ assert }) => {
     const field = fields.number('price', { format: 'currency', currency: 'USD' })
     const node = field[NODE_FOR]({ role: 'summary' })
     const { report, reasons } = collectDefects()
@@ -475,7 +475,7 @@ test.group('Field | number | currency', () => {
     assert.deepEqual(reasons, [])
   })
 
-  test('send the currency of the record with the value in the {role} role')
+  test('include the record’s currency with the amount in the {role} role')
     .with(['summary', 'detail', 'input'] as const)
     .run(({ assert }, role) => {
       const field = fields
@@ -491,7 +491,7 @@ test.group('Field | number | currency', () => {
       assert.deepEqual(reasons, [])
     })
 
-  test('prefer the currency of the record over the currency of the field', ({ assert }) => {
+  test('let the record override the field’s currency', ({ assert }) => {
     const field = fields
       .number('price', { format: 'currency', currency: 'USD' })
       .configure(() => ({ currency: 'JPY' }))
@@ -504,7 +504,7 @@ test.group('Field | number | currency', () => {
     })
   })
 
-  test('send null and report a defect for money with no currency in the {role} role')
+  test('return null and report a missing currency in the {role} role')
     .with(['summary', 'detail', 'input'] as const)
     .run(({ assert }, role) => {
       const field = fields
@@ -514,10 +514,10 @@ test.group('Field | number | currency', () => {
       const { report, reasons } = collectDefects()
 
       assert.isNull(field[VALUE_FOR]({ price: 1200 }, node, report))
-      assert.deepEqual(reasons, ['money has no currency'])
+      assert.deepEqual(reasons, ['missing currency code'])
     })
 
-  test('send null and report a defect for the currency code {currency}')
+  test('return null and report the invalid currency code {currency}')
     .with([{ currency: 'US' }, { currency: 'USDX' }, { currency: 'U$D' }, { currency: '' }])
     .run(({ assert }, { currency }) => {
       const field = fields.number('price', { format: 'currency', currency })
@@ -526,11 +526,11 @@ test.group('Field | number | currency', () => {
 
       assert.isNull(field[VALUE_FOR]({ price: 1200 }, node, report))
       assert.deepEqual(reasons, [
-        `expected a currency code of three letters, got ${JSON.stringify(currency)}`,
+        `expected a three-letter currency code, got ${JSON.stringify(currency)}`,
       ])
     })
 
-  test('send null and report a defect for a code of the record that is not three letters', ({
+  test('return null and report a record’s currency code unless it has three letters', ({
     assert,
   }) => {
     const field = fields
@@ -540,10 +540,10 @@ test.group('Field | number | currency', () => {
     const { report, reasons } = collectDefects()
 
     assert.isNull(field[VALUE_FOR]({ price: 1200 }, node, report))
-    assert.deepEqual(reasons, ['expected a currency code of three letters, got "US"'])
+    assert.deepEqual(reasons, ['expected a three-letter currency code, got "US"'])
   })
 
-  test('pass a code of three letters that Intl does not know', ({ assert }) => {
+  test('accept a three-letter currency code unknown to Intl', ({ assert }) => {
     const field = fields.number('price', { format: 'currency', currency: 'USX' })
     const node = field[NODE_FOR]({ role: 'summary' })
     const { report, reasons } = collectDefects()
@@ -552,7 +552,7 @@ test.group('Field | number | currency', () => {
     assert.deepEqual(reasons, [])
   })
 
-  test('send null with no defect when money with no currency has no value', ({ assert }) => {
+  test('return null without reporting a missing currency for an empty amount', ({ assert }) => {
     const field = fields.number('price', { format: 'currency' })
     const node = field[NODE_FOR]({ role: 'input' })
     const { report, reasons } = collectDefects()
@@ -561,7 +561,7 @@ test.group('Field | number | currency', () => {
     assert.deepEqual(reasons, [])
   })
 
-  test('send the value in the stored unit with minorUnits', ({ assert }) => {
+  test('preserve the stored amount when minorUnits is enabled', ({ assert }) => {
     const field = fields.number('price', { format: 'currency', currency: 'USD', minorUnits: true })
     const node = field[NODE_FOR]({ role: 'input' })
     const { report } = collectDefects()
@@ -571,7 +571,7 @@ test.group('Field | number | currency', () => {
 })
 
 test.group('Field | number | unit', () => {
-  test('send a plain number when the unit is on the field', ({ assert }) => {
+  test('return the number directly when the field specifies the unit', ({ assert }) => {
     const field = fields.number('weight', { format: 'unit', unit: 'kilogram' })
     const node = field[NODE_FOR]({ role: 'summary' })
     const { report, reasons } = collectDefects()
@@ -580,25 +580,25 @@ test.group('Field | number | unit', () => {
     assert.deepEqual(reasons, [])
   })
 
-  test('send the unit of the record with the value in the {role} role')
+  test('include the record’s unit with the value in the {role} role')
     .with(['summary', 'detail', 'input'] as const)
     .run(({ assert }, role) => {
       const field = fields
         .number('speed', { format: 'unit' })
-        .configure((row: { speed: number; metric: boolean }) => ({
-          unit: row.metric ? 'kilometer-per-hour' : 'mile-per-hour',
+        .configure((row: { speed: number; usingMetricUnits: boolean }) => ({
+          unit: row.usingMetricUnits ? 'kilometer-per-hour' : 'mile-per-hour',
         }))
       const node = field[NODE_FOR]({ role })
       const { report, reasons } = collectDefects()
 
-      assert.deepEqual(field[VALUE_FOR]({ speed: 88, metric: true }, node, report), {
+      assert.deepEqual(field[VALUE_FOR]({ speed: 88, usingMetricUnits: true }, node, report), {
         value: 88,
         unit: 'kilometer-per-hour',
       })
       assert.deepEqual(reasons, [])
     })
 
-  test('prefer the unit of the record over the unit of the field', ({ assert }) => {
+  test('let the record override the field’s unit', ({ assert }) => {
     const field = fields
       .number('weight', { format: 'unit', unit: 'kilogram' })
       .configure(() => ({ unit: 'pound' as const }))
@@ -608,7 +608,7 @@ test.group('Field | number | unit', () => {
     assert.deepEqual(field[VALUE_FOR]({ weight: 5 }, node, report), { value: 5, unit: 'pound' })
   })
 
-  test('pass the unit {unit}')
+  test('accept the unit {unit}')
     .with([
       { unit: 'kilometer-per-hour' },
       { unit: 'fluid-ounce-per-gallon' },
@@ -624,7 +624,7 @@ test.group('Field | number | unit', () => {
       assert.deepEqual(reasons, [])
     })
 
-  test('send null and report a defect for the unit {unit}')
+  test('return null and report the unsupported unit {unit}')
     .with([
       { unit: 'kgs' },
       { unit: 'kilometer-per-hour-per-second' },
@@ -634,7 +634,7 @@ test.group('Field | number | unit', () => {
     ])
     .run(({ assert }, { unit }) => {
       /**
-       * An app in JavaScript, or a value cast in TypeScript, can give any name.
+       * JavaScript callers can pass an unsupported unit name.
        */
       const field = fields.number('measure', { format: 'unit', unit: unit as NumberUnit })
       const node = field[NODE_FOR]({ role: 'summary' })
@@ -642,11 +642,11 @@ test.group('Field | number | unit', () => {
 
       assert.isNull(field[VALUE_FOR]({ measure: 2.4 }, node, report))
       assert.deepEqual(reasons, [
-        `expected a unit of Intl.NumberFormat, got ${JSON.stringify(unit)}`,
+        `expected a unit supported by Intl.NumberFormat, got ${JSON.stringify(unit)}`,
       ])
     })
 
-  test('send null and report a defect for a measurement with no unit in the {role} role')
+  test('return null and report a missing unit in the {role} role')
     .with(['summary', 'detail', 'input'] as const)
     .run(({ assert }, role) => {
       const field = fields.number('weight', { format: 'unit' })
@@ -654,10 +654,10 @@ test.group('Field | number | unit', () => {
       const { report, reasons } = collectDefects()
 
       assert.isNull(field[VALUE_FOR]({ weight: 2.4 }, node, report))
-      assert.deepEqual(reasons, ['a measurement has no unit'])
+      assert.deepEqual(reasons, ['missing measurement unit'])
     })
 
-  test('send null with no defect when a measurement with no unit has no value', ({ assert }) => {
+  test('return null without reporting a missing unit for an empty measurement', ({ assert }) => {
     const field = fields.number('weight', { format: 'unit' })
     const node = field[NODE_FOR]({ role: 'input' })
     const { report, reasons } = collectDefects()
@@ -668,7 +668,7 @@ test.group('Field | number | unit', () => {
 })
 
 test.group('Field | number | fileSize', () => {
-  test('send the options of the record with the value in the {role} role')
+  test('include per-record options with the value in the {role} role')
     .with(['summary', 'detail', 'input'] as const)
     .run(({ assert }, role) => {
       const field = fields
@@ -690,29 +690,32 @@ test.group('Field | number | fileSize', () => {
 })
 
 test.group('Field | number | duration', () => {
-  test('send the options of the record with the value in the {role} role')
+  test('include per-record options with the value in the {role} role')
     .with(['summary', 'detail', 'input'] as const)
     .run(({ assert }, role) => {
       const field = fields
         .number('callLength', { format: 'duration' })
-        .configure((row: { callLength: number; isPrecise: boolean }) => ({
-          storedUnit: row.isPrecise ? 'millisecond' : 'second',
+        .configure((row: { callLength: number; isStoredInMilliseconds: boolean }) => ({
+          storedUnit: row.isStoredInMilliseconds ? 'millisecond' : 'second',
           inputUnit: 'second',
         }))
       const node = field[NODE_FOR]({ role })
       const { report, reasons } = collectDefects()
 
-      assert.deepEqual(field[VALUE_FOR]({ callLength: 1500, isPrecise: true }, node, report), {
-        value: 1500,
-        storedUnit: 'millisecond',
-        inputUnit: 'second',
-      })
+      assert.deepEqual(
+        field[VALUE_FOR]({ callLength: 1500, isStoredInMilliseconds: true }, node, report),
+        {
+          value: 1500,
+          storedUnit: 'millisecond',
+          inputUnit: 'second',
+        }
+      )
       assert.deepEqual(reasons, [])
     })
 })
 
 test.group('Field | number | tone', () => {
-  test('keep a fixed tone on the node in the {role} role')
+  test('keep the configured tone on the {role} node')
     .with(['summary', 'detail'] as const)
     .run(({ assert }, role) => {
       const node = fields.number('stock', { tone: 'warning' })[NODE_FOR]({ role })
@@ -720,7 +723,7 @@ test.group('Field | number | tone', () => {
       assert.propertyVal(node, 'tone', 'warning')
     })
 
-  test('keep a fixed tone on the node in the {variant} variant')
+  test('keep the configured tone on the {variant} node')
     .with(['bar', 'compact'] as const)
     .run(({ assert }, variant) => {
       const node = fields
@@ -730,13 +733,13 @@ test.group('Field | number | tone', () => {
       assert.propertyVal(node, 'tone', 'warning')
     })
 
-  test('omit a fixed tone on the node in the input role', ({ assert }) => {
+  test('omit the configured tone from input nodes', ({ assert }) => {
     const node = fields.number('stock', { tone: 'warning' })[NODE_FOR]({ role: 'input' })
 
     assert.notProperty(node, 'tone')
   })
 
-  test('send the tone of the record with the value in the {role} role')
+  test('include the record’s tone with the value in the {role} role')
     .with(['summary', 'detail'] as const)
     .run(({ assert }, role) => {
       const field = fields
@@ -751,7 +754,7 @@ test.group('Field | number | tone', () => {
       })
     })
 
-  test('send a plain number when the record gives only a tone in the input role', ({ assert }) => {
+  test('return the number directly when tone is the only override for an input', ({ assert }) => {
     let calls = 0
     const field = fields.number('stock').configure(() => {
       calls++
@@ -764,9 +767,7 @@ test.group('Field | number | tone', () => {
     assert.equal(calls, 1)
   })
 
-  test('keep the other options of the record and leave out its tone in the input role', ({
-    assert,
-  }) => {
+  test('omit the record’s tone from inputs while preserving other overrides', ({ assert }) => {
     const field = fields.number('stock').configure(() => ({ tone: 'warning', max: 500 }))
     const node = field[NODE_FOR]({ role: 'input' })
     const { report } = collectDefects()
@@ -774,7 +775,7 @@ test.group('Field | number | tone', () => {
     assert.deepEqual(field[VALUE_FOR]({ stock: 8 }, node, report), { value: 8, max: 500 })
   })
 
-  test('send the tone of the record with money in the summary role', ({ assert }) => {
+  test('include the record’s tone with the currency amount in the summary role', ({ assert }) => {
     const field = fields
       .number('balance', { format: 'currency', currency: 'USD' })
       .configure((row: { balance: number }) => ({ tone: row.balance < 0 ? 'danger' : 'success' }))
@@ -801,7 +802,7 @@ test.group('Field | number | clone', () => {
     assert.deepEqual(copy[VALUE_FOR]({ price: 4 }, node, report), { value: 4, max: 10 })
   })
 
-  test('detach the configured copy from the source', ({ assert }) => {
+  test('keep the original field unchanged when configuring a copy', ({ assert }) => {
     const source = fields.number('price', { decimals: 1 })
     const copy = source.configure({ decimals: 3 }).configure(() => ({ max: 9 }))
     const sourceNode = source[NODE_FOR]({ role: 'summary' })
@@ -816,7 +817,7 @@ test.group('Field | number | clone', () => {
 })
 
 test.group('Field | number | bar', () => {
-  test('give a percentage in the bar variant a max of 1 in the {role} role')
+  test('default the maximum to 1 for percentage bars in the {role} role')
     .with(['summary', 'detail'] as const)
     .run(({ assert }, role) => {
       const node = fields
@@ -834,7 +835,7 @@ test.group('Field | number | bar', () => {
       })
     })
 
-  test('keep the max of a percentage in the bar variant', ({ assert }) => {
+  test('preserve an explicit maximum for percentage bars', ({ assert }) => {
     const node = fields
       .number('done', { format: 'percent', summaryVariant: 'bar', max: 0.5 })
       [NODE_FOR]({ role: 'summary' })
@@ -842,7 +843,7 @@ test.group('Field | number | bar', () => {
     assert.equal(node.max, 0.5)
   })
 
-  test('give no max to a percentage in another variant', ({ assert }) => {
+  test('omit the default bar maximum when rendering the plain detail variant', ({ assert }) => {
     const node = fields
       .number('done', { format: 'percent', summaryVariant: 'bar' })
       [NODE_FOR]({ role: 'detail' })
@@ -850,7 +851,7 @@ test.group('Field | number | bar', () => {
     assert.notProperty(node, 'max')
   })
 
-  test('throw when a bar has no max from the field nor from the record', ({ assert }) => {
+  test('reject a bar when neither the field nor the record supplies a maximum', ({ assert }) => {
     const field = fields.number('sent', { summaryVariant: 'bar' })
     const node = field[NODE_FOR]({ role: 'summary' })
     const { report } = collectDefects()
@@ -858,12 +859,12 @@ test.group('Field | number | bar', () => {
     assert.throws(
       () => field[VALUE_FOR]({ sent: 42 }, node, report),
       InvalidArgumentsException,
-      'The number field "sent" shows a bar, but it has no max. Set max on the field, or return ' +
+      'The bar for "sent" requires max. Set it on the field or return ' +
         'it from a configure callback.'
     )
   })
 
-  test('send the max of the record when only a configure callback gives max', ({ assert }) => {
+  test('include the maximum supplied by a configure callback', ({ assert }) => {
     const field = fields
       .number('sent', { detailVariant: 'bar' })
       .configure((row: { sent: number; recipients: number }) => ({ max: row.recipients }))
@@ -876,7 +877,7 @@ test.group('Field | number | bar', () => {
     })
   })
 
-  test('send a plain number when the field gives max', ({ assert }) => {
+  test('return the number directly when the field specifies the maximum', ({ assert }) => {
     const field = fields.number('sent', { summaryVariant: 'bar', max: 100 })
     const node = field[NODE_FOR]({ role: 'summary' })
     const { report } = collectDefects()
@@ -886,7 +887,7 @@ test.group('Field | number | bar', () => {
 })
 
 test.group('Field | number | slider', () => {
-  test('give a percentage in the slider variant a min of 0 and a max of 1', ({ assert }) => {
+  test('default percentage sliders to a range of 0 to 1', ({ assert }) => {
     const node = fields
       .number('discount', { format: 'percent', inputVariant: 'slider' })
       [NODE_FOR]({ role: 'input' })
@@ -903,7 +904,7 @@ test.group('Field | number | slider', () => {
     })
   })
 
-  test('keep the min and the max of a percentage in the slider variant', ({ assert }) => {
+  test('preserve explicit limits on a percentage slider', ({ assert }) => {
     const node = fields
       .number('discount', { format: 'percent', inputVariant: 'slider', min: 0.1, max: 0.5 })
       [NODE_FOR]({ role: 'input' })
@@ -912,14 +913,14 @@ test.group('Field | number | slider', () => {
     assert.equal(node.max, 0.5)
   })
 
-  test('give no min and no max to a percentage in the input variant', ({ assert }) => {
+  test('omit default limits for the percentage input variant', ({ assert }) => {
     const node = fields.number('discount', { format: 'percent' })[NODE_FOR]({ role: 'input' })
 
     assert.notProperty(node, 'min')
     assert.notProperty(node, 'max')
   })
 
-  test('throw when a slider has no max from the field nor from the record', ({ assert }) => {
+  test('reject a slider when neither the field nor the record supplies a maximum', ({ assert }) => {
     const field = fields.number('hours', { inputVariant: 'slider', min: 0 })
     const node = field[NODE_FOR]({ role: 'input' })
     const { report } = collectDefects()
@@ -927,12 +928,12 @@ test.group('Field | number | slider', () => {
     assert.throws(
       () => field[VALUE_FOR]({ hours: 12 }, node, report),
       InvalidArgumentsException,
-      'The number field "hours" shows a slider, but it has no min or no max. Set min and max ' +
-        'on the field, or return them from a configure callback.'
+      'The slider for "hours" requires min and max. Supply each limit ' +
+        'on the field or in a configure callback.'
     )
   })
 
-  test('throw when a slider has no min from the field nor from the record', ({ assert }) => {
+  test('reject a slider when neither the field nor the record supplies a minimum', ({ assert }) => {
     const field = fields.number('hours', { inputVariant: 'slider', max: 40 })
     const node = field[NODE_FOR]({ role: 'input' })
     const { report } = collectDefects()
@@ -940,26 +941,29 @@ test.group('Field | number | slider', () => {
     assert.throws(
       () => field[VALUE_FOR]({ hours: 12 }, node, report),
       InvalidArgumentsException,
-      'The number field "hours" shows a slider, but it has no min or no max. Set min and max ' +
-        'on the field, or return them from a configure callback.'
+      'The slider for "hours" requires min and max. Supply each limit ' +
+        'on the field or in a configure callback.'
     )
   })
 
-  test('send the range of the record when a configure callback gives min and max', ({ assert }) => {
+  test('include both slider limits supplied by a configure callback', ({ assert }) => {
     const field = fields
       .number('hours', { inputVariant: 'slider' })
-      .configure((row: { hours: number; budget: number }) => ({ min: 0, max: row.budget }))
+      .configure((row: { hours: number; budgetedHours: number }) => ({
+        min: 0,
+        max: row.budgetedHours,
+      }))
     const node = field[NODE_FOR]({ role: 'input' })
     const { report } = collectDefects()
 
-    assert.deepEqual(field[VALUE_FOR]({ hours: 12, budget: 40 }, node, report), {
+    assert.deepEqual(field[VALUE_FOR]({ hours: 12, budgetedHours: 40 }, node, report), {
       value: 12,
       min: 0,
       max: 40,
     })
   })
 
-  test('send a plain number when the field gives min and max', ({ assert }) => {
+  test('return the number directly when the field specifies both slider limits', ({ assert }) => {
     const field = fields.number('hours', { inputVariant: 'slider', min: 0, max: 40 })
     const node = field[NODE_FOR]({ role: 'input' })
     const { report } = collectDefects()

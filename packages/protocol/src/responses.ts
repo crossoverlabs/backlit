@@ -11,7 +11,7 @@ import type { Slot } from './blocks.ts'
 import type { ViewTargetAddress } from './targets.ts'
 
 /**
- * The call worked. The person stays where they are.
+ * The call succeeded. Keep the user on the current page.
  *
  * ```json
  * { "backlit": "0.3.0", "type": "success", "status": 200 }
@@ -24,13 +24,12 @@ export type SuccessResponse = {
   type: 'success'
   /** The HTTP status of the call. */
   status: number
-  /** The content of a view or a zone. An action gives none. */
+  /** Content returned by a view or zone. Actions omit this property. */
   content?: Slot
 }
 
 /**
- * The action worked. The client reloads the page, or only the zones that
- * `zones` names.
+ * The action succeeded. Refresh the listed zones or reload the view.
  *
  * ```json
  * { "backlit": "0.3.0", "type": "refresh", "status": 200 }
@@ -43,12 +42,12 @@ export type RefreshResponse = {
   type: 'refresh'
   /** The HTTP status of the call. */
   status: number
-  /** The IDs of the zones to refresh. With none, the client refreshes the view. */
+  /** Zone IDs to refresh. If omitted, refresh the whole view. */
   zones?: string[]
 }
 
 /**
- * The client goes to a Backlit view or to a URL.
+ * Navigate to a Backlit view or URL.
  *
  * ```json
  * { "backlit": "0.3.0", "type": "redirect", "status": 200, "to": { "resource": "invoices", "view": "show" } }
@@ -80,16 +79,16 @@ export type ErrorResponse = {
   /** The HTTP status of the call. */
   status: number
   /**
-   * The message of the failure. A response that is not a Backlit response,
-   * such as a `502` of a proxy, becomes an `error` with no message.
+   * Failure message. If a proxy returns a non-Backlit response such as a 502,
+   * the client represents it as an error without a message.
    */
   message?: string
-  /** With status `422`, the messages of each field of the input. */
+  /** Validation messages grouped by field path for status 422. */
   fields?: Record<string, string[]>
 }
 
 /**
- * One JSON object that a call gives. A call gives one Backlit response, or
- * a stream of them. `type` tells the members apart.
+ * A call returns one response or a stream of responses. Use `type` to
+ * distinguish them.
  */
 export type BacklitResponse = SuccessResponse | RefreshResponse | RedirectResponse | ErrorResponse

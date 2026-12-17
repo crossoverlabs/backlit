@@ -12,17 +12,17 @@ import type { Field } from '@usebacklit/protocol'
 import type { ReportDefect } from '../types/main.ts'
 
 /**
- * Converts the stored value of a boolean field into the boolean of the
- * protocol. `builtinRemappers` holds one instance for each role.
+ * Normalize stored boolean values for the protocol. All built-in roles share
+ * one `BooleanRemapper`.
  */
 export class BooleanRemapper {
   /**
-   * Converts a boolean for a role that shows the value: `summary` and
-   * `detail`. A key missing from the record is a defect.
+   * Normalize a boolean for the Summary or Detail role. Report a defect if the
+   * record lacks the field.
    *
    * @param value - The raw value of the field in the record
-   * @param field - The node of the field
-   * @param record - The whole record, to tell a missing key from a `null`
+   * @param field - Field node
+   * @param record - Full record to distinguish a missing key from a null value
    * @param report - Receives the defect when the value cannot be converted
    *
    * @example
@@ -37,7 +37,7 @@ export class BooleanRemapper {
     report: ReportDefect
   ): boolean | null | undefined {
     /**
-     * A key missing from the record is a defect of the data
+     * A missing key indicates incomplete data, even when the field allows null.
      */
     if (!Object.hasOwn(record, field.name)) {
       return report('the field is missing from the record')
@@ -47,13 +47,15 @@ export class BooleanRemapper {
   }
 
   /**
-   * Reads a raw value as a boolean: `true`, `false`, `1`, `0`, and the strings
-   * `"true"`, `"false"`, `"1"` and `"0"` in any case. A missing value is
-   * `null`. Each other value is a defect. The `input` role uses it alone,
-   * because a new form has no record.
+   * Accept booleans, the numbers 1 and 0, and their string equivalents. Ignore
+   * case and surrounding spaces in strings. Map `null` and `undefined` to
+   * `null` and report other values as defects.
+   *
+   * The Input role calls this method directly because a new form may have no
+   * record.
    *
    * @param value - The raw value to read
-   * @param report - Receives the defect when the value is not a boolean
+   * @param report - Receives a defect if the remapper cannot normalize the value
    *
    * @example
    * ```ts
@@ -62,21 +64,21 @@ export class BooleanRemapper {
    */
   read(value: unknown, report: ReportDefect): boolean | null | undefined {
     /**
-     * A missing value has no boolean
+     * Treat null and undefined as missing values.
      */
     if (value === null || value === undefined) {
       return null
     }
 
     /**
-     * A boolean stays as it is
+     * Return the value without conversion.
      */
     if (typeof value === 'boolean') {
       return value
     }
 
     /**
-     * `1` and `0` are the booleans of a numeric column
+     * Some databases store booleans as 1 and 0.
      */
     const isBinaryNumber = value === 0 || value === 1
     if (isBinaryNumber) {
@@ -84,7 +86,7 @@ export class BooleanRemapper {
     }
 
     /**
-     * Each other value that is not a string is a defect
+     * Reject other types before parsing strings.
      */
     if (typeof value !== 'string') {
       return report(`expected a boolean, got ${JSON.stringify(value)}`)
@@ -94,9 +96,7 @@ export class BooleanRemapper {
   }
 
   /**
-   * Reads a string as a boolean: `"true"` and `"1"` are true, and `"false"`
-   * and `"0"` are false, in any case and with spaces around. Each other
-   * string is a defect.
+   * Trim whitespace and ignore case. Accept only "true", "false", "1" and "0".
    */
   #readText(value: string, report: ReportDefect): boolean | undefined {
     const normalized = value.trim().toLowerCase()
@@ -104,14 +104,14 @@ export class BooleanRemapper {
     const isFalseText = normalized === 'false' || normalized === '0'
 
     /**
-     * A text of true
+     * Accept "true" and "1".
      */
     if (isTrueText) {
       return true
     }
 
     /**
-     * A text of false
+     * Accept "false" and "0".
      */
     if (isFalseText) {
       return false

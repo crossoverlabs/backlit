@@ -10,10 +10,9 @@
 import type { ResourceModule } from '../../src/main.ts'
 
 /**
- * The resources map of a test app. Each lazy import pushes the name of its
- * resource to `imports` when it runs, so a test sees each load. The
- * `unstable` resource rejects its first import with `unstableError`, as an
- * import fails on a disk that is busy, and loads `invoices` after it.
+ * Record each resource import in `imports`. The first attempt to load the
+ * unstable resource rejects with `unstableError`. Later attempts load
+ * `invoices` so tests can verify that a failed import can be retried.
  */
 export function countedResourceMap() {
   const imports: string[] = []

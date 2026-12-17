@@ -11,7 +11,7 @@ import { defineResource } from '../../../src/main.ts'
 import { note } from '../../helpers/resources.ts'
 
 /**
- * A second resource module, which a call to `invoices` does not load.
+ * Requests for `invoices` should leave this resource unloaded.
  */
 const customers = defineResource('customers')
 

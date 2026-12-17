@@ -13,11 +13,15 @@ This guide covers form conditions. You will learn how to:
 - Understand how empty fields and mismatched types are compared
 - Evaluate protocol conditions directly in a custom frontend with `ConditionCheck`
 
+:::note
+The form builder examples below are pseudocode. The current SDK does not include `form`, `fields.enum`, `revealWhen` or `enableWhen`. To evaluate a protocol condition in the browser, use `ConditionCheck` from `@usebacklit/ui-core`.
+:::
+
 ## Overview
 
 Forms often have parts that only matter in certain situations. A callback number is only needed when the customer orders by phone, and a shipping method only makes sense when the order is shipped. Conditions let you express these rules.
 
-A **condition** is a rule about the values in a form, such as "the delivery method is `ship`". You write the condition on the server alongside the form declaration and attach it to the part of the form it applies to. Backlit sends the condition to the UI with the form, and the UI re-evaluates it whenever the user changes a value the condition depends on, without making a request to the server.
+A **condition** is a rule about form values, such as "the delivery method is `ship`". You define it on the server and attach it to the field or group it controls. The SDK sends the rule to the UI with the form. When the user changes a value the rule depends on, the UI checks it again without contacting the server.
 
 There are two ways to attach a condition:
 
@@ -25,7 +29,7 @@ There are two ways to attach a condition:
 - `enableWhen`: tells the UI to let the user edit a field while the condition is true, and disable it while the condition is false.
 
 :::note
-The UI omits hidden and disabled fields when submitting a form. Mark every conditioned field as optional in the action's schema; otherwise, the action will reject the submission whenever that field is hidden or disabled.
+The UI skips hidden and disabled fields when submitting a form. Mark these fields as optional in the action's schema so the action accepts submissions without them.
 :::
 
 ## Writing a condition
@@ -240,7 +244,7 @@ const hasCustomer = orderForm.when('customer').isFilled()
 
 ## Comparing two fields
 
-Instead of comparing a field with a fixed value, you can compare it with another field of the same form. To do so, pass the path of the other field to the `ref` method of the form instance, and use the result as the value.
+To compare two fields, call `ref` on the form instance with the second field’s path. Pass the result to the comparison operator.
 
 The path you pass to `ref` is type-checked in the same way as the path you pass to `when`. Both fields must hold the same type of value. For `isOneOf`, `isNoneOf`, `containsAny` and `containsAll`, the other field must hold a list. Like `when`, the path given to `ref` must match a field in the form.
 
@@ -264,7 +268,7 @@ You can combine two or more conditions into a single condition with the `all`, `
 
 The result is a condition like any other, so you can pass it to another `all`, `any` or `none` to build more complex rules.
 
-In the following example, an order needs insurance when it ships and its subtotal is over 500. An order needs review when it needs insurance, or when it was not placed online by a known customer.
+In the following example, an order needs insurance when it ships and its subtotal is over 500. An order needs review when it needs insurance, or when the channel is not `online` and no customer is selected.
 
 ```ts title="src/resources/orders.ts"
 const isShipping = orderForm.when('delivery').equals('ship')
@@ -319,22 +323,24 @@ orderForm.repeater('lines', (row) => [
 
 ### Values are normalized like the field value
 
-Before the SDK sends a condition to the UI, it normalizes the literal value you compare against using the same remapper that normalizes the field's value. This keeps both sides of the comparison in the same protocol format.
+The SDK uses the field's remapper to normalize both the field value and the literal in your condition. This gives the UI two values in the same format.
 
-For example, a date remapper normalizes `'2026-09-01'` to `'2026-09-01T00:00:00.000Z'`. When you write `when('startsAt').equals('2026-09-01')`, the SDK normalizes `'2026-09-01'` to `'2026-09-01T00:00:00.000Z'` as well so the comparison works. The count passed to a length operator is never normalized.
+For example, in `when('startsAt').equals('2026-09-01')`, the date remapper normalizes both dates to the same format, such as `'2026-09-01T00:00:00.000Z'`. The SDK skips normalization for the count you pass to a length operator.
 
 ### Fields without a value
 
-An unfilled field must not accidentally trigger a condition. Therefore, every comparison operator evaluates to `false` while the field has no value, including `doesNotEqual` and `isNoneOf`. For example, `orderForm.when('channel').doesNotEqual('phone')` stays `false` until the user picks a channel.
+Until the user picks a channel, `orderForm.when('channel').doesNotEqual('phone')` returns `false`. All comparisons, including `doesNotEqual` and `isNoneOf`, return `false` when either side is unfilled.
 
-A field has no value when it is not set, when it is `null`, when it is an empty string `''` (a text input the user has not typed in), or when it is an empty list `[]` (a multi-select with nothing selected). `false` and `0` are values, so an unchecked checkbox and a quantity of zero still trigger conditions.
+A field is unfilled if its value is missing, `null`, an empty string (`''`) or an empty list (`[]`). An unchecked checkbox (`false`) and a quantity of zero (`0`) both count as filled.
 
-The same rule applies to the other side of a comparison. When you compare with another field through `ref`, the condition is false while that field has no value. Even two fields without a value are not equal to each other.
+When you use `ref` to compare two fields, both fields must be filled before the comparison can succeed. Even two empty fields fail an equality check.
 
-The operators in [Empty and filled values](#empty-and-filled-values), such as `isFilled` and `isUnfilled`, are the exception. They exist to check whether a field has a value, so they work on fields without a value too.
+To check whether a field has a value, use [`isFilled` or `isUnfilled`](#empty-and-filled-values).
 
 :::tip
-Sometimes you want a field without a value to match, such as showing a field for every channel except `phone` even before the user picks a channel. Wrap an `equals` condition in `none`: while the field has no value, `equals` evaluates to `false`, so `none` evaluates to `true`. In the following example, `isNotPhoneOrder` is `true` before a channel is picked and for every channel except `phone`:
+To match an unfilled field, wrap `equals` in `none`. Before the user chooses a channel, `equals` returns `false`, so `none` returns `true`.
+
+In the following example, `isNotPhoneOrder` stays true unless the user selects `phone`.
 
 ```ts title="src/resources/orders.ts"
 const isNotPhoneOrder = orderForm.none(orderForm.when('channel').equals('phone')) // [!code highlight]
@@ -344,12 +350,12 @@ const isNotPhoneOrder = orderForm.none(orderForm.when('channel').equals('phone')
 
 ### Values are never converted to another type
 
-Backlit never converts a value to a different type before comparing it. The number `5` is not equal to the string `'5'`, and a number cannot be compared with a string.
+The UI checks equality without converting types, so `5` and `'5'` are unequal. For comparisons such as greater than or less than, both values must be numbers or both must be strings.
 
-The SDK types catch most type mismatches at compile time. If a runtime value still has the wrong type for an ordered, membership, text, list, length, or repeater operator, the UI evaluates the predicate as `false` and reports a defect to `onDefect` on `BacklitProvider`. With the default reporter, each unique message is logged once to `console.warn` with the prefix `[backlit] ` (see [Data inconsistencies](/explanations/inconsistencies#where-the-reports-go)):
+TypeScript catches most type mismatches when you define a condition. If an operator receives an unsupported type at runtime, the UI returns `false` and reports a defect through the `onDefect` callback on `BacklitProvider`. The [default reporter](/explanations/inconsistencies#where-the-reports-go) logs each distinct message once with `console.warn` and the prefix `[backlit] `.
 
 ```txt
-[backlit] condition "gt" on "subtotal" compared a string with a number; the predicate is false.
+[backlit] condition "gt" on "subtotal" compared a string with a number. This condition is false.
 ```
 
 ## Evaluating conditions in a custom frontend
@@ -364,11 +370,11 @@ Call `evaluate(options)` with a `ConditionCheckOptions` object (`{ values, get, 
 - `get(source, path)`: a function that reads `path` inside `source`. `ConditionCheck` calls `get(values, path)` at the top level and `get(item, path)` for each row inside a quantifier. The `get` utility from `react-hook-form` matches this signature directly.
 - `onDefect`: a `DefectReporter` that receives runtime shape mismatches (such as comparing a string with a number).
 
-In the following example, a custom gate subscribes to the paths returned by `check.paths()` and evaluates the condition using `react-hook-form`'s `get` helper and `useDefect` from `@usebacklit/ui-core`:
+In the following example, a custom gate subscribes to the paths returned by `check.paths()` and evaluates the condition using `react-hook-form`'s `get` helper and `useReportDefect` from `@usebacklit/ui-core`:
 
 ```tsx title="src/components/condition_gate.tsx"
 import type { Condition } from '@usebacklit/protocol'
-import { ConditionCheck, useDefect, type ConditionCheckOptions } from '@usebacklit/ui-core'
+import { ConditionCheck, useReportDefect, type ConditionCheckOptions } from '@usebacklit/ui-core'
 import { get, useFormContext, useWatch } from 'react-hook-form'
 
 export function ConditionGate({
@@ -392,7 +398,7 @@ export function ConditionGate({
     },
   }
   const isMet = check.evaluate(options) // [!code highlight]
-  useDefect(defectMessage)
+  useReportDefect(defectMessage)
 
   return isMet ? <>{children}</> : null
 }

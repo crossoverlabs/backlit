@@ -10,12 +10,10 @@
 import type { BodyparserContract } from '../../src/types.ts'
 
 /**
- * The bodyparser of a framework, over a raw body in memory. It parses the
- * body by its content type, as a framework does, and with the errors of the
- * Fetch API: JSON that is not valid rejects with a `SyntaxError`, and form
- * data that is not valid rejects with a `TypeError`. Form data gives an
- * object with the value of each field. A body of another content type gives
- * its text. `reads` counts each parse of the body.
+ * Parse an in-memory body with the Fetch API. Invalid JSON throws a
+ * `SyntaxError` and invalid form data throws a `TypeError`. Return form
+ * fields as an object and other content as text. Count every parse attempt,
+ * including failures, in `reads`.
  */
 export class FakeBodyparserAdapter implements BodyparserContract {
   reads = 0
@@ -29,16 +27,16 @@ export class FakeBodyparserAdapter implements BodyparserContract {
 
   async body() {
     this.reads++
-    const request = new Response(this.#body, { headers: { 'content-type': this.#contentType } })
+    const response = new Response(this.#body, { headers: { 'content-type': this.#contentType } })
     if (this.#contentType.includes('json')) {
-      return request.json()
+      return response.json()
     }
     if (
       this.#contentType.includes('multipart/form-data') ||
       this.#contentType.includes('application/x-www-form-urlencoded')
     ) {
-      return Object.fromEntries(await request.formData())
+      return Object.fromEntries(await response.formData())
     }
-    return request.text()
+    return response.text()
   }
 }

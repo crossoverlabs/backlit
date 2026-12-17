@@ -19,7 +19,7 @@ import { App, isStream, type Context } from '../src/main.ts'
 import type { AppOptions, Handler, Resolver, ViewAddress } from '../src/types.ts'
 
 test.group('App | mount', () => {
-  test('run a call of the adapter through the mounted App', async ({ assert }) => {
+  test('let a mounted adapter call the app', async ({ assert }) => {
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
       { isPublic: true, call: async () => success() }
@@ -34,7 +34,7 @@ test.group('App | mount', () => {
 })
 
 test.group('App | resolve', () => {
-  test('give an unknown address as not found and not public', async ({ assert }) => {
+  test('mark an unknown address as missing and private', async ({ assert }) => {
     const app = new App(new FakeResolver())
 
     assert.deepEqual(await app.resolve('view', { resource: 'invoices', view: 'index', args: [] }), {
@@ -50,14 +50,14 @@ test.group('App | resolve', () => {
     )
   })
 
-  test('give a public view as found and public, and not run it', async ({ assert }) => {
-    let ran = false
+  test('resolve a public view without running it', async ({ assert }) => {
+    let hasHandlerRun = false
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
       {
         isPublic: true,
         call: async () => {
-          ran = true
+          hasHandlerRun = true
           return success()
         },
       }
@@ -70,17 +70,17 @@ test.group('App | resolve', () => {
     })
 
     assert.deepEqual(resolution, { isFound: true, isPublic: true })
-    assert.isFalse(ran)
+    assert.isFalse(hasHandlerRun)
   })
 
-  test('give a private action as found and not public, and not run it', async ({ assert }) => {
-    let ran = false
+  test('resolve a private action without running it', async ({ assert }) => {
+    let hasHandlerRun = false
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'delete' },
       {
         isPublic: false,
         call: async () => {
-          ran = true
+          hasHandlerRun = true
           return refresh()
         },
       }
@@ -93,12 +93,12 @@ test.group('App | resolve', () => {
     })
 
     assert.deepEqual(resolution, { isFound: true, isPublic: false })
-    assert.isFalse(ran)
+    assert.isFalse(hasHandlerRun)
   })
 })
 
 test.group('App | renderView', () => {
-  test('give an error 404 with a message for an unknown view', async ({ assert }) => {
+  test('return 404 with a message for an unknown view', async ({ assert }) => {
     const app = new App(new FakeResolver())
 
     const result = await app.renderView(new ContextFactory().create(), {
@@ -110,14 +110,14 @@ test.group('App | renderView', () => {
     assert.deepEqual(result, error(404, 'Unknown view "invoices.index"'))
   })
 
-  test('give an error 401 with a message for a private view with no user', async ({ assert }) => {
-    let ran = false
+  test('return 401 with a message for a private view with no user', async ({ assert }) => {
+    let hasHandlerRun = false
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
       {
         isPublic: false,
         call: async () => {
-          ran = true
+          hasHandlerRun = true
           return success()
         },
       }
@@ -130,10 +130,10 @@ test.group('App | renderView', () => {
     })
 
     assert.deepEqual(result, error(401, 'Sign in to see this view'))
-    assert.isFalse(ran)
+    assert.isFalse(hasHandlerRun)
   })
 
-  test('give the response of a private view when the context has a user', async ({ assert }) => {
+  test('run a private view when the context has a user', async ({ assert }) => {
     let received: Context | undefined
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
@@ -157,7 +157,7 @@ test.group('App | renderView', () => {
     assert.strictEqual(received, ctx)
   })
 
-  test('give the response of a public view with no user', async ({ assert }) => {
+  test('run a public view without a user', async ({ assert }) => {
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
       { isPublic: true, call: async () => success() }
@@ -172,7 +172,7 @@ test.group('App | renderView', () => {
     assert.deepEqual(result, success())
   })
 
-  test('give the stream of a view that streams', async ({ assert }) => {
+  test('return the stream from a view', async ({ assert }) => {
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
       { isPublic: true, call: () => streamOf(success(), success()) }
@@ -190,7 +190,7 @@ test.group('App | renderView', () => {
 })
 
 test.group('App | invokeAction', () => {
-  test('give an error 404 with a message for an unknown action', async ({ assert }) => {
+  test('return 404 with a message for an unknown action', async ({ assert }) => {
     const app = new App(new FakeResolver())
 
     const result = await app.invokeAction(
@@ -202,14 +202,14 @@ test.group('App | invokeAction', () => {
     assert.deepEqual(result, error(404, 'Unknown action "invoices.delete"'))
   })
 
-  test('give an error 401 with a message for a private action with no user', async ({ assert }) => {
-    let ran = false
+  test('return 401 with a message for a private action with no user', async ({ assert }) => {
+    let hasHandlerRun = false
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'delete' },
       {
         isPublic: false,
         call: async () => {
-          ran = true
+          hasHandlerRun = true
           return refresh()
         },
       }
@@ -222,10 +222,10 @@ test.group('App | invokeAction', () => {
     )
 
     assert.deepEqual(result, error(401, 'Sign in to run this action'))
-    assert.isFalse(ran)
+    assert.isFalse(hasHandlerRun)
   })
 
-  test('give the input and the context to the action', async ({ assert }) => {
+  test('pass the input and context to the action', async ({ assert }) => {
     let received: { ctx: Context; input: unknown } | undefined
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'delete' },
@@ -250,7 +250,7 @@ test.group('App | invokeAction', () => {
     assert.deepEqual(received, { ctx, input: { id: 7 } })
   })
 
-  test('give the response of a private action when the context has a user', async ({ assert }) => {
+  test('run a private action when the context has a user', async ({ assert }) => {
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'delete' },
       { isPublic: false, call: async () => refresh() }
@@ -265,7 +265,7 @@ test.group('App | invokeAction', () => {
     assert.deepEqual(result, refresh())
   })
 
-  test('give the stream of an action that streams', async ({ assert }) => {
+  test('return the stream from an action', async ({ assert }) => {
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'import' },
       { isPublic: true, call: () => streamOf(success(), refresh()) }
@@ -283,7 +283,7 @@ test.group('App | invokeAction', () => {
 })
 
 test.group('App | args', () => {
-  test('give a {kind} with {count} args as not found and not public')
+  test('mark a {kind} with {count} args as missing and private')
     .with([
       { kind: 'view' as const, count: 'no', args: [] },
       { kind: 'zone' as const, count: 'two', args: ['7', '8'] },
@@ -308,20 +308,20 @@ test.group('App | args', () => {
       assert.deepEqual(resolution, { isFound: false, isPublic: false })
     })
 
-  test('give an error 404 for a view with {count} args, and not run it')
+  test('return 404 without running a view with {count} args')
     .with([
       { count: 'no', args: [] },
       { count: 'two', args: ['7', '8'] },
     ])
     .run(async ({ assert }, { args }) => {
-      let ran = false
+      let hasHandlerRun = false
       const resolver = new FakeResolver().addView(
         { resource: 'invoices', view: 'show' },
         {
           isPublic: true,
           params: ['id'],
           call: async () => {
-            ran = true
+            hasHandlerRun = true
             return success()
           },
         }
@@ -334,20 +334,18 @@ test.group('App | args', () => {
       })
 
       assert.deepEqual(result, error(404, 'Unknown view "invoices.show"'))
-      assert.isFalse(ran)
+      assert.isFalse(hasHandlerRun)
     })
 
-  test('give an error 404 for an action with another count of args, and not run it', async ({
-    assert,
-  }) => {
-    let ran = false
+  test('return 404 without running an action with the wrong argument count', async ({ assert }) => {
+    let hasHandlerRun = false
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'approve' },
       {
         isPublic: true,
         params: ['id'],
         call: async () => {
-          ran = true
+          hasHandlerRun = true
           return refresh()
         },
       }
@@ -360,18 +358,20 @@ test.group('App | args', () => {
     )
 
     assert.deepEqual(result, error(404, 'Unknown action "invoices.approve"'))
-    assert.isFalse(ran)
+    assert.isFalse(hasHandlerRun)
   })
 
-  test('set ctx.args and ctx.params by name before the view runs', async ({ assert }) => {
-    const seen: { args: string[]; params: Record<string, string> }[] = []
+  test('expose view arguments in order through ctx.args and by name through ctx.params', async ({
+    assert,
+  }) => {
+    const handlerCalls: { args: string[]; params: Record<string, string> }[] = []
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'line' },
       {
         isPublic: true,
         params: ['id', 'line'],
         call: async (ctx) => {
-          seen.push({ args: ctx.args, params: ctx.params })
+          handlerCalls.push({ args: ctx.args, params: ctx.params })
           return success()
         },
       }
@@ -383,18 +383,18 @@ test.group('App | args', () => {
       args: ['7', '2'],
     })
 
-    assert.deepEqual(seen, [{ args: ['7', '2'], params: { id: '7', line: '2' } }])
+    assert.deepEqual(handlerCalls, [{ args: ['7', '2'], params: { id: '7', line: '2' } }])
   })
 
-  test('set ctx.params of an action before it runs with its input', async ({ assert }) => {
-    const seen: { params: Record<string, string>; input: unknown }[] = []
+  test('pass named parameters and input to the action', async ({ assert }) => {
+    const handlerCalls: { params: Record<string, string>; input: unknown }[] = []
     const resolver = new FakeResolver().addAction(
       { resource: 'invoices', action: 'approve' },
       {
         isPublic: true,
         params: ['id'],
         call: async (ctx, input) => {
-          seen.push({ params: ctx.params, input })
+          handlerCalls.push({ params: ctx.params, input })
           return refresh()
         },
       }
@@ -406,12 +406,12 @@ test.group('App | args', () => {
       { note: 'Paid' }
     )
 
-    assert.deepEqual(seen, [{ params: { id: '7' }, input: { note: 'Paid' } }])
+    assert.deepEqual(handlerCalls, [{ params: { id: '7' }, input: { note: 'Paid' } }])
   })
 })
 
 test.group('App | renderZone', () => {
-  test('give a known zone as found, with its isPublic', async ({ assert }) => {
+  test('preserve isPublic when resolving a known zone', async ({ assert }) => {
     const resolver = new FakeResolver().addZone(
       { resource: 'invoices', zone: 'payments' },
       { isPublic: true, params: ['id'], call: async () => success() }
@@ -426,7 +426,7 @@ test.group('App | renderZone', () => {
     assert.deepEqual(resolution, { isFound: true, isPublic: true })
   })
 
-  test('give an error 404 with a message for an unknown zone', async ({ assert }) => {
+  test('return 404 with a message for an unknown zone', async ({ assert }) => {
     const app = new App(new FakeResolver())
 
     const result = await app.renderZone(
@@ -441,7 +441,7 @@ test.group('App | renderZone', () => {
     assert.deepEqual(result, error(404, 'Unknown zone "invoices.payments"'))
   })
 
-  test('give an error 404 for a zone with another count of args', async ({ assert }) => {
+  test('return 404 for a zone with the wrong argument count', async ({ assert }) => {
     const resolver = new FakeResolver().addZone(
       { resource: 'invoices', zone: 'payments' },
       { isPublic: true, params: ['id'], call: async () => success() }
@@ -455,15 +455,15 @@ test.group('App | renderZone', () => {
     assert.deepEqual(result, error(404, 'Unknown zone "invoices.payments"'))
   })
 
-  test('give an error 401 with a message for a private zone with no user', async ({ assert }) => {
-    let ran = false
+  test('return 401 with a message for a private zone with no user', async ({ assert }) => {
+    let hasHandlerRun = false
     const resolver = new FakeResolver().addZone(
       { resource: 'invoices', zone: 'payments' },
       {
         isPublic: false,
         params: ['id'],
         call: async () => {
-          ran = true
+          hasHandlerRun = true
           return success()
         },
       }
@@ -475,18 +475,18 @@ test.group('App | renderZone', () => {
     )
 
     assert.deepEqual(result, error(401, 'Sign in to see this zone'))
-    assert.isFalse(ran)
+    assert.isFalse(hasHandlerRun)
   })
 
-  test('give the response of a zone with its params and no input', async ({ assert }) => {
-    const seen: { ctx: Context; input: unknown }[] = []
+  test('pass named parameters to the zone and leave its input undefined', async ({ assert }) => {
+    const handlerCalls: { ctx: Context; input: unknown }[] = []
     const resolver = new FakeResolver().addZone(
       { resource: 'invoices', zone: 'payments' },
       {
         isPublic: false,
         params: ['id'],
         call: async (ctx, input) => {
-          seen.push({ ctx, input })
+          handlerCalls.push({ ctx, input })
           return success()
         },
       }
@@ -502,14 +502,14 @@ test.group('App | renderZone', () => {
     })
 
     assert.deepEqual(result, success())
-    assert.strictEqual(seen[0]?.ctx, ctx)
-    assert.deepEqual(seen[0]?.ctx.params, { id: '7' })
-    assert.isUndefined(seen[0]?.input)
+    assert.strictEqual(handlerCalls[0]?.ctx, ctx)
+    assert.deepEqual(handlerCalls[0]?.ctx.params, { id: '7' })
+    assert.isUndefined(handlerCalls[0]?.input)
   })
 })
 
 test.group('App | getManifest', () => {
-  test('give the manifest of the options, with no call to the resolver', ({ assert }) => {
+  test('return the configured manifest without calling the resolver', ({ assert }) => {
     const manifest = makeManifest()
     const resolver = new FakeResolver()
     const app = new App(resolver, { manifest })
@@ -518,13 +518,13 @@ test.group('App | getManifest', () => {
     assert.equal(resolver.lookupCount, 0)
   })
 
-  test('give the release version of the packages in backlit', ({ assert }) => {
+  test('expose the package version in backlit', ({ assert }) => {
     const app = new App(new FakeResolver(), { manifest: { ...makeManifest(), backlit: '0.0.1' } })
 
     assert.deepEqual(app.getManifest(), makeManifest())
   })
 
-  test('give null when the app has no manifest', ({ assert }) => {
+  test('return null when the app has no manifest', ({ assert }) => {
     assert.isNull(new App(new FakeResolver()).getManifest())
   })
 
@@ -541,7 +541,7 @@ test.group('App | getManifest', () => {
       )
     })
 
-  test('throw when JSON cannot carry the manifest, as with {label}')
+  test('reject a manifest containing {label} during JSON serialization')
     .with([
       {
         label: 'a circular value',
@@ -559,11 +559,11 @@ test.group('App | getManifest', () => {
     .run(({ assert }, row) => {
       assert.throws(
         () => new App(new FakeResolver(), { manifest: row.makeManifest() }),
-        'Invalid App options. JSON cannot carry the "manifest" option'
+        'Invalid App options. The "manifest" option must be JSON-serializable'
       )
     })
 
-  test('throw the error of a toJSON of the manifest as it is', ({ assert }) => {
+  test('propagate the original error thrown by the manifest’s toJSON method', ({ assert }) => {
     const failure = new Error('The title failed to load')
     const manifest: Manifest & { toJSON: () => never } = {
       ...makeManifest(),
@@ -590,15 +590,15 @@ test.group('App | getManifest', () => {
   })
 })
 
-test.group('App | input of an integration with no types', () => {
-  test('give a handler with an isPublic that is not true as private', async ({ assert }) => {
-    let ran = false
+test.group('App | handlers and addresses from untyped callers', () => {
+  test('treat a handler as private unless isPublic is exactly true', async ({ assert }) => {
+    let hasHandlerRun = false
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
       {
         isPublic: 'false' as unknown as boolean,
         call: async () => {
-          ran = true
+          hasHandlerRun = true
           return success()
         },
       }
@@ -617,10 +617,10 @@ test.group('App | input of an integration with no types', () => {
       }),
       error(401, 'Sign in to see this view')
     )
-    assert.isFalse(ran)
+    assert.isFalse(hasHandlerRun)
   })
 
-  test('run an address with no args as an address with no args', async ({ assert }) => {
+  test('treat omitted address args as an empty list', async ({ assert }) => {
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'index' },
       { isPublic: true, call: async () => success() }
@@ -633,7 +633,7 @@ test.group('App | input of an integration with no types', () => {
     )
   })
 
-  test('run a handler with no params as a handler with no params', async ({ assert }) => {
+  test('allow a handler to omit its parameter list', async ({ assert }) => {
     const handler = { isPublic: true, call: async () => success() } as unknown as Handler
     const resolver: Resolver = {
       view: async () => handler,
@@ -653,15 +653,15 @@ test.group('App | input of an integration with no types', () => {
 })
 
 test.group('App | params', () => {
-  test('give undefined for a name that the handler does not declare', async ({ assert }) => {
-    const seen: unknown[] = []
+  test('return undefined for undeclared parameters', async ({ assert }) => {
+    const inheritedValues: unknown[] = []
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'show' },
       {
         isPublic: true,
         params: ['id'],
         call: async (ctx) => {
-          seen.push(ctx.params.constructor, ctx.params.toString)
+          inheritedValues.push(ctx.params.constructor, ctx.params.toString)
           return success()
         },
       }
@@ -673,18 +673,18 @@ test.group('App | params', () => {
       args: ['7'],
     })
 
-    assert.deepEqual(seen, [undefined, undefined])
+    assert.deepEqual(inheritedValues, [undefined, undefined])
   })
 
-  test('keep the value of a param named __proto__', async ({ assert }) => {
-    const seen: unknown[] = []
+  test('preserve the value of a parameter named __proto__', async ({ assert }) => {
+    const paramEntries: unknown[] = []
     const resolver = new FakeResolver().addView(
       { resource: 'invoices', view: 'show' },
       {
         isPublic: true,
         params: ['__proto__'],
         call: async (ctx) => {
-          seen.push(...Object.entries(ctx.params))
+          paramEntries.push(...Object.entries(ctx.params))
           return success()
         },
       }
@@ -696,7 +696,7 @@ test.group('App | params', () => {
       args: ['7'],
     })
 
-    assert.deepEqual(seen, [['__proto__', '7']])
+    assert.deepEqual(paramEntries, [['__proto__', '7']])
   })
 })
 
@@ -709,7 +709,7 @@ test.group('App | arguments', () => {
       assert.instanceOf(failure, InvalidArgumentsException)
       assert.equal(
         (failure as Error).message,
-        'Invalid App arguments. The "resolver" argument must have the methods "view", "zone" and "action"'
+        'Invalid App arguments. The resolver must implement view(), zone() and action()'
       )
     }
   })
@@ -722,7 +722,7 @@ test.group('App | arguments', () => {
       assert.instanceOf(failure, InvalidArgumentsException)
       assert.equal(
         (failure as Error).message,
-        'Invalid App arguments. The "resolver" argument must have the methods "view", "zone" and "action"'
+        'Invalid App arguments. The resolver must implement view(), zone() and action()'
       )
     }
   })
@@ -735,7 +735,7 @@ test.group('App | arguments', () => {
       assert.instanceOf(failure, InvalidArgumentsException)
       assert.equal(
         (failure as Error).message,
-        'Invalid App arguments. The "resolver" argument must have the methods "view", "zone" and "action"'
+        'Invalid App arguments. The resolver must implement view(), zone() and action()'
       )
     }
   })
@@ -752,7 +752,7 @@ test.group('App | arguments', () => {
       assert.instanceOf(failure, InvalidArgumentsException)
       assert.equal(
         (failure as Error).message,
-        'Invalid App arguments. The "resolver" argument must have the methods "view", "zone" and "action"'
+        'Invalid App arguments. The resolver must implement view(), zone() and action()'
       )
     }
   })
@@ -769,7 +769,7 @@ test.group('App | arguments', () => {
       assert.instanceOf(failure, InvalidArgumentsException)
       assert.equal(
         (failure as Error).message,
-        'Invalid App arguments. The "resolver" argument must have the methods "view", "zone" and "action"'
+        'Invalid App arguments. The resolver must implement view(), zone() and action()'
       )
     }
   })
@@ -785,12 +785,12 @@ test.group('App | arguments', () => {
       assert.instanceOf(failure, InvalidArgumentsException)
       assert.equal(
         (failure as Error).message,
-        'Invalid App arguments. The "resolver" argument must have the methods "view", "zone" and "action"'
+        'Invalid App arguments. The resolver must implement view(), zone() and action()'
       )
     }
   })
 
-  test('check resolver before options', ({ assert }) => {
+  test('validate the resolver before the app options', ({ assert }) => {
     assert.plan(2)
     try {
       new App(null as unknown as Resolver, null as unknown as AppOptions)
@@ -798,7 +798,7 @@ test.group('App | arguments', () => {
       assert.instanceOf(failure, InvalidArgumentsException)
       assert.equal(
         (failure as Error).message,
-        'Invalid App arguments. The "resolver" argument must have the methods "view", "zone" and "action"'
+        'Invalid App arguments. The resolver must implement view(), zone() and action()'
       )
     }
   })

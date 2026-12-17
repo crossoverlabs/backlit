@@ -4,7 +4,7 @@ const COMPONENT_NAME = /^[A-Z]/
 /** The name of a callback: `on`, then a capital letter, such as `onChange` or `onDefect`. */
 const CALLBACK_NAME = /^on[A-Z]/
 
-/** The nodes that start a function. A call inside one runs later, in a handler or an effect. */
+/** Skip nested functions. This rule does not track when they run. */
 const FUNCTION_NODES = new Set([
   'ArrowFunctionExpression',
   'FunctionExpression',
@@ -32,7 +32,7 @@ function componentOf(statement) {
   return undefined
 }
 
-/** The name of the callback that a call calls: `onDefect(…)` or `props.onChange(…)`. */
+/** Return `onDefect` for `onDefect(…)` and `onChange` for `props.onChange(…)`. */
 function calleeName(call) {
   if (call.callee.type === 'Identifier') {
     return call.callee.name

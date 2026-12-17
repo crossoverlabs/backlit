@@ -14,27 +14,23 @@ import { remappers } from '../field_remappers/main.ts'
 import type { FieldNodeOptions } from '../types/main.ts'
 
 /**
- * The base of every field builder, built-in or added by an app. It picks the
- * role and the variant that a field node carries, so each kind picks them in
- * the same way and its `NODE_FOR` adds only the keys of the kind.
+ * Base class for built-in and custom field builders. It selects the role and
+ * variant consistently across field kinds. Each builder adds its own properties
+ * in `NODE_FOR`.
  */
 export abstract class FieldBuilder {
   /**
-   * Picks the role and the variant of a field node. The role is the role that
-   * the block asks for, when the kind has a remapper in it. Otherwise it is
-   * the fallback role of the block, when the kind has a remapper in it. The
-   * variant is the option of the declaration for that role, such as
-   * `summaryVariant`, or else the default variant of the kind in the role.
+   * Use the requested role if it has a remapper for this field kind. Otherwise,
+   * try the block’s fallback role. If neither role has a remapper, throw
+   * `RuntimeException` naming the requested role.
    *
-   * It throws `RuntimeException` when the kind has a remapper in neither
-   * role, because the block cannot emit the field. The message names the role
-   * that the block asks for.
+   * Use the variant configured for the selected role, such as `summaryVariant`,
+   * or the default variant from the registry.
    *
    * @param kind - The kind of the field
-   * @param name - The name of the field, for the message of the error
-   * @param options - The role that the block asks for, and its fallback role
-   * @param variantOptions - The options of the declaration, which can give a
-   * variant for each role, such as `summaryVariant`
+   * @param name - Field name to include in error messages
+   * @param options - Requested role and optional fallback role
+   * @param variantOptions - Role-specific settings such as `summaryVariant`
    *
    * @example
    * ```ts
@@ -49,56 +45,51 @@ export abstract class FieldBuilder {
   ): GetFieldRoleAndVariantFor<Kind> {
     const role = this.#pickRole(kind, options)
     const entry = remappers.getOrFail(role, kind, name)
-    const chosen = variantOptions[`${role}Variant`]
-    const variant = typeof chosen === 'string' ? chosen : entry.defaultVariant
+    const configuredVariant = variantOptions[`${role}Variant`]
+    const variant = typeof configuredVariant === 'string' ? configuredVariant : entry.defaultVariant
     const roleAndVariant = variant === undefined ? { role } : { role, variant }
 
     /**
-     * It runs for each field of each call, so the lines are written only
-     * when the log is on
+     * Avoid building log arguments for every field when debugging is off.
      */
     if (debug.enabled) {
       this.#logRoleAndVariant(kind, name, options, role, {
         name: variant,
-        isChosen: typeof chosen === 'string',
+        isConfigured: typeof configuredVariant === 'string',
       })
     }
 
     /**
-     * The registry gives the default variant as a string at run time, and
-     * the options of the declaration give the chosen variant as a string.
-     * The registration of the kind in the role typed the default variant,
-     * and the options type of the builder typed the chosen one, so the pair
-     * is a role and a variant of `Kind`.
+     * Both lookups return plain strings at runtime. The registry checks the
+     * default variant for this role and kind, and the builder checks explicit
+     * variants when the field is declared.
      */
     return roleAndVariant as GetFieldRoleAndVariantFor<Kind>
   }
 
   /**
-   * Writes the debug line of the role and the variant of a field node. The
-   * line says when the role is the fallback role of the block, and whether
-   * the variant comes from the declaration or is the default of the kind.
+   * Log whether the field uses a fallback role and where the variant came from.
    */
   #logRoleAndVariant(
     kind: string,
     name: string,
     options: FieldNodeOptions,
     role: FieldRole,
-    variant: { name: string | undefined; isChosen: boolean }
+    variant: { name: string | undefined; isConfigured: boolean }
   ): void {
     const variantText =
       variant.name === undefined
         ? 'no variant'
-        : variant.isChosen
+        : variant.isConfigured
           ? `variant "${variant.name}" from "${role}Variant"`
           : `the default variant "${variant.name}"`
 
     /**
-     * The kind has no remapper in the role that the block asks for
+     * The requested role has no remapper for this field kind.
      */
     if (role !== options.role) {
       debug(
-        'field "%s" of kind "%s" uses the fallback role "%s" and %s, because the kind has no remapper in role "%s"',
+        'field "%s" (%s) uses fallback role "%s" and %s (no remapper for role "%s")',
         name,
         kind,
         role,
@@ -112,10 +103,9 @@ export abstract class FieldBuilder {
   }
 
   /**
-   * Picks the role of the node. It is the fallback role of the block only
-   * when the kind has no remapper in the role that the block asks for, and
-   * has one in the fallback role. In each other case it is the role that the
-   * block asks for.
+   * Use the fallback role only when it has a remapper for this kind and the
+   * requested role does not. Keep the requested role if both lookups fail so
+   * the error names the original request.
    */
   #pickRole(kind: string, options: FieldNodeOptions): FieldRole {
     const { role, fallbackRole } = options
@@ -123,14 +113,14 @@ export abstract class FieldBuilder {
       fallbackRole !== undefined && remappers.get(fallbackRole, kind) !== null
 
     /**
-     * The kind has a remapper in the role that the block asks for
+     * Prefer the requested role when it supports this field kind.
      */
     if (remappers.get(role, kind) !== null) {
       return role
     }
 
     /**
-     * The block names no fallback role, or the kind has no remapper in it
+     * Keep the requested role when there is no usable fallback.
      */
     if (!hasFallbackRemapper) {
       return role

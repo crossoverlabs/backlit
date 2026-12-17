@@ -8,19 +8,21 @@
  */
 
 import type React from 'react'
-import { useDefect } from '@usebacklit/ui-core'
+import { useReportDefect } from '@usebacklit/ui-core'
 
-import type { NumberText } from '../number_text.ts'
+import type { NumberDisplayComponent } from '../number_display_component.ts'
 
-/** An amount with no currency code of three letters. It draws as "—", and reports a defect once. */
+/**
+ * Report the missing or invalid currency code and display a dash.
+ */
 export function MissingCurrencyValue({
   fieldName,
-  text: Text,
+  numberDisplay: NumberDisplay,
 }: {
   fieldName: string
-  text: NumberText
+  numberDisplay: NumberDisplayComponent
 }): React.ReactNode {
-  useDefect(`money in field "${fieldName}" has no currency code of three letters; showing "—".`)
+  useReportDefect(`field "${fieldName}" requires a three-letter currency code. Showing "—".`)
 
-  return <Text value={null} />
+  return <NumberDisplay value={null} />
 }

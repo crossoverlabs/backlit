@@ -3,11 +3,9 @@ import type * as React from 'react'
 import { IconRegistryContext, type IconRegistry } from './registry.tsx'
 
 /**
- * Gives every component below it the icons to draw with.
- *
- * The context holds the default set, so a component outside a provider still
- * draws. A provider is how an application adds its own icons, or replaces the
- * set with another family.
+ * Supply an icon registry to descendant components. Outside a provider,
+ * components use the default registry. Applications can add icons or replace the
+ * entire set.
  */
 function IconsProvider({
   icons,

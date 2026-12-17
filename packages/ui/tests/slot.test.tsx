@@ -16,7 +16,7 @@ import {
 import { providerWith } from './helpers/fields.tsx'
 import { elementBySlot } from './helpers/slots.ts'
 
-test('a note block renders through the note component of the registry', async () => {
+test('a note block uses the registered note component', async () => {
   const { Provider } = providerWith({ note: NoteBlock })
   await render(<Slot nodes={[noteBlock('Totals')]} />, { wrapper: Provider })
 
@@ -44,7 +44,7 @@ test('a zone carries its ID "invoices.totals:42"', async () => {
     .toHaveAttribute('data-zone-id', 'invoices.totals:42')
 })
 
-test('a zone renders the blocks of its slot inside it', async () => {
+test('a zone renders the blocks in its slot', async () => {
   const { Provider } = providerWith({ note: NoteBlock })
   await render(<Slot nodes={[totalsZone([noteBlock('Totals')])]} />, { wrapper: Provider })
 
@@ -62,14 +62,14 @@ test('a row block renders the note in its content slot', async () => {
     .toBeVisible()
 })
 
-test('a block of the kind "chart" with no component and no fallback block renders nothing', async () => {
+test('an unregistered chart renders nothing without a block fallback', async () => {
   const { Provider } = providerWith({ row: RowBlock })
   await render(<Slot nodes={[rowBlock([chartBlock()])]} />, { wrapper: Provider })
 
   await expect.element(page.getByRole('group', { name: 'Row' })).toBeEmptyDOMElement()
 })
 
-test('a block of the kind "chart" with no component renders the fallback block with its node', async () => {
+test('an unregistered chart passes its node to the fallback block', async () => {
   const { Provider } = providerWith({ fallbackBlock: KindFallback })
   await render(<Slot nodes={[chartBlock()]} />, { wrapper: Provider })
 
@@ -90,7 +90,7 @@ test.each([
   }
 )
 
-test('a block of the kind "constructor" renders the fallback block, and reports that no component draws it', async () => {
+test('a block named "constructor" uses the fallback and reports a missing component', async () => {
   const { Provider, defects } = providerWith({ fallbackBlock: KindFallback })
   await render(<Slot nodes={[constructorBlock()]} />, { wrapper: Provider })
 

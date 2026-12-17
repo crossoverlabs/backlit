@@ -7,7 +7,7 @@
  * file that was distributed with this source code.
  */
 
-/** A problem in the data that the client received. The client continues, and reports it. */
+/** A problem in the data that the client can report without stopping. */
 export interface Defect {
   /** What went wrong, written by the code that found it. */
   message: string
@@ -17,18 +17,16 @@ export interface Defect {
 export type DefectReporter = (defect: Defect) => void
 
 /**
- * Creates a reporter that writes each defect to `console.warn`, once for each
- * message. Code that runs on every change, such as a form condition, would
- * otherwise print the same defect on every keystroke. Each reporter remembers
- * only its own messages.
+ * Warn once per distinct message. Each reporter tracks its own messages
+ * so repeated checks, such as validation on each keystroke, stay quiet.
  */
 export function createDefectReporter(): DefectReporter {
-  const reported = new Set<string>()
+  const reportedMessages = new Set<string>()
   return ({ message }) => {
-    if (reported.has(message)) {
+    if (reportedMessages.has(message)) {
       return
     }
-    reported.add(message)
+    reportedMessages.add(message)
     console.warn(`[backlit] ${message}`)
   }
 }

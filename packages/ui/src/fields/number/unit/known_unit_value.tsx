@@ -12,18 +12,17 @@ import type { NumberField } from '@usebacklit/protocol'
 
 import { FractionDigits } from '../fraction_digits.ts'
 import type { MeasurementUnit } from './measurement_unit.ts'
-import type { NumberFormatValueProps } from '../number_text.ts'
+import type { NumberFormatValueProps } from '../number_display_component.ts'
 
 /**
- * A measurement with a unit of `Intl.NumberFormat`. It shows the short form
- * of its unit, in the same colour as the digits: 2.4 `kilogram` shows as
- * "2.4 kg", and 88 `kilometer-per-hour` as "88 km/h".
+ * Show the short unit label in the same color as the number, for example
+ * "2.4 kg" or "88 km/h".
  */
 export function KnownUnitValue({
   field,
   value,
   unit,
-  text: Text,
+  numberDisplay: NumberDisplay,
   prefix,
   suffix,
 }: Omit<NumberFormatValueProps<Extract<NumberField, { format: 'unit' }>>, 'value'> & {
@@ -31,7 +30,7 @@ export function KnownUnitValue({
   unit: MeasurementUnit
 }): React.ReactNode {
   return (
-    <Text
+    <NumberDisplay
       value={value}
       format={{ ...unit.toFormat(), ...new FractionDigits(field.decimals).toFormat() }}
       tone={field.tone}

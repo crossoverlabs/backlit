@@ -12,17 +12,17 @@ import type { Field } from '@usebacklit/protocol'
 import type { ReportDefect } from '../types/main.ts'
 
 /**
- * Converts the stored value of a number field into the number of the
- * protocol. `builtinRemappers` holds one instance for each role.
+ * Normalize stored numbers for the protocol. All built-in roles share one
+ * `NumberRemapper`.
  */
 export class NumberRemapper {
   /**
-   * Converts a number for a role that shows the value: `summary` and
-   * `detail`. A key missing from the record is a defect.
+   * Normalize a number for the Summary or Detail role. Report a defect if the
+   * record lacks the field.
    *
    * @param value - The raw value of the field in the record
-   * @param field - The node of the field
-   * @param record - The whole record, to tell a missing key from a `null`
+   * @param field - Field node
+   * @param record - Full record to distinguish a missing key from a null value
    * @param report - Receives the defect when the value cannot be converted
    *
    * @example
@@ -37,7 +37,7 @@ export class NumberRemapper {
     report: ReportDefect
   ): number | null | undefined {
     /**
-     * A key missing from the record is a defect of the data
+     * A missing key indicates incomplete data, even when the field allows null.
      */
     if (!Object.hasOwn(record, field.name)) {
       return report('the field is missing from the record')
@@ -47,16 +47,18 @@ export class NumberRemapper {
   }
 
   /**
-   * Reads a raw value as a number: a finite number stays, a bigint in the safe
-   * integer range becomes a number, a string that parses to a finite number
-   * becomes that number, and `null` or `undefined` becomes `null`. A string
-   * of digits that a number cannot hold exactly is a defect: one that does not
-   * read back as the same text, such as "000123", or one above the safe
-   * integer range. Each other value is a defect. The `input` role uses it
-   * alone, because a new form has no record.
+   * Accept finite numbers, bigints within the safe integer range and nonempty
+   * strings that parse to finite numbers. Map `null` and `undefined` to `null`.
+   * Report unsupported values as defects.
+   *
+   * Integer strings must also be safe integers and retain their original
+   * digits. For example, converting "000123" would lose its leading zeros.
+   *
+   * The Input role calls this method directly because a new form may have no
+   * record.
    *
    * @param value - The raw value to read
-   * @param report - Receives the defect when the value is not a number
+   * @param report - Receives a defect if the remapper cannot normalize the value
    *
    * @example
    * ```ts
@@ -71,28 +73,28 @@ export class NumberRemapper {
       value <= BigInt(Number.MAX_SAFE_INTEGER)
 
     /**
-     * A missing value has no number
+     * Treat null and undefined as missing values.
      */
     if (value === null || value === undefined) {
       return null
     }
 
     /**
-     * A finite number stays as it is
+     * Return the value without conversion.
      */
     if (isFiniteNumber) {
       return value
     }
 
     /**
-     * A bigint that a number holds exactly becomes that number
+     * Only convert bigints within the safe integer range.
      */
     if (isSafeBigint) {
       return Number(value)
     }
 
     /**
-     * Each other value that is not a string is a defect
+     * Only strings can still be parsed at this point.
      */
     if (typeof value !== 'string') {
       return this.#reportNotNumber(value, report)
@@ -102,45 +104,42 @@ export class NumberRemapper {
   }
 
   /**
-   * Reads a string as a number. A string of digits that a number cannot
-   * hold exactly is a defect. A string that parses to no finite number is a
-   * defect.
+   * Parse a finite number. For integer strings, also check that conversion
+   * preserves the original text.
    */
   #readText(value: string, report: ReportDefect): number | undefined {
     const text = value.trim()
     const parsed = Number(text)
-    const isDigits = /^-?\d+$/.test(text)
-    const isAboveSafeRange = isDigits && !Number.isSafeInteger(parsed)
-    const hasLostDigits = isDigits && String(parsed) !== text
+    const isIntegerText = /^-?\d+$/.test(text)
+    const isOutsideSafeIntegerRange = isIntegerText && !Number.isSafeInteger(parsed)
+    const hasChangedIntegerText = isIntegerText && String(parsed) !== text
     const isParsedNumber = text !== '' && Number.isFinite(parsed)
 
     /**
-     * A string of digits can be an identifier from a text column or an
-     * `int8` column, such as "000123" or "1234567890123456789". A number
-     * drops the leading zeros of the first, and rounds the second. Each
-     * one is a defect, so a wrong value never shows. The round trip finds
-     * the leading zeros. It accepts "9007199254740992", which a number
-     * holds, so the check of the safe integer range comes first.
+     * An integer string may be an identifier. Converting "000123" drops the
+     * leading zeros. Converting "1234567890123456789" rounds the value.
+     * Check the safe range separately because some unsafe integers, such as
+     * 9007199254740992, convert back to the same text.
      */
-    if (isAboveSafeRange) {
+    if (isOutsideSafeIntegerRange) {
       return report(
-        `cannot hold "${text}" exactly as a number, because its size is above ` +
-          `${Number.MAX_SAFE_INTEGER}. Use fields.text for this value`
+        `"${text}" is outside the safe integer range (±` +
+          `${Number.MAX_SAFE_INTEGER}). Use fields.text for this value`
       )
     }
 
     /**
-     * A string of digits that does not read back as the same text
+     * Reject integers that lose formatting, such as leading zeros.
      */
-    if (hasLostDigits) {
+    if (hasChangedIntegerText) {
       return report(
-        `cannot hold "${text}" exactly as a number, because the number is ${parsed}. ` +
+        `converting "${text}" to a number changes it to ${parsed}. ` +
           'Use fields.text for this value'
       )
     }
 
     /**
-     * A string that parses to a finite number becomes that number
+     * Accept finite numbers, but reject blank strings.
      */
     if (isParsedNumber) {
       return parsed
@@ -150,8 +149,8 @@ export class NumberRemapper {
   }
 
   /**
-   * Reports a value that is not a number. A number or a bigint shows as its
-   * digits, and each other value as JSON.
+   * Report an invalid value. Use its string representation for numbers and
+   * bigints, and JSON for other values.
    */
   #reportNotNumber(value: unknown, report: ReportDefect): undefined {
     const isNumeric = typeof value === 'number' || typeof value === 'bigint'

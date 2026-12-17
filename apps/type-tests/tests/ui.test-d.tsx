@@ -35,7 +35,7 @@ test('gives the components of the app to the provider', () => {
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('hands the built-in variants to the built-in component from a component of the merged variant', () => {
+test('includes dot, check and badge in the props of the built-in boolean summary component', () => {
   expectTypeOf(builtinComponents.booleanSummary)
     .parameter(0)
     .toEqualTypeOf<FieldValueProps<Extract<BooleanField, { role: 'summary' }>>>()

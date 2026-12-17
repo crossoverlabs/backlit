@@ -28,27 +28,29 @@ export class BooleanFieldBuilder<Name extends string = string, Row = unknown>
   implements FieldBuilderContract<Name, boolean, Row>
 {
   /**
-   * The name of the field, which is the key of its value in a record
+   * Record key that holds the field value.
    */
   #name: Name
 
   /**
-   * The options of the field, such as its label and its variants
+   * Field label and variant options.
    */
   #options: BooleanFieldOptions
 
   /**
-   * The value that the field sends, at the type level only
+   * Type of the normalized field value. This member exists only for type
+   * checking.
    */
   declare readonly [FIELD_VALUE]?: boolean
 
   /**
-   * The row that the field reads, at the type level only
+   * Type of the record this field reads. This member exists only for type
+   * checking.
    */
   declare readonly [FIELD_ROW]?: (row: Row) => void
 
   /**
-   * @param name - The name of the field, which is the key of its value in a record
+   * @param name - Record key that holds the field value
    * @param options - The options of the field
    *
    * @example
@@ -63,7 +65,7 @@ export class BooleanFieldBuilder<Name extends string = string, Row = unknown>
   }
 
   /**
-   * The name of the field, so a resource can look the field up by it.
+   * Field name used for resource lookups.
    *
    * @example
    * ```ts
@@ -77,7 +79,7 @@ export class BooleanFieldBuilder<Name extends string = string, Row = unknown>
   /**
    * Returns a configured copy and leaves this field unchanged.
    *
-   * @param options - The options to merge over the options of the field
+   * @param options - Options that override the current field settings
    *
    * @example
    * ```ts
@@ -101,11 +103,10 @@ export class BooleanFieldBuilder<Name extends string = string, Row = unknown>
   }
 
   /**
-   * Builds the node in the role that the block asks for, or in its fallback
-   * role. The node carries the role that was used, and the variant of the
-   * field for that role.
+   * Build the field node with the requested role or its fallback and the
+   * variant selected for that role.
    *
-   * @param options - The role that the block asks for, and its fallback role
+   * @param options - Requested role and optional fallback role
    *
    * @example
    * ```ts
@@ -125,11 +126,11 @@ export class BooleanFieldBuilder<Name extends string = string, Row = unknown>
   }
 
   /**
-   * Builds the value for one record: the raw value converted through the
-   * remapper registry, for the role of the node.
+   * Normalize the record’s field value using the remapper registered for the
+   * node’s role.
    *
    * @param row - The record to read the value from
-   * @param node - The node that `NODE_FOR` gave
+   * @param node - Field node returned by `NODE_FOR`
    * @param report - Receives the defect when the value cannot be converted
    *
    * @example

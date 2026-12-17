@@ -10,42 +10,37 @@
 import type { NumberMarkers } from './affixes.ts'
 
 /**
- * The marker of an `Intl.NumberFormat` format: the label that the locale
- * puts next to the number, such as "$" for a currency or "kg" for a unit.
- * The input of a format shows it as fixed text, on the side where the locale
- * puts it.
+ * Find the currency symbol or unit label in a localized number so the
+ * input can display it outside the editable text.
  */
 export class FormatMarker {
   #format: Intl.NumberFormatOptions
-  #part: 'currency' | 'unit'
+  #markerType: 'currency' | 'unit'
 
   /**
-   * `format` gives the options of `Intl.NumberFormat`, and `part` gives the
-   * type of the part of `formatToParts` that is the label.
+   * Use `markerType` to select currency or unit parts from `formatToParts`.
    */
-  constructor(format: Intl.NumberFormatOptions, part: 'currency' | 'unit') {
+  constructor(format: Intl.NumberFormatOptions, markerType: 'currency' | 'unit') {
     this.#format = format
-    this.#part = part
+    this.#markerType = markerType
   }
 
   /**
-   * The label before the number is the prefix, and the label after it is the
-   * suffix: `{ prefix: '$' }` for USD in en-US, and `{ suffix: '€' }` for EUR
-   * in de-DE. A locale can split the label around the number:
-   * `kilometer-per-hour` in Swahili gives `{ prefix: 'km', suffix: '/saa' }`,
-   * for "km 88/saa".
+   * Keep labels on the side where the locale places them. Some locales
+   * split a unit across both sides. For kilometers per hour in Swahili,
+   * the prefix is "km" and the suffix is "/saa".
    */
   toMarkers(): NumberMarkers {
     const parts = new Intl.NumberFormat(undefined, this.#format).formatToParts(1)
     const numberIndex = parts.findIndex((part) => part.type === 'integer')
     const prefix = parts
       .slice(0, numberIndex)
-      .filter((part) => part.type === this.#part)
+      .filter((part) => part.type === this.#markerType)
       .map((part) => part.value)
       .join('')
     const suffix = parts
       .slice(numberIndex + 1)
-      .filter((part) => part.type === this.#part)
+      .filter((part) => part.type === this.#markerType)
       .map((part) => part.value)
       .join('')
 

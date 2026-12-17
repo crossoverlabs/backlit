@@ -14,62 +14,62 @@ import {
 
 describe('ConditionCheck | value states', () => {
   test.each<PredicateRow>([
-    { path: 'absent', op: 'missing', expected: true },
-    { path: 'nothing', op: 'missing', expected: false },
-    { path: 'blank', op: 'present', expected: true },
-    { path: 'absent', op: 'present', expected: false },
-    { path: 'nothing', op: 'null', expected: true },
-    { path: 'absent', op: 'null', expected: false },
-    { path: 'absent', op: 'not-null', expected: true },
-    { path: 'nothing', op: 'not-null', expected: false },
-    { path: 'blank', op: 'empty', expected: true },
-    { path: 'none', op: 'empty', expected: true },
-    { path: 'zero', op: 'empty', expected: false },
-    { path: 'absent', op: 'empty', expected: false },
-    { path: 'list', op: 'not-empty', expected: true },
-    { path: 'blank', op: 'not-empty', expected: false },
-    { path: 'off', op: 'filled', expected: true },
-    { path: 'zero', op: 'filled', expected: true },
-    { path: 'text', op: 'filled', expected: true },
-    { path: 'blank', op: 'filled', expected: false },
-    { path: 'none', op: 'filled', expected: false },
-    { path: 'nothing', op: 'filled', expected: false },
-    { path: 'absent', op: 'filled', expected: false },
-    { path: 'absent', op: 'unfilled', expected: true },
-    { path: 'off', op: 'unfilled', expected: false },
-  ])('$op on "$path" is $expected', ({ path, op, right, expected }) => {
+    { path: 'absent', op: 'missing', shouldMatch: true },
+    { path: 'nothing', op: 'missing', shouldMatch: false },
+    { path: 'blank', op: 'present', shouldMatch: true },
+    { path: 'absent', op: 'present', shouldMatch: false },
+    { path: 'nothing', op: 'null', shouldMatch: true },
+    { path: 'absent', op: 'null', shouldMatch: false },
+    { path: 'absent', op: 'not-null', shouldMatch: true },
+    { path: 'nothing', op: 'not-null', shouldMatch: false },
+    { path: 'blank', op: 'empty', shouldMatch: true },
+    { path: 'none', op: 'empty', shouldMatch: true },
+    { path: 'zero', op: 'empty', shouldMatch: false },
+    { path: 'absent', op: 'empty', shouldMatch: false },
+    { path: 'list', op: 'not-empty', shouldMatch: true },
+    { path: 'blank', op: 'not-empty', shouldMatch: false },
+    { path: 'off', op: 'filled', shouldMatch: true },
+    { path: 'zero', op: 'filled', shouldMatch: true },
+    { path: 'text', op: 'filled', shouldMatch: true },
+    { path: 'blank', op: 'filled', shouldMatch: false },
+    { path: 'none', op: 'filled', shouldMatch: false },
+    { path: 'nothing', op: 'filled', shouldMatch: false },
+    { path: 'absent', op: 'filled', shouldMatch: false },
+    { path: 'absent', op: 'unfilled', shouldMatch: true },
+    { path: 'off', op: 'unfilled', shouldMatch: false },
+  ])('$op on "$path" is $shouldMatch', ({ path, op, right, shouldMatch }) => {
     const form = formWithValueStates()
-    expect(new ConditionCheck(predicate(path, op, right)).evaluate(form)).toBe(expected)
+    expect(new ConditionCheck(predicate(path, op, right)).evaluate(form)).toBe(shouldMatch)
   })
 })
 
 describe('ConditionCheck | equality', () => {
   test.each<PredicateRow>([
-    { path: 'status', op: 'eq', right: { value: 'placed' }, expected: true },
-    { path: 'status', op: 'eq', right: { path: 'fallback' }, expected: true },
-    { path: 'estimate', op: 'eq', right: { value: '120' }, expected: false },
-    { path: 'status', op: 'neq', right: { value: 'cancelled' }, expected: true },
-    { path: 'status', op: 'neq', right: { path: 'fallback' }, expected: false },
-  ])('$op on "$path" with $right is $expected', ({ path, op, right, expected }) => {
+    { path: 'status', op: 'eq', right: { value: 'placed' }, shouldMatch: true },
+    { path: 'status', op: 'eq', right: { path: 'fallback' }, shouldMatch: true },
+    { path: 'estimate', op: 'eq', right: { value: '120' }, shouldMatch: false },
+    { path: 'status', op: 'neq', right: { value: 'cancelled' }, shouldMatch: true },
+    { path: 'status', op: 'neq', right: { path: 'fallback' }, shouldMatch: false },
+  ])('$op on "$path" with $right is $shouldMatch', ({ path, op, right, shouldMatch }) => {
     const form = orderForm()
-    expect(new ConditionCheck(predicate(path, op, right)).evaluate(form)).toBe(expected)
+    expect(new ConditionCheck(predicate(path, op, right)).evaluate(form)).toBe(shouldMatch)
   })
 })
 
 describe('ConditionCheck | order', () => {
   test.each<PredicateRow>([
-    { path: 'estimate', op: 'gt', right: { path: 'budget' }, expected: true },
-    { path: 'status', op: 'gt', right: { value: 'draft' }, expected: true },
-    { path: 'estimate', op: 'gt', right: { value: '100' }, expected: false },
-    { path: 'estimate', op: 'gte', right: { value: 120 }, expected: true },
-    { path: 'estimate', op: 'gte', right: { value: 121 }, expected: false },
-    { path: 'estimate', op: 'lt', right: { value: 120 }, expected: false },
-    { path: 'budget', op: 'lt', right: { value: 120 }, expected: true },
-    { path: 'budget', op: 'lte', right: { path: 'estimate' }, expected: true },
-    { path: 'estimate', op: 'lte', right: { path: 'budget' }, expected: false },
-  ])('$op on "$path" with $right is $expected', ({ path, op, right, expected }) => {
+    { path: 'estimate', op: 'gt', right: { path: 'budget' }, shouldMatch: true },
+    { path: 'status', op: 'gt', right: { value: 'draft' }, shouldMatch: true },
+    { path: 'estimate', op: 'gt', right: { value: '100' }, shouldMatch: false },
+    { path: 'estimate', op: 'gte', right: { value: 120 }, shouldMatch: true },
+    { path: 'estimate', op: 'gte', right: { value: 121 }, shouldMatch: false },
+    { path: 'estimate', op: 'lt', right: { value: 120 }, shouldMatch: false },
+    { path: 'budget', op: 'lt', right: { value: 120 }, shouldMatch: true },
+    { path: 'budget', op: 'lte', right: { path: 'estimate' }, shouldMatch: true },
+    { path: 'estimate', op: 'lte', right: { path: 'budget' }, shouldMatch: false },
+  ])('$op on "$path" with $right is $shouldMatch', ({ path, op, right, shouldMatch }) => {
     const form = orderForm()
-    expect(new ConditionCheck(predicate(path, op, right)).evaluate(form)).toBe(expected)
+    expect(new ConditionCheck(predicate(path, op, right)).evaluate(form)).toBe(shouldMatch)
   })
 
   test('a number compared with a string reports a defect', () => {
@@ -78,7 +78,7 @@ describe('ConditionCheck | order', () => {
     expect(form.defects).toEqual([
       {
         message:
-          'condition "gt" on "estimate" compared a number with a string; the predicate is false.',
+          'condition "gt" on "estimate" compared a number with a string. This condition is false.',
       },
     ])
   })
@@ -86,16 +86,16 @@ describe('ConditionCheck | order', () => {
 
 describe('ConditionCheck | text', () => {
   test.each<PredicateRow>([
-    { path: 'title', op: 'text-contains', right: { value: 'urgent' }, expected: true },
-    { path: 'title', op: 'text-contains', right: { value: 'later' }, expected: false },
-    { path: 'estimate', op: 'text-contains', right: { value: '1' }, expected: false },
-    { path: 'title', op: 'text-starts-with', right: { value: 'PO-' }, expected: true },
-    { path: 'title', op: 'text-starts-with', right: { value: 'urgent' }, expected: false },
-    { path: 'title', op: 'text-ends-with', right: { value: 'urgent' }, expected: true },
-    { path: 'title', op: 'text-ends-with', right: { path: 'status' }, expected: false },
-  ])('$op on "$path" with $right is $expected', ({ path, op, right, expected }) => {
+    { path: 'title', op: 'text-contains', right: { value: 'urgent' }, shouldMatch: true },
+    { path: 'title', op: 'text-contains', right: { value: 'later' }, shouldMatch: false },
+    { path: 'estimate', op: 'text-contains', right: { value: '1' }, shouldMatch: false },
+    { path: 'title', op: 'text-starts-with', right: { value: 'PO-' }, shouldMatch: true },
+    { path: 'title', op: 'text-starts-with', right: { value: 'urgent' }, shouldMatch: false },
+    { path: 'title', op: 'text-ends-with', right: { value: 'urgent' }, shouldMatch: true },
+    { path: 'title', op: 'text-ends-with', right: { path: 'status' }, shouldMatch: false },
+  ])('$op on "$path" with $right is $shouldMatch', ({ path, op, right, shouldMatch }) => {
     const form = orderForm()
-    expect(new ConditionCheck(predicate(path, op, right)).evaluate(form)).toBe(expected)
+    expect(new ConditionCheck(predicate(path, op, right)).evaluate(form)).toBe(shouldMatch)
   })
 
   test('a text operation on a number reports a defect', () => {
@@ -104,7 +104,7 @@ describe('ConditionCheck | text', () => {
     expect(form.defects).toEqual([
       {
         message:
-          'condition "text-contains" on "estimate" compared a number with a string; the predicate is false.',
+          'condition "text-contains" on "estimate" compared a number with a string. This condition is false.',
       },
     ])
   })
@@ -112,27 +112,32 @@ describe('ConditionCheck | text', () => {
 
 describe('ConditionCheck | arrays', () => {
   test.each<PredicateRow>([
-    { path: 'country', op: 'in', right: { value: ['US', 'CA'] }, expected: true },
-    { path: 'country', op: 'in', right: { path: 'blocked' }, expected: false },
-    { path: 'country', op: 'in', right: { value: 'US' }, expected: false },
-    { path: 'country', op: 'not-in', right: { path: 'blocked' }, expected: true },
-    { path: 'country', op: 'not-in', right: { value: ['US'] }, expected: false },
-    { path: 'tags', op: 'array-contains', right: { value: 'express' }, expected: true },
-    { path: 'tags', op: 'array-contains', right: { value: 'gift' }, expected: false },
-    { path: 'title', op: 'array-contains', right: { value: 'PO' }, expected: false },
-    { path: 'tags', op: 'array-overlaps', right: { value: ['none', 'express'] }, expected: true },
-    { path: 'tags', op: 'array-overlaps', right: { value: ['none'] }, expected: false },
-    { path: 'tags', op: 'array-contains-all', right: { path: 'required' }, expected: true },
+    { path: 'country', op: 'in', right: { value: ['US', 'CA'] }, shouldMatch: true },
+    { path: 'country', op: 'in', right: { path: 'blocked' }, shouldMatch: false },
+    { path: 'country', op: 'in', right: { value: 'US' }, shouldMatch: false },
+    { path: 'country', op: 'not-in', right: { path: 'blocked' }, shouldMatch: true },
+    { path: 'country', op: 'not-in', right: { value: ['US'] }, shouldMatch: false },
+    { path: 'tags', op: 'array-contains', right: { value: 'express' }, shouldMatch: true },
+    { path: 'tags', op: 'array-contains', right: { value: 'gift' }, shouldMatch: false },
+    { path: 'title', op: 'array-contains', right: { value: 'PO' }, shouldMatch: false },
+    {
+      path: 'tags',
+      op: 'array-overlaps',
+      right: { value: ['none', 'express'] },
+      shouldMatch: true,
+    },
+    { path: 'tags', op: 'array-overlaps', right: { value: ['none'] }, shouldMatch: false },
+    { path: 'tags', op: 'array-contains-all', right: { path: 'required' }, shouldMatch: true },
     {
       path: 'tags',
       op: 'array-contains-all',
       right: { value: ['priority', 'x'] },
-      expected: false,
+      shouldMatch: false,
     },
-    { path: 'title', op: 'array-contains-all', right: { path: 'required' }, expected: false },
-  ])('$op on "$path" with $right is $expected', ({ path, op, right, expected }) => {
+    { path: 'title', op: 'array-contains-all', right: { path: 'required' }, shouldMatch: false },
+  ])('$op on "$path" with $right is $shouldMatch', ({ path, op, right, shouldMatch }) => {
     const form = orderForm()
-    expect(new ConditionCheck(predicate(path, op, right)).evaluate(form)).toBe(expected)
+    expect(new ConditionCheck(predicate(path, op, right)).evaluate(form)).toBe(shouldMatch)
   })
 
   test('in with a string on the right reports a defect', () => {
@@ -141,7 +146,7 @@ describe('ConditionCheck | arrays', () => {
     expect(form.defects).toEqual([
       {
         message:
-          'condition "in" on "country" expected an array on the right, got a string; the predicate is false.',
+          'condition "in" on "country" expected an array on the right, got a string. This condition is false.',
       },
     ])
   })
@@ -152,7 +157,7 @@ describe('ConditionCheck | arrays', () => {
     expect(form.defects).toEqual([
       {
         message:
-          'condition "array-contains" on "title" expected an array on the left, got a string; the predicate is false.',
+          'condition "array-contains" on "title" expected an array on the left, got a string. This condition is false.',
       },
     ])
   })
@@ -165,7 +170,7 @@ describe('ConditionCheck | arrays', () => {
     expect(form.defects).toEqual([
       {
         message:
-          'condition "array-contains-all" on "title" compared a string with a array; the predicate is false.',
+          'condition "array-contains-all" on "title" compared a string with an array. This condition is false.',
       },
     ])
   })
@@ -173,19 +178,19 @@ describe('ConditionCheck | arrays', () => {
 
 describe('ConditionCheck | length', () => {
   test.each<PredicateRow>([
-    { path: 'tags', op: 'length-eq', right: { value: 2 }, expected: true },
-    { path: 'estimate', op: 'length-eq', right: { value: 3 }, expected: false },
-    { path: 'title', op: 'length-gt', right: { value: 5 }, expected: true },
-    { path: 'title', op: 'length-gt', right: { value: 11 }, expected: false },
-    { path: 'tags', op: 'length-gte', right: { path: 'limit' }, expected: true },
-    { path: 'tags', op: 'length-gte', right: { value: 3 }, expected: false },
-    { path: 'tags', op: 'length-lt', right: { value: 2 }, expected: false },
-    { path: 'tags', op: 'length-lt', right: { value: 3 }, expected: true },
-    { path: 'tags', op: 'length-lte', right: { value: 2 }, expected: true },
-    { path: 'tags', op: 'length-lte', right: { value: 1 }, expected: false },
-  ])('$op on "$path" with $right is $expected', ({ path, op, right, expected }) => {
+    { path: 'tags', op: 'length-eq', right: { value: 2 }, shouldMatch: true },
+    { path: 'estimate', op: 'length-eq', right: { value: 3 }, shouldMatch: false },
+    { path: 'title', op: 'length-gt', right: { value: 5 }, shouldMatch: true },
+    { path: 'title', op: 'length-gt', right: { value: 11 }, shouldMatch: false },
+    { path: 'tags', op: 'length-gte', right: { path: 'limit' }, shouldMatch: true },
+    { path: 'tags', op: 'length-gte', right: { value: 3 }, shouldMatch: false },
+    { path: 'tags', op: 'length-lt', right: { value: 2 }, shouldMatch: false },
+    { path: 'tags', op: 'length-lt', right: { value: 3 }, shouldMatch: true },
+    { path: 'tags', op: 'length-lte', right: { value: 2 }, shouldMatch: true },
+    { path: 'tags', op: 'length-lte', right: { value: 1 }, shouldMatch: false },
+  ])('$op on "$path" with $right is $shouldMatch', ({ path, op, right, shouldMatch }) => {
     const form = orderForm()
-    expect(new ConditionCheck(predicate(path, op, right)).evaluate(form)).toBe(expected)
+    expect(new ConditionCheck(predicate(path, op, right)).evaluate(form)).toBe(shouldMatch)
   })
 
   test('a length operation on a number reports a defect', () => {
@@ -194,7 +199,7 @@ describe('ConditionCheck | length', () => {
     expect(form.defects).toEqual([
       {
         message:
-          'condition "length-eq" on "estimate" compared the length of a number with a number; the predicate is false.',
+          'condition "length-eq" on "estimate" compared the length of a number with a number. This condition is false.',
       },
     ])
   })
@@ -242,13 +247,13 @@ describe('ConditionCheck | no value', () => {
   )
 
   test.each<PredicateRow>([
-    { path: 'off', op: 'eq', right: { value: false }, expected: true },
-    { path: 'zero', op: 'lt', right: { value: 1 }, expected: true },
+    { path: 'off', op: 'eq', right: { value: false }, shouldMatch: true },
+    { path: 'zero', op: 'lt', right: { value: 1 }, shouldMatch: true },
   ])(
     '$op on "$path" with $right reads false and zero as values',
-    ({ path, op, right, expected }) => {
+    ({ path, op, right, shouldMatch }) => {
       const form = formWith({ off: false, zero: 0 })
-      expect(new ConditionCheck(predicate(path, op, right)).evaluate(form)).toBe(expected)
+      expect(new ConditionCheck(predicate(path, op, right)).evaluate(form)).toBe(shouldMatch)
     }
   )
 })
@@ -260,18 +265,18 @@ describe('ConditionCheck | groups', () => {
   test.each<{
     op: 'all' | 'any' | 'none'
     members: [Condition, ...Condition[]]
-    expected: boolean
+    shouldMatch: boolean
   }>([
-    { op: 'all', members: [aIsOne, bIsOne], expected: false },
-    { op: 'any', members: [aIsOne, bIsOne], expected: true },
-    { op: 'none', members: [bIsOne], expected: true },
-    { op: 'none', members: [aIsOne, bIsOne], expected: false },
-  ])('$op of $members.length members is $expected', ({ op, members, expected }) => {
+    { op: 'all', members: [aIsOne, bIsOne], shouldMatch: false },
+    { op: 'any', members: [aIsOne, bIsOne], shouldMatch: true },
+    { op: 'none', members: [bIsOne], shouldMatch: true },
+    { op: 'none', members: [aIsOne, bIsOne], shouldMatch: false },
+  ])('$op of $members.length members is $shouldMatch', ({ op, members, shouldMatch }) => {
     const form = formWith({ a: 1, b: 2 })
-    expect(new ConditionCheck(group(op, ...members)).evaluate(form)).toBe(expected)
+    expect(new ConditionCheck(group(op, ...members)).evaluate(form)).toBe(shouldMatch)
   })
 
-  test('nested groups keep their nesting', () => {
+  test('evaluates nested groups without flattening them', () => {
     const form = formWith({ a: 1, b: 2 })
     const condition = group(
       'none',
@@ -280,13 +285,13 @@ describe('ConditionCheck | groups', () => {
     expect(new ConditionCheck(condition).evaluate(form)).toBe(true)
   })
 
-  test('a none group around a comparison is true while the field has no value', () => {
+  test('a none group matches an unfilled field when its comparison is false', () => {
     const form = formWith({ channel: '' })
     const isPhone = predicate('channel', 'eq', { value: 'phone' })
     expect(new ConditionCheck(group('none', isPhone)).evaluate(form)).toBe(true)
   })
 
-  test('a group stops at the member that decides it', () => {
+  test('stops evaluating a group as soon as the result is known', () => {
     const form = formWith({ a: 1, b: 1 })
     const reads: string[] = []
     const options = {
@@ -306,23 +311,23 @@ describe('ConditionCheck | groups', () => {
 
 describe('ConditionCheck | quantifiers', () => {
   const isGift = predicate('isGift', 'eq', { value: true })
-  const hasQuantity = predicate('quantity', 'gt', { value: 0 })
+  const hasPositiveQuantity = predicate('quantity', 'gt', { value: 0 })
 
-  test.each<{ op: 'some' | 'every'; condition: Condition; expected: boolean }>([
-    { op: 'some', condition: isGift, expected: true },
-    { op: 'every', condition: isGift, expected: false },
-    { op: 'every', condition: hasQuantity, expected: true },
-  ])('$op reads each item as the root, and is $expected', ({ op, condition, expected }) => {
+  test.each<{ op: 'some' | 'every'; condition: Condition; shouldMatch: boolean }>([
+    { op: 'some', condition: isGift, shouldMatch: true },
+    { op: 'every', condition: isGift, shouldMatch: false },
+    { op: 'every', condition: hasPositiveQuantity, shouldMatch: true },
+  ])('$op reads each item as the root, and is $shouldMatch', ({ op, condition, shouldMatch }) => {
     const form = formWith({
       lines: [
         { quantity: 1, isGift: false },
         { quantity: 2, isGift: true },
       ],
     })
-    expect(new ConditionCheck(quantifier('lines', op, condition)).evaluate(form)).toBe(expected)
+    expect(new ConditionCheck(quantifier('lines', op, condition)).evaluate(form)).toBe(shouldMatch)
   })
 
-  test('a right path inside a quantifier reads the item', () => {
+  test('a quantifier resolves the right operand path against the current item', () => {
     const form = formWith({
       lines: [{ quantity: 2, minimum: 1 }],
       minimum: 5,
@@ -331,7 +336,7 @@ describe('ConditionCheck | quantifiers', () => {
     expect(new ConditionCheck(quantifier('lines', 'every', aboveMinimum)).evaluate(form)).toBe(true)
   })
 
-  test('a group inside a quantifier reads each path inside one item', () => {
+  test('a group inside a quantifier resolves all paths against the same item', () => {
     const form = formWith({
       lines: [
         { quantity: 2, isGift: false },
@@ -340,11 +345,13 @@ describe('ConditionCheck | quantifiers', () => {
       quantity: 5,
       isGift: true,
     })
-    const bigGift = group('all', predicate('quantity', 'gt', { value: 1 }), isGift)
-    expect(new ConditionCheck(quantifier('lines', 'some', bigGift)).evaluate(form)).toBe(false)
+    const isGiftWithMultipleUnits = group('all', predicate('quantity', 'gt', { value: 1 }), isGift)
+    expect(
+      new ConditionCheck(quantifier('lines', 'some', isGiftWithMultipleUnits)).evaluate(form)
+    ).toBe(false)
   })
 
-  test('a quantifier inside a quantifier reads its array inside one item', () => {
+  test('a nested quantifier reads its array from the current item', () => {
     const form = formWith({
       orders: [{ lines: [{ isGift: false }] }, { lines: [{ isGift: true }] }],
       lines: [{ isGift: true }],
@@ -355,7 +362,7 @@ describe('ConditionCheck | quantifiers', () => {
   })
 
   test.each([{ lines: [] }, { lines: null }, { lines: undefined }])(
-    'an array that is $lines makes some and every false',
+    'some and every return false when the array is $lines',
     (data) => {
       const form = formWith(data)
       expect(new ConditionCheck(quantifier('lines', 'some', isGift)).evaluate(form)).toBe(false)
@@ -364,23 +371,34 @@ describe('ConditionCheck | quantifiers', () => {
     }
   )
 
-  test('a value that is not an array makes the quantifier false', () => {
+  test('a quantifier returns false for a non-array value', () => {
     const form = formWith({ lines: 'many' })
     expect(new ConditionCheck(quantifier('lines', 'every', isGift)).evaluate(form)).toBe(false)
   })
 
-  test('a value that is not an array reports a defect', () => {
+  test('a quantifier reports a defect for a non-array value', () => {
     const form = formWith({ lines: 'many' })
     new ConditionCheck(quantifier('lines', 'every', isGift)).evaluate(form)
     expect(form.defects).toEqual([
       {
         message:
-          'condition "every" on "lines" expected an array, got a string; the predicate is false.',
+          'condition "every" on "lines" expected an array, got a string. This condition is false.',
       },
     ])
   })
 
-  test('a none group around some negates it', () => {
+  test('a quantifier reports an object where it expects an array', () => {
+    const form = formWith({ lines: { isGift: true } })
+    new ConditionCheck(quantifier('lines', 'some', isGift)).evaluate(form)
+    expect(form.defects).toEqual([
+      {
+        message:
+          'condition "some" on "lines" expected an array, got an object. This condition is false.',
+      },
+    ])
+  })
+
+  test('a none group negates the result of some', () => {
     const form = formWith({ lines: [{ isGift: false }] })
     expect(
       new ConditionCheck(group('none', quantifier('lines', 'some', isGift))).evaluate(form)
@@ -389,7 +407,7 @@ describe('ConditionCheck | quantifiers', () => {
 })
 
 describe('ConditionCheck | paths', () => {
-  test('gives the left path, a right path operand, and a quantifier array', () => {
+  test('lists the left path, right operand path and quantifier array path', () => {
     const condition = group(
       'all',
       predicate('estimate', 'lt', { path: 'budget' }),

@@ -15,7 +15,7 @@ import { builtinRemappers, fields, remappers } from '../../src/main.ts'
 import { NODE_FOR, VALUE_FOR } from '../../src/symbols.ts'
 
 test.group('Field | boolean | node', () => {
-  test('produce a node in the role that the block asks for', ({ assert }) => {
+  test('build the field node for the requested role', ({ assert }) => {
     const node = fields
       .boolean('verified', {
         label: 'Verified',
@@ -36,7 +36,7 @@ test.group('Field | boolean | node', () => {
     })
   })
 
-  test('use the variant option of the {role} role')
+  test('use the configured variant for the {role} role')
     .with([
       { role: 'summary', variant: 'badge' },
       { role: 'detail', variant: 'check' },
@@ -52,7 +52,7 @@ test.group('Field | boolean | node', () => {
       assert.equal(field[NODE_FOR]({ role }).variant, variant)
     })
 
-  test('use the default variant {variant} of the {role} role')
+  test('default to the {variant} variant in the {role} role')
     .with([
       { role: 'summary', variant: 'check' },
       { role: 'detail', variant: 'check' },
@@ -62,7 +62,7 @@ test.group('Field | boolean | node', () => {
       assert.equal(fields.boolean('active')[NODE_FOR]({ role }).variant, variant)
     })
 
-  test('default the label to an empty string, and omit an unset description', ({ assert }) => {
+  test('default the label to an empty string and omit an unset description', ({ assert }) => {
     assert.deepEqual(fields.boolean('active')[NODE_FOR]({ role: 'summary' }), {
       kind: 'boolean',
       name: 'active',
@@ -80,9 +80,7 @@ test.group('Field | boolean | fallback role', (group) => {
     return () => remappers.registerRole('detail', builtinRemappers.detail)
   })
 
-  test('emit the node in the fallback role when the kind has no remapper in the role', ({
-    assert,
-  }) => {
+  test('use the fallback role when the requested role lacks a remapper', ({ assert }) => {
     const node = fields
       .boolean('isPaid', { detailVariant: 'badge' })
       [NODE_FOR]({ role: 'detail', fallbackRole: 'summary' })
@@ -91,9 +89,7 @@ test.group('Field | boolean | fallback role', (group) => {
     assert.equal(node.variant, 'check')
   })
 
-  test('throw when the kind has no remapper in the role and no fallback role is given', ({
-    assert,
-  }) => {
+  test('throw when the requested role lacks a remapper and no fallback is set', ({ assert }) => {
     assert.throws(
       () => fields.boolean('isPaid')[NODE_FOR]({ role: 'detail' }),
       RuntimeException,
@@ -102,7 +98,7 @@ test.group('Field | boolean | fallback role', (group) => {
     )
   })
 
-  test('throw when the kind has no remapper in the role nor in the fallback role', ({ assert }) => {
+  test('throw when neither the requested role nor the fallback has a remapper', ({ assert }) => {
     assert.throws(
       () => fields.boolean('isPaid')[NODE_FOR]({ role: 'detail', fallbackRole: 'detail' }),
       RuntimeException,
@@ -137,7 +133,7 @@ test.group('Field | boolean | value', () => {
       assert.deepEqual(reasons, [])
     })
 
-  test('report a value that is not a boolean', ({ assert }) => {
+  test('report a non-boolean value as a defect', ({ assert }) => {
     const field = fields.boolean('isPaid')
     const node = field[NODE_FOR]({ role: 'summary' })
     const { report, reasons } = collectDefects()
@@ -176,7 +172,7 @@ test.group('Field | boolean | clone', () => {
     )
   })
 
-  test('detach the configured copy from the source', ({ assert }) => {
+  test('keep the original field unchanged when configuring a copy', ({ assert }) => {
     const source = fields.boolean('verified', { summaryVariant: 'check' })
     const copy = source.configure({ summaryVariant: 'badge' })
 

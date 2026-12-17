@@ -8,11 +8,8 @@
  */
 
 /**
- * One value that a predicate reads: the value at a path of the form values,
- * a literal on the right of a comparison, or the array of a quantifier. It
- * gives the states of the value, its shape, and each operation of a
- * condition on two values. An operation on two values of the wrong shape is
- * false: the caller tests the shape first, to report it.
+ * Wraps a form value or a literal so a condition can check its type before
+ * comparing it. The caller reports type mismatches as defects.
  */
 export class ConditionValue {
   #value: unknown
@@ -37,8 +34,8 @@ export class ConditionValue {
   }
 
   /**
-   * Whether the value is present, not `null` and not empty. `false` and `0`
-   * are filled. A comparison reads a value that is not filled as no value.
+   * Treats missing values, `null`, empty strings and empty arrays as unfilled.
+   * Both `false` and `0` count as filled.
    */
   isFilled(): boolean {
     return !this.isMissing() && !this.isNull() && !this.isEmpty()
@@ -59,26 +56,33 @@ export class ConditionValue {
     return Array.isArray(this.#value)
   }
 
-  /** Whether the value is one of the two shapes that carry a length: a string or an array. */
+  /** Only strings and arrays support length comparisons. */
   hasLength(): boolean {
     return this.isText() || this.isList()
   }
 
-  /** Whether the value and `other` are two numbers or two strings, so they have an order. */
-  isOrderedWith(other: ConditionValue): boolean {
+  /** Returns true if both values are numbers or both are strings. */
+  canBeComparedWith(other: ConditionValue): boolean {
     return (this.isNumber() && other.isNumber()) || (this.isText() && other.isText())
   }
 
-  /** The word that a defect message uses for the shape of the value. */
-  toShape(): string {
+  /** Describe the value’s type in a condition error message. */
+  describeType(): string {
     if (this.isNull()) {
       return 'null'
     }
-    return this.isList() ? 'array' : typeof this.#value
+    if (this.isMissing()) {
+      return 'undefined'
+    }
+    if (this.isList()) {
+      return 'an array'
+    }
+    const type = typeof this.#value
+    return type === 'object' ? 'an object' : `a ${type}`
   }
 
-  /** The items of an array value, or `undefined` for another shape. */
-  toItems(): unknown[] | undefined {
+  /** Returns the array or `undefined` if the value is not an array. */
+  asArray(): unknown[] | undefined {
     return Array.isArray(this.#value) ? this.#value : undefined
   }
 
@@ -88,10 +92,9 @@ export class ConditionValue {
   }
 
   /**
-   * Compares the value with `other`. It gives a negative number when the
-   * value comes first, `0` when the two are equal, and a positive number when
-   * `other` comes first. It gives `NaN` when the pair has no order, so each
-   * test of the result is false: a pair of another shape, or `NaN`.
+   * Returns -1, 0 or 1 if this value is less than, equal to or greater than
+   * `other`, respectively. Incompatible types and comparisons involving `NaN`
+   * return `NaN`, so all four relational operators return false.
    */
   compareTo(other: ConditionValue): number {
     const left = this.#value
@@ -112,9 +115,8 @@ export class ConditionValue {
   }
 
   /**
-   * Compares the length of the value with the number in `other`, as
-   * `compareTo` does. It gives `NaN` when the value has no length, or when
-   * `other` is not a number.
+   * Subtracts `other` from the string or array length. Returns `NaN` if the
+   * value has no length or `other` is not a number.
    */
   compareLengthTo(other: ConditionValue): number {
     const value = this.#value
@@ -152,7 +154,7 @@ export class ConditionValue {
     return Array.isArray(items) && items.includes(this.#value)
   }
 
-  /** Whether the value is an array that holds the value of `other` as an item. */
+  /** Whether this array contains `other`. */
   includes(other: ConditionValue): boolean {
     const items = this.#value
     return Array.isArray(items) && items.includes(other.#value)
@@ -167,7 +169,7 @@ export class ConditionValue {
     )
   }
 
-  /** Whether the value and `other` are two arrays, and the value holds each item of `other`. */
+  /** Whether both values are arrays and this one contains every item in `other`. */
   includesAll(other: ConditionValue): boolean {
     const items = this.#value
     const wanted = other.#value

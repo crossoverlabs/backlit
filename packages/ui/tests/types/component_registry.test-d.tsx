@@ -11,7 +11,7 @@ import {
   type GetFieldComponentFor,
 } from '../../src/main.ts'
 
-test('types each component for the kind and the role of its key', () => {
+test('infers component props from the field kind and role in the registry key', () => {
   expectTypeOf<NonNullable<ComponentRegistry['booleanSummary']>>().toEqualTypeOf<
     React.ComponentType<FieldValueProps<Extract<BooleanField, { role: 'summary' }>>>
   >()
@@ -37,7 +37,7 @@ test('makes each key optional', () => {
   expectTypeOf(registry).toEqualTypeOf<ComponentRegistry>()
 })
 
-test('gives the component of one role and kind', () => {
+test('selects the component type for a field kind and role', () => {
   expectTypeOf<GetFieldComponentFor<'summary', 'boolean'>>().toEqualTypeOf<
     React.ComponentType<FieldValueProps<Extract<BooleanField, { role: 'summary' }>>>
   >()
@@ -51,7 +51,7 @@ test('gives the component of one role and kind', () => {
   }>()
 })
 
-test('refuses a component with the props of another role', () => {
+test('rejects a component with props for a different role', () => {
   function NumberSlider(_props: FieldInputProps<Extract<NumberField, { role: 'input' }>>) {
     return null
   }
@@ -61,7 +61,7 @@ test('refuses a component with the props of another role', () => {
   expectTypeOf(registry).toEqualTypeOf<ComponentRegistry>()
 })
 
-test('gives each built-in component', () => {
+test('exposes all built-in components', () => {
   expectTypeOf<keyof typeof builtinComponents>().toEqualTypeOf<
     | 'booleanSummary'
     | 'booleanDetail'
@@ -78,7 +78,7 @@ test('gives each built-in component', () => {
   expectTypeOf(builtinComponents).toExtend<ComponentRegistry>()
 })
 
-test('types each built-in component for the kind and the role of its key', () => {
+test('infers built-in component props from the field kind and role in the key', () => {
   expectTypeOf(builtinComponents.textSummary)
     .parameter(0)
     .toEqualTypeOf<FieldValueProps<Extract<TextField, { role: 'summary' }>>>()
@@ -87,7 +87,7 @@ test('types each built-in component for the kind and the role of its key', () =>
     .toEqualTypeOf<FieldInputProps<Extract<BooleanField, { role: 'input' }>>>()
 })
 
-test('accepts a component that draws one variant and hands the others to the built-in one', () => {
+test('accepts a component that handles one variant and delegates others to the built-in component', () => {
   function StatusSummary(props: FieldValueProps<Extract<TextField, { role: 'summary' }>>) {
     if (props.field.variant === 'badge') {
       return <strong>{String(props.value)}</strong>

@@ -1,8 +1,7 @@
 /* =========================================================================
    THEME: "Default" — neutral greys with an indigo accent.
 
-   This theme answers to a page with no `data-theme` attribute, so it is the
-   theme a host gets when it imports the stylesheet and sets nothing.
+   Pages without a `data-theme` attribute use this theme by default.
 
    The light greys are the greys of the Shopify admin, set on our own tokens.
    Shopify has no dark mode, so the dark greys use the same values where they

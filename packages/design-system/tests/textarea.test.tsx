@@ -4,7 +4,7 @@ import { render } from 'vitest-browser-react'
 import { Field } from '@base-ui/react/field'
 import { Textarea } from '../src/main.ts'
 
-test('a textarea gives a theme its slot and its class', async () => {
+test('a textarea exposes its slot and class for theming', async () => {
   await render(<Textarea aria-label="Notes" />)
   const textarea = page.getByRole('textbox', { name: 'Notes' })
 
@@ -45,7 +45,7 @@ test('a textarea with aria-invalid reads as invalid', async () => {
   await expect.element(page.getByRole('textbox', { name: 'Notes' })).toBeInvalid()
 })
 
-test('a textarea takes the id of its Base UI field', async () => {
+test('a textarea inherits its Base UI field ID', async () => {
   await render(
     <Field.Root>
       <Field.Label>Delivery notes</Field.Label>
