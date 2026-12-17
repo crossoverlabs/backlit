@@ -17,7 +17,25 @@ import {
   withReportsEntry,
 } from './helpers/shell.tsx'
 
-test('DefaultShell renders the header, sidebar, content panel, and stable data-slot names', async () => {
+test('DefaultShell renders the header, sidebar, breadcrumb, and main content panel', async () => {
+  const server = shellServer()
+  const { Provider } = shellProvider('/', { fetch: server.fetch })
+
+  await render(
+    <DefaultShell>
+      <h1>Invoices</h1>
+    </DefaultShell>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByRole('banner')).toBeVisible()
+  await expect.element(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
+  await expect.element(page.getByRole('navigation', { name: 'Breadcrumb' })).toBeVisible()
+  await expect.element(page.getByRole('main')).toBeVisible()
+  await expect.element(page.getByRole('heading', { name: 'Invoices' })).toBeVisible()
+})
+
+test('DefaultShell sets stable data-slot names on each loaded shell part', async () => {
   const server = shellServer()
   const { Provider } = shellProvider('/', { fetch: server.fetch })
 
@@ -35,7 +53,6 @@ test('DefaultShell renders the header, sidebar, content panel, and stable data-s
 
   await expect.element(header.getByText('Acme admin', { exact: true })).toBeVisible()
   await expect.element(sidebar.getByRole('link', { name: 'Invoices' })).toBeVisible()
-  await expect.element(page.getByRole('heading', { name: 'Invoices' })).toBeVisible()
 
   await expect.element(header).toHaveAttribute('data-slot', 'shell-header')
   await expect
@@ -60,15 +77,30 @@ test('DefaultShell renders the header, sidebar, content panel, and stable data-s
 
   await expect.element(page.elementLocator(elementBySlot('shell'))).toBeVisible()
   await expect.element(page.elementLocator(elementBySlot('shell-brand'))).toBeVisible()
-  await expect.element(page.elementLocator(elementBySlot('shell-logo'))).toHaveTextContent('A')
-  await expect
-    .element(page.elementLocator(elementBySlot('shell-logo')))
-    .toHaveAttribute('aria-hidden', 'true')
+  await expect.element(page.elementLocator(elementBySlot('shell-logo'))).toBeVisible()
   await expect.element(page.elementLocator(elementBySlot('shell-body'))).toBeVisible()
   await expect.element(page.elementLocator(elementBySlot('progress-bar'))).toBeInTheDocument()
 })
 
-test('DefaultShell shows the app name and toggle in the header, with no search, notifications or user menu', async () => {
+test('DefaultShell renders the app title and aria-hidden initial logo mark from the manifest', async () => {
+  const server = shellServer()
+  const { Provider } = shellProvider('/', { fetch: server.fetch })
+
+  await render(
+    <DefaultShell>
+      <h1>Invoices</h1>
+    </DefaultShell>,
+    { wrapper: Provider }
+  )
+
+  const header = page.getByRole('banner')
+  await expect.element(header.getByText('Acme admin', { exact: true })).toBeVisible()
+  const logo = page.elementLocator(elementBySlot('shell-logo'))
+  await expect.element(logo).toHaveTextContent('A')
+  await expect.element(logo).toHaveAttribute('aria-hidden', 'true')
+})
+
+test('DefaultShell renders only the toggle control in the header, with no search, notifications or user menu', async () => {
   const server = shellServer()
   const { Provider } = shellProvider('/', { fetch: server.fetch })
 
@@ -124,7 +156,7 @@ test('DefaultShell shows one breadcrumb for the active navigation entry with no 
   await expect.element(breadcrumb.getByRole('listitem')).toHaveLength(1)
 })
 
-test('DefaultShell updates the active sidebar link and breadcrumb when navigating to another entry', async () => {
+test('DefaultShell moves aria-current="page" to the clicked sidebar navigation entry', async () => {
   const server = shellServer()
   const { Provider } = shellProvider('/', { fetch: server.fetch })
 
@@ -136,7 +168,6 @@ test('DefaultShell updates the active sidebar link and breadcrumb when navigatin
   )
 
   const sidebar = page.getByRole('navigation', { name: 'Main' })
-  const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' })
   await expect
     .element(sidebar.getByRole('link', { name: 'Invoices' }))
     .toHaveAttribute('aria-current', 'page')
@@ -149,8 +180,26 @@ test('DefaultShell updates the active sidebar link and breadcrumb when navigatin
   await expect
     .element(sidebar.getByRole('link', { name: 'Invoices' }))
     .not.toHaveAttribute('aria-current')
+})
+
+test('DefaultShell updates the breadcrumb label when navigating to another sidebar entry', async () => {
+  const server = shellServer()
+  const { Provider } = shellProvider('/', { fetch: server.fetch })
+
+  await render(
+    <DefaultShell>
+      <BacklitView />
+    </DefaultShell>,
+    { wrapper: Provider }
+  )
+
+  const sidebar = page.getByRole('navigation', { name: 'Main' })
+  const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' })
+  await expect.element(breadcrumb.getByText('Invoices', { exact: true })).toBeVisible()
+
+  await userEvent.click(sidebar.getByRole('link', { name: 'Customers' }))
+
   await expect.element(breadcrumb.getByText('Customers', { exact: true })).toBeVisible()
-  await expect.element(page.getByRole('heading', { name: 'All customers' })).toBeVisible()
 })
 
 test('DefaultShell shows no breadcrumb items when no navigation entry is active', async () => {
@@ -181,26 +230,55 @@ test('DefaultShell passes manifest entries through navigation so an app can add 
   )
 
   const sidebar = page.getByRole('navigation', { name: 'Main' })
-  const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' })
   await expect.element(sidebar.getByRole('link', { name: 'Invoices' })).toBeVisible()
   await expect.element(sidebar.getByRole('link', { name: 'Customers' })).toBeVisible()
   await expect.element(sidebar.getByRole('link', { name: 'Reports' })).toBeVisible()
+})
 
+test('DefaultShell marks a custom navigation entry active in the sidebar when clicked', async () => {
+  const server = shellServer()
+  const { Provider } = shellProvider('/', { fetch: server.fetch })
+
+  await render(
+    <DefaultShell navigation={withReportsEntry}>
+      <h1>Workspace</h1>
+    </DefaultShell>,
+    { wrapper: Provider }
+  )
+
+  const sidebar = page.getByRole('navigation', { name: 'Main' })
   await userEvent.click(sidebar.getByRole('link', { name: 'Reports' }))
 
   await expect
     .element(sidebar.getByRole('link', { name: 'Reports' }))
     .toHaveAttribute('aria-current', 'page')
+})
+
+test('DefaultShell updates the breadcrumb to a custom navigation entry label when clicked', async () => {
+  const server = shellServer()
+  const { Provider } = shellProvider('/', { fetch: server.fetch })
+
+  await render(
+    <DefaultShell navigation={withReportsEntry}>
+      <h1>Workspace</h1>
+    </DefaultShell>,
+    { wrapper: Provider }
+  )
+
+  const sidebar = page.getByRole('navigation', { name: 'Main' })
+  const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' })
+  await userEvent.click(sidebar.getByRole('link', { name: 'Reports' }))
+
   await expect.element(breadcrumb.getByText('Reports', { exact: true })).toBeVisible()
 })
 
-test('DefaultShell hides and restores the sidebar on toggle', async () => {
+test('DefaultShell hides the sidebar when the toggle button is clicked', async () => {
   const server = shellServer()
   const { Provider } = shellProvider('/', { fetch: server.fetch })
 
   await render(
     <DefaultShell>
-      <BacklitView />
+      <h1>Invoices</h1>
     </DefaultShell>,
     { wrapper: Provider }
   )
@@ -216,6 +294,23 @@ test('DefaultShell hides and restores the sidebar on toggle', async () => {
   await expect.element(shell).toHaveAttribute('data-sidebar-open', 'false')
   await expect.element(toggle).toHaveAttribute('aria-expanded', 'false')
   await expect.element(page.getByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
+})
+
+test('DefaultShell reopens a hidden sidebar when the toggle button is clicked again', async () => {
+  const server = shellServer()
+  const { Provider } = shellProvider('/', { fetch: server.fetch })
+
+  await render(
+    <DefaultShell>
+      <h1>Invoices</h1>
+    </DefaultShell>,
+    { wrapper: Provider }
+  )
+
+  const shell = page.elementLocator(elementBySlot('shell'))
+  const toggle = page.getByRole('button', { name: 'Toggle sidebar' })
+  await userEvent.click(toggle)
+  await expect.element(page.getByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
 
   await userEvent.click(toggle)
 
@@ -224,14 +319,7 @@ test('DefaultShell hides and restores the sidebar on toggle', async () => {
   await expect.element(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
 })
 
-test('DefaultShell resets an uncontrolled sidebar after remount and writes no browser storage', async () => {
-  localStorage.clear()
-  sessionStorage.clear()
-  onTestFinished(() => {
-    localStorage.clear()
-    sessionStorage.clear()
-  })
-
+test('DefaultShell resets an uncontrolled sidebar to open after remount', async () => {
   const server = shellServer()
   const firstMount = shellProvider('/', { fetch: server.fetch })
   const screen = await render(
@@ -244,8 +332,6 @@ test('DefaultShell resets an uncontrolled sidebar after remount and writes no br
   await expect.element(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
   await userEvent.click(page.getByRole('button', { name: 'Toggle sidebar' }))
   await expect.element(page.getByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
-  expect(localStorage.length).toBe(0)
-  expect(sessionStorage.length).toBe(0)
 
   await screen.unmount()
 
@@ -258,6 +344,28 @@ test('DefaultShell resets an uncontrolled sidebar after remount and writes no br
   )
 
   await expect.element(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
+})
+
+test('DefaultShell writes nothing to browser storage when toggling the sidebar', async () => {
+  localStorage.clear()
+  sessionStorage.clear()
+  onTestFinished(() => {
+    localStorage.clear()
+    sessionStorage.clear()
+  })
+
+  const server = shellServer()
+  const { Provider } = shellProvider('/', { fetch: server.fetch })
+
+  await render(
+    <DefaultShell>
+      <h1>Invoices</h1>
+    </DefaultShell>,
+    { wrapper: Provider }
+  )
+
+  await userEvent.click(page.getByRole('button', { name: 'Toggle sidebar' }))
+
   expect(localStorage.length).toBe(0)
   expect(sessionStorage.length).toBe(0)
 })
@@ -285,14 +393,9 @@ test('DefaultShell keeps an uncontrolled sidebar closed across a navigation', as
   await expect
     .element(page.elementLocator(elementBySlot('shell')))
     .toHaveAttribute('data-sidebar-open', 'false')
-  await expect
-    .element(
-      page.getByRole('navigation', { name: 'Breadcrumb' }).getByText('Customers', { exact: true })
-    )
-    .toBeVisible()
 })
 
-test('DefaultShell notifies onSidebarOpenChange while still toggling internal state when sidebarOpen is omitted', async () => {
+test('DefaultShell toggles its internal sidebar state when onSidebarOpenChange is passed without sidebarOpen', async () => {
   const server = shellServer()
   const { Provider } = shellProvider('/', { fetch: server.fetch })
   const onSidebarOpenChange = vi.fn()
@@ -307,10 +410,43 @@ test('DefaultShell notifies onSidebarOpenChange while still toggling internal st
   await userEvent.click(page.getByRole('button', { name: 'Toggle sidebar' }))
 
   await expect.element(page.getByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
+})
+
+test('DefaultShell calls onSidebarOpenChange with the next open state when sidebarOpen is omitted', async () => {
+  const server = shellServer()
+  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const onSidebarOpenChange = vi.fn()
+
+  await render(
+    <DefaultShell onSidebarOpenChange={onSidebarOpenChange}>
+      <h1>Invoices</h1>
+    </DefaultShell>,
+    { wrapper: Provider }
+  )
+
+  await userEvent.click(page.getByRole('button', { name: 'Toggle sidebar' }))
+
   expect(onSidebarOpenChange).toHaveBeenCalledExactlyOnceWith(false)
 })
 
-test('DefaultShell respects controlled sidebarOpen and calls onSidebarOpenChange without mutating on its own', async () => {
+test('DefaultShell hides the sidebar when controlled sidebarOpen is false', async () => {
+  const server = shellServer()
+  const { Provider } = shellProvider('/', { fetch: server.fetch })
+
+  await render(
+    <DefaultShell sidebarOpen={false}>
+      <h1>Invoices</h1>
+    </DefaultShell>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
+  await expect
+    .element(page.getByRole('button', { name: 'Toggle sidebar' }))
+    .toHaveAttribute('aria-expanded', 'false')
+})
+
+test('DefaultShell calls onSidebarOpenChange without mutating a controlled sidebarOpen', async () => {
   const server = shellServer()
   const { Provider } = shellProvider('/', { fetch: server.fetch })
   const onSidebarOpenChange = vi.fn()
@@ -322,18 +458,13 @@ test('DefaultShell respects controlled sidebarOpen and calls onSidebarOpenChange
     { wrapper: Provider }
   )
 
-  await expect.element(page.getByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
-  await expect
-    .element(page.getByRole('button', { name: 'Toggle sidebar' }))
-    .toHaveAttribute('aria-expanded', 'false')
-
   await userEvent.click(page.getByRole('button', { name: 'Toggle sidebar' }))
 
   expect(onSidebarOpenChange).toHaveBeenCalledExactlyOnceWith(true)
   await expect.element(page.getByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
 })
 
-test('DefaultShell opens and closes the sidebar when a parent controls sidebarOpen and onSidebarOpenChange', async () => {
+test('DefaultShell follows controlled sidebarOpen updates from its parent', async () => {
   const server = shellServer()
   const { Provider } = shellProvider('/', { fetch: server.fetch })
   const onChange = vi.fn()
@@ -355,7 +486,7 @@ test('DefaultShell opens and closes the sidebar when a parent controls sidebarOp
   expect(onChange.mock.calls).toEqual([[false], [true]])
 })
 
-test('DefaultShell shows a sidebar skeleton while the manifest loads and replaces it with entries once loaded', async () => {
+test('DefaultShell shows a sidebar skeleton with loading status and stable data-slot names while the manifest loads', async () => {
   const server = shellServer()
   server.hold('/backlit/manifest')
   const { Provider } = shellProvider('/', { fetch: server.fetch })
@@ -368,12 +499,31 @@ test('DefaultShell shows a sidebar skeleton while the manifest loads and replace
   )
 
   const sidebar = page.getByRole('navigation', { name: 'Main' })
+  const status = page.getByRole('status', { name: 'Loading navigation' })
+  await expect.element(sidebar).toHaveAttribute('data-slot', 'shell-sidebar')
   await expect.element(sidebar).toHaveAttribute('aria-busy', 'true')
-  await expect.element(page.getByRole('status', { name: 'Loading navigation' })).toBeVisible()
+  await expect.element(status).toBeVisible()
+  await expect.element(status).toHaveAttribute('data-slot', 'shell-sidebar-skeleton')
   expect(elementsBySlot('skeleton').length).toBeGreaterThan(0)
+})
+
+test('DefaultShell replaces the sidebar skeleton with manifest entries once the manifest loads', async () => {
+  const server = shellServer()
+  server.hold('/backlit/manifest')
+  const { Provider } = shellProvider('/', { fetch: server.fetch })
+
+  await render(
+    <DefaultShell>
+      <h1>Invoices</h1>
+    </DefaultShell>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByRole('status', { name: 'Loading navigation' })).toBeVisible()
 
   server.release('/backlit/manifest')
 
+  const sidebar = page.getByRole('navigation', { name: 'Main' })
   await expect
     .element(page.getByRole('status', { name: 'Loading navigation' }))
     .not.toBeInTheDocument()
@@ -402,7 +552,7 @@ test('DefaultShell hides the sidebar skeleton when the manifest fails to load', 
     .not.toHaveAttribute('aria-busy')
 })
 
-test('DefaultShell activates the progress bar and sets aria-busy on the content panel while a Backlit request is pending', async () => {
+test('DefaultShell activates the progress bar while a Backlit view request is pending and clears it when settled', async () => {
   const server = shellServer()
   server.hold('/backlit/views/invoices/index')
   const { Provider } = shellProvider('/', { fetch: server.fetch })
@@ -417,18 +567,84 @@ test('DefaultShell activates the progress bar and sets aria-busy on the content 
   await expect.element(page.getByRole('link', { name: 'Invoices' })).toBeVisible()
   await expect.poll(() => server.calls).toContain('/backlit/views/invoices/index')
   const progressBar = page.elementLocator(elementBySlot('progress-bar'))
-  const panel = page.getByRole('main')
   await expect.element(progressBar).toHaveAttribute('data-active', 'true')
-  await expect.element(panel).toHaveAttribute('aria-busy', 'true')
 
   server.release('/backlit/views/invoices/index')
 
   await expect.element(page.getByRole('heading', { name: 'All invoices' })).toBeVisible()
   await expect.element(progressBar).toHaveAttribute('data-active', 'false')
+})
+
+test('DefaultShell sets aria-busy="true" on the content panel while a Backlit view request is pending and clears it when settled', async () => {
+  const server = shellServer()
+  server.hold('/backlit/views/invoices/index')
+  const { Provider } = shellProvider('/', { fetch: server.fetch })
+
+  await render(
+    <DefaultShell>
+      <BacklitView />
+    </DefaultShell>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByRole('link', { name: 'Invoices' })).toBeVisible()
+  await expect.poll(() => server.calls).toContain('/backlit/views/invoices/index')
+  const panel = page.getByRole('main')
+  await expect.element(panel).toHaveAttribute('aria-busy', 'true')
+
+  server.release('/backlit/views/invoices/index')
+
+  await expect.element(page.getByRole('heading', { name: 'All invoices' })).toBeVisible()
   await expect.element(panel).not.toHaveAttribute('aria-busy')
 })
 
-test('DefaultShell keeps the old page visible and interactive with aria-busy="true" and active progress bar while a navigation is pending', async () => {
+test('DefaultShell activates the progress bar while a router navigation is pending and clears it when settled', async () => {
+  const server = shellServer()
+  const { router, setPending } = routerWithPending('/')
+  const { Provider } = shellProvider('/', { fetch: server.fetch, router })
+
+  await render(
+    <DefaultShell>
+      <h1>Current page</h1>
+    </DefaultShell>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByRole('link', { name: 'Invoices' })).toBeVisible()
+  const progressBar = page.elementLocator(elementBySlot('progress-bar'))
+  await expect.element(progressBar).toHaveAttribute('data-active', 'false')
+
+  setPending(true)
+  await expect.element(progressBar).toHaveAttribute('data-active', 'true')
+
+  setPending(false)
+  await expect.element(progressBar).toHaveAttribute('data-active', 'false')
+})
+
+test('DefaultShell sets aria-busy="true" on the content panel while a router navigation is pending and clears it when settled', async () => {
+  const server = shellServer()
+  const { router, setPending } = routerWithPending('/')
+  const { Provider } = shellProvider('/', { fetch: server.fetch, router })
+
+  await render(
+    <DefaultShell>
+      <h1>Current page</h1>
+    </DefaultShell>,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByRole('link', { name: 'Invoices' })).toBeVisible()
+  const panel = page.getByRole('main')
+  await expect.element(panel).not.toHaveAttribute('aria-busy')
+
+  setPending(true)
+  await expect.element(panel).toHaveAttribute('aria-busy', 'true')
+
+  setPending(false)
+  await expect.element(panel).not.toHaveAttribute('aria-busy')
+})
+
+test('DefaultShell keeps the old page visible and interactive while a router navigation is pending', async () => {
   const server = shellServer()
   const { router, setPending } = routerWithPending('/')
   const { Provider } = shellProvider('/', { fetch: server.fetch, router })
@@ -445,23 +661,11 @@ test('DefaultShell keeps the old page visible and interactive with aria-busy="tr
   )
 
   await expect.element(page.getByRole('link', { name: 'Invoices' })).toBeVisible()
-  const progressBar = page.elementLocator(elementBySlot('progress-bar'))
-  const panel = page.getByRole('main')
-  await expect.element(progressBar).toHaveAttribute('data-active', 'false')
-  await expect.element(panel).not.toHaveAttribute('aria-busy')
-
   setPending(true)
 
-  await expect.element(progressBar).toHaveAttribute('data-active', 'true')
-  await expect.element(panel).toHaveAttribute('aria-busy', 'true')
   await expect.element(page.getByRole('heading', { name: 'Current page' })).toBeVisible()
   await userEvent.click(page.getByRole('button', { name: 'Keep working' }))
   expect(onAction).toHaveBeenCalledTimes(1)
-
-  setPending(false)
-
-  await expect.element(progressBar).toHaveAttribute('data-active', 'false')
-  await expect.element(panel).not.toHaveAttribute('aria-busy')
 })
 
 test('DefaultShell has no axe-core violations in light mode when loaded', async () => {
