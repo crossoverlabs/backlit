@@ -6,6 +6,8 @@ import {
   DataProvider,
   type E_MISSING_DATA_PROVIDER,
   useManifest,
+  useNavigation,
+  useProgress,
   useRefresh,
   useView,
   useViewAddress,
@@ -14,9 +16,11 @@ import {
   type ContentResult,
   type DataProviderProps,
   type ManifestResult,
+  type NavigationEntry,
   type RefreshTarget,
   type RequestError,
   type RequestState,
+  type ShellEntry,
   type ZoneProblems,
 } from '../../src/main.ts'
 
@@ -155,4 +159,39 @@ test('useZoneProblems refuses a single zone node in place of a slot', () => {
   const node = {} as ZoneNode
   // @ts-expect-error useZoneProblems takes a Slot array, not one ZoneNode
   useZoneProblems(node)
+})
+
+test('NavigationEntry has label and to, and ShellEntry adds active', () => {
+  expectTypeOf<NavigationEntry>().toEqualTypeOf<{ label: string; to: string }>()
+  expectTypeOf<ShellEntry>().toEqualTypeOf<{ label: string; to: string; active: boolean }>()
+})
+
+test('useNavigation takes an optional transform of NavigationEntry[] and returns ShellEntry[]', () => {
+  expectTypeOf(useNavigation).toEqualTypeOf<
+    (navigation?: (entries: NavigationEntry[]) => NavigationEntry[]) => ShellEntry[]
+  >()
+  expectTypeOf(useNavigation()).toEqualTypeOf<ShellEntry[]>()
+  expectTypeOf(
+    useNavigation((entries) => [...entries, { label: 'Reports', to: '/reports' }])
+  ).toEqualTypeOf<ShellEntry[]>()
+})
+
+test('useNavigation refuses a static array in place of a function', () => {
+  // @ts-expect-error navigation is a function that transforms the manifest entries
+  useNavigation([{ label: 'Reports', to: '/reports' }])
+})
+
+test('useNavigation refuses a function that returns entries missing to', () => {
+  // @ts-expect-error each navigation entry needs both label and to
+  useNavigation((entries) => [...entries, { label: 'Reports' }])
+})
+
+test('useProgress takes no arguments and returns a boolean', () => {
+  expectTypeOf(useProgress).parameters.toEqualTypeOf<[]>()
+  expectTypeOf(useProgress).returns.toEqualTypeOf<boolean>()
+})
+
+test('useProgress refuses arguments', () => {
+  // @ts-expect-error useProgress takes no arguments
+  useProgress('manifest')
 })
