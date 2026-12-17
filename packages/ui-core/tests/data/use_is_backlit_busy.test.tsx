@@ -14,21 +14,21 @@ import {
   ManifestProbe,
   NavigationProbe,
   PAYMENTS,
-  ProgressProbe,
+  BusyStateProbe,
   refreshZone,
   ViewProbe,
 } from '../helpers/data.tsx'
 
-test('useProgress gives false when no request or navigation is pending', async () => {
+test('useIsBacklitBusy gives false when no request or navigation is pending', async () => {
   const server = createTestServer({ '/backlit/manifest': MANIFEST })
   const { Provider } = createDataTestProvider('/invoices/index', server)
 
-  await render(<ProgressProbe />, { wrapper: Provider })
+  await render(<BusyStateProbe />, { wrapper: Provider })
 
   await expect.element(page.getByText('progress: no', { exact: true })).toBeVisible()
 })
 
-test('useProgress gives true while the manifest loads and false after it loads', async () => {
+test('useIsBacklitBusy gives true while the manifest loads and false after it loads', async () => {
   const server = createTestServer({ '/backlit/manifest': MANIFEST })
   server.delayResponses('/backlit/manifest')
   const { Provider } = createDataTestProvider('/invoices/index', server)
@@ -36,7 +36,7 @@ test('useProgress gives true while the manifest loads and false after it loads',
   await render(
     <>
       <ManifestProbe />
-      <ProgressProbe />
+      <BusyStateProbe />
     </>,
     { wrapper: Provider }
   )
@@ -48,7 +48,7 @@ test('useProgress gives true while the manifest loads and false after it loads',
   await expect.element(page.getByText('progress: no', { exact: true })).toBeVisible()
 })
 
-test('useProgress gives true while a view loads and false after it finishes', async () => {
+test('useIsBacklitBusy gives true while a view loads and false after it finishes', async () => {
   const server = invoiceServer()
   server.delayResponses(INVOICE)
   const { Provider } = createDataTestProvider('/invoices/show/42', server)
@@ -56,7 +56,7 @@ test('useProgress gives true while a view loads and false after it finishes', as
   await render(
     <>
       <ViewProbe />
-      <ProgressProbe />
+      <BusyStateProbe />
     </>,
     { wrapper: Provider }
   )
@@ -69,7 +69,7 @@ test('useProgress gives true while a view loads and false after it finishes', as
   await expect.element(page.getByText('progress: no', { exact: true })).toBeVisible()
 })
 
-test('useProgress gives false after a view request fails', async () => {
+test('useIsBacklitBusy gives false after a view request fails', async () => {
   const server = invoiceServer()
   server.setResponse(INVOICE, {
     status: 500,
@@ -81,7 +81,7 @@ test('useProgress gives false after a view request fails', async () => {
   await render(
     <>
       <ViewProbe />
-      <ProgressProbe />
+      <BusyStateProbe />
     </>,
     { wrapper: Provider }
   )
@@ -94,14 +94,14 @@ test('useProgress gives false after a view request fails', async () => {
   await expect.element(page.getByText('progress: no', { exact: true })).toBeVisible()
 })
 
-test('useProgress gives true while a zone refreshes and false after it finishes', async () => {
+test('useIsBacklitBusy gives true while a zone refreshes and false after it finishes', async () => {
   const server = invoiceServer()
   const { Provider } = createDataTestProvider('/invoices/show/42', server)
 
   await render(
     <>
       <ViewProbe />
-      <ProgressProbe />
+      <BusyStateProbe />
     </>,
     { wrapper: Provider }
   )
@@ -118,7 +118,7 @@ test('useProgress gives true while a zone refreshes and false after it finishes'
   await expect.element(page.getByText('progress: no', { exact: true })).toBeVisible()
 })
 
-test('useProgress gives true while a router navigation is pending and false after it completes', async () => {
+test('useIsBacklitBusy gives true while a router navigation is pending and false after it completes', async () => {
   const server = createTestServer({ '/backlit/manifest': MANIFEST })
   const navigationController = createNavigationController('/invoices/index')
   const { Provider } = createDataTestProvider('/invoices/index', server, {
@@ -128,7 +128,7 @@ test('useProgress gives true while a router navigation is pending and false afte
   await render(
     <>
       <NavigationProbe links={['/customers/index']} />
-      <ProgressProbe />
+      <BusyStateProbe />
     </>,
     { wrapper: Provider }
   )
@@ -144,7 +144,7 @@ test('useProgress gives true while a router navigation is pending and false afte
   await expect.element(page.getByText('progress: no', { exact: true })).toBeVisible()
 })
 
-test('useProgress stays true while a view request is still running after a router navigation completes', async () => {
+test('useIsBacklitBusy stays true while a view request is still running after a router navigation completes', async () => {
   const server = invoiceServer()
   const navigationController = createNavigationController('/invoices/show/42')
   const { Provider } = createDataTestProvider('/invoices/show/42', server, {
@@ -154,7 +154,7 @@ test('useProgress stays true while a view request is still running after a route
   await render(
     <>
       <ViewProbe links={['/customers/index']} />
-      <ProgressProbe />
+      <BusyStateProbe />
     </>,
     { wrapper: Provider }
   )
@@ -176,8 +176,8 @@ test('useProgress stays true while a view request is still running after a route
   await expect.element(page.getByText('progress: no', { exact: true })).toBeVisible()
 })
 
-test('useProgress outside a DataProvider throws E_MISSING_DATA_PROVIDER', async () => {
-  const rendering = render(<ProgressProbe />)
+test('useIsBacklitBusy outside a DataProvider throws E_MISSING_DATA_PROVIDER', async () => {
+  const rendering = render(<BusyStateProbe />)
 
   await expect(rendering).rejects.toThrow(E_MISSING_DATA_PROVIDER)
   await expect(rendering).rejects.toMatchObject({ code: 'E_MISSING_DATA_PROVIDER' })

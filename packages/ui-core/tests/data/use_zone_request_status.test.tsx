@@ -639,21 +639,23 @@ test('useZoneRequestStatus unsubscribes from zones of an earlier view after navi
 test('useZoneRequestStatus preserves the result and failedZoneIds references across rerenders when no zone has failed', async () => {
   const server = invoiceServer()
   const { Provider } = createDataTestProvider('/invoices/show/42', server)
-  const records: {
+  const renderSnapshots: {
     rerenderClickCount: number
     zoneRequestStatus: ZoneRequestStatus
     failedZoneIds: string[]
   }[] = []
-  await render(<ZoneRequestStatusViewProbe records={records} />, { wrapper: Provider })
+  await render(<ZoneRequestStatusViewProbe renderSnapshots={renderSnapshots} />, {
+    wrapper: Provider,
+  })
   await expect.element(page.getByText('Activity v1', { exact: true })).toBeVisible()
-  await expect.poll(() => records.at(-1)?.rerenderClickCount).toBe(0)
-  const before = records.at(-1)
+  await expect.poll(() => renderSnapshots.at(-1)?.rerenderClickCount).toBe(0)
+  const before = renderSnapshots.at(-1)
   expect(before).toBeDefined()
 
   await userEvent.click(page.getByRole('button', { name: 'Rerender probe' }))
   await expect.element(page.getByText('rerender clicks: 1', { exact: true })).toBeVisible()
-  await expect.poll(() => records.at(-1)?.rerenderClickCount).toBe(1)
-  const after = records.at(-1)
+  await expect.poll(() => renderSnapshots.at(-1)?.rerenderClickCount).toBe(1)
+  const after = renderSnapshots.at(-1)
 
   expect(after).not.toBe(before)
   expect(after?.zoneRequestStatus).toBe(before?.zoneRequestStatus)
@@ -663,12 +665,14 @@ test('useZoneRequestStatus preserves the result and failedZoneIds references acr
 test('useZoneRequestStatus preserves the result and failedZoneIds references across rerenders while a zone stays failed', async () => {
   const server = invoiceServer()
   const { Provider } = createDataTestProvider('/invoices/show/42', server)
-  const records: {
+  const renderSnapshots: {
     rerenderClickCount: number
     zoneRequestStatus: ZoneRequestStatus
     failedZoneIds: string[]
   }[] = []
-  await render(<ZoneRequestStatusViewProbe records={records} />, { wrapper: Provider })
+  await render(<ZoneRequestStatusViewProbe renderSnapshots={renderSnapshots} />, {
+    wrapper: Provider,
+  })
   await expect.element(page.getByText('Activity v1', { exact: true })).toBeVisible()
   server.setResponse(ACTIVITY, {
     status: 500,
@@ -678,14 +682,14 @@ test('useZoneRequestStatus preserves the result and failedZoneIds references acr
   await expect
     .element(page.getByText('failed zone IDs: ["activity"]', { exact: true }))
     .toBeVisible()
-  await expect.poll(() => records.at(-1)?.failedZoneIds).toEqual(['activity'])
-  const before = records.at(-1)
+  await expect.poll(() => renderSnapshots.at(-1)?.failedZoneIds).toEqual(['activity'])
+  const before = renderSnapshots.at(-1)
   expect(before).toBeDefined()
 
   await userEvent.click(page.getByRole('button', { name: 'Rerender probe' }))
   await expect.element(page.getByText('rerender clicks: 1', { exact: true })).toBeVisible()
-  await expect.poll(() => records.at(-1)?.rerenderClickCount).toBe(1)
-  const after = records.at(-1)
+  await expect.poll(() => renderSnapshots.at(-1)?.rerenderClickCount).toBe(1)
+  const after = renderSnapshots.at(-1)
 
   expect(after).not.toBe(before)
   expect(after?.zoneRequestStatus).toBe(before?.zoneRequestStatus)

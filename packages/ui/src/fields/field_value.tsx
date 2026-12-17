@@ -39,6 +39,6 @@ export function FieldValue({
   )
 
   const ValueComponent = Component ?? registry.fallbackValue ?? FallbackValue
-  const record = new RecordValue(field, value)
-  return <ValueComponent field={record.field} value={record.value} />
+  const resolvedFieldValue = new RecordValue(field, value)
+  return <ValueComponent field={resolvedFieldValue.field} value={resolvedFieldValue.value} />
 }

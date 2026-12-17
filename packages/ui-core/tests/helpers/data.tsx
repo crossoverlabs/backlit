@@ -11,7 +11,7 @@ import {
   RouterProvider,
   useManifest,
   useNavigation,
-  useProgress,
+  useIsBacklitBusy,
   useRefresh,
   useRouter,
   useView,
@@ -491,10 +491,10 @@ export async function refreshZone(id: string): Promise<void> {
  * Count clicks on the rerender button separately.
  */
 export function ZoneRequestStatusViewProbe({
-  records,
+  renderSnapshots,
   links = NO_LINKS,
 }: {
-  records?: {
+  renderSnapshots?: {
     rerenderClickCount: number
     zoneRequestStatus: ZoneRequestStatus
     failedZoneIds: string[]
@@ -506,7 +506,7 @@ export function ZoneRequestStatusViewProbe({
   const zoneRequestStatus = useZoneRequestStatus(view.content)
   const [rerenderClickCount, setRerenderClickCount] = useState(0)
   useEffect(() => {
-    records?.push({
+    renderSnapshots?.push({
       rerenderClickCount,
       zoneRequestStatus,
       failedZoneIds: zoneRequestStatus.failedZoneIds,
@@ -569,13 +569,13 @@ export function SwitchableZoneRequestStatusProbe(): React.ReactElement {
 
 /** Shows the entries that `useNavigation` gives as links and JSON, plus optional extra links. */
 export function NavigationProbe({
-  navigation,
+  transformNavigation,
   links = NO_LINKS,
 }: {
-  navigation?: (entries: NavigationEntry[]) => NavigationEntry[]
+  transformNavigation?: (entries: NavigationEntry[]) => NavigationEntry[]
   links?: string[]
 }): React.ReactElement {
-  const entries = useNavigation(navigation)
+  const entries = useNavigation(transformNavigation)
   const { Link } = useRouter()
 
   return (
@@ -601,8 +601,8 @@ export function NavigationProbe({
   )
 }
 
-/** Shows whether `useProgress` is true or false. */
-export function ProgressProbe(): React.ReactElement {
-  const isBusy = useProgress()
+/** Shows whether `useIsBacklitBusy` is true or false. */
+export function BusyStateProbe(): React.ReactElement {
+  const isBusy = useIsBacklitBusy()
   return <p>progress: {isBusy ? 'yes' : 'no'}</p>
 }

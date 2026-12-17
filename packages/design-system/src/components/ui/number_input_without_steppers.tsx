@@ -27,7 +27,7 @@ const suffixClasses =
   'flex shrink-0 cursor-text items-center pr-2 pl-1 text-sm whitespace-nowrap text-muted-foreground select-none'
 
 /** Disable step buttons and arrow-key stepping when `steppers` is false. */
-function PlainNumberInput({
+function NumberInputWithoutSteppers({
   className,
   format,
   locale,
@@ -120,4 +120,4 @@ function PlainNumberInput({
   )
 }
 
-export { PlainNumberInput }
+export { NumberInputWithoutSteppers }

@@ -6,25 +6,25 @@ import { numberField } from '../helpers/fields.ts'
 test('merges record-specific options into the field', () => {
   const node = numberField({ decimals: 0 })
 
-  const record = new RecordValue(node, { value: 3, decimals: 2, max: 5 })
+  const resolvedFieldValue = new RecordValue(node, { value: 3, decimals: 2, max: 5 })
 
-  expect(record.field).toEqual({ ...node, decimals: 2, max: 5 })
+  expect(resolvedFieldValue.field).toEqual({ ...node, decimals: 2, max: 5 })
 })
 
 test('extracts the plain value from a wrapped record value', () => {
   const node = numberField({ decimals: 0 })
 
-  const record = new RecordValue(node, { value: 3, decimals: 2, max: 5 })
+  const resolvedFieldValue = new RecordValue(node, { value: 3, decimals: 2, max: 5 })
 
-  expect(record.value).toBe(3)
+  expect(resolvedFieldValue.value).toBe(3)
 })
 
 test('preserves null when unwrapping a record value', () => {
   const node = numberField()
 
-  const record = new RecordValue(node, { value: null, max: 5 })
+  const resolvedFieldValue = new RecordValue(node, { value: null, max: 5 })
 
-  expect(record.value).toBeNull()
+  expect(resolvedFieldValue.value).toBeNull()
 })
 
 test.each([
@@ -35,9 +35,9 @@ test.each([
 ])('leaves the field unchanged when the value is $label', ({ value }) => {
   const node = numberField()
 
-  const record = new RecordValue(node, value)
+  const resolvedFieldValue = new RecordValue(node, value)
 
-  expect(record.field).toBe(node)
+  expect(resolvedFieldValue.field).toBe(node)
 })
 
 test.each([
@@ -48,7 +48,7 @@ test.each([
 ])('keeps the value as it is when the value is $label', ({ value }) => {
   const node = numberField()
 
-  const record = new RecordValue(node, value)
+  const resolvedFieldValue = new RecordValue(node, value)
 
-  expect(record.value).toBe(value)
+  expect(resolvedFieldValue.value).toBe(value)
 })

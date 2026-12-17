@@ -3,7 +3,7 @@ import { expect, screen, waitFor } from 'storybook/test'
 
 import { FieldStory } from '../src/field_story.tsx'
 import { numberField } from '../src/fields.ts'
-import { joinedText } from '../src/joined_text.ts'
+import { createJoinedTextMatcher } from '../src/create_joined_text_matcher.ts'
 
 const meta = {
   title: 'Fields/Number',
@@ -620,7 +620,9 @@ export const SummaryBarTooltip: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.hover(canvas.getByRole('meter', { name: 'Stock' }))
     await waitFor(() =>
-      expect(screen.getByText(joinedText('42% · $4,200.00 / $10,000.00'))).toBeVisible()
+      expect(
+        screen.getByText(createJoinedTextMatcher('42% · $4,200.00 / $10,000.00'))
+      ).toBeVisible()
     )
   },
 }

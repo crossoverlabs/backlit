@@ -72,7 +72,7 @@ export function useZoneRequestStatus(content: Slot): ZoneRequestStatus {
     }
 
     updateSlowZoneStatus()
-    const unsubscribe = zones.subscribeFetches(updateSlowZoneStatus)
+    const unsubscribe = zones.subscribeToFetchesAndCacheWrites(updateSlowZoneStatus)
     return () => {
       unsubscribe()
       if (timer !== undefined) {

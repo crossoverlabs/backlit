@@ -6,13 +6,11 @@ import {
   DefectsProvider,
   E_MISSING_DEFECTS_PROVIDER,
   useReportDefect,
-  useDefect,
   type Defect,
   type DefectReporter,
 } from '../../src/main.ts'
 
 test('accepts a defect message or undefined and returns void', () => {
-  expectTypeOf(useDefect).toEqualTypeOf<typeof useReportDefect>()
   expectTypeOf(useReportDefect).parameters.toEqualTypeOf<[message: string | undefined]>()
   expectTypeOf(useReportDefect).returns.toBeVoid()
 })

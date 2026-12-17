@@ -7,7 +7,7 @@ import {
   type E_MISSING_DATA_PROVIDER,
   useManifest,
   useNavigation,
-  useProgress,
+  useIsBacklitBusy,
   useRefresh,
   useView,
   useViewAddress,
@@ -20,7 +20,7 @@ import {
   type RefreshTarget,
   type RequestError,
   type RequestState,
-  type ShellEntry,
+  type ShellNavigationEntry,
   type ZoneRequestStatus,
 } from '../../src/main.ts'
 
@@ -164,19 +164,25 @@ test('useZoneRequestStatus refuses a single zone node in place of a slot', () =>
   useZoneRequestStatus(node)
 })
 
-test('NavigationEntry has label and to, and ShellEntry adds active', () => {
+test('NavigationEntry has label and to, and ShellNavigationEntry adds active', () => {
   expectTypeOf<NavigationEntry>().toEqualTypeOf<{ label: string; to: string }>()
-  expectTypeOf<ShellEntry>().toEqualTypeOf<{ label: string; to: string; active: boolean }>()
+  expectTypeOf<ShellNavigationEntry>().toEqualTypeOf<{
+    label: string
+    to: string
+    active: boolean
+  }>()
 })
 
-test('useNavigation takes an optional transform of NavigationEntry[] and returns ShellEntry[]', () => {
+test('useNavigation takes an optional transform of NavigationEntry[] and returns ShellNavigationEntry[]', () => {
   expectTypeOf(useNavigation).toEqualTypeOf<
-    (navigation?: (entries: NavigationEntry[]) => NavigationEntry[]) => ShellEntry[]
+    (
+      transformNavigation?: (entries: NavigationEntry[]) => NavigationEntry[]
+    ) => ShellNavigationEntry[]
   >()
-  expectTypeOf(useNavigation()).toEqualTypeOf<ShellEntry[]>()
+  expectTypeOf(useNavigation()).toEqualTypeOf<ShellNavigationEntry[]>()
   expectTypeOf(
     useNavigation((entries) => [...entries, { label: 'Reports', to: '/reports' }])
-  ).toEqualTypeOf<ShellEntry[]>()
+  ).toEqualTypeOf<ShellNavigationEntry[]>()
 })
 
 test('useNavigation refuses a static array in place of a function', () => {
@@ -189,12 +195,12 @@ test('useNavigation refuses a function that returns entries missing to', () => {
   useNavigation((entries) => [...entries, { label: 'Reports' }])
 })
 
-test('useProgress takes no arguments and returns a boolean', () => {
-  expectTypeOf(useProgress).parameters.toEqualTypeOf<[]>()
-  expectTypeOf(useProgress).returns.toEqualTypeOf<boolean>()
+test('useIsBacklitBusy takes no arguments and returns a boolean', () => {
+  expectTypeOf(useIsBacklitBusy).parameters.toEqualTypeOf<[]>()
+  expectTypeOf(useIsBacklitBusy).returns.toEqualTypeOf<boolean>()
 })
 
-test('useProgress refuses arguments', () => {
-  // @ts-expect-error useProgress takes no arguments
-  useProgress('manifest')
+test('useIsBacklitBusy refuses arguments', () => {
+  // @ts-expect-error useIsBacklitBusy takes no arguments
+  useIsBacklitBusy('manifest')
 })

@@ -14,7 +14,7 @@ import type { ContentResult } from '../types.ts'
 import { useData } from './data_provider.tsx'
 import { RequestStatus } from './request_status.ts'
 import { ResponseReader } from './response_reader.ts'
-import { useSlow } from './use_slow.ts'
+import { useIsRequestSlow } from './use_is_request_slow.ts'
 import { ViewPath } from './view_path.ts'
 
 /** The content of a view before its first response. */
@@ -40,7 +40,7 @@ export function useView(address: ViewTargetAddress | null): ContentResult {
         address === null
           ? skipToken
           : async ({ signal }) => {
-              const startedAtMilliseconds = await zones.cancelNestedZoneRequests(
+              const startedAtMilliseconds = await zones.cancelChildZoneRequests(
                 client.getQueryData<Slot>(key)
               )
               const url = new ViewPath(`${endpoint}/views`).pathOf(address)
@@ -56,7 +56,7 @@ export function useView(address: ViewTargetAddress | null): ContentResult {
   return {
     content: query.data ?? NO_CONTENT,
     state: status.state(),
-    slow: useSlow(query.isFetching ? JSON.stringify(key) : null),
+    slow: useIsRequestSlow(query.isFetching ? JSON.stringify(key) : null),
     error: status.error(),
   }
 }

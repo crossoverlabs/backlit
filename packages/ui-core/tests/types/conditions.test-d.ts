@@ -94,6 +94,6 @@ test('rejects a value that is not a condition', () => {
 test('returns condition paths as strings', () => {
   const check = new ConditionCheck(condition)
 
-  expectTypeOf(check.paths).parameters.toEqualTypeOf<[]>()
-  expectTypeOf(check.paths).returns.toEqualTypeOf<string[]>()
+  expectTypeOf(check.pathsToWatch).parameters.toEqualTypeOf<[]>()
+  expectTypeOf(check.pathsToWatch).returns.toEqualTypeOf<string[]>()
 })

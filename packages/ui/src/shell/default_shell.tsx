@@ -11,7 +11,7 @@ import { Icon, ProgressBar, Skeleton } from '@usebacklit/design-system'
 import {
   useManifest,
   useNavigation,
-  useProgress,
+  useIsBacklitBusy,
   useRouter,
   type NavigationEntry,
 } from '@usebacklit/ui'
@@ -31,12 +31,12 @@ const SIDEBAR_SKELETON_WIDTHS = ['72%', '56%', '84%', '64%', '48%'] as const
  * with no extra imports.
  */
 export function DefaultShell({
-  navigation,
+  transformNavigation,
   sidebarOpen,
   onSidebarOpenChange,
   children,
 }: {
-  navigation?: (entries: NavigationEntry[]) => NavigationEntry[]
+  transformNavigation?: (entries: NavigationEntry[]) => NavigationEntry[]
   sidebarOpen?: boolean
   onSidebarOpenChange?: (open: boolean) => void
   children: React.ReactNode
@@ -46,8 +46,8 @@ export function DefaultShell({
 
   const { Link } = useRouter()
   const { manifest, state: manifestState } = useManifest()
-  const entries = useNavigation(navigation)
-  const isBusy = useProgress()
+  const entries = useNavigation(transformNavigation)
+  const isBusy = useIsBacklitBusy()
 
   const isManifestLoading = manifest === null && manifestState === 'loading'
   const activeEntry = entries.find((entry) => entry.active)

@@ -1,7 +1,7 @@
 import type * as React from 'react'
 import type { NumberField as NumberFieldPrimitive } from '@base-ui/react/number-field'
 
-import { PlainNumberInput } from './plain_number_input.tsx'
+import { NumberInputWithoutSteppers } from './number_input_without_steppers.tsx'
 import { SteppedNumberInput } from './stepped_number_input.tsx'
 
 /**
@@ -31,7 +31,7 @@ function NumberInput({
     return <SteppedNumberInput data-slot="number-input" {...props} />
   }
 
-  return <PlainNumberInput data-slot="number-input" {...props} />
+  return <NumberInputWithoutSteppers data-slot="number-input" {...props} />
 }
 
 export { NumberInput }

@@ -72,7 +72,7 @@ export class Currency {
    * Convert minor units to an amount. For example, 120050 cents becomes 1200.5
    * USD.
    */
-  toAmount(minorUnits: number): number {
+  toMajorUnits(minorUnits: number): number {
     return minorUnits / 10 ** this.fractionDigits()
   }
 

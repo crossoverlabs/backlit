@@ -16,8 +16,8 @@ import type { Field } from '@usebacklit/protocol'
  *
  * @example
  * ```ts
- * const record = new RecordValue(node, { value: 3, max: 5 })
- * // record.field is { ...node, max: 5 }, record.value is 3
+ * const resolvedFieldValue = new RecordValue(node, { value: 3, max: 5 })
+ * // resolvedFieldValue.field is { ...node, max: 5 }, resolvedFieldValue.value is 3
  * ```
  */
 export class RecordValue<F extends Field = Field> {

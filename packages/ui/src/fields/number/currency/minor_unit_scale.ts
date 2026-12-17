@@ -22,7 +22,7 @@ export class MinorUnitScale implements NumberScale {
   }
 
   toDisplayValue(minorUnits: number | null): number | null {
-    return minorUnits === null ? null : this.#currency.toAmount(minorUnits)
+    return minorUnits === null ? null : this.#currency.toMajorUnits(minorUnits)
   }
 
   toFormValue(amount: number | null): number | null {
@@ -30,6 +30,6 @@ export class MinorUnitScale implements NumberScale {
   }
 
   toInputLimit(minorUnits: number | undefined): number | undefined {
-    return minorUnits === undefined ? undefined : this.#currency.toAmount(minorUnits)
+    return minorUnits === undefined ? undefined : this.#currency.toMajorUnits(minorUnits)
   }
 }

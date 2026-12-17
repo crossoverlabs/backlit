@@ -12,7 +12,7 @@ import type { NumberField } from '@usebacklit/protocol'
 
 import { KnownUnitInput } from './known_unit_input.tsx'
 import { MeasurementUnit } from './measurement_unit.ts'
-import { MissingUnitInput } from './missing_unit_input.tsx'
+import { UnitInputFallback } from './unit_input_fallback.tsx'
 import type { FieldInputProps } from '../../../types.ts'
 
 /**
@@ -25,7 +25,7 @@ export function UnitInput(
   const unit = MeasurementUnit.fromField(props.field)
 
   if (unit === undefined) {
-    return <MissingUnitInput {...props} />
+    return <UnitInputFallback {...props} />
   }
   return <KnownUnitInput {...props} unit={unit} />
 }

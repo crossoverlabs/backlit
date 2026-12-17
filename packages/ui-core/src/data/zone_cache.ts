@@ -66,7 +66,7 @@ export class ZoneCache {
    * data updates that can add or remove nested zones (skipping query creation
    * during render). Returns a function that unsubscribes.
    */
-  subscribeFetches(listener: () => void): () => void {
+  subscribeToFetchesAndCacheWrites(listener: () => void): () => void {
     this.#listeners.add(listener)
     const unsubscribeCache = this.#client.getQueryCache().subscribe((event) => {
       if (event.type === 'updated' && event.action.type === 'success') {
@@ -125,7 +125,7 @@ export class ZoneCache {
    * Stop at each zone boundary. Return the parent request’s start time
    * in milliseconds so we can detect newer zone data.
    */
-  async cancelNestedZoneRequests(content: Slot | undefined): Promise<number> {
+  async cancelChildZoneRequests(content: Slot | undefined): Promise<number> {
     const cancellationPromises: Promise<void>[] = []
     this.#visitDirectZones(content ?? [], (zone) => {
       cancellationPromises.push(this.#client.cancelQueries({ queryKey: this.keyOf(zone.id) }))
@@ -142,10 +142,10 @@ export class ZoneCache {
     this.#visitDirectZones(content, (zone) => {
       const key = this.keyOf(zone.id)
       const state = this.#client.getQueryState(key)
-      const hasNewerRequest =
+      const isFetchingOrUpdatedSinceStart =
         state !== undefined &&
         (state.fetchStatus === 'fetching' || state.dataUpdatedAt > startedAtMilliseconds)
-      if (hasNewerRequest) {
+      if (isFetchingOrUpdatedSinceStart) {
         return
       }
       this.#client.setQueryData(key, zone.slots.content)

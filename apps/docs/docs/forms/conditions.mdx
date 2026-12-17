@@ -362,7 +362,7 @@ Check that the values returned by `get` match the operator. When an ordering, te
 
 If you build a custom form renderer on `@usebacklit/ui-core`, use `ConditionCheck` to evaluate protocol `Condition` objects against your form state without depending on a specific form library.
 
-Create one `ConditionCheck` instance per condition by calling `new ConditionCheck(condition)`. Call `paths()` on the check instance to get the list of form paths the condition reads, so your UI subscribes only to the fields that can affect the result. For a repeater quantifier, `paths()` returns the repeater's array path because a change to any item changes the array.
+Create one `ConditionCheck` instance per condition by calling `new ConditionCheck(condition)`. Call `pathsToWatch()` on the check instance to get the list of form paths the condition reads, so your UI subscribes only to the fields that can affect the result. For a repeater quantifier, `pathsToWatch()` returns the repeater's array path because a change to any item changes the array.
 
 Call `evaluate(options)` with a `ConditionCheckOptions` object (`{ values, get, onDefect }`):
 
@@ -370,7 +370,7 @@ Call `evaluate(options)` with a `ConditionCheckOptions` object (`{ values, get, 
 - `get(source, path)`: a function that reads `path` inside `source`. `ConditionCheck` calls `get(values, path)` at the top level and `get(item, path)` for each row inside a quantifier. The `get` utility from `react-hook-form` matches this signature directly.
 - `onDefect`: a `DefectReporter` that receives runtime shape mismatches (such as comparing a string with a number).
 
-In the following example, a custom gate subscribes to the paths returned by `check.paths()` and evaluates the condition using `react-hook-form`'s `get` helper and `useReportDefect` from `@usebacklit/ui-core`:
+In the following example, a custom gate subscribes to the paths returned by `check.pathsToWatch()` and evaluates the condition using `react-hook-form`'s `get` helper and `useReportDefect` from `@usebacklit/ui-core`:
 
 ```tsx title="src/components/condition_gate.tsx"
 import type { Condition } from '@usebacklit/protocol'
@@ -386,7 +386,7 @@ export function ConditionGate({
 }) {
   const { control, getValues } = useFormContext()
   const check = new ConditionCheck(condition) // [!code highlight]
-  const watchedPaths = check.paths() // [!code highlight]
+  const watchedPaths = check.pathsToWatch() // [!code highlight]
   useWatch({ control, name: watchedPaths })
 
   let defectMessage: string | undefined

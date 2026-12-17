@@ -112,7 +112,7 @@ test('when two manifest entries share a resource, useNavigation marks only the e
   )
 })
 
-test('useNavigation passes manifest entries through the navigation function so a custom page can be added', async () => {
+test('useNavigation passes manifest entries through transformNavigation so a custom page can be added', async () => {
   const server = createTestServer({
     '/backlit/manifest': createManifestResponse([
       { label: 'Invoices', to: { resource: 'invoices', view: 'index' } },
@@ -122,7 +122,7 @@ test('useNavigation passes manifest entries through the navigation function so a
 
   await render(
     <NavigationProbe
-      navigation={(entries) => [...entries, { label: 'Reports', to: '/reports' }]}
+      transformNavigation={(entries) => [...entries, { label: 'Reports', to: '/reports' }]}
     />,
     { wrapper: Provider }
   )
@@ -145,7 +145,7 @@ test('a custom entry is active only on its own path, not on another path with th
 
   await render(
     <NavigationProbe
-      navigation={(entries) => [...entries, { label: 'Monthly', to: '/reports/monthly' }]}
+      transformNavigation={(entries) => [...entries, { label: 'Monthly', to: '/reports/monthly' }]}
     />,
     { wrapper: Provider }
   )
@@ -167,7 +167,9 @@ test('when a custom entry links to the root path, only that custom entry is acti
   const { Provider } = createDataTestProvider('/', server)
 
   await render(
-    <NavigationProbe navigation={(entries) => [{ label: 'Overview', to: '/' }, ...entries]} />,
+    <NavigationProbe
+      transformNavigation={(entries) => [{ label: 'Overview', to: '/' }, ...entries]}
+    />,
     { wrapper: Provider }
   )
 
@@ -203,7 +205,7 @@ test('useNavigation updates the active entry when the person navigates to anothe
     .not.toHaveAttribute('aria-current')
 })
 
-test('useNavigation gives an empty list while the manifest loads with no navigation function', async () => {
+test('useNavigation gives an empty list while the manifest loads without transformNavigation', async () => {
   const server = createTestServer({
     '/backlit/manifest': createManifestResponse([
       { label: 'Invoices', to: { resource: 'invoices', view: 'index' } },
@@ -217,7 +219,7 @@ test('useNavigation gives an empty list while the manifest loads with no navigat
   await expect.element(page.getByTestId('entries')).toHaveTextContent('[]')
 })
 
-test('useNavigation passes an empty list to the navigation function while the manifest loads', async () => {
+test('useNavigation passes an empty list to transformNavigation while the manifest loads', async () => {
   const server = createTestServer({
     '/backlit/manifest': createManifestResponse([
       { label: 'Invoices', to: { resource: 'invoices', view: 'index' } },
@@ -228,7 +230,7 @@ test('useNavigation passes an empty list to the navigation function while the ma
 
   await render(
     <NavigationProbe
-      navigation={(entries) => [...entries, { label: 'Reports', to: '/reports' }]}
+      transformNavigation={(entries) => [...entries, { label: 'Reports', to: '/reports' }]}
     />,
     { wrapper: Provider }
   )
@@ -248,7 +250,7 @@ test('useNavigation marks no entry active on an unmatched non-view path', async 
 
   await render(
     <NavigationProbe
-      navigation={(entries) => [...entries, { label: 'Reports', to: '/reports' }]}
+      transformNavigation={(entries) => [...entries, { label: 'Reports', to: '/reports' }]}
     />,
     { wrapper: Provider }
   )

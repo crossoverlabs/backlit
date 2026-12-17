@@ -12,7 +12,7 @@ import type { NumberField } from '@usebacklit/protocol'
 
 import { Currency } from './currency.ts'
 import { KnownCurrencyInput } from './known_currency_input.tsx'
-import { MissingCurrencyInput } from './missing_currency_input.tsx'
+import { CurrencyInputFallback } from './currency_input_fallback.tsx'
 import type { FieldInputProps } from '../../../types.ts'
 
 /**
@@ -25,7 +25,7 @@ export function CurrencyInput(
   const currency = Currency.fromField(props.field)
 
   if (currency === undefined) {
-    return <MissingCurrencyInput {...props} />
+    return <CurrencyInputFallback {...props} />
   }
   return <KnownCurrencyInput {...props} currency={currency} />
 }

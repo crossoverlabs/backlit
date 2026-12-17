@@ -9,10 +9,10 @@ import { numberField, createFieldTestProvider } from './helpers/fields.tsx'
 test('de-DE places the record’s euro symbol after the amount', async () => {
   const { Provider } = createFieldTestProvider()
   const node = numberField({ role: 'input', variant: 'input', format: 'currency' })
-  const record = new RecordValue(node, { value: 1200, currency: 'EUR' })
+  const resolvedFieldValue = new RecordValue(node, { value: 1200, currency: 'EUR' })
   await render(
-    <TestForm values={{ stock: record.value }}>
-      <FieldInput field={record.field} name="stock" />
+    <TestForm values={{ stock: resolvedFieldValue.value }}>
+      <FieldInput field={resolvedFieldValue.field} name="stock" />
     </TestForm>,
     { wrapper: Provider }
   )

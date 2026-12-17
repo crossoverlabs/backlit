@@ -806,7 +806,7 @@ Record options override the field settings. If multiple callbacks set the same o
 
 `FieldValue` merges the record’s options into `field` before rendering a built-in or custom component. The component receives the plain number in `value`. For inputs, use `RecordValue` from `@usebacklit/ui` to separate the value from its options before initializing the form.
 
-Use the `defaultValue` returned by `prepareInputField` to initialize the form. The helper passes `record.field` to `FieldInput` with the record’s options already applied.
+Use the `defaultValue` returned by `prepareInputField` to initialize the form. The helper passes `resolvedFieldValue.field` to `FieldInput` with the record’s options already applied.
 
 ```tsx title="src/components/order_field.tsx"
 import type { NumberField } from '@usebacklit/protocol'
@@ -815,11 +815,11 @@ import { FieldInput, RecordValue } from '@usebacklit/ui'
 type InputNumberField = Extract<NumberField, { role: 'input' }>
 
 export function prepareInputField(node: InputNumberField, recordValue: unknown) {
-  const record = new RecordValue(node, recordValue) // [!code highlight]
+  const resolvedFieldValue = new RecordValue(node, recordValue) // [!code highlight]
 
   return {
-    defaultValue: record.value,
-    input: <FieldInput field={record.field} name={record.field.name} />,
+    defaultValue: resolvedFieldValue.value,
+    input: <FieldInput field={resolvedFieldValue.field} name={resolvedFieldValue.field.name} />,
   }
 }
 ```

@@ -417,7 +417,7 @@ describe('ConditionCheck | quantifiers', () => {
   })
 })
 
-describe('ConditionCheck | paths', () => {
+describe('ConditionCheck | pathsToWatch', () => {
   test('lists the left path, right operand path and quantifier array path', () => {
     const condition = group(
       'all',
@@ -426,6 +426,11 @@ describe('ConditionCheck | paths', () => {
       predicate('estimate', 'filled'),
       quantifier('lines', 'some', predicate('isGift', 'eq', { value: true }))
     )
-    expect(new ConditionCheck(condition).paths()).toEqual(['estimate', 'budget', 'status', 'lines'])
+    expect(new ConditionCheck(condition).pathsToWatch()).toEqual([
+      'estimate',
+      'budget',
+      'status',
+      'lines',
+    ])
   })
 })

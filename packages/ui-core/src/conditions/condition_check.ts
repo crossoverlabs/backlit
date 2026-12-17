@@ -9,11 +9,11 @@
 
 import type { Condition, ConditionPredicate, ConditionQuantifier } from '@usebacklit/protocol'
 import type { DefectReporter } from '../defects/defect_reporters.ts'
-import type { ConditionCheckOptions, ReportPredicateDefect, ValueState } from '../types.ts'
+import type { ConditionCheckOptions, ReportPredicateDefect, ValueStatePredicate } from '../types.ts'
 import { ConditionValue } from './condition_value.ts'
 
 /**
- * Evaluates a condition against form values. Use `paths()` to find the fields
+ * Evaluates a condition against form values. Use `pathsToWatch()` to find the fields
  * to watch. Run `evaluate()` again when any of their values change.
  */
 export class ConditionCheck {
@@ -27,7 +27,7 @@ export class ConditionCheck {
    * Returns the paths a subscriber needs to watch. For `some` and `every`,
    * watching the array covers changes to any of its items.
    */
-  paths(): string[] {
+  pathsToWatch(): string[] {
     const paths = new Set<string>()
 
     const visit = (member: Condition) => {
@@ -146,7 +146,7 @@ export class ConditionCheck {
   }
 
   /** Tests the state of the left value: missing, null, empty or filled. */
-  #testValueState(op: ValueState['op'], left: ConditionValue): boolean {
+  #testValueState(op: ValueStatePredicate['op'], left: ConditionValue): boolean {
     switch (op) {
       case 'missing':
         return left.isMissing()

@@ -5,11 +5,11 @@ import { RecordValue } from '../../src/main.ts'
 
 test('preserves the field type and exposes the value as unknown', () => {
   const node = {} as NumberField
-  const record = new RecordValue(node, { value: 3, max: 5 })
+  const resolvedFieldValue = new RecordValue(node, { value: 3, max: 5 })
 
-  expectTypeOf(record).toEqualTypeOf<RecordValue<NumberField>>()
-  expectTypeOf(record.field).toEqualTypeOf<NumberField>()
-  expectTypeOf(record.value).toEqualTypeOf<unknown>()
+  expectTypeOf(resolvedFieldValue).toEqualTypeOf<RecordValue<NumberField>>()
+  expectTypeOf(resolvedFieldValue.field).toEqualTypeOf<NumberField>()
+  expectTypeOf(resolvedFieldValue.value).toEqualTypeOf<unknown>()
 })
 
 test('keeps the narrowed role of the field', () => {
@@ -37,14 +37,14 @@ test('rejects a type parameter that is not a field node', () => {
 })
 
 test('makes field and value read-only', () => {
-  const record = new RecordValue({} as BooleanField, true)
+  const resolvedFieldValue = new RecordValue({} as BooleanField, true)
 
   expectTypeOf(() => {
     // @ts-expect-error field is read-only
-    record.field = {} as BooleanField
+    resolvedFieldValue.field = {} as BooleanField
   }).toBeFunction()
   expectTypeOf(() => {
     // @ts-expect-error value is read-only
-    record.value = false
+    resolvedFieldValue.value = false
   }).toBeFunction()
 })

@@ -113,11 +113,11 @@ export function shellProvider(
 /** Stateful parent controlling `DefaultShell`'s `sidebarOpen` prop. */
 export function ControlledShell({
   initialOpen,
-  navigation,
+  transformNavigation,
   children,
 }: {
   initialOpen: boolean
-  navigation?: (entries: NavigationEntry[]) => NavigationEntry[]
+  transformNavigation?: (entries: NavigationEntry[]) => NavigationEntry[]
   children: React.ReactNode
 }): React.ReactElement {
   const [open, setOpen] = useState(initialOpen)
@@ -126,7 +126,7 @@ export function ControlledShell({
     <DefaultShell
       sidebarOpen={open}
       onSidebarOpenChange={setOpen}
-      {...(navigation !== undefined ? { navigation } : {})}
+      {...(transformNavigation !== undefined ? { transformNavigation } : {})}
     >
       {children}
     </DefaultShell>
@@ -134,7 +134,7 @@ export function ControlledShell({
 }
 
 /** A custom navigation transform that appends a "Reports" custom page entry. */
-export function withReportsEntry(entries: NavigationEntry[]): NavigationEntry[] {
+export function addReportsEntry(entries: NavigationEntry[]): NavigationEntry[] {
   return [...entries, { label: 'Reports', to: '/reports' }]
 }
 

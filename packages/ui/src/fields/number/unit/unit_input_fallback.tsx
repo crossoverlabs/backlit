@@ -17,7 +17,7 @@ import type { FieldInputProps } from '../../../types.ts'
 /**
  * Report the missing or unsupported unit and fall back to a plain number.
  */
-export function MissingUnitInput(
+export function UnitInputFallback(
   props: FieldInputProps<Extract<NumberField, { role: 'input'; format: 'unit' }>>
 ): React.ReactElement {
   useReportDefect(

@@ -14,7 +14,7 @@ import type { ContentResult } from '../types.ts'
 import { useData } from './data_provider.tsx'
 import { RequestStatus } from './request_status.ts'
 import { ResponseReader } from './response_reader.ts'
-import { useSlow } from './use_slow.ts'
+import { useIsRequestSlow } from './use_is_request_slow.ts'
 
 /** The header that names the zone node that the client refreshes. */
 const ZONE_ID_HEADER = 'x-backlit-zone-id'
@@ -38,7 +38,7 @@ export function useZone(node: ZoneNode): ContentResult {
       queryFn: async ({ signal }) => {
         const finishZoneFetch = zones.startFetch(node.id)
         try {
-          const startedAtMilliseconds = await zones.cancelNestedZoneRequests(
+          const startedAtMilliseconds = await zones.cancelChildZoneRequests(
             client.getQueryData(key)
           )
           const { resource, zone, args = [] } = node.address
@@ -63,7 +63,7 @@ export function useZone(node: ZoneNode): ContentResult {
   return {
     content: query.data,
     state: status.state(),
-    slow: useSlow(query.isFetching ? node.id : null),
+    slow: useIsRequestSlow(query.isFetching ? node.id : null),
     error: status.error(),
   }
 }

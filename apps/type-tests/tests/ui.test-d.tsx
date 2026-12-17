@@ -8,12 +8,12 @@ import {
   FieldInput,
   FieldValue,
   useNavigation,
-  useProgress,
+  useIsBacklitBusy,
   type ComponentRegistry,
   type FieldInputProps,
   type FieldValueProps,
   type NavigationEntry,
-  type ShellEntry,
+  type ShellNavigationEntry,
 } from '@usebacklit/ui'
 import { createMemoryRouter } from '@usebacklit/ui/memory-router'
 
@@ -93,17 +93,20 @@ test('a text badge accepts the custom brand tone', () => {
   expectTypeOf(<FieldValue field={node} value="Pro" />).toEqualTypeOf<React.JSX.Element>()
 })
 
-test('renders DefaultShell and its navigation and progress hooks from the built ui package', () => {
+test('renders DefaultShell and its navigation and busy state hooks from the built ui package', () => {
   function AppShell({ children }: { children: React.ReactNode }) {
     const entries = useNavigation((items) => [...items, { label: 'Reports', to: '/reports' }])
-    const isBusy = useProgress()
+    const isBusy = useIsBacklitBusy()
 
-    expectTypeOf(entries).toEqualTypeOf<ShellEntry[]>()
+    expectTypeOf(entries).toEqualTypeOf<ShellNavigationEntry[]>()
     expectTypeOf(isBusy).toEqualTypeOf<boolean>()
 
     return (
       <DefaultShell
-        navigation={(items: NavigationEntry[]) => [...items, { label: 'Reports', to: '/reports' }]}
+        transformNavigation={(items: NavigationEntry[]) => [
+          ...items,
+          { label: 'Reports', to: '/reports' },
+        ]}
         sidebarOpen
         onSidebarOpenChange={(_open: boolean) => {}}
       >

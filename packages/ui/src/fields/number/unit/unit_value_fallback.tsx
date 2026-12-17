@@ -15,7 +15,7 @@ import type { NumberDisplayComponent } from '../number_display_component.ts'
 /**
  * Report the missing or unsupported unit and display a dash.
  */
-export function MissingUnitValue({
+export function UnitValueFallback({
   fieldName,
   numberDisplay: NumberDisplay,
 }: {

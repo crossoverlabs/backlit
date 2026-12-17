@@ -32,10 +32,10 @@ export type ConditionCheckOptions = {
 }
 
 /** A predicate that reads a right operand. */
-export type Comparison = Extract<ConditionPredicate, { right: ConditionOperand }>
+export type BinaryPredicate = Extract<ConditionPredicate, { right: ConditionOperand }>
 
 /** A predicate that reads only the state of its left path. */
-export type ValueState = Exclude<ConditionPredicate, Comparison>
+export type ValueStatePredicate = Exclude<ConditionPredicate, BinaryPredicate>
 
 /** Report why the current predicate could not compare its operands. */
 export type ReportPredicateDefect = (detail: string) => void
@@ -159,7 +159,7 @@ export type NavigationEntry = {
 }
 
 /** One entry of the navigation ready for the shell to render, with `active`. */
-export type ShellEntry = {
+export type ShellNavigationEntry = {
   label: string
   to: string
   active: boolean

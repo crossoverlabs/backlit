@@ -12,7 +12,7 @@ import type { NumberField } from '@usebacklit/protocol'
 
 import { Currency } from './currency.ts'
 import { KnownCurrencyValue } from './known_currency_value.tsx'
-import { MissingCurrencyValue } from './missing_currency_value.tsx'
+import { CurrencyValueFallback } from './currency_value_fallback.tsx'
 import type { NumberFormatValueProps } from '../number_display_component.ts'
 
 /**
@@ -29,7 +29,7 @@ export function CurrencyValue({
     return <NumberDisplay value={null} />
   }
   if (currency === undefined) {
-    return <MissingCurrencyValue fieldName={props.field.name} numberDisplay={NumberDisplay} />
+    return <CurrencyValueFallback fieldName={props.field.name} numberDisplay={NumberDisplay} />
   }
   return (
     <KnownCurrencyValue

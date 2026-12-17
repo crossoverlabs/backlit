@@ -14,7 +14,7 @@ import {
   ShellLink,
   shellProvider,
   shellServer,
-  withReportsEntry,
+  addReportsEntry,
 } from './helpers/shell.tsx'
 
 test('DefaultShell renders the header, sidebar, breadcrumb, and main content panel', async () => {
@@ -219,12 +219,12 @@ test('DefaultShell shows no breadcrumb items when no navigation entry is active'
   await expect.element(breadcrumb.getByRole('listitem')).not.toBeInTheDocument()
 })
 
-test('DefaultShell passes manifest entries through navigation so an app can add a custom page entry', async () => {
+test('DefaultShell passes manifest entries through transformNavigation so an app can add a custom page entry', async () => {
   const server = shellServer()
   const { Provider } = shellProvider('/', { fetch: server.fetch })
 
   await render(
-    <DefaultShell navigation={withReportsEntry}>
+    <DefaultShell transformNavigation={addReportsEntry}>
       <h1>Workspace</h1>
     </DefaultShell>,
     { wrapper: Provider }
@@ -241,7 +241,7 @@ test('DefaultShell marks a custom navigation entry active in the sidebar when cl
   const { Provider } = shellProvider('/', { fetch: server.fetch })
 
   await render(
-    <DefaultShell navigation={withReportsEntry}>
+    <DefaultShell transformNavigation={addReportsEntry}>
       <h1>Workspace</h1>
     </DefaultShell>,
     { wrapper: Provider }
@@ -260,7 +260,7 @@ test('DefaultShell updates the breadcrumb to a custom navigation entry label whe
   const { Provider } = shellProvider('/', { fetch: server.fetch })
 
   await render(
-    <DefaultShell navigation={withReportsEntry}>
+    <DefaultShell transformNavigation={addReportsEntry}>
       <h1>Workspace</h1>
     </DefaultShell>,
     { wrapper: Provider }
@@ -722,7 +722,7 @@ test('DefaultShell has no axe-core violations in light mode when loaded', async 
   const { Provider } = shellProvider('/', { fetch: server.fetch })
 
   await render(
-    <DefaultShell navigation={withReportsEntry}>
+    <DefaultShell transformNavigation={addReportsEntry}>
       <h1>Invoices</h1>
     </DefaultShell>,
     { wrapper: Provider }
@@ -738,7 +738,7 @@ test('DefaultShell has no axe-core violations in dark mode when loaded', async (
   const { Provider } = shellProvider('/', { fetch: server.fetch })
 
   await render(
-    <DefaultShell navigation={withReportsEntry}>
+    <DefaultShell transformNavigation={addReportsEntry}>
       <h1>Invoices</h1>
     </DefaultShell>,
     { wrapper: Provider }

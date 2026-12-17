@@ -15,7 +15,7 @@ import type { NumberDisplayComponent } from '../number_display_component.ts'
 /**
  * Report the missing or invalid currency code and display a dash.
  */
-export function MissingCurrencyValue({
+export function CurrencyValueFallback({
   fieldName,
   numberDisplay: NumberDisplay,
 }: {

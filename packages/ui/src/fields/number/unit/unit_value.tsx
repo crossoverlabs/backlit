@@ -12,7 +12,7 @@ import type { NumberField } from '@usebacklit/protocol'
 
 import { KnownUnitValue } from './known_unit_value.tsx'
 import { MeasurementUnit } from './measurement_unit.ts'
-import { MissingUnitValue } from './missing_unit_value.tsx'
+import { UnitValueFallback } from './unit_value_fallback.tsx'
 import type { NumberFormatValueProps } from '../number_display_component.ts'
 
 /**
@@ -29,7 +29,7 @@ export function UnitValue({
     return <NumberDisplay value={null} />
   }
   if (unit === undefined) {
-    return <MissingUnitValue fieldName={props.field.name} numberDisplay={NumberDisplay} />
+    return <UnitValueFallback fieldName={props.field.name} numberDisplay={NumberDisplay} />
   }
   return <KnownUnitValue {...props} numberDisplay={NumberDisplay} value={props.value} unit={unit} />
 }

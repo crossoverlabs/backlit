@@ -18,7 +18,7 @@ import type { FieldInputProps } from '../../../types.ts'
  * Report the missing or invalid currency code and let the user edit the
  * amount as a plain number.
  */
-export function MissingCurrencyInput(
+export function CurrencyInputFallback(
   props: FieldInputProps<Extract<NumberField, { role: 'input'; format: 'currency' }>>
 ): React.ReactElement {
   useReportDefect(

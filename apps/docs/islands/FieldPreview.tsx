@@ -88,11 +88,11 @@ function RoleView({ field, value }: { field: Field; value: unknown }) {
  * so only the editable value goes into form state.
  */
 function InputView({ field, value }: { field: Extract<Field, { role: 'input' }>; value: unknown }) {
-  const record = new RecordValue(field, value)
-  const form = useForm({ defaultValues: { [field.name]: record.value } })
+  const resolvedFieldValue = new RecordValue(field, value)
+  const form = useForm({ defaultValues: { [field.name]: resolvedFieldValue.value } })
   return (
     <FormProvider {...form}>
-      <FieldInput field={record.field} name={field.name} />
+      <FieldInput field={resolvedFieldValue.field} name={field.name} />
     </FormProvider>
   )
 }
@@ -103,13 +103,13 @@ function InputView({ field, value }: { field: Extract<Field, { role: 'input' }>;
  */
 export default function FieldPreview({
   json,
-  example,
+  examplePath,
 }: {
   json: { field: Field; value: unknown }
   /** The folder of an extension example, whose components the preview uses. */
-  example?: string | undefined
+  examplePath?: string | undefined
 }) {
-  const components = example === undefined ? undefined : exampleComponents[example]
+  const components = examplePath === undefined ? undefined : exampleComponents[examplePath]
   const [host, setHost] = useState<HTMLDivElement | null>(null)
   const [shadowRoot, setShadowRoot] = useState<ShadowRoot | null>(null)
   const isDark = useDarkMode()

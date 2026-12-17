@@ -15,7 +15,7 @@ import { useData } from './data_provider.tsx'
 /**
  * Return true while a query, mutation or navigation is in progress.
  */
-export function useProgress(): boolean {
+export function useIsBacklitBusy(): boolean {
   const { client } = useData()
   const fetchingQueryCount = useIsFetching(undefined, client)
   const pendingMutationCount = useIsMutating(undefined, client)
