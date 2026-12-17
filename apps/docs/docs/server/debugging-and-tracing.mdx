@@ -112,19 +112,24 @@ type HttpHandleTrace = {
 }
 
 const channel = tracingChannel<HttpHandleTrace>('backlit.foundation.http.handle') // [!code highlight]
-const startedAt = new WeakMap<HttpHandleTrace, number>()
+const startTimesBySpan = new WeakMap<HttpHandleTrace, number>()
 
 channel.subscribe({
   start(data) {
-    startedAt.set(data, performance.now())
+    startTimesBySpan.set(data, performance.now())
   },
   error(data) {
     console.error(`Span error on ${data.kind} ${data.resource}.${data.name}:`, data.error)
   },
   asyncEnd(data) {
-    const start = startedAt.get(data)
-    const ms = start === undefined ? 0 : Math.round(performance.now() - start)
-    console.info(`Span ${data.kind} ${data.resource}.${data.name} status=${data.status} (${ms}ms)`)
+    const startedAtMilliseconds = startTimesBySpan.get(data)
+    const spanDurationMilliseconds =
+      startedAtMilliseconds === undefined
+        ? 0
+        : Math.round(performance.now() - startedAtMilliseconds)
+    console.info(
+      `Span ${data.kind} ${data.resource}.${data.name} status=${data.status} (${spanDurationMilliseconds}ms)`
+    )
   },
 })
 ```

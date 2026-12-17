@@ -38,7 +38,7 @@ const backlitPackages = (names) =>
  * The import restrictions come from `docs/packages.md` in backlit-hub.
  * They also apply to type imports.
  */
-const IMPORTS = {
+const IMPORT_RESTRICTIONS = {
   'protocol': {
     message: 'Use relative imports or import from `@poppinss/types`.',
     patterns: [{ group: ['**', '!./**', '!../**', '!@poppinss/types'] }],
@@ -73,13 +73,13 @@ const IMPORTS = {
   },
 }
 
-/** The `no-restricted-imports` options of a package, with the test bans when `forTests` is true. */
-function restrictedImports(name, forTests) {
-  const { message, patterns } = IMPORTS[name]
+/** The `no-restricted-imports` options of a package, with the test bans when `isTestFile` is true. */
+function restrictedImports(name, isTestFile) {
+  const { message, patterns } = IMPORT_RESTRICTIONS[name]
   return [
     'error',
     {
-      paths: forTests ? TEST_BANNED_PATHS : [],
+      paths: isTestFile ? TEST_BANNED_PATHS : [],
       patterns: patterns.map((pattern) => ({ ...pattern, message })),
     },
   ]
@@ -144,7 +144,7 @@ const PACKAGE_CONFIG = {
 const CLIENT_PACKAGES = new Set(['design-system', 'ui-core', 'ui'])
 
 /** The names of the Backlit packages that a preset accepts. */
-export const PACKAGE_NAMES = Object.keys(IMPORTS)
+export const PACKAGE_NAMES = Object.keys(IMPORT_RESTRICTIONS)
 
 /**
  * The rules and overrides of one package, ready to merge into its preset.
@@ -156,7 +156,7 @@ export function packageConfig(name) {
       `Unknown Backlit package "${name}". Use one of: ${PACKAGE_NAMES.join(', ')}`
     )
   }
-  const client = CLIENT_PACKAGES.has(name)
+  const isClientPackage = CLIENT_PACKAGES.has(name)
 
   const testRules = {
     'backlit/catch-rethrows': 'off',
@@ -166,7 +166,9 @@ export function packageConfig(name) {
       'error',
       { name: 'setTimeout', message: 'Wait for a condition, not for time.' },
     ],
-    ...(client ? { 'backlit/no-dom-queries': 'error', 'vitest/no-focused-tests': 'error' } : {}),
+    ...(isClientPackage
+      ? { 'backlit/no-dom-queries': 'error', 'vitest/no-focused-tests': 'error' }
+      : {}),
   }
 
   return {

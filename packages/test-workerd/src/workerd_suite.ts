@@ -83,7 +83,7 @@ export class WorkerdSuite {
    * Package-relative URLs keep the file names short in test reports.
    */
   entrySource(files: string[]) {
-    const specs = files
+    const importerEntriesSource = files
       .map((file) => {
         const url = JSON.stringify(new URL(file, 'file:///').href)
         return `  ${url}: () => import(${JSON.stringify(join(this.#folder, file))}),`
@@ -95,15 +95,15 @@ import { expectTypeOf } from '@japa/expect-type'
 import { configure, run } from '@japa/runner'
 import { E_TESTS_FAILED } from ${JSON.stringify(ERRORS_MODULE_PATH)}
 
-const specs = {
-${specs}
+const importersByUrl = {
+${importerEntriesSource}
 }
 
 export default {
   async test() {
     configure({
-      files: () => Object.keys(specs).map((href) => new URL(href)),
-      importer: (url) => specs[url.href](),
+      files: () => Object.keys(importersByUrl).map((href) => new URL(href)),
+      importer: (url) => importersByUrl[url.href](),
       plugins: [assert(), expectTypeOf()],
     })
     await run()
