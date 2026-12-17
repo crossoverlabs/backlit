@@ -7,7 +7,7 @@
     "node": ">=26"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && node scripts/check_default_shell_copy.mjs"
   },
   "dependencies": {
     "@usebacklit/design-system": "workspace:*",

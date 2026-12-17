@@ -151,3 +151,16 @@ export type ZoneProblems = {
   failed: string[]
   slow: boolean
 }
+
+/** One entry of the navigation, with its label and the path it links to. */
+export type NavigationEntry = {
+  label: string
+  to: string
+}
+
+/** One entry of the navigation ready for the shell to render, with `active`. */
+export type ShellEntry = {
+  label: string
+  to: string
+  active: boolean
+}

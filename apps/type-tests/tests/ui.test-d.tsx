@@ -4,11 +4,16 @@ import type { BooleanField, TextField } from '@usebacklit/protocol'
 import {
   BacklitProvider,
   builtinComponents,
+  DefaultShell,
   FieldInput,
   FieldValue,
+  useNavigation,
+  useProgress,
   type ComponentRegistry,
   type FieldInputProps,
   type FieldValueProps,
+  type NavigationEntry,
+  type ShellEntry,
 } from '@usebacklit/ui'
 import { createMemoryRouter } from '@usebacklit/ui/memory-router'
 
@@ -86,4 +91,32 @@ test('carries the merged tone on a text node', () => {
   }
 
   expectTypeOf(<FieldValue field={node} value="Pro" />).toEqualTypeOf<React.JSX.Element>()
+})
+
+test('renders DefaultShell and its navigation and progress hooks from the built ui package', () => {
+  function AppShell({ children }: { children: React.ReactNode }) {
+    const entries = useNavigation((items) => [...items, { label: 'Reports', to: '/reports' }])
+    const busy = useProgress()
+
+    expectTypeOf(entries).toEqualTypeOf<ShellEntry[]>()
+    expectTypeOf(busy).toEqualTypeOf<boolean>()
+
+    return (
+      <DefaultShell
+        navigation={(items: NavigationEntry[]) => [...items, { label: 'Reports', to: '/reports' }]}
+        sidebarOpen
+        onSidebarOpenChange={(_open: boolean) => {}}
+      >
+        {children}
+      </DefaultShell>
+    )
+  }
+
+  const element = (
+    <BacklitProvider router={createMemoryRouter('/')} endpoint="/backlit" components={components}>
+      <AppShell>{null}</AppShell>
+    </BacklitProvider>
+  )
+
+  expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })

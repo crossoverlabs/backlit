@@ -1,6 +1,6 @@
-import type { Slot, ViewTargetAddress, ZoneNode } from '@usebacklit/protocol'
+import type { Slot, ViewEntryAddress, ViewTargetAddress, ZoneNode } from '@usebacklit/protocol'
 import type React from 'react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { expect } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
@@ -10,6 +10,8 @@ import {
   DataProvider,
   RouterProvider,
   useManifest,
+  useNavigation,
+  useProgress,
   useRefresh,
   useRouter,
   useView,
@@ -17,7 +19,9 @@ import {
   useZone,
   useZoneProblems,
   type ContentResult,
+  type NavigationEntry,
   type RefreshTarget,
+  type RouterAdapterContract,
   type ZoneProblems,
 } from '../../src/main.ts'
 
@@ -52,6 +56,22 @@ export const MANIFEST: Answer = {
     home: { resource: 'invoices', view: 'index' },
     navigation: [],
   },
+}
+
+/** Builds a manifest answer with the given navigation entries and optional home view. */
+export function manifestWith(
+  navigation: { label: string; to: ViewEntryAddress }[],
+  home: ViewEntryAddress = { resource: 'invoices', view: 'index' }
+): Answer {
+  return {
+    contentType: BACKLIT,
+    body: {
+      backlit: '0.4.0',
+      title: 'Acme admin',
+      home,
+      navigation,
+    },
+  }
 }
 
 /** A note block with the text `text`. The probes show its text. */
@@ -151,14 +171,14 @@ export function fakeServer(answers: Record<string, Answer>) {
 export function dataAt(
   path: string,
   server: ReturnType<typeof fakeServer>,
-  options: { slowAfter?: number; basePath?: string } = {}
+  options: { slowAfter?: number; basePath?: string; router?: RouterAdapterContract } = {}
 ) {
-  const router = createMemoryRouter(path)
+  const { router = createMemoryRouter(path), ...dataOptions } = options
 
   function Provider({ children }: { children: React.ReactNode }) {
     return (
       <RouterProvider router={router}>
-        <DataProvider endpoint="/backlit" fetch={server.fetch} {...options}>
+        <DataProvider endpoint="/backlit" fetch={server.fetch} {...dataOptions}>
           {children}
         </DataProvider>
       </RouterProvider>
@@ -166,6 +186,92 @@ export function dataAt(
   }
 
   return { Provider }
+}
+
+/**
+ * A memory router whose navigations can be held in a pending state, as a
+ * router that loads a route does. While held, clicking a link or calling
+ * `navigate` keeps the old location and sets `usePending()` to `true` until
+ * `release()` completes the pending navigation.
+ */
+export function holdableRouter(path: string) {
+  const base = createMemoryRouter(path)
+  let holding = false
+  const pending: (() => void)[] = []
+  const listeners = new Set<() => void>()
+
+  const notify = () => {
+    for (const listener of listeners) {
+      listener()
+    }
+  }
+  const subscribe = (listener: () => void) => {
+    listeners.add(listener)
+    return () => {
+      listeners.delete(listener)
+    }
+  }
+  const isPending = () => pending.length > 0
+
+  const router: RouterAdapterContract = {
+    Link({ to, children, ...rest }) {
+      const navigate = base.useNavigate()
+      return (
+        <a
+          href={to}
+          {...rest}
+          onClick={(event) => {
+            event.preventDefault()
+            if (!holding) {
+              navigate(to)
+              return
+            }
+            pending.push(() => {
+              navigate(to)
+            })
+            notify()
+          }}
+        >
+          {children}
+        </a>
+      )
+    },
+    useLocation: base.useLocation,
+    useNavigate() {
+      const navigate = base.useNavigate()
+      return useCallback(
+        (to: string, options?: { replace?: boolean }) => {
+          if (!holding) {
+            navigate(to, options)
+            return
+          }
+          pending.push(() => {
+            navigate(to, options)
+          })
+          notify()
+        },
+        [navigate]
+      )
+    },
+    usePending() {
+      return useSyncExternalStore(subscribe, isPending)
+    },
+    useBlocker: base.useBlocker,
+  }
+
+  return {
+    router,
+    /** Holds each next navigation in a pending state until `release`. */
+    hold() {
+      holding = true
+    },
+    /** Completes the oldest pending navigation. */
+    release() {
+      const finish = pending.shift()
+      finish?.()
+      notify()
+    },
+  }
 }
 
 /** Shows what `useManifest` gives. */
@@ -447,4 +553,44 @@ export function SwitchableZoneProblemsProbe(): React.ReactElement {
       <Content content={view.content} />
     </section>
   )
+}
+
+/** Shows the entries that `useNavigation` gives as links and JSON, plus optional extra links. */
+export function NavigationProbe({
+  navigation,
+  links = NO_LINKS,
+}: {
+  navigation?: (entries: NavigationEntry[]) => NavigationEntry[]
+  links?: string[]
+}): React.ReactElement {
+  const entries = useNavigation(navigation)
+  const { Link } = useRouter()
+
+  return (
+    <section aria-label="Navigation">
+      <nav aria-label="Main">
+        {entries.map((entry) => (
+          <Link
+            key={entry.to}
+            to={entry.to}
+            {...(entry.active ? { 'aria-current': 'page' as const } : {})}
+          >
+            {entry.label}
+          </Link>
+        ))}
+      </nav>
+      {links.map((to) => (
+        <Link key={to} to={to}>
+          Go to {to}
+        </Link>
+      ))}
+      <output data-testid="entries">{JSON.stringify(entries)}</output>
+    </section>
+  )
+}
+
+/** Shows whether `useProgress` is true or false. */
+export function ProgressProbe(): React.ReactElement {
+  const busy = useProgress()
+  return <p>progress: {busy ? 'yes' : 'no'}</p>
 }

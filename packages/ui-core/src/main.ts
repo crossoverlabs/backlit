@@ -1,6 +1,8 @@
 export { ConditionCheck } from './conditions/condition_check.ts'
 export { DataProvider } from './data/data_provider.tsx'
 export { useManifest } from './data/use_manifest.ts'
+export { useNavigation } from './data/use_navigation.ts'
+export { useProgress } from './data/use_progress.ts'
 export { useRefresh } from './data/use_refresh.ts'
 export { useView } from './data/use_view.ts'
 export { useViewAddress } from './data/use_view_address.ts'
@@ -23,9 +25,11 @@ export type {
   DataProviderProps,
   LinkProps,
   ManifestResult,
+  NavigationEntry,
   RefreshTarget,
   RequestError,
   RequestState,
   RouterAdapterContract,
+  ShellEntry,
   ZoneProblems,
 } from './types.ts'
