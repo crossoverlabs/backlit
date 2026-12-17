@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url'
+
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { playwright } from '@vitest/browser-playwright'
@@ -17,6 +19,14 @@ const swahiliTests = ['tests/**/*.sw.test.tsx']
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), backlitServer()],
+  resolve: {
+    alias: [
+      {
+        find: /^@usebacklit\/ui$/,
+        replacement: fileURLToPath(new URL('./src/main.ts', import.meta.url)),
+      },
+    ],
+  },
   optimizeDeps: {
     include: [
       'react',

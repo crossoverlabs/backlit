@@ -31,6 +31,7 @@ test('names each built-in icon and each icon that the app adds', () => {
     'warning': 'warning'
     'not-found': 'not-found'
     'offline': 'offline'
+    'sidebar': 'sidebar'
     'logo': 'logo'
     'close': 'close'
   }>()

@@ -39,7 +39,8 @@
   },
   "files": [
     "dist",
-    "src/styles.css"
+    "src/styles.css",
+    "src/shell/default_shell.tsx"
   ],
   "scripts": {
     "build": "tsdown",
