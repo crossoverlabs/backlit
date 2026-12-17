@@ -5,6 +5,7 @@ import {
   ArrowDown01Icon,
   ArrowUp01Icon,
   FileNotFoundIcon,
+  PanelLeftIcon,
   Tick02Icon,
   WifiOff01Icon,
 } from '@hugeicons/core-free-icons'
@@ -54,6 +55,7 @@ export interface IconNames {
   'warning': 'warning'
   'not-found': 'not-found'
   'offline': 'offline'
+  'sidebar': 'sidebar'
 }
 
 /** The name of an interface icon. A name that `IconNames` does not declare is refused. */
@@ -101,6 +103,7 @@ export const defaultIcons = {
   'warning': createIcon(Alert02Icon),
   'not-found': createIcon(FileNotFoundIcon),
   'offline': createIcon(WifiOff01Icon),
+  'sidebar': createIcon(PanelLeftIcon),
 } satisfies { [Name in IconName]: IconComponent }
 
 /**

@@ -1,6 +1,7 @@
 import {
   Alert02Icon,
   FileNotFoundIcon,
+  PanelLeftIcon,
   Tick02Icon,
   WifiOff01Icon,
 } from '@hugeicons/core-free-icons'
@@ -14,6 +15,7 @@ test.each([
   ['warning', Alert02Icon],
   ['not-found', FileNotFoundIcon],
   ['offline', WifiOff01Icon],
+  ['sidebar', PanelLeftIcon],
 ] as const)('Icon draws the default icon of "%s"', async (name, svg) => {
   const Expected = createIcon(svg)
   await render(
