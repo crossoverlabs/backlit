@@ -10,6 +10,7 @@ import {
   FieldValue,
   type FieldValueProps,
 } from '../src/main.ts'
+import { createMemoryRouter } from '../src/routers/memory_router.ts'
 import { fakeClipboard } from './helpers/clipboard.ts'
 import { captureWarnings } from './helpers/console.ts'
 import {
@@ -236,8 +237,9 @@ test.each([
 
 test('the default provider warns only once for an unknown field kind across renders', async () => {
   const warnings = captureWarnings()
+  const router = createMemoryRouter('/')
   const { rerender } = await render(
-    <BacklitProvider>
+    <BacklitProvider router={router} endpoint="/backlit">
       <FieldValue key="first" field={ratingField()} value={4} />
     </BacklitProvider>
   )
@@ -245,7 +247,7 @@ test('the default provider warns only once for an unknown field kind across rend
 
   // A new key mounts a new field, so only the reporter of the provider can drop the second warning.
   await rerender(
-    <BacklitProvider>
+    <BacklitProvider router={router} endpoint="/backlit">
       <FieldValue key="second" field={ratingField()} value={5} />
     </BacklitProvider>
   )

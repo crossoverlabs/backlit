@@ -33,3 +33,37 @@ class MissingDefectsProviderError extends BacklitError {
 }
 
 export const E_MISSING_DEFECTS_PROVIDER = MissingDefectsProviderError
+
+/**
+ * Thrown when a hook of the data, such as `useView`, runs outside a
+ * `DataProvider`. This is always a mistake in how the app is put together,
+ * so it throws rather than degrading.
+ */
+class MissingDataProviderError extends BacklitError {
+  constructor() {
+    super('E_MISSING_DATA_PROVIDER', 'No data provider. Wrap the tree in <DataProvider>.')
+  }
+}
+
+export const E_MISSING_DATA_PROVIDER = MissingDataProviderError
+
+/**
+ * Thrown inside the request of the manifest, a view or a zone when the call
+ * fails: the server gives an `error` response, or a response that is not a
+ * Backlit response (decision 0049). The hook of the request gives `status`
+ * and `responseMessage` as its `error`.
+ */
+class CallFailedError extends BacklitError {
+  /** The HTTP status of the failed call. */
+  readonly status: number
+  /** The `message` of the `error` response. A response that is not a Backlit response has none. */
+  readonly responseMessage: string | undefined
+
+  constructor(status: number, responseMessage?: string) {
+    super('E_CALL_FAILED', `The call failed with the status ${status}`)
+    this.status = status
+    this.responseMessage = responseMessage
+  }
+}
+
+export const E_CALL_FAILED = CallFailedError

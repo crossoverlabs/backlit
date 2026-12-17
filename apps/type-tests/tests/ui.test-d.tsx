@@ -4,12 +4,18 @@ import type { BooleanField, TextField } from '@usebacklit/protocol'
 import {
   BacklitProvider,
   builtinComponents,
+  DefaultShell,
   FieldInput,
   FieldValue,
+  useNavigation,
+  useProgress,
   type ComponentRegistry,
   type FieldInputProps,
   type FieldValueProps,
+  type NavigationEntry,
+  type ShellEntry,
 } from '@usebacklit/ui'
+import { createMemoryRouter } from '@usebacklit/ui/memory-router'
 
 import { components } from '../src/components.tsx'
 import type { RatingField } from '../src/protocol.ts'
@@ -30,7 +36,11 @@ test('adds a key for the merged kind and for the merged role', () => {
 })
 
 test('BacklitProvider accepts the app’s component registry', () => {
-  const element = <BacklitProvider components={components}>{null}</BacklitProvider>
+  const element = (
+    <BacklitProvider router={createMemoryRouter('/')} endpoint="/backlit" components={components}>
+      {null}
+    </BacklitProvider>
+  )
 
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
@@ -81,4 +91,32 @@ test('a text badge accepts the custom brand tone', () => {
   }
 
   expectTypeOf(<FieldValue field={node} value="Pro" />).toEqualTypeOf<React.JSX.Element>()
+})
+
+test('renders DefaultShell and its navigation and progress hooks from the built ui package', () => {
+  function AppShell({ children }: { children: React.ReactNode }) {
+    const entries = useNavigation((items) => [...items, { label: 'Reports', to: '/reports' }])
+    const busy = useProgress()
+
+    expectTypeOf(entries).toEqualTypeOf<ShellEntry[]>()
+    expectTypeOf(busy).toEqualTypeOf<boolean>()
+
+    return (
+      <DefaultShell
+        navigation={(items: NavigationEntry[]) => [...items, { label: 'Reports', to: '/reports' }]}
+        sidebarOpen
+        onSidebarOpenChange={(_open: boolean) => {}}
+      >
+        {children}
+      </DefaultShell>
+    )
+  }
+
+  const element = (
+    <BacklitProvider router={createMemoryRouter('/')} endpoint="/backlit" components={components}>
+      <AppShell>{null}</AppShell>
+    </BacklitProvider>
+  )
+
+  expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })

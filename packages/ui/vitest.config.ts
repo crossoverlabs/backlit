@@ -1,7 +1,12 @@
+import { fileURLToPath } from 'node:url'
+
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { playwright } from '@vitest/browser-playwright'
 import { configDefaults, defineConfig } from 'vitest/config'
+
+import { appPageCommands } from './tests/helpers/app_page_commands.ts'
+import { backlitServer } from './tests/helpers/backlit_server_plugin.ts'
 
 /** Tests that run with the `de-DE` browser locale, such as `field_input.de_de.test.tsx`. */
 const germanTests = ['tests/**/*.de_de.test.tsx']
@@ -13,9 +18,26 @@ const frenchTests = ['tests/**/*.fr.test.tsx']
 const swahiliTests = ['tests/**/*.sw.test.tsx']
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), backlitServer()],
+  resolve: {
+    alias: [
+      {
+        find: /^@usebacklit\/ui$/,
+        replacement: fileURLToPath(new URL('./src/main.ts', import.meta.url)),
+      },
+    ],
+  },
   optimizeDeps: {
-    include: ['react', 'react-dom', 'react/jsx-dev-runtime', '@base-ui/react/*', 'react-hook-form'],
+    include: [
+      'react',
+      'react-dom',
+      'react-dom/client',
+      'react/jsx-dev-runtime',
+      '@base-ui/react/*',
+      'react-hook-form',
+      '@tanstack/react-router',
+      '@usebacklit/ui-core > @tanstack/react-query',
+    ],
   },
   test: {
     include: ['tests/**/*.test.ts', 'tests/**/*.test.tsx'],
@@ -24,6 +46,7 @@ export default defineConfig({
       enabled: true,
       headless: true,
       provider: playwright(),
+      commands: appPageCommands,
       instances: [
         {
           browser: 'chromium',

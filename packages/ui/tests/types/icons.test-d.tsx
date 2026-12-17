@@ -28,6 +28,10 @@ test('includes built-in and custom icon names', () => {
     'check': 'check'
     'chevron-up': 'chevron-up'
     'chevron-down': 'chevron-down'
+    'warning': 'warning'
+    'not-found': 'not-found'
+    'offline': 'offline'
+    'sidebar': 'sidebar'
     'logo': 'logo'
     'close': 'close'
   }>()

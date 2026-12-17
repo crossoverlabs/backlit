@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { Badge, BadgeGroup } from '../src/main.ts'
-import { computedFill } from './helpers/colours.ts'
+import { computedColour, computedFill } from './helpers/colours.ts'
 
 test('a badge shows its text and exposes its slot for theming', async () => {
   await render(<Badge>Paid</Badge>)
@@ -38,10 +38,11 @@ test('a custom badge tone uses the colors from its CSS rule', async () => {
 
 // beacon-allow ui-design-tests: the colour is the only result of a tone rule that an app adds with CSS (decision 0019)
 test('a badge falls back to neutral for a tone without a CSS rule', async () => {
+  const neutral = computedColour('var(--muted-foreground)')
   await render(<Badge tone="nope">Unknown</Badge>)
   await expect.element(page.getByText('Unknown')).toHaveStyle({
-    color: 'rgb(97, 97, 97)',
-    backgroundColor: computedFill('rgb(97, 97, 97)'),
+    color: neutral,
+    backgroundColor: computedFill(neutral),
   })
 })
 

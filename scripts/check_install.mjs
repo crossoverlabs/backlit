@@ -286,13 +286,13 @@ function checkViteApp(folder, tarballs, catalog, packageManager) {
     fail(`--font-sans is declared as ${JSON.stringify(fontSans)}, not once with Georgia`)
   }
 
-  const designSystemPrimaryOffset = css.indexOf('--primary:#303030')
+  const designSystemPrimaryOffset = css.indexOf('--primary:var(--color-zinc-900)')
   const appPrimaryOffset = css.indexOf('--primary:red')
   if (designSystemPrimaryOffset !== -1 && appPrimaryOffset > designSystemPrimaryOffset) {
     pass('the --primary of the app comes after the --primary of design-system')
   } else {
     fail(
-      `Expected the app’s --primary:red after the design system’s --primary:#303030. Found them at CSS offsets ${appPrimaryOffset} and ${designSystemPrimaryOffset}, respectively. An offset of -1 means the declaration is missing.`
+      `Expected the app’s --primary:red after the design system’s --primary:var(--color-zinc-900). Found them at CSS offsets ${appPrimaryOffset} and ${designSystemPrimaryOffset}, respectively. An offset of -1 means the declaration is missing.`
     )
   }
 

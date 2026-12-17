@@ -9,10 +9,17 @@
 
 import type React from 'react'
 import { useMemo, useState } from 'react'
-import { createDefectReporter, DefectsProvider, type DefectReporter } from '@usebacklit/ui-core'
+import {
+  createDefectReporter,
+  DataProvider,
+  DefectsProvider,
+  RouterProvider,
+  type DefectReporter,
+  type RouterAdapterContract,
+} from '@usebacklit/ui-core'
 import { defaultIcons, IconsProvider, type IconRegistry } from '@usebacklit/design-system'
 
-import { BacklitContext } from './context.ts'
+import { BacklitContext, BasePathContext } from './context.ts'
 import { builtinComponents } from './fields/registry.ts'
 import type { BacklitContextValue, ComponentRegistry } from './types.ts'
 
@@ -23,13 +30,31 @@ import type { BacklitContextValue, ComponentRegistry } from './types.ts'
  *
  * Pass `onDefect` to handle reports from `DefectsProvider`. The default reporter
  * warns once per distinct message.
+ *
+ * The router adapter handles navigation. Pass `tanstackRouter` or `nextRouter`
+ * for the corresponding framework. Descendants can access it with `useRouter()`.
+ *
+ * Set `endpoint` to the server route prefix and `basePath` to the path where
+ * the app displays Backlit (default `''`). The provider uses the platform’s
+ * `fetch` unless you supply one. Requests count as slow after `slowAfter`
+ * milliseconds (3000 by default). Each provider owns a query client.
  */
 export function BacklitProvider({
+  router,
+  endpoint,
+  fetch = globalThis.fetch,
+  slowAfter,
+  basePath,
   components,
   icons,
   onDefect,
   children,
 }: {
+  router: RouterAdapterContract
+  endpoint: string
+  fetch?: typeof globalThis.fetch
+  slowAfter?: number
+  basePath?: string
   components?: ComponentRegistry
   icons?: IconRegistry
   onDefect?: DefectReporter
@@ -47,9 +72,20 @@ export function BacklitProvider({
 
   return (
     <BacklitContext value={value}>
-      <DefectsProvider reporter={reporter}>
-        <IconsProvider icons={iconRegistry}>{children}</IconsProvider>
-      </DefectsProvider>
+      <BasePathContext value={basePath ?? ''}>
+        <RouterProvider router={router}>
+          <DataProvider
+            endpoint={endpoint}
+            fetch={fetch}
+            {...(slowAfter !== undefined && { slowAfter })}
+            {...(basePath !== undefined && { basePath })}
+          >
+            <DefectsProvider reporter={reporter}>
+              <IconsProvider icons={iconRegistry}>{children}</IconsProvider>
+            </DefectsProvider>
+          </DataProvider>
+        </RouterProvider>
+      </BasePathContext>
     </BacklitContext>
   )
 }

@@ -9,7 +9,10 @@ import {
   type ComponentRegistry,
   type FieldValueProps,
 } from '../../src/main.ts'
+import { createMemoryRouter } from '../../src/routers/memory_router.ts'
 import type {} from '../helpers/blocks.tsx'
+
+const router = createMemoryRouter('/')
 
 test('infers the node type from the registered block kind', () => {
   expectTypeOf<NonNullable<ComponentRegistry['note']>>().toEqualTypeOf<
@@ -36,7 +39,11 @@ test('accepts a component that reads properties specific to its block kind', () 
     note: ({ node }: BlockProps<Blocks['note']>) => node.title,
   } satisfies ComponentRegistry
 
-  const element = <BacklitProvider components={components}>{null}</BacklitProvider>
+  const element = (
+    <BacklitProvider router={router} endpoint="/backlit" components={components}>
+      {null}
+    </BacklitProvider>
+  )
   expectTypeOf(element).toEqualTypeOf<React.JSX.Element>()
 })
 
@@ -49,7 +56,11 @@ test('accepts a block component and a field component in one registry', () => {
   }
 
   const element = (
-    <BacklitProvider components={{ note: NoteBlock, booleanSummary: PaidSummary }}>
+    <BacklitProvider
+      router={router}
+      endpoint="/backlit"
+      components={{ note: NoteBlock, booleanSummary: PaidSummary }}
+    >
       {null}
     </BacklitProvider>
   )
@@ -63,6 +74,8 @@ test('rejects a component for a different block kind', () => {
 
   const element = (
     <BacklitProvider
+      router={router}
+      endpoint="/backlit"
       components={{
         // @ts-expect-error a row component cannot draw a note
         note: RowBlock,
@@ -81,6 +94,8 @@ test('rejects an undeclared block kind', () => {
 
   const element = (
     <BacklitProvider
+      router={router}
+      endpoint="/backlit"
       components={{
         // @ts-expect-error 'chart' is not a key of `Blocks`
         chart: ChartBlock,
@@ -99,6 +114,8 @@ test('rejects a fallback block that requires properties specific to one kind', (
 
   const element = (
     <BacklitProvider
+      router={router}
+      endpoint="/backlit"
       components={{
         // @ts-expect-error the fallback block gets a block of any kind
         fallbackBlock: NoteFallback,

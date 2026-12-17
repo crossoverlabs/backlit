@@ -16,9 +16,18 @@ import { defineConfig } from 'tsdown'
  * Keep protocol external so the renderer sees new field kinds that an app
  * adds to the registry. With a bundled copy, TypeScript would reject
  * components registered for those kinds.
+ *
+ * Each router adapter is its own entry, so that `@usebacklit/ui` imports no
+ * router library. TanStack Router and Next.js are optional peer dependencies:
+ * only an app that imports their subpath installs them.
  */
 export default defineConfig({
-  entry: ['src/main.ts'],
+  entry: {
+    main: 'src/main.ts',
+    tanstack_router: 'src/routers/tanstack_router.tsx',
+    next_router: 'src/routers/next_router.tsx',
+    memory_router: 'src/routers/memory_router.ts',
+  },
   format: 'esm',
   platform: 'neutral',
   dts: true,
@@ -30,6 +39,9 @@ export default defineConfig({
       '@usebacklit/protocol',
       '@usebacklit/design-system',
       '@usebacklit/ui-core',
+      '@tanstack/react-router',
+      'next',
+      /^next\//,
     ],
   },
 })
