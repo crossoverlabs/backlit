@@ -16,7 +16,7 @@ import {
 test('the checkbox variant edits a boolean field', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ isPaid: true }}>
+    <TestForm defaultValues={{ isPaid: true }}>
       <FieldInput field={booleanField({ role: 'input', variant: 'checkbox' })} name="isPaid" />
     </TestForm>,
     { wrapper: Provider }
@@ -33,7 +33,7 @@ test('the checkbox variant edits a boolean field', async () => {
 test('the toggle variant uses a switch for a boolean field', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ isPaid: false }}>
+    <TestForm defaultValues={{ isPaid: false }}>
       <FieldInput field={booleanField({ role: 'input', variant: 'toggle' })} name="isPaid" />
     </TestForm>,
     { wrapper: Provider }
@@ -48,7 +48,7 @@ test('the toggle variant uses a switch for a boolean field', async () => {
 test('a disabled boolean ignores a click', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ isPaid: false }}>
+    <TestForm defaultValues={{ isPaid: false }}>
       <FieldInput
         field={booleanField({ role: 'input', variant: 'checkbox' })}
         name="isPaid"
@@ -70,7 +70,7 @@ test('an app can override the input component for a field kind', async () => {
   }
   const { Provider } = createFieldTestProvider({ booleanInput: YesNoInput })
   await render(
-    <TestForm values={{ isPaid: false }}>
+    <TestForm defaultValues={{ isPaid: false }}>
       <FieldInput field={booleanField({ role: 'input', variant: 'checkbox' })} name="isPaid" />
     </TestForm>,
     { wrapper: Provider }
@@ -88,7 +88,7 @@ test('an unregistered input shows plain text and reports a defect', async () => 
     role: 'input',
   } as unknown as Extract<Field, { role: 'input' }>
   await render(
-    <TestForm values={{ score: 3 }}>
+    <TestForm defaultValues={{ score: 3 }}>
       <span>
         <FieldInput field={field} name="score" />
       </span>
@@ -107,7 +107,7 @@ test('fallbackInput handles an unknown field kind', async () => {
     fallbackInput: ({ name }) => <span>{`app fallback for ${name}`}</span>,
   })
   await render(
-    <TestForm values={{ stars: 4 }}>
+    <TestForm defaultValues={{ stars: 4 }}>
       <FieldInput field={ratingInputField()} name="stars" />
     </TestForm>,
     { wrapper: Provider }
@@ -125,7 +125,7 @@ test.each([
   async ({ value, text }) => {
     const { Provider } = createFieldTestProvider()
     await render(
-      <TestForm values={{ stars: value }}>
+      <TestForm defaultValues={{ stars: value }}>
         <span data-testid="cell">
           <FieldInput field={ratingInputField()} name="stars" />
         </span>
@@ -164,7 +164,7 @@ test.each([
   async ({ field, control, slot }) => {
     const { Provider } = createFieldTestProvider()
     await render(
-      <TestForm values={{ isPaid: true, status: 'Ada', stock: 4 }}>
+      <TestForm defaultValues={{ isPaid: true, status: 'Ada', stock: 4 }}>
         {/* A server on a newer protocol can send a variant that the type refuses. */}
         <FieldInput
           field={field as unknown as Extract<Field, { role: 'input' }>}
@@ -189,7 +189,7 @@ test.each(['input', 'stars'])(
       format: 'rating',
     } as unknown as Extract<Field, { role: 'input' }>
     await render(
-      <TestForm values={{ stock: 1240.5 }}>
+      <TestForm defaultValues={{ stock: 1240.5 }}>
         <FieldInput field={field} name="stock" />
       </TestForm>,
       { wrapper: Provider }
@@ -204,7 +204,7 @@ test.each(['input', 'stars'])(
 test('the input variant uses a single-line text box', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ status: 'Ada' }}>
+    <TestForm defaultValues={{ status: 'Ada' }}>
       <FieldInput field={textField({ role: 'input', variant: 'input' })} name="status" />
     </TestForm>,
     { wrapper: Provider }
@@ -221,7 +221,7 @@ test('the input variant uses a single-line text box', async () => {
 test('the textarea variant uses a multiline text box', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ status: '' }}>
+    <TestForm defaultValues={{ status: '' }}>
       <FieldInput field={textField({ role: 'input', variant: 'textarea' })} name="status" />
     </TestForm>,
     { wrapper: Provider }
@@ -239,7 +239,7 @@ test('the textarea variant uses a multiline text box', async () => {
 test('a text input starts empty when the form value is null', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ status: null }}>
+    <TestForm defaultValues={{ status: null }}>
       <FieldInput field={textField({ role: 'input', variant: 'input' })} name="status" />
     </TestForm>,
     { wrapper: Provider }
@@ -255,7 +255,7 @@ test('a text input starts empty when the form value is null', async () => {
 test('a disabled text field ignores typing', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ status: 'Locked' }}>
+    <TestForm defaultValues={{ status: 'Locked' }}>
       <FieldInput field={textField({ role: 'input', variant: 'input' })} name="status" disabled />
     </TestForm>,
     { wrapper: Provider }
@@ -270,7 +270,7 @@ test('a disabled text field ignores typing', async () => {
 test('typing a number updates the form value', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: null }}>
+    <TestForm defaultValues={{ stock: null }}>
       <FieldInput field={numberField({ role: 'input', variant: 'input' })} name="stock" />
     </TestForm>,
     { wrapper: Provider }
@@ -286,7 +286,7 @@ test('typing a number updates the form value', async () => {
 test('clearing a number field stores null', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: 42 }}>
+    <TestForm defaultValues={{ stock: 42 }}>
       <FieldInput field={numberField({ role: 'input', variant: 'input' })} name="stock" />
     </TestForm>,
     { wrapper: Provider }
@@ -302,7 +302,7 @@ test('clearing a number field stores null', async () => {
 test('a number field with decimals set to 2 rounds 1.234 to 1.23', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: null }}>
+    <TestForm defaultValues={{ stock: null }}>
       <FieldInput
         field={numberField({ role: 'input', variant: 'input', decimals: 2 })}
         name="stock"
@@ -346,7 +346,7 @@ test.each([
     await render(
       <>
         <p>{text}</p>
-        <TestForm values={{ stock: null }}>
+        <TestForm defaultValues={{ stock: null }}>
           <FieldInput
             field={numberField({ role: 'input', variant: 'input', ...options })}
             name="stock"
@@ -374,7 +374,7 @@ test.each([
 test('a number field defaults to a step of 1', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: 2.5 }}>
+    <TestForm defaultValues={{ stock: 2.5 }}>
       <FieldInput field={numberField({ role: 'input', variant: 'input' })} name="stock" />
     </TestForm>,
     { wrapper: Provider }
@@ -389,7 +389,7 @@ test('an integer field stores a pasted fraction as a whole number', async () => 
   await render(
     <>
       <p>3.7</p>
-      <TestForm values={{ stock: null }}>
+      <TestForm defaultValues={{ stock: null }}>
         <FieldInput
           field={numberField({ role: 'input', variant: 'input', format: 'integer' })}
           name="stock"
@@ -409,7 +409,7 @@ test('an integer field stores a pasted fraction as a whole number', async () => 
 test('an integer field steps by 1', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: 3 }}>
+    <TestForm defaultValues={{ stock: 3 }}>
       <FieldInput
         field={numberField({ role: 'input', variant: 'input', format: 'integer' })}
         name="stock"
@@ -425,7 +425,7 @@ test('an integer field steps by 1', async () => {
 test('an identifier field rejects the decimal mark', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: null }}>
+    <TestForm defaultValues={{ stock: null }}>
       <FieldInput
         field={numberField({ role: 'input', variant: 'input', format: 'identifier' })}
         name="stock"
@@ -442,7 +442,7 @@ test('an identifier field rejects the decimal mark', async () => {
 test('an identifier field hides Increase and ignores Arrow Up', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: 104213 }}>
+    <TestForm defaultValues={{ stock: 104213 }}>
       <FieldInput
         field={numberField({ role: 'input', variant: 'input', format: 'identifier' })}
         name="stock"
@@ -461,7 +461,7 @@ test('an identifier field hides Increase and ignores Arrow Up', async () => {
 test('an identifier field shows its value with no group separators', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: 104213 }}>
+    <TestForm defaultValues={{ stock: 104213 }}>
       <FieldInput
         field={numberField({ role: 'input', variant: 'input', format: 'identifier' })}
         name="stock"
@@ -476,7 +476,7 @@ test('an identifier field shows its value with no group separators', async () =>
 test('a number field stops at max and decreases by one step', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: 8 }}>
+    <TestForm defaultValues={{ stock: 8 }}>
       <FieldInput
         field={numberField({ role: 'input', variant: 'input', min: 0, max: 10, step: 5 })}
         name="stock"
@@ -497,7 +497,7 @@ test('a number field stops at max and decreases by one step', async () => {
 test('a number field keeps a typed number outside max with allowOutOfRange', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: null }}>
+    <TestForm defaultValues={{ stock: null }}>
       <FieldInput
         field={numberField({ role: 'input', variant: 'input', max: 10, allowOutOfRange: true })}
         name="stock"
@@ -514,7 +514,7 @@ test('a number field keeps a typed number outside max with allowOutOfRange', asy
 test('a number field clamps values above max by default', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: null }}>
+    <TestForm defaultValues={{ stock: null }}>
       <FieldInput field={numberField({ role: 'input', variant: 'input', max: 10 })} name="stock" />
     </TestForm>,
     { wrapper: Provider }
@@ -528,7 +528,7 @@ test('a number field clamps values above max by default', async () => {
 test('en-US places the currency symbol before the amount', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: 1200 }}>
+    <TestForm defaultValues={{ stock: 1200 }}>
       <FieldInput
         field={numberField({
           role: 'input',
@@ -550,7 +550,7 @@ test('en-US places the currency symbol before the amount', async () => {
 test('money with the suffix "/ month" shows the markers "$" and "/ month"', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: null }}>
+    <TestForm defaultValues={{ stock: null }}>
       <FieldInput
         field={numberField({
           role: 'input',
@@ -575,7 +575,7 @@ test('money with the suffix "/ month" shows the markers "$" and "/ month"', asyn
 test('the form stores the amount without the "/ month" suffix', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: null }}>
+    <TestForm defaultValues={{ stock: null }}>
       <FieldInput
         field={numberField({
           role: 'input',
@@ -598,7 +598,7 @@ test('the form stores the amount without the "/ month" suffix', async () => {
 test('money with the prefix "approx." shows "approx. $" before the value', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: 49 }}>
+    <TestForm defaultValues={{ stock: 49 }}>
       <FieldInput
         field={numberField({
           role: 'input',
@@ -627,7 +627,7 @@ test.each([
   async ({ format, suffix, marker }) => {
     const { Provider } = createFieldTestProvider()
     await render(
-      <TestForm values={{ stock: null }}>
+      <TestForm defaultValues={{ stock: null }}>
         <FieldInput
           field={numberField({
             role: 'input',
@@ -650,7 +650,7 @@ test.each([
 test('an identifier with the prefix "#" shows a fixed "#" before the value', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: 104213 }}>
+    <TestForm defaultValues={{ stock: 104213 }}>
       <FieldInput
         field={numberField({ role: 'input', variant: 'input', format: 'identifier', prefix: '#' })}
         name="stock"
@@ -666,7 +666,7 @@ test('an identifier with the prefix "#" shows a fixed "#" before the value', asy
 test('an identifier input shows the prefix and omits the suffix', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: 104213 }}>
+    <TestForm defaultValues={{ stock: 104213 }}>
       <FieldInput
         field={numberField({
           role: 'input',
@@ -688,7 +688,7 @@ test('an identifier input shows the prefix and omits the suffix', async () => {
 test('a currency input rounds the amount to the currency’s precision', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: null }}>
+    <TestForm defaultValues={{ stock: null }}>
       <FieldInput
         field={numberField({
           role: 'input',
@@ -710,7 +710,7 @@ test('a currency input rounds the amount to the currency’s precision', async (
 test('a currency input with minorUnits stores the amount in cents', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: null }}>
+    <TestForm defaultValues={{ stock: null }}>
       <FieldInput
         field={numberField({
           role: 'input',
@@ -743,7 +743,7 @@ test.each([
     await render(
       <>
         <p>{text}</p>
-        <TestForm values={{ stock: null }}>
+        <TestForm defaultValues={{ stock: null }}>
           <FieldInput
             field={numberField({
               role: 'input',
@@ -777,7 +777,7 @@ test.each([
 test('a USD input with minorUnits displays 120050 cents as 1,200.50', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: 120050 }}>
+    <TestForm defaultValues={{ stock: 120050 }}>
       <FieldInput
         field={numberField({
           role: 'input',
@@ -798,7 +798,7 @@ test('a USD input with minorUnits displays 120050 cents as 1,200.50', async () =
 test('a currency input with minorUnits interprets max in minor units', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: 99950 }}>
+    <TestForm defaultValues={{ stock: 99950 }}>
       <FieldInput
         field={numberField({
           role: 'input',
@@ -823,7 +823,7 @@ test('a currency input with minorUnits interprets max in minor units', async () 
 test('a missing currency code triggers a plain number input and reports a defect', async () => {
   const { Provider, defects } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: 12 }}>
+    <TestForm defaultValues={{ stock: 12 }}>
       <FieldInput
         field={numberField({ role: 'input', variant: 'input', format: 'currency' })}
         name="stock"
@@ -845,7 +845,7 @@ test.each([
 ])('a percent field puts $value in the form when $typed is typed', async ({ typed, value }) => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: null }}>
+    <TestForm defaultValues={{ stock: null }}>
       <FieldInput
         field={numberField({ role: 'input', variant: 'input', format: 'percent' })}
         name="stock"
@@ -863,7 +863,7 @@ test.each([
 test('a percent input displays the stored ratio 0.29 as 29', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: 0.29 }}>
+    <TestForm defaultValues={{ stock: 0.29 }}>
       <FieldInput
         field={numberField({ role: 'input', variant: 'input', format: 'percent' })}
         name="stock"
@@ -878,7 +878,7 @@ test('a percent input displays the stored ratio 0.29 as 29', async () => {
 test('a percent field shows a fixed "%" after the value', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: 0.42 }}>
+    <TestForm defaultValues={{ stock: 0.42 }}>
       <FieldInput
         field={numberField({ role: 'input', variant: 'input', format: 'percent' })}
         name="stock"
@@ -894,7 +894,7 @@ test('a percent field shows a fixed "%" after the value', async () => {
 test('a percent field with decimals rounds the shown number and the ratio', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: 0.12345 }}>
+    <TestForm defaultValues={{ stock: 0.12345 }}>
       <FieldInput
         field={numberField({ role: 'input', variant: 'input', format: 'percent', decimals: 1 })}
         name="stock"
@@ -914,7 +914,7 @@ test('a percent field with decimals rounds the shown number and the ratio', asyn
 test('a percent field with max 1 stops Arrow Up at 100', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: 0.995 }}>
+    <TestForm defaultValues={{ stock: 0.995 }}>
       <FieldInput
         field={numberField({ role: 'input', variant: 'input', format: 'percent', max: 1 })}
         name="stock"
@@ -940,7 +940,7 @@ test.each([
 ])('Arrow Up increases the stored ratio to $value with step $step', async ({ step, value }) => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: 0.42 }}>
+    <TestForm defaultValues={{ stock: 0.42 }}>
       <FieldInput
         field={numberField({
           role: 'input',
@@ -964,7 +964,7 @@ test.each([
 test('a measurement shows its unit as a fixed marker after the value in en-US', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: 2.4 }}>
+    <TestForm defaultValues={{ stock: 2.4 }}>
       <FieldInput
         field={numberField({ role: 'input', variant: 'input', format: 'unit', unit: 'kilogram' })}
         name="stock"
@@ -981,7 +981,7 @@ test('a measurement shows its unit as a fixed marker after the value in en-US', 
 test('the form stores the numeric measurement', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: null }}>
+    <TestForm defaultValues={{ stock: null }}>
       <FieldInput
         field={numberField({ role: 'input', variant: 'input', format: 'unit', unit: 'kilogram' })}
         name="stock"
@@ -997,7 +997,7 @@ test('the form stores the numeric measurement', async () => {
 test('a missing unit triggers a plain number input and reports a defect', async () => {
   const { Provider, defects } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: 2.4 }}>
+    <TestForm defaultValues={{ stock: 2.4 }}>
       <FieldInput
         field={numberField({ role: 'input', variant: 'input', format: 'unit' })}
         name="stock"
@@ -1022,7 +1022,7 @@ test.each([
   async ({ binary, value }) => {
     const { Provider } = createFieldTestProvider()
     await render(
-      <TestForm values={{ stock: null }}>
+      <TestForm defaultValues={{ stock: null }}>
         <FieldInput
           field={numberField({ role: 'input', variant: 'input', format: 'fileSize', binary })}
           name="stock"
@@ -1046,7 +1046,7 @@ test.each([
   async ({ binary, value }) => {
     const { Provider } = createFieldTestProvider()
     await render(
-      <TestForm values={{ stock: value }}>
+      <TestForm defaultValues={{ stock: value }}>
         <FieldInput
           field={numberField({ role: 'input', variant: 'input', format: 'fileSize', binary })}
           name="stock"
@@ -1064,7 +1064,7 @@ test.each([
 test('a file size input uses the configured inputUnit', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: 1500000000 }}>
+    <TestForm defaultValues={{ stock: 1500000000 }}>
       <FieldInput
         field={numberField({
           role: 'input',
@@ -1090,7 +1090,7 @@ test('a file size input uses the configured inputUnit', async () => {
 test('the form stores a file size in whole bytes', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: null }}>
+    <TestForm defaultValues={{ stock: null }}>
       <FieldInput
         field={numberField({
           role: 'input',
@@ -1115,7 +1115,7 @@ test.each([
 ])('a file size with step $step adds it in its inputUnit on Arrow Up', async ({ step, value }) => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: 25000000 }}>
+    <TestForm defaultValues={{ stock: 25000000 }}>
       <FieldInput
         field={numberField({
           role: 'input',
@@ -1139,7 +1139,7 @@ test.each([
 test('a file size input interprets max in bytes', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: 4500000 }}>
+    <TestForm defaultValues={{ stock: 4500000 }}>
       <FieldInput
         field={numberField({ role: 'input', variant: 'input', format: 'fileSize', max: 5000000 })}
         name="stock"
@@ -1163,7 +1163,7 @@ test('an unsupported file size unit defaults to megabytes and reports a defect',
     inputUnit: 'byte',
   } as unknown as Extract<Field, { role: 'input' }>
   await render(
-    <TestForm values={{ stock: 25000000 }}>
+    <TestForm defaultValues={{ stock: 25000000 }}>
       <FieldInput field={field} name="stock" />
     </TestForm>,
     { wrapper: Provider }
@@ -1184,7 +1184,7 @@ test.each([
   async ({ storedUnit, value }) => {
     const { Provider } = createFieldTestProvider()
     await render(
-      <TestForm values={{ stock: null }}>
+      <TestForm defaultValues={{ stock: null }}>
         <FieldInput
           field={numberField({
             role: 'input',
@@ -1212,7 +1212,7 @@ test.each([
   async ({ storedUnit, value }) => {
     const { Provider } = createFieldTestProvider()
     await render(
-      <TestForm values={{ stock: value }}>
+      <TestForm defaultValues={{ stock: value }}>
         <FieldInput
           field={numberField({
             role: 'input',
@@ -1236,7 +1236,7 @@ test.each([
 test('a duration input uses the configured inputUnit', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: 5400 }}>
+    <TestForm defaultValues={{ stock: 5400 }}>
       <FieldInput
         field={numberField({
           role: 'input',
@@ -1263,7 +1263,7 @@ test('a duration input uses the configured inputUnit', async () => {
 test('the form stores a duration rounded to the nearest stored unit', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: null }}>
+    <TestForm defaultValues={{ stock: null }}>
       <FieldInput
         field={numberField({ role: 'input', variant: 'input', format: 'duration' })}
         name="stock"
@@ -1283,7 +1283,7 @@ test.each([
 ])('a duration with step $step adds it in its inputUnit on Arrow Up', async ({ step, value }) => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: 60 }}>
+    <TestForm defaultValues={{ stock: 60 }}>
       <FieldInput
         field={numberField({
           role: 'input',
@@ -1305,7 +1305,7 @@ test.each([
 test('a duration input interprets max in the stored unit', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: 3_540_000 }}>
+    <TestForm defaultValues={{ stock: 3_540_000 }}>
       <FieldInput
         field={numberField({
           role: 'input',
@@ -1334,7 +1334,7 @@ test('an unsupported duration input unit defaults to minutes and reports a defec
     inputUnit: 'week',
   } as unknown as Extract<Field, { kind: 'number'; role: 'input' }>
   await render(
-    <TestForm values={{ stock: 5400 }}>
+    <TestForm defaultValues={{ stock: 5400 }}>
       <FieldInput field={field} name="stock" />
     </TestForm>,
     { wrapper: Provider }
@@ -1350,7 +1350,7 @@ test('an unsupported duration input unit defaults to minutes and reports a defec
 test('a percent slider displays the stored ratio as a percentage', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: 0.15 }}>
+    <TestForm defaultValues={{ stock: 0.15 }}>
       <FieldInput
         field={numberField({ role: 'input', variant: 'slider', format: 'percent', min: 0, max: 1 })}
         name="stock"
@@ -1366,7 +1366,7 @@ test('a percent slider displays the stored ratio as a percentage', async () => {
 test('Arrow Right increases the slider from 15% to 20% when step is 5', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: 0.15 }}>
+    <TestForm defaultValues={{ stock: 0.15 }}>
       <FieldInput
         field={numberField({
           role: 'input',
@@ -1392,7 +1392,7 @@ test('Arrow Right increases the slider from 15% to 20% when step is 5', async ()
 test('an empty slider shows no value and keeps null until the user moves the thumb', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: null }}>
+    <TestForm defaultValues={{ stock: null }}>
       <FieldInput
         field={numberField({ role: 'input', variant: 'slider', format: 'percent', min: 0, max: 1 })}
         name="stock"
@@ -1413,7 +1413,7 @@ test('an empty slider shows no value and keeps null until the user moves the thu
 test('a slider with a value above max shows the value, and keeps it in the form', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: 45 }}>
+    <TestForm defaultValues={{ stock: 45 }}>
       <FieldInput
         field={numberField({ role: 'input', variant: 'slider', min: 0, max: 40 })}
         name="stock"
@@ -1430,7 +1430,7 @@ test('a slider with a value above max shows the value, and keeps it in the form'
 test('a currency slider with minorUnits uses limits in cents and displays the amount', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: 200000 }}>
+    <TestForm defaultValues={{ stock: 200000 }}>
       <FieldInput
         field={numberField({
           role: 'input',
@@ -1460,7 +1460,7 @@ test('a currency slider with minorUnits uses limits in cents and displays the am
 test('a slider without max falls back to a number input and reports a defect', async () => {
   const { Provider, defects } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: 12 }}>
+    <TestForm defaultValues={{ stock: 12 }}>
       <FieldInput field={numberField({ role: 'input', variant: 'slider', min: 0 })} name="stock" />
     </TestForm>,
     { wrapper: Provider }
@@ -1502,7 +1502,7 @@ test.each([
   async ({ role, field, values, keys }) => {
     const { Provider } = createFieldTestProvider()
     await render(
-      <TestForm values={values}>
+      <TestForm defaultValues={values}>
         <FieldInput field={field} name={field.name} disabled />
       </TestForm>,
       { wrapper: Provider }

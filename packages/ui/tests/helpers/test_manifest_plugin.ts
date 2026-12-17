@@ -3,13 +3,12 @@ import type { Plugin } from 'vite'
 import { BACKLIT_MEDIA_TYPE, MANIFEST } from './manifest.ts'
 
 /**
- * A Backlit server in the server of the tests. It answers `GET
- * /backlit/manifest` with the manifest of the fake app, so a test that uses
- * the `fetch` of the platform sends a real request.
+ * Serve the test manifest at `GET /backlit/manifest` so browser tests can
+ * use the browser’s own fetch implementation.
  */
-export function backlitServer(): Plugin {
+export function createTestManifestPlugin(): Plugin {
   return {
-    name: 'backlit-test-server',
+    name: 'backlit-test-manifest',
     configureServer(server) {
       server.middlewares.use('/backlit/manifest', (request, response) => {
         if (request.method !== 'GET') {

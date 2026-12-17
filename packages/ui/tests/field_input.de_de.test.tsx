@@ -11,7 +11,7 @@ test('de-DE places the record’s euro symbol after the amount', async () => {
   const node = numberField({ role: 'input', variant: 'input', format: 'currency' })
   const resolvedFieldValue = new RecordValue(node, { value: 1200, currency: 'EUR' })
   await render(
-    <TestForm values={{ stock: resolvedFieldValue.value }}>
+    <TestForm defaultValues={{ stock: resolvedFieldValue.value }}>
       <FieldInput field={resolvedFieldValue.field} name="stock" />
     </TestForm>,
     { wrapper: Provider }
@@ -26,7 +26,7 @@ test('de-DE places the record’s euro symbol after the amount', async () => {
 test('money in EUR with the suffix "/ Monat" shows one suffix marker "€ / Monat" in de-DE', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: 49 }}>
+    <TestForm defaultValues={{ stock: 49 }}>
       <FieldInput
         field={numberField({
           role: 'input',

@@ -112,7 +112,7 @@ export const NOTES_ZONE_ID = 'invoices.notes:42'
  * view (`invoices.show/42`) containing a top-level editor block, a `payments`
  * zone nesting an `activity` zone, and a sibling `notes` zone.
  */
-export function invoiceViewServer() {
+export function createInvoiceViewTestServer() {
   return createTestServer({
     [HOME_VIEW_URL]: success([noteBlock('All invoices')]),
     [INVOICE_VIEW_URL]: success([

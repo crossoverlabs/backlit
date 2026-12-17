@@ -6,6 +6,6 @@ export function locationTextLocator(path: string) {
 }
 
 /** The dialog of the leave warning of `RouterProbe`. */
-export function leaveWarning() {
+export function leaveWarningLocator() {
   return page.getByRole('alertdialog', { name: 'Leave this page?' })
 }

@@ -271,8 +271,8 @@ test.group('AdonisJS adapter | args', () => {
 
   test('return 404 for {count} arguments when the {kind} expects one')
     .with([
-      ...CALL_ROUTES.map((call) => ({ ...call, count: 'no', args: '' })),
-      ...CALL_ROUTES.map((call) => ({ ...call, count: 'two', args: '/42/7' })),
+      ...CALL_ROUTES.map((route) => ({ ...route, count: 'no', args: '' })),
+      ...CALL_ROUTES.map((route) => ({ ...route, count: 'two', args: '/42/7' })),
     ])
     .run(async ({ assert }, { kind, segment, init, args }) => {
       let hasHandlerRun = false

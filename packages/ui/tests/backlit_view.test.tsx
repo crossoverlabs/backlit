@@ -20,7 +20,7 @@ import {
   editorBlock,
   HOME_VIEW_URL,
   INVOICE_VIEW_URL,
-  invoiceViewServer,
+  createInvoiceViewTestServer,
   invoiceZone,
   navLinkBlock,
   NOTES_ZONE_ID,
@@ -32,7 +32,7 @@ import {
 } from './helpers/view_blocks.tsx'
 
 test('BacklitView renders the blocks and nested zones of the current location', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
@@ -46,7 +46,7 @@ test('BacklitView renders the blocks and nested zones of the current location', 
 })
 
 test('BacklitView renders no page title heading of its own', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
@@ -59,7 +59,7 @@ test('BacklitView renders no page title heading of its own', async () => {
 })
 
 test('BacklitView renders the manifest home view at "/"', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/', {
     fetch: server.fetch,
     components: viewTestComponents,
@@ -71,7 +71,7 @@ test('BacklitView renders the manifest home view at "/"', async () => {
 })
 
 test('BacklitView shows an empty content area with data-state="loading" and no skeleton during first load', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   server.delayResponses(INVOICE_VIEW_URL)
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
@@ -88,7 +88,7 @@ test('BacklitView shows an empty content area with data-state="loading" and no s
 })
 
 test('BacklitView sets data-state="ready" and omits aria-busy once loaded', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
@@ -103,7 +103,7 @@ test('BacklitView sets data-state="ready" and omits aria-busy once loaded', asyn
 })
 
 test('BacklitView sets data-state="refreshing" and aria-busy="true" while refreshing', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
@@ -126,7 +126,7 @@ test('BacklitView sets data-state="refreshing" and aria-busy="true" while refres
 })
 
 test('BacklitView keeps the old content visible while refreshing', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
@@ -150,7 +150,7 @@ test('BacklitView keeps the old content visible while refreshing', async () => {
 })
 
 test('a refreshing zone sets its own data-state="refreshing" and aria-busy="true" while the view stays ready', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
@@ -176,7 +176,7 @@ test('a refreshing zone sets its own data-state="refreshing" and aria-busy="true
 })
 
 test('a refreshing zone keeps its old content visible while reloading', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
@@ -200,7 +200,7 @@ test('a refreshing zone keeps its old content visible while reloading', async ()
 })
 
 test('a nested zone keeps its own data-state="ready" and omits aria-busy while its parent zone is refreshing', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
@@ -226,7 +226,7 @@ test('a nested zone keeps its own data-state="ready" and omits aria-busy while i
 })
 
 test('first-load 404 shows "Page not found", default description, code 404, and "Go to home" link', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/999', {
     fetch: server.fetch,
     components: viewTestComponents,
@@ -247,7 +247,7 @@ test('first-load 404 shows "Page not found", default description, code 404, and 
 })
 
 test('clicking "Go to home" on a first-load 404 opens the home view of the manifest', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/999', {
     fetch: server.fetch,
     components: viewTestComponents,
@@ -263,7 +263,7 @@ test('clicking "Go to home" on a first-load 404 opens the home view of the manif
 test.each([{ basePath: '/admin' }, { basePath: '/admin/' }])(
   'first-load 404 under basePath "$basePath" opens the home view when clicking "Go to home"',
   async ({ basePath }) => {
-    const server = invoiceViewServer()
+    const server = createInvoiceViewTestServer()
     const { Provider } = createBacklitTestProvider('/admin/invoices/show/999', {
       fetch: server.fetch,
       basePath,
@@ -285,7 +285,7 @@ test.each([
 ])(
   'first-load 404 falls back to "$expectedHref" when the manifest has not loaded yet',
   async ({ basePath, path, expectedHref }) => {
-    const server = invoiceViewServer()
+    const server = createInvoiceViewTestServer()
     server.delayResponses('/backlit/manifest')
     const { Provider } = createBacklitTestProvider(path, {
       fetch: server.fetch,
@@ -302,7 +302,7 @@ test.each([
 )
 
 test('first-load 404 uses the server message in place of the default description', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   server.setErrorResponse('/backlit/views/invoices/show/999', 404, 'Invoice 999 does not exist.')
   const { Provider } = createBacklitTestProvider('/invoices/show/999', {
     fetch: server.fetch,
@@ -319,7 +319,7 @@ test('first-load 404 uses the server message in place of the default description
 })
 
 test('first-load 404 falls back to the default description when the server message is empty', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   server.setErrorResponse('/backlit/views/invoices/show/999', 404, '')
   const { Provider } = createBacklitTestProvider('/invoices/show/999', {
     fetch: server.fetch,
@@ -334,7 +334,7 @@ test('first-load 404 falls back to the default description when the server messa
 })
 
 test('first-load network failure shows "Cannot reach the server", "No response", and "Try again"', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   server.simulateNetworkError(INVOICE_VIEW_URL)
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
@@ -355,7 +355,7 @@ test('first-load network failure shows "Cannot reach the server", "No response",
 })
 
 test('clicking "Try again" on a first-load network failure reloads the view', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   server.simulateNetworkError(INVOICE_VIEW_URL)
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
@@ -372,7 +372,7 @@ test('clicking "Try again" on a first-load network failure reloads the view', as
 })
 
 test('first-load 500 shows "This page did not load", default description, code 500, and "Try again"', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   server.setErrorResponse(INVOICE_VIEW_URL, 500)
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
@@ -391,7 +391,7 @@ test('first-load 500 shows "This page did not load", default description, code 5
 })
 
 test('clicking "Try again" on a first-load 500 error reloads the view', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   server.setErrorResponse(INVOICE_VIEW_URL, 500)
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
@@ -407,7 +407,7 @@ test('clicking "Try again" on a first-load 500 error reloads the view', async ()
 })
 
 test('first-load 403 uses the server message in place of the default description', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   server.setErrorResponse(INVOICE_VIEW_URL, 403, 'You cannot view this invoice.')
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
@@ -424,7 +424,7 @@ test('first-load 403 uses the server message in place of the default description
 })
 
 test('first-load 500 falls back to the default description when the server message is empty', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   server.setErrorResponse(INVOICE_VIEW_URL, 500, '')
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
@@ -459,7 +459,7 @@ test('navigating from a loaded view to a 404 view shows the full-area "Page not 
 })
 
 test('a failed view refresh keeps old content, sets data-state="error", and shows one alert with no HTTP status', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
@@ -490,7 +490,7 @@ test('a failed view refresh keeps old content, sets data-state="error", and show
 })
 
 test('clicking "Try again" on a failed view refresh alert reloads the view and clears the alert', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
@@ -515,7 +515,7 @@ test('clicking "Try again" on a failed view refresh alert reloads the view and c
 })
 
 test('a failed nested zone keeps its old content and data-state="error" and shows one singular alert with no HTTP status', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
@@ -548,7 +548,7 @@ test('a failed nested zone keeps its old content and data-state="error" and show
 })
 
 test('clicking "Try again" on a single failed zone alert reloads only that zone', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
@@ -578,7 +578,7 @@ test('clicking "Try again" on a single failed zone alert reloads only that zone'
 })
 
 test('two failed zones show one alert with their count and keep data-state="error"', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
@@ -615,7 +615,7 @@ test('two failed zones show one alert with their count and keep data-state="erro
 })
 
 test('clicking "Try again" with two failed zones reloads only those two failed zones', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
@@ -656,7 +656,7 @@ test('clicking "Try again" with two failed zones reloads only those two failed z
 })
 
 test('a failed view refresh replaces a failed zone alert with "This page did not refresh."', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
@@ -690,7 +690,7 @@ test('a failed view refresh replaces a failed zone alert with "This page did not
 })
 
 test('clicking "Try again" when both a zone and the view failed reloads only the view', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
@@ -726,7 +726,7 @@ test('clicking "Try again" when both a zone and the view failed reloads only the
 })
 
 test('blocks and zones keep their DOM nodes and unsaved text when the alert appears', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
@@ -764,7 +764,7 @@ test('blocks and zones keep their DOM nodes and unsaved text when the alert appe
 })
 
 test('blocks and zones keep their DOM nodes, unsaved text, and focus when the alert disappears', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
@@ -852,7 +852,7 @@ test('BacklitView does not remount blocks when the view content refreshes', asyn
 
 test('the initial load shows "This page is taking longer than usual" with role="status" at the configured threshold', async () => {
   startFakeClock()
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   server.delayResponses(INVOICE_VIEW_URL)
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
@@ -875,7 +875,7 @@ test('the initial load shows "This page is taking longer than usual" with role="
 })
 
 test('a slow view refresh shows "This page is taking longer than usual" over the kept content', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
     slowAfterMilliseconds: 1000,
@@ -909,7 +909,7 @@ test('a slow view refresh shows "This page is taking longer than usual" over the
 })
 
 test('a slow nested zone refresh shows "Part of this page is taking longer than usual" with role="status"', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
     slowAfterMilliseconds: 1000,
@@ -942,7 +942,7 @@ test('a slow nested zone refresh shows "Part of this page is taking longer than 
 })
 
 test('a slow view status takes precedence over a slow zone status', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
     slowAfterMilliseconds: 1000,
@@ -974,7 +974,7 @@ test('a slow view status takes precedence over a slow zone status', async () => 
 })
 
 test('a zone refresh alert wins over a slow zone status', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
     slowAfterMilliseconds: 1000,
@@ -1013,7 +1013,7 @@ test('a zone refresh alert wins over a slow zone status', async () => {
 })
 
 test('a zone refresh alert wins over a slow view refresh status', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
     slowAfterMilliseconds: 1000,
@@ -1052,7 +1052,7 @@ test('a zone refresh alert wins over a slow view refresh status', async () => {
 })
 
 test('a block outside any zone reads useViewState() and receives null from useZoneState()', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
@@ -1075,7 +1075,7 @@ test('a block outside any zone reads useViewState() and receives null from useZo
 })
 
 test('useZoneState gives "refreshing" to a nested zone when its parent zone is refreshing', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
@@ -1099,7 +1099,7 @@ test('useZoneState gives "refreshing" to a nested zone when its parent zone is r
 })
 
 test('useZoneState gives "refreshing" to zones when the parent view is refreshing', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
@@ -1121,7 +1121,7 @@ test('useZoneState gives "refreshing" to zones when the parent view is refreshin
 })
 
 test('useZoneState gives "refreshing" only to the nested zone when only the nested zone refreshes', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
@@ -1143,7 +1143,7 @@ test('useZoneState gives "refreshing" only to the nested zone when only the nest
 })
 
 test('useZoneState gives "error" only to the failed zone while its parent stays "ready"', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
@@ -1165,7 +1165,7 @@ test('useZoneState gives "error" only to the failed zone while its parent stays 
 })
 
 test('useZoneState does not propagate "error" from a failed parent zone to a healthy nested zone', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
@@ -1187,7 +1187,7 @@ test('useZoneState does not propagate "error" from a failed parent zone to a hea
 })
 
 test('useZoneState does not propagate "error" from a failed view refresh to healthy zones', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
@@ -1210,7 +1210,7 @@ test('useZoneState does not propagate "error" from a failed view refresh to heal
 })
 
 test('useViewState defaults to "ready" and useZoneState defaults to null outside BacklitView', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/', {
     fetch: server.fetch,
     components: viewTestComponents,
@@ -1223,7 +1223,7 @@ test('useViewState defaults to "ready" and useZoneState defaults to null outside
 })
 
 test('ready BacklitView has no axe-core violations', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
@@ -1237,21 +1237,21 @@ test('ready BacklitView has no axe-core violations', async () => {
 test.each([
   {
     label: '404',
-    setup: (server: ReturnType<typeof invoiceViewServer>) =>
+    setup: (server: ReturnType<typeof createInvoiceViewTestServer>) =>
       server.setErrorResponse(INVOICE_VIEW_URL, 404),
   },
   {
     label: '500',
-    setup: (server: ReturnType<typeof invoiceViewServer>) =>
+    setup: (server: ReturnType<typeof createInvoiceViewTestServer>) =>
       server.setErrorResponse(INVOICE_VIEW_URL, 500),
   },
   {
     label: 'offline',
-    setup: (server: ReturnType<typeof invoiceViewServer>) =>
+    setup: (server: ReturnType<typeof createInvoiceViewTestServer>) =>
       server.simulateNetworkError(INVOICE_VIEW_URL),
   },
 ])('first-load $label error state has no axe-core violations', async ({ setup }) => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   setup(server)
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
@@ -1264,7 +1264,7 @@ test.each([
 })
 
 test('floating refresh alert over server content has no axe-core violations', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
     components: viewTestComponents,
@@ -1286,7 +1286,7 @@ test('floating refresh alert over server content has no axe-core violations', as
 
 test('first-load slow status has no axe-core violations', async () => {
   startFakeClock()
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   server.delayResponses(INVOICE_VIEW_URL)
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
@@ -1303,7 +1303,7 @@ test('first-load slow status has no axe-core violations', async () => {
 })
 
 test('floating slow status over server content has no axe-core violations', async () => {
-  const server = invoiceViewServer()
+  const server = createInvoiceViewTestServer()
   const { Provider } = createBacklitTestProvider('/invoices/show/42', {
     fetch: server.fetch,
     slowAfterMilliseconds: 1000,

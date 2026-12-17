@@ -4,7 +4,7 @@ import { onTestFinished } from 'vitest'
  * Replace the browser clipboard and return a list of strings passed to writeText.
  * Deleting the temporary property restores the browser’s getter after the test.
  */
-export function fakeClipboard(): string[] {
+export function captureClipboardWrites(): string[] {
   const written: string[] = []
   Object.defineProperty(navigator, 'clipboard', {
     configurable: true,

@@ -32,7 +32,7 @@ export type TestResponse = {
   body: unknown
 }
 
-/** One call of the fake `fetch`. */
+/** A request recorded by the test server. */
 export type RecordedRequest = {
   url: string
   signal: AbortSignal | null
@@ -51,7 +51,7 @@ export function success(content: Slot): TestResponse {
 }
 
 /** The manifest of the fake app. Its home view is `invoices.index`. */
-export const MANIFEST: TestResponse = {
+export const MANIFEST_RESPONSE: TestResponse = {
   contentType: BACKLIT_MEDIA_TYPE,
   body: {
     backlit: '0.4.0',
@@ -264,7 +264,7 @@ export function createNavigationController(path: string) {
 
   return {
     router,
-    /** Holds each next navigation in a pending state until `release`. */
+    /** Queue navigations until the test calls `completeNextNavigation` for each one. */
     delayNavigation() {
       shouldDelayNavigation = true
     },
@@ -440,13 +440,13 @@ export function RefreshButton({
 }
 
 /** The path of the invoice view on the fake server. */
-export const INVOICE = '/backlit/views/invoices/show/42'
+export const INVOICE_VIEW_URL = '/backlit/views/invoices/show/42'
 /** The path of the customers view on the fake server. */
-export const CUSTOMERS = '/backlit/views/customers/index'
+export const CUSTOMERS_VIEW_URL = '/backlit/views/customers/index'
 /** The path of the zone `payments` of the invoice. */
-export const PAYMENTS = '/backlit/zones/invoices/payments/42'
+export const PAYMENTS_ZONE_URL = '/backlit/zones/invoices/payments/42'
 /** The path of the zone `activity` of the invoice. */
-export const ACTIVITY = '/backlit/zones/invoices/activity/42'
+export const ACTIVITY_ZONE_URL = '/backlit/zones/invoices/activity/42'
 
 /**
  * The fake server of an invoice. The invoice view shows "Invoice 42" and
@@ -455,18 +455,18 @@ export const ACTIVITY = '/backlit/zones/invoices/activity/42'
  * refresh of `activity` gives "Activity v2". The customers view shows
  * "Northwind".
  */
-export function invoiceServer() {
+export function createInvoiceTestServer() {
   return createTestServer({
-    '/backlit/manifest': MANIFEST,
-    [INVOICE]: success([
+    '/backlit/manifest': MANIFEST_RESPONSE,
+    [INVOICE_VIEW_URL]: success([
       note('Invoice 42'),
       zone('payments', [note('Paid $0'), zone('activity', [note('Activity v1')])]),
     ]),
-    [CUSTOMERS]: success([note('Northwind')]),
-    [PAYMENTS]: success([
+    [CUSTOMERS_VIEW_URL]: success([note('Northwind')]),
+    [PAYMENTS_ZONE_URL]: success([
       zone('payments', [note('Paid $100'), zone('activity', [note('Activity from payments')])]),
     ]),
-    [ACTIVITY]: success([zone('activity', [note('Activity v2')])]),
+    [ACTIVITY_ZONE_URL]: success([zone('activity', [note('Activity v2')])]),
   })
 }
 

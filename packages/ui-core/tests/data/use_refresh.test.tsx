@@ -4,16 +4,16 @@ import { render } from 'vitest-browser-react'
 
 import { E_MISSING_DATA_PROVIDER } from '../../src/main.ts'
 import {
-  CUSTOMERS,
+  CUSTOMERS_VIEW_URL,
   createDataTestProvider,
   createTestServer,
   FixedViewProbe,
-  INVOICE,
-  invoiceServer,
-  MANIFEST,
+  INVOICE_VIEW_URL,
+  createInvoiceTestServer,
+  MANIFEST_RESPONSE,
   ManifestProbe,
   note,
-  PAYMENTS,
+  PAYMENTS_ZONE_URL,
   RefreshButton,
   refreshZone,
   success,
@@ -21,7 +21,7 @@ import {
 } from '../helpers/data.tsx'
 
 test('refresh with no target reloads every view on the page and leaves the manifest alone', async () => {
-  const server = invoiceServer()
+  const server = createInvoiceTestServer()
   const { Provider } = createDataTestProvider('/invoices/show/42', server)
   await render(
     <>
@@ -38,8 +38,8 @@ test('refresh with no target reloads every view on the page and leaves the manif
   await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
   await expect.element(page.getByText('Northwind', { exact: true })).toBeVisible()
   await expect.element(page.getByText('manifest: Acme admin', { exact: true })).toBeVisible()
-  server.setResponse(INVOICE, success([note('Invoice 42 v2')]))
-  server.setResponse(CUSTOMERS, success([note('Northwind v2')]))
+  server.setResponse(INVOICE_VIEW_URL, success([note('Invoice 42 v2')]))
+  server.setResponse(CUSTOMERS_VIEW_URL, success([note('Northwind v2')]))
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh all' }))
 
@@ -52,14 +52,14 @@ test('refresh with zones reloads only the zones with those IDs', async () => {
   const totalsPath = '/backlit/zones/invoices/totals/42'
   const notesPath = '/backlit/zones/invoices/notes/42'
   const server = createTestServer({
-    '/backlit/manifest': MANIFEST,
-    [INVOICE]: success([
+    '/backlit/manifest': MANIFEST_RESPONSE,
+    [INVOICE_VIEW_URL]: success([
       note('Invoice 42'),
       zone('payments', [note('Paid $0')]),
       zone('totals', [note('Total $50')]),
       zone('notes', [note('Note v1')]),
     ]),
-    [PAYMENTS]: success([zone('payments', [note('Paid $100')])]),
+    [PAYMENTS_ZONE_URL]: success([zone('payments', [note('Paid $100')])]),
     [totalsPath]: success([zone('totals', [note('Total $150')])]),
     [notesPath]: success([zone('notes', [note('Note v2')])]),
   })
@@ -75,7 +75,7 @@ test('refresh with zones reloads only the zones with those IDs', async () => {
     { wrapper: Provider }
   )
   await expect.element(page.getByText('Note v1', { exact: true })).toBeVisible()
-  server.setResponse(INVOICE, success([note('Invoice 42 v2')]))
+  server.setResponse(INVOICE_VIEW_URL, success([note('Invoice 42 v2')]))
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh selected' }))
 
@@ -83,12 +83,12 @@ test('refresh with zones reloads only the zones with those IDs', async () => {
   await expect.element(page.getByText('Total $150', { exact: true })).toBeVisible()
   await expect.element(page.getByText('Note v1', { exact: true })).toBeVisible()
   await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
-  expect(server.requestsForUrl(INVOICE)).toHaveLength(1)
+  expect(server.requestsForUrl(INVOICE_VIEW_URL)).toHaveLength(1)
   expect(server.requestsForUrl(notesPath)).toEqual([])
 })
 
 test('refresh with an empty zones list sends no requests and resolves', async () => {
-  const server = invoiceServer()
+  const server = createInvoiceTestServer()
   const { Provider } = createDataTestProvider('/invoices/show/42', server)
   await render(
     <>
@@ -105,12 +105,12 @@ test('refresh with an empty zones list sends no requests and resolves', async ()
   await userEvent.click(page.getByRole('button', { name: 'Refresh none' }))
 
   await expect.element(page.getByText('Refresh none status: done', { exact: true })).toBeVisible()
-  expect(server.requestsForUrl(INVOICE)).toHaveLength(1)
-  expect(server.requestsForUrl(PAYMENTS)).toEqual([])
+  expect(server.requestsForUrl(INVOICE_VIEW_URL)).toHaveLength(1)
+  expect(server.requestsForUrl(PAYMENTS_ZONE_URL)).toEqual([])
 })
 
 test('refresh with a view address reloads only that view', async () => {
-  const server = invoiceServer()
+  const server = createInvoiceTestServer()
   const { Provider } = createDataTestProvider('/invoices/show/42', server)
   await render(
     <>
@@ -125,21 +125,21 @@ test('refresh with a view address reloads only that view', async () => {
   )
   await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
   await expect.element(page.getByText('Northwind', { exact: true })).toBeVisible()
-  server.setResponse(INVOICE, success([note('Invoice 42 v2')]))
-  server.setResponse(CUSTOMERS, success([note('Northwind v2')]))
+  server.setResponse(INVOICE_VIEW_URL, success([note('Invoice 42 v2')]))
+  server.setResponse(CUSTOMERS_VIEW_URL, success([note('Northwind v2')]))
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh customers' }))
 
   await expect.element(page.getByText('Northwind v2', { exact: true })).toBeVisible()
   await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
-  expect(server.requestsForUrl(INVOICE)).toHaveLength(1)
+  expect(server.requestsForUrl(INVOICE_VIEW_URL)).toHaveLength(1)
 })
 
 test('refresh with a view address matches its args exactly', async () => {
   const otherInvoice = '/backlit/views/invoices/show/99'
   const server = createTestServer({
-    '/backlit/manifest': MANIFEST,
-    [INVOICE]: success([note('Invoice 42')]),
+    '/backlit/manifest': MANIFEST_RESPONSE,
+    [INVOICE_VIEW_URL]: success([note('Invoice 42')]),
     [otherInvoice]: success([note('Invoice 99')]),
   })
   const { Provider } = createDataTestProvider('/invoices/show/42', server)
@@ -162,7 +162,7 @@ test('refresh with a view address matches its args exactly', async () => {
   )
   await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
   await expect.element(page.getByText('Invoice 99', { exact: true })).toBeVisible()
-  server.setResponse(INVOICE, success([note('Invoice 42 v2')]))
+  server.setResponse(INVOICE_VIEW_URL, success([note('Invoice 42 v2')]))
   server.setResponse(otherInvoice, success([note('Invoice 99 v2')]))
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh 42' }))
@@ -175,8 +175,8 @@ test('refresh with a view address matches its args exactly', async () => {
 test('refresh with a view address matches its args exactly and skips views with longer args', async () => {
   const nestedView = '/backlit/views/invoices/show/42/notes'
   const server = createTestServer({
-    '/backlit/manifest': MANIFEST,
-    [INVOICE]: success([note('Invoice 42')]),
+    '/backlit/manifest': MANIFEST_RESPONSE,
+    [INVOICE_VIEW_URL]: success([note('Invoice 42')]),
     [nestedView]: success([note('Invoice 42 notes')]),
   })
   const { Provider } = createDataTestProvider('/invoices/show/42', server)
@@ -199,7 +199,7 @@ test('refresh with a view address matches its args exactly and skips views with 
   )
   await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
   await expect.element(page.getByText('Invoice 42 notes', { exact: true })).toBeVisible()
-  server.setResponse(INVOICE, success([note('Invoice 42 v2')]))
+  server.setResponse(INVOICE_VIEW_URL, success([note('Invoice 42 v2')]))
   server.setResponse(nestedView, success([note('Invoice 42 notes v2')]))
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh 42' }))
@@ -210,7 +210,7 @@ test('refresh with a view address matches its args exactly and skips views with 
 })
 
 test('refresh with args [] reloads a view mounted without args', async () => {
-  const server = invoiceServer()
+  const server = createInvoiceTestServer()
   const { Provider } = createDataTestProvider('/customers/index', server)
   await render(
     <>
@@ -223,7 +223,7 @@ test('refresh with args [] reloads a view mounted without args', async () => {
     { wrapper: Provider }
   )
   await expect.element(page.getByText('Northwind', { exact: true })).toBeVisible()
-  server.setResponse(CUSTOMERS, success([note('Northwind v2')]))
+  server.setResponse(CUSTOMERS_VIEW_URL, success([note('Northwind v2')]))
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh customers' }))
 
@@ -231,7 +231,7 @@ test('refresh with args [] reloads a view mounted without args', async () => {
 })
 
 test('the promise of refresh with no target resolves only after every view on the page has come', async () => {
-  const server = invoiceServer()
+  const server = createInvoiceTestServer()
   const { Provider } = createDataTestProvider('/invoices/show/42', server)
   await render(
     <>
@@ -246,26 +246,26 @@ test('the promise of refresh with no target resolves only after every view on th
   )
   await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
   await expect.element(page.getByText('Northwind', { exact: true })).toBeVisible()
-  server.delayResponses(INVOICE)
-  server.delayResponses(CUSTOMERS)
-  server.setResponse(INVOICE, success([note('Invoice 42 v2')]))
-  server.setResponse(CUSTOMERS, success([note('Northwind v2')]))
+  server.delayResponses(INVOICE_VIEW_URL)
+  server.delayResponses(CUSTOMERS_VIEW_URL)
+  server.setResponse(INVOICE_VIEW_URL, success([note('Invoice 42 v2')]))
+  server.setResponse(CUSTOMERS_VIEW_URL, success([note('Northwind v2')]))
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh all' }))
-  await expect.poll(() => server.requestsForUrl(INVOICE).length).toBe(2)
-  await expect.poll(() => server.requestsForUrl(CUSTOMERS).length).toBe(2)
+  await expect.poll(() => server.requestsForUrl(INVOICE_VIEW_URL).length).toBe(2)
+  await expect.poll(() => server.requestsForUrl(CUSTOMERS_VIEW_URL).length).toBe(2)
 
-  server.sendNextResponse(INVOICE)
+  server.sendNextResponse(INVOICE_VIEW_URL)
   await expect.element(page.getByText('Invoice 42 v2', { exact: true })).toBeVisible()
   await expect.element(page.getByText('Refresh all status: pending', { exact: true })).toBeVisible()
 
-  server.sendNextResponse(CUSTOMERS)
+  server.sendNextResponse(CUSTOMERS_VIEW_URL)
   await expect.element(page.getByText('Refresh all status: done', { exact: true })).toBeVisible()
   await expect.element(page.getByText('Northwind v2', { exact: true })).toBeVisible()
 })
 
 test('the promise of refresh resolves only after the reloaded view content has come', async () => {
-  const server = invoiceServer()
+  const server = createInvoiceTestServer()
   const { Provider } = createDataTestProvider('/invoices/show/42', server)
   await render(
     <>
@@ -281,8 +281,8 @@ test('the promise of refresh resolves only after the reloaded view content has c
     { wrapper: Provider }
   )
   await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
-  server.delayResponses(INVOICE)
-  server.setResponse(INVOICE, success([note('Invoice 42 v2')]))
+  server.delayResponses(INVOICE_VIEW_URL)
+  server.setResponse(INVOICE_VIEW_URL, success([note('Invoice 42 v2')]))
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh invoice' }))
 
@@ -292,7 +292,7 @@ test('the promise of refresh resolves only after the reloaded view content has c
     .toBeVisible()
   await expect.element(page.getByText('Invoice 42 v2', { exact: true })).not.toBeInTheDocument()
 
-  server.sendNextResponse(INVOICE)
+  server.sendNextResponse(INVOICE_VIEW_URL)
 
   await expect
     .element(page.getByText('Refresh invoice status: done', { exact: true }))
@@ -303,13 +303,13 @@ test('the promise of refresh resolves only after the reloaded view content has c
 test('the promise of refresh resolves only after every requested zone has come', async () => {
   const totalsPath = '/backlit/zones/invoices/totals/42'
   const server = createTestServer({
-    '/backlit/manifest': MANIFEST,
-    [INVOICE]: success([
+    '/backlit/manifest': MANIFEST_RESPONSE,
+    [INVOICE_VIEW_URL]: success([
       note('Invoice 42'),
       zone('payments', [note('Paid $0')]),
       zone('totals', [note('Total $50')]),
     ]),
-    [PAYMENTS]: success([zone('payments', [note('Paid $100')])]),
+    [PAYMENTS_ZONE_URL]: success([zone('payments', [note('Paid $100')])]),
     [totalsPath]: success([zone('totals', [note('Total $150')])]),
   })
   const { Provider } = createDataTestProvider('/invoices/show/42', server)
@@ -324,14 +324,14 @@ test('the promise of refresh resolves only after every requested zone has come',
     { wrapper: Provider }
   )
   await expect.element(page.getByText('Total $50', { exact: true })).toBeVisible()
-  server.delayResponses(PAYMENTS)
+  server.delayResponses(PAYMENTS_ZONE_URL)
   server.delayResponses(totalsPath)
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh zones' }))
-  await expect.poll(() => server.requestsForUrl(PAYMENTS).length).toBe(1)
+  await expect.poll(() => server.requestsForUrl(PAYMENTS_ZONE_URL).length).toBe(1)
   await expect.poll(() => server.requestsForUrl(totalsPath).length).toBe(1)
 
-  server.sendNextResponse(PAYMENTS)
+  server.sendNextResponse(PAYMENTS_ZONE_URL)
   await expect.element(page.getByText('Paid $100', { exact: true })).toBeVisible()
   await expect
     .element(page.getByText('Refresh zones status: pending', { exact: true }))
@@ -343,7 +343,7 @@ test('the promise of refresh resolves only after every requested zone has come',
 })
 
 test('a second refresh of a view aborts the first request and shows the second response', async () => {
-  const server = invoiceServer()
+  const server = createInvoiceTestServer()
   const { Provider } = createDataTestProvider('/invoices/show/42', server)
   await render(
     <>
@@ -359,30 +359,28 @@ test('a second refresh of a view aborts the first request and shows the second r
     { wrapper: Provider }
   )
   await expect.element(page.getByText('Invoice 42', { exact: true })).toBeVisible()
-  server.delayResponses(INVOICE)
-  server.setResponse(INVOICE, success([note('Invoice v2')]))
+  server.delayResponses(INVOICE_VIEW_URL)
+  server.setResponse(INVOICE_VIEW_URL, success([note('Invoice v2')]))
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh invoice' }))
-  await expect.poll(() => server.requestsForUrl(INVOICE).length).toBe(2)
-  server.setResponse(INVOICE, success([note('Invoice v3')]))
+  await expect.poll(() => server.requestsForUrl(INVOICE_VIEW_URL).length).toBe(2)
+  server.setResponse(INVOICE_VIEW_URL, success([note('Invoice v3')]))
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh invoice' }))
-  await expect.poll(() => server.requestsForUrl(INVOICE).length).toBe(3)
-  server.sendNextResponse(INVOICE)
+  await expect.poll(() => server.requestsForUrl(INVOICE_VIEW_URL).length).toBe(3)
+  server.sendNextResponse(INVOICE_VIEW_URL)
 
   await expect.element(page.getByText('Invoice v3', { exact: true })).toBeVisible()
   await expect
     .element(page.getByText('Refresh invoice status: done', { exact: true }))
     .toBeVisible()
-  expect(server.requestsForUrl(INVOICE).map((call) => call.signal?.aborted)).toEqual([
-    false,
-    true,
-    false,
-  ])
+  expect(server.requestsForUrl(INVOICE_VIEW_URL).map((request) => request.signal?.aborted)).toEqual(
+    [false, true, false]
+  )
 })
 
 test('a refresh of a view by address aborts the running request of a zone inside it', async () => {
-  const server = invoiceServer()
+  const server = createInvoiceTestServer()
   const { Provider } = createDataTestProvider('/invoices/show/42', server)
   await render(
     <>
@@ -398,14 +396,14 @@ test('a refresh of a view by address aborts the running request of a zone inside
     { wrapper: Provider }
   )
   await expect.element(page.getByText('Paid $0', { exact: true })).toBeVisible()
-  server.delayResponses(PAYMENTS)
+  server.delayResponses(PAYMENTS_ZONE_URL)
   await refreshZone('payments')
-  await expect.poll(() => server.requestsForUrl(PAYMENTS).length).toBe(1)
+  await expect.poll(() => server.requestsForUrl(PAYMENTS_ZONE_URL).length).toBe(1)
 
   await userEvent.click(page.getByRole('button', { name: 'Refresh invoice' }))
 
   await expect
-    .poll(() => server.requestsForUrl(PAYMENTS).map((call) => call.signal?.aborted))
+    .poll(() => server.requestsForUrl(PAYMENTS_ZONE_URL).map((request) => request.signal?.aborted))
     .toEqual([true])
 })
 

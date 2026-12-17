@@ -9,7 +9,7 @@ import { numberField, createFieldTestProvider } from './helpers/fields.tsx'
 test('a measurement shows its unit before the value in Swahili', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: 2.4 }}>
+    <TestForm defaultValues={{ stock: 2.4 }}>
       <FieldInput
         field={numberField({ role: 'input', variant: 'input', format: 'unit', unit: 'kilogram' })}
         name="stock"
@@ -25,7 +25,7 @@ test('a measurement shows its unit before the value in Swahili', async () => {
 test('a measurement shows "km" before the value and "/saa" after it in Swahili', async () => {
   const { Provider } = createFieldTestProvider()
   await render(
-    <TestForm values={{ stock: 88 }}>
+    <TestForm defaultValues={{ stock: 88 }}>
       <FieldInput
         field={numberField({
           role: 'input',

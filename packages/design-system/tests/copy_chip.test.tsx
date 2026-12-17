@@ -4,7 +4,7 @@ import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 
 import { CopyChip } from '../src/main.ts'
-import { fakeClipboard, removeClipboard } from './helpers/clipboard.ts'
+import { captureClipboardWrites, removeClipboard } from './helpers/clipboard.ts'
 
 test('a copy chip shows its value', async () => {
   await render(<CopyChip value="104213" />)
@@ -74,7 +74,7 @@ test('a copy chip says "Copied" after a click, and "Copy" again after 1 second',
 })
 
 test('a second click on a copy chip that says "Copied" restarts the one-second timer', async () => {
-  const clipboard = fakeClipboard()
+  const clipboardWrites = captureClipboardWrites()
   vi.useFakeTimers()
   onTestFinished(() => {
     vi.useRealTimers()
@@ -86,7 +86,7 @@ test('a second click on a copy chip that says "Copied" restarts the one-second t
   vi.advanceTimersByTime(600)
 
   await userEvent.click(chip)
-  await expect.poll(() => clipboard).toEqual(['104213', '104213'])
+  await expect.poll(() => clipboardWrites).toEqual(['104213', '104213'])
   vi.advanceTimersByTime(600)
   await userEvent.unhover(chip)
 

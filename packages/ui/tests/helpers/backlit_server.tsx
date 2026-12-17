@@ -41,7 +41,10 @@ type TestResponse = { kind: 'body'; status: number; body: unknown } | { kind: 'o
  * Record requests and return the response configured for each URL.
  * Tests can delay responses and then send them in request order.
  */
-export function createTestServer(responseBodies: Record<string, unknown> = {}, endpoint = '/backlit') {
+export function createTestServer(
+  responseBodies: Record<string, unknown> = {},
+  endpoint = '/backlit'
+) {
   const responsesByUrl = new Map<string, TestResponse>([
     [`${endpoint}/manifest`, { kind: 'body', status: 200, body: MANIFEST }],
     ...Object.entries(responseBodies).map(([url, body]): [string, TestResponse] => [

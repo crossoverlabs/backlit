@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 
-import { leaveWarning, locationTextLocator } from './helpers/router_probe_page.tsx'
+import { leaveWarningLocator, locationTextLocator } from './helpers/router_probe_page.tsx'
 import { createTanStackAppWithMemoryHistory } from './helpers/tanstack_app.tsx'
 
 test('TanStack Router at "/invoices?page=2" gives that location to useRouter', async () => {
@@ -58,7 +58,7 @@ test('with unsaved changes, TanStack Router blocks link navigation, and the loca
 
   await userEvent.click(page.getByRole('link', { name: 'Invoices' }))
 
-  await expect.element(leaveWarning()).toBeVisible()
+  await expect.element(leaveWarningLocator()).toBeVisible()
   await expect.element(locationTextLocator('/')).toBeVisible()
 })
 
@@ -69,7 +69,7 @@ test('with unsaved changes, TanStack Router blocks programmatic navigation to "/
 
   await userEvent.click(page.getByRole('button', { name: 'Customers', exact: true }))
 
-  await expect.element(leaveWarning()).toBeVisible()
+  await expect.element(leaveWarningLocator()).toBeVisible()
   await expect.element(locationTextLocator('/')).toBeVisible()
 })
 
@@ -82,7 +82,7 @@ test('proceed resumes navigation to "/invoices"', async () => {
   await userEvent.click(page.getByRole('button', { name: 'Leave' }))
 
   await expect.element(locationTextLocator('/invoices')).toBeVisible()
-  await expect.element(leaveWarning()).not.toBeInTheDocument()
+  await expect.element(leaveWarningLocator()).not.toBeInTheDocument()
 })
 
 test('reset cancels navigation, closes the warning and keeps the location at "/"', async () => {
@@ -93,7 +93,7 @@ test('reset cancels navigation, closes the warning and keeps the location at "/"
 
   await userEvent.click(page.getByRole('button', { name: 'Stay' }))
 
-  await expect.element(leaveWarning()).not.toBeInTheDocument()
+  await expect.element(leaveWarningLocator()).not.toBeInTheDocument()
   await expect.element(locationTextLocator('/')).toBeVisible()
 })
 
@@ -107,7 +107,7 @@ test('when the changes are saved, TanStack Router allows link navigation to "/in
   await userEvent.click(page.getByRole('link', { name: 'Invoices' }))
 
   await expect.element(locationTextLocator('/invoices')).toBeVisible()
-  await expect.element(leaveWarning()).not.toBeInTheDocument()
+  await expect.element(leaveWarningLocator()).not.toBeInTheDocument()
 })
 
 test('saving while navigation is blocked closes the warning and keeps the location at "/"', async () => {
@@ -116,10 +116,10 @@ test('saving while navigation is blocked closes the warning and keeps the locati
   const unsavedChangesCheckbox = page.getByRole('checkbox', { name: 'Unsaved changes' })
   await userEvent.click(unsavedChangesCheckbox)
   await userEvent.click(page.getByRole('link', { name: 'Invoices' }))
-  await expect.element(leaveWarning()).toBeVisible()
+  await expect.element(leaveWarningLocator()).toBeVisible()
 
   await userEvent.click(unsavedChangesCheckbox)
 
-  await expect.element(leaveWarning()).not.toBeInTheDocument()
+  await expect.element(leaveWarningLocator()).not.toBeInTheDocument()
   await expect.element(locationTextLocator('/')).toBeVisible()
 })

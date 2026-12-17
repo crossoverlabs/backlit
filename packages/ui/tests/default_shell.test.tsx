@@ -9,17 +9,17 @@ import {
   ControlledShell,
   elementsBySlot,
   enableDarkMode,
-  routerWithPending,
+  createRouterWithControllablePendingState,
   SHELL_MANIFEST,
   ShellLink,
-  shellProvider,
-  shellServer,
+  createShellTestProvider,
+  createShellTestServer,
   addReportsEntry,
 } from './helpers/shell.tsx'
 
 test('DefaultShell renders the header, sidebar, breadcrumb, and main content panel', async () => {
-  const server = shellServer()
-  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const server = createShellTestServer()
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch })
 
   await render(
     <DefaultShell>
@@ -37,8 +37,8 @@ test('DefaultShell renders the header, sidebar, breadcrumb, and main content pan
 })
 
 test('DefaultShell sets stable data-slot names on each loaded shell part', async () => {
-  const server = shellServer()
-  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const server = createShellTestServer()
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch })
 
   await render(
     <DefaultShell>
@@ -84,8 +84,8 @@ test('DefaultShell sets stable data-slot names on each loaded shell part', async
 })
 
 test('DefaultShell renders the app title and aria-hidden initial logo mark from the manifest', async () => {
-  const server = shellServer()
-  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const server = createShellTestServer()
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch })
 
   await render(
     <DefaultShell>
@@ -102,8 +102,8 @@ test('DefaultShell renders the app title and aria-hidden initial logo mark from 
 })
 
 test('DefaultShell renders only the toggle control in the header, with no search, notifications or user menu', async () => {
-  const server = shellServer()
-  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const server = createShellTestServer()
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch })
 
   await render(
     <DefaultShell>
@@ -120,9 +120,9 @@ test('DefaultShell renders only the toggle control in the header, with no search
 })
 
 test('DefaultShell omits the brand logo and title when the manifest title is empty', async () => {
-  const server = shellServer()
+  const server = createShellTestServer()
   server.setResponse('/backlit/manifest', { ...SHELL_MANIFEST, title: '' })
-  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch })
 
   await render(
     <DefaultShell>
@@ -137,8 +137,8 @@ test('DefaultShell omits the brand logo and title when the manifest title is emp
 })
 
 test('DefaultShell shows one breadcrumb for the active navigation entry with no link and no switcher', async () => {
-  const server = shellServer()
-  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const server = createShellTestServer()
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch })
 
   await render(
     <DefaultShell>
@@ -158,8 +158,8 @@ test('DefaultShell shows one breadcrumb for the active navigation entry with no 
 })
 
 test('DefaultShell moves aria-current="page" to the clicked sidebar navigation entry', async () => {
-  const server = shellServer()
-  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const server = createShellTestServer()
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch })
 
   await render(
     <DefaultShell>
@@ -184,8 +184,8 @@ test('DefaultShell moves aria-current="page" to the clicked sidebar navigation e
 })
 
 test('DefaultShell updates the breadcrumb label when navigating to another sidebar entry', async () => {
-  const server = shellServer()
-  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const server = createShellTestServer()
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch })
 
   await render(
     <DefaultShell>
@@ -204,8 +204,8 @@ test('DefaultShell updates the breadcrumb label when navigating to another sideb
 })
 
 test('DefaultShell shows no breadcrumb items when no navigation entry is active', async () => {
-  const server = shellServer()
-  const { Provider } = shellProvider('/settings', { fetch: server.fetch })
+  const server = createShellTestServer()
+  const { Provider } = createShellTestProvider('/settings', { fetch: server.fetch })
 
   await render(
     <DefaultShell>
@@ -220,8 +220,8 @@ test('DefaultShell shows no breadcrumb items when no navigation entry is active'
 })
 
 test('DefaultShell passes manifest entries through transformNavigation so an app can add a custom page entry', async () => {
-  const server = shellServer()
-  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const server = createShellTestServer()
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch })
 
   await render(
     <DefaultShell transformNavigation={addReportsEntry}>
@@ -237,8 +237,8 @@ test('DefaultShell passes manifest entries through transformNavigation so an app
 })
 
 test('DefaultShell marks a custom navigation entry active in the sidebar when clicked', async () => {
-  const server = shellServer()
-  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const server = createShellTestServer()
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch })
 
   await render(
     <DefaultShell transformNavigation={addReportsEntry}>
@@ -256,8 +256,8 @@ test('DefaultShell marks a custom navigation entry active in the sidebar when cl
 })
 
 test('DefaultShell updates the breadcrumb to a custom navigation entry label when clicked', async () => {
-  const server = shellServer()
-  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const server = createShellTestServer()
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch })
 
   await render(
     <DefaultShell transformNavigation={addReportsEntry}>
@@ -274,8 +274,8 @@ test('DefaultShell updates the breadcrumb to a custom navigation entry label whe
 })
 
 test('DefaultShell hides the sidebar when the toggle button is clicked', async () => {
-  const server = shellServer()
-  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const server = createShellTestServer()
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch })
 
   await render(
     <DefaultShell>
@@ -298,8 +298,8 @@ test('DefaultShell hides the sidebar when the toggle button is clicked', async (
 })
 
 test('DefaultShell reopens a hidden sidebar when the toggle button is clicked again', async () => {
-  const server = shellServer()
-  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const server = createShellTestServer()
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch })
 
   await render(
     <DefaultShell>
@@ -321,8 +321,8 @@ test('DefaultShell reopens a hidden sidebar when the toggle button is clicked ag
 })
 
 test('DefaultShell resets an uncontrolled sidebar to open after remount', async () => {
-  const server = shellServer()
-  const firstMount = shellProvider('/', { fetch: server.fetch })
+  const server = createShellTestServer()
+  const firstMount = createShellTestProvider('/', { fetch: server.fetch })
   const screen = await render(
     <DefaultShell>
       <h1>Invoices</h1>
@@ -336,7 +336,7 @@ test('DefaultShell resets an uncontrolled sidebar to open after remount', async 
 
   await screen.unmount()
 
-  const secondMount = shellProvider('/', { fetch: server.fetch })
+  const secondMount = createShellTestProvider('/', { fetch: server.fetch })
   await render(
     <DefaultShell>
       <h1>Invoices</h1>
@@ -355,8 +355,8 @@ test('DefaultShell writes nothing to browser storage when toggling the sidebar',
     sessionStorage.clear()
   })
 
-  const server = shellServer()
-  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const server = createShellTestServer()
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch })
 
   await render(
     <DefaultShell>
@@ -372,8 +372,8 @@ test('DefaultShell writes nothing to browser storage when toggling the sidebar',
 })
 
 test('DefaultShell keeps an uncontrolled sidebar closed across a navigation', async () => {
-  const server = shellServer()
-  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const server = createShellTestServer()
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch })
 
   await render(
     <DefaultShell>
@@ -397,8 +397,8 @@ test('DefaultShell keeps an uncontrolled sidebar closed across a navigation', as
 })
 
 test('DefaultShell toggles its internal sidebar state when onSidebarOpenChange is passed without sidebarOpen', async () => {
-  const server = shellServer()
-  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const server = createShellTestServer()
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch })
   const onSidebarOpenChange = vi.fn()
 
   await render(
@@ -414,8 +414,8 @@ test('DefaultShell toggles its internal sidebar state when onSidebarOpenChange i
 })
 
 test('DefaultShell calls onSidebarOpenChange with the next open state when sidebarOpen is omitted', async () => {
-  const server = shellServer()
-  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const server = createShellTestServer()
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch })
   const onSidebarOpenChange = vi.fn()
 
   await render(
@@ -431,8 +431,8 @@ test('DefaultShell calls onSidebarOpenChange with the next open state when sideb
 })
 
 test('DefaultShell hides the sidebar when controlled sidebarOpen is false', async () => {
-  const server = shellServer()
-  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const server = createShellTestServer()
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch })
 
   await render(
     <DefaultShell sidebarOpen={false}>
@@ -448,8 +448,8 @@ test('DefaultShell hides the sidebar when controlled sidebarOpen is false', asyn
 })
 
 test('DefaultShell calls onSidebarOpenChange with true when toggling a closed controlled sidebar', async () => {
-  const server = shellServer()
-  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const server = createShellTestServer()
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch })
   const onSidebarOpenChange = vi.fn()
 
   await render(
@@ -465,8 +465,8 @@ test('DefaultShell calls onSidebarOpenChange with true when toggling a closed co
 })
 
 test('DefaultShell calls onSidebarOpenChange with false when toggling an open controlled sidebar', async () => {
-  const server = shellServer()
-  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const server = createShellTestServer()
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch })
   const onSidebarOpenChange = vi.fn()
 
   await render(
@@ -482,8 +482,8 @@ test('DefaultShell calls onSidebarOpenChange with false when toggling an open co
 })
 
 test('DefaultShell keeps a controlled sidebar closed when toggled without a parent update', async () => {
-  const server = shellServer()
-  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const server = createShellTestServer()
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch })
 
   await render(
     <DefaultShell sidebarOpen={false} onSidebarOpenChange={vi.fn()}>
@@ -498,8 +498,8 @@ test('DefaultShell keeps a controlled sidebar closed when toggled without a pare
 })
 
 test('DefaultShell hides the sidebar when its parent sets controlled sidebarOpen to false', async () => {
-  const server = shellServer()
-  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const server = createShellTestServer()
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch })
 
   await render(
     <ControlledShell initialOpen={true}>
@@ -516,8 +516,8 @@ test('DefaultShell hides the sidebar when its parent sets controlled sidebarOpen
 })
 
 test('DefaultShell shows the sidebar when its parent sets controlled sidebarOpen to true', async () => {
-  const server = shellServer()
-  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const server = createShellTestServer()
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch })
 
   await render(
     <ControlledShell initialOpen={false}>
@@ -534,9 +534,9 @@ test('DefaultShell shows the sidebar when its parent sets controlled sidebarOpen
 })
 
 test('DefaultShell shows a sidebar skeleton with loading status and stable data-slot names while the manifest loads', async () => {
-  const server = shellServer()
+  const server = createShellTestServer()
   server.delayResponses('/backlit/manifest')
-  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch })
 
   await render(
     <DefaultShell>
@@ -555,9 +555,9 @@ test('DefaultShell shows a sidebar skeleton with loading status and stable data-
 })
 
 test('DefaultShell replaces the sidebar skeleton with manifest entries once the manifest loads', async () => {
-  const server = shellServer()
+  const server = createShellTestServer()
   server.delayResponses('/backlit/manifest')
-  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch })
 
   await render(
     <DefaultShell>
@@ -580,9 +580,9 @@ test('DefaultShell replaces the sidebar skeleton with manifest entries once the 
 })
 
 test('DefaultShell hides the sidebar skeleton when the manifest fails to load', async () => {
-  const server = shellServer()
+  const server = createShellTestServer()
   server.setErrorResponse('/backlit/manifest', 500, 'Manifest unavailable')
-  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch })
 
   await render(
     <DefaultShell>
@@ -600,9 +600,9 @@ test('DefaultShell hides the sidebar skeleton when the manifest fails to load', 
 })
 
 test('DefaultShell activates the progress bar while a Backlit view request is pending and clears it when settled', async () => {
-  const server = shellServer()
+  const server = createShellTestServer()
   server.delayResponses('/backlit/views/invoices/index')
-  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch })
 
   await render(
     <DefaultShell>
@@ -623,9 +623,9 @@ test('DefaultShell activates the progress bar while a Backlit view request is pe
 })
 
 test('DefaultShell sets aria-busy="true" on the content panel while a Backlit view request is pending and clears it when settled', async () => {
-  const server = shellServer()
+  const server = createShellTestServer()
   server.delayResponses('/backlit/views/invoices/index')
-  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch })
 
   await render(
     <DefaultShell>
@@ -646,9 +646,9 @@ test('DefaultShell sets aria-busy="true" on the content panel while a Backlit vi
 })
 
 test('DefaultShell activates the progress bar while a router navigation is pending and clears it when settled', async () => {
-  const server = shellServer()
-  const { router, setPending } = routerWithPending('/')
-  const { Provider } = shellProvider('/', { fetch: server.fetch, router })
+  const server = createShellTestServer()
+  const { router, setNavigationPending } = createRouterWithControllablePendingState('/')
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch, router })
 
   await render(
     <DefaultShell>
@@ -661,17 +661,17 @@ test('DefaultShell activates the progress bar while a router navigation is pendi
   const progressBar = page.elementLocator(elementBySlot('progress-bar'))
   await expect.element(progressBar).toHaveAttribute('data-active', 'false')
 
-  setPending(true)
+  setNavigationPending(true)
   await expect.element(progressBar).toHaveAttribute('data-active', 'true')
 
-  setPending(false)
+  setNavigationPending(false)
   await expect.element(progressBar).toHaveAttribute('data-active', 'false')
 })
 
 test('DefaultShell sets aria-busy="true" on the content panel while a router navigation is pending and clears it when settled', async () => {
-  const server = shellServer()
-  const { router, setPending } = routerWithPending('/')
-  const { Provider } = shellProvider('/', { fetch: server.fetch, router })
+  const server = createShellTestServer()
+  const { router, setNavigationPending } = createRouterWithControllablePendingState('/')
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch, router })
 
   await render(
     <DefaultShell>
@@ -684,23 +684,23 @@ test('DefaultShell sets aria-busy="true" on the content panel while a router nav
   const panel = page.getByRole('main')
   await expect.element(panel).not.toHaveAttribute('aria-busy')
 
-  setPending(true)
+  setNavigationPending(true)
   await expect.element(panel).toHaveAttribute('aria-busy', 'true')
 
-  setPending(false)
+  setNavigationPending(false)
   await expect.element(panel).not.toHaveAttribute('aria-busy')
 })
 
 test('DefaultShell keeps the old page visible and interactive while a router navigation is pending', async () => {
-  const server = shellServer()
-  const { router, setPending } = routerWithPending('/')
-  const { Provider } = shellProvider('/', { fetch: server.fetch, router })
-  const onAction = vi.fn()
+  const server = createShellTestServer()
+  const { router, setNavigationPending } = createRouterWithControllablePendingState('/')
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch, router })
+  const onKeepWorkingClick = vi.fn()
 
   await render(
     <DefaultShell>
       <h1>Current page</h1>
-      <button type="button" onClick={onAction}>
+      <button type="button" onClick={onKeepWorkingClick}>
         Keep working
       </button>
     </DefaultShell>,
@@ -708,18 +708,18 @@ test('DefaultShell keeps the old page visible and interactive while a router nav
   )
 
   await expect.element(page.getByRole('link', { name: 'Invoices' })).toBeVisible()
-  setPending(true)
+  setNavigationPending(true)
   const main = page.getByRole('main')
   await expect.element(main).toHaveAttribute('aria-busy', 'true')
 
   await expect.element(main.getByRole('heading', { name: 'Current page' })).toBeVisible()
   await userEvent.click(main.getByRole('button', { name: 'Keep working' }))
-  expect(onAction).toHaveBeenCalledTimes(1)
+  expect(onKeepWorkingClick).toHaveBeenCalledTimes(1)
 })
 
 test('DefaultShell has no axe-core violations in light mode when loaded', async () => {
-  const server = shellServer()
-  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const server = createShellTestServer()
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch })
 
   await render(
     <DefaultShell transformNavigation={addReportsEntry}>
@@ -734,8 +734,8 @@ test('DefaultShell has no axe-core violations in light mode when loaded', async 
 
 test('DefaultShell has no axe-core violations in dark mode when loaded', async () => {
   enableDarkMode()
-  const server = shellServer()
-  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const server = createShellTestServer()
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch })
 
   await render(
     <DefaultShell transformNavigation={addReportsEntry}>
@@ -749,9 +749,9 @@ test('DefaultShell has no axe-core violations in dark mode when loaded', async (
 })
 
 test('DefaultShell has no axe-core violations in light mode while the manifest loads', async () => {
-  const server = shellServer()
+  const server = createShellTestServer()
   server.delayResponses('/backlit/manifest')
-  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch })
 
   await render(
     <DefaultShell>
@@ -766,9 +766,9 @@ test('DefaultShell has no axe-core violations in light mode while the manifest l
 
 test('DefaultShell has no axe-core violations in dark mode while the manifest loads', async () => {
   enableDarkMode()
-  const server = shellServer()
+  const server = createShellTestServer()
   server.delayResponses('/backlit/manifest')
-  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch })
 
   await render(
     <DefaultShell>
@@ -782,8 +782,8 @@ test('DefaultShell has no axe-core violations in dark mode while the manifest lo
 })
 
 test('DefaultShell has no axe-core violations in light mode with the sidebar closed', async () => {
-  const server = shellServer()
-  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const server = createShellTestServer()
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch })
 
   await render(
     <DefaultShell sidebarOpen={false}>
@@ -800,8 +800,8 @@ test('DefaultShell has no axe-core violations in light mode with the sidebar clo
 
 test('DefaultShell has no axe-core violations in dark mode with the sidebar closed', async () => {
   enableDarkMode()
-  const server = shellServer()
-  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const server = createShellTestServer()
+  const { Provider } = createShellTestProvider('/', { fetch: server.fetch })
 
   await render(
     <DefaultShell sidebarOpen={false}>

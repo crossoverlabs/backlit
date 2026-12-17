@@ -30,7 +30,7 @@ export function createAppDefinition(options: Record<string, unknown>): AppDefini
 /**
  * Check that `defineApp` throws `InvalidArgumentsException` with the expected message.
  */
-export function assertRefused(assert: Assert, definition: unknown, message: string) {
+export function assertInvalidAppDefinition(assert: Assert, definition: unknown, message: string) {
   assert.plan(2)
   try {
     defineApp(definition as AppDefinition<ResourceMap>)

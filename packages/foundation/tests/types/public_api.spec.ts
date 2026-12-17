@@ -538,7 +538,7 @@ test.group('Types | ctx.http', () => {
   })
 
   test('require body() as the only method for reading the request body', () => {
-    const readBody = (http: HttpData) => {
+    const checkUnsupportedBodyReaders = (http: HttpData) => {
       // @ts-expect-error -- `ctx.http` reads the body only with `body()`
       void http.json
       // @ts-expect-error -- `ctx.http` reads the body only with `body()`
@@ -546,7 +546,7 @@ test.group('Types | ctx.http', () => {
     }
     // @ts-expect-error -- the body parser must implement `body()`
     const bodyparser: BodyparserContract = { json: async () => undefined }
-    void readBody
+    void checkUnsupportedBodyReaders
     void bodyparser
   })
 

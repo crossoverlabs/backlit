@@ -49,13 +49,13 @@ test.group('Types | macros on the context', () => {
   })
 
   test('reject undeclared methods and getters', () => {
-    const readContext = (ctx: Context) => {
+    const checkUndeclaredMethods = (ctx: Context) => {
       // @ts-expect-error -- Context does not declare `impersonate`
       ctx.impersonate()
       // @ts-expect-error -- HttpData does not declare `negotiate`
       ctx.http?.negotiate()
     }
-    void readContext
+    void checkUndeclaredMethods
     /** Type-check these calls without running them. */
     void (() => {
       // @ts-expect-error -- an app declares each method in `interface Context`

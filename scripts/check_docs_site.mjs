@@ -50,15 +50,15 @@ for (const file of ['docs/index.html', '_headers']) {
 
 if (existsSync(join(SITE, 'docs'))) {
   const files = htmlFiles(join(SITE, 'docs'))
-  let rootRelativeLinks = 0
-  let linksOutsideDocs = 0
+  let rootRelativeUrlCount = 0
+  let urlCountOutsideDocs = 0
   for (const file of files) {
     const html = readFileSync(file, 'utf8')
     for (const match of html.matchAll(ROOT_RELATIVE)) {
-      rootRelativeLinks++
+      rootRelativeUrlCount++
       const url = match[2]
       if (url !== BASE && !url.startsWith(`${BASE}/`) && !url.startsWith(`${BASE}?`)) {
-        linksOutsideDocs++
+        urlCountOutsideDocs++
         fail(
           `${relative(SITE, file)}: ${match[1]}="${url}" must equal ${BASE} or start with ${BASE}/ or ${BASE}?`
         )
@@ -67,10 +67,10 @@ if (existsSync(join(SITE, 'docs'))) {
   }
   if (files.length === 0) {
     fail('site/docs has no HTML file')
-  } else if (rootRelativeLinks === 0) {
+  } else if (rootRelativeUrlCount === 0) {
     fail('the HTML files have no root-relative href or src')
-  } else if (linksOutsideDocs === 0) {
-    pass(`Root-relative links: ${rootRelativeLinks}. HTML files: ${files.length}.`)
+  } else if (urlCountOutsideDocs === 0) {
+    pass(`Root-relative links: ${rootRelativeUrlCount}. HTML files: ${files.length}.`)
   }
 }
 

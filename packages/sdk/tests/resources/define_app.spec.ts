@@ -10,7 +10,7 @@
 import { test } from '@japa/runner'
 
 import { ContextFactory } from '../../src/factories/main.ts'
-import { assertRefused, createAppDefinition } from '../helpers/app_definition.ts'
+import { assertInvalidAppDefinition, createAppDefinition } from '../helpers/app_definition.ts'
 import { VERSION } from '../helpers/resources.ts'
 import { createResourceMapsWithImportLog } from '../helpers/resource_map.ts'
 import { App, defineApp } from '../../src/main.ts'
@@ -352,14 +352,17 @@ test.group('defineApp', () => {
       navigation: [],
     })
 
-    const call = app.renderView(new ContextFactory().merge({ kind: 'view', user: {} }).create(), {
-      resource: 'invoices',
-      view: 'index',
-      args: [],
-    })
+    const renderPromise = app.renderView(
+      new ContextFactory().merge({ kind: 'view', user: {} }).create(),
+      {
+        resource: 'invoices',
+        view: 'index',
+        args: [],
+      }
+    )
 
-    await assert.rejects(() => call, 'The disk is busy')
-    assert.strictEqual(await call.catch((error: unknown) => error), firstImportError)
+    await assert.rejects(() => renderPromise, 'The disk is busy')
+    assert.strictEqual(await renderPromise.catch((error: unknown) => error), firstImportError)
   })
 
   test('retry a failed resource import on the next lookup', async ({ assert }) => {
@@ -397,7 +400,7 @@ test.group('defineApp', () => {
   })
 
   test('throw InvalidArgumentsException for a non-function resource entry', ({ assert }) => {
-    assertRefused(
+    assertInvalidAppDefinition(
       assert,
       createAppDefinition({ resources: { invoices: '#backlit/invoices' } }),
       `Invalid defineApp options. The "resources.invoices" option must be a function that imports the resource module, such as "() => import('#backlit/invoices')"`
@@ -426,7 +429,11 @@ test.group('defineApp', () => {
       { label: 'a string', definition: 'Acme admin' },
     ])
     .run(({ assert }, { definition }) => {
-      assertRefused(assert, definition, 'Invalid defineApp options. The options must be an object')
+      assertInvalidAppDefinition(
+        assert,
+        definition,
+        'Invalid defineApp options. The options must be an object'
+      )
     })
 
   test('throw InvalidArgumentsException when resources is {label}')
@@ -436,7 +443,7 @@ test.group('defineApp', () => {
       { label: 'a string', resources: '#backlit' },
     ])
     .run(({ assert }, { resources }) => {
-      assertRefused(
+      assertInvalidAppDefinition(
         assert,
         createAppDefinition({ resources }),
         'Invalid defineApp options. The "resources" option must be an object'
@@ -450,7 +457,7 @@ test.group('defineApp', () => {
       { label: 'a number', title: 42 },
     ])
     .run(({ assert }, { title }) => {
-      assertRefused(
+      assertInvalidAppDefinition(
         assert,
         createAppDefinition({ title }),
         'Invalid defineApp options. The "title" option must be a non-empty string'
@@ -467,7 +474,7 @@ test.group('defineApp', () => {
       { label: 'in a home that is missing', home: undefined },
     ])
     .run(({ assert }, { home }) => {
-      assertRefused(
+      assertInvalidAppDefinition(
         assert,
         createAppDefinition({ home }),
         'Invalid defineApp options. The "home.resource" option must be a key of "resources"'
@@ -481,7 +488,7 @@ test.group('defineApp', () => {
       { label: 'a number', view: 1 },
     ])
     .run(({ assert }, { view }) => {
-      assertRefused(
+      assertInvalidAppDefinition(
         assert,
         createAppDefinition({ home: { resource: 'invoices', view } }),
         'Invalid defineApp options. The "home.view" option must be a non-empty string'
@@ -495,7 +502,7 @@ test.group('defineApp', () => {
       { label: 'a string', navigation: 'Invoices' },
     ])
     .run(({ assert }, { navigation }) => {
-      assertRefused(
+      assertInvalidAppDefinition(
         assert,
         createAppDefinition({ navigation }),
         'Invalid defineApp options. The "navigation" option must be an array'
@@ -510,7 +517,7 @@ test.group('defineApp', () => {
       { label: 'in an entry that is null', entry: null },
     ])
     .run(({ assert }, { entry }) => {
-      assertRefused(
+      assertInvalidAppDefinition(
         assert,
         createAppDefinition({
           navigation: [{ label: 'Invoices', to: { resource: 'invoices', view: 'index' } }, entry],
@@ -528,7 +535,7 @@ test.group('defineApp', () => {
       { label: 'in a "to" that is missing', to: undefined },
     ])
     .run(({ assert }, { to }) => {
-      assertRefused(
+      assertInvalidAppDefinition(
         assert,
         createAppDefinition({
           navigation: [
@@ -547,7 +554,7 @@ test.group('defineApp', () => {
       { label: 'a number', view: 1 },
     ])
     .run(({ assert }, { view }) => {
-      assertRefused(
+      assertInvalidAppDefinition(
         assert,
         createAppDefinition({
           navigation: [

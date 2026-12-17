@@ -412,11 +412,11 @@ test.group('Types | configure | number', () => {
     // @ts-expect-error currency applies only to the currency format
     const share: NumberRecordValue<'percent'> = { value: 0.4, currency: 'USD' }
     // @ts-expect-error durations use whole stored units and do not accept decimals
-    const call: NumberRecordValue<'duration'> = { value: 90, decimals: 2 }
+    const callDuration: NumberRecordValue<'duration'> = { value: 90, decimals: 2 }
     // @ts-expect-error file size inputs support kilobytes, megabytes, gigabytes and terabytes
     const upload: NumberRecordValue<'fileSize'> = { value: 5e6, inputUnit: 'hour' }
     void share
-    void call
+    void callDuration
     void upload
   })
 })

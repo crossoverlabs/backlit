@@ -63,14 +63,14 @@ export default {
           if (!component?.body) {
             continue
           }
-          const visit = (node, nested) => {
+          const visit = (node) => {
             if (!node || typeof node.type !== 'string') {
               return
             }
             if (node !== component && FUNCTION_NODES.has(node.type)) {
               return
             }
-            if (node.type === 'CallExpression' && !nested) {
+            if (node.type === 'CallExpression') {
               const name = calleeName(node)
               if (name !== undefined && CALLBACK_NAME.test(name)) {
                 context.report({ node, messageId: 'render', data: { name } })
@@ -81,13 +81,13 @@ export default {
                 continue
               }
               if (Array.isArray(value)) {
-                value.forEach((child) => visit(child, nested))
+                value.forEach((child) => visit(child))
               } else if (value && typeof value.type === 'string') {
-                visit(value, nested)
+                visit(value)
               }
             }
           }
-          visit(component, false)
+          visit(component)
         }
       },
     }

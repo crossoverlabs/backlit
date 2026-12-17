@@ -59,8 +59,8 @@ const TONE_CLASSES = ['bg-(--tone)/10', 'text-(--tone-foreground)']
  * palette that it reads. The colour must be declared, or the tone has no
  * colour.
  */
-const TONE_RULE = '[data-tone=success]'
-const TONE_COLOUR = '--color-emerald-600:'
+const SUCCESS_TONE_SELECTOR = '[data-tone=success]'
+const EMERALD_600_DECLARATION_PREFIX = '--color-emerald-600:'
 
 const failures = []
 
@@ -381,13 +381,15 @@ function checkClasses(css, label) {
     }
   }
 
-  const hasToneRule = css.replace(/["']/g, '').includes(TONE_RULE)
-  const hasToneColour = css.includes(TONE_COLOUR)
-  if (hasToneRule && hasToneColour) {
-    pass(`${label}: the compiled CSS contains the rule ${TONE_RULE} and declares ${TONE_COLOUR}`)
+  const hasSuccessToneSelector = css.replace(/["']/g, '').includes(SUCCESS_TONE_SELECTOR)
+  const declaresEmerald600 = css.includes(EMERALD_600_DECLARATION_PREFIX)
+  if (hasSuccessToneSelector && declaresEmerald600) {
+    pass(
+      `${label}: the compiled CSS contains the rule ${SUCCESS_TONE_SELECTOR} and declares ${EMERALD_600_DECLARATION_PREFIX}`
+    )
   } else {
     fail(
-      `${label}: the compiled CSS contains the rule ${TONE_RULE}: ${hasToneRule}, declares ${TONE_COLOUR}: ${hasToneColour}`
+      `${label}: the compiled CSS contains the rule ${SUCCESS_TONE_SELECTOR}: ${hasSuccessToneSelector}, declares ${EMERALD_600_DECLARATION_PREFIX}: ${declaresEmerald600}`
     )
   }
 }

@@ -11,13 +11,13 @@ import {
   type FieldValueProps,
 } from '../src/main.ts'
 import { createMemoryRouter } from '../src/routers/memory_router.ts'
-import { fakeClipboard } from './helpers/clipboard.ts'
+import { captureClipboardWrites } from './helpers/clipboard.ts'
 import { captureWarnings } from './helpers/console.ts'
 import {
   booleanField,
   numberField,
   createFieldTestProvider,
-  ratingField,
+  ratingSummaryField,
   textField,
 } from './helpers/fields.tsx'
 import { elementBySlot } from './helpers/slots.ts'
@@ -215,7 +215,7 @@ test('fallbackValue handles an unknown field kind', async () => {
   const { Provider } = createFieldTestProvider({
     fallbackValue: ({ value }) => <span>{`app fallback for ${String(value)}`}</span>,
   })
-  await render(<FieldValue field={ratingField()} value={4} />, { wrapper: Provider })
+  await render(<FieldValue field={ratingSummaryField()} value={4} />, { wrapper: Provider })
 
   await expect.element(page.getByText('app fallback for 4', { exact: true })).toBeVisible()
 })
@@ -230,7 +230,7 @@ test.each([
     const { Provider } = createFieldTestProvider()
     await render(
       <span data-testid="cell">
-        <FieldValue field={ratingField()} value={value} />
+        <FieldValue field={ratingSummaryField()} value={value} />
       </span>,
       { wrapper: Provider }
     )
@@ -244,7 +244,7 @@ test('the default provider warns only once for an unknown field kind across rend
   const router = createMemoryRouter('/')
   const { rerender } = await render(
     <BacklitProvider router={router} endpoint="/backlit">
-      <FieldValue key="first" field={ratingField()} value={4} />
+      <FieldValue key="first" field={ratingSummaryField()} value={4} />
     </BacklitProvider>
   )
   await expect.element(page.getByText('4', { exact: true })).toBeVisible()
@@ -252,7 +252,7 @@ test('the default provider warns only once for an unknown field kind across rend
   // A new key mounts a new field, so only the reporter of the provider can drop the second warning.
   await rerender(
     <BacklitProvider router={router} endpoint="/backlit">
-      <FieldValue key="second" field={ratingField()} value={5} />
+      <FieldValue key="second" field={ratingSummaryField()} value={5} />
     </BacklitProvider>
   )
   await expect.element(page.getByText('5', { exact: true })).toBeVisible()
@@ -1366,7 +1366,7 @@ test('an identifier with the prefix "#" shows "#104213" in its chip', async () =
 })
 
 test('clicking the identifier chip copies "104213" without the "#" prefix', async () => {
-  const clipboard = fakeClipboard()
+  const clipboardWrites = captureClipboardWrites()
   const { Provider } = createFieldTestProvider()
   await render(
     <FieldValue
@@ -1378,7 +1378,7 @@ test('clicking the identifier chip copies "104213" without the "#" prefix', asyn
 
   await userEvent.click(page.getByRole('button', { name: '#104213' }))
 
-  await expect.poll(() => clipboard).toEqual(['104213'])
+  await expect.poll(() => clipboardWrites).toEqual(['104213'])
 })
 
 test('a compact number with the suffix "views" shows "12.5K views", and "12,480 views" on hover', async () => {

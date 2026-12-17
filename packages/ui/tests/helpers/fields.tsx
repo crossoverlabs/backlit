@@ -34,7 +34,7 @@ export function numberField<const FieldOptions extends GetFieldRoleAndVariantFor
 /**
  * Simulate a newer server sending an unknown field kind in the summary role.
  */
-export function ratingField() {
+export function ratingSummaryField() {
   return {
     kind: 'rating',
     name: 'stars',

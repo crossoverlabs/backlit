@@ -24,7 +24,7 @@ export const SHELL_MANIFEST = {
 }
 
 /** A fake server preloaded with `SHELL_MANIFEST` and the two list views. */
-export function shellServer() {
+export function createShellTestServer() {
   return createTestServer({
     '/backlit/manifest': SHELL_MANIFEST,
     '/backlit/views/invoices/index': success([noteBlock('All invoices')]),
@@ -48,7 +48,7 @@ export function enableDarkMode(): void {
  * test can observe how `DefaultShell` reacts while a router navigation is in
  * flight.
  */
-export function routerWithPending(initialPath: string) {
+export function createRouterWithControllablePendingState(initialPath: string) {
   const base = createMemoryRouter(initialPath)
   let pending = false
   const listeners = new Set<() => void>()
@@ -70,7 +70,7 @@ export function routerWithPending(initialPath: string) {
 
   return {
     router,
-    setPending(next: boolean) {
+    setNavigationPending(next: boolean) {
       pending = next
       for (const listener of listeners) {
         listener()
@@ -81,17 +81,17 @@ export function routerWithPending(initialPath: string) {
 
 /**
  * Wraps children in a `BacklitProvider` configured with `router` (or a new
- * memory router at `path`) and `fetch`.
+ * memory router at `initialPath`) and `fetch`.
  */
-export function shellProvider(
-  path: string,
+export function createShellTestProvider(
+  initialPath: string,
   options: {
     fetch: typeof globalThis.fetch
     router?: RouterAdapterContract
     basePath?: string
   }
 ) {
-  const router = options.router ?? createMemoryRouter(path)
+  const router = options.router ?? createMemoryRouter(initialPath)
 
   function Provider({ children }: { children: React.ReactNode }) {
     return (
