@@ -24,14 +24,15 @@ test('useNavigation gives the entries of the manifest and marks the matching pat
   )
 })
 
-test('useNavigation marks the home entry active at the root path', async () => {
+test('at the root path, useNavigation marks only the home view entry active even when another entry shares its resource', async () => {
   const server = fakeServer({
     '/backlit/manifest': manifestWith(
       [
-        { label: 'Invoices', to: { resource: 'invoices', view: 'index' } },
+        { label: 'All invoices', to: { resource: 'invoices', view: 'index' } },
+        { label: 'Overdue', to: { resource: 'invoices', view: 'overdue' } },
         { label: 'Customers', to: { resource: 'customers', view: 'index' } },
       ],
-      { resource: 'customers', view: 'index' }
+      { resource: 'invoices', view: 'overdue' }
     ),
   })
   const { Provider } = dataAt('/', server)
@@ -40,8 +41,9 @@ test('useNavigation marks the home entry active at the root path', async () => {
 
   await expect.element(page.getByTestId('entries')).toHaveTextContent(
     JSON.stringify([
-      { label: 'Invoices', to: '/invoices/index', active: false },
-      { label: 'Customers', to: '/customers/index', active: true },
+      { label: 'All invoices', to: '/invoices/index', active: false },
+      { label: 'Overdue', to: '/invoices/overdue', active: true },
+      { label: 'Customers', to: '/customers/index', active: false },
     ])
   )
 })
@@ -227,6 +229,29 @@ test('useNavigation passes an empty list to the navigation function while the ma
   await expect
     .element(page.getByTestId('entries'))
     .toHaveTextContent(JSON.stringify([{ label: 'Reports', to: '/reports', active: true }]))
+})
+
+test('useNavigation marks no entry active on an unmatched non-view path', async () => {
+  const server = fakeServer({
+    '/backlit/manifest': manifestWith([
+      { label: 'Invoices', to: { resource: 'invoices', view: 'index' } },
+    ]),
+  })
+  const { Provider } = dataAt('/settings', server)
+
+  await render(
+    <NavigationProbe
+      navigation={(entries) => [...entries, { label: 'Reports', to: '/reports' }]}
+    />,
+    { wrapper: Provider }
+  )
+
+  await expect.element(page.getByTestId('entries')).toHaveTextContent(
+    JSON.stringify([
+      { label: 'Invoices', to: '/invoices/index', active: false },
+      { label: 'Reports', to: '/reports', active: false },
+    ])
+  )
 })
 
 test('useNavigation outside a DataProvider throws E_MISSING_DATA_PROVIDER', async () => {
