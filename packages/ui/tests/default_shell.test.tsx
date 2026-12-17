@@ -31,8 +31,9 @@ test('DefaultShell renders the header, sidebar, breadcrumb, and main content pan
   await expect.element(page.getByRole('banner')).toBeVisible()
   await expect.element(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
   await expect.element(page.getByRole('navigation', { name: 'Breadcrumb' })).toBeVisible()
-  await expect.element(page.getByRole('main')).toBeVisible()
-  await expect.element(page.getByRole('heading', { name: 'Invoices' })).toBeVisible()
+  const main = page.getByRole('main')
+  await expect.element(main).toBeVisible()
+  await expect.element(main.getByRole('heading', { name: 'Invoices' })).toBeVisible()
 })
 
 test('DefaultShell sets stable data-slot names on each loaded shell part', async () => {
@@ -446,7 +447,7 @@ test('DefaultShell hides the sidebar when controlled sidebarOpen is false', asyn
     .toHaveAttribute('aria-expanded', 'false')
 })
 
-test('DefaultShell calls onSidebarOpenChange without mutating a controlled sidebarOpen', async () => {
+test('DefaultShell calls onSidebarOpenChange with true when toggling a closed controlled sidebar', async () => {
   const server = shellServer()
   const { Provider } = shellProvider('/', { fetch: server.fetch })
   const onSidebarOpenChange = vi.fn()
@@ -461,16 +462,47 @@ test('DefaultShell calls onSidebarOpenChange without mutating a controlled sideb
   await userEvent.click(page.getByRole('button', { name: 'Toggle sidebar' }))
 
   expect(onSidebarOpenChange).toHaveBeenCalledExactlyOnceWith(true)
+})
+
+test('DefaultShell calls onSidebarOpenChange with false when toggling an open controlled sidebar', async () => {
+  const server = shellServer()
+  const { Provider } = shellProvider('/', { fetch: server.fetch })
+  const onSidebarOpenChange = vi.fn()
+
+  await render(
+    <DefaultShell sidebarOpen={true} onSidebarOpenChange={onSidebarOpenChange}>
+      <h1>Invoices</h1>
+    </DefaultShell>,
+    { wrapper: Provider }
+  )
+
+  await userEvent.click(page.getByRole('button', { name: 'Toggle sidebar' }))
+
+  expect(onSidebarOpenChange).toHaveBeenCalledExactlyOnceWith(false)
+})
+
+test('DefaultShell keeps a controlled sidebar closed when toggled without a parent update', async () => {
+  const server = shellServer()
+  const { Provider } = shellProvider('/', { fetch: server.fetch })
+
+  await render(
+    <DefaultShell sidebarOpen={false} onSidebarOpenChange={vi.fn()}>
+      <h1>Invoices</h1>
+    </DefaultShell>,
+    { wrapper: Provider }
+  )
+
+  await userEvent.click(page.getByRole('button', { name: 'Toggle sidebar' }))
+
   await expect.element(page.getByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
 })
 
-test('DefaultShell follows controlled sidebarOpen updates from its parent', async () => {
+test('DefaultShell hides the sidebar when its parent sets controlled sidebarOpen to false', async () => {
   const server = shellServer()
   const { Provider } = shellProvider('/', { fetch: server.fetch })
-  const onChange = vi.fn()
 
   await render(
-    <ControlledShell initialOpen={true} onChange={onChange}>
+    <ControlledShell initialOpen={true}>
       <h1>Invoices</h1>
     </ControlledShell>,
     { wrapper: Provider }
@@ -479,11 +511,26 @@ test('DefaultShell follows controlled sidebarOpen updates from its parent', asyn
   await expect.element(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
 
   await userEvent.click(page.getByRole('button', { name: 'Toggle sidebar' }))
+
+  await expect.element(page.getByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
+})
+
+test('DefaultShell shows the sidebar when its parent sets controlled sidebarOpen to true', async () => {
+  const server = shellServer()
+  const { Provider } = shellProvider('/', { fetch: server.fetch })
+
+  await render(
+    <ControlledShell initialOpen={false}>
+      <h1>Invoices</h1>
+    </ControlledShell>,
+    { wrapper: Provider }
+  )
+
   await expect.element(page.getByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
 
   await userEvent.click(page.getByRole('button', { name: 'Toggle sidebar' }))
+
   await expect.element(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
-  expect(onChange.mock.calls).toEqual([[false], [true]])
 })
 
 test('DefaultShell shows a sidebar skeleton with loading status and stable data-slot names while the manifest loads', async () => {
@@ -662,9 +709,11 @@ test('DefaultShell keeps the old page visible and interactive while a router nav
 
   await expect.element(page.getByRole('link', { name: 'Invoices' })).toBeVisible()
   setPending(true)
+  const main = page.getByRole('main')
+  await expect.element(main).toHaveAttribute('aria-busy', 'true')
 
-  await expect.element(page.getByRole('heading', { name: 'Current page' })).toBeVisible()
-  await userEvent.click(page.getByRole('button', { name: 'Keep working' }))
+  await expect.element(main.getByRole('heading', { name: 'Current page' })).toBeVisible()
+  await userEvent.click(main.getByRole('button', { name: 'Keep working' }))
   expect(onAction).toHaveBeenCalledTimes(1)
 })
 

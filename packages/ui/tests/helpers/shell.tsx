@@ -110,18 +110,13 @@ export function shellProvider(
   return { Provider }
 }
 
-/**
- * Stateful parent controlling `DefaultShell`'s `sidebarOpen` prop, recording
- * each `onSidebarOpenChange` value in `changes`.
- */
+/** Stateful parent controlling `DefaultShell`'s `sidebarOpen` prop. */
 export function ControlledShell({
   initialOpen,
-  onChange,
   navigation,
   children,
 }: {
   initialOpen: boolean
-  onChange: (open: boolean) => void
   navigation?: (entries: NavigationEntry[]) => NavigationEntry[]
   children: React.ReactNode
 }): React.ReactElement {
@@ -130,10 +125,7 @@ export function ControlledShell({
   return (
     <DefaultShell
       sidebarOpen={open}
-      onSidebarOpenChange={(next) => {
-        onChange(next)
-        setOpen(next)
-      }}
+      onSidebarOpenChange={setOpen}
       {...(navigation !== undefined ? { navigation } : {})}
     >
       {children}
